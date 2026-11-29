@@ -515,7 +515,7 @@ table.pl-pile td[data-l]:not(:first-child)::before{content:attr(data-l);display:
 <main>
 <div class="eyebrow">Seconde SI · projet de l'année</div>
 <h1>Le planeur qui va le plus loin</h1>
-<div class="pl-hero"><div><p>Ton équipe conçoit un planeur dans l'atelier 3D du site. Il est imprimé en 3D, puis lancé à la main. <b>La même ligne de départ et les mêmes règles pour tous</b> : c'est ta conception qui fait la différence.</p></div><img class="" src="2si-planeur/img/hero.webp" width="1500" height="620" onerror="this.onerror=null;this.src=this.src.replace('.webp','.png')" alt="Un planeur imprimé en 3D, fuselage bleu et aile orange, vu en vol"></div>
+<div class="pl-hero"><div><p>Ton équipe conçoit un planeur dans l'atelier 3D du site. Il est imprimé en 3D, puis lancé à la main. <b>La même ligne de départ et les mêmes règles pour tous</b> : c'est ta conception, et ta façon de lancer, qui font la différence.</p></div><img class="" src="2si-planeur/img/hero.webp" width="1500" height="620" onerror="this.onerror=null;this.src=this.src.replace('.webp','.png')" alt="Un planeur imprimé en 3D, fuselage bleu et aile orange, vu en vol"></div>
 
 <div class="pl-nav" role="tablist">
   <button role="tab" data-s="defi" aria-selected="true">Le défi</button>
@@ -539,7 +539,8 @@ table.pl-pile td[data-l]:not(:first-child)::before{content:attr(data-l);display:
     <ul>
       <li>Équipes de 2 ou 3. Un planeur par équipe.</li>
       <li>Chaque planeur est lancé <b>3 fois</b>, à la main, depuis la ligne de départ, par le même élève de l'équipe. On garde la <b>moyenne</b> des 3 distances.</li>
-      <li>Le lancer se fait <b>à plat, droit devant</b>, les pieds derrière la ligne. On le lance franchement, sans viser le haut.</li>
+      <li><b>Lance comme tu veux</b> : vers le haut, à plat ou vers le bas, doucement ou fort, les pieds derrière la ligne. <b>Seule la distance compte</b> : à ton équipe de trouver le lancer qui va le plus loin.</li>
+      <li>Ou bien, si le professeur le décide : le concours se fait <b>à la catapulte</b>. Tous les planeurs partent alors dans les mêmes conditions (même hauteur, même vitesse, même direction) : seul le planeur fait la différence.</li>
       <li>La distance se mesure de la ligne de départ jusqu'au <b>premier point où le planeur touche le sol</b>.</li>
       <li>Tu as droit à deux versions : la version 1, puis une version 2 améliorée après les essais.</li>
       <li>Ta note se gagne avec des <b>défis</b>, des plus faciles aux presque impossibles : <b>200 points = 20 / 20</b>. Ta note du moment et tes défis sont dans l'onglet « Mes points ».</li>
@@ -924,7 +925,7 @@ table.pl-pile td[data-l]:not(:first-child)::before{content:attr(data-l);display:
     <p>Un <b>protocole</b>, c'est la recette de ton expérience : quelqu'un d'autre doit pouvoir refaire exactement les mêmes essais en le lisant. Écris-le <b>avant</b> le premier lancer.</p>
     <p><label>Ce que je mesure :<br><input type="text" id="p1" placeholder="exemple : la distance entre la ligne de départ et le premier contact avec le sol"></label></p>
     <p><label>Avec quel instrument, et à combien près :<br><input type="text" id="p2" placeholder="exemple : un décamètre, au centimètre près ; une balance, à 0,1 g près"></label></p>
-    <p><label>Ce qui reste identique à chaque lancer :<br><input type="text" id="p3" placeholder="exemple : le lanceur, la hauteur de la main, le geste, l'endroit, pas de vent"></label></p>
+    <p><label>Ce qui reste identique à chaque lancer :<br><input type="text" id="p3" placeholder="exemple : le lanceur, la hauteur de la main, la direction et la force du lancer, l'endroit, pas de vent"></label></p>
     <p><label>Combien de lancers, et ce que je calcule :<br><input type="text" id="p4" placeholder="exemple : 3 lancers par version, puis la moyenne"></label></p>
   </div>
   <div class="carte pl-essais">
@@ -945,12 +946,12 @@ table.pl-pile td[data-l]:not(:first-child)::before{content:attr(data-l);display:
   </div>
   <div class="carte">
     <h2 style="margin-top:0">Bien lancer à la main</h2>
-    <img class="pl-img" src="2si-planeur/img/lancer.webp" width="1600" height="700" onerror="this.onerror=null;this.src=this.src.replace('.webp','.png')" alt="Le planeur tenu entre deux doigts sous l'aile, au point d'équilibre, et une flèche qui montre la poussée droit devant" loading="lazy">
+    <img class="pl-img" src="2si-planeur/img/lancer.webp" width="1600" height="700" onerror="this.onerror=null;this.src=this.src.replace('.webp','.png')" alt="Le planeur tenu entre deux doigts sous l'aile, au point d'équilibre, et une flèche qui montre la poussée vers l'avant" loading="lazy">
     <ul>
       <li>Tiens le fuselage entre le pouce et l'index, <b>juste sous l'aile</b>, là où il tient en équilibre.</li>
-      <li>Planeur <b>à plat</b>, nez à peine vers le bas. Vise un point au sol à une dizaine de mètres.</li>
-      <li><b>Lance franchement</b>, droit devant, comme une fléchette, sans viser le haut. Un planeur de 25 g a besoin d'environ 8 m/s pour voler : un geste trop mou, et il tombe.</li>
-      <li>Le même lanceur fait tous les lancers de l'équipe, de la même façon. Un lancer raté (planeur qui glisse des doigts) se refait.</li>
+      <li><b>Cherche ton meilleur lancer</b> : à plat comme une fléchette, un peu vers le haut, plus fort, plus doux. Le simulateur t'aide à prévoir lequel ira le plus loin (« Direction du lancer », « Vitesse du lancer »).</li>
+      <li><b>Lance franchement</b> : un planeur de 25 g a besoin d'environ 8 m/s pour voler ; un geste trop mou, et il tombe. Trop vers le haut, il monte, ralentit, puis décroche.</li>
+      <li>Quand tu as trouvé ton lancer, <b>garde-le</b> : le même lanceur fait tous les lancers de l'équipe, de la même façon, sinon tu ne pourras pas comparer tes versions. Un lancer raté (planeur qui glisse des doigts) se refait.</li>
     </ul>
   </div>
   <div class="carte">
@@ -959,7 +960,7 @@ table.pl-pile td[data-l]:not(:first-child)::before{content:attr(data-l);display:
     <details><summary>Voir tous les cas dans un tableau</summary>
     <div class="pl-scroll"><table class="pl pl-pile">
       <tr><th></th><th>Ce que tu vois</th><th>Cause probable</th><th>Modification à essayer</th></tr>
-      <tr><td class="pl-vol"><svg viewBox="0 0 150 62" role="img" aria-label="Trajectoire qui monte puis retombe à pic"><line x1="4" y1="54" x2="146" y2="54" stroke="currentColor" stroke-width="1.5"/><path d="M6 40 Q40 2 74 12 Q88 18 84 30 L96 54" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="5 4"/></svg></td><td><b>Il lève le nez, ralentit, puis tombe</b></td><td>Centre de gravité trop en arrière</td><td>Ajouter un peu de lest dans le nez (1 à 3 g), puis relancer</td></tr>
+      <tr><td class="pl-vol"><svg viewBox="0 0 150 62" role="img" aria-label="Trajectoire qui monte puis retombe à pic"><line x1="4" y1="54" x2="146" y2="54" stroke="currentColor" stroke-width="1.5"/><path d="M6 40 Q40 2 74 12 Q88 18 84 30 L96 54" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="5 4"/></svg></td><td><b>Il lève le nez, ralentit, puis tombe</b></td><td>Centre de gravité trop en arrière, ou lancer trop vers le haut</td><td>Ajouter un peu de lest dans le nez (1 à 3 g), puis relancer ; ou lancer moins vers le haut</td></tr>
       <tr><td class="pl-vol"><svg viewBox="0 0 150 62" role="img" aria-label="Trajectoire qui plonge vers le sol"><line x1="4" y1="54" x2="146" y2="54" stroke="currentColor" stroke-width="1.5"/><path d="M6 16 Q34 18 52 54" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="5 4"/></svg></td><td><b>Il pique et touche le sol tout de suite</b></td><td>Centre de gravité trop en avant</td><td>Enlever du lest du nez, par petites quantités</td></tr>
       <tr><td class="pl-vol"><svg viewBox="0 0 150 62" role="img" aria-label="Trajectoire vue de dessus qui tourne sur le côté"><line x1="4" y1="54" x2="146" y2="54" stroke="currentColor" stroke-width="1.5"/><path d="M6 20 Q80 18 120 50" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="5 4"/><text x="146" y="14" font-size="9" text-anchor="end" fill="currentColor">vu de dessus</text></svg></td><td><b>Il part toujours du même côté</b></td><td>Aile pas centrée, ou dérive tordue</td><td>Recentrer l'aile, vérifier la dérive</td></tr>
       <tr><td class="pl-vol"><svg viewBox="0 0 150 62" role="img" aria-label="Trajectoire droite et courte"><line x1="4" y1="54" x2="146" y2="54" stroke="currentColor" stroke-width="1.5"/><path d="M6 26 Q50 26 84 54" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="5 4"/></svg></td><td><b>Il vole droit mais pas loin</b></td><td>Trop lourd, ou trop de traînée</td><td>Alléger la queue, affiner le fuselage</td></tr>
@@ -1314,7 +1315,7 @@ document.querySelectorAll("table.pl-pile").forEach((t) => { const H = [...t.rows
   const PARAMS = [
     ["Le planeur", "var(--accent)", [["m", "Masse totale, lest compris", "g", 10, 40, 0.1, 24.7], ["env", "Envergure de l'aile", "mm", 100, 210, 5, 200], ["corde", "Corde de l'aile", "mm", 25, 70, 1, 45], ["envS", "Envergure du stabilisateur", "mm", 40, 120, 5, 80], ["cordeS", "Corde du stabilisateur", "mm", 15, 40, 1, 25], ["L", "Longueur du fuselage", "mm", 150, 210, 5, 210]]],
     ["Les réglages", "var(--bad)", [["xG", "Point d'équilibre, depuis le nez", "mm", 60, 150, 1, 100], ["xAile", "Avant de l'aile, depuis le nez", "mm", 40, 130, 1, 88], ["xStab", "Avant du stabilisateur, depuis le nez", "mm", 130, 200, 1, 182], ["calage", "Inclinaison de la fente de l'aile", "°", 0, 6, 0.5, 3]]],
-    ["Le lancer", "var(--good)", [["h0", "Hauteur de la main", "m", 1, 2, 0.1, 1.5], ["v0", "Vitesse du lancer", "m/s", 4, 14, 0.5, 9], ["g0", "Direction du lancer (0 = à plat)", "°", -10, 20, 1, 0]]]
+    ["Le lancer", "var(--good)", [["h0", "Hauteur de la main", "m", 1, 2, 0.1, 1.5], ["v0", "Vitesse du lancer", "m/s", 4, 14, 0.5, 9], ["g0", "Direction du lancer (0 = à plat, plus = vers le haut)", "°", -20, 45, 1, 0]]]
   ];
   const TOUS = PARAMS.flatMap((g) => g[2]);
   const EX = { depart: { m: 24.7, xG: 100 }, sanslest: { m: 23, xG: 107 }, trop: { m: 30, xG: 85 } };
@@ -1372,6 +1373,7 @@ document.querySelectorAll("table.pl-pile").forEach((t) => { const H = [...t.rows
     if (s.xStab + s.cordeS > s.L + 0.5) return ["alerte", "Stabilisateur hors du fuselage", "Le stabilisateur dépasse la queue : avance-le ou allonge le fuselage."];
     if (r.culbute || r.marge < -0.02) return ["alerte", "Instable : il cabre et part en vrille", `Le point d'équilibre est trop en arrière (${pct} % de la corde). Ajoute du lest dans le nez pour l'avancer.`];
     if (s.v0 < r.vmin * 0.97) return ["alerte", "Lancer trop lent : il tombe", `Ce planeur a besoin d'au moins ${fmt(r.vmin, 1)} m/s pour voler. Lance plus vite, ou allège-le.`];
+    if (s.g0 > 20 && r.tDecroche > 0.25 * r.duree) return ["moyen", "Lancé trop vers le haut : il décroche", "Il perd sa vitesse en montant, puis décroche. Essaie un lancer moins vers le haut, ou plus rapide."];
     if (r.tDecroche > 0.25 * r.duree) return ["moyen", "Trop cabré : il décroche", pct > 30 ? `Le point d'équilibre est un peu trop en arrière (${pct} % de la corde) : avance-le de quelques millimètres avec du lest.` : "L'aile est trop inclinée, ou le lancer part trop vers le haut."];
     if (pct < 20) return ["moyen", "Il pique", `Le point d'équilibre est trop en avant (${pct} % de la corde) : enlève du lest du nez.`];
     return ["ok", "Vol à plat", `Point d'équilibre à ${pct} % de la corde. Change un réglage à la fois pour voir s'il peut aller plus loin.`];

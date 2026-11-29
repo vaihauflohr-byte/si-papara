@@ -81,7 +81,7 @@ sauve(im, 'm8', [("Chaque pièce est posée à plat :\nrien dans le vide, pas de
 fl = barre((-18, 0, 9), (-70, 0, 9), 1.6); pointe = ext([(0, -7), (0, 7), (-16, 0)], 3).translate((-70, 0, 7.5))
 doigts = [P(Manifold.sphere(7, 24).scale((1, 0.55, 1)).translate((100, s * 6.5, 3)), (235, 190, 150)) for s in (1, -1)]
 im, pr = rendu2(planeur() + doigts + [P(fl + pointe, ROUGE)], az=225, el=16, echelle=5.0, taille=(1600, 700), incl=4, pivot=(100, 0, 0))
-sauve(im, 'lancer', [("Pouce et index ici,\nsous l'aile, au point d'équilibre", (100, -7, 2), (760, 520)), ("Pousse droit devant,\nplaneur à plat", (-60, 0, 9), (60, 60))], pr, 30)
+sauve(im, 'lancer', [("Pouce et index ici,\nsous l'aile, au point d'équilibre", (100, -7, 2), (760, 520)), ("Pousse franchement :\nà plat, ou un peu vers le haut", (-60, 0, 9), (60, 60))], pr, 30)
 # la mesure : trois lancers depuis la ligne
 W, H = 1500, 520; im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im); f = ImageFont.truetype(FB, 30); fn = ImageFont.truetype(FN, 28)
 sol = 400; d.line([(40, sol), (W - 40, sol)], fill=(60, 70, 85), width=6); d.line([(180, sol - 190), (180, sol + 30)], fill=(60, 70, 85), width=8)
