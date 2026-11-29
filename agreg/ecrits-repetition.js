@@ -224,7 +224,7 @@
       const N = EC && EC.noteComp ? EC.noteComp(w.fait) : null, d = w.e ? w.e.dur : 0;
       h += `<li><span class="ok">Faite</span> le ${E(jour(w.fait.t))} : ${E(w.e ? w.e.nom : '')}${d ? ` (${duree(d)})` : ''} · ${lienSujet(w.s)} · ${N ? `<a href="#ecrits-corr-${E(w.fait.id)}-${w.fait.t}">${N.note.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} / 20${N.complet ? '' : ' (correction en cours)'}</a>` : `<a href="#ecrits-corr-${E(w.fait.id)}-${w.fait.t}">à corriger</a>`}</li>`;
     } else if (w.k === 'compo') {
-      h += `<li>${nuit(w.u0, w.e.dur)} : composition de nuit, ${E(w.e.nom)} (${duree(w.e.dur)})${w.s ? ` · ${lienSujet(w.s)} (${F[w.s.id] ? 'corrigé complet' : 'avec le rapport du jury'}) · <a href="#ecrits-compo-${E(w.s.id)}">composer au chronomètre</a>` : ''}${sabbat(w.u0, w.e.dur) ? ' · <span class="w">empiète sur le sabbat</span>' : ''}</li>`;
+      h += `<li>${nuit(w.u0, w.e.dur)} : composition de nuit, ${E(w.e.nom)} (${duree(w.e.dur)})${w.s ? ` · ${lienSujet(w.s)} (${F[w.s.id] ? 'corrigé complet' : 'avec le rapport du jury'}) · ${F[w.s.id] ? `<a href="#ecrits-lecture-${E(w.s.id)}">lecture stratégique</a> (les 15 premières minutes, elle fixe ton budget par partie), puis ` : ''}<a href="#ecrits-compo-${E(w.s.id)}">composer au chronomètre</a>` : ''}${sabbat(w.u0, w.e.dur) ? ' · <span class="w">empiète sur le sabbat</span>' : ''}</li>`;
     } else if (w.k === 'rep') {
       w.reps.forEach((p) => { h += `<li>${nuit(p.u, p.dur)} : répétition générale, ${E(p.e.nom)}${p.s ? ` · ${lienSujet(p.s)}` : ''}${S().f[p.cle] || p.comp ? ' · <span class="ok">faite</span>' : ''}</li>`; });
       h += '<li>Pas d’autre composition cette semaine. Le lendemain de chaque répétition : la correction avec le rapport, puis le bilan.</li>';
