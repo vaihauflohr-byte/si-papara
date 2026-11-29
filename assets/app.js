@@ -227,10 +227,13 @@
   function tuilePlaneur(hist) {
     const ids = ["2si-pl-vol", "2si-pl-onshape", "2si-pl-essais"];
     const faites = ids.filter((id) => hist.some((h) => h.module === id)).length;
-    return `<a class="carte bac-hero ${faites === ids.length ? "fait" : "a-faire"}" href="entrainements/2si-planeur.html">
+    // la note du moment, calculée par la page du projet (entrainements/2si-planeur/points.js) la dernière fois qu'il l'a ouverte ici
+    let P = null; try { P = JSON.parse(localStorage.getItem("sip_2si_planeur_points")); } catch (e) { P = null; }
+    const s = SIP.session.get(), note = P && typeof P.note === "number" && isFinite(P.note) && (!P.qui || !s || P.qui === s.eleve_id) ? P.note : null;
+    return `<a class="carte bac-hero ${faites === ids.length ? "fait" : "a-faire"}" href="entrainements/2si-planeur.html${note != null ? "#eval" : ""}">
         <div><div class="eyebrow">Seconde SI · projet de l'année</div><div class="bac-titre">Mon projet <span>le planeur qui va le plus loin</span></div>
-        <p class="discret" style="margin:0">Le défi et le cahier des charges, les étapes, l'atelier 3D, ton carnet d'essais et la façon dont le projet est noté.</p></div>
-        <div class="bac-d"><div><div class="grand">${faites}<small> / ${ids.length}</small></div><div class="discret">séries du projet faites</div></div><span class="btn">Ouvrir →</span></div>
+        <p class="discret" style="margin:0">Le défi et le cahier des charges, les étapes, l'atelier 3D, ton carnet d'essais, et tes points : des défis de plus en plus difficiles${note != null ? "" : ` (${faites} série${faites > 1 ? "s" : ""} du projet faite${faites > 1 ? "s" : ""} sur ${ids.length})`}.</p></div>
+        <div class="bac-d">${note != null ? `<div><div class="grand">${note.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}<small> / 20</small></div><div class="discret">ma note du moment</div></div>` : `<div><div class="grand">${faites}<small> / ${ids.length}</small></div><div class="discret">séries du projet faites</div></div>`}<span class="btn">Ouvrir →</span></div>
       </a>`;
   }
 

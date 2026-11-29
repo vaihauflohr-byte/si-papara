@@ -1,0 +1,282 @@
+/* Projet planeur, Seconde SI : les POINTS et la note du projet.
+   200 points = 20 / 20 (la note, c'est les points divisés par 10). Les défis sont rangés en quatre paliers :
+     ★ Décollage, les bases du projet (108 points : un peu plus de 10 / 20) ;
+     ★★ Croisière, du bon travail (46 points : on arrive vers 15 / 20) ;
+     ★★★ Haute altitude, c'est difficile (27 points : vers 18 / 20) ;
+     ★★★★ Record, presque impossible (19 points : 20 / 20).
+   Chaque défi compte aussi pour un critère du barème : A Connaissances 50, B Modèle 3D 50, C Essais et amélioration 40,
+   D Performance 20, E Créativité et esthétique 20, F Travail d'équipe 20.
+   Un défi est vérifié par le site (cases, fiche, carnet d'essais, atelier 3D, séries notées), ou validé par le professeur
+   (supervision → « En direct » ; gardé dans projets_eleves.retours.planeur.v). Les défis faits sur des mesures que l'élève
+   écrit lui-même attendent que le professeur les ait vues : les lancers du concours (concours, 4, 6 et 8 m) et le carnet
+   d'essais (lancers réguliers, progrès, prévision juste). Les défis ★★ et ★★★ des évaluations se gagnent au premier rendu. Le calcul (calculer) ne dépend pas de la page : il sert à l'élève, au professeur et aux essais (Node). */
+(function (g) {
+  "use strict";
+  const PALIERS = [
+    { e: 1, nom: "Décollage", dit: "les bases du projet" },
+    { e: 2, nom: "Croisière", dit: "du bon travail" },
+    { e: 3, nom: "Haute altitude", dit: "c'est difficile" },
+    { e: 4, nom: "Record", dit: "presque impossible" },
+  ];
+  const CRITERES = { A: ["Connaissances", 50], B: ["Modèle 3D", 50], C: ["Essais et amélioration", 40], D: ["Performance", 20], E: ["Créativité et esthétique", 20], F: ["Travail d'équipe", 20] };
+  const SERIES = { vol: ["2si-pl-vol", "Planeur 1"], onshape: ["2si-pl-onshape", "Planeur 2"], essais: ["2si-pl-essais", "Planeur 3"] };
+  // ce que le professeur valide (une case chacun, dans sa supervision)
+  const VALIDES = {          // dans l'ordre où ça arrive pendant le projet
+    seances: "Travail à chaque séance, matériel respecté",
+    stl: "Les STL de la version 1 reçus, prêts à imprimer",
+    carnet: "Carnet d'essais vérifié : les mesures notées sont vraies",
+    concours: "Les trois lancers du concours sont vus (les distances notées sont justes)",
+    delais: "Délais tenus : fichiers et carnet rendus à temps",
+    part: "Chacun de l'équipe a une part visible du travail",
+    style: "Un vrai style : finition soignée, signe de l'équipe",
+    autonome: "Équipe autonome, qui aide aussi les autres",
+  };
+  // les défis qui attendent que le professeur ait vu : ce qu'il doit faire, dit à l'élève
+  const ATTEND = { concours: "le professeur doit valider les lancers du concours", carnet: "le professeur doit vérifier ton carnet d'essais" };
+  const BLEU0 = "#1d4f9c", ORANGE0 = "#f08c00";   // les couleurs de départ d'une idée
+  const fr = (x, d) => Number(x).toLocaleString("fr-FR", { maximumFractionDigits: d == null ? 1 : d });
+  const plein = (x) => String(x == null ? "" : x).trim() !== "";
+  const nombre = (x) => { const v = parseFloat(String(x == null ? "" : x).trim().replace(/\s/g, "").replace(",", ".")); return isFinite(v) ? v : null; };
+  const lancers = (d, i) => { const e = ((d.essais || {})[i]) || {}; return [e.d1, e.d2, e.d3].map(nombre).filter((x) => x != null && x >= 0); };
+  const moy = (d, i) => { const L = lancers(d, i); return L.length === 3 ? (L[0] + L[1] + L[2]) / 3 : null; };
+  const choisie = (a) => (a && Array.isArray(a.idees) && a.choisi != null ? a.idees[a.choisi] || null : null);
+  const noteDe = (n) => (n == null ? "" : `ta note : ${fr(n)} / 20`);
+  // combien de choses changent nettement d'une idée à l'autre (deux idées sont « vraiment différentes » à partir de deux)
+  const DEPART = { b: 200, c0: 45, k: 1, fl: 0, rond: 0, sb: 80, nez: "biseau", der: "droite" };          // le planeur de départ (atelier.js, BASE)
+  function ecarts(p, q) {
+    const n = (k) => +p[k] || 0, m = (k) => +q[k] || 0;
+    return [Math.abs(n("b") - m("b")) >= 15, Math.abs(n("c0") - m("c0")) >= 5, Math.abs(n("k") - m("k")) >= 0.15, Math.abs(n("fl") - m("fl")) >= 8, !!p.rond !== !!q.rond,
+      Math.abs(n("sb") - m("sb")) >= 10, (p.nez || "biseau") !== (q.nez || "biseau"), (p.der || "droite") !== (q.der || "droite")].filter(Boolean).length;
+  }
+  const differentes = (p, q) => ecarts(p, q) >= 2;
+  // les trois pièces du planeur « tout en noir » : toutes leurs esquisses entièrement définies (Planeur3D.definition, comme le défi 5 de l'atelier)
+  function toutNoir(ch, P3) {
+    if (!P3 || !P3.definition || !ch) return false;
+    try { const D = P3.definition(ch); return ["fus", "aile", "stab"].every((k) => D[k] && D[k].n > 0 && D[k].ok === D[k].n); } catch (e) { return false; }
+  }
+
+  /* ---------- les défis, palier par palier, dans l'ordre où on les rencontre pendant le projet :
+     [id, critère, étoiles, points, titre, comment faire, où aller, vérification]. vérification(x) → true / false, ou { fait, pts (points
+     en partie), info } ; prof : validé par le professeur ; attend : fait par l'élève, compte quand le professeur a vu (concours, carnet) ---------- */
+  const DEFIS = [];
+  const ajoute = (id, c, e, pts, titre, comment, aller, test, o) => DEFIS.push(Object.assign({ id, c, e, pts, titre, comment, aller, test }, o || {}));
+  const serie = (k, s) => (x) => {
+    if (!x.S) return { fait: false, info: "connecte-toi au site : tes séries comptent quand tu es connecté" };
+    const n = x.S[k];
+    return n == null ? { fait: false, info: "pas encore faite" } : { fait: n >= s, info: `ta meilleure note : ${fr(n)} / 20` };
+  };
+  const SERIE = (k, e, pts, s, comment) => ajoute(`${k}-${s}`, "A", e, pts, `Série « ${SERIES[k][1]} » : ${s} / 20 ou plus`, comment, "tab", serie(k, s));
+  const fois = (x, m) => +((x.es.T || {})[m]) || 1;          // combien de fois l'évaluation a été rendue (on ne la refait que si le professeur le demande)
+  // un défi « du premier coup » : passé si la pièce a été rendue sous la note demandée, ou rendue plus d'une fois
+  const premier = (x, m, s) => { const n = x.N[m - 1], r = !!x.R[m], k = fois(x, m), fait = r && n != null && n >= s && k === 1;
+    return { fait, perdu: !fait && (k > 1 || (r && n != null)), info: noteDe(n) + (k > 1 ? `, rendue ${k} fois : ce défi comptait seulement au premier rendu` : r ? "" : n != null ? ", pas encore rendue" : "") }; };
+  const moyD = (i, s) => (x) => { const m = moy(x.d, i); return { fait: m != null && m >= s, info: m == null ? "" : `ta moyenne : ${fr(m, 2)} m` }; };
+  // ★ Décollage : les bases
+  SERIE("vol", 1, 8, 10, "Sur ton tableau de bord. Tu peux la refaire : c'est ta meilleure note qui compte.");
+  ajoute("equipe", "F", 1, 5, "Ton équipe est formée : son nom et ses membres", "Étape 2 : écris-les dans la page.", "etapes#2e", (x) => plein((x.d.f || {}).eqNom) && plein((x.d.f || {}).eqMb));
+  ajoute("atelier", "B", 1, 10, "Les cinq défis de l'atelier 3D (2 points par défi)", "Atelier 3D, pièce d'essai : la plaque, le biseau, le trou, le congé, tout en noir.", "cao#tu-0",
+    (x) => { const n = ["d1", "d2", "d3", "d4", "d5"].filter((k) => x.es[k]).length; return { fait: n === 5, pts: 2 * n, info: `${n} défi${n > 1 ? "s" : ""} sur 5` }; });
+  ajoute("tuto", "B", 1, 6, "Le didacticiel noté à 20 / 20", "Atelier 3D, pièce d'essai, bouton « Didacticiel noté » : suis le bouton qui clignote.", "cao#tu-1", (x) => ({ fait: x.N[0] === 20, info: noteDe(x.N[0]) }));
+  ajoute("eval1", "B", 1, 5, "Évaluation 1, la platine : rendue, avec 10 / 20 ou plus", "Atelier 3D, bouton « Évaluation 1 » : rien ne clignote, lis le plan.", "cao#tu-2", (x) => ({ fait: !!x.R[2] && x.N[1] >= 10, info: noteDe(x.N[1]) + (x.N[1] != null && !x.R[2] ? ", pas encore rendue" : "") }));
+  ajoute("eval2", "B", 1, 5, "Évaluation 2, le support : rendue, avec 10 / 20 ou plus", "Atelier 3D, bouton « Évaluation 2 ».", "cao#tu-3", (x) => ({ fait: !!x.R[3] && x.N[2] >= 10, info: noteDe(x.N[2]) + (x.N[2] != null && !x.R[3] ? ", pas encore rendue" : "") }));
+  SERIE("onshape", 1, 8, 10, "Sur ton tableau de bord. Tu peux la refaire : c'est ta meilleure note qui compte.");
+  ajoute("idees", "E", 1, 7, "Trois idées dessinées, une choisie, et pourquoi", "Onglet « Créer ».", "creer", (x) => !!x.ch && String((x.a && x.a.pourquoi) || "").trim().length >= 10);
+  ajoute("nom", "E", 1, 4, "Un nom et des couleurs à toi pour ton planeur", "Onglet « Créer » : son nom, la couleur du fuselage ou de l'aile.", "creer", (x) => !!x.ch && plein(x.ch.nom) && ((x.ch.cf || BLEU0) !== BLEU0 || (x.ch.ca || ORANGE0) !== ORANGE0));
+  ajoute("sim1", "C", 1, 3, "Version 1 : la distance prévue par le simulateur, notée", "Onglet « Simulateur » : entre tes valeurs, puis « Noter dans le carnet ».", "sim", (x) => nombre(x.e(0).prev) != null);
+  ajoute("fiche", "B", 1, 8, "Ta version 1 conforme : la fiche toute verte", "Étape 5 : relève les dimensions et les volumes de tes pièces dans l'atelier 3D.", "etapes#4c", (x) => {
+    const f = x.d.f || {}, c = x.d.c || {}, n = (k) => nombre(f[k]), V = ["vf", "va", "vs"].map(n), env = n("env"), ep = n("ep"), lon = n("lon");
+    const m = V.every((v) => v != null) ? V.reduce((s, v) => s + v, 0) * 1.24 + (n("lest") || 0) : null, cn = ep == null ? NaN : ep / 0.2;
+    return env != null && env <= 210 && ep > 0 && Math.abs(cn - Math.round(cn)) < 1e-6 && lon != null && lon <= 210 && m != null && m <= 30 && !!c.plat; });
+  SERIE("essais", 1, 8, 10, "Sur ton tableau de bord. Tu peux la refaire : c'est ta meilleure note qui compte.");
+  ajoute("protocole", "C", 1, 4, "Ton protocole d'essai, écrit avant le premier lancer", "Onglet « Mes essais » : les quatre lignes du protocole.", "essais", (x) => ["p1", "p2", "p3", "p4"].every((k) => plein(x.d[k])));
+  ajoute("v1", "C", 1, 6, "Version 1 : pesée, et trois lancers notés", "Onglet « Mes essais » : la masse et les trois distances.", "essais#t-essais", (x) => nombre(x.e(0).m) != null && lancers(x.d, 0).length === 3);
+  ajoute("modif", "C", 1, 5, "Une seule modification : laquelle, pourquoi, et ce que tu attends", "Onglet « Mes essais », « Entre la version 1 et la version 2 ».", "essais#modif", (x) => ["modif", "pourquoi", "attendu"].every((k) => plein(x.d[k])));
+  ajoute("concours", "D", 1, 10, "Ton planeur a volé au concours : trois lancers notés", "Ligne « Concours » de « Mes essais ». Le professeur valide après le concours.", "essais#t-essais", (x) => lancers(x.d, 2).length === 3, { attend: "concours" });
+  ajoute("seances", "F", 1, 6, "Le professeur valide : tu travailles à chaque séance, matériel respecté", "Le professeur le valide en classe.", "", null, { prof: "seances" });
+  // ★★ Croisière : du bon travail
+  SERIE("vol", 2, 5, 15, "Refais la série : les questions et les valeurs changent.");
+  ajoute("eval1-16", "B", 2, 3, "Évaluation 1 : 16 / 20 ou plus, du premier coup", "Relis le plan : chaque cote compte. Compte seulement au premier rendu.", "cao#tu-2", (x) => premier(x, 2, 16));
+  ajoute("eval2-16", "B", 2, 3, "Évaluation 2 : 16 / 20 ou plus, du premier coup", "Relis le plan : chaque cote compte. Compte seulement au premier rendu.", "cao#tu-3", (x) => premier(x, 3, 16));
+  SERIE("onshape", 2, 5, 15, "Refais la série : les questions et les valeurs changent.");
+  ajoute("diff", "E", 2, 4, "Trois idées vraiment différentes", "Au moins deux choses changent nettement d'une idée à l'autre : envergure, forme de l'aile, flèche, nez, queue…", "creer", (x) => {
+    const I = (x.a && Array.isArray(x.a.idees) ? x.a.idees : []).filter(Boolean);
+    return I.length >= 3 && differentes(I[0], I[1]) && differentes(I[0], I[2]) && differentes(I[1], I[2]); });
+  ajoute("stl", "B", 2, 4, "Le professeur a reçu les STL de ta version 1, prêts à imprimer", "Atelier 3D : le contrôle avant impression tout vert, puis envoie tes trois fichiers.", "cao", null, { prof: "stl" });
+  SERIE("essais", 2, 5, 15, "Refais la série : les questions et les valeurs changent.");
+  ajoute("v2", "C", 2, 6, "Version 2 : la prévision du simulateur, et trois lancers", "Teste ta modification dans le simulateur, puis lance trois fois.", "essais#t-essais", (x) => nombre(x.e(1).prev) != null && lancers(x.d, 1).length === 3);
+  ajoute("c4", "D", 2, 4, "Concours : 4 m de moyenne ou plus", "La moyenne de tes trois lancers du concours.", "essais#t-essais", moyD(2, 4), { attend: "concours" });
+  ajoute("oral", "C", 2, 3, "Tes deux minutes devant la classe : les trois phrases prêtes", "Étape 8 : « Notre version 1… », « Nous avons changé… », « Résultat… ».", "etapes#7o", (x) => ["o1", "o2", "o3"].every((k) => plein((x.d.f || {})[k])));
+  ajoute("delais", "F", 2, 4, "Le professeur valide : délais tenus (fichiers et carnet rendus à temps)", "Le professeur le valide.", "", null, { prof: "delais" });
+  // ★★★ Haute altitude : c'est difficile
+  SERIE("vol", 3, 3, 18, "Presque sans faute.");
+  ajoute("evals-20", "B", 3, 3, "Les deux évaluations à 20 / 20, du premier coup", "Toutes les cotes justes, sur les deux pièces, dès le premier rendu.", "cao#tu-2", (x) => { const a = premier(x, 2, 20), b = premier(x, 3, 20); return { fait: a.fait && b.fait, perdu: a.perdu || b.perdu }; });
+  SERIE("onshape", 3, 3, 18, "Presque sans faute.");
+  ajoute("forme", "E", 3, 2, "Un planeur vraiment à toi : trois choses changées nettement par rapport au planeur de départ, et son fuselage redessiné", "Envergure, forme de l'aile, flèche, nez, queue… sans sortir du cahier des charges, et il doit encore bien voler.", "creer",
+    (x) => { if (!x.ch) return false; const n = ecarts(x.ch, DEPART), f = !!x.ch.cao && Array.isArray(x.ch.cao.fus) && x.ch.cao.fus.length > 0; return { fait: n >= 3 && f, info: `${n} chose${n > 1 ? "s" : ""} changée${n > 1 ? "s" : ""}${f ? "" : ", fuselage pas encore redessiné"}` }; });
+  SERIE("essais", 3, 3, 18, "Presque sans faute.");
+  ajoute("regulier", "C", 3, 4, "Des lancers réguliers : trois lancers d'une même version à 50 cm près, et 3 m de moyenne ou plus", "Même lanceur, même geste, même hauteur.", "essais#t-essais", (x) => {
+    for (let i = 0; i < 3; i++) { const L = lancers(x.d, i); if (L.length === 3 && Math.max(...L) - Math.min(...L) <= 0.5 + 1e-9 && moy(x.d, i) >= 3) return true; } return false; }, { attend: "carnet" });
+  ajoute("progres", "C", 3, 4, "Un vrai progrès : ta version 2 va au moins 15 % plus loin que ta version 1", "Change une seule chose, celle que le vol de ta version 1 t'a montrée.", "essais#t-essais", (x) => {
+    const a = moy(x.d, 0), b = moy(x.d, 1); if (a == null || b == null || !(a > 0)) return false;
+    return { fait: b >= 1.15 * a - 1e-9, info: `${b >= a ? "+" : "−"}${fr(Math.abs(b - a) / a * 100, 0)} %` }; }, { attend: "carnet" });
+  ajoute("c6", "D", 3, 3, "Concours : 6 m de moyenne ou plus", "", "essais#t-essais", moyD(2, 6), { attend: "concours" });
+  ajoute("part", "F", 3, 2, "Le professeur valide : chacun de ton équipe a une part visible du travail", "Le professeur le valide.", "", null, { prof: "part" });
+  // ★★★★ Record : presque impossible
+  ajoute("series-20", "A", 4, 2, "Les trois séries à 20 / 20", "Sans aucune faute.", "tab", (x) => !!x.S && Object.keys(SERIES).every((k) => x.S[k] === 20));
+  ajoute("noir", "B", 4, 3, "Ton planeur tout en noir : toutes les esquisses de ses trois pièces entièrement cotées", "Comme le défi 5 de la pièce d'essai, mais sur ton planeur : fuselage, aile et stabilisateur.", "cao", (x) => !!x.ch && toutNoir(x.ch, x.P3));
+  ajoute("prevision", "C", 4, 5, "Une prévision juste : ta version 2 à moins de 10 % de la distance prévue par le simulateur", "Mets dans le simulateur les vraies valeurs de ton planeur (masse, point d'équilibre).", "sim", (x) => {
+    const m = moy(x.d, 1), p = nombre(x.e(1).prev); if (m == null || p == null || !(m > 0)) return false;
+    return { fait: Math.abs(p - m) / m <= 0.1 + 1e-9, info: `écart ${fr(Math.abs(p - m) / m * 100, 0)} %` }; }, { attend: "carnet" });
+  ajoute("c8", "D", 4, 3, "Concours : 8 m de moyenne ou plus", "", "essais#t-essais", moyD(2, 8), { attend: "concours" });
+  ajoute("style", "E", 4, 3, "Le professeur valide : un vrai style, finition soignée et signe de ton équipe", "Une référence transformée en forme à toi, sans nuire au vol.", "", null, { prof: "style" });
+  ajoute("autonome", "F", 4, 3, "Le professeur valide : une équipe autonome, qui aide aussi les autres", "Le professeur le valide.", "", null, { prof: "autonome" });
+
+  /* ---------- le calcul : o = { d (avancement), a (atelier), P3 (Planeur3D, pour les notes de l'atelier), series ({ vol, onshape, essais } : meilleures
+     notes sur 20, ou null si l'élève n'est pas connecté), valides ({ concours, stl, … } : ce que le professeur a validé) } ---------- */
+  function calculer(o) {
+    o = o || {};
+    const d = o.d && typeof o.d === "object" ? o.d : {}, a = o.a && typeof o.a === "object" ? o.a : {}, P3 = o.P3 || null, V = o.valides && typeof o.valides === "object" ? o.valides : {};
+    const es = a.essai && typeof a.essai === "object" ? a.essai : {};
+    let N = [null, null, null]; try { if (P3 && P3.notesEssai && a.essai) N = P3.notesEssai(es) || N; } catch (e) { N = [null, null, null]; }
+    const x = { d, a, es, R: es.R || {}, N, S: o.series || null, V, P3, ch: choisie(a), e: (i) => ((d.essais || {})[i]) || {} };
+    // ce que le professeur a vu : quand il valide le concours ou le carnet, il garde les lancers qu'il avait sous les yeux
+    // ({ L } pour le concours, { e } pour le carnet) ; les défis qui l'attendaient se calculent sur ces valeurs-là
+    const vu = (k) => {
+      const sv = V[k]; if (!sv || typeof sv !== "object") return x;
+      const E = Object.assign({}, d.essais || {});
+      if (k === "concours" && Array.isArray(sv.L)) E[2] = { d1: sv.L[0], d2: sv.L[1], d3: sv.L[2] };
+      if (k === "carnet" && sv.e && typeof sv.e === "object") [0, 1, 2].forEach((i) => { E[i] = sv.e[i] && typeof sv.e[i] === "object" ? sv.e[i] : {}; });
+      const dv = Object.assign({}, d, { essais: E }); return Object.assign({}, x, { d: dv, e: (i) => E[i] || {} });
+    };
+    const defis = DEFIS.map((df) => {
+      let r = {};
+      if (df.test) { try { r = df.test(df.attend && V[df.attend] ? vu(df.attend) : x); } catch (e) { r = false; } if (typeof r === "boolean" || r == null) r = { fait: !!r }; }
+      let pts = r.pts != null ? Math.max(0, Math.min(df.pts, r.pts)) : r.fait ? df.pts : 0, etat = r.fait ? "gagne" : r.perdu ? "perdu" : pts > 0 ? "partiel" : "afaire";
+      if (df.prof) { const ok = !!V[df.prof]; pts = ok ? df.pts : 0; etat = ok ? "gagne" : "prof"; }
+      else if (df.attend && V[df.attend]) { if (!r.fait && df.attend === "concours") { pts = 0; etat = "perdu"; } }          // le concours a eu lieu : ce qui n'est pas atteint est passé
+      else if (df.attend && (r.fait || pts > 0)) { pts = 0; etat = "attente"; }
+      return { id: df.id, c: df.c, e: df.e, max: df.pts, pts, etat, titre: df.titre, comment: df.comment, aller: df.aller, info: r.info || "", prof: df.prof || df.attend || "", attend: df.attend || "" };
+    });
+    const pts = defis.reduce((s, y) => s + y.pts, 0), parC = {}, parE = {};
+    for (const k of Object.keys(CRITERES)) parC[k] = { pts: 0, max: 0 };
+    for (const p of PALIERS) parE[p.e] = { pts: 0, max: 0 };
+    for (const y of defis) { parC[y.c].pts += y.pts; parC[y.c].max += y.max; parE[y.e].pts += y.pts; parE[y.e].max += y.max; }
+    // le prochain défi à tenter : le plus facile d'abord, dans l'ordre du projet ; pas ce que le professeur valide, ni le concours (il a sa date),
+    // ni les séries si l'élève n'est pas connecté (elles ne comptent pas)
+    const prochain = defis.find((y) => (y.etat === "afaire" || y.etat === "partiel") && !(y.prof && !y.attend) && y.attend !== "concours" && !(y.c === "A" && !x.S)) || null;
+    return { pts, max: 200, note: Math.round(pts) / 10, defis, parC, parE, prochain };
+  }
+  // les meilleures notes des trois séries du projet, sur 20, à partir de l'historique des entraînements de l'élève
+  function seriesDe(historique) {
+    const S = {};
+    for (const k of Object.keys(SERIES)) {
+      const L = (historique || []).filter((t) => t && t.module === SERIES[k][0] && +t.score_max > 0).map((t) => (20 * +t.score) / +t.score_max);
+      S[k] = L.length ? Math.round(Math.max(...L) * 100) / 100 : null;
+    }
+    return S;
+  }
+  /* ---------- ce que le professeur valide (sa supervision « En direct », la page des notes) : retours.planeur.v ----------
+     Pour le concours et le carnet, il garde les lancers qu'il a sous les yeux (vu) : les points se calculent sur ces valeurs-là. */
+  function vu(d, k) {
+    const E = (d && typeof d === "object" && d.essais && typeof d.essais === "object") ? d.essais : {}, c = (i) => (E[i] && typeof E[i] === "object" ? E[i] : {});
+    const L = (i) => [c(i).d1, c(i).d2, c(i).d3].map((x) => (x == null ? "" : x)), z = (x) => (x == null ? "" : x);
+    if (k === "concours") return { L: L(2) };
+    const e = {}; [0, 1, 2].forEach((i) => { const l = L(i); e[i] = { m: z(c(i).m), d1: l[0], d2: l[1], d3: l[2], prev: z(c(i).prev) }; }); return { e };
+  }
+  // les retours de l'élève, avec une case cochée (on) ou décochée : un nouvel objet, le reste des retours est gardé
+  function valider(retours, k, on, d) {
+    const cur = retours && typeof retours === "object" ? retours : {}, pl = Object.assign({}, cur.planeur && typeof cur.planeur === "object" ? cur.planeur : {}), v = Object.assign({}, pl.v && typeof pl.v === "object" ? pl.v : {});
+    if (on) v[k] = ATTEND[k] ? Object.assign({ t: new Date().toISOString() }, vu(d, k)) : new Date().toISOString(); else delete v[k];
+    return Object.assign({}, cur, { planeur: Object.assign(pl, { v }) });
+  }
+  const valides = (retours) => { const pl = retours && typeof retours === "object" ? retours.planeur : null; return (pl && pl.v && typeof pl.v === "object") ? pl.v : {}; };
+  // validé, puis l'élève a changé ses lancers : ses points restent ceux de ce que le professeur a vu
+  function change(v, k, d) { const sv = v && v[k]; if (!ATTEND[k] || !sv || typeof sv !== "object") return false; const S = vu(d, k); return JSON.stringify(k === "concours" ? sv.L : sv.e) !== JSON.stringify(k === "concours" ? S.L : S.e); }
+  const zone = (note) => (note >= 18 ? "Record : presque impossible" : note >= 15 ? "Haute altitude : c'est difficile" : note >= 10 ? "Croisière : du bon travail" : "Décollage : les bases");
+
+  const API = { PALIERS, CRITERES, SERIES, VALIDES, ATTEND, DEFIS, calculer, seriesDe, zone, fr, ecarts, vu, valider, valides, change };
+  if (typeof module === "object" && module.exports) { module.exports = API; return; }
+  g.PlaneurPoints = API;
+
+  /* ==================== sur la page du projet (2si-planeur.html) ==================== */
+  const barre = document.getElementById("pts-barre"), page = document.getElementById("pts-page");
+  if (!barre || !page) return;
+  const K1 = "sip_2si_planeur", K2 = "sip_2si_planeur_atelier", KG = "sip_2si_planeur_gagnes", KP = "sip_2si_planeur_points";
+  const lire = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const etoiles = (e) => "★".repeat(e) + `<span class="pts-vide">${"★".repeat(4 - e)}</span>`;
+  let series = null, R = null, minut = 0, lu = 0, seriesLues = false;
+  const ouverts = {};          // les paliers ouverts ou fermés par l'élève restent comme il les a mis
+  page.addEventListener("toggle", (ev) => { const d = ev.target; if (d.dataset && d.dataset.palier) ouverts[d.dataset.palier] = d.open; }, true);
+  const session = () => { try { return window.SIP && SIP.session && SIP.session.get(); } catch (e) { return null; } };
+  async function lireSeries(force) {          // les séries notées de l'élève connecté (son historique d'entraînements)
+    const s = session(); if (!s || s.apercu || !window.SIP || !SIP.api || !SIP.api.etat) { series = null; seriesLues = true; return; }
+    if (!force && Date.now() - lu < 60000) return; lu = Date.now();
+    try { const r = await SIP.api.etat(); series = seriesDe((r && r.historique) || []); seriesLues = true; } catch (e) { /* hors ligne : on garde ce qu'on avait */ }
+  }
+  function calcul() { return calculer({ d: lire(K1) || {}, a: lire(K2) || {}, P3: window.Planeur3D || null, series, valides: valides(window.PLANEUR_RETOURS) }); }
+  const jauge = (note, grand) => `<div class="pts-jauge${grand ? " grand" : ""}" role="img" aria-label="Ta note : ${fr(note)} sur 20"><div class="pts-zones"><i></i><i></i><i></i><i></i></div><b class="pts-rempli" style="width:${Math.min(100, note * 5)}%"></b><span class="pts-avion" style="left:${Math.min(100, note * 5)}%">✈</span></div>
+    ${grand ? `<div class="pts-graduation"><span style="left:0">0</span><span style="left:50%">10</span><span style="left:75%">15</span><span style="left:90%">18</span><span style="left:100%">20</span></div>` : ""}`;
+  function rendre() {
+    R = calcul();
+    const p = R.prochain, s = session();
+    barre.innerHTML = `<button type="button" class="pts-note" data-aller="eval" title="Voir mes points"><span>Ta note du moment</span><b>${fr(R.note)}<small> / 20</small></b></button>
+      <div class="pts-mil">${jauge(R.note)}<span class="pts-z">${R.pts} points sur 200 · ${esc(zone(R.note))}</span></div>
+      <button type="button" class="btn-lien pts-voir" data-aller="eval">Mes défis et mes points →</button>`;
+    const ligne = (y) => `<div class="pts-d ${y.etat}"><span class="pts-ic" aria-hidden="true">${{ gagne: "✓", partiel: "◐", attente: "⏳", prof: "👤", afaire: "○", perdu: "✕" }[y.etat]}</span>
+        <div class="pts-t"><b>${esc(y.titre)}</b><small><span class="pts-c">${y.c} · ${esc(CRITERES[y.c][0])}</span>${y.comment ? " · " + esc(y.comment) : ""}${y.info ? ` · <i>${esc(y.info)}</i>` : ""}${y.etat === "attente" ? ` · <i>fait : ${esc(ATTEND[y.attend] || "le professeur doit le voir")}</i>` : y.etat === "prof" ? " · <i>le professeur le valide</i>" : y.etat === "perdu" ? ` · <i>${y.attend === "concours" ? "le concours a eu lieu : ce défi est passé" : "ce défi est passé"}</i>` : ""}</small></div>
+        <span class="pts-p">${y.etat === "gagne" ? `+${y.pts}` : y.etat === "partiel" ? `${y.pts} / ${y.max}` : y.etat === "perdu" ? `<s>${y.max}</s>` : `${y.max}`}<small>pts</small></span>
+        ${y.aller && (y.etat === "afaire" || y.etat === "partiel") ? `<button type="button" class="btn-lien pts-va" data-aller="${esc(y.aller)}">Y aller →</button>` : ""}</div>`;
+    page.innerHTML = `<div class="carte pts-tete"><div class="pts-grand"><span>Ta note du moment</span><b>${fr(R.note)}<small> / 20</small></b><span class="discret">${R.pts} points sur 200</span></div>
+        <div class="pts-droite">${jauge(R.note, true)}<p class="pts-legende"><b>Jusqu'à 10</b> : les bases du projet · <b>de 10 à 15</b> : du bon travail · <b>de 15 à 18</b> : c'est difficile · <b>18 à 20</b> : presque impossible.</p>
+        ${!s ? `<p class="astuce"><b>Connecte-toi au site</b> (Mon espace) : tes séries notées comptent dans ta note, et le professeur voit tes points.</p>` : ""}</div>
+        ${p ? `<div class="pts-proch"><span>Prochain défi ${etoiles(p.e)}</span><b>${esc(p.titre)}</b>${p.aller ? `<button type="button" class="btn" data-aller="${esc(p.aller)}">+${p.max - p.pts} points : j'y vais →</button>` : ""}</div>` : `<div class="pts-proch"><b>Tous les défis que tu peux faire seul sont réussis : bravo.</b></div>`}</div>
+      ${PALIERS.map((P) => { const L = R.defis.filter((y) => y.e === P.e), q = R.parE[P.e];
+        const ouvert = ouverts[P.e] != null ? ouverts[P.e] : P.e <= 2 || q.pts > 0;
+        return `<details class="carte pts-palier p${P.e}" data-palier="${P.e}"${ouvert ? " open" : ""}><summary><span class="pts-et">${etoiles(P.e)}</span><span class="pts-pn"><b>${esc(P.nom)}</b><span class="discret">${esc(P.dit)}</span></span><span class="pts-pq">${q.pts} / ${q.max}<small> points</small></span><span class="pts-pb"><i style="width:${q.max ? (q.pts / q.max) * 100 : 0}%"></i></span></summary>
+          <div class="pts-liste">${L.map(ligne).join("")}</div></details>`; }).join("")}
+      <div class="carte"><h2 style="margin-top:0">Comment ta note se calcule</h2>
+        <p>Ta note, ce sont tes points divisés par 10 : <b>200 points = 20 / 20</b>. Les défis faciles rapportent beaucoup de points ensemble ; les défis difficiles, peu à la fois, mais ce sont eux qui font passer au-dessus de 15. Le site vérifie lui-même presque tout ; le professeur valide ce qu'il voit en classe (👤), ton carnet d'essais et les lancers du concours (⏳). Les défis ★★ et ★★★ des évaluations de l'atelier 3D se gagnent du premier coup ; un défi passé (✕) ne se rattrape plus.</p>
+        <div class="pl-scroll"><table class="pl pts-tab"><tr><th></th><th>Critère</th>${PALIERS.map((P) => `<th class="n">${"★".repeat(P.e)}</th>`).join("")}<th class="n">Total</th><th class="n">Toi</th></tr>
+        ${Object.keys(CRITERES).map((k) => `<tr><td class="n"><b>${k}</b></td><td>${esc(CRITERES[k][0])}</td>${PALIERS.map((P) => `<td class="n">${DEFIS.filter((x) => x.c === k && x.e === P.e).reduce((s2, x) => s2 + x.pts, 0)}</td>`).join("")}<td class="n"><b>${CRITERES[k][1]}</b></td><td class="n">${R.parC[k].pts}</td></tr>`).join("")}
+        <tr><th colspan="2">Total</th>${PALIERS.map((P) => `<th class="n">${R.parE[P.e].max}</th>`).join("")}<th class="n">200</th><th class="n">${R.pts}</th></tr></table></div></div>`;
+    try { localStorage.setItem(KP, JSON.stringify({ pts: R.pts, note: R.note, t: Date.now(), qui: (s && s.eleve_id) || "" })); } catch (e) { /* rien */ }          // pour la tuile du tableau de bord
+    feter();
+  }
+  // un défi tout juste réussi : on le dit (pas au premier chargement). Tant que les séries ou les validations du professeur
+  // ne sont pas encore lues, leurs défis gardent l'état d'avant : on ne refête pas ce qui était déjà gagné.
+  function feter() {
+    const avant = lire(KG), retoursLus = window.PLANEUR_RETOURS !== undefined || !session();
+    const enAttente = (y) => (!seriesLues && y.c === "A") || (!retoursLus && !!y.prof);
+    const maint = R.defis.filter((y) => (enAttente(y) ? Array.isArray(avant) && avant.indexOf(y.id) >= 0 : y.etat === "gagne")).map((y) => y.id);
+    try { localStorage.setItem(KG, JSON.stringify(maint)); } catch (e) { /* rien */ }
+    if (!Array.isArray(avant)) return;
+    const nv = R.defis.filter((y) => y.etat === "gagne" && !enAttente(y) && avant.indexOf(y.id) < 0).slice(0, 3);
+    nv.forEach((y, i) => setTimeout(() => {
+      const t = document.createElement("div"); t.className = "pts-bravo p" + y.e; t.setAttribute("role", "status");
+      t.innerHTML = `<b>+${y.pts} points</b> ${"★".repeat(y.e)}<span>${esc(y.titre)}</span>`; document.body.appendChild(t);
+      setTimeout(() => t.classList.add("fin"), 4200); setTimeout(() => t.remove(), 4800);
+    }, i * 900));
+  }
+  const plusTard = () => { clearTimeout(minut); minut = setTimeout(rendre, 500); };
+  // aller là où se fait un défi : un onglet, un endroit de l'onglet, l'atelier 3D, ou le tableau de bord
+  function aller(dest) {
+    if (dest === "tab") { location.href = "../index.html#/tableau"; return; }
+    const [s, id] = dest.split("#");
+    if (typeof g.ouvrir === "function") g.ouvrir(s); history.replaceState(null, "", "#" + s);
+    let cible = id ? document.getElementById(id) : null;
+    if (s === "cao" && /^tu-[0-3]$/.test(id || "")) { const pe = document.querySelector('#cao [data-piece="essai"]'); if (pe) pe.click(); const bt = document.querySelector(`#atelier3d [data-o="${id}"]`); if (bt) bt.click(); cible = document.getElementById("cao"); }
+    if (s === "etapes" && id) { cible = document.getElementById("c-" + id); const d = cible && cible.closest("details"); if (d) d.open = true; }
+    if (cible) setTimeout(() => cible.scrollIntoView({ behavior: "smooth", block: s === "etapes" ? "center" : "start" }), 60); else window.scrollTo(0, 0);
+  }
+  document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-aller]"); if (!b || !(barre.contains(b) || page.contains(b))) return; ev.preventDefault(); aller(b.dataset.aller); });
+  // tout ce qui change le projet passe par PLANEUR_SYNC (la page, l'atelier d'idées, l'atelier 3D) : les points suivent
+  const avant = g.PLANEUR_SYNC; g.PLANEUR_SYNC = function () { if (avant) avant.apply(this, arguments); plusTard(); };
+  g.addEventListener("planeur-idee", plusTard);
+  document.addEventListener("planeur-retours", plusTard);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) lireSeries().then(plusTard); });
+  g.PLANEUR_POINTS = { calcul, rendre: () => rendre(), dernier: () => R, relireSeries: () => lireSeries(true).then(rendre) };   // pour la page et les essais
+  rendre();
+  lireSeries(true).then(rendre);
+  g.addEventListener("load", () => setTimeout(rendre, 1500));          // l'atelier 3D a calculé ses notes
+})(typeof window !== "undefined" ? window : globalThis);

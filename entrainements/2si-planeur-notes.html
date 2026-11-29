@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Seconde SI · Projet planeur · notes des équipes</title>
+<title>Seconde SI · Projet planeur · les points des élèves</title>
 <link rel="stylesheet" href="../assets/style.css">
 <style>
 table.pl{width:100%;border-collapse:collapse;font-size:.92rem;margin:8px 0}
@@ -19,6 +19,17 @@ table.pl td.g{text-align:left}
 .tot{font-family:var(--f-mono);font-weight:700;font-size:1.05rem;white-space:nowrap}
 .x{border:0;background:none;color:var(--bad);cursor:pointer;font-size:1.1rem}
 @media print{.no-print,.haut{display:none!important}.nt input,.nt select{border:0;padding:0}}
+/* les points des élèves (2si-planeur/points.js) et les cases à valider */
+table.pts td.g{white-space:nowrap}
+table.pts .note{font-family:var(--f-mono);font-weight:700;font-size:1.05rem;color:var(--accent);white-space:nowrap}
+table.pts th.vc,table.pts td.vc{min-width:64px}
+.vb{appearance:none;font:inherit;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:2px solid var(--rule-2,#9aa5b5);border-radius:6px;background:var(--paper);color:#fff;font-weight:700;cursor:pointer;padding:0}
+.vb.on{background:var(--good);border-color:var(--good)}
+.vb:disabled{opacity:.5;cursor:progress}
+.vc small{display:block;font-size:.72rem;color:var(--ink-2);line-height:1.2;margin-top:2px;white-space:nowrap}
+.vc small.att{color:#a86500;font-weight:600}.vc small.chg{color:var(--bad);font-weight:600}
+.pts-att{font-size:.82rem;text-align:left!important;color:#a86500}
+@media print{.vb{border:0;color:var(--ink);background:none!important}.vb.on::after{content:"oui"}.vb.on{font-size:0}.vb.on::after{font-size:.8rem;color:var(--ink)}}
 </style>
 </head>
 <body>
@@ -28,11 +39,18 @@ table.pl td.g{text-align:left}
 </div></header>
 <main class="large nt">
 <div class="eyebrow">Seconde SI · projet planeur · professeur</div>
-<h1>Notes des équipes</h1>
-<p>Un niveau de 1 à 4 par critère, la note sur 20 se calcule seule. <b>Les notes restent sur cet appareil</b> (elles ne sont pas envoyées au site) : exporte le CSV pour les garder ou les reporter dans Pronote.</p>
-<p class="no-print"><button class="btn" id="add">+ Ajouter une équipe</button> <button class="btn sec" id="csv">Exporter en CSV</button> <button class="btn sec" onclick="window.print()">Imprimer</button> <button class="btn sec" id="raz">Tout effacer</button></p>
+<h1>Les points des élèves</h1>
+<p>La note de chaque élève se calcule toute seule : son projet (enregistré sur son compte quand il travaille connecté), ses séries notées, et ce que tu valides ici d'un clic. <b>200 points = 20 / 20</b>, en quatre paliers de défis : ★ Décollage 108 points (les bases), ★★ Croisière 46 (du bon travail), ★★★ Haute altitude 27 (c'est difficile), ★★★★ Record 19 (presque impossible). L'élève voit le détail dans l'onglet « Mes points » de son projet.</p>
+<p class="no-print"><button class="btn sec" id="pts-maj">Actualiser</button> <button class="btn sec" id="pts-csv" disabled>Exporter en CSV (pour Pronote)</button> <button class="btn sec" onclick="window.print()">Imprimer</button></p>
+<div class="pl-scroll"><table class="pl pts" id="pts"></table></div>
+<p class="discret" id="pts-msg"></p>
+<p class="discret">Les cases : <b>Séances</b> travail à chaque séance, matériel respecté (★, 6 points) · <b>STL v1</b> les STL de la version 1 reçus, prêts à imprimer (★★, 4) · <b>Carnet</b> le carnet d'essais vérifié, les mesures notées sont vraies (les lancers réguliers, le progrès de 15 %, la prévision juste : ★★★ et ★★★★, 13 points) · <b>Concours</b> les trois lancers du concours vus, les distances notées justes (★ à ★★★★, 20 points) · <b>Délais</b> fichiers et carnet rendus à temps (★★, 4) · <b>Part</b> chacun de l'équipe a une part visible du travail (★★★, 2) · <b>Style</b> finition soignée, signe de l'équipe (★★★★, 3) · <b>Autonome</b> équipe autonome, qui aide aussi les autres (★★★★, 3). Pour le carnet et le concours, la case garde les lancers que l'élève a notés à ce moment-là : ses points se calculent sur ces valeurs, même s'il les change ensuite (⚠ : ils ont changé depuis ; décoche et recoche pour valider les nouveaux).</p>
+<details class="carte" id="ancien" hidden><summary><b>L'ancien barème (un niveau de 1 à 4 par critère)</b> : les notes déjà saisies sur cet appareil</summary>
+<p>Ces notes restent sur cet appareil (elles ne sont pas envoyées au site) : exporte le CSV pour les garder.</p>
+<p class="no-print"><button class="btn" id="add">+ Ajouter une équipe</button> <button class="btn sec" id="csv">Exporter en CSV</button> <button class="btn sec" id="raz">Tout effacer</button></p>
 <div class="pl-scroll"><table class="pl" id="t"></table></div>
 <p class="discret" id="regle"></p>
+</details>
 <h2 class="no-print" id="stl">Où en est chaque élève, et ses fichiers à imprimer</h2>
 <p class="no-print">Lu sur le compte des élèves (il faut être connecté à l'espace professeur dans ce navigateur). Les fichiers STL sont fabriqués ici, à partir du planeur que l'élève a dessiné dans l'atelier 3D : en millimètres, chaque pièce posée à plat.</p>
 <p class="no-print"><button class="btn" id="av-zip" disabled>Tout télécharger : les STL de tous les élèves (un fichier ZIP)</button> <button class="btn sec" id="av-charger">Actualiser</button></p>
@@ -40,7 +58,8 @@ table.pl td.g{text-align:left}
 <p class="discret no-print" id="av-msg"></p>
 </main>
 <script>
-/* Même barème que la page élève (entrainements/2si-planeur.html) : si tu changes l'un, change l'autre. */
+/* L'ANCIEN barème (niveaux 1 à 4 par critère), remplacé le 29 nov. 2026 par les points (2si-planeur/points.js, « Les points des élèves »
+   ci-dessus). Gardé pour les notes déjà saisies sur cet appareil : la partie ne s'affiche que s'il y en a. */
 const PARTS = [
   { id: "A", nom: "Connaissances", pts: 5, type: "note", aide: "moyenne /20 des 3 séries" },
   { id: "B", nom: "Modèle 3D", pts: 5, crit: ["B1 Esquisses", "B2 Cahier des charges", "B3 Prêt à imprimer"] },
@@ -99,8 +118,65 @@ document.getElementById("csv").onclick = () => {
 };
 document.getElementById("regle").textContent = "Niveaux : 1 = 0 % des points du critère, 2 = 40 %, 3 = 75 %, 4 = 100 % ; les critères d'une même partie comptent autant les uns que les autres. Performance : classement des distances par tiers (2 · 1,5 · 1 point), 0 si le planeur n'a pas volé (distance 0). Partie A : moyenne sur 20 des meilleures notes aux trois séries (espace prof du site).";
 rendu();
+if (E.length) document.getElementById("ancien").hidden = false;
 </script>
 <script src="2si-planeur/cao.js"></script>
+<script src="2si-planeur/points.js"></script>
+<script>
+/* Les points des élèves (2si-planeur/points.js, le même calcul que l'onglet « Mes points » de l'élève et que « En direct ») :
+   le projet de chaque élève (projets_eleves.etat.planeur), ses séries notées, et les cases du professeur (projets_eleves.retours.planeur.v). */
+(function () {
+  const PP = window.PlaneurPoints, T = document.getElementById("pts"), M = document.getElementById("pts-msg"), B = document.getElementById("pts-csv");
+  const h = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const COURT = { seances: "Séances", stl: "STL v1", carnet: "Carnet", concours: "Concours", delais: "Délais", part: "Part", style: "Style", autonome: "Autonome" };
+  let EL = [], PAR = {}, SER = {};
+  const planeur = (id) => { const r = PAR[id]; return r && r.etat && r.etat.planeur && typeof r.etat.planeur === "object" ? r.etat.planeur : null; };
+  function points(id) {
+    const p = planeur(id); if (!p) return null;
+    return PP.calculer({ d: p.d || {}, a: p.a || {}, P3: window.Planeur3D || null, series: PP.seriesDe(SER[id] || []), valides: PP.valides((PAR[id] || {}).retours) });
+  }
+  const moyC = (d) => { const c = (((d || {}).essais || {})[2]) || {}, L = [c.d1, c.d2, c.d3].map((x) => parseFloat(String(x == null ? "" : x).replace(",", "."))).filter((x) => isFinite(x)); return L.length === 3 ? (L[0] + L[1] + L[2]) / 3 : null; };
+  function ligne(e) {
+    const R = points(e.id), v = PP.valides((PAR[e.id] || {}).retours), p = planeur(e.id), d = p && p.d, eq = (p && p.r && p.r.equipe) || ((d && d.f) || {}).eqNom || "";
+    const att = R ? Object.keys(PP.ATTEND).map((k) => [k, R.defis.filter((y) => y.attend === k && y.etat === "attente").reduce((s2, y) => s2 + y.max, 0)]).filter((x) => x[1]) : [];
+    const cases = Object.keys(PP.VALIDES).map((k) => { const m = k === "concours" ? moyC(d) : null, w = att.find((x) => x[0] === k);
+      return `<td class="vc"><button type="button" class="vb${v[k] ? " on" : ""}" data-e="${h(e.id)}" data-v="${k}" aria-pressed="${v[k] ? "true" : "false"}" title="${h(PP.VALIDES[k])}" aria-label="${h(COURT[k] + " : " + e.nom)}">${v[k] ? "✓" : ""}</button>`
+        + (PP.change(v, k, d) ? `<small class="chg" title="Ses lancers ont changé depuis ta validation : ses points restent ceux que tu as vus.">⚠ changé</small>` : w ? `<small class="att">⏳ +${w[1]}</small>` : m != null ? `<small>${PP.fr(m, 2)} m</small>` : "") + "</td>"; }).join("");
+    return `<tr><td class="g"><b>${h(e.nom)}</b></td><td class="g">${h(eq)}</td>`
+      + (R ? `<td class="note">${PP.fr(R.note)}</td><td>${R.pts}</td>${Object.keys(PP.CRITERES).map((k) => `<td>${R.parC[k].pts}</td>`).join("")}` : `<td colspan="${2 + Object.keys(PP.CRITERES).length}" class="discret">rien d'enregistré (l'élève doit travailler connecté)</td>`)
+      + cases + `<td class="pts-att">${att.map((x) => `${x[0] === "concours" ? "le concours" : "le carnet"} (+${x[1]})`).join(", ")}</td></tr>`;
+  }
+  function rendre() {
+    if (!EL.length) { T.innerHTML = ""; return; }
+    T.innerHTML = `<tr><th>Élève</th><th>Équipe</th><th>Note<br>/ 20</th><th>Points<br>/ 200</th>${Object.keys(PP.CRITERES).map((k) => `<th title="${h(PP.CRITERES[k][0])}">${k}<br>/ ${PP.CRITERES[k][1]}</th>`).join("")}${Object.keys(PP.VALIDES).map((k) => `<th class="vc" title="${h(PP.VALIDES[k])}">${COURT[k]}</th>`).join("")}<th>À voir</th></tr>`
+      + EL.map(ligne).join("");
+  }
+  window.PTS_ELEVES = (d, Lp, err) => {
+    if (!PP) { M.textContent = "Le calcul des points n'a pas pu être chargé : actualise la page."; return; }
+    if (!d) { EL = []; rendre(); B.disabled = true; M.innerHTML = err === "session" ? 'Pas de session professeur dans ce navigateur : <a href="../prof.html">connecte-toi à l\'espace professeur</a>, puis reviens ici.' : "Lecture impossible : " + h((err && err.message) || err || ""); return; }
+    EL = d.eleves.filter((e) => e.niveau === "2SI" && e.actif !== false); PAR = {}; SER = {};
+    (Lp || []).forEach((r) => (PAR[r.eleve_id] = r)); (d.entrainements || []).forEach((t) => (SER[t.eleve_id] = SER[t.eleve_id] || []).push(t));
+    rendre(); B.disabled = !EL.length;
+    const n = EL.filter((e) => planeur(e.id)).length;
+    M.textContent = !EL.length ? "Aucun élève de Seconde SI dans la base." : `${n} élève${n > 1 ? "s" : ""} sur ${EL.length} avec un projet enregistré. Un clic dans une case : c'est validé (l'élève le voit dans « Mes points » quand il revient sur son projet) ; un autre clic : c'est retiré.`;
+  };
+  T.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-v]"); if (!b || b.disabled) return;
+    const id = b.dataset.e, k = b.dataset.v, on = b.getAttribute("aria-pressed") !== "true", p = planeur(id), r = PAR[id];
+    const nv = PP.valider(r && r.retours, k, on, p && p.d); b.disabled = true;
+    try { await SIP.api.profProjetMaj(id, { retours: nv }); PAR[id] = Object.assign({ eleve_id: id, etat: {} }, r || {}, { retours: nv }); rendre(); }
+    catch (x) { b.disabled = false; alert("Pas enregistré : " + (x && x.message ? x.message : x)); }
+  });
+  document.getElementById("pts-maj").onclick = () => { if (window.NOTES_CHARGER) window.NOTES_CHARGER(); };
+  B.onclick = () => {
+    const q = (s) => `"${String(s == null ? "" : s).replace(/"/g, '""')}"`, K = Object.keys(PP.CRITERES), V = Object.keys(PP.VALIDES);
+    const L = [["Élève", "Équipe", "Note /20", "Points /200", ...K.map((k) => `${k} ${PP.CRITERES[k][0]} /${PP.CRITERES[k][1]}`), ...PP.PALIERS.map((P) => `${"★".repeat(P.e)} ${P.nom}`), ...V.map((k) => COURT[k]), ...Object.keys(PP.SERIES).map((k) => `Série ${PP.SERIES[k][1]} /20`)].map(q).join(";")];
+    EL.forEach((e) => { const R = points(e.id), v = PP.valides((PAR[e.id] || {}).retours), S = PP.seriesDe(SER[e.id] || []), p = planeur(e.id);
+      L.push([e.nom, (p && p.r && p.r.equipe) || "", R ? PP.fr(R.note) : "", R ? R.pts : "", ...K.map((k) => (R ? R.parC[k].pts : "")), ...PP.PALIERS.map((P) => (R ? R.parE[P.e].pts : "")), ...V.map((k) => (v[k] ? "oui" : "")), ...Object.keys(PP.SERIES).map((k) => (S[k] == null ? "" : PP.fr(S[k], 2)))].map(q).join(";")); });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + L.join("\r\n")], { type: "text/csv;charset=utf-8" })); a.download = "2si-planeur-points.csv"; document.body.appendChild(a); a.click(); a.remove();
+  };
+})();
+</script>
 <script src="../config.js" onerror="void 0"></script>
 <script>
   if (window.SIP_CONFIG && SIP_CONFIG.supabaseUrl && SIP_CONFIG.supabaseAnonKey)
@@ -147,8 +223,9 @@ rendu();
   async function charger() {
     T.innerHTML = ""; M.textContent = "Chargement…"; LIGNES = []; Z.disabled = true;
     try {
-      if (!window.SIP || !SIP.api || !SIP.api.profSession || !(await SIP.api.profSession())) { M.innerHTML = 'Pas de session professeur dans ce navigateur : <a href="../prof.html">connecte-toi à l\'espace professeur</a>, puis reviens ici.'; return; }
+      if (!window.SIP || !SIP.api || !SIP.api.profSession || !(await SIP.api.profSession())) { M.innerHTML = 'Pas de session professeur dans ce navigateur : <a href="../prof.html">connecte-toi à l\'espace professeur</a>, puis reviens ici.'; if (window.PTS_ELEVES) window.PTS_ELEVES(null, null, "session"); return; }
       const [d, Lp] = await Promise.all([SIP.api.profDonnees(), SIP.api.profProjets()]), par = {}; (Lp || []).forEach((r) => (par[r.eleve_id] = r));
+      if (window.PTS_ELEVES) window.PTS_ELEVES(d, Lp);          // les points des élèves (plus haut), avec les mêmes données
       const E2 = d.eleves.filter((e) => e.niveau === "2SI" && e.actif !== false);
       T.innerHTML = "<tr><th>Élève</th><th>Équipe</th><th>Étape en cours</th><th class=\"n\">Lignes faites</th><th>Planeur</th><th class=\"n\">Version 1</th><th class=\"n\">Version 2</th><th class=\"n\">Concours</th><th>Dernier travail</th><th title=\"Esquisses entièrement définies (tous les traits noirs) : fuselage, aile, stabilisateur. Sert au critère B1.\">Esquisses définies</th><th class=\"n\" title=\"Notes sur 20 données par le site d'après les pièces enregistrées. D : didacticiel guidé (équerre percée). É1 : évaluation « platine ». É2 : évaluation « support ». Un tiret : pas commencé. « rendue » : l'élève a rendu sa pièce, elle est figée et il voit le détail de sa note. « en cours » : il y travaille encore et ne voit que sa note.\">Atelier : notes / 20</th><th>Contrôle</th><th>À imprimer</th></tr>" +
         E2.map((e) => { const r = par[e.id], p = r && r.etat && r.etat.planeur, x = (p && p.r) || null;
@@ -163,8 +240,9 @@ rendu();
           return `<tr><td><b>${h(e.nom)}</b>${quand ? `<br><small class="discret" title="Dernière modification enregistrée par l'élève, en classe ou chez lui.">${quand}</small>` : ""}</td><td>${h(x.equipe)}</td><td>${x.etape > 8 ? "Terminé" : h(x.etape + " · " + x.titre)}</td><td class="n">${h(x.faits)} / ${h(x.total)}</td><td>${dessin}<br>${h(x.planeur)}${x.choisi ? "" : x.planeur ? " <span class=\"discret\">(idée pas encore choisie)</span>" : ""}</td><td class="n">${m(moy[0])}</td><td class="n">${m(moy[1])}</td><td class="n">${m(moy[2])}</td><td>${r.maj_eleve ? new Date(r.maj_eleve).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""}</td><td style="white-space:nowrap">${h(def)}</td><td class="n" style="white-space:nowrap">${tuto || '<span class="discret">pas fait</span>'}</td><td style="white-space:nowrap">${ctl}</td><td style="white-space:nowrap">${bout}</td></tr>`; }).join("");
       Z.disabled = !LIGNES.length;
       M.textContent = !E2.length ? "Aucun élève de Seconde SI dans la base." : LIGNES.length ? `${LIGNES.length} planeur${LIGNES.length > 1 ? "s" : ""} à imprimer sur ${E2.length} élève${E2.length > 1 ? "s" : ""}. Chaque élève a son propre planeur, même dans une équipe. Un planeur n'arrive ici que si l'élève était connecté au site quand il a travaillé.` : "Aucun planeur enregistré pour l'instant : les élèves doivent être connectés au site quand ils travaillent dans l'atelier.";
-    } catch (e) { M.textContent = "Lecture impossible : " + (e.message || e); }
+    } catch (e) { M.textContent = "Lecture impossible : " + (e.message || e); if (window.PTS_ELEVES) window.PTS_ELEVES(null, null, e); }
   }
+  window.NOTES_CHARGER = charger;
   T.onchange = (ev) => { const s = ev.target.closest("[data-idee]"); if (!s) return; const L = LIGNES[+s.dataset.idee]; if (!L) return; L.n = +s.value; const E = etat(L); M.textContent = `${L.e.nom}, idée ${lettre(L.n)} : ` + (!E ? "planeur illisible." : E.bon ? "contrôle avant impression tout vert." : "à corriger. " + E.L.filter((y) => y[0] === "ko").map((y) => y[1]).join(" ")); };
   T.onclick = (ev) => { const b = ev.target.closest("[data-stl]"); if (!b) return; const L = LIGNES[+b.dataset.stl]; if (!L) return;
     try { const E = etat(L); if (E && !E.bon && !confirm("Le contrôle avant impression de cet élève n'est pas tout vert :\n" + E.L.filter((x) => x[0] === "ko").map((x) => "- " + x[1]).join("\n") + "\nTélécharger quand même ?")) return; donner(zip(fichiers(L)), propre(L.e.nom) + "_planeur_STL.zip"); }

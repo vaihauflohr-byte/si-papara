@@ -306,6 +306,7 @@ window.SIP = window.SIP || {};
       },
       async profSignalements() { const db = load(); return (db.signalements || []).slice().sort((a, b) => b.cree_le.localeCompare(a.cree_le)).slice(0, 300); },
       async profProjets() { const db = load(); return (db.projets || []).map((r) => Object.assign({}, r)); },
+      async profRetours() { const db = load(); return (db.projets || []).map((r) => ({ eleve_id: r.eleve_id, retours: JSON.parse(JSON.stringify(r.retours || {})) })); },
       async profProjetMaj(eleve_id, champs) {
         const db = load(); db.projets = db.projets || [];
         let r = db.projets.find((x) => x.eleve_id === eleve_id);
@@ -491,6 +492,10 @@ window.SIP = window.SIP || {};
         if (error) throw new Error(error.message);
         return data;
       },
+      async profRetours() {          // ce que le professeur a écrit pour chaque élève (projet planeur : les défis validés), sans le gros « etat »
+        const { data, error } = await sb.from("projets_eleves").select("eleve_id, retours");
+        if (error) throw new Error(error.message); return data;
+      },
       async profProjetMaj(eleve_id, champs) {
         const { error } = await sb.from("projets_eleves").upsert(Object.assign({ eleve_id }, champs, { maj_prof: new Date().toISOString() }), { onConflict: "eleve_id" });
         if (error) throw new Error(error.message);
@@ -559,7 +564,8 @@ window.SIP = window.SIP || {};
     ["connexion", "etat", "enregistrer", "adopter", "lire", "signaler", "mesSignalements", "profConnexion", "profDonnees", "profSignalements",
       "traiterSignalement", "validerSignalement", "profFlashNoter", "creerEleve", "changerPin", "retrouverCode", "basculerActif", "supprimerEleve", "profDeconnexion",
       "projetEtat", "projetEnregistrer", "profProjets", "profProjetMaj", "depotListe", "depotEnvoyer", "depotOuvrir", "depotRetirer",
-      "profDepots", "profDepotUrl", "profDepotBlob", "profDepotVu", "profDepotSupprimer", "flashLancer", "flashEtat", "flashMontrer", "flashRallonger"].forEach((f) => (api[f] = ko));
+      "profDepots", "profDepotUrl", "profDepotBlob", "profDepotVu", "profDepotSupprimer", "flashLancer", "flashEtat", "flashMontrer", "flashRallonger",
+      "profRetours", "directPousser", "profDirect", "profDirectEtats"].forEach((f) => (api[f] = ko));
     api.profSession = async () => false;
     api.profJeton = async () => null;
     api.profStatut = async () => "inconnu";

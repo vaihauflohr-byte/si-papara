@@ -444,6 +444,44 @@ table.pl.pl-pile td{border:0;border-top:1px solid var(--rule-2);text-align:left;
 table.pl-pile td[data-l]:not(:first-child)::before{content:attr(data-l);display:block;font-family:var(--f-disp);font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-3)}}          /* téléphone : les tableaux à lire deviennent des cartes, chaque case avec le nom de sa colonne (avant, les colonnes de droite étaient cachées) */
 .sim-glisse{display:none;margin:4px 0 0;text-align:center;font-size:.85rem}@media (max-width:680px){.sim-glisse{display:block}}
 .pl-note{display:block;margin-top:3px;font-weight:600;color:var(--accent)}.pl-note:empty{display:none}
+/* ---------- Mes points (2si-planeur/points.js) : la note du moment, les défis en quatre paliers ---------- */
+.pts-barre{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:-8px 0 18px;padding:8px 14px;border:1px solid var(--rule);border-radius:10px;background:var(--paper)}
+.pts-barre:empty{display:none}
+.pts-note{appearance:none;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer;display:flex;align-items:baseline;gap:8px;padding:0;min-height:40px}
+.pts-note span{font-size:.85rem;color:var(--ink-2)}.pts-note b{font-family:var(--f-mono);font-size:1.4rem;color:var(--accent)}.pts-note small{font-size:.8rem;color:var(--ink-3)}
+.pts-mil{flex:1 1 220px;min-width:180px}.pts-z{display:block;font-size:.8rem;color:var(--ink-2);margin-top:4px}
+.pts-voir{font-size:.9rem}
+.pts-jauge{position:relative;height:12px;border-radius:999px;background:var(--paper-2);border:1px solid var(--rule-2)}
+.pts-zones{position:absolute;inset:0;display:grid;grid-template-columns:10fr 5fr 3fr 2fr;border-radius:999px;overflow:hidden;opacity:.3}
+.pts-zones i:nth-child(1){background:#2f6fbf}.pts-zones i:nth-child(2){background:#1b7f4b}.pts-zones i:nth-child(3){background:#d28a00}.pts-zones i:nth-child(4){background:#b5265a}
+.pts-rempli{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--accent)}
+.pts-avion{position:absolute;top:50%;transform:translate(-50%,-58%);font-size:1.2rem;line-height:1;color:var(--accent);text-shadow:0 0 3px var(--paper),0 0 3px var(--paper)}
+.pts-jauge.grand{height:18px;margin:8px 0 0}.pts-jauge.grand .pts-avion{font-size:1.6rem}
+.pts-graduation{position:relative;height:20px;font-size:.78rem;color:var(--ink-3)}.pts-graduation span{position:absolute;top:3px;transform:translateX(-50%)}.pts-graduation span:first-child{transform:none}.pts-graduation span:last-child{transform:translateX(-100%)}
+.pts-tete{display:grid;grid-template-columns:auto 1fr;gap:12px 28px;align-items:center}
+@media (max-width:640px){.pts-tete{grid-template-columns:1fr}}
+.pts-grand span{display:block;font-size:.85rem;color:var(--ink-2)}.pts-grand b{display:block;font-family:var(--f-mono);font-size:2.8rem;line-height:1.1;color:var(--accent)}.pts-grand b small{font-size:1.1rem;color:var(--ink-3)}
+.pts-legende{font-size:.85rem;color:var(--ink-2);margin:.5em 0 0}
+.pts-proch{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:10px 12px;border-radius:8px;background:var(--accent-soft);border:1px solid var(--accent)}
+.pts-proch span{font-size:.85rem;color:var(--ink-2)}.pts-proch b{flex:1 1 220px}
+.pts-palier summary{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;cursor:pointer;list-style:none}
+.pts-palier summary::-webkit-details-marker{display:none}
+.pts-et{font-size:1.15rem;color:#d4a017;letter-spacing:1px;white-space:nowrap}.pts-vide{opacity:.22}
+.pts-pn b{display:block;font-family:var(--f-disp);font-size:1.2rem;text-transform:uppercase;letter-spacing:.02em}
+.pts-pq{font-family:var(--f-mono);font-weight:700;white-space:nowrap}.pts-pq small{font-family:var(--f-body,inherit);font-weight:400;color:var(--ink-3)}
+.pts-pb{grid-column:1/-1;height:7px;border-radius:999px;background:var(--paper-2);overflow:hidden}.pts-pb i{display:block;height:100%;background:var(--good)}
+.pts-liste{margin-top:12px;display:grid;gap:7px}
+.pts-d{display:grid;grid-template-columns:28px 1fr auto;gap:4px 10px;align-items:center;padding:9px 11px;border:1px solid var(--rule-2);border-radius:8px;background:var(--paper)}
+.pts-d .pts-va{grid-column:2/-1;justify-self:start;min-height:32px}
+.pts-d.gagne{background:var(--good-soft);border-color:var(--good)}.pts-d.attente{border-color:#d28a00}.pts-d.partiel{border-color:var(--accent)}.pts-d.perdu{opacity:.62;background:var(--paper-2)}
+.pts-ic{font-size:1.1rem;text-align:center;color:var(--ink-3)}.pts-d.gagne .pts-ic{color:var(--good);font-weight:700}.pts-d.partiel .pts-ic{color:var(--accent)}
+.pts-t small{display:block;color:var(--ink-2);line-height:1.38;margin-top:2px}.pts-c{font-weight:600;color:var(--ink-3)}
+.pts-p{font-family:var(--f-mono);font-weight:700;font-size:1.05rem;text-align:right;white-space:nowrap}.pts-p small{font-size:.7rem;font-weight:400;margin-left:2px;color:var(--ink-3)}.pts-d.gagne .pts-p{color:var(--good)}
+.pts-tab td,.pts-tab th{text-align:center}.pts-tab td:nth-child(2){text-align:left}
+.pts-bravo{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 22px;border-radius:12px;background:#14213d;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.35);animation:pts-monte .45s ease-out;max-width:92vw;text-align:center;transition:opacity .5s}
+.pts-bravo b{font-size:1.35rem;color:#ffd24a}.pts-bravo span{font-size:.95rem}.pts-bravo.fin{opacity:0}
+@keyframes pts-monte{from{transform:translate(-50%,40px);opacity:0}to{transform:translateX(-50%);opacity:1}}
+@media print{.pts-barre,.pts-bravo{display:none!important}}
 </style>
 </head>
 <body>
@@ -465,9 +503,10 @@ table.pl-pile td[data-l]:not(:first-child)::before{content:attr(data-l);display:
   <button role="tab" data-s="onshape">Onshape (option)</button>
   <button role="tab" data-s="sim">Simulateur</button>
   <button role="tab" data-s="essais">Mes essais</button>
-  <button role="tab" data-s="eval">Évaluation</button>
+  <button role="tab" data-s="eval">Mes points</button>
 </div>
 <div id="guide" class="gd no-print" aria-live="polite"></div>
+<div id="pts-barre" class="pts-barre no-print" aria-live="polite"></div>
 <p id="sync-etat" class="discret no-print" style="margin:-10px 0 16px"></p>
 
 
@@ -481,6 +520,7 @@ table.pl-pile td[data-l]:not(:first-child)::before{content:attr(data-l);display:
       <li>Le lancer se fait <b>à plat, droit devant</b>, les pieds derrière la ligne. On le lance franchement, sans viser le haut.</li>
       <li>La distance se mesure de la ligne de départ jusqu'au <b>premier point où le planeur touche le sol</b>.</li>
       <li>Tu as droit à deux versions : la version 1, puis une version 2 améliorée après les essais.</li>
+      <li>Ta note se gagne avec des <b>défis</b>, des plus faciles aux presque impossibles : <b>200 points = 20 / 20</b>. Ta note du moment et tes défis sont dans l'onglet « Mes points ».</li>
     </ul>
     <img class="pl-img" src="2si-planeur/img/mesure.webp" width="1500" height="520" onerror="this.onerror=null;this.src=this.src.replace('.webp','.png')" alt="Trois lancers depuis la ligne de départ : on mesure la distance de la ligne au premier contact avec le sol, et on garde la moyenne" loading="lazy">
   </div>
@@ -545,8 +585,8 @@ table.pl-pile td[data-l]:not(:first-child)::before{content:attr(data-l);display:
     <p><b>Catapulte (version 2), facultative</b> : les essais se font à la main, elle ne sert que si tu veux un lancer mécanique. Fichiers : <a href="2si-planeur/catapulte_rail_avant.stl" download>rail avant</a> · <a href="2si-planeur/catapulte_rail_arriere.stl" download>rail arrière</a> · <a href="2si-planeur/catapulte_chariot.stl" download>chariot</a> · <a href="2si-planeur/catapulte_eclisse.stl" download>manchon de jonction</a> · <a href="2si-planeur/catapulte_pied_avant.stl" download>pied avant</a> · <a href="2si-planeur/catapulte_pied_arriere.stl" download>pied arrière</a>. Il faut en plus deux tiges de 3 mm (clous ou vis M3 de 20 mm) et un élastique. Mode d'emploi en images : <a href="2si-planeur/img_1_ensemble.png" target="_blank" rel="noopener">1. montée et armée</a> · <a href="2si-planeur/img_2_montage.png" target="_blank" rel="noopener">2. le montage</a> · <a href="2si-planeur/img_3_coupe.png" target="_blank" rel="noopener">3. vue en coupe</a> · <a href="2si-planeur/img_4_apres.png" target="_blank" rel="noopener">4. après le tir</a> · <a href="2si-planeur/catapulte_v2_mode_emploi.png" target="_blank" rel="noopener">schéma de côté</a>.</p>
     <p><b>Planeurs de démonstration (version 2)</b> (ils gardent un crochet sous le nez, qui sert aussi de prise pour les doigts), une aile et un stabilisateur pour les trois fuselages : <a href="2si-planeur/planeur_aile.stl" download>aile</a> · <a href="2si-planeur/planeur_stabilisateur.stl" download>stabilisateur</a> · <a href="2si-planeur/planeur_fuselage_reference.stl" download>fuselage de référence</a> · <a href="2si-planeur/planeur_fuselage_cabre.stl" download>fuselage qui cabre</a> · <a href="2si-planeur/planeur_fuselage_pique.stl" download>fuselage qui pique</a>. <a href="2si-planeur/planeurs_v2_apercu.png" target="_blank" rel="noopener">Aperçu</a>.</p>
     <p><b>Planeur de départ des élèves</b> (celui des missions 3 à 6, pour le tester avant eux) : <a href="2si-planeur/depart_fuselage.stl" download>fuselage</a> · <a href="2si-planeur/depart_aile.stl" download>aile</a> · <a href="2si-planeur/depart_stabilisateur.stl" download>stabilisateur</a>. Il lui faut environ 3,9 g de lest dans le trou du nez, pour un point d'équilibre à 100 mm du nez.</p>
-    <p><a class="btn" href="2si-planeur-notes.html">Noter les équipes →</a> <a class="btn sec" href="2si-planeur-notes.html#stl">Récupérer les STL de chaque élève →</a></p>
-    <p class="discret">Fuselages et chariot à 100 % de remplissage, posés à plat. L'aile s'imprime debout sur son bord d'attaque, avec une bordure d'adhérence. Les limites du cahier des charges et le barème se changent directement dans cette page (<code>entrainements/2si-planeur.html</code>).</p>
+    <p><a class="btn" href="2si-planeur-notes.html">Les points des élèves, les cases à valider →</a> <a class="btn sec" href="2si-planeur-notes.html#stl">Récupérer les STL de chaque élève →</a></p>
+    <p class="discret">Fuselages et chariot à 100 % de remplissage, posés à plat. L'aile s'imprime debout sur son bord d'attaque, avec une bordure d'adhérence. Les limites du cahier des charges se changent directement dans cette page (<code>entrainements/2si-planeur.html</code>) ; les défis et leurs points, dans <code>entrainements/2si-planeur/points.js</code>.</p>
   </details>
 </section>
 
@@ -908,17 +948,7 @@ table.pl-pile td[data-l]:not(:first-child)::before{content:attr(data-l);display:
 
 <!-- ============ ÉVALUATION ============ -->
 <section class="pl-sec" id="s-eval" hidden>
-  <div class="carte">
-    <h2 style="margin-top:0">Comment le projet est noté</h2>
-    <p>Note sur 20. La distance du planeur ne compte que pour 2 points : ce qui est noté d'abord, c'est <b>ta façon de travailler</b>.</p>
-    <div id="bar-bareme"></div>
-    <div class="pl-scroll"><table class="pl" id="t-bareme"></table></div>
-  </div>
-  <div class="carte">
-    <h2 style="margin-top:0">Les critères, niveau par niveau</h2>
-    <p>Pour chaque critère, le professeur te place sur un des quatre niveaux. Vise le niveau 4 : la colonne de droite (en vert sur un téléphone).</p>
-    <div class="pl-scroll"><table class="pl pl-niv" id="t-criteres"></table></div>
-  </div>
+  <div id="pts-page"></div>
   <div class="carte" id="programme">
     <h2 style="margin-top:0">Ce que tu apprends : le programme officiel</h2>
     <p>Ce projet suit le programme de seconde des enseignements <b>Création et innovation technologiques (CIT)</b> et <b>Sciences de l'ingénieur (SI)</b>. Chaque compétence du programme a son activité ici.</p>
@@ -1031,27 +1061,8 @@ const ETAPES = [
     B("oral"),
     C("7c", "Imprime ton carnet d'essais et rends-le au professeur.") ] }
 ];
+// La note du projet : les points des défis (2si-planeur/points.js), 200 points = 20 / 20, quatre paliers de difficulté.
 const LIMITES = { envergure: 210, longueur: 210, masse: 30, couche: 0.2, pla: 1.24 };
-const BAREME = [
-  ["A", "Connaissances", "Les trois séries notées du site (meilleure note de chacune)", 5],
-  ["B", "Modèle 3D", "Esquisses cotées, cahier des charges respecté, fichiers prêts à imprimer", 5],
-  ["C", "Essais et amélioration", "Carnet d'essais, modification unique et justifiée, analyse du résultat", 4],
-  ["D", "Performance", "Distance moyenne de ta meilleure version au concours", 2],
-  ["E", "Créativité et esthétique", "Trois idées comparées, choix justifié, forme personnelle, finition, identité de l'équipe", 2],
-  ["F", "Travail d'équipe", "Chacun participe, délais tenus, matériel respecté", 2]
-];
-const CRITERES = [
-  ["B1 · Esquisses", "Contour ouvert ou sans cotes", "Contour fermé, quelques cotes", "Esquisse entièrement cotée (traits noirs)", "Entièrement cotée, et facile à modifier en changeant une cote"],
-  ["B2 · Cahier des charges", "Plusieurs limites dépassées", "Une limite dépassée, repérée par le professeur", "Toutes les limites respectées", "Toutes respectées, et vérifiées par l'équipe (masse calculée, dimensions relevées)"],
-  ["B3 · Prêt à imprimer", "Fichiers manquants ou inutilisables", "STL fournis, à corriger avant impression", "STL corrects, pièces à plat, épaisseurs multiples de 0,2 mm", "STL corrects du premier coup, bien nommés, rendus à temps"],
-  ["C1 · Mesures", "Pas de mesures notées", "Mesures incomplètes, ou lancers pas comparables", "3 lancers par version, même lanceur et même geste, moyenne juste", "Mesures complètes, et la régularité des lancers est commentée"],
-  ["C2 · Modification", "Aucune modification, ou tout changé d'un coup", "Une modification, sans raison donnée", "Une seule modification, justifiée par une observation du vol", "Une seule modification, justifiée, avec le résultat attendu annoncé avant l'essai"],
-  ["C3 · Analyse", "Pas de conclusion", "« C'est mieux » ou « c'est moins bien », sans chiffre", "Écart entre les deux versions calculé et commenté", "Écart calculé, comparé à la variation entre lancers et à la prévision du simulateur, et suite proposée"],
-  ["E · Créativité et esthétique", "Copie du planeur de départ, pièces brutes", "Une seule idée, forme très simple, planeur propre", "Trois idées comparées et choix justifié ; forme travaillée, finition soignée", "Un vrai style : une référence transformée en forme originale, nom ou signe de l'équipe, sans nuire au vol"],
-  ["F · Équipe", "Un seul membre travaille", "Travail inégal, retards", "Chacun a une part visible du travail, délais tenus", "Équipe autonome, qui aide aussi les autres"]
-];
-const POINTS_NIVEAU = "Niveau 1 = 0 % des points du critère · niveau 2 = 40 % · niveau 3 = 75 % · niveau 4 = 100 %.";
-const PERF = "Performance (2 points) : 2 points pour le premier tiers du classement, 1,5 point pour le deuxième tiers, 1 point pour le dernier tiers. Un planeur qui a volé rapporte toujours au moins 1 point.";
 
 /* ---------- Onglets ---------- */
 const boutons = [...document.querySelectorAll(".pl-nav button")];
@@ -1227,16 +1238,8 @@ T.addEventListener("input", (ev) => { const el = ev.target; if (!el.dataset.k) r
 document.getElementById("raz").onclick = () => { if (confirm("Effacer tout le carnet d'essais et les étapes cochées sur cet appareil ?")) { try { localStorage.setItem(CLE, "{}"); localStorage.setItem("sip_2si_planeur_t", String(Date.now())); } catch (e) { /* rien */ } location.reload(); } };
 calcul(); verifier();
 
-/* ---------- Barème et critères ---------- */
-document.getElementById("t-bareme").innerHTML = `<tr><th></th><th>Partie</th><th>Ce qui est regardé</th><th class="n">Points</th></tr>` +
-  BAREME.map((b) => `<tr><td class="n"><b>${b[0]}</b></td><td><b>${b[1]}</b></td><td>${b[2]}</td><td class="n pl-pts">${b[3]}</td></tr>`).join("") +
-  `<tr><th colspan="3">Total</th><th class="n pl-pts">${BAREME.reduce((s, b) => s + b[3], 0)}</th></tr>`;
-const COULEURS = ["#1d3f7a", "#2f6fbf", "#1b7f4b", "#b8860b", "#b5477a", "#5b6770"];
-document.getElementById("bar-bareme").innerHTML = `<div class="pl-bar" role="img" aria-label="Répartition des 20 points">${BAREME.map((b, i) => `<span style="flex:${b[3]};background:${COULEURS[i]}">${b[3]}</span>`).join("")}</div><div class="pl-leg">${BAREME.map((b, i) => `<span><i style="background:${COULEURS[i]}"></i>${b[1]}</span>`).join("")}</div>`;
+/* ---------- Tableaux à lire sur téléphone ---------- */
 document.querySelectorAll("table.pl-pile").forEach((t) => { const H = [...t.rows[0].cells].map((c) => c.textContent.trim()); [...t.rows].slice(1).forEach((r) => { let k = 0; [...r.cells].forEach((c) => { if (H[k] && c.colSpan === 1) c.dataset.l = H[k]; k += c.colSpan; }); }); });          // le nom de la colonne, pour l'affichage en cartes
-const NIVEAUX = ["Niveau 1 · insuffisant", "Niveau 2 · fragile", "Niveau 3 · attendu", "Niveau 4 · très bien"];
-document.getElementById("t-criteres").innerHTML = `<tr><th>Critère</th>${NIVEAUX.map((n) => `<th>${n}</th>`).join("")}</tr>` +
-  CRITERES.map((c) => `<tr><td><b>${c[0]}</b></td>${c.slice(1).map((x, i) => `<td data-n="${NIVEAUX[i]}">${x}</td>`).join("")}</tr>`).join("") + `<tr class="pl-pied"><td colspan="5">${PERF}</td></tr><tr class="pl-pied"><td colspan="5">${POINTS_NIVEAU}</td></tr>`;          // data-n : sur téléphone, chaque critère devient une carte, ses quatre niveaux l'un sous l'autre
 
 /* ---------- Simulateur de vol ---------- */
 (function () {
@@ -1385,5 +1388,6 @@ document.getElementById("t-criteres").innerHTML = `<tr><th>Critère</th>${NIVEAU
 </script>
 <script src="../assets/backend.js" onerror="void 0"></script>
 <script src="2si-planeur/sync.js"></script>
+<script src="2si-planeur/points.js"></script>
 </body>
 </html>

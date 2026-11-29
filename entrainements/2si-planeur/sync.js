@@ -36,6 +36,7 @@
     if (demarrage || pret || arret) return; demarrage = true; clearTimeout(relance); relance = 0;
     try {
       const r = await SIP.api.projetEtat(); distant = (r && r.etat) || {}; const p = distant.planeur, tl = +localStorage.getItem(KT) || 0;
+      retours(r);
       if (p && p.t > tl) {                              // le compte est plus récent que cet appareil : on reprend le compte
         localStorage.setItem(K1, JSON.stringify(p.d || {})); if (p.a) localStorage.setItem(K2, JSON.stringify(p.a)); else localStorage.removeItem(K2);
         localStorage.setItem(KT, String(p.t)); location.reload(); return;
@@ -45,7 +46,11 @@
     } catch (e) { if (expiree(e)) { arret = true; dire("hors"); } else { dire("erreur"); plusTard(demarrer); } }
     finally { demarrage = false; }
   }
-  const reprendre = () => { if (arret || navigator.onLine === false) return; if (!pret) demarrer(); else if (sale) pousser(); };          // le réseau revient, ou la page revient au premier plan
+  // ce que le professeur a validé (défis de « Mes points ») : projets_eleves.retours.planeur.v, relu quand l'élève revient sur la page
+  let tRetours = 0;
+  function retours(r) { tRetours = Date.now(); window.PLANEUR_RETOURS = (r && r.retours && typeof r.retours === "object") ? r.retours : {}; try { document.dispatchEvent(new CustomEvent("planeur-retours")); } catch (e) { /* rien */ } }
+  async function relireRetours() { if (arret || !pret || Date.now() - tRetours < 60000) return; tRetours = Date.now(); try { retours(await SIP.api.projetEtat()); } catch (e) { /* plus tard */ } }
+  const reprendre = () => { if (arret || navigator.onLine === false) return; if (!pret) demarrer(); else { relireRetours(); if (sale) pousser(); } };          // le réseau revient, ou la page revient au premier plan
   window.addEventListener("online", reprendre);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) return reprendre(); if (minuterie || (pret && sale && !arret)) pousser(); });          // la page passe derrière (autre appli, écran éteint) : on envoie tout de suite
   /* En direct (supabase/direct.sql) : pendant la séance, le professeur voit le planeur de l'élève (page « En direct » de sa
@@ -55,7 +60,8 @@
   function infoDirect() {
     const r = window.PLANEUR_RESUME ? window.PLANEUR_RESUME() : {}, a = lire(K2) || {}, i = a.choisi != null ? a.choisi : a.n || 0, d = (Array.isArray(a.idees) && a.idees[i]) || {};
     const q = (r.titre ? (r.titre === "Terminé" ? "Projet terminé" : `Étape ${r.etape} : ${r.titre}`) : "Projet planeur") + (d.nom ? ` · ${d.nom}` : "") + (r.total ? ` · ${r.faits || 0}/${r.total} cases` : "");
-    return { quoi: q.slice(0, 160), equipe: String(r.equipe || "").slice(0, 60), idee: "ABC"[i] || "" };
+    const P = window.PLANEUR_POINTS && window.PLANEUR_POINTS.dernier && window.PLANEUR_POINTS.dernier();
+    return { quoi: q.slice(0, 160), equipe: String(r.equipe || "").slice(0, 60), idee: "ABC"[i] || "", note: P ? P.note : null, pts: P ? P.pts : null };
   }
   const planifierDirect = (vite) => { if (DIR.arret || DIR.minut) return; DIR.minut = setTimeout(pousserDirect, vite ? 300 : Math.max(1500, 10000 - (Date.now() - DIR.t))); };
   async function pousserDirect() {
@@ -63,8 +69,8 @@
     if (DIR.arret) return;
     if (DIR.enVol) { DIR.encore = true; return; }
     DIR.enVol = true; DIR.t = Date.now();
-    const a = lire(K2), j = JSON.stringify(a || {}), avec = j !== DIR.dernier;
-    try { await SIP.api.directPousser("planeur", avec ? { a: a || {} } : null, infoDirect()); if (avec) DIR.dernier = j; }
+    const a = lire(K2), d = lire(K1), j = JSON.stringify([a || {}, d || {}]), avec = j !== DIR.dernier;          // l'atelier et l'avancement : le professeur en tire l'avion et les points
+    try { await SIP.api.directPousser("planeur", avec ? { a: a || {}, d: d || {} } : null, infoDirect()); if (avec) DIR.dernier = j; }
     catch (e) { const m = String((e && e.message) || e || ""); if (/DIRECT_TROP_GROS/.test(m)) DIR.dernier = j; else if (/SESSION_EXPIREE|direct_pousser|does not exist|schema cache|DIRECT_/i.test(m)) DIR.arret = true; }
     finally { DIR.enVol = false; if (DIR.encore) { DIR.encore = false; planifierDirect(); } }
   }

@@ -366,10 +366,43 @@
   const DIRECTS = {
     schemas: { fichiers: [["entrainements/schemas/modele.js", "SchemasModele"], ["entrainements/schemas/automate.js", "SchemasAutomate"], ["entrainements/schemas/symboles.js", "SchemasSymboles"]],
       quoi: "schéma", lien: `l'<a href="entrainements/schemas.html">atelier schémas</a>`, fait: "schéma libre, défi, dépannage, lecture, calcul des câbles, simulation", image: (x) => imageSchema(x) },
-    planeur: { fichiers: [["entrainements/2si-planeur/cao.js", "Planeur3D"]],
+    planeur: { fichiers: [["entrainements/2si-planeur/cao.js", "Planeur3D"], ["entrainements/2si-planeur/points.js", "PlaneurPoints"]],
       quoi: "planeur", lien: `le <a href="entrainements/2si-planeur.html">projet planeur</a> (atelier d'idées et atelier 3D)`, fait: "l'étape du projet, l'idée choisie, les cases cochées", image: (x) => imagePlaneur(x) }
   };
-  const DIR = { atelier: null, rows: {}, etats: {}, img: {}, minut: 0, eleve: null, erreur: "", zoom: 0, outils: {}, maj: 0 };
+  const DIR = { atelier: null, rows: {}, etats: {}, img: {}, minut: 0, eleve: null, erreur: "", zoom: 0, outils: {}, maj: 0, retours: {}, pts: {} };
+  // Seconde SI : les points du projet (entrainements/2si-planeur/points.js), calculés ici à partir de l'avancement et de l'atelier
+  // de l'élève (table « direct »), de ses séries notées et de ce que le professeur a validé (projets_eleves.retours.planeur.v)
+  // relu à l'ouverture, puis au plus une fois par minute (une case cochée dans la page des notes, dans un autre onglet, arrive ici aussi)
+  async function chargerRetours() { DIR.tRetours = Date.now(); try { for (const r of await SIP.api.profRetours()) DIR.retours[r.eleve_id] = r.retours || {}; DIR.pts = {}; } catch (e) { /* plus tard */ } }
+  function pointsDe(id) {
+    const PP = window.PlaneurPoints, x = DIR.etats[id]; if (!PP || !x || !x.etat || !x.etat.a) return null;          // l'atelier suffit (un ancien envoi sans l'avancement : ses cases comptent pour zéro)
+    const v = PP.valides(DIR.retours[id]), E = (D.parEleve[id] || {}).E || [], cle = x.maj_le + "|" + JSON.stringify(v) + "|" + E.length;
+    if (!DIR.pts[id] || DIR.pts[id].cle !== cle) DIR.pts[id] = { cle, R: PP.calculer({ d: x.etat.d || {}, a: x.etat.a, P3: window.Planeur3D || null, series: PP.seriesDe(E), valides: v }) };
+    return DIR.pts[id].R;
+  }
+  function pointsCarte(e) {
+    const PP = window.PlaneurPoints, R = pointsDe(e.id); if (!PP) return "";
+    if (!R) return `<p class="discret">Ses points s'afficheront quand son projet sera arrivé ici.</p>`;
+    const v = PP.valides(DIR.retours[e.id]), dd = DIR.etats[e.id].etat.d || {}, et = dd.essais || {};
+    // les lancers notés par l'élève dans son carnet (0 : version 1, 1 : version 2, 2 : concours), pour les comparer à ce qu'on a vu
+    const lancers = (i) => { const c = et[i] || {}; return [c.d1, c.d2, c.d3].map((x) => parseFloat(String(x == null ? "" : x).replace(",", "."))).filter((x) => isFinite(x)); };
+    const txt = (i, nom) => { const L = lancers(i); return L.length ? `${nom} ${L.map((x) => PP.fr(x, 2)).join(" · ")} m${L.length === 3 ? ` (moyenne ${PP.fr((L[0] + L[1] + L[2]) / 3, 2)} m)` : ""}` : ""; };
+    const quoi = { concours: txt(2, "") || "pas encore de lancers notés", carnet: [txt(0, "version 1 :"), txt(1, "version 2 :"), txt(2, "concours :")].filter(Boolean).join(" ; ") || "pas encore de lancers notés" };
+    // validé, puis l'élève a changé ses lancers : les points restent ceux de ce que tu as vu ; un clic pour retirer, un autre pour valider les nouveaux
+    const change = (k) => PP.change(v, k, dd);
+    // ce que la case rapporte : un défi validé par le professeur, ou les défis faits par l'élève qui attendent qu'il ait vu (concours, carnet)
+    const gain = (k) => R.defis.filter((y) => y.prof === k).reduce((s2, y) => s2 + (PP.ATTEND[k] ? (y.etat === "attente" || y.etat === "gagne" ? y.max : 0) : y.max), 0);
+    return `<h3 style="margin-bottom:.2em">Ses points : ${PP.fr(R.note)} / 20</h3>
+      <p class="discret" style="margin-top:0">${R.pts} points sur 200 · ${esc(PP.zone(R.note))} · ${Object.keys(PP.CRITERES).map((k) => `${k} ${R.parC[k].pts}/${R.parC[k].max}`).join(" · ")}</p>
+      <p style="margin-bottom:.4em"><b>Ce que tu valides</b> (un clic ; l'élève le voit dans « Mes points ») :</p>
+      <div class="dir-val">${Object.keys(PP.VALIDES).map((k) => `<button type="button" class="dir-v${v[k] ? " on" : ""}" data-val="${k}" aria-pressed="${v[k] ? "true" : "false"}"><i>${v[k] ? "✓" : ""}</i><span>${esc(PP.VALIDES[k])}${quoi[k] ? ` <small>(${esc(quoi[k].trim())})</small>` : ""}${PP.ATTEND[k] && change(k) ? ` <small class="erreur">Ses lancers ont changé depuis ta validation : ses points restent ceux que tu as vus.</small>` : ""}</span><b>${PP.ATTEND[k] && !gain(k) ? "—" : "+" + gain(k)}</b></button>`).join("")}</div>`;
+  }
+  // une case cochée ou décochée : gardée dans les retours de l'élève (pour le concours et le carnet, avec les lancers que tu as sous les yeux)
+  async function validerDirect(id, k, on) {
+    const nv = window.PlaneurPoints.valider(DIR.retours[id], k, on, ((DIR.etats[id] || {}).etat || {}).d);
+    await SIP.api.profProjetMaj(id, { retours: nv });
+    DIR.retours[id] = nv;
+  }
   const EN_LIGNE = 75000;   // signe de vie toutes les 30 s : au-delà de 75 s sans nouvelles, l'élève n'est plus là
   function outilsDirect(at) {
     const F = DIRECTS[at].fichiers;
@@ -413,8 +446,8 @@
   function etatDirect(e) {   // une ligne : en ligne ou pas, ce qu'il fait
     const r = DIR.rows[e.id];
     if (!r) return `<span class="discret">Pas encore venu (connecté) ${DIR.atelier === "planeur" ? "sur la page du projet" : "dans l'atelier"}</span>`;
-    const i = r.info || {}, on = enLigne(r);
-    return `<span class="dir-pres${on ? " on" : ""}">${on ? "En ligne" : "Vu " + esc(ilYa(r.vu_le))}</span>${i.equipe ? ` · ${esc(String(i.equipe).slice(0, 60))}` : ""}${i.quoi ? ` · ${esc(String(i.quoi).slice(0, 160))}` : ""}${i.sim ? ` <span class="etiquette ok">▶ simule</span>` : ""}`;
+    const i = r.info || {}, on = enLigne(r), P = DIR.atelier === "planeur" ? pointsDe(e.id) : null;
+    return `<span class="dir-pres${on ? " on" : ""}">${on ? "En ligne" : "Vu " + esc(ilYa(r.vu_le))}</span>${P ? ` · <b class="dir-note">${window.PlaneurPoints.fr(P.note)} / 20</b>` : ""}${i.equipe ? ` · ${esc(String(i.equipe).slice(0, 60))}` : ""}${i.quoi ? ` · ${esc(String(i.quoi).slice(0, 160))}` : ""}${i.sim ? ` <span class="etiquette ok">▶ simule</span>` : ""}`;
   }
   function vignetteDirect(e) {
     const r = DIR.rows[e.id], im = DIR.img[e.id];
@@ -423,7 +456,8 @@
   }
   function vueDirect() {
     const at = atelierDirect(niveau);
-    if (DIR.atelier !== at) Object.assign(DIR, { atelier: at, rows: {}, etats: {}, img: {}, eleve: null, erreur: "", maj: 0, pret: false, sansDessins: false });
+    if (DIR.atelier !== at) Object.assign(DIR, { atelier: at, rows: {}, etats: {}, img: {}, eleve: null, erreur: "", maj: 0, pret: false, sansDessins: false, retours: {}, pts: {}, retoursLus: false });
+    if (at === "planeur" && !DIR.retoursLus) { DIR.retoursLus = true; chargerRetours().then(() => { if (onglet === "direct") majDirect(); }); }
     if (!DIR.pret) {
       cadre(`<div class="carte"><p class="discret">Chargement des dessins…</p></div>`);
       outilsDirect(at).then((ok) => { DIR.pret = true; DIR.sansDessins = !ok; if (onglet === "direct") vueDirect(); });
@@ -444,8 +478,9 @@
   function pageEleveDirect(e) {
     return `<p class="no-print"><button class="btn-lien" type="button" id="dir-retour">← Toute la classe</button></p>
       <div class="carte dir-grand"><h2>${esc(e.nom)}</h2><p id="dir-et-${esc(e.id)}">${etatDirect(e)}</p>
-      <div class="rang"><button class="btn sec" type="button" id="dir-moins" aria-label="Plus petit">−</button><button class="btn sec" type="button" id="dir-plus" aria-label="Plus grand">+</button><button class="btn sec" type="button" id="dir-ajuster">Ajuster</button>${DIR.atelier === "planeur" ? `<a class="btn" href="entrainements/2si-planeur-notes.html">Ses notes et ses fichiers STL</a>` : `<button class="btn" type="button" id="dir-ouvrir">Ouvrir une copie dans l'atelier</button>`}</div>
+      <div class="rang"><button class="btn sec" type="button" id="dir-moins" aria-label="Plus petit">−</button><button class="btn sec" type="button" id="dir-plus" aria-label="Plus grand">+</button><button class="btn sec" type="button" id="dir-ajuster">Ajuster</button>${DIR.atelier === "planeur" ? `<a class="btn" href="entrainements/2si-planeur-notes.html">Les points de la classe et les fichiers STL</a>` : `<button class="btn" type="button" id="dir-ouvrir">Ouvrir une copie dans l'atelier</button>`}</div>
       <div class="dir-zone"><span class="dir-ap" id="dir-ap-${esc(e.id)}">${vignetteDirect(e)}</span></div>
+      ${DIR.atelier === "planeur" ? `<div class="dir-pts" id="dir-pts">${pointsCarte(e)}</div>` : ""}
       <p class="discret" id="dir-resume" aria-live="polite"></p>
       <p class="discret">Mis à jour tout seul toutes les 4 secondes.${DIR.atelier === "planeur" ? " L'avion de l'idée choisie (ou de l'idée en cours), vu de dessus et de côté." : " « Ouvrir une copie dans l'atelier » : pour simuler son schéma ou le corriger, sans toucher au sien."}</p></div>`;
   }
@@ -459,6 +494,13 @@
     q("dir-plus", () => { DIR.zoom = Math.min(4, (DIR.zoom || largeurDirect()) * 1.4); zoomDirect(); });
     q("dir-moins", () => { DIR.zoom = Math.max(0.3, (DIR.zoom || largeurDirect()) / 1.4); zoomDirect(); });
     q("dir-ajuster", () => { DIR.zoom = 0; zoomDirect(); });
+    const pz = document.getElementById("dir-pts");
+    if (pz) pz.onclick = async (ev) => {
+      const b = ev.target.closest("[data-val]"); if (!b || b.disabled) return;
+      const on = b.getAttribute("aria-pressed") !== "true"; b.disabled = true;
+      try { await validerDirect(DIR.eleve, b.dataset.val, on); } catch (x) { alert("Pas enregistré : " + (x && x.message ? x.message : x)); }
+      b.disabled = false; pz.dataset.h = ""; majDirect();
+    };
     q("dir-ouvrir", () => {
       const x = DIR.etats[DIR.eleve], e = D.parEleve[DIR.eleve] && D.parEleve[DIR.eleve].e;
       if (!x || !x.etat || !Array.isArray(x.etat.pieces)) { alert("Pas encore de schéma pour cet élève."); return; }
@@ -477,6 +519,8 @@
       const c = document.querySelector(`[data-dir="${e.id}"]`); if (c) c.classList.toggle("on", enLigne(DIR.rows[e.id]));
     }
     zoomDirect();
+    const pz = document.getElementById("dir-pts"), ee = DIR.eleve && E.find((e) => e.id === DIR.eleve);
+    if (pz && ee) { const h = pointsCarte(ee); if (pz.dataset.h !== h) { pz.innerHTML = h; pz.dataset.h = h; } }
     const z = document.getElementById("dir-resume");
     if (z) {
       const n = E.filter((e) => enLigne(DIR.rows[e.id])).length;
@@ -497,6 +541,7 @@
           const x = DIR.etats[r.eleve_id]; if (!x || x.maj_le !== r.maj_le) aLire.push(r.eleve_id);
         }
         if (aLire.length) for (const x of await SIP.api.profDirectEtats(DIR.atelier, aLire)) { DIR.etats[x.eleve_id] = x; DIR.img[x.eleve_id] = imageDirect(x.etat); }
+        if (DIR.atelier === "planeur" && Date.now() - (DIR.tRetours || 0) > 60000) await chargerRetours();
         DIR.erreur = ""; DIR.maj = Date.now();
       } catch (e) {
         DIR.erreur = /direct|does not exist|schema cache|PGRST|relation/i.test(String((e && e.message) || e)) ? "La base n'a pas encore la table « direct » : colle supabase/direct.sql dans Supabase (SQL Editor)." : "Le site ne répond pas : nouvel essai dans quelques secondes.";
