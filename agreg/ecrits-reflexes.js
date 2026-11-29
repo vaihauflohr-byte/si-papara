@@ -132,22 +132,46 @@
   const hache = (s) => { let x = 2166136261; for (const ch of s) { x ^= ch.codePointAt(0); x = Math.imul(x, 16777619); } return (x >>> 0).toString(36); };
   const CARTES = C.map(([n, r, v]) => ({ id: `${n}-${hache(r)}`, n, r, v }));
   const ORDRE = Object.keys(NOMS);
+  const nomDe = (n) => (n === 'err' ? 'Mes erreurs de composition' : NOMS[n]);
   const etat = (c) => S().fr[c.id] || null;
+  const nf = (x) => String(Math.round(x * 100) / 100).replace('.', ',');
+  const br = (t) => E(t).replace(/\n/g, '<br>');
+  // carnet d'erreurs : chaque question de sujet ratée (moins des trois quarts des points) dans sa dernière correction
+  function erreurs() {
+    const EC = window.ECRITS, A = window.ECRITS_ANNALES || [];
+    if (!EC || !EC.fiche || !st.ec || !Array.isArray(st.ec.comp)) return [];
+    const der = {};
+    st.ec.comp.slice().sort((a, b) => a.t - b.t).forEach((c) => {
+      const F = EC.fiche(c.id); if (!F || !c.parts) return;
+      F.parties.forEach((p) => {
+        const r = c.parts[p.id]; if (!r || !r.q) return;
+        p.qs.forEach((q) => { const v = r.q[q.n]; if (v && v.pts != null && isFinite(v.pts)) der[`${c.id}-${q.n}`] = { c, q, v }; });
+      });
+    });
+    const rate = EC.rate || ((q, v) => +v.pts < 0.75 * q.pts);
+    return Object.entries(der).filter(([, x]) => rate(x.q, x.v)).map(([k, x]) => {
+      const s = A.find((a) => a.id === x.c.id), ep = (EC.EPR && s && EC.EPR[s.t]) || {};
+      return { id: `err-${k}`, n: 'err', nt: x.q.nt || '', sid: x.c.id,
+        r: `<small class="rf-src">${E(s ? s.y : '')} · ${E(ep.court || '')} · question ${x.q.n} · ${nf(+x.v.pts)} / ${nf(x.q.pts)} pt</small>${br(x.q.q)}`,
+        v: `<b>La copie modèle</b><br>${br(x.q.r)}${x.q.j ? `<br><b>Le jury</b> : ${br(x.q.j)}` : ''}${x.v.c ? `<br><b>Ta correction</b> : ${br(x.v.c)}` : ''}<br><a href="#ecrits-corrige-${E(x.c.id)}">Le corrigé du sujet</a>` };
+    });
+  }
+  const toutes = () => [...erreurs(), ...CARTES];
   const due = (c, now) => { const e = etat(c); return e && e.d <= now; };
 
   function css() {
     if ($('#rf-css')) return;
     const s = document.createElement('style'); s.id = 'rf-css';
-    s.textContent = `.rf-c{background:#fff;border-radius:14px;padding:22px 22px 18px;box-shadow:0 1px 3px rgba(24,48,71,.12);min-height:180px;display:flex;flex-direction:column;gap:12px}.rf-c .rf-n{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#587083}.rf-c .rf-r{font-size:20px;font-weight:700;line-height:1.35}.rf-c .rf-v{font-size:17px;line-height:1.5;border-top:1px dashed #c9d6e0;padding-top:12px}.rf-b{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.rf-b .b{flex:1;min-width:140px;justify-content:center;text-align:center}.rf-ok{background:#2f7a53!important;border-color:#2f7a53!important;color:#fff!important}.rf-ko{background:#fff!important;color:#a8362b!important;border-color:#a8362b!important}.rf-f h2{margin:14px 0 6px;font-size:17px}.rf-f dl{margin:0;display:grid;grid-template-columns:1fr;gap:6px}.rf-f dt{font-weight:700}.rf-f dd{margin:0 0 4px}@media (hover:none){.rf-kb{display:none}}@media print{body *{visibility:hidden}.rf-f,.rf-f *{visibility:visible}.rf-f{position:absolute;left:0;top:0;width:100%;font-size:10.5pt}.rf-f .no-print{display:none}.rf-f dl{gap:2px}.rf-f dd{margin-bottom:2px}}`;
+    s.textContent = `.rf-c{background:#fff;border-radius:14px;padding:22px 22px 18px;box-shadow:0 1px 3px rgba(24,48,71,.12);min-height:180px;display:flex;flex-direction:column;gap:12px}.rf-c .rf-n{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#587083}.rf-c .rf-r .rf-src{display:block;font-size:13px;font-weight:600;color:#7a4b00;margin-bottom:6px}.rf-c .rf-r{font-size:20px;font-weight:700;line-height:1.35}.rf-c .rf-v{font-size:17px;line-height:1.5;border-top:1px dashed #c9d6e0;padding-top:12px}.rf-b{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.rf-b .b{flex:1;min-width:140px;justify-content:center;text-align:center}.rf-ok{background:#2f7a53!important;border-color:#2f7a53!important;color:#fff!important}.rf-ko{background:#fff!important;color:#a8362b!important;border-color:#a8362b!important}.rf-f h2{margin:14px 0 6px;font-size:17px}.rf-f dl{margin:0;display:grid;grid-template-columns:1fr;gap:6px}.rf-f dt{font-weight:700}.rf-f dd{margin:0 0 4px}@media (hover:none){.rf-kb{display:none}}@media print{body *{visibility:hidden}.rf-f,.rf-f *{visibility:visible}.rf-f{position:absolute;left:0;top:0;width:100%;font-size:10.5pt}.rf-f .no-print{display:none}.rf-f dl{gap:2px}.rf-f dd{margin-bottom:2px}}`;
     document.head.appendChild(s);
   }
   function stats(now) {
-    const vues = CARTES.filter((c) => etat(c)), sues = vues.filter((c) => etat(c).b >= 3), dues = vues.filter((c) => due(c, now));
-    return { vues: vues.length, sues: sues.length, dues: dues.length };
+    const T = toutes(), vues = T.filter((c) => etat(c)), sues = vues.filter((c) => etat(c).b >= 3), dues = vues.filter((c) => due(c, now));
+    return { vues: vues.length, sues: sues.length, dues: dues.length, err: T.filter((c) => c.n === 'err').length };
   }
   function carte() {
     const s = stats(Date.now());
-    return `<div class="ec-ep" style="--c:#c27c0e"><div class="eyebrow">Toutes les épreuves · un quart d’heure par jour</div><h3>Fiches réflexes</h3><p class="muted">${CARTES.length} réflexes, notion par notion, en répétition espacée : la question, puis le réflexe et le piège relevé par les rapports. Chaque notion a aussi sa fiche d’une page à imprimer.${s.vues ? ` ${s.sues} sues sur ${CARTES.length}, ${s.dues} à revoir aujourd’hui.` : ''}</p><div class="btns"><a class="b" href="#ecrits-reflexes-revue">Réviser</a><a class="b sec" href="#ecrits-reflexes">Les fiches</a></div></div>`;
+    return `<div class="ec-ep" style="--c:#c27c0e"><div class="eyebrow">Toutes les épreuves · un quart d’heure par jour</div><h3>Fiches réflexes</h3><p class="muted">${CARTES.length} réflexes, notion par notion, en répétition espacée : la question, puis le réflexe et le piège relevé par les rapports. Chaque notion a aussi sa fiche d’une page à imprimer.${s.err ? ` Ton carnet d’erreurs : ${s.err} question${s.err > 1 ? 's' : ''} de sujet ratée${s.err > 1 ? 's' : ''}, mêlée${s.err > 1 ? 's' : ''} aux réflexes.` : ''}${s.vues ? ` ${s.sues} sues, ${s.dues} à revoir aujourd’hui.` : ''}</p><div class="btns"><a class="b" href="#ecrits-reflexes-revue">Réviser</a><a class="b sec" href="#ecrits-reflexes">Les fiches</a></div></div>`;
   }
   function accueil() {
     css();
@@ -155,33 +179,35 @@
     let h = `<a class="back" href="#ecrits">← Les écrits</a><div class="eyebrow">Les écrits · réflexes</div><h1>Fiches réflexes</h1>
       <p class="muted">Un réflexe se gagne en le revoyant juste avant de l’oublier. Chaque jour : les cartes dues, puis ${NOUVELLES} nouvelles au plus. « Je savais » fait passer la carte à la boîte suivante (revue dans 1, 3, 7, 14 puis 30 jours) ; « à revoir » la remet dans la séance.</p>
       <div class="btns"><a class="b" href="#ecrits-reflexes-revue">Révision du jour${s.dues ? ` (${s.dues} dues)` : ''}</a></div>
-      <p class="muted">${s.vues} carte${s.vues > 1 ? 's' : ''} vue${s.vues > 1 ? 's' : ''} sur ${CARTES.length}, ${s.sues} sue${s.sues > 1 ? 's' : ''} (boîte 3 ou plus).</p>
+      <p class="muted">${s.vues} carte${s.vues > 1 ? 's' : ''} vue${s.vues > 1 ? 's' : ''} sur ${CARTES.length + s.err}, ${s.sues} sue${s.sues > 1 ? 's' : ''} (boîte 3 ou plus).${s.err ? '' : ' Les questions que tu rates en composition (sujets corrigés sur le site) viendront s’ajouter ici : ton carnet d’erreurs.'}</p>
       <div class="ec-sc"><table class="ec-tab"><tr><th>Notion</th><th>Cartes</th><th>Vues</th><th>Sues</th><th>Dues</th><th></th></tr>`;
-    ORDRE.forEach((n) => {
-      const L = CARTES.filter((c) => c.n === n), v = L.filter((c) => etat(c)), su = v.filter((c) => etat(c).b >= 3), du = v.filter((c) => due(c, now));
-      h += `<tr><td>${E(NOMS[n])}</td><td class="n">${L.length}</td><td class="n">${v.length}</td><td class="n">${su.length}</td><td class="n">${du.length}</td><td><a href="#ecrits-reflexes-revue-${n}">Réviser</a> · <a href="#ecrits-reflexes-fiche-${n}">Fiche</a></td></tr>`;
+    const T = toutes();
+    (T.some((c) => c.n === 'err') ? ['err', ...ORDRE] : ORDRE).forEach((n) => {
+      const L = T.filter((c) => c.n === n), v = L.filter((c) => etat(c)), su = v.filter((c) => etat(c).b >= 3), du = v.filter((c) => due(c, now));
+      h += `<tr><td>${n === 'err' ? `<b>${E(nomDe(n))}</b>` : E(NOMS[n])}</td><td class="n">${L.length}</td><td class="n">${v.length}</td><td class="n">${su.length}</td><td class="n">${du.length}</td><td><a href="#ecrits-reflexes-revue-${n}">Réviser</a> · <a href="#ecrits-reflexes-fiche-${n}">Fiche</a></td></tr>`;
     });
     h += '</table></div>';
     app().innerHTML = h;
   }
   function fiche(n) {
     css();
-    if (!NOMS[n]) return accueil();
-    const L = CARTES.filter((c) => c.n === n);
-    app().innerHTML = `<div class="rf-f"><a class="back no-print" href="#ecrits-reflexes">← Fiches réflexes</a><div class="eyebrow">Fiche réflexe · une page</div><h1>${E(NOMS[n])}</h1><dl>${L.map((c) => `<dt>${c.r}</dt><dd>${c.v}</dd>`).join('')}</dl><div class="btns no-print" style="margin-top:14px"><button class="b" id="rf-print">Imprimer</button><a class="b sec" href="#ecrits-reflexes-revue-${n}">Réviser ces cartes</a></div></div>`;
+    if (!nomDe(n)) return accueil();
+    const L = toutes().filter((c) => c.n === n);
+    app().innerHTML = `<div class="rf-f"><a class="back no-print" href="#ecrits-reflexes">← Fiches réflexes</a><div class="eyebrow">${n === 'err' ? 'Carnet d’erreurs · à imprimer' : 'Fiche réflexe · une page'}</div><h1>${E(nomDe(n))}</h1>${L.length ? '' : '<p>Aucune question ratée pour l’instant : elles arrivent ici quand tu corriges une composition.</p>'}<dl>${L.map((c) => `<dt>${c.r}</dt><dd>${c.v}</dd>`).join('')}</dl><div class="btns no-print" style="margin-top:14px"><button class="b" id="rf-print">Imprimer</button><a class="b sec" href="#ecrits-reflexes-revue-${n}">Réviser ces cartes</a></div></div>`;
     $('#rf-print').onclick = () => window.print();
   }
   function revue(n) {
     css();
     const now = Date.now();
-    const pool = CARTES.filter((c) => !n || c.n === n);
+    const pool = toutes().filter((c) => !n || c.n === n);
     const dues = pool.filter((c) => due(c, now)).sort((a, b) => etat(a).d - etat(b).d);
-    // les nouvelles cartes alternent les notions (une de chaque, à tour de rôle)
-    const paquets = ORDRE.map((k) => pool.filter((c) => c.n === k && !etat(c))), neuves = [];
+    // les erreurs nouvelles d'abord (six au plus, toutes si on ne revoit qu'elles), puis les notions à tour de rôle
+    const neuves = pool.filter((c) => c.n === 'err' && !etat(c)).slice(0, n === 'err' ? 100 : 6);
+    const paquets = ORDRE.map((k) => pool.filter((c) => c.n === k && !etat(c)));
     for (let r = 0; neuves.length < NOUVELLES && paquets.some((p) => p.length > r); r++) paquets.forEach((p) => { if (p[r] && neuves.length < NOUVELLES) neuves.push(p[r]); });
     const file = [...dues, ...neuves];
     let i = 0, vu = false, ok = 0, ko = 0;
-    const titre = n ? NOMS[n] : 'Toutes les notions';
+    const titre = n ? nomDe(n) : 'Toutes les notions';
     if (!file.length) {
       const prochaine = pool.map((c) => etat(c)).filter(Boolean).map((e) => e.d).sort((a, b) => a - b)[0];
       app().innerHTML = `<a class="back" href="#ecrits-reflexes">← Fiches réflexes</a><h1>${E(titre)}</h1><div class="card"><p>Rien à revoir pour l’instant.${prochaine ? ` Prochaine carte le ${new Date(prochaine).toLocaleDateString('fr-FR')}.` : ''}</p><div class="btns"><a class="b" href="#ecrits-reflexes">Retour aux fiches</a></div></div>`;
@@ -193,7 +219,7 @@
       const c = file[i];
       $('#rf-h').textContent = `Carte ${Math.min(i + 1, file.length)} sur ${file.length}`;
       $('#rf-bar').style.width = `${100 * i / file.length}%`;
-      $('#rf-z').innerHTML = `<div class="rf-c" id="rf-c"><span class="rf-n">${E(NOMS[c.n])}${etat(c) ? ` · boîte ${etat(c).b}` : ' · nouvelle'}</span><div class="rf-r">${c.r}</div>${vu ? `<div class="rf-v">${c.v}</div>` : ''}</div>
+      $('#rf-z').innerHTML = `<div class="rf-c" id="rf-c"><span class="rf-n">${E(nomDe(c.n))}${etat(c) ? ` · boîte ${etat(c).b}` : ' · nouvelle'}</span><div class="rf-r">${c.r}</div>${vu ? `<div class="rf-v">${c.v}</div>` : ''}</div>
         <div class="rf-b">${vu ? '<button class="b rf-ko" data-r="0">À revoir</button><button class="b rf-ok" data-r="1">Je savais</button>' : '<button class="b" data-r="v">Retourner</button>'}</div>`;
     }
     function repondre(r) {
@@ -226,8 +252,8 @@
   function lacher() { if (clavier) document.removeEventListener('keydown', clavier); clavier = null; }
   function route(h) {
     let m = h.match(/^ecrits-reflexes-fiche-([a-z]+)$/); if (m) return fiche(m[1]);
-    m = h.match(/^ecrits-reflexes-revue(?:-([a-z]+))?$/); if (m) return revue(m[1] && NOMS[m[1]] ? m[1] : null);
+    m = h.match(/^ecrits-reflexes-revue(?:-([a-z]+))?$/); if (m) return revue(m[1] && nomDe(m[1]) ? m[1] : null);
     return accueil();
   }
-  window.ECRITS_REFLEXES = { route, carte, CARTES, NOMS };
+  window.ECRITS_REFLEXES = { route, carte, CARTES, NOMS, erreurs };
 })();

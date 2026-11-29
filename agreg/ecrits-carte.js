@@ -41,7 +41,7 @@
 .ca-d{border-left:4px solid #c27c0e;background:#fffaf0;border-radius:8px;padding:10px 12px;margin:12px 0 0}.ca-d h3{margin:0 0 4px;font-size:16px}.ca-d p{margin:4px 0}
 .ca-tip{position:fixed;z-index:60;pointer-events:none;background:#fff;border:1px solid #c9d6e0;border-radius:8px;box-shadow:0 4px 14px rgba(24,48,71,.18);padding:6px 10px;font-size:13px;line-height:1.35;max-width:260px}.ca-tip b{display:block;font-size:14px;color:#14212d}.ca-tip span{color:#3d5366}
 .ca-r{margin:4px 0 0}.ca-rr{display:grid;grid-template-columns:minmax(130px,1.1fr) 2fr minmax(200px,auto);grid-template-areas:'nm tk vl';gap:4px 10px;align-items:center;font-size:14px;padding:4px 0;border-top:1px solid #eef2f6}.ca-rr .nm{grid-area:nm}.ca-rr .ca-trk{grid-area:tk;display:block;height:10px;background:#eef2f6;border-radius:0 4px 4px 0}.ca-rr .ca-bar{display:block;height:10px;background:#257de0;border-radius:0 4px 4px 0}.ca-rr .vl{grid-area:vl}.ca-rr small{color:#3d5366}.ca-rr a{font-size:13px;white-space:nowrap}
-.ca-hl{margin:8px 0 0;padding-left:18px}.ca-hl li{margin:3px 0}
+.ca-pr{border-left:5px solid #c27c0e}.ca-po{margin:6px 0 0;padding-left:22px}.ca-po li{margin:8px 0;line-height:1.45}.ca-hl{margin:8px 0 0;padding-left:18px}.ca-hl li{margin:3px 0}
 .ca-li{margin:6px 0 0;padding:0;list-style:none}.ca-li li{padding:6px 0;border-top:1px solid #e3eaf0;font-size:14px}
 @media(max-width:480px){.ca-b{padding:12px 8px}.ca-c{width:19px;height:20px}.ca-t td{padding:0}.ca-t th{font-size:11px}.ca-t tbody th,.ca-t tfoot th{padding-right:3px}.ca-t tfoot th{font-size:10px}.ca-rr{grid-template-columns:1fr;grid-template-areas:'nm' 'tk' 'vl';gap:3px}}`;
     document.head.appendChild(s);
@@ -128,6 +128,36 @@
     let top = r.top - hgt - 8; if (top < 8) top = r.bottom + 8;
     tip.style.left = `${left}px`; tip.style.top = `${top}px`;
   }
+  // niveau réel d'une notion : paliers pondérés comme les notes (bts 1, agrégation, épreuve commune et annales 2), une question
+  // jamais faite compte 0 ; partie pédagogique : moyenne des cinq derniers essais notés
+  function maitrise(k) {
+    if (k === 'ped') {
+      const L = (st.ec && Array.isArray(st.ec.peda) ? st.ec.peda : []).filter((x) => isFinite(x.note)).slice(-5);
+      return { m: L.length ? L.reduce((a, x) => a + x.note, 0) / L.length / 20 : 0, n: L.length };
+    }
+    const N = typeof NOTIONS !== 'undefined' ? NOTIONS.find((n) => n.id === k) : null; if (!N) return null;
+    const W = typeof WL !== 'undefined' ? WL : { bts: 1, agreg: 2, commune: 2, annale: 2 };
+    let num = 0, den = 0, n = 0;
+    N.levels.forEach((L) => { const w = W[L.id]; if (!w) return; L.qs.forEach((_, j) => { const q = st.p && st.p[`${k}.${L.id}.${j}`]; den += w; if (q) { n++; num += w * Math.max(0, Math.min(1, +q.s || 0)); } }); });
+    return den ? { m: num / den, n } : null;
+  }
+  // priorités : poids de la notion dans les cinq dernières sessions du concours × ce qu'il reste à maîtriser
+  function priorites(v) {
+    const T = (VUES[v] || VUES.interne).t, L = T.flatMap(sujets).filter((x) => niveaux(x.id));
+    if (!L.length) return [];
+    const ymax = Math.max(...L.map((x) => x.y)), R = L.filter((x) => x.y > ymax - 5);
+    return D().N.map((k) => {
+      const i = ki(k), M = maitrise(k); if (!M) return null;
+      const poids = R.reduce((a, x) => a + niveaux(x.id)[i], 0) / (3 * R.length);
+      return { k, poids, pres: R.filter((x) => niveaux(x.id)[i] > 0).length, fort: R.filter((x) => niveaux(x.id)[i] >= 2).length, tot: R.length, m: M.m, n: M.n, p: poids * (1 - M.m), de: ymax - 4, a: ymax };
+    }).filter((x) => x && x.poids > 0).sort((a, b) => b.p - a.p);
+  }
+  const prochain = () => (Date.now() < Date.UTC(2027, 0, 30) ? 'interne' : 'externe');
+  function sectionPriorites(v) {
+    if (!VUES[v] || v === 'ancien') return '';
+    const P = priorites(v).slice(0, 5); if (!P.length) return '';
+    return `<section class="ca-b ca-pr"><h2>Tes priorités pour l’${v}</h2><p class="muted">Ce qui pèse le plus dans les sujets ${P[0].de} à ${P[0].a} de l’${v}, multiplié par ce qu’il te reste à maîtriser (tes résultats aux paliers des notions ; pour la pédagogie, tes cinq derniers essais notés). Le classement bouge à chaque entraînement.</p><ol class="ca-po">${P.map((r) => { const l = lien(r.k); return `<li><b>${E(NOM[r.k])}</b> · présente dans ${r.pres} sujets sur ${r.tot}, importante ou dominante dans ${r.fort} ; ${r.n ? `tu en es à ${Math.round(100 * r.m)} %` : 'pas encore travaillée'}.<br>${l ? `<a href="${l.h}">${E(l.t)}</a>` : ''}${r.k !== 'ped' ? ` · <a href="#ecrits-reflexes-revue-${r.k}">Réflexes</a>` : ''}</li>`; }).join('')}</ol></section>`;
+  }
   function page(v) {
     css();
     if (!VUES[v]) v = 'interne';
@@ -136,6 +166,7 @@
     let h = `<a class="back" href="#ecrits">← Les écrits</a><div class="eyebrow">Les écrits · carte des annales</div><h1>Ce qui tombe : la carte 2010-2026</h1>
       <p class="muted">Chaque ligne est un sujet, chaque colonne une notion : plus la case est foncée, plus la notion pèse dans le sujet. Une case ouvre le sujet et la notion à travailler.</p>
       <div class="ca-f" role="group" aria-label="Concours">${Object.entries(VUES).map(([k, x]) => `<button type="button" data-v="${k}" aria-pressed="${k === v}">${E(x.nom)}</button>`).join('')}</div>`;
+    h += sectionPriorites(v);
     h += VUES[v].t.map(grille).join('');
     h += `<div class="ca-lg" aria-label="Légende">${NIV.map((n, i) => `<span><i style="background:${['#e9eef3', '#84b9f3', '#257de0', '#0f4a96'][i]}"></i>${n}</span>`).join('')}${v === 'interne' ? '<span><i style="background:repeating-linear-gradient(45deg,#e9eef3 0 3px,#fff 3px 6px)"></i>non analysé</span>' : ''}</div>`;
     h += resume(v);
@@ -157,12 +188,12 @@
     window.addEventListener('hashchange', () => { bulle(null); a.onpointerover = a.onpointerout = a.onfocusin = a.onfocusout = null; }, { once: true });
   }
   function carte() {
-    const n = Object.keys(D().s).length;
-    return `<div class="ec-ep" style="--c:#1b64be"><div class="eyebrow">Interne et externe · 2010 à 2026</div><h3>La carte des annales</h3><p class="muted">Les ${n} sujets lus page par page : quelles notions tombent dans quelle épreuve, lesquelles reviennent chaque année, et ce qui monte ces dernières sessions.</p><div class="btns"><a class="b" href="#ecrits-carte">Voir la carte</a></div></div>`;
+    const n = Object.keys(D().s).length, v = prochain(), P = priorites(v).slice(0, 3);
+    return `<div class="ec-ep" style="--c:#1b64be"><div class="eyebrow">Interne et externe · 2010 à 2026</div><h3>La carte des annales</h3><p class="muted">Les ${n} sujets lus page par page : quelles notions tombent dans quelle épreuve, lesquelles reviennent chaque année, et ce qui monte ces dernières sessions.${P.length ? ` Tes priorités pour l’${v} : ${P.map((r) => E(NOM[r.k].toLowerCase())).join(', ')}.` : ''}</p><div class="btns"><a class="b" href="#ecrits-carte-${v}">Voir la carte et mes priorités</a></div></div>`;
   }
   function route(h) {
     const m = h.match(/^ecrits-carte-(interne|externe|ancien)$/);
     return page(m ? m[1] : (lire() || 'interne'));
   }
-  window.ECRITS_CARTE = { route, carte, stats, NOM };
+  window.ECRITS_CARTE = { route, carte, stats, NOM, priorites, maitrise };
 })();
