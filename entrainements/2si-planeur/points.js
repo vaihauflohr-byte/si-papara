@@ -9,7 +9,8 @@
    Un défi est vérifié par le site (cases, fiche, carnet d'essais, atelier 3D, séries notées), ou validé par le professeur
    (supervision → « En direct » ; gardé dans projets_eleves.retours.planeur.v). Les défis faits sur des mesures que l'élève
    écrit lui-même attendent que le professeur les ait vues : les lancers du concours (concours, 4, 6 et 8 m) et le carnet
-   d'essais (lancers réguliers, progrès, prévision juste). Les défis ★★ et ★★★ des évaluations se gagnent au premier rendu. Le calcul (calculer) ne dépend pas de la page : il sert à l'élève, au professeur et aux essais (Node). */
+   d'essais (lancers réguliers, progrès, prévision juste). Les évaluations de l'atelier 3D se refont : la note de chaque rendu
+   est gardée (essai.H), et chaque nouveau rendu est plus exigeant pour les défis ★★ et ★★★ (voir rendus, monte, vingt). Le calcul (calculer) ne dépend pas de la page : il sert à l'élève, au professeur et aux essais (Node). */
 (function (g) {
   "use strict";
   const PALIERS = [
@@ -66,19 +67,32 @@
     return n == null ? { fait: false, info: "pas encore faite" } : { fait: n >= s, info: `ta meilleure note : ${fr(n)} / 20` };
   };
   const SERIE = (k, e, pts, s, comment) => ajoute(`${k}-${s}`, "A", e, pts, `Série « ${SERIES[k][1]} » : ${s} / 20 ou plus`, comment, "tab", serie(k, s));
-  const fois = (x, m) => +((x.es.T || {})[m]) || 1;          // combien de fois l'évaluation a été rendue (on ne la refait que si le professeur le demande)
-  // un défi « du premier coup » : passé si la pièce a été rendue sous la note demandée, ou rendue plus d'une fois
-  const premier = (x, m, s) => { const n = x.N[m - 1], r = !!x.R[m], k = fois(x, m), fait = r && n != null && n >= s && k === 1;
-    return { fait, perdu: !fait && (k > 1 || (r && n != null)), info: noteDe(n) + (k > 1 ? `, rendue ${k} fois : ce défi comptait seulement au premier rendu` : r ? "" : n != null ? ", pas encore rendue" : "") }; };
+  /* Les évaluations de l'atelier 3D : l'élève peut les refaire, et ce qu'il a gagné reste gagné (la note de chaque rendu est gardée,
+     essai.H). Mais plus on s'approche de 20, plus c'est exigeant : ★ 10 / 20 à n'importe quel rendu ; ★★ 16 / 20 au premier rendu,
+     un point de plus à chaque nouveau rendu (17 au deuxième, 18 au troisième… 20 au cinquième) ; ★★★ 20 / 20 au premier ou au
+     deuxième rendu de chacune des deux évaluations. */
+  function rendus(x, m) {          // la note de chaque rendu de l'évaluation m, dans l'ordre (null : rendu d'avant, note inconnue)
+    const T = Math.max(+((x.es.T || {})[m]) || 0, x.R[m] ? 1 : 0), H0 = (x.es.H || {})[m], H = Array.isArray(H0) ? H0.slice(0, T).map((n) => (typeof n === "number" && isFinite(n) ? n : null)) : [];
+    while (H.length < T) H.push(null);
+    if (x.R[m] && T && H[T - 1] == null) H[T - 1] = x.N[m - 1];          // la pièce rendue en ce moment : sa note se calcule
+    return H;
+  }
+  const exige = (k) => Math.min(20, 16 + k);          // ★★ : la note demandée au rendu numéro k + 1
+  const enCours = (x, m) => (!x.R[m] && x.N[m - 1] != null ? `, en cours : ${x.N[m - 1]} / 20` : "");
+  const rendue10 = (x, m) => { const H = rendus(x, m), n = H.filter((v) => v != null); return { fait: H.some((v) => v != null && v >= 10),
+    info: H.length ? `${H.length > 1 ? `rendue ${H.length} fois, ` : "rendue, "}${n.length ? `note : ${n[n.length - 1]} / 20` : "note inconnue"}${enCours(x, m)}` : x.N[m - 1] != null ? `pas encore rendue (en cours : ${x.N[m - 1]} / 20)` : "" }; };
+  const monte = (x, m) => { const H = rendus(x, m), fait = H.some((v, k) => v != null && v >= exige(k)), n = H.filter((v) => v != null);
+    return { fait, info: fait ? "" : !H.length ? `au premier rendu : 16 / 20${enCours(x, m)}` : `rendue ${H.length} fois${n.length ? ` (dernière note : ${n[n.length - 1]} / 20)` : ""} : au prochain rendu, il te faut ${exige(H.length)} / 20` }; };
+  const vingt = (x, m) => { const H = rendus(x, m); return { ok: H.slice(0, 2).some((v) => v === 20), passe: H.length >= 2 && !H.slice(0, 2).some((v) => v === 20) }; };
   const moyD = (i, s) => (x) => { const m = moy(x.d, i); return { fait: m != null && m >= s, info: m == null ? "" : `ta moyenne : ${fr(m, 2)} m` }; };
   // ★ Décollage : les bases
   SERIE("vol", 1, 8, 10, "Sur ton tableau de bord. Tu peux la refaire : c'est ta meilleure note qui compte.");
   ajoute("equipe", "F", 1, 5, "Ton équipe est formée : son nom et ses membres", "Étape 2 : écris-les dans la page.", "etapes#2e", (x) => plein((x.d.f || {}).eqNom) && plein((x.d.f || {}).eqMb));
   ajoute("atelier", "B", 1, 10, "Les cinq défis de l'atelier 3D (2 points par défi)", "Atelier 3D, pièce d'essai : la plaque, le biseau, le trou, le congé, tout en noir.", "cao#tu-0",
     (x) => { const n = ["d1", "d2", "d3", "d4", "d5"].filter((k) => x.es[k]).length; return { fait: n === 5, pts: 2 * n, info: `${n} défi${n > 1 ? "s" : ""} sur 5` }; });
-  ajoute("tuto", "B", 1, 6, "Le didacticiel noté à 20 / 20", "Atelier 3D, pièce d'essai, bouton « Didacticiel noté » : suis le bouton qui clignote.", "cao#tu-1", (x) => ({ fait: x.N[0] === 20, info: noteDe(x.N[0]) }));
-  ajoute("eval1", "B", 1, 5, "Évaluation 1, la platine : rendue, avec 10 / 20 ou plus", "Atelier 3D, bouton « Évaluation 1 » : rien ne clignote, lis le plan.", "cao#tu-2", (x) => ({ fait: !!x.R[2] && x.N[1] >= 10, info: noteDe(x.N[1]) + (x.N[1] != null && !x.R[2] ? ", pas encore rendue" : "") }));
-  ajoute("eval2", "B", 1, 5, "Évaluation 2, le support : rendue, avec 10 / 20 ou plus", "Atelier 3D, bouton « Évaluation 2 ».", "cao#tu-3", (x) => ({ fait: !!x.R[3] && x.N[2] >= 10, info: noteDe(x.N[2]) + (x.N[2] != null && !x.R[3] ? ", pas encore rendue" : "") }));
+  ajoute("tuto", "B", 1, 6, "Le didacticiel noté à 20 / 20", "Atelier 3D, pièce d'essai, bouton « Didacticiel noté » : suis le bouton qui clignote.", "cao#tu-1", (x) => ({ fait: x.N[0] === 20 || +((x.es.B || {})[1]) === 20, info: noteDe(x.N[0]) }));
+  ajoute("eval1", "B", 1, 5, "Évaluation 1, la platine : rendue, avec 10 / 20 ou plus", "Atelier 3D, bouton « Évaluation 1 » : rien ne clignote, lis le plan. Tu peux la refaire.", "cao#tu-2", (x) => rendue10(x, 2));
+  ajoute("eval2", "B", 1, 5, "Évaluation 2, le support : rendue, avec 10 / 20 ou plus", "Atelier 3D, bouton « Évaluation 2 ». Tu peux la refaire.", "cao#tu-3", (x) => rendue10(x, 3));
   SERIE("onshape", 1, 8, 10, "Sur ton tableau de bord. Tu peux la refaire : c'est ta meilleure note qui compte.");
   ajoute("idees", "E", 1, 7, "Trois idées dessinées, une choisie, et pourquoi", "Onglet « Créer ».", "creer", (x) => !!x.ch && String((x.a && x.a.pourquoi) || "").trim().length >= 10);
   ajoute("nom", "E", 1, 4, "Un nom et des couleurs à toi pour ton planeur", "Onglet « Créer » : son nom, la couleur du fuselage ou de l'aile.", "creer", (x) => !!x.ch && plein(x.ch.nom) && ((x.ch.cf || BLEU0) !== BLEU0 || (x.ch.ca || ORANGE0) !== ORANGE0));
@@ -95,8 +109,8 @@
   ajoute("seances", "F", 1, 6, "Le professeur valide : tu travailles à chaque séance, matériel respecté", "Le professeur le valide en classe.", "", null, { prof: "seances" });
   // ★★ Croisière : du bon travail
   SERIE("vol", 2, 5, 15, "Refais la série : les questions et les valeurs changent.");
-  ajoute("eval1-16", "B", 2, 3, "Évaluation 1 : 16 / 20 ou plus, du premier coup", "Relis le plan : chaque cote compte. Compte seulement au premier rendu.", "cao#tu-2", (x) => premier(x, 2, 16));
-  ajoute("eval2-16", "B", 2, 3, "Évaluation 2 : 16 / 20 ou plus, du premier coup", "Relis le plan : chaque cote compte. Compte seulement au premier rendu.", "cao#tu-3", (x) => premier(x, 3, 16));
+  ajoute("eval1-16", "B", 2, 3, "Évaluation 1 : 16 / 20 au premier rendu, un point de plus à chaque nouveau rendu", "Relis le plan : chaque cote compte. 17 / 20 au deuxième rendu, 18 au troisième…", "cao#tu-2", (x) => monte(x, 2));
+  ajoute("eval2-16", "B", 2, 3, "Évaluation 2 : 16 / 20 au premier rendu, un point de plus à chaque nouveau rendu", "Relis le plan : chaque cote compte. 17 / 20 au deuxième rendu, 18 au troisième…", "cao#tu-3", (x) => monte(x, 3));
   SERIE("onshape", 2, 5, 15, "Refais la série : les questions et les valeurs changent.");
   ajoute("diff", "E", 2, 4, "Trois idées vraiment différentes", "Au moins deux choses changent nettement d'une idée à l'autre : envergure, forme de l'aile, flèche, nez, queue…", "creer", (x) => {
     const I = (x.a && Array.isArray(x.a.idees) ? x.a.idees : []).filter(Boolean);
@@ -109,7 +123,8 @@
   ajoute("delais", "F", 2, 4, "Le professeur valide : délais tenus (fichiers et carnet rendus à temps)", "Le professeur le valide.", "", null, { prof: "delais" });
   // ★★★ Haute altitude : c'est difficile
   SERIE("vol", 3, 3, 18, "Presque sans faute.");
-  ajoute("evals-20", "B", 3, 3, "Les deux évaluations à 20 / 20, du premier coup", "Toutes les cotes justes, sur les deux pièces, dès le premier rendu.", "cao#tu-2", (x) => { const a = premier(x, 2, 20), b = premier(x, 3, 20); return { fait: a.fait && b.fait, perdu: a.perdu || b.perdu }; });
+  ajoute("evals-20", "B", 3, 3, "Les deux évaluations à 20 / 20, au premier ou au deuxième rendu", "Toutes les cotes justes, sur les deux pièces. Après deux rendus d'une évaluation sans 20 / 20, ce défi est passé.", "cao#tu-2",
+    (x) => { const a = vingt(x, 2), b = vingt(x, 3); return { fait: a.ok && b.ok, perdu: a.passe || b.passe }; });
   SERIE("onshape", 3, 3, 18, "Presque sans faute.");
   ajoute("forme", "E", 3, 2, "Un planeur vraiment à toi : trois choses changées nettement par rapport au planeur de départ, et son fuselage redessiné", "Envergure, forme de l'aile, flèche, nez, queue… sans sortir du cahier des charges, et il doit encore bien voler.", "creer",
     (x) => { if (!x.ch) return false; const n = ecarts(x.ch, DEPART), f = !!x.ch.cao && Array.isArray(x.ch.cao.fus) && x.ch.cao.fus.length > 0; return { fait: n >= 3 && f, info: `${n} chose${n > 1 ? "s" : ""} changée${n > 1 ? "s" : ""}${f ? "" : ", fuselage pas encore redessiné"}` }; });
@@ -236,7 +251,7 @@
         return `<details class="carte pts-palier p${P.e}" data-palier="${P.e}"${ouvert ? " open" : ""}><summary><span class="pts-et">${etoiles(P.e)}</span><span class="pts-pn"><b>${esc(P.nom)}</b><span class="discret">${esc(P.dit)}</span></span><span class="pts-pq">${q.pts} / ${q.max}<small> points</small></span><span class="pts-pb"><i style="width:${q.max ? (q.pts / q.max) * 100 : 0}%"></i></span></summary>
           <div class="pts-liste">${L.map(ligne).join("")}</div></details>`; }).join("")}
       <div class="carte"><h2 style="margin-top:0">Comment ta note se calcule</h2>
-        <p>Ta note, ce sont tes points divisés par 10 : <b>200 points = 20 / 20</b>. Les défis faciles rapportent beaucoup de points ensemble ; les défis difficiles, peu à la fois, mais ce sont eux qui font passer au-dessus de 15. Le site vérifie lui-même presque tout ; le professeur valide ce qu'il voit en classe (👤), ton carnet d'essais et les lancers du concours (⏳). Les défis ★★ et ★★★ des évaluations de l'atelier 3D se gagnent du premier coup ; un défi passé (✕) ne se rattrape plus.</p>
+        <p>Ta note, ce sont tes points divisés par 10 : <b>200 points = 20 / 20</b>. Les défis faciles rapportent beaucoup de points ensemble ; les défis difficiles, peu à la fois, mais ce sont eux qui font passer au-dessus de 15. Le site vérifie lui-même presque tout ; le professeur valide ce qu'il voit en classe (👤), ton carnet d'essais et les lancers du concours (⏳). Tu peux refaire les évaluations de l'atelier 3D : ce que tu as gagné reste gagné, mais plus tu t'approches de 20, plus c'est exigeant (★★ : un point de plus à chaque nouveau rendu ; ★★★ : 20 / 20 au premier ou au deuxième rendu). Un défi passé (✕) ne se rattrape plus.</p>
         <div class="pl-scroll"><table class="pl pts-tab"><tr><th></th><th>Critère</th>${PALIERS.map((P) => `<th class="n">${"★".repeat(P.e)}</th>`).join("")}<th class="n">Total</th><th class="n">Toi</th></tr>
         ${Object.keys(CRITERES).map((k) => `<tr><td class="n"><b>${k}</b></td><td>${esc(CRITERES[k][0])}</td>${PALIERS.map((P) => `<td class="n">${DEFIS.filter((x) => x.c === k && x.e === P.e).reduce((s2, x) => s2 + x.pts, 0)}</td>`).join("")}<td class="n"><b>${CRITERES[k][1]}</b></td><td class="n">${R.parC[k].pts}</td></tr>`).join("")}
         <tr><th colspan="2">Total</th>${PALIERS.map((P) => `<th class="n">${R.parE[P.e].max}</th>`).join("")}<th class="n">200</th><th class="n">${R.pts}</th></tr></table></div></div>`;
