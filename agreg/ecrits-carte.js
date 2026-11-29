@@ -195,5 +195,5 @@
     const m = h.match(/^ecrits-carte-(interne|externe|ancien)$/);
     return page(m ? m[1] : (lire() || 'interne'));
   }
-  window.ECRITS_CARTE = { route, carte, stats, NOM, priorites, maitrise };
+  window.ECRITS_CARTE = { route, carte, stats, NOM, priorites, maitrise, lien };
 })();

@@ -255,5 +255,5 @@
     m = h.match(/^ecrits-reflexes-revue(?:-([a-z]+))?$/); if (m) return revue(m[1] && nomDe(m[1]) ? m[1] : null);
     return accueil();
   }
-  window.ECRITS_REFLEXES = { route, carte, CARTES, NOMS, erreurs };
+  window.ECRITS_REFLEXES = { route, carte, CARTES, NOMS, erreurs, stats };
 })();
