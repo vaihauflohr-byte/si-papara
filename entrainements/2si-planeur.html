@@ -444,13 +444,31 @@ table.pl.pl-pile td{border:0;border-top:1px solid var(--rule-2);text-align:left;
 table.pl-pile td[data-l]:not(:first-child)::before{content:attr(data-l);display:block;font-family:var(--f-disp);font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-3)}}          /* téléphone : les tableaux à lire deviennent des cartes, chaque case avec le nom de sa colonne (avant, les colonnes de droite étaient cachées) */
 .sim-glisse{display:none;margin:4px 0 0;text-align:center;font-size:.85rem}@media (max-width:680px){.sim-glisse{display:block}}
 .pl-note{display:block;margin-top:3px;font-weight:600;color:var(--accent)}.pl-note:empty{display:none}
-/* ---------- Mes points (2si-planeur/points.js) : la note du moment, les défis en quatre paliers ---------- */
-.pts-barre{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:-8px 0 18px;padding:8px 14px;border:1px solid var(--rule);border-radius:10px;background:var(--paper)}
-.pts-barre:empty{display:none}
-.pts-note{appearance:none;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer;display:flex;align-items:baseline;gap:8px;padding:0;min-height:40px}
-.pts-note span{font-size:.85rem;color:var(--ink-2)}.pts-note b{font-family:var(--f-mono);font-size:1.4rem;color:var(--accent)}.pts-note small{font-size:.8rem;color:var(--ink-3)}
-.pts-mil{flex:1 1 220px;min-width:180px}.pts-z{display:block;font-size:.8rem;color:var(--ink-2);margin-top:4px}
-.pts-voir{font-size:.9rem}
+/* ---------- Le jeu (2si-planeur/points.js) : le niveau, la mission du moment, un défi bonus ; « Mes points » : le journal des défis ---------- */
+.jeu{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0 0 18px}
+.jeu:empty{display:none}
+.jeu-niv{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:8px 14px;border:1px solid var(--rule);border-radius:10px;background:var(--paper)}
+.jeu-note{appearance:none;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;padding:0;min-height:44px;text-align:left}
+.jeu-note span{font-family:var(--f-disp);font-weight:600;font-size:.82rem;letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
+.jeu-note b{font-family:var(--f-mono);font-size:1.55rem;line-height:1.1}.jeu-note small{font-size:.8rem;color:var(--ink-3)}
+.jeu-alt{flex:1 1 220px;min-width:180px}.jeu-alt>span{display:block;font-size:.84rem;color:var(--ink-2);margin-top:6px}
+.jeu-mission{padding:12px 16px;border:2px solid var(--accent);border-radius:12px;background:var(--accent-soft)}
+.jeu-mission.fini{border-color:var(--good);background:var(--good-soft)}
+.jeu-et{display:block;font-family:var(--f-disp);font-weight:600;font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
+.jeu-quoi{margin:.3em 0 .55em;font-size:1.02rem;font-weight:600;line-height:1.45}
+.jeu-quoi .discret,.jeu-quoi small{font-weight:400}
+.jeu-b{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.jeu-gain{font-family:var(--f-mono);font-weight:700;font-size:.92rem;color:var(--good);background:var(--good-soft);border:1px solid var(--good);border-radius:999px;padding:3px 11px}
+.jeu-gain small{font-family:var(--f-body,inherit);font-weight:400;color:var(--ink-2)}
+.jeu-bonus{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;align-items:center;align-content:start;padding:10px 14px;border:1px dashed #d28a00;border-radius:12px;background:var(--paper)}
+.jeu-bt{grid-column:1/-1;font-size:.8rem;font-weight:600;color:#a86500}.jeu-bt .pts-et{font-size:.95rem}
+.jeu-bonus b{font-size:.95rem;line-height:1.35}.jeu-bonus small{grid-column:1/-1;color:var(--ink-2)}
+.jeu-bp{font-family:var(--f-mono);font-weight:700;color:#a86500;white-space:nowrap}
+.jeu-bonus .btn{grid-column:1/-1;justify-self:start;margin-top:4px}
+@media (min-width:900px){.jeu{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}.jeu-niv,.jeu-mission.seul{grid-column:1/-1}}
+.vise{outline:3px solid #f08c00!important;outline-offset:3px;border-radius:6px;animation:jeu-vise 1.1s ease-in-out infinite}
+@keyframes jeu-vise{0%,100%{box-shadow:0 0 0 0 rgba(240,140,0,0)}50%{box-shadow:0 0 0 8px rgba(240,140,0,.45)}}
+@media (prefers-reduced-motion: reduce){.vise{animation:none}}
 .pts-jauge{position:relative;height:12px;border-radius:999px;background:var(--paper-2);border:1px solid var(--rule-2)}
 .pts-zones{position:absolute;inset:0;display:grid;grid-template-columns:10fr 5fr 3fr 2fr;border-radius:999px;overflow:hidden;opacity:.3}
 .pts-zones i:nth-child(1){background:#2f6fbf}.pts-zones i:nth-child(2){background:#1b7f4b}.pts-zones i:nth-child(3){background:#d28a00}.pts-zones i:nth-child(4){background:#b5265a}
@@ -462,8 +480,6 @@ table.pl-pile td[data-l]:not(:first-child)::before{content:attr(data-l);display:
 @media (max-width:640px){.pts-tete{grid-template-columns:1fr}}
 .pts-grand span{display:block;font-size:.85rem;color:var(--ink-2)}.pts-grand b{display:block;font-family:var(--f-mono);font-size:2.8rem;line-height:1.1;color:var(--accent)}.pts-grand b small{font-size:1.1rem;color:var(--ink-3)}
 .pts-legende{font-size:.85rem;color:var(--ink-2);margin:.5em 0 0}
-.pts-proch{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:10px 12px;border-radius:8px;background:var(--accent-soft);border:1px solid var(--accent)}
-.pts-proch span{font-size:.85rem;color:var(--ink-2)}.pts-proch b{flex:1 1 220px}
 .pts-palier summary{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;cursor:pointer;list-style:none}
 .pts-palier summary::-webkit-details-marker{display:none}
 .pts-et{font-size:1.15rem;color:#d4a017;letter-spacing:1px;white-space:nowrap}.pts-vide{opacity:.22}
@@ -478,10 +494,17 @@ table.pl-pile td[data-l]:not(:first-child)::before{content:attr(data-l);display:
 .pts-t small{display:block;color:var(--ink-2);line-height:1.38;margin-top:2px}.pts-c{font-weight:600;color:var(--ink-3)}
 .pts-p{font-family:var(--f-mono);font-weight:700;font-size:1.05rem;text-align:right;white-space:nowrap}.pts-p small{font-size:.7rem;font-weight:400;margin-left:2px;color:var(--ink-3)}.pts-d.gagne .pts-p{color:var(--good)}
 .pts-tab td,.pts-tab th{text-align:center}.pts-tab td:nth-child(2){text-align:left}
-.pts-bravo{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 22px;border-radius:12px;background:#14213d;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.35);animation:pts-monte .45s ease-out;max-width:92vw;text-align:center;transition:opacity .5s}
+.pts-toasts{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:94vw;pointer-events:none}
+.pts-bravo{pointer-events:auto;position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 34px 12px 22px;border-radius:12px;background:#14213d;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.35);animation:pts-monte .45s ease-out;max-width:94vw;text-align:center;transition:opacity .5s}
+.pts-bravo.mission{border:2px solid #4fb477;padding-top:14px;padding-bottom:14px}.pts-bravo.niveau{border:2px solid #ffd24a;padding:16px 36px 16px 26px}.pts-bravo.niveau b{font-size:1.6rem}
+.pts-bravo .pts-plus{font-family:var(--f-mono);font-weight:700;font-size:1.15rem;color:#9be3b5}.pts-bravo .pts-suite{font-size:.9rem;opacity:.9;max-width:34em}
+.pts-bravo .btn{margin-top:6px;background:#ffd24a;border-color:#ffd24a;color:#14213d}
+.pts-x{position:absolute;top:4px;right:6px;appearance:none;border:0;background:none;color:#fff;opacity:.7;font-size:1.3rem;line-height:1;cursor:pointer;padding:4px 6px}
 .pts-bravo b{font-size:1.35rem;color:#ffd24a}.pts-bravo span{font-size:.95rem}.pts-bravo.fin{opacity:0}
-@keyframes pts-monte{from{transform:translate(-50%,40px);opacity:0}to{transform:translateX(-50%);opacity:1}}
-@media print{.pts-barre,.pts-bravo{display:none!important}}
+.pts-bravo.p1,.pts-bravo.p2,.pts-bravo.p3,.pts-bravo.p4,.pts-bravo.lot{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 10px;padding:9px 34px 9px 18px}
+.pts-bravo.p1 b,.pts-bravo.p2 b,.pts-bravo.p3 b,.pts-bravo.p4 b,.pts-bravo.lot b{font-size:1.12rem}.pts-bravo .pts-et{font-size:.95rem;color:#ffd24a}.pts-bravo.lot span{max-width:36em}
+@keyframes pts-monte{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@media print{.pts-toasts,.pts-bravo{display:none!important}}
 </style>
 </head>
 <body>
@@ -506,13 +529,12 @@ table.pl-pile td[data-l]:not(:first-child)::before{content:attr(data-l);display:
   <button role="tab" data-s="eval">Mes points</button>
 </div>
 <div id="guide" class="gd no-print" aria-live="polite"></div>
-<div id="pts-barre" class="pts-barre no-print" aria-live="polite"></div>
 <p id="sync-etat" class="discret no-print" style="margin:-10px 0 16px"></p>
 
 
 <!-- ============ LE DÉFI ============ -->
 <section class="pl-sec" id="s-defi">
-  <div class="carte">
+  <div class="carte" id="regle">
     <h2 style="margin-top:0">La règle du jeu</h2>
     <ul>
       <li>Équipes de 2 ou 3. Un planeur par équipe.</li>
@@ -1158,32 +1180,76 @@ function verifier() { const xA = depuisAtelier(); depuisDonnees();
 { let tA = 0; const suivre = () => { clearTimeout(tA); tA = setTimeout(verifier, 1200); }; window.addEventListener("planeur-idee", suivre); window.addEventListener("load", suivre); }          // l'atelier a changé (ou vient de se charger) : les cases et les notes suivent
 /* ---------- Le guide : la prochaine chose à faire, visible dans tous les onglets ---------- */
 /* destination de chaque ligne : "onglet" ou "onglet#identifiant" ; "tab" = tableau de bord ; rien = à faire en vrai, dans la salle */
-const VA = { "0a": "defi", "1o": "etapes", "1d": "comprendre#n1", "1c": "tab", "2e": "etapes", "2d": "defi#vocab",
-  a1: "cao", a2: "cao#tu-0", a3: "cao#tu-0", a8: "cao#tu-0", a9: "cao#tu-0", a13: "cao#tu-0", a10: "cao#tu-1", a11: "cao#tu-2", a12: "cao#tu-3", "3f": "tab", a4: "cao", a5: "cao", a6: "cao",
-  "5n": "comprendre#n4", "5i": "creer", "5j": "creer", a7: "cao", "5s": "sim", "5k": "defi#cout", "4c": "etapes", "4d": "etapes", "4e": "cao",
-  "5a": "tab", "5p": "essais", "5c": "comprendre#n3", "5d": "essais#t-essais", "5e": "essais#t-essais", "5f": "essais#diag", "5q": "essais#g-essais", "5g": "essais#modif",
-  "6s": "sim", "6a": "cao", "6b": "etapes", "6c": "cao", "6d": "essais#t-essais", "6e": "essais#bilan", "7b": "essais#t-essais", "7o": "etapes", "7c": "essais#t-essais" };
+const VA = { "0a": "defi", "1o": "etapes", "1d": "comprendre#n1", "1c": "module:2si-pl-vol", "2e": "etapes", "2d": "defi#vocab",
+  a1: "cao#essai", a2: "cao#tu-0", a3: "cao#tu-0", a8: "cao#tu-0", a9: "cao#tu-0", a13: "cao#tu-0", a10: "cao#tu-1", a11: "cao#tu-2", a12: "cao#tu-3", "3f": "module:2si-pl-onshape", a4: "cao#fus", a5: "cao#fus", a6: "cao#aile",
+  "5n": "comprendre#n4", "5i": "creer", "5j": "creer", a7: "cao#fus", "5s": "sim", "5k": "defi#cout", "4c": "etapes", "4d": "etapes", "4e": "cao#fus",
+  "5a": "module:2si-pl-essais", "5p": "essais", "5c": "comprendre#n3", "5d": "essais#t-essais", "5e": "essais#t-essais", "5f": "essais#diag", "5q": "essais#g-essais", "5g": "essais#modif",
+  "6s": "sim", "6a": "cao#fus", "6b": "etapes", "6c": "cao#fus", "6d": "essais#t-essais", "6e": "essais#bilan", "7b": "essais#t-essais", "7o": "etapes", "7c": "essais#t-essais" };          // "module:…" : la série, sur le site
 document.querySelectorAll("#s-onshape .eyebrow").forEach((e) => { const m = /^Mission (\d)/.exec(e.textContent); if (m) e.parentElement.id = "mi" + m[1]; });
 function prochaine() { for (let i = 0; i < ETAPES.length; i++) for (const x of ETAPES[i].items) if (x.k === "c" && !D.c[x.id]) return { i, x }; return null; }
 window.PLANEUR_RESUME = () => { const tous = [].concat(...ETAPES.map((e) => e.items.filter((x) => x.k === "c"))), p = prochaine(), m = (i) => { const x = moyenne(i); return x == null ? null : Math.round(x * 100) / 100; };
   return { faits: tous.filter((x) => D.c[x.id]).length, total: tous.length, etape: p ? p.i + 1 : ETAPES.length + 1, titre: p ? ETAPES[p.i].t : "Terminé", equipe: D.equipe || (D.f || {}).equipe || "", moy: [m(0), m(1), m(2)] }; };
 const AUTO = new Set(["a2", "a3", "a8", "a9", "a13", "a10", "a11", "a12", "1o", "2e", "4d", "5i", "5j", "5p", "5d", "5e", "5s", "5g", "6s", "6d", "7b", "7o"]);          // ce que le site vérifie lui-même : le cadre bleu attend que ce soit vraiment fait (la case de la liste reste cochable à la main)
+/* ---------- Le jeu (2si-planeur/points.js) : en haut de chaque onglet, le niveau, LA mission du moment (la prochaine ligne des étapes)
+   et un défi bonus. Ici, ce que la page fournit au jeu : la mission, la cocher, y aller en faisant clignoter ce qu'il faut toucher. ---------- */
+const $q = (sel) => document.querySelector(sel);
+const vide = (...S) => () => { const L = S.map($q).filter(Boolean); return L.find((e) => (e.type === "checkbox" ? !e.checked : !String(e.value || "").trim())) || L[0] || null; };          // le premier encore vide
+const champsF = (...K) => K.map((k) => `#etapes [data-f="${k}"]`), lancersV = (v) => ["d1", "d2", "d3"].map((k) => `#t-essais [data-v="${v}"][data-k="${k}"]`);
+const ficheT = () => { const i = $q('#etapes [data-f="env"]'); return i && i.closest("table"); };
+// ce qui clignote quand l'élève clique « J'y vais » : la case à remplir, le bouton à toucher (rien : l'atelier 3D guide lui-même, ou l'endroit de l'onglet)
+const VISE = { "0a": "#regle", "1o": vide(...champsF("obsA", "eqA", "obsB", "eqB", "obsC", "eqC", "concl")), "1d": "#n1", "2e": vide(...champsF("eqNom", "eqMb")), "2d": "#vocab",
+  a1: '#cao-outils [data-o="esq"]', a11: "#a3-planb", a12: "#a3-planb", a4: ".cao-arbre", a5: "#a3-tab", a6: ".cao-arbre", "5n": "#n4", "5i": ".at-onglets",
+  "5j": () => { const n = $q("#at-nom"); return n && !n.value.trim() ? n : $q("#at-cf") || n; }, a7: ".cao-arbre", "5s": "#sim-entrees", "5k": "#cout",
+  "4c": vide(...champsF("env", "corde", "ep", "lon", "vf", "va", "vs", "lest")), "4d": () => { const x = $q("#etapes .etiquette.alerte"); return (x && x.closest("tr")) || ficheT(); }, "4e": "#a3-stl",
+  "5p": vide("#p1", "#p2", "#p3", "#p4"), "5c": "#n3", "5d": '#t-essais [data-v="0"][data-k="m"]', "5e": vide(...lancersV(0)), "5f": "#diag", "5q": "#g-essais", "5g": vide("#modif", "#pourquoi", "#attendu"),
+  "6s": "#sim-ref", "6a": ".cao-arbre", "6b": ficheT, "6c": "#a3-stl", "6d": vide(...lancersV(1)), "6e": "#bilan", "7b": vide(...lancersV(2)), "7o": vide(...champsF("o1", "o2", "o3")), "7c": "#impr-carnet" };
+function viser(el) {          // ça clignote jusqu'à ce que l'élève y touche (ou dix secondes)
+  document.querySelectorAll(".vise").forEach((x) => x.classList.remove("vise"));
+  if (!el) return; el.classList.add("vise"); const fin = () => el.classList.remove("vise");
+  ["pointerdown", "input", "change", "keydown"].forEach((t) => el.addEventListener(t, fin, { once: true })); setTimeout(fin, 10000);
+}
+// aller là où se fait quelque chose : "onglet", "onglet#id", "cao#tu-n" (pièce d'essai), "cao#fus" (une pièce du planeur), "module:id" (une série), "tab" (tableau de bord)
+function allerA(dest, mid) {
+  if (!dest) return;
+  if (dest === "tab") { location.href = "../index.html#/tableau"; return; }
+  if (dest.startsWith("module:")) { location.href = "../index.html#/module/" + dest.slice(7); return; }
+  const [s, id] = dest.split("#"); ouvrir(s); history.replaceState(null, "", "#" + s);
+  let cible = id && document.getElementById(id);
+  if (s === "cao" && /^tu-[0-3]$/.test(id || "")) { const pe = $q('#cao [data-piece="essai"]'); if (pe) pe.click(); const bt = $q(`#atelier3d [data-o="${id}"]`); if (bt) bt.click(); cible = document.getElementById("cao"); }          // les défis, le didacticiel ou une évaluation : l'atelier s'ouvre au bon endroit
+  if (s === "cao" && /^(essai|fus|aile|stab)$/.test(id || "")) { const pc = $q(`#cao [data-piece="${id}"]`); if (pc) pc.click(); cible = document.getElementById("cao"); }
+  if (s === "etapes") cible = document.getElementById("c-" + (id || mid));
+  setTimeout(() => {          // l'onglet et l'atelier 3D sont dessinés : on trouve ce qu'il faut toucher
+    const v = mid && VISE[mid]; let el = v ? (typeof v === "function" ? v() : $q(v)) : null;
+    if (el && (el.hidden || !el.getClientRects().length)) { const d = el.closest("details"); if (d) d.open = true; if (!el.getClientRects().length) el = null; }
+    const but = el || cible; if (but) { const d = but.closest("details"); if (d) d.open = true; }
+    if (but) but.scrollIntoView({ behavior: "smooth", block: el || s === "etapes" ? "center" : "start" }); else window.scrollTo(0, 0);
+    if (el) viser(el);
+  }, 120);
+}
+const LIGNES = [].concat(...ETAPES.map((e, i) => e.items.filter((x) => x.k === "c").map((x) => ({ x, i }))));
+window.PLANEUR_MISSIONS = {
+  courante() {          // la mission du moment : la première ligne des étapes pas encore cochée
+    const k = LIGNES.findIndex((l) => !D.c[l.x.id]); if (k < 0) return null;
+    const { x, i } = LIGNES[k], va = VA[x.id] || "";
+    return { id: x.id, n: k + 1, total: LIGNES.length, etape: i + 1, titre: ETAPES[i].t, t: x.t, auto: AUTO.has(x.id), va: va.startsWith("module:") ? "" : va, module: va.startsWith("module:") ? va.slice(7) : "" };
+  },
+  fait: (id) => !!D.c[id],
+  cocher(id) { if (D.c[id]) return; D.c[id] = true; const c = $q(`[data-c="${id}"]`); if (c) c.checked = true; garder(); verifier(); },
+  aller: allerA,
+};
 function guide() {
+  if (window.PLANEUR_POINTS) { window.PLANEUR_POINTS.bientot(); return; }          // le jeu s'en occupe ; sinon (il n'a pas pu se charger), le guide simple
   const el = document.getElementById("guide"), tous = [].concat(...ETAPES.map((e) => e.items.filter((x) => x.k === "c"))), faits = tous.filter((x) => D.c[x.id]).length, p = prochaine();
   const barre = `<div class="gd-barre" role="img" aria-label="${faits} lignes faites sur ${tous.length}"><i style="width:${faits / tous.length * 100}%"></i></div><span class="gd-n">${faits} / ${tous.length}</span>`;
   if (!p) { el.innerHTML = `<div class="gd-g"><span class="gd-et">Projet terminé</span><p><b>Tout est coché. Bravo à ton équipe.</b></p></div>${barre}`; return; }
-  const va = VA[p.x.id];
+  const va = VA[p.x.id] || "";
   el.innerHTML = `<div class="gd-g"><span class="gd-et">Étape ${p.i + 1} sur ${ETAPES.length} · ${ETAPES[p.i].t}</span><p><b>À faire maintenant :</b> ${p.x.t}</p></div>
-    <div class="gd-b">${va === "tab" ? `<a class="btn" href="../index.html#/tableau">Aller à la série →</a>` : va ? `<button type="button" class="btn" data-gva="${va}" data-gid="${p.x.id}">Y aller →</button>` : `<span class="etiquette">à faire en vrai, dans la salle</span>`}
+    <div class="gd-b">${va.startsWith("module:") ? `<a class="btn" href="../index.html#/module/${va.slice(7)}">Aller à la série →</a>` : va ? `<button type="button" class="btn" data-gva="${va}" data-gid="${p.x.id}">Y aller →</button>` : `<span class="etiquette">à faire en vrai, dans la salle</span>`}
     ${AUTO.has(p.x.id) ? `<span class="gd-auto">Cette ligne se cochera toute seule quand ce sera fait.</span>` : `<button type="button" class="btn sec" data-gfait="${p.x.id}">C'est fait ✓</button>`}</div>${barre}`;
 }
 document.getElementById("guide").addEventListener("click", (ev) => {
   const f = ev.target.closest("[data-gfait]"); if (f) { const id = f.dataset.gfait; D.c[id] = true; const c = document.querySelector(`[data-c="${id}"]`); if (c) c.checked = true; garder(); verifier(); return; }
-  const g = ev.target.closest("[data-gva]"); if (!g) return; const [s, id] = g.dataset.gva.split("#"); ouvrir(s); history.replaceState(null, "", "#" + s);
-  let cible = id && document.getElementById(id);
-  if (s === "cao" && /^tu-[0-3]$/.test(id || "")) { const pe = document.querySelector('#cao [data-piece="essai"]'); if (pe) pe.click(); const bt = document.querySelector(`#atelier3d [data-o="${id}"]`); if (bt) bt.click(); cible = document.getElementById("cao"); }          // les défis, le didacticiel ou une évaluation : l'atelier s'ouvre directement au bon endroit
-  if (s === "etapes") { cible = document.getElementById("c-" + g.dataset.gid); const d = cible && cible.closest("details"); if (d) d.open = true; }
-  if (cible) setTimeout(() => cible.scrollIntoView({ behavior: "smooth", block: s === "etapes" ? "center" : "start" }), 60); else window.scrollTo(0, 0);
+  const g = ev.target.closest("[data-gva]"); if (g) allerA(g.dataset.gva, g.dataset.gid);
 });
 const premiere = Math.max(0, ETAPES.findIndex((e) => e.items.some((x) => x.k === "c" && !D.c[x.id])));
 document.getElementById("etapes").innerHTML = ETAPES.map((e, i) => `<details class="carte pl-et" ${i === premiere ? "open" : ""}><summary><span class="pl-num">${i + 1}</span><span class="pl-et-t"><b>${e.t}</b><span class="discret">${e.but}</span></span><img class="pl-et-thumb" src="2si-planeur/img/${e.img}.webp" width="${(TAILLES[e.img] || [])[0] || ""}" height="${(TAILLES[e.img] || [])[1] || ""}" onerror="this.onerror=null;this.src=this.src.replace('.webp','.png')" alt="" loading="lazy"><span class="etiquette" id="av${i}"></span></summary>

@@ -66,7 +66,7 @@
     const n = x.S[k];
     return n == null ? { fait: false, info: "pas encore faite" } : { fait: n >= s, info: `ta meilleure note : ${fr(n)} / 20` };
   };
-  const SERIE = (k, e, pts, s, comment) => ajoute(`${k}-${s}`, "A", e, pts, `Série « ${SERIES[k][1]} » : ${s} / 20 ou plus`, comment, "tab", serie(k, s));
+  const SERIE = (k, e, pts, s, comment) => ajoute(`${k}-${s}`, "A", e, pts, `Série « ${SERIES[k][1]} » : ${s} / 20 ou plus`, comment, "module:" + SERIES[k][0], serie(k, s));          // « Y aller » ouvre la série elle-même
   /* Les évaluations de l'atelier 3D : l'élève peut les refaire, et ce qu'il a gagné reste gagné (la note de chaque rendu est gardée,
      essai.H). Mais plus on s'approche de 20, plus c'est exigeant : ★ 10 / 20 à n'importe quel rendu ; ★★ 16 / 20 au premier rendu,
      un point de plus à chaque nouveau rendu (17 au deuxième, 18 au troisième… 20 au cinquième) ; ★★★ 20 / 20 au premier ou au
@@ -213,13 +213,32 @@
   if (typeof module === "object" && module.exports) { module.exports = API; return; }
   g.PlaneurPoints = API;
 
-  /* ==================== sur la page du projet (2si-planeur.html) ==================== */
-  const barre = document.getElementById("pts-barre"), page = document.getElementById("pts-page");
-  if (!barre || !page) return;
-  const K1 = "sip_2si_planeur", K2 = "sip_2si_planeur_atelier", KG = "sip_2si_planeur_gagnes", KP = "sip_2si_planeur_points";
+  /* ==================== sur la page du projet (2si-planeur.html) : le jeu ====================
+     En haut de chaque onglet (#guide, sous les onglets) : ton NIVEAU (ta note, l'avion qui monte), TA MISSION (la prochaine ligne des
+     étapes : ce qu'elle rapporte, « J'y vais » qui ouvre le bon endroit et fait clignoter ce qu'il faut toucher) et UN DÉFI BONUS à la
+     fois. Une mission finie, un défi gagné, un niveau passé : c'est fêté, avec la mission suivante. L'onglet « Mes points » est le
+     journal : tous les défis, palier par palier. La page fournit les missions (window.PLANEUR_MISSIONS : courante, fait, cocher, aller). */
+  const jeu = document.getElementById("guide"), page = document.getElementById("pts-page");
+  if (!jeu || !page) return;
+  const K1 = "sip_2si_planeur", K2 = "sip_2si_planeur_atelier", KG = "sip_2si_planeur_gagnes", KP = "sip_2si_planeur_points", KJ = "sip_2si_planeur_jeu";
   const lire = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const etoiles = (e) => "★".repeat(e) + `<span class="pts-vide">${"★".repeat(4 - e)}</span>`;
+  const M = () => g.PLANEUR_MISSIONS || null;
+  // les niveaux : ta note, comme une altitude
+  const NIVEAUX = [{ n: 1, nom: "Décollage", de: 0 }, { n: 2, nom: "Croisière", de: 10 }, { n: 3, nom: "Haute altitude", de: 15 }, { n: 4, nom: "Record", de: 18 }];
+  const niveauDe = (note) => NIVEAUX.filter((x) => note >= x.de).pop();
+  // ce que rapporte chaque mission (une ligne des étapes) : les défis qu'elle fait gagner
+  const MISSION_DEFIS = { "1c": ["vol-10"], "2e": ["equipe"], a2: ["atelier"], a3: ["atelier"], a8: ["atelier"], a9: ["atelier"], a13: ["atelier"], a10: ["tuto"], a11: ["eval1"], a12: ["eval2"],
+    "3f": ["onshape-10"], "5i": ["idees"], "5j": ["nom"], "5s": ["sim1"], "4d": ["fiche"], "4e": ["stl"], "5a": ["essais-10"], "5p": ["protocole"], "5e": ["v1"], "5g": ["modif"], "6d": ["v2"], "7b": ["concours"], "7o": ["oral"] };
+  const QUAND = { stl: "quand le professeur aura reçu tes fichiers", concours: "quand le professeur aura vu tes lancers" };
+  // les défis bonus, un à la fois, du plus facile au plus difficile ; chacun s'ouvre quand la mission qui le prépare est faite
+  const BONUS = [["vol-15", "1c"], ["eval1-16", "a11"], ["eval2-16", "a12"], ["onshape-15", "3f"], ["diff", "5i"], ["essais-15", "5a"], ["vol-18", "1c"], ["evals-20", "a12"],
+    ["onshape-18", "3f"], ["forme", "a7"], ["essais-18", "5a"], ["regulier", "5e"], ["progres", "6d"], ["series-20", "5a"], ["noir", "a7"], ["prevision", "6d"]];
+  // pour « Y aller » depuis un défi : la mission dont la page sait quoi faire clignoter
+  const VISE_DEFI = { "eval1-16": "a11", "eval2-16": "a12", "evals-20": "a11", diff: "5i", forme: "a7", noir: "a7", regulier: "5e", progres: "6d", prevision: "6s", c4: "7b", c6: "7b", c8: "7b" };
+  Object.keys(MISSION_DEFIS).forEach((m) => MISSION_DEFIS[m].forEach((id) => { if (!(id in VISE_DEFI)) VISE_DEFI[id] = m; }));
+  const SERIE_MISSION = { vol: "1c", onshape: "3f", essais: "5a" };          // la mission « Fais la série » se valide toute seule quand la série est faite
   let series = null, R = null, minut = 0, lu = 0, seriesLues = false;
   const ouverts = {};          // les paliers ouverts ou fermés par l'élève restent comme il les a mis
   page.addEventListener("toggle", (ev) => { const d = ev.target; if (d.dataset && d.dataset.palier) ouverts[d.dataset.palier] = d.open; }, true);
@@ -232,65 +251,111 @@
   function calcul() { return calculer({ d: lire(K1) || {}, a: lire(K2) || {}, P3: window.Planeur3D || null, series, valides: valides(window.PLANEUR_RETOURS) }); }
   const jauge = (note, grand) => `<div class="pts-jauge${grand ? " grand" : ""}" role="img" aria-label="Ta note : ${fr(note)} sur 20"><div class="pts-zones"><i></i><i></i><i></i><i></i></div><b class="pts-rempli" style="width:${Math.min(100, note * 5)}%"></b><span class="pts-avion" style="left:${Math.min(100, note * 5)}%">✈</span></div>
     ${grand ? `<div class="pts-graduation"><span style="left:0">0</span><span style="left:50%">10</span><span style="left:75%">15</span><span style="left:90%">18</span><span style="left:100%">20</span></div>` : ""}`;
+  const texte = (h) => { const d = document.createElement("div"); d.innerHTML = h; d.querySelectorAll(".discret").forEach((x) => x.remove()); const t = d.textContent.replace(/\s+/g, " ").trim(); return t.length > 120 ? t.slice(0, 117).replace(/\s\S*$/, "") + "…" : t; };
+  // ce que la mission fait gagner : les points des défis pas encore gagnés (un défi de l'atelier : 2 points)
+  function gain(id) {
+    let pts = 0, quand = "";
+    (MISSION_DEFIS[id] || []).forEach((k) => { const y = R.defis.find((d) => d.id === k); if (!y || y.etat === "gagne" || y.etat === "attente") return; pts += k === "atelier" ? 2 : y.max - (y.pts || 0); if (QUAND[k]) quand = QUAND[k]; });
+    return { pts, quand };
+  }
+  const boutonMission = (m, cls) => m.module ? `<a class="btn${cls || ""}" href="../index.html#/module/${esc(m.module)}">J'y vais →</a>` : m.va ? `<button type="button" class="btn${cls || ""}" data-aller="${esc(m.va)}" data-vise="${esc(m.id)}">J'y vais →</button>` : "";
+  function bonus() {          // le défi bonus du moment : le premier ouvert (sa mission est faite) et pas encore gagné ; les séries, seulement connecté
+    const c = (lire(K1) || {}).c || {};
+    for (const [id, m] of BONUS) { const y = R.defis.find((d) => d.id === id); if (!y || !(y.etat === "afaire" || y.etat === "partiel") || !c[m] || (y.c === "A" && !series)) continue; return y; }
+    return null;
+  }
+  function rendreJeu() {
+    const m = M() ? M().courante() : null, s = session(), N = niveauDe(R.note), suiv = NIVEAUX[N.n] || null, reste = suiv ? Math.max(1, Math.round(suiv.de * 10 - R.pts)) : 0, b = bonus();
+    jeu.className = "jeu no-print";
+    let h = `<div class="jeu-niv"><button type="button" class="jeu-note" data-aller="eval" title="Tous mes défis et mes points"><span>Niveau ${N.n} · ${N.nom}</span><b>${fr(R.note)}<small> / 20</small></b></button>
+      <div class="jeu-alt">${jauge(R.note)}<span>${suiv ? `Encore ${reste} point${reste > 1 ? "s" : ""} pour le niveau ${suiv.n}, ${suiv.nom}` : "Niveau 4, Record : tu es tout en haut"} · <button type="button" class="btn-lien" data-aller="eval">mes défis →</button></span></div></div>`;
+    if (m) {
+      const gn = gain(m.id), auto = m.auto || (m.module && s && !s.apercu), bt = boutonMission(m);
+      h += `<div class="jeu-mission${b ? "" : " seul"}"><span class="jeu-et">Mission ${m.n} sur ${m.total} · Étape ${m.etape} : ${esc(m.titre)}</span><p class="jeu-quoi">${m.t}</p>
+        <div class="jeu-b">${gn.pts ? `<span class="jeu-gain">+${gn.pts} point${gn.pts > 1 ? "s" : ""}${gn.quand ? ` <small>${esc(gn.quand)}</small>` : ""}</span>` : ""}${bt || `<span class="etiquette">à faire en vrai, dans la salle</span>`}
+        ${auto ? `<span class="gd-auto">Elle se valide toute seule quand c'est fait.</span>` : `<button type="button" class="btn sec" data-gfait="${esc(m.id)}">C'est fait ✓</button>`}</div></div>`;
+    } else h += `<div class="jeu-mission fini${b ? "" : " seul"}"><span class="jeu-et">Toutes les missions sont faites</span><p class="jeu-quoi">Bravo à ton équipe ! ${b ? "Pour monter encore, relève les défis bonus." : ""}</p></div>`;
+    if (b) h += `<div class="jeu-bonus"><span class="jeu-bt">Défi bonus <span class="pts-et">${etoiles(b.e)}</span></span><b>${esc(b.titre)}</b><span class="jeu-bp">+${b.max - b.pts}</span>${b.info ? `<small>${esc(b.info)}</small>` : ""}
+      ${b.aller ? `<button type="button" class="btn sec" data-aller="${esc(b.aller)}" data-vise="${esc(VISE_DEFI[b.id] || "")}">J'y vais →</button>` : ""}</div>`;
+    jeu.innerHTML = h;
+  }
   function rendre() {
+    clearTimeout(minut);
+    // les séries faites (élève connecté) : leurs missions se cochent toutes seules, avant de fêter (« Mission accomplie », avec ses points)
+    if (series && M()) Object.keys(SERIE_MISSION).forEach((k) => { if (series[k] != null && !M().fait(SERIE_MISSION[k])) M().cocher(SERIE_MISSION[k]); });
     R = calcul();
-    const p = R.prochain, s = session();
-    barre.innerHTML = `<button type="button" class="pts-note" data-aller="eval" title="Voir mes points"><span>Ta note du moment</span><b>${fr(R.note)}<small> / 20</small></b></button>
-      <div class="pts-mil">${jauge(R.note)}<span class="pts-z">${R.pts} points sur 200 · ${esc(zone(R.note))}</span></div>
-      <button type="button" class="btn-lien pts-voir" data-aller="eval">Mes défis et mes points →</button>`;
+    const s = session(), N = niveauDe(R.note);
+    rendreJeu();
     const ligne = (y) => `<div class="pts-d ${y.etat}"><span class="pts-ic" aria-hidden="true">${{ gagne: "✓", partiel: "◐", attente: "⏳", prof: "👤", afaire: "○", perdu: "✕" }[y.etat]}</span>
         <div class="pts-t"><b>${esc(y.titre)}</b><small><span class="pts-c">${y.c} · ${esc(CRITERES[y.c][0])}</span>${y.comment ? " · " + esc(y.comment) : ""}${y.info ? ` · <i>${esc(y.info)}</i>` : ""}${y.etat === "attente" ? ` · <i>fait : ${esc(ATTEND[y.attend] || "le professeur doit le voir")}</i>` : y.etat === "prof" ? " · <i>le professeur le valide</i>" : y.etat === "perdu" ? ` · <i>${y.attend === "concours" ? "le concours a eu lieu : ce défi est passé" : "ce défi est passé"}</i>` : ""}</small></div>
         <span class="pts-p">${y.etat === "gagne" ? `+${y.pts}` : y.etat === "partiel" ? `${y.pts} / ${y.max}` : y.etat === "perdu" ? `<s>${y.max}</s>` : `${y.max}`}<small>pts</small></span>
-        ${y.aller && (y.etat === "afaire" || y.etat === "partiel") ? `<button type="button" class="btn-lien pts-va" data-aller="${esc(y.aller)}">Y aller →</button>` : ""}</div>`;
-    page.innerHTML = `<div class="carte pts-tete"><div class="pts-grand"><span>Ta note du moment</span><b>${fr(R.note)}<small> / 20</small></b><span class="discret">${R.pts} points sur 200</span></div>
-        <div class="pts-droite">${jauge(R.note, true)}<p class="pts-legende"><b>Jusqu'à 10</b> : les bases du projet · <b>de 10 à 15</b> : du bon travail · <b>de 15 à 18</b> : c'est difficile · <b>18 à 20</b> : presque impossible.</p>
-        ${!s ? `<p class="astuce"><b>Connecte-toi au site</b> (Mon espace) : tes séries notées comptent dans ta note, et le professeur voit tes points.</p>` : ""}</div>
-        ${p ? `<div class="pts-proch"><span>Prochain défi ${etoiles(p.e)}</span><b>${esc(p.titre)}</b>${p.aller ? `<button type="button" class="btn" data-aller="${esc(p.aller)}">+${p.max - p.pts} points : j'y vais →</button>` : ""}</div>` : `<div class="pts-proch"><b>Tous les défis que tu peux faire seul sont réussis : bravo.</b></div>`}</div>
+        ${y.aller && (y.etat === "afaire" || y.etat === "partiel") ? `<button type="button" class="btn-lien pts-va" data-aller="${esc(y.aller)}" data-vise="${esc(VISE_DEFI[y.id] || "")}">Y aller →</button>` : ""}</div>`;
+    page.innerHTML = `<div class="carte pts-tete"><div class="pts-grand"><span>Niveau ${N.n} · ${N.nom}</span><b>${fr(R.note)}<small> / 20</small></b><span class="discret">${R.pts} points sur 200</span></div>
+        <div class="pts-droite">${jauge(R.note, true)}<p class="pts-legende"><b>Niveau 1, jusqu'à 10</b> : les bases du projet · <b>niveau 2, de 10 à 15</b> : du bon travail · <b>niveau 3, de 15 à 18</b> : c'est difficile · <b>niveau 4, 18 à 20</b> : presque impossible.</p>
+        ${!s ? `<p class="astuce"><b>Connecte-toi au site</b> (Mon espace) : tes séries notées comptent dans ta note, et le professeur voit tes points.</p>` : ""}</div></div>
       ${PALIERS.map((P) => { const L = R.defis.filter((y) => y.e === P.e), q = R.parE[P.e];
         const ouvert = ouverts[P.e] != null ? ouverts[P.e] : P.e <= 2 || q.pts > 0;
         return `<details class="carte pts-palier p${P.e}" data-palier="${P.e}"${ouvert ? " open" : ""}><summary><span class="pts-et">${etoiles(P.e)}</span><span class="pts-pn"><b>${esc(P.nom)}</b><span class="discret">${esc(P.dit)}</span></span><span class="pts-pq">${q.pts} / ${q.max}<small> points</small></span><span class="pts-pb"><i style="width:${q.max ? (q.pts / q.max) * 100 : 0}%"></i></span></summary>
           <div class="pts-liste">${L.map(ligne).join("")}</div></details>`; }).join("")}
       <div class="carte"><h2 style="margin-top:0">Comment ta note se calcule</h2>
-        <p>Ta note, ce sont tes points divisés par 10 : <b>200 points = 20 / 20</b>. Les défis faciles rapportent beaucoup de points ensemble ; les défis difficiles, peu à la fois, mais ce sont eux qui font passer au-dessus de 15. Le site vérifie lui-même presque tout ; le professeur valide ce qu'il voit en classe (👤), ton carnet d'essais et les lancers du concours (⏳). Tu peux refaire les évaluations de l'atelier 3D : ce que tu as gagné reste gagné, mais plus tu t'approches de 20, plus c'est exigeant (★★ : un point de plus à chaque nouveau rendu ; ★★★ : 20 / 20 au premier ou au deuxième rendu). Un défi passé (✕) ne se rattrape plus.</p>
+        <p>Suis tes missions une par une, en haut de chaque onglet : chacune te dit ce qu'elle rapporte. Ta note, ce sont tes points divisés par 10 : <b>200 points = 20 / 20</b>. Les défis faciles rapportent beaucoup de points ensemble ; les défis difficiles (les défis bonus), peu à la fois, mais ce sont eux qui font passer au-dessus de 15. Le site vérifie lui-même presque tout ; le professeur valide ce qu'il voit en classe (👤), ton carnet d'essais et les lancers du concours (⏳). Tu peux refaire les évaluations de l'atelier 3D : ce que tu as gagné reste gagné, mais plus tu t'approches de 20, plus c'est exigeant (★★ : un point de plus à chaque nouveau rendu ; ★★★ : 20 / 20 au premier ou au deuxième rendu). Un défi passé (✕) ne se rattrape plus.</p>
         <div class="pl-scroll"><table class="pl pts-tab"><tr><th></th><th>Critère</th>${PALIERS.map((P) => `<th class="n">${"★".repeat(P.e)}</th>`).join("")}<th class="n">Total</th><th class="n">Toi</th></tr>
         ${Object.keys(CRITERES).map((k) => `<tr><td class="n"><b>${k}</b></td><td>${esc(CRITERES[k][0])}</td>${PALIERS.map((P) => `<td class="n">${DEFIS.filter((x) => x.c === k && x.e === P.e).reduce((s2, x) => s2 + x.pts, 0)}</td>`).join("")}<td class="n"><b>${CRITERES[k][1]}</b></td><td class="n">${R.parC[k].pts}</td></tr>`).join("")}
         <tr><th colspan="2">Total</th>${PALIERS.map((P) => `<th class="n">${R.parE[P.e].max}</th>`).join("")}<th class="n">200</th><th class="n">${R.pts}</th></tr></table></div></div>`;
     try { localStorage.setItem(KP, JSON.stringify({ pts: R.pts, note: R.note, t: Date.now(), qui: (s && s.eleve_id) || "" })); } catch (e) { /* rien */ }          // pour la tuile du tableau de bord
     feter();
   }
-  // un défi tout juste réussi : on le dit (pas au premier chargement). Tant que les séries ou les validations du professeur
-  // ne sont pas encore lues, leurs défis gardent l'état d'avant : on ne refête pas ce qui était déjà gagné.
+  // les messages qui fêtent : empilés en bas de l'écran, avec une croix ; « J'y vais » mène à la mission suivante
+  let boite = null;
+  function toast(t) {
+    if (!boite) { boite = document.createElement("div"); boite.className = "pts-toasts"; document.body.appendChild(boite); }
+    const el = document.createElement("div"); el.className = "pts-bravo " + t.cls; el.setAttribute("role", "status");
+    el.innerHTML = t.h + `<button type="button" class="pts-x" aria-label="Fermer">×</button>`; boite.appendChild(el);
+    const fin = () => { el.classList.add("fin"); setTimeout(() => el.remove(), 500); };
+    el.querySelector(".pts-x").onclick = fin; el.addEventListener("click", (ev) => { if (ev.target.closest("[data-aller], a")) fin(); });
+    setTimeout(fin, t.cls === "mission" || t.cls === "niveau" ? 9000 : 4800);
+  }
+  // une mission finie, un niveau passé, un défi gagné : on le dit (pas au premier chargement). Tant que les séries ou les validations
+  // du professeur ne sont pas encore lues, leurs défis gardent l'état d'avant, et le niveau aussi : on ne refête pas ce qui était acquis.
   function feter() {
-    const avant = lire(KG), retoursLus = window.PLANEUR_RETOURS !== undefined || !session();
+    const avant = lire(KG), retoursLus = window.PLANEUR_RETOURS !== undefined || !session(), lus = seriesLues && retoursLus;
     const enAttente = (y) => (!seriesLues && y.c === "A") || (!retoursLus && !!y.prof);
     const maint = R.defis.filter((y) => (enAttente(y) ? Array.isArray(avant) && avant.indexOf(y.id) >= 0 : y.etat === "gagne")).map((y) => y.id);
     try { localStorage.setItem(KG, JSON.stringify(maint)); } catch (e) { /* rien */ }
+    const s = session(), qui = (s && s.eleve_id) || "", m = M() ? M().courante() : null, N = niveauDe(R.note).n, J = lire(KJ), meme = !!J && (J.qui || "") === qui;
+    try { localStorage.setItem(KJ, JSON.stringify({ m: m ? m.id : "", z: lus || !meme ? N : J.z, pts: lus || !meme ? R.pts : J.pts, qui })); } catch (e) { /* rien */ }
     if (!Array.isArray(avant)) return;
-    const nv = R.defis.filter((y) => y.etat === "gagne" && !enAttente(y) && avant.indexOf(y.id) < 0).slice(0, 3);
-    nv.forEach((y, i) => setTimeout(() => {
-      const t = document.createElement("div"); t.className = "pts-bravo p" + y.e; t.setAttribute("role", "status");
-      t.innerHTML = `<b>+${y.pts} points</b> ${"★".repeat(y.e)}<span>${esc(y.titre)}</span>`; document.body.appendChild(t);
-      setTimeout(() => t.classList.add("fin"), 4200); setTimeout(() => t.remove(), 4800);
-    }, i * 900));
+    let nv = R.defis.filter((y) => y.etat === "gagne" && !enAttente(y) && avant.indexOf(y.id) < 0);
+    const T = [];
+    if (meme && lus && typeof J.z === "number" && N > J.z) T.push({ cls: "niveau", h: `<b>Niveau ${N} : ${NIVEAUX[N - 1].nom} ${"★".repeat(N)}</b><span>Bravo ! Tu passes au niveau supérieur.</span>` });          // d'abord le plus important
+    if (meme && J.m && J.m !== (m ? m.id : "") && M() && M().fait(J.m)) {          // la mission d'avant est faite
+      const plus = lus && typeof J.pts === "number" ? R.pts - J.pts : 0;
+      T.push({ cls: "mission", h: `<b>Mission accomplie ✓</b>${plus > 0 ? `<span class="pts-plus">+${plus} point${plus > 1 ? "s" : ""}</span>` : ""}${m ? `<span class="pts-suite">Mission suivante : ${esc(texte(m.t))}</span>${boutonMission(m)}` : `<span class="pts-suite">Toutes les missions sont faites !</span>`}` });
+      if (plus > 0) nv = [];          // les points sont déjà dans « Mission accomplie »
+    }
+    if (nv.length > 2) {          // beaucoup d'un coup (en revenant sur la page) : un seul message
+      const p = nv.reduce((s2, y) => s2 + y.pts, 0);
+      T.push({ cls: "lot", h: `<b>+${p} points</b><span>${nv.length} défis réussis : ${nv.slice(0, 3).map((y) => esc(y.titre)).join(" · ")}${nv.length > 3 ? "…" : ""}</span>` });
+    } else nv.forEach((y) => T.push({ cls: "p" + y.e, h: `<b>+${y.pts} points</b><span class="pts-et">${"★".repeat(y.e)}</span><span>${esc(y.titre)}</span>` }));
+    T.forEach((t, i) => setTimeout(() => toast(t), i * 700));
   }
   const plusTard = () => { clearTimeout(minut); minut = setTimeout(rendre, 500); };
-  // aller là où se fait un défi : un onglet, un endroit de l'onglet, l'atelier 3D, ou le tableau de bord
-  function aller(dest) {
+  // aller là où se fait une mission ou un défi : la page sait ouvrir l'onglet et faire clignoter ce qu'il faut toucher
+  function aller(dest, vise) {
+    if (M()) { M().aller(dest, vise || ""); return; }
     if (dest === "tab") { location.href = "../index.html#/tableau"; return; }
-    const [s, id] = dest.split("#");
-    if (typeof g.ouvrir === "function") g.ouvrir(s); history.replaceState(null, "", "#" + s);
-    let cible = id ? document.getElementById(id) : null;
-    if (s === "cao" && /^tu-[0-3]$/.test(id || "")) { const pe = document.querySelector('#cao [data-piece="essai"]'); if (pe) pe.click(); const bt = document.querySelector(`#atelier3d [data-o="${id}"]`); if (bt) bt.click(); cible = document.getElementById("cao"); }
-    if (s === "etapes" && id) { cible = document.getElementById("c-" + id); const d = cible && cible.closest("details"); if (d) d.open = true; }
-    if (cible) setTimeout(() => cible.scrollIntoView({ behavior: "smooth", block: s === "etapes" ? "center" : "start" }), 60); else window.scrollTo(0, 0);
+    if (dest.startsWith("module:")) { location.href = "../index.html#/module/" + dest.slice(7); return; }
+    const [sec] = dest.split("#"); if (typeof g.ouvrir === "function") g.ouvrir(sec); history.replaceState(null, "", "#" + sec); window.scrollTo(0, 0);
   }
-  document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-aller]"); if (!b || !(barre.contains(b) || page.contains(b))) return; ev.preventDefault(); aller(b.dataset.aller); });
+  document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-aller]"); if (!b || !(jeu.contains(b) || page.contains(b) || (boite && boite.contains(b)))) return; ev.preventDefault(); aller(b.dataset.aller, b.dataset.vise); });
   // tout ce qui change le projet passe par PLANEUR_SYNC (la page, l'atelier d'idées, l'atelier 3D) : les points suivent
   const avant = g.PLANEUR_SYNC; g.PLANEUR_SYNC = function () { if (avant) avant.apply(this, arguments); plusTard(); };
   g.addEventListener("planeur-idee", plusTard);
   document.addEventListener("planeur-retours", plusTard);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) lireSeries().then(plusTard); });
-  g.PLANEUR_POINTS = { calcul, rendre: () => rendre(), dernier: () => R, relireSeries: () => lireSeries(true).then(rendre) };   // pour la page et les essais
+  let bientotT = 0;
+  g.PLANEUR_POINTS = { calcul, rendre: () => rendre(), dernier: () => R, relireSeries: () => lireSeries(true).then(rendre),          // pour la page et les essais
+    bientot: () => { clearTimeout(bientotT); bientotT = setTimeout(rendre, 30); } };          // une case cochée, une mission finie : le jeu suit tout de suite
   rendre();
   lireSeries(true).then(rendre);
   g.addEventListener("load", () => setTimeout(rendre, 1500));          // l'atelier 3D a calculé ses notes
