@@ -393,7 +393,8 @@
     // ce que la case rapporte : un défi validé par le professeur, ou les défis faits par l'élève qui attendent qu'il ait vu (concours, carnet)
     const gain = (k) => R.defis.filter((y) => y.prof === k).reduce((s2, y) => s2 + (PP.ATTEND[k] ? (y.etat === "attente" || y.etat === "gagne" ? y.max : 0) : y.max), 0);
     return `<h3 style="margin-bottom:.2em">Ses points : ${PP.fr(R.note)} / 20</h3>
-      <p class="discret" style="margin-top:0">${R.pts} points sur 200 · ${esc(PP.zone(R.note))} · ${Object.keys(PP.CRITERES).map((k) => `${k} ${R.parC[k].pts}/${R.parC[k].max}`).join(" · ")}</p>
+      <p class="discret" style="margin-top:0">${R.pts} points sur 200 · ${esc(PP.zone(R.note))}</p>
+      <p style="margin:.2em 0 .6em"><b>Ses notes par bloc</b> : ${Object.keys(PP.BLOCS).map((k) => `${esc(PP.BLOCS[k].nom)} <b>${PP.fr(R.parB[k].note)}</b>`).join(" · ")}</p>
       <p style="margin-bottom:.4em"><b>Ce que tu valides</b> (un clic ; l'élève le voit dans « Mes points ») :</p>
       <div class="dir-val">${Object.keys(PP.VALIDES).map((k) => `<button type="button" class="dir-v${v[k] ? " on" : ""}" data-val="${k}" aria-pressed="${v[k] ? "true" : "false"}"><i>${v[k] ? "✓" : ""}</i><span>${esc(PP.VALIDES[k])}${quoi[k] ? ` <small>(${esc(quoi[k].trim())})</small>` : ""}${PP.ATTEND[k] && change(k) ? ` <small class="erreur">Ses lancers ont changé depuis ta validation : ses points restent ceux que tu as vus.</small>` : ""}</span><b>${PP.ATTEND[k] && !gain(k) ? "—" : "+" + gain(k)}</b></button>`).join("")}</div>`;
   }

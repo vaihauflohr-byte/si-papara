@@ -444,6 +444,7 @@ table.pl.pl-pile td{border:0;border-top:1px solid var(--rule-2);text-align:left;
 table.pl-pile td[data-l]:not(:first-child)::before{content:attr(data-l);display:block;font-family:var(--f-disp);font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-3)}}          /* téléphone : les tableaux à lire deviennent des cartes, chaque case avec le nom de sa colonne (avant, les colonnes de droite étaient cachées) */
 .sim-glisse{display:none;margin:4px 0 0;text-align:center;font-size:.85rem}@media (max-width:680px){.sim-glisse{display:block}}
 .pl-note{display:block;margin-top:3px;font-weight:600;color:var(--accent)}.pl-note:empty{display:none}
+.pl-note-bloc{font-weight:400;font-size:.85em;text-transform:none;letter-spacing:0;opacity:.85}
 /* ---------- Le jeu (2si-planeur/points.js) : le niveau, la mission du moment, un défi bonus ; « Mes points » : le journal des défis ---------- */
 .jeu{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0 0 18px}
 .jeu:empty{display:none}
@@ -494,6 +495,11 @@ table.pl-pile td[data-l]:not(:first-child)::before{content:attr(data-l);display:
 .pts-t small{display:block;color:var(--ink-2);line-height:1.38;margin-top:2px}.pts-c{font-weight:600;color:var(--ink-3)}
 .pts-p{font-family:var(--f-mono);font-weight:700;font-size:1.05rem;text-align:right;white-space:nowrap}.pts-p small{font-size:.7rem;font-weight:400;margin-left:2px;color:var(--ink-3)}.pts-d.gagne .pts-p{color:var(--good)}
 .pts-tab td,.pts-tab th{text-align:center}.pts-tab td:nth-child(2){text-align:left}
+.pts-bl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.pts-b{display:grid;gap:3px;padding:12px 14px;border:1px solid var(--rule-2);border-radius:10px;background:var(--paper)}
+.pts-be{font-family:var(--f-disp);font-weight:600;font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
+.pts-b strong{font-family:var(--f-mono);font-size:1.9rem;line-height:1.1;color:var(--accent)}.pts-b strong small{font-size:.85rem;color:var(--ink-3)}
+.pts-b .pts-pb{height:7px;border-radius:999px;background:var(--paper-2);overflow:hidden;display:block}.pts-b small{color:var(--ink-2)}
 .pts-toasts{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:94vw;pointer-events:none}
 .pts-bravo{pointer-events:auto;position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 34px 12px 22px;border-radius:12px;background:#14213d;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.35);animation:pts-monte .45s ease-out;max-width:94vw;text-align:center;transition:opacity .5s}
 .pts-bravo.mission{border:2px solid #4fb477;padding-top:14px;padding-bottom:14px}.pts-bravo.niveau{border:2px solid #ffd24a;padding:16px 36px 16px 26px}.pts-bravo.niveau b{font-size:1.6rem}
@@ -974,29 +980,29 @@ table.pl-pile td[data-l]:not(:first-child)::before{content:attr(data-l);display:
   <div id="pts-page"></div>
   <div class="carte" id="programme">
     <h2 style="margin-top:0">Ce que tu apprends : le programme officiel</h2>
-    <p>Ce projet suit le programme de seconde des enseignements <b>Création et innovation technologiques (CIT)</b> et <b>Sciences de l'ingénieur (SI)</b>. Chaque compétence du programme a son activité ici.</p>
+    <p>Ce projet suit le programme de seconde des enseignements <b>Création et innovation technologiques (CIT)</b> et <b>Sciences de l'ingénieur (SI)</b>. Chaque compétence du programme a son activité ici. <b>Les trois blocs donnent tes trois notes</b> (« Tes notes par bloc de compétences », plus haut).</p>
     <div class="pl-scroll"><table class="pl pl-prog">
       <tr><th>Compétence du programme</th><th>Où tu la travailles</th></tr>
-      <tr><th colspan="2" class="pl-pg">CIT · Mettre en œuvre une démarche de projet et de créativité</th></tr>
-      <tr><td>Travailler en équipe</td><td>« Les étapes » 2 : former l'équipe, document partagé. Critère F.</td></tr>
+      <tr><th colspan="2" class="pl-pg">CIT · Mettre en œuvre une démarche de projet et de créativité <span class="pl-note-bloc">→ ta note « Projet et créativité »</span></th></tr>
+      <tr><td>Travailler en équipe</td><td>« Les étapes » 2 : former l'équipe, document partagé. Le travail à chaque séance, les délais, la part de chacun.</td></tr>
       <tr><td>Sélectionner des références et des ressources documentaires</td><td>« Créer » : les six formes qui volent déjà, tes deux références.</td></tr>
       <tr><td>S'initier au vocabulaire de l'innovation et de la créativité</td><td>« Le défi » : le vocabulaire de l'ingénieur.</td></tr>
       <tr><td>Utiliser des méthodes de créativité</td><td>« Créer » : trois idées, les cartes « Et si… », les règles de la recherche d'idées.</td></tr>
       <tr><td>Appréhender les méthodologies en design de produit</td><td>« Créer » : dessiner à l'échelle, forme, couleurs, nom.</td></tr>
-      <tr><td>Formuler des propositions et retenir les solutions les plus pertinentes</td><td>« Créer » : le tableau de comparaison et le choix justifié. Critère E.</td></tr>
+      <tr><td>Formuler des propositions et retenir les solutions les plus pertinentes</td><td>« Créer » : le tableau de comparaison et le choix justifié.</td></tr>
       <tr><td>Identifier les contraintes réglementaires, environnementales et économiques</td><td>« Le défi » : le cahier des charges, le coût et le cycle de vie.</td></tr>
-      <tr><td>Élaborer une solution innovante</td><td>« Atelier 3D » : ta version 1 (prototype), puis le planeur du concours. Critère B.</td></tr>
-      <tr><th colspan="2" class="pl-pg">SI · Raisonner, pratiquer une démarche scientifique, expérimenter</th></tr>
-      <tr><td>Identifier un principe scientifique en rapport avec le fonctionnement d'un système</td><td>« Comprendre » : les sept notions et leurs figures. Séries notées. Critère A.</td></tr>
+      <tr><td>Élaborer une solution innovante</td><td>« Atelier 3D » : ta version 1 (prototype), la fiche conforme, les STL, puis le planeur du concours.</td></tr>
+      <tr><th colspan="2" class="pl-pg">SI · Raisonner, pratiquer une démarche scientifique, expérimenter <span class="pl-note-bloc">→ ta note « Démarche scientifique »</span></th></tr>
+      <tr><td>Identifier un principe scientifique en rapport avec le fonctionnement d'un système</td><td>« Comprendre » : les sept notions et leurs figures. Séries notées « Planeur 1 » et « Planeur 3 » (« Planeur 2 · Dessiner et imprimer » compte dans « Projet et créativité »).</td></tr>
       <tr><td>Simuler à partir d'un modèle donné</td><td>« Simulateur » : le vol prévu, un réglage à la fois.</td></tr>
       <tr><td>Réaliser et matérialiser un support d'expérimentation</td><td>Le planeur imprimé, la ligne de départ, le décamètre.</td></tr>
       <tr><td>Mettre au point un protocole expérimental</td><td>« Mes essais » : mon protocole d'essai.</td></tr>
-      <tr><td>Manipuler et expérimenter</td><td>« Les étapes » 1 et 6 : les lancers. Critère C.</td></tr>
-      <tr><td>Analyser les résultats obtenus (mesures, précision, écarts, tableur, graphique)</td><td>« Mes essais » : moyenne, étendue, écarts, graphique, export pour le tableur. Critère C.</td></tr>
-      <tr><th colspan="2" class="pl-pg">CIT et SI · Présenter et argumenter</th></tr>
+      <tr><td>Manipuler et expérimenter</td><td>« Les étapes » 1 et 6 : les lancers, le concours.</td></tr>
+      <tr><td>Analyser les résultats obtenus (mesures, précision, écarts, tableur, graphique)</td><td>« Mes essais » : moyenne, étendue, écarts, graphique, export pour le tableur.</td></tr>
+      <tr><th colspan="2" class="pl-pg">CIT et SI · Présenter et argumenter <span class="pl-note-bloc">→ ta note « Présenter et argumenter »</span></th></tr>
       <tr><td>Exprimer une réflexion, un principe, une idée, une solution technique</td><td>« Créer » : pourquoi je choisis cette idée. « Mes essais » : la modification et sa raison.</td></tr>
-      <tr><td>Utiliser des outils de communication (croquis, schémas, représentations numériques)</td><td>Le dessin de « Créer », le modèle 3D, la fiche du planeur, le graphique.</td></tr>
-      <tr><td>Rendre compte, à l'écrit ou à l'oral, d'une analyse, d'une expérience, d'une recherche</td><td>Le carnet d'essais, et tes deux minutes devant la classe (dernière étape).</td></tr>
+      <tr><td>Utiliser des outils de communication (croquis, schémas, représentations numériques)</td><td>Le dessin de « Créer », le graphique, et l'atelier 3D : ses défis, le didacticiel et les deux évaluations (lire un plan, le modéliser en 3D).</td></tr>
+      <tr><td>Rendre compte, à l'écrit ou à l'oral, d'une analyse, d'une expérience, d'une recherche</td><td>Le carnet d'essais, et tes deux minutes devant la classe (dernière étape) : le professeur valide ton oral.</td></tr>
     </table></div>
     <p class="discret">Source : programme d'enseignement optionnel de CIT et de SI de seconde, Bulletin officiel spécial n° 1 du 22 janvier 2019. Thème : la mobilité, dans « les territoires et les produits intelligents », champ « matériaux et structures ».</p>
   </div>

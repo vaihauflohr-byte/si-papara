@@ -1,11 +1,13 @@
 /* Projet planeur, Seconde SI : les POINTS et la note du projet.
-   200 points = 20 / 20 (la note, c'est les points divisés par 10). Les défis sont rangés en quatre paliers :
-     ★ Décollage, les bases du projet (108 points : un peu plus de 10 / 20) ;
+   200 points = 20 / 20 (la note du jeu, c'est les points divisés par 10). Les défis sont rangés en quatre paliers :
+     ★ Décollage, les bases du projet (102 points : un peu plus de 10 / 20) ;
      ★★ Croisière, du bon travail (46 points : on arrive vers 15 / 20) ;
-     ★★★ Haute altitude, c'est difficile (27 points : vers 18 / 20) ;
-     ★★★★ Record, presque impossible (19 points : 20 / 20).
-   Chaque défi compte aussi pour un critère du barème : A Connaissances 50, B Modèle 3D 50, C Essais et amélioration 40,
-   D Performance 20, E Créativité et esthétique 20, F Travail d'équipe 20.
+     ★★★ Haute altitude, c'est difficile (30 points : vers 18 / 20) ;
+     ★★★★ Record, presque impossible (22 points : 20 / 20).
+   Pour le bulletin, chaque défi compte dans un des trois BLOCS DE COMPÉTENCES du programme de seconde (CIT et SI) :
+   projet et créativité (69 points), démarche scientifique (84), présenter et argumenter (47) ; chaque bloc donne une note
+   sur 20 (ses points gagnés sur ses points possibles). Chaque bloc a ses défis faciles et difficiles : le 20 y reste presque
+   impossible. Les critères A à F de l'ancien barème restent dans les données (c), sans servir aux notes.
    Un défi est vérifié par le site (cases, fiche, carnet d'essais, atelier 3D, séries notées), ou validé par le professeur
    (supervision → « En direct » ; gardé dans projets_eleves.retours.planeur.v). Les défis faits sur des mesures que l'élève
    écrit lui-même attendent que le professeur les ait vues : les lancers du concours (concours, 4, 6 et 8 m) et le carnet
@@ -19,7 +21,13 @@
     { e: 3, nom: "Haute altitude", dit: "c'est difficile" },
     { e: 4, nom: "Record", dit: "presque impossible" },
   ];
-  const CRITERES = { A: ["Connaissances", 50], B: ["Modèle 3D", 50], C: ["Essais et amélioration", 40], D: ["Performance", 20], E: ["Créativité et esthétique", 20], F: ["Travail d'équipe", 20] };
+  const CRITERES = { A: ["Connaissances", 50], B: ["Modèle 3D", 48], C: ["Essais et amélioration", 45], D: ["Performance", 18], E: ["Créativité et esthétique", 20], F: ["Travail d'équipe", 19] };          // l'ancien barème, gardé dans les données
+  // les trois blocs de compétences du programme de seconde CIT et SI (BO spécial n° 1 du 22 janvier 2019) : une note sur 20 chacun
+  const BLOCS = {
+    cit: { nom: "Projet et créativité", long: "Mettre en œuvre une démarche de projet et de créativité", ens: "CIT" },
+    si: { nom: "Démarche scientifique", long: "Raisonner, pratiquer une démarche scientifique, expérimenter", ens: "SI" },
+    arg: { nom: "Présenter et argumenter", long: "Présenter et argumenter (dont lire un plan et représenter en 3D)", ens: "CIT et SI" },
+  };
   const SERIES = { vol: ["2si-pl-vol", "Planeur 1"], onshape: ["2si-pl-onshape", "Planeur 2"], essais: ["2si-pl-essais", "Planeur 3"] };
   // ce que le professeur valide (une case chacun, dans sa supervision)
   const VALIDES = {          // dans l'ordre où ça arrive pendant le projet
@@ -28,6 +36,8 @@
     carnet: "Carnet d'essais vérifié : les mesures notées sont vraies",
     concours: "Les trois lancers du concours sont vus (les distances notées sont justes)",
     delais: "Délais tenus : fichiers et carnet rendus à temps",
+    oral: "Oral clair, en deux minutes, avec les chiffres des essais",
+    convainc: "Oral qui convainc : pourquoi la version 2 vole mieux ou moins bien, graphique ou schéma à l'appui",
     part: "Chacun de l'équipe a une part visible du travail",
     style: "Un vrai style : finition soignée, signe de l'équipe",
     autonome: "Équipe autonome, qui aide aussi les autres",
@@ -90,23 +100,23 @@
   ajoute("equipe", "F", 1, 5, "Ton équipe est formée : son nom et ses membres", "Étape 2 : écris-les dans la page.", "etapes#2e", (x) => plein((x.d.f || {}).eqNom) && plein((x.d.f || {}).eqMb));
   ajoute("atelier", "B", 1, 10, "Les cinq défis de l'atelier 3D (2 points par défi)", "Atelier 3D, pièce d'essai : la plaque, le biseau, le trou, le congé, tout en noir.", "cao#tu-0",
     (x) => { const n = ["d1", "d2", "d3", "d4", "d5"].filter((k) => x.es[k]).length; return { fait: n === 5, pts: 2 * n, info: `${n} défi${n > 1 ? "s" : ""} sur 5` }; });
-  ajoute("tuto", "B", 1, 6, "Le didacticiel noté à 20 / 20", "Atelier 3D, pièce d'essai, bouton « Didacticiel noté » : suis le bouton qui clignote.", "cao#tu-1", (x) => ({ fait: x.N[0] === 20 || +((x.es.B || {})[1]) === 20, info: noteDe(x.N[0]) }));
+  ajoute("tuto", "B", 1, 5, "Le didacticiel noté à 20 / 20", "Atelier 3D, pièce d'essai, bouton « Didacticiel noté » : suis le bouton qui clignote.", "cao#tu-1", (x) => ({ fait: x.N[0] === 20 || +((x.es.B || {})[1]) === 20, info: noteDe(x.N[0]) }));
   ajoute("eval1", "B", 1, 5, "Évaluation 1, la platine : rendue, avec 10 / 20 ou plus", "Atelier 3D, bouton « Évaluation 1 » : rien ne clignote, lis le plan. Tu peux la refaire.", "cao#tu-2", (x) => rendue10(x, 2));
   ajoute("eval2", "B", 1, 5, "Évaluation 2, le support : rendue, avec 10 / 20 ou plus", "Atelier 3D, bouton « Évaluation 2 ». Tu peux la refaire.", "cao#tu-3", (x) => rendue10(x, 3));
   SERIE("onshape", 1, 8, 10, "Sur ton tableau de bord. Tu peux la refaire : c'est ta meilleure note qui compte.");
   ajoute("idees", "E", 1, 7, "Trois idées dessinées, une choisie, et pourquoi", "Onglet « Créer ».", "creer", (x) => !!x.ch && String((x.a && x.a.pourquoi) || "").trim().length >= 10);
   ajoute("nom", "E", 1, 4, "Un nom et des couleurs à toi pour ton planeur", "Onglet « Créer » : son nom, la couleur du fuselage ou de l'aile.", "creer", (x) => !!x.ch && plein(x.ch.nom) && ((x.ch.cf || BLEU0) !== BLEU0 || (x.ch.ca || ORANGE0) !== ORANGE0));
   ajoute("sim1", "C", 1, 3, "Version 1 : la distance prévue par le simulateur, notée", "Onglet « Simulateur » : entre tes valeurs, puis « Noter dans le carnet ».", "sim", (x) => nombre(x.e(0).prev) != null);
-  ajoute("fiche", "B", 1, 8, "Ta version 1 conforme : la fiche toute verte", "Étape 5 : relève les dimensions et les volumes de tes pièces dans l'atelier 3D.", "etapes#4c", (x) => {
+  ajoute("fiche", "B", 1, 7, "Ta version 1 conforme : la fiche toute verte", "Étape 5 : relève les dimensions et les volumes de tes pièces dans l'atelier 3D.", "etapes#4c", (x) => {
     const f = x.d.f || {}, c = x.d.c || {}, n = (k) => nombre(f[k]), V = ["vf", "va", "vs"].map(n), env = n("env"), ep = n("ep"), lon = n("lon");
     const m = V.every((v) => v != null) ? V.reduce((s, v) => s + v, 0) * 1.24 + (n("lest") || 0) : null, cn = ep == null ? NaN : ep / 0.2;
     return env != null && env <= 210 && ep > 0 && Math.abs(cn - Math.round(cn)) < 1e-6 && lon != null && lon <= 210 && m != null && m <= 30 && !!c.plat; });
   SERIE("essais", 1, 8, 10, "Sur ton tableau de bord. Tu peux la refaire : c'est ta meilleure note qui compte.");
   ajoute("protocole", "C", 1, 4, "Ton protocole d'essai, écrit avant le premier lancer", "Onglet « Mes essais » : les quatre lignes du protocole.", "essais", (x) => ["p1", "p2", "p3", "p4"].every((k) => plein(x.d[k])));
   ajoute("v1", "C", 1, 6, "Version 1 : pesée, et trois lancers notés", "Onglet « Mes essais » : la masse et les trois distances.", "essais#t-essais", (x) => nombre(x.e(0).m) != null && lancers(x.d, 0).length === 3);
-  ajoute("modif", "C", 1, 5, "Une seule modification : laquelle, pourquoi, et ce que tu attends", "Onglet « Mes essais », « Entre la version 1 et la version 2 ».", "essais#modif", (x) => ["modif", "pourquoi", "attendu"].every((k) => plein(x.d[k])));
-  ajoute("concours", "D", 1, 10, "Ton planeur a volé au concours : trois lancers notés", "Ligne « Concours » de « Mes essais ». Le professeur valide après le concours.", "essais#t-essais", (x) => lancers(x.d, 2).length === 3, { attend: "concours" });
-  ajoute("seances", "F", 1, 6, "Le professeur valide : tu travailles à chaque séance, matériel respecté", "Le professeur le valide en classe.", "", null, { prof: "seances" });
+  ajoute("modif", "C", 1, 4, "Une seule modification : laquelle, pourquoi, et ce que tu attends", "Onglet « Mes essais », « Entre la version 1 et la version 2 ».", "essais#modif", (x) => ["modif", "pourquoi", "attendu"].every((k) => plein(x.d[k])));
+  ajoute("concours", "D", 1, 8, "Ton planeur a volé au concours : trois lancers notés", "Ligne « Concours » de « Mes essais ». Le professeur valide après le concours.", "essais#t-essais", (x) => lancers(x.d, 2).length === 3, { attend: "concours" });
+  ajoute("seances", "F", 1, 5, "Le professeur valide : tu travailles à chaque séance, matériel respecté", "Le professeur le valide en classe.", "", null, { prof: "seances" });
   // ★★ Croisière : du bon travail
   SERIE("vol", 2, 5, 15, "Refais la série : les questions et les valeurs changent.");
   ajoute("eval1-16", "B", 2, 3, "Évaluation 1 : 16 / 20 au premier rendu, un point de plus à chaque nouveau rendu", "Relis le plan : chaque cote compte. 17 / 20 au deuxième rendu, 18 au troisième…", "cao#tu-2", (x) => monte(x, 2));
@@ -136,6 +146,7 @@
     return { fait: b >= 1.15 * a - 1e-9, info: `${b >= a ? "+" : "−"}${fr(Math.abs(b - a) / a * 100, 0)} %` }; }, { attend: "carnet" });
   ajoute("c6", "D", 3, 3, "Concours : 6 m de moyenne ou plus", "", "essais#t-essais", moyD(2, 6), { attend: "concours" });
   ajoute("part", "F", 3, 2, "Le professeur valide : chacun de ton équipe a une part visible du travail", "Le professeur le valide.", "", null, { prof: "part" });
+  ajoute("oral-clair", "C", 3, 3, "Ton oral devant la classe : clair, en deux minutes, avec les chiffres de tes essais", "Le professeur le valide après ton passage.", "", null, { prof: "oral" });
   // ★★★★ Record : presque impossible
   ajoute("series-20", "A", 4, 2, "Les trois séries à 20 / 20", "Sans aucune faute.", "tab", (x) => !!x.S && Object.keys(SERIES).every((k) => x.S[k] === 20));
   ajoute("noir", "B", 4, 3, "Ton planeur tout en noir : toutes les esquisses de ses trois pièces entièrement cotées", "Comme le défi 5 de la pièce d'essai, mais sur ton planeur : fuselage, aile et stabilisateur.", "cao", (x) => !!x.ch && toutNoir(x.ch, x.P3));
@@ -145,6 +156,15 @@
   ajoute("c8", "D", 4, 3, "Concours : 8 m de moyenne ou plus", "", "essais#t-essais", moyD(2, 8), { attend: "concours" });
   ajoute("style", "E", 4, 3, "Le professeur valide : un vrai style, finition soignée et signe de ton équipe", "Une référence transformée en forme à toi, sans nuire au vol.", "", null, { prof: "style" });
   ajoute("autonome", "F", 4, 3, "Le professeur valide : une équipe autonome, qui aide aussi les autres", "Le professeur le valide.", "", null, { prof: "autonome" });
+  ajoute("oral-convainc", "C", 4, 3, "Ton oral convainc : tu expliques pourquoi ta version 2 vole mieux (ou moins bien), graphique ou schéma à l'appui", "Le professeur le valide après ton passage.", "", null, { prof: "convainc" });
+  // le bloc de compétences de chaque défi (le programme : « Utiliser des outils de communication (croquis, schémas, représentations
+  // numériques) » est dans « Présenter et argumenter » : apprendre l'atelier 3D, lire un plan et le modéliser y comptent)
+  const BLOC_DE = {
+    cit: ["equipe", "seances", "delais", "part", "autonome", "idees", "nom", "diff", "forme", "style", "fiche", "stl", "noir", "onshape-10", "onshape-15", "onshape-18"],
+    si: ["vol-10", "vol-15", "vol-18", "essais-10", "essais-15", "essais-18", "series-20", "sim1", "protocole", "v1", "v2", "regulier", "progres", "prevision", "concours", "c4", "c6", "c8"],
+    arg: ["atelier", "tuto", "eval1", "eval2", "eval1-16", "eval2-16", "evals-20", "modif", "oral", "oral-clair", "oral-convainc"],
+  };
+  DEFIS.forEach((df) => { df.b = Object.keys(BLOC_DE).find((k) => BLOC_DE[k].indexOf(df.id) >= 0) || ""; });
 
   /* ---------- le calcul : o = { d (avancement), a (atelier), P3 (Planeur3D, pour les notes de l'atelier), series ({ vol, onshape, essais } : meilleures
      notes sur 20, ou null si l'élève n'est pas connecté), valides ({ concours, stl, … } : ce que le professeur a validé) } ---------- */
@@ -170,16 +190,18 @@
       if (df.prof) { const ok = !!V[df.prof]; pts = ok ? df.pts : 0; etat = ok ? "gagne" : "prof"; }
       else if (df.attend && V[df.attend]) { if (!r.fait && df.attend === "concours") { pts = 0; etat = "perdu"; } }          // le concours a eu lieu : ce qui n'est pas atteint est passé
       else if (df.attend && (r.fait || pts > 0)) { pts = 0; etat = "attente"; }
-      return { id: df.id, c: df.c, e: df.e, max: df.pts, pts, etat, titre: df.titre, comment: df.comment, aller: df.aller, info: r.info || "", prof: df.prof || df.attend || "", attend: df.attend || "" };
+      return { id: df.id, c: df.c, b: df.b, e: df.e, max: df.pts, pts, etat, titre: df.titre, comment: df.comment, aller: df.aller, info: r.info || "", prof: df.prof || df.attend || "", attend: df.attend || "" };
     });
-    const pts = defis.reduce((s, y) => s + y.pts, 0), parC = {}, parE = {};
+    const pts = defis.reduce((s, y) => s + y.pts, 0), parC = {}, parE = {}, parB = {};
     for (const k of Object.keys(CRITERES)) parC[k] = { pts: 0, max: 0 };
     for (const p of PALIERS) parE[p.e] = { pts: 0, max: 0 };
-    for (const y of defis) { parC[y.c].pts += y.pts; parC[y.c].max += y.max; parE[y.e].pts += y.pts; parE[y.e].max += y.max; }
+    for (const k of Object.keys(BLOCS)) parB[k] = { pts: 0, max: 0, note: 0 };
+    for (const y of defis) { parC[y.c].pts += y.pts; parC[y.c].max += y.max; parE[y.e].pts += y.pts; parE[y.e].max += y.max; parB[y.b].pts += y.pts; parB[y.b].max += y.max; }
+    for (const k of Object.keys(BLOCS)) parB[k].note = parB[k].max ? Math.round((parB[k].pts / parB[k].max) * 200) / 10 : 0;          // la note du bloc, sur 20, au dixième
     // le prochain défi à tenter : le plus facile d'abord, dans l'ordre du projet ; pas ce que le professeur valide, ni le concours (il a sa date),
     // ni les séries si l'élève n'est pas connecté (elles ne comptent pas)
     const prochain = defis.find((y) => (y.etat === "afaire" || y.etat === "partiel") && !(y.prof && !y.attend) && y.attend !== "concours" && !(y.c === "A" && !x.S)) || null;
-    return { pts, max: 200, note: Math.round(pts) / 10, defis, parC, parE, prochain };
+    return { pts, max: 200, note: Math.round(pts) / 10, defis, parC, parE, parB, prochain };
   }
   // les meilleures notes des trois séries du projet, sur 20, à partir de l'historique des entraînements de l'élève
   function seriesDe(historique) {
@@ -209,7 +231,7 @@
   function change(v, k, d) { const sv = v && v[k]; if (!ATTEND[k] || !sv || typeof sv !== "object") return false; const S = vu(d, k); return JSON.stringify(k === "concours" ? sv.L : sv.e) !== JSON.stringify(k === "concours" ? S.L : S.e); }
   const zone = (note) => (note >= 18 ? "Record : presque impossible" : note >= 15 ? "Haute altitude : c'est difficile" : note >= 10 ? "Croisière : du bon travail" : "Décollage : les bases");
 
-  const API = { PALIERS, CRITERES, SERIES, VALIDES, ATTEND, DEFIS, calculer, seriesDe, zone, fr, ecarts, vu, valider, valides, change };
+  const API = { PALIERS, CRITERES, BLOCS, SERIES, VALIDES, ATTEND, DEFIS, calculer, seriesDe, zone, fr, ecarts, vu, valider, valides, change };
   if (typeof module === "object" && module.exports) { module.exports = API; return; }
   g.PlaneurPoints = API;
 
@@ -287,21 +309,24 @@
     const s = session(), N = niveauDe(R.note);
     rendreJeu();
     const ligne = (y) => `<div class="pts-d ${y.etat}"><span class="pts-ic" aria-hidden="true">${{ gagne: "✓", partiel: "◐", attente: "⏳", prof: "👤", afaire: "○", perdu: "✕" }[y.etat]}</span>
-        <div class="pts-t"><b>${esc(y.titre)}</b><small><span class="pts-c">${y.c} · ${esc(CRITERES[y.c][0])}</span>${y.comment ? " · " + esc(y.comment) : ""}${y.info ? ` · <i>${esc(y.info)}</i>` : ""}${y.etat === "attente" ? ` · <i>fait : ${esc(ATTEND[y.attend] || "le professeur doit le voir")}</i>` : y.etat === "prof" ? " · <i>le professeur le valide</i>" : y.etat === "perdu" ? ` · <i>${y.attend === "concours" ? "le concours a eu lieu : ce défi est passé" : "ce défi est passé"}</i>` : ""}</small></div>
+        <div class="pts-t"><b>${esc(y.titre)}</b><small><span class="pts-c">${esc(BLOCS[y.b].nom)}</span>${y.comment ? " · " + esc(y.comment) : ""}${y.info ? ` · <i>${esc(y.info)}</i>` : ""}${y.etat === "attente" ? ` · <i>fait : ${esc(ATTEND[y.attend] || "le professeur doit le voir")}</i>` : y.etat === "prof" ? " · <i>le professeur le valide</i>" : y.etat === "perdu" ? ` · <i>${y.attend === "concours" ? "le concours a eu lieu : ce défi est passé" : "ce défi est passé"}</i>` : ""}</small></div>
         <span class="pts-p">${y.etat === "gagne" ? `+${y.pts}` : y.etat === "partiel" ? `${y.pts} / ${y.max}` : y.etat === "perdu" ? `<s>${y.max}</s>` : `${y.max}`}<small>pts</small></span>
         ${y.aller && (y.etat === "afaire" || y.etat === "partiel") ? `<button type="button" class="btn-lien pts-va" data-aller="${esc(y.aller)}" data-vise="${esc(VISE_DEFI[y.id] || "")}">Y aller →</button>` : ""}</div>`;
     page.innerHTML = `<div class="carte pts-tete"><div class="pts-grand"><span>Niveau ${N.n} · ${N.nom}</span><b>${fr(R.note)}<small> / 20</small></b><span class="discret">${R.pts} points sur 200</span></div>
         <div class="pts-droite">${jauge(R.note, true)}<p class="pts-legende"><b>Niveau 1, jusqu'à 10</b> : les bases du projet · <b>niveau 2, de 10 à 15</b> : du bon travail · <b>niveau 3, de 15 à 18</b> : c'est difficile · <b>niveau 4, 18 à 20</b> : presque impossible.</p>
         ${!s ? `<p class="astuce"><b>Connecte-toi au site</b> (Mon espace) : tes séries notées comptent dans ta note, et le professeur voit tes points.</p>` : ""}</div></div>
+      <div class="carte pts-blocs"><h2 style="margin-top:0">Tes notes par bloc de compétences</h2>
+        <p class="discret" style="margin-top:0">Les trois blocs du programme de seconde (CIT et SI) : ce sont les notes du bulletin. Chacune, ce sont tes points du bloc sur ses points possibles, ramenés sur 20. Chaque bloc a ses défis faciles et ses défis difficiles.</p>
+        <div class="pts-bl">${Object.keys(BLOCS).map((k) => { const q = R.parB[k]; return `<div class="pts-b"><span class="pts-be">${esc(BLOCS[k].ens)}</span><b>${esc(BLOCS[k].nom)}</b><strong>${fr(q.note)}<small> / 20</small></strong><span class="pts-pb"><i style="width:${q.max ? (q.pts / q.max) * 100 : 0}%"></i></span><small>${q.pts} points sur ${q.max}</small></div>`; }).join("")}</div></div>
       ${PALIERS.map((P) => { const L = R.defis.filter((y) => y.e === P.e), q = R.parE[P.e];
         const ouvert = ouverts[P.e] != null ? ouverts[P.e] : P.e <= 2 || q.pts > 0;
         return `<details class="carte pts-palier p${P.e}" data-palier="${P.e}"${ouvert ? " open" : ""}><summary><span class="pts-et">${etoiles(P.e)}</span><span class="pts-pn"><b>${esc(P.nom)}</b><span class="discret">${esc(P.dit)}</span></span><span class="pts-pq">${q.pts} / ${q.max}<small> points</small></span><span class="pts-pb"><i style="width:${q.max ? (q.pts / q.max) * 100 : 0}%"></i></span></summary>
           <div class="pts-liste">${L.map(ligne).join("")}</div></details>`; }).join("")}
       <div class="carte"><h2 style="margin-top:0">Comment ta note se calcule</h2>
-        <p>Suis tes missions une par une, en haut de chaque onglet : chacune te dit ce qu'elle rapporte. Ta note, ce sont tes points divisés par 10 : <b>200 points = 20 / 20</b>. Les défis faciles rapportent beaucoup de points ensemble ; les défis difficiles (les défis bonus), peu à la fois, mais ce sont eux qui font passer au-dessus de 15. Le site vérifie lui-même presque tout ; le professeur valide ce qu'il voit en classe (👤), ton carnet d'essais et les lancers du concours (⏳). Tu peux refaire les évaluations de l'atelier 3D : ce que tu as gagné reste gagné, mais plus tu t'approches de 20, plus c'est exigeant (★★ : un point de plus à chaque nouveau rendu ; ★★★ : 20 / 20 au premier ou au deuxième rendu). Un défi passé (✕) ne se rattrape plus.</p>
-        <div class="pl-scroll"><table class="pl pts-tab"><tr><th></th><th>Critère</th>${PALIERS.map((P) => `<th class="n">${"★".repeat(P.e)}</th>`).join("")}<th class="n">Total</th><th class="n">Toi</th></tr>
-        ${Object.keys(CRITERES).map((k) => `<tr><td class="n"><b>${k}</b></td><td>${esc(CRITERES[k][0])}</td>${PALIERS.map((P) => `<td class="n">${DEFIS.filter((x) => x.c === k && x.e === P.e).reduce((s2, x) => s2 + x.pts, 0)}</td>`).join("")}<td class="n"><b>${CRITERES[k][1]}</b></td><td class="n">${R.parC[k].pts}</td></tr>`).join("")}
-        <tr><th colspan="2">Total</th>${PALIERS.map((P) => `<th class="n">${R.parE[P.e].max}</th>`).join("")}<th class="n">200</th><th class="n">${R.pts}</th></tr></table></div></div>`;
+        <p>Suis tes missions une par une, en haut de chaque onglet : chacune te dit ce qu'elle rapporte. Ta note du jeu, ce sont tes points divisés par 10 : <b>200 points = 20 / 20</b>. Pour le bulletin, chaque défi compte dans un des trois blocs de compétences : chaque bloc donne sa note sur 20. Les défis faciles rapportent beaucoup de points ensemble ; les défis difficiles (les défis bonus), peu à la fois, mais ce sont eux qui font passer au-dessus de 15. Le site vérifie lui-même presque tout ; le professeur valide ce qu'il voit en classe (👤), ton carnet d'essais et les lancers du concours (⏳). Tu peux refaire les évaluations de l'atelier 3D : ce que tu as gagné reste gagné, mais plus tu t'approches de 20, plus c'est exigeant (★★ : un point de plus à chaque nouveau rendu ; ★★★ : 20 / 20 au premier ou au deuxième rendu). Un défi passé (✕) ne se rattrape plus.</p>
+        <div class="pl-scroll"><table class="pl pts-tab"><tr><th></th><th>Bloc de compétences</th>${PALIERS.map((P) => `<th class="n">${"★".repeat(P.e)}</th>`).join("")}<th class="n">Total</th><th class="n">Toi</th><th class="n">Ta note</th></tr>
+        ${Object.keys(BLOCS).map((k) => `<tr><td class="n"><b>${esc(BLOCS[k].ens)}</b></td><td>${esc(BLOCS[k].nom)}</td>${PALIERS.map((P) => `<td class="n">${DEFIS.filter((x) => x.b === k && x.e === P.e).reduce((s2, x) => s2 + x.pts, 0)}</td>`).join("")}<td class="n"><b>${R.parB[k].max}</b></td><td class="n">${R.parB[k].pts}</td><td class="n"><b>${fr(R.parB[k].note)}</b></td></tr>`).join("")}
+        <tr><th colspan="2">Total</th>${PALIERS.map((P) => `<th class="n">${R.parE[P.e].max}</th>`).join("")}<th class="n">200</th><th class="n">${R.pts}</th><th class="n">${fr(R.note)}</th></tr></table></div></div>`;
     try { localStorage.setItem(KP, JSON.stringify({ pts: R.pts, note: R.note, t: Date.now(), qui: (s && s.eleve_id) || "" })); } catch (e) { /* rien */ }          // pour la tuile du tableau de bord
     feter();
   }

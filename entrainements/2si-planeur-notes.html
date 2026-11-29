@@ -40,11 +40,11 @@ table.pts th.vc,table.pts td.vc{min-width:64px}
 <main class="large nt">
 <div class="eyebrow">Seconde SI · projet planeur · professeur</div>
 <h1>Les points des élèves</h1>
-<p>La note de chaque élève se calcule toute seule : son projet (enregistré sur son compte quand il travaille connecté), ses séries notées, et ce que tu valides ici d'un clic. <b>200 points = 20 / 20</b>, en quatre paliers de défis : ★ Décollage 108 points (les bases), ★★ Croisière 46 (du bon travail), ★★★ Haute altitude 27 (c'est difficile), ★★★★ Record 19 (presque impossible). L'élève voit le détail dans l'onglet « Mes points » de son projet.</p>
-<p class="no-print"><button class="btn sec" id="pts-maj">Actualiser</button> <button class="btn sec" id="pts-csv" disabled>Exporter en CSV (pour Pronote)</button> <button class="btn sec" onclick="window.print()">Imprimer</button></p>
+<p>Les notes de chaque élève se calculent toutes seules : son projet (enregistré sur son compte quand il travaille connecté), ses séries notées, et ce que tu valides ici d'un clic. <b>Trois notes sur 20, une par bloc de compétences du programme</b> (projet et créativité, démarche scientifique, présenter et argumenter) : les points gagnés dans le bloc sur ses points possibles. La note du jeu (200 points = 20 / 20, en quatre paliers : ★ 102 points, les bases ; ★★ 46, du bon travail ; ★★★ 30, c'est difficile ; ★★★★ 22, presque impossible) est celle qui fait monter l'élève de niveau. L'élève voit tout dans l'onglet « Mes points » de son projet.</p>
+<p class="no-print"><button class="btn sec" id="pts-maj">Actualiser</button> <button class="btn sec" id="pts-csv" disabled>Exporter les notes en CSV (pour Pronote)</button> <button class="btn sec" onclick="window.print()">Imprimer</button></p>
 <div class="pl-scroll"><table class="pl pts" id="pts"></table></div>
 <p class="discret" id="pts-msg"></p>
-<p class="discret">Les cases : <b>Séances</b> travail à chaque séance, matériel respecté (★, 6 points) · <b>STL v1</b> les STL de la version 1 reçus, prêts à imprimer (★★, 4) · <b>Carnet</b> le carnet d'essais vérifié, les mesures notées sont vraies (les lancers réguliers, le progrès de 15 %, la prévision juste : ★★★ et ★★★★, 13 points) · <b>Concours</b> les trois lancers du concours vus, les distances notées justes (★ à ★★★★, 20 points) · <b>Délais</b> fichiers et carnet rendus à temps (★★, 4) · <b>Part</b> chacun de l'équipe a une part visible du travail (★★★, 2) · <b>Style</b> finition soignée, signe de l'équipe (★★★★, 3) · <b>Autonome</b> équipe autonome, qui aide aussi les autres (★★★★, 3). Pour le carnet et le concours, la case garde les lancers que l'élève a notés à ce moment-là : ses points se calculent sur ces valeurs, même s'il les change ensuite (⚠ : ils ont changé depuis ; décoche et recoche pour valider les nouveaux).</p>
+<p class="discret">Les cases : <b>Séances</b> travail à chaque séance, matériel respecté (★, 5 points) · <b>STL v1</b> les STL de la version 1 reçus, prêts à imprimer (★★, 4) · <b>Carnet</b> le carnet d'essais vérifié, les mesures notées sont vraies (les lancers réguliers, le progrès de 15 %, la prévision juste : ★★★ et ★★★★, 13 points) · <b>Concours</b> les trois lancers du concours vus, les distances notées justes (★ à ★★★★, 18 points) · <b>Délais</b> fichiers et carnet rendus à temps (★★, 4) · <b>Oral</b> clair, en deux minutes, avec les chiffres des essais (★★★, 3) · <b>Convainc</b> l'oral explique pourquoi la version 2 vole mieux ou moins bien, graphique ou schéma à l'appui (★★★★, 3) · <b>Part</b> chacun de l'équipe a une part visible du travail (★★★, 2) · <b>Style</b> finition soignée, signe de l'équipe (★★★★, 3) · <b>Autonome</b> équipe autonome, qui aide aussi les autres (★★★★, 3). Pour le carnet et le concours, la case garde les lancers que l'élève a notés à ce moment-là : ses points se calculent sur ces valeurs, même s'il les change ensuite (⚠ : ils ont changé depuis ; décoche et recoche pour valider les nouveaux).</p>
 <details class="carte" id="ancien" hidden><summary><b>L'ancien barème (un niveau de 1 à 4 par critère)</b> : les notes déjà saisies sur cet appareil</summary>
 <p>Ces notes restent sur cet appareil (elles ne sont pas envoyées au site) : exporte le CSV pour les garder.</p>
 <p class="no-print"><button class="btn" id="add">+ Ajouter une équipe</button> <button class="btn sec" id="csv">Exporter en CSV</button> <button class="btn sec" id="raz">Tout effacer</button></p>
@@ -128,7 +128,7 @@ if (E.length) document.getElementById("ancien").hidden = false;
 (function () {
   const PP = window.PlaneurPoints, T = document.getElementById("pts"), M = document.getElementById("pts-msg"), B = document.getElementById("pts-csv");
   const h = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const COURT = { seances: "Séances", stl: "STL v1", carnet: "Carnet", concours: "Concours", delais: "Délais", part: "Part", style: "Style", autonome: "Autonome" };
+  const COURT = { seances: "Séances", stl: "STL v1", carnet: "Carnet", concours: "Concours", delais: "Délais", oral: "Oral", convainc: "Convainc", part: "Part", style: "Style", autonome: "Autonome" };
   let EL = [], PAR = {}, SER = {};
   const planeur = (id) => { const r = PAR[id]; return r && r.etat && r.etat.planeur && typeof r.etat.planeur === "object" ? r.etat.planeur : null; };
   function points(id) {
@@ -143,12 +143,12 @@ if (E.length) document.getElementById("ancien").hidden = false;
       return `<td class="vc"><button type="button" class="vb${v[k] ? " on" : ""}" data-e="${h(e.id)}" data-v="${k}" aria-pressed="${v[k] ? "true" : "false"}" title="${h(PP.VALIDES[k])}" aria-label="${h(COURT[k] + " : " + e.nom)}">${v[k] ? "✓" : ""}</button>`
         + (PP.change(v, k, d) ? `<small class="chg" title="Ses lancers ont changé depuis ta validation : ses points restent ceux que tu as vus.">⚠ changé</small>` : w ? `<small class="att">⏳ +${w[1]}</small>` : m != null ? `<small>${PP.fr(m, 2)} m</small>` : "") + "</td>"; }).join("");
     return `<tr><td class="g"><b>${h(e.nom)}</b></td><td class="g">${h(eq)}</td>`
-      + (R ? `<td class="note">${PP.fr(R.note)}</td><td>${R.pts}</td>${Object.keys(PP.CRITERES).map((k) => `<td>${R.parC[k].pts}</td>`).join("")}` : `<td colspan="${2 + Object.keys(PP.CRITERES).length}" class="discret">rien d'enregistré (l'élève doit travailler connecté)</td>`)
+      + (R ? `${Object.keys(PP.BLOCS).map((k) => `<td class="note" title="${R.parB[k].pts} points sur ${R.parB[k].max}">${PP.fr(R.parB[k].note)}</td>`).join("")}<td>${PP.fr(R.note)}</td><td>${R.pts}</td>` : `<td colspan="${2 + Object.keys(PP.BLOCS).length}" class="discret">rien d'enregistré (l'élève doit travailler connecté)</td>`)
       + cases + `<td class="pts-att">${att.map((x) => `${x[0] === "concours" ? "le concours" : "le carnet"} (+${x[1]})`).join(", ")}</td></tr>`;
   }
   function rendre() {
     if (!EL.length) { T.innerHTML = ""; return; }
-    T.innerHTML = `<tr><th>Élève</th><th>Équipe</th><th>Note<br>/ 20</th><th>Points<br>/ 200</th>${Object.keys(PP.CRITERES).map((k) => `<th title="${h(PP.CRITERES[k][0])}">${k}<br>/ ${PP.CRITERES[k][1]}</th>`).join("")}${Object.keys(PP.VALIDES).map((k) => `<th class="vc" title="${h(PP.VALIDES[k])}">${COURT[k]}</th>`).join("")}<th>À voir</th></tr>`
+    T.innerHTML = `<tr><th>Élève</th><th>Équipe</th>${Object.keys(PP.BLOCS).map((k) => `<th title="${h(PP.BLOCS[k].long)}">${h(PP.BLOCS[k].nom)}<br>/ 20</th>`).join("")}<th>Jeu<br>/ 20</th><th>Points<br>/ 200</th>${Object.keys(PP.VALIDES).map((k) => `<th class="vc" title="${h(PP.VALIDES[k])}">${COURT[k]}</th>`).join("")}<th>À voir</th></tr>`
       + EL.map(ligne).join("");
   }
   window.PTS_ELEVES = (d, Lp, err) => {
@@ -169,10 +169,10 @@ if (E.length) document.getElementById("ancien").hidden = false;
   });
   document.getElementById("pts-maj").onclick = () => { if (window.NOTES_CHARGER) window.NOTES_CHARGER(); };
   B.onclick = () => {
-    const q = (s) => `"${String(s == null ? "" : s).replace(/"/g, '""')}"`, K = Object.keys(PP.CRITERES), V = Object.keys(PP.VALIDES);
-    const L = [["Élève", "Équipe", "Note /20", "Points /200", ...K.map((k) => `${k} ${PP.CRITERES[k][0]} /${PP.CRITERES[k][1]}`), ...PP.PALIERS.map((P) => `${"★".repeat(P.e)} ${P.nom}`), ...V.map((k) => COURT[k]), ...Object.keys(PP.SERIES).map((k) => `Série ${PP.SERIES[k][1]} /20`)].map(q).join(";")];
+    const q = (s) => `"${String(s == null ? "" : s).replace(/"/g, '""')}"`, K = Object.keys(PP.BLOCS), V = Object.keys(PP.VALIDES);
+    const L = [["Élève", "Équipe", ...K.map((k) => `${PP.BLOCS[k].nom} /20`), "Note du jeu /20", "Points /200", ...K.map((k) => `${PP.BLOCS[k].nom} (points /${PP.DEFIS.filter((d) => d.b === k).reduce((s2, d) => s2 + d.pts, 0)})`), ...PP.PALIERS.map((P) => `${"★".repeat(P.e)} ${P.nom}`), ...V.map((k) => COURT[k]), ...Object.keys(PP.SERIES).map((k) => `Série ${PP.SERIES[k][1]} /20`)].map(q).join(";")];
     EL.forEach((e) => { const R = points(e.id), v = PP.valides((PAR[e.id] || {}).retours), S = PP.seriesDe(SER[e.id] || []), p = planeur(e.id);
-      L.push([e.nom, (p && p.r && p.r.equipe) || "", R ? PP.fr(R.note) : "", R ? R.pts : "", ...K.map((k) => (R ? R.parC[k].pts : "")), ...PP.PALIERS.map((P) => (R ? R.parE[P.e].pts : "")), ...V.map((k) => (v[k] ? "oui" : "")), ...Object.keys(PP.SERIES).map((k) => (S[k] == null ? "" : PP.fr(S[k], 2)))].map(q).join(";")); });
+      L.push([e.nom, (p && p.r && p.r.equipe) || "", ...K.map((k) => (R ? PP.fr(R.parB[k].note) : "")), R ? PP.fr(R.note) : "", R ? R.pts : "", ...K.map((k) => (R ? R.parB[k].pts : "")), ...PP.PALIERS.map((P) => (R ? R.parE[P.e].pts : "")), ...V.map((k) => (v[k] ? "oui" : "")), ...Object.keys(PP.SERIES).map((k) => (S[k] == null ? "" : PP.fr(S[k], 2)))].map(q).join(";")); });
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + L.join("\r\n")], { type: "text/csv;charset=utf-8" })); a.download = "2si-planeur-points.csv"; document.body.appendChild(a); a.click(); a.remove();
   };
 })();
