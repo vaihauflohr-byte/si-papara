@@ -6,6 +6,7 @@
    Prépa du mercredi (agreg/prepa.js) : documents de la préparation aux concours lus dans le compartiment privé
    « agreg-prepa » (supabase/agreg-prepa.sql).
    Sans ce fichier, la page fonctionne seule, avec la progression gardée dans le navigateur.
+   Ma journée (Todolist d'Olivier) : la séance du jour (temps, questions, parties) envoyée dans le document perso « agreg ».
    Sans réseau (labo) : panne() le signale, et agreg/hors-ligne.js ouvre la page avec la progression de ce
    navigateur si le professeur s'y est déjà connecté ; l'IA et la prépa répondent « hors_ligne ».
    ===================================================================== */
@@ -101,5 +102,81 @@
     },
   };
 
-  window.AGREG_HOOK = { ready, pull, push, sample, prepa, synced: () => synchro, panne: () => panne, err: ERR };
+  // ---------- Ma journée : la séance du jour, pour la Todolist d'Olivier (mission.ka-ilei.com/?todo) ----------
+  // Le temps passé (page ouverte et utilisée), les questions répondues et justes du premier coup, les parties
+  // travaillées, jour par jour et par appareil, dans le document perso « agreg » (table perso et fonction
+  // perso_fusionner : dépôt mission, supabase/journee.sql). Tant que la table n'existe pas, rien ne part ;
+  // sans réseau, les trois derniers jours restent dans le navigateur et partent plus tard.
+  const JOURNEE = (() => {
+    const CLE = "agreg-journee";
+    const lire = () => { try { const o = JSON.parse(localStorage.getItem(CLE) || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
+    const ecrire = (o) => { try { localStorage.setItem(CLE, JSON.stringify(o)); } catch (e) { /* stockage plein */ } };
+    const deux = (n) => String(n).padStart(2, "0");
+    const jour = () => { const d = new Date(); return `${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}`; };
+    let appareil = "x";
+    try {
+      appareil = localStorage.getItem("agreg-appareil") || "";
+      if (!appareil) { appareil = Math.random().toString(36).slice(2, 8); localStorage.setItem("agreg-appareil", appareil); }
+    } catch (e) { appareil = "x"; }
+    const PARTIES = [["prepa", "Prépa du mercredi"], ["admission", "Oral"], ["ecrits", "Écrits"], ["seance", "Séance du jour"], ["epreuve", "Épreuve blanche"],
+      ["retro", "Rétroplanning"], ["semaine", "Défis de la semaine"], ["labo", "Labo"]];
+    function partie() {
+      const h = (location.hash || "#accueil").slice(1);
+      if (h.startsWith("n-")) {
+        const id = h.slice(2).split("-")[0];
+        try { const N = typeof NOTIONS !== "undefined" && NOTIONS.find((n) => n.id == id); if (N && N.name) return String(N.name).slice(0, 40); } catch (e) { /* notions pas chargées */ }
+        return id || "Notions";
+      }
+      const t = PARTIES.find(([p]) => h === p || h.startsWith(p + "-") || (p === "semaine" && h.startsWith("semaine")));
+      return t ? t[1] : "Accueil";
+    }
+    const du = (o, j) => {
+      const x = o[j] = o[j] && typeof o[j] === "object" ? o[j] : {};
+      x.min = +x.min || 0; x.q = +x.q || 0; x.ok = +x.ok || 0; x.p = x.p && typeof x.p === "object" ? x.p : {};
+      return x;
+    };
+    let actif = 0, change = false, jeton = "";
+    const bouge = () => { actif = Date.now(); };
+    ["pointerdown", "keydown", "input", "scroll", "wheel", "touchstart"].forEach((t) => addEventListener(t, bouge, { passive: true, capture: true }));
+    // toutes les 30 s : une demi-minute de plus si la page est devant soi et a servi dans les 3 dernières minutes
+    setInterval(() => {
+      if (document.visibilityState !== "visible" || !document.hasFocus() || Date.now() - actif > 180000) return;
+      const o = lire(), x = du(o, jour()), p = partie();
+      x.min = Math.round((x.min + 0.5) * 10) / 10;
+      x.p[p] = Math.round(((+x.p[p] || 0) + 0.5) * 10) / 10;
+      Object.keys(o).sort().slice(0, -3).forEach((k) => { delete o[k]; });
+      ecrire(o); change = true;
+    }, 30000);
+    function question(first) { const o = lire(), x = du(o, jour()); x.q++; if (first) x.ok++; ecrire(o); change = true; bouge(); }
+    async function envoyer(fin) {
+      if (!uid || !change) return;
+      if (!fin || !jeton) { const s = await session().catch(() => null); if (!s) return; jeton = s.access_token; }
+      const o = lire(), m = Date.now(), e = {};
+      Object.keys(o).forEach((j) => { if (/^\d{4}-\d{2}-\d{2}$/.test(j)) e[`a|${j}|${appareil}`] = { v: du(o, j), m }; });
+      change = false;
+      try {
+        const r = await fetch(String(C.supabaseUrl).replace(/\/+$/, "") + "/rest/v1/rpc/perso_fusionner", {
+          method: "POST", keepalive: !!fin,
+          headers: { "Content-Type": "application/json", apikey: C.supabaseAnonKey, Authorization: "Bearer " + jeton },
+          body: JSON.stringify({ p_cle: "agreg", p_donnees: { e } }),
+        });
+        if (!r.ok && r.status !== 404) change = true; // à renvoyer (404 : la table n'existe pas encore)
+      } catch (x) { change = true; }
+    }
+    setInterval(() => { envoyer(false); }, 120000);
+    addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") envoyer(true); });
+    addEventListener("pagehide", () => { envoyer(true); });
+    ready.then((ok) => { if (ok) { change = change || Object.keys(lire()).length > 0; setTimeout(() => { envoyer(false); }, 5000); } });
+    // chaque question corrigée passe par mark(k, first) dans agreg/index.html
+    addEventListener("DOMContentLoaded", () => {
+      const m = window.mark;
+      if (typeof m !== "function" || m.journee) return;
+      const f = function (k, first) { try { question(!!first); } catch (e) { /* rien */ } return m.apply(this, arguments); };
+      f.journee = true;
+      window.mark = f;
+    });
+    return { question, envoyer, lire };
+  })();
+
+  window.AGREG_HOOK = { ready, pull, push, sample, prepa, synced: () => synchro, panne: () => panne, err: ERR, journee: JOURNEE };
 })();
