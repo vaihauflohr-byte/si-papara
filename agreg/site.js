@@ -45,6 +45,7 @@
     synchro = true; return data ? data.donnees : null;
   }
   function push(st) {
+    try { JOURNEE.etat(st); } catch (e) { /* journée pas encore prête */ }
     if (!uid || !synchro) return;
     dernier = st; clearTimeout(minuterie);
     minuterie = setTimeout(() => { sb.from("agreg_progression").upsert({ user_id: uid, donnees: dernier, maj: new Date().toISOString() }).then(() => {}, () => {}); }, 1500);
@@ -104,7 +105,7 @@
 
   // ---------- Ma journée : la séance du jour, pour la Todolist d'Olivier (mission.ka-ilei.com/?todo) ----------
   // Le temps passé (page ouverte et utilisée), les questions répondues et justes du premier coup, les parties
-  // travaillées, jour par jour et par appareil, dans le document perso « agreg » (table perso et fonction
+  // travaillées, jour par jour et par appareil, et les révisions à venir (nombre de questions par jour, entrée v|revisions), dans le document perso « agreg » (table perso et fonction
   // perso_fusionner : dépôt mission, supabase/journee.sql). Tant que la table n'existe pas, rien ne part ;
   // sans réseau, les trois derniers jours restent dans le navigateur et partent plus tard.
   const JOURNEE = (() => {
@@ -135,7 +136,22 @@
       x.min = +x.min || 0; x.q = +x.q || 0; x.ok = +x.ok || 0; x.p = x.p && typeof x.p === "object" ? x.p : {};
       return x;
     };
-    let actif = 0, change = false, jeton = "";
+    let actif = 0, change = false, jeton = "", st = null;
+    // les révisions à venir (questions vues, date de la prochaine révision), comptées par jour, pour la Todolist
+    const jourDe = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}`; };
+    function etat(s) { st = s; change = true; }
+    function revisions() {
+      let s = st;
+      if (!s) { try { s = JSON.parse(localStorage.getItem("agreg-ie-v2") || "null"); } catch (e) { s = null; } }
+      if (!s || !s.q || typeof s.q !== "object") return null;
+      const jours = {}, fin = Date.now() + 60 * 86400000;
+      for (const q of Object.values(s.q)) {
+        if (!q || !q.seen || !(q.due > 0) || q.due > fin) continue;
+        const j = jourDe(q.due);
+        jours[j] = (jours[j] || 0) + 1;
+      }
+      return { jours, t: Date.now() };
+    }
     const bouge = () => { actif = Date.now(); };
     ["pointerdown", "keydown", "input", "scroll", "wheel", "touchstart"].forEach((t) => addEventListener(t, bouge, { passive: true, capture: true }));
     // toutes les 30 s : une demi-minute de plus si la page est devant soi et a servi dans les 3 dernières minutes
@@ -153,6 +169,8 @@
       if (!fin || !jeton) { const s = await session().catch(() => null); if (!s) return; jeton = s.access_token; }
       const o = lire(), m = Date.now(), e = {};
       Object.keys(o).forEach((j) => { if (/^\d{4}-\d{2}-\d{2}$/.test(j)) e[`a|${j}|${appareil}`] = { v: du(o, j), m }; });
+      const rv = revisions();
+      if (rv) e["v|revisions"] = { v: rv, m };
       change = false;
       try {
         const r = await fetch(String(C.supabaseUrl).replace(/\/+$/, "") + "/rest/v1/rpc/perso_fusionner", {
@@ -175,7 +193,7 @@
       f.journee = true;
       window.mark = f;
     });
-    return { question, envoyer, lire };
+    return { question, envoyer, lire, etat, revisions };
   })();
 
   window.AGREG_HOOK = { ready, pull, push, sample, prepa, synced: () => synchro, panne: () => panne, err: ERR, journee: JOURNEE };
