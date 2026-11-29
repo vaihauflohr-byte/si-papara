@@ -22,7 +22,8 @@ table.pl td.g{text-align:left}
 /* les points des élèves (2si-planeur/points.js) et les cases à valider */
 table.pts td.g{white-space:nowrap}
 table.pts .note{font-family:var(--f-mono);font-weight:700;font-size:1.05rem;color:var(--accent);white-space:nowrap}
-table.pts th.vc,table.pts td.vc{min-width:64px}
+table.pts th.vc,table.pts td.vc{min-width:58px;padding-left:5px;padding-right:5px}
+table.pts th.bl{white-space:normal}
 .vb{appearance:none;font:inherit;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:2px solid var(--rule-2,#9aa5b5);border-radius:6px;background:var(--paper);color:#fff;font-weight:700;cursor:pointer;padding:0}
 .vb.on{background:var(--good);border-color:var(--good)}
 .vb:disabled{opacity:.5;cursor:progress}
@@ -148,7 +149,7 @@ if (E.length) document.getElementById("ancien").hidden = false;
   }
   function rendre() {
     if (!EL.length) { T.innerHTML = ""; return; }
-    T.innerHTML = `<tr><th>Élève</th><th>Équipe</th>${Object.keys(PP.BLOCS).map((k) => `<th title="${h(PP.BLOCS[k].long)}">${h(PP.BLOCS[k].nom)}<br>/ 20</th>`).join("")}<th>Jeu<br>/ 20</th><th>Points<br>/ 200</th>${Object.keys(PP.VALIDES).map((k) => `<th class="vc" title="${h(PP.VALIDES[k])}">${COURT[k]}</th>`).join("")}<th>À voir</th></tr>`
+    T.innerHTML = `<tr><th>Élève</th><th>Équipe</th>${Object.keys(PP.BLOCS).map((k) => `<th class="bl" title="${h(PP.BLOCS[k].long)}">${h(PP.BLOCS[k].nom)}<br>/ 20</th>`).join("")}<th>Jeu<br>/ 20</th><th>Points<br>/ 200</th>${Object.keys(PP.VALIDES).map((k) => `<th class="vc" title="${h(PP.VALIDES[k])}">${COURT[k]}</th>`).join("")}<th>À voir</th></tr>`
       + EL.map(ligne).join("");
   }
   window.PTS_ELEVES = (d, Lp, err) => {
