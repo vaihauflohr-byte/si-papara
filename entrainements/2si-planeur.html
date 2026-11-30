@@ -6,6 +6,7 @@
 <title>Seconde SI · Projet planeur</title>
 <script src="2si-planeur/qui.js"></script>
 <meta name="theme-color" content="#1d3f7a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d3f7a'/%3E%3Cpath d='M7 9v6h6M13 15l5-4M18 9v14M7 23h18' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../assets/style.css">
 <style>
 .pl-nav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 20px;position:sticky;top:0;background:var(--ground);padding:8px 0;z-index:40;border-bottom:1px solid var(--rule)}
@@ -1414,7 +1415,9 @@ function ouvrirSerie(id) {
   SERIE = { id, sess: localStorage.getItem("sip_session"), debut: false, fin: false };
   o.querySelector(".mm-serie-t").textContent = `Série « ${NOMS_SERIES[id] || id} » · dans ton projet`;
   const x = document.getElementById("mm-serie-x"); delete x.dataset.sur; x.textContent = "← Retour à ma mission";
-  document.getElementById("mm-serie-f").src = "../index.html?cadre=planeur#/module/" + encodeURIComponent(id);
+  const cadre = document.getElementById("mm-serie-f");
+  if (window.SIP_HORS_LIGNE) cadre.srcdoc = `<body style="font-family:system-ui,-apple-system,sans-serif;max-width:34rem;margin:12vh auto;padding:0 20px;line-height:1.55;color:#15202b"><h1 style="font-size:1.4rem;margin:0 0 .5em">Cette série se fait sur le site</h1><p>Ici, tu travailles <b>sans internet</b> : les séries notées ne sont pas dans ce dossier.</p><p>Fais-la quand tu as internet, sur <b>si.ka-ilei.com</b>, avec ton compte. En attendant, continue dans l'atelier 3D.</p></body>`;          // dossier hors ligne (outils/hors-ligne) : pas de séries
+  else cadre.src = "../index.html?cadre=planeur#/module/" + encodeURIComponent(id);
   o.hidden = false; document.documentElement.classList.add("mm-serie-ouverte"); x.focus();
 }
 function fermerSerie(sansDemander) {
@@ -1679,6 +1682,7 @@ document.querySelectorAll("table.pl-pile").forEach((t) => { const H = [...t.rows
     document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');
 </script>
 <script src="../assets/backend.js" onerror="void 0"></script>
+<script src="../assets/appli.js" onerror="void 0"></script>
 <script src="2si-planeur/sync.js"></script>
 <script src="2si-planeur/lectures.js"></script>
 <script src="2si-planeur/points.js"></script>

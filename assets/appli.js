@@ -17,6 +17,24 @@ window.SIP = window.SIP || {};
     window.addEventListener("load", () => {
       navigator.serviceWorker.register(new URL("sw.js", racine).href, { scope: racine.pathname }).catch((e) => console.warn("Appli : service worker non enregistré", e));
     });
+    // Première visite d'une page : ses fichiers ont été chargés avant que le service worker soit là, il ne les a donc pas gardés.
+    // Dès qu'il tient la page, on les lui redemande (ils sortent du cache du navigateur) : la page s'ouvre ensuite sans réseau.
+    // window.SIP_A_GARDER : des fichiers en plus, que la page ne charge qu'au besoin (le moteur 3D de l'atelier).
+    const vus = new Set();
+    const garder = () => {
+      if (!window.caches || !navigator.serviceWorker.controller || /\/dev-N[^/]*\.html$/.test(location.pathname)) return;   // les pages dev-N ne sont jamais gardées (sw.js)
+      const U = new Set([location.href.split("#")[0]]), ici = location.origin + "/";
+      try {
+        performance.getEntriesByType("resource").forEach((e) => {
+          const bon = e.responseStatus === undefined || (e.responseStatus >= 200 && e.responseStatus < 400);   // ni les fichiers absents (404), ni les chargements ratés
+          if (bon && e.name.indexOf(ici) === 0 && !/\/sw\.js(\?|$)/.test(e.name)) U.add(e.name.split("#")[0]);
+        });
+      } catch (x) { /* navigateur ancien */ }
+      (window.SIP_A_GARDER || []).forEach((u) => U.add(u));
+      U.forEach((u) => { if (vus.has(u)) return; vus.add(u); caches.match(u).then((r) => r || fetch(u)).catch(() => {}); });   // une seule demande par fichier
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", () => setTimeout(garder, 3000));
+    window.addEventListener("load", () => setTimeout(garder, 6000));
   }
 
   let invite = null;

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SI Papara · les ateliers, sans internet</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  body{margin:0;background:#eef2f7;color:#15202b;font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+  .hl{max-width:880px;margin:0 auto;padding:28px 20px 40px}
+  .hl-tete{display:flex;align-items:center;gap:16px;margin-bottom:6px}
+  .hl-tete img{height:64px;width:auto}
+  .hl h1{font-family:"Barlow Condensed","IBM Plex Sans",sans-serif;font-weight:700;font-size:2.1rem;line-height:1.1;margin:0;color:#1d3f7a}
+  .hl-sous{margin:2px 0 0;font-size:1.02rem}
+  .hl-tuiles{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0}
+  .hl-tuile{display:block;background:#fff;border:2px solid #c9d6e8;border-top:6px solid #1d3f7a;border-radius:12px;padding:18px 18px 16px;text-decoration:none;color:inherit;transition:transform .12s,box-shadow .12s}
+  .hl-tuile:hover,.hl-tuile:focus-visible{transform:translateY(-2px);box-shadow:0 8px 22px rgba(29,63,122,.18);outline:none}
+  .hl-tuile svg{width:100%;height:auto;max-height:150px;display:block;margin-bottom:10px}
+  .hl-tuile h2{font-family:"Barlow Condensed","IBM Plex Sans",sans-serif;font-size:1.6rem;margin:0 0 2px;color:#1d3f7a}
+  .hl-tuile p{margin:0}
+  .hl-comme{font-weight:600;color:#146c43}
+  .hl-ouvrir{display:inline-block;margin-top:12px;background:#1d3f7a;color:#fff;font-weight:600;border-radius:8px;padding:8px 16px}
+  .hl-bloc{background:#fff;border:1px solid #c9d6e8;border-radius:12px;padding:16px 18px;margin-top:16px}
+  .hl-bloc h2{font-family:"Barlow Condensed","IBM Plex Sans",sans-serif;font-size:1.35rem;margin:0 0 6px;color:#1d3f7a}
+  .hl-bloc p{margin:6px 0}
+  .hl-boutons{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 4px}
+  .hl-b{font:inherit;font-weight:600;border-radius:8px;padding:9px 16px;border:2px solid #1d3f7a;background:#1d3f7a;color:#fff;cursor:pointer}
+  .hl-b.clair{background:#fff;color:#1d3f7a}
+  .hl-etat{min-height:1.5em;font-weight:600;color:#146c43}
+  .hl-etat.non{color:#b42318}
+  .hl-avis{background:#fff4d6;border:2px solid #e0a800;border-radius:10px;padding:10px 14px;margin:14px 0 0}
+  .hl-pied{margin-top:18px;font-size:.9rem;color:#4a5b6c}
+  @media (max-width:640px){.hl-tuiles{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="hl">
+  <div class="hl-tete">
+    <img src="assets/logo-papara.svg" alt="Lycée Tuianu Le Gayic, Papara">
+    <div>
+      <h1>Les ateliers SI Papara, sans internet</h1>
+      <p class="hl-sous">Ce dossier marche tout seul sur l'ordinateur : pas de réseau, rien à installer.</p>
+    </div>
+  </div>
+  <p class="hl-avis" id="hl-avis" hidden><b>Cette partie du site a besoin d'internet</b> : ton compte, les séries, le tableau de bord. Va sur <b>si.ka-ilei.com</b> quand tu as du réseau. Ici, tu as les deux ateliers.</p>
+
+  <div class="hl-tuiles">
+    <a class="hl-tuile" id="hl-3d" href="entrainements/2si-planeur.html#cao">
+      <svg viewBox="0 0 320 150" role="img" aria-label="Une pièce dessinée en 3D : une plaque avec un trou et un coin arrondi">
+        <path d="M60 96 L190 120 L270 84 L140 60 Z" fill="#c9d6e8" stroke="#15202b" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M60 96 V72 L140 36 L270 60 V84" fill="none" stroke="#15202b" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M60 72 L190 96 L270 60 M190 96 V120" fill="none" stroke="#15202b" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M60 72 L190 96 L270 60 L140 36 Z" fill="#e8eef6"/>
+        <path d="M60 72 L190 96 L270 60 L140 36 Z" fill="none" stroke="#15202b" stroke-width="2" stroke-linejoin="round"/>
+        <ellipse cx="165" cy="66" rx="26" ry="11" fill="#fff" stroke="#15202b" stroke-width="2"/>
+        <path d="M24 130 h40 M24 130 v-34 M24 130 l22 -12" stroke="#b42318" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <text x="296" y="140" font-size="12" text-anchor="end" fill="#1d3f7a" font-weight="700">esquisse · extrusion · congé · STL</text>
+      </svg>
+      <h2>Atelier 3D</h2>
+      <p>Dessiner une pièce en 3D et l'exporter pour l'imprimante.</p>
+      <p class="hl-comme">Comme Onshape.</p>
+      <span class="hl-ouvrir">Ouvrir l'atelier 3D</span>
+    </a>
+    <a class="hl-tuile" id="hl-schemas" href="entrainements/schemas.html">
+      <svg viewBox="0 0 320 150" role="img" aria-label="Un schéma électrique : un bouton, un contacteur et un moteur">
+        <g fill="none" stroke="#15202b" stroke-width="2" stroke-linecap="round">
+          <path d="M30 22 H290 M30 130 H290"/>
+          <path d="M80 22 V48 M80 72 V96 M68 50 L80 72 M80 120 V130"/><rect x="66" y="96" width="28" height="24" fill="#fff"/>
+          <path d="M160 22 V44 M160 68 V92 M148 46 L160 68 M148 46 l-8 -3"/>
+          <path d="M160 92 V130"/>
+          <path d="M240 22 V58 M240 102 V130"/><circle cx="240" cy="80" r="22" fill="#e8eef6"/>
+        </g>
+        <text x="240" y="85" font-size="15" text-anchor="middle" font-weight="700" fill="#15202b">M</text>
+        <text x="80" y="112" font-size="10" text-anchor="middle" font-weight="700" fill="#15202b">KM1</text>
+        <text x="100" y="64" font-size="10" fill="#15202b">S1</text><text x="172" y="60" font-size="10" fill="#15202b">KM1</text>
+        <circle cx="160" cy="22" r="3.5" fill="#b42318"/><circle cx="80" cy="22" r="3.5" fill="#b42318"/><circle cx="240" cy="22" r="3.5" fill="#b42318"/>
+        <text x="296" y="146" font-size="12" text-anchor="end" fill="#1d3f7a" font-weight="700">dessiner · simuler · dépanner</text>
+      </svg>
+      <h2>Atelier schémas</h2>
+      <p>Dessiner un schéma électrique et le faire fonctionner.</p>
+      <p class="hl-comme">Comme Schemaplic et CADe SIMU.</p>
+      <span class="hl-ouvrir">Ouvrir l'atelier schémas</span>
+    </a>
+  </div>
+
+  <section class="hl-bloc">
+    <h2>Ton travail</h2>
+    <p>Il est gardé <b>sur cet ordinateur</b>, dans ce navigateur. Il n'est <b>pas envoyé au professeur</b> : les points et les évaluations faits ici ne comptent pas.</p>
+    <p>Pour le garder, le changer d'ordinateur ou le donner au professeur, enregistre-le dans un fichier.</p>
+    <div class="hl-boutons">
+      <button class="hl-b" id="hl-garder" type="button">Enregistrer mon travail dans un fichier</button>
+      <button class="hl-b clair" id="hl-reprendre" type="button">Reprendre un travail enregistré</button>
+      <input type="file" id="hl-fichier" accept=".json,application/json" hidden>
+    </div>
+    <p class="hl-etat" id="hl-etat" role="status"></p>
+  </section>
+
+  <p class="hl-pied">Garde tous les fichiers du dossier ensemble. Navigateur conseillé : Chrome ou Edge. Pour retrouver ton compte, tes notes et le reste du site, il faut internet : <b>si.ka-ilei.com</b>. Version du __DATE__.</p>
+</main>
+<script>
+(function () {
+  "use strict";
+  var etat = document.getElementById("hl-etat"), fichier = document.getElementById("hl-fichier");
+  // index.html est une copie de cette page : on y arrive par les liens des ateliers vers le site (« Me connecter », « Aller à la série »)
+  if (/(^|\/)index\.html$/.test(location.pathname)) document.getElementById("hl-avis").hidden = false;
+  function dire(t, non) { etat.textContent = t; etat.className = "hl-etat" + (non ? " non" : ""); }
+  // le travail des deux ateliers : les clés « sip_ » (atelier 3D) et « schemas » (atelier schémas) de ce navigateur, sauf la connexion au site
+  function mienne(k) { return /^(sip_|schemas[-:])/.test(k) && k !== "sip_session"; }
+  function cles() { var L = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (mienne(k)) L.push(k); } return L.sort(); }
+  document.getElementById("hl-garder").onclick = function () {
+    var K; try { K = cles(); } catch (e) { return dire("Ce navigateur ne garde rien en mémoire ici : impossible d'enregistrer.", true); }
+    if (!K.length) return dire("Il n'y a encore aucun travail à enregistrer sur cet ordinateur.", true);
+    var d = {}; K.forEach(function (k) { d[k] = localStorage.getItem(k); });
+    var j = new Date(), nom = "mon-travail-si-papara-" + j.getFullYear() + "-" + ("0" + (j.getMonth() + 1)).slice(-2) + "-" + ("0" + j.getDate()).slice(-2) + ".json";
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ type: "si-papara-hors-ligne", v: 1, date: j.toISOString(), travail: d })], { type: "application/json" })); a.download = nom;
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    dire("Travail enregistré dans le fichier « " + nom + " » (dossier Téléchargements).");
+  };
+  document.getElementById("hl-reprendre").onclick = function () { fichier.value = ""; fichier.click(); };
+  fichier.onchange = function () {
+    var f = fichier.files && fichier.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      var o; try { o = JSON.parse(r.result); } catch (e) { o = null; }
+      if (!o || o.type !== "si-papara-hors-ligne" || !o.travail) return dire("Ce fichier n'est pas un travail enregistré depuis cette page.", true);
+      var K = Object.keys(o.travail).filter(mienne);
+      if (cles().length && !confirm("Le travail déjà présent sur cet ordinateur va être remplacé par celui du fichier. Continuer ?")) return dire("Rien n'a été changé.");
+      try { cles().forEach(function (k) { localStorage.removeItem(k); }); K.forEach(function (k) { localStorage.setItem(k, String(o.travail[k])); }); }
+      catch (e) { return dire("Le travail n'a pas pu être repris : la mémoire du navigateur est pleine ou fermée.", true); }
+      dire("Travail repris (" + K.length + " élément" + (K.length > 1 ? "s" : "") + "). Ouvre un atelier pour le retrouver.");
+    };
+    r.readAsText(f);
+  };
+})();
+</script>
+</body>
+</html>

@@ -2770,6 +2770,7 @@
   let logoURI = null;
   async function logo() {
     if (logoURI !== null) return logoURI;
+    if (window.SIP_LOGO_PAPARA) return (logoURI = window.SIP_LOGO_PAPARA);          // version hors ligne : le logo est fourni par assets/logo-papara.js (pas de fetch possible sur file://)
     try { const t = await (await fetch("../assets/logo-papara.svg")).text(); logoURI = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(t))); } catch (e) { logoURI = ""; }
     return logoURI;
   }
@@ -2857,6 +2858,7 @@
       <p class="discret"><b>Dépannage du professeur</b> : ton professeur peut te donner un lien (ou un fichier, à ouvrir avec Fichier → Ouvrir un fichier). Toute la classe a la même panne, et ta note sur 20 lui est envoyée : connecte-toi au site <b>avant</b> de commencer. Chaque mesure au-delà de celles qui sont gratuites et chaque mauvaise désignation enlèvent des points ; reposer une pointe là où elle est déjà ne compte pas.</p>
       <p class="discret"><b>Ton suivi</b> : si tu es connecté(e) au site (Mon espace), chaque défi réussi et chaque panne trouvée partent dans ton suivi : ton professeur les voit. Un défi réussi du premier coup, sans indice, vaut 20 ; chaque essai raté enlève 2 points, l'indice 3 (jamais moins de 10). Ces notes ne comptent pas dans ta moyenne.</p>
       <p class="discret"><b>Professeur</b> : Fichier → <b>Préparer un dépannage</b> sur le schéma ouvert. Tu choisis l'élément en panne, la consigne et le barème, puis tu copies le lien ; les notes arrivent dans l'espace professeur (l'espace de la classe, page « Dépannages »).</p>
+      ${window.SIP_HORS_LIGNE || location.protocol === "file:" ? "" : `<p class="discret" id="sc-sansnet"><b>Sans internet</b> : sur un ordinateur qui a déjà ouvert cette page, l'atelier s'ouvre aussi sans réseau. Pour une salle sans internet, <a href="../telechargements/si-papara-ateliers-hors-ligne.zip" download>télécharge le dossier des deux ateliers</a> (schémas et 3D) : on le décompresse, puis on ouvre « OUVRIR-ICI ».</p>`}
       <h3 style="margin-top:14px">Lire les symboles</h3>
       <p class="discret">Les symboles suivent la norme <b>NF EN 60617</b> (le numéro de chaque symbole est noté dessous). Ce qui compte, c'est le petit signe à gauche du contact : il dit <b>qui l'actionne</b>.</p>
       <div class="sym-g">${SYMBOLES_AIDE.map(([t, p, nom, ref, o]) => `<figure>${SY.icone(t, p, o)}<figcaption>${esc(nom)}<small>${esc(ref)}</small></figcaption></figure>`).join("")}</div>
