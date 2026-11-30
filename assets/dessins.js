@@ -302,5 +302,48 @@
     t(232, 44, "la machine :", { t: 10.5 }) + lignes(232, 62, [o.C, o.W].filter(Boolean)) + t(232, 104, "quadrant et mode = ?", {}) + `</svg>`;
 
   SIP.dessin = D;
+  /* ---------- statique : poids, vérin, ressort, levier, mât, repère, élingues (30 novembre) ---------- */
+  const rq = (s, c) => (/\?/.test(String(s)) ? undefined : c);   // ce qu'on cherche (« ? ») reste en rouge
+  // Une charge suspendue et son poids : o.m (écrit dans la charge), o.P (la flèche), o.L (lignes à droite).
+  D.poids = (o) => svg(400, 124, `Une charge suspendue et son poids. ${[o.m, o.P].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + l(60, 14, 200, 14, { w: 2 }) + Array.from({ length: 10 }, (_, i) => l(66 + i * 14, 14, 74 + i * 14, 6, { w: 1, o: 0.5 })).join("")
+    + l(130, 14, 130, 36) + bo(92, 36, 76, 44, { f: GRIS, fo: 0.6 }) + (o.m ? t(130, 62, o.m, { a: "middle", g: 1 }) : "") + fl(130, 80, 130, 116, { c: R, w: 3, k: 11 }) + (o.P ? t(140, 106, o.P, { g: 1, c: rq(o.P, R) }) : "") + lignes(250, 44, o.L) + `</svg>`;
+  // Un vérin : o.D (diamètre du piston), o.p (pression dans la chambre, en bleu), o.F (l'effort au bout de la tige).
+  D.verin = (o) => svg(400, 118, `Un vérin : la pression pousse le piston. ${[o.D, o.p, o.F].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + l(8, 60, 40, 60, { c: B, w: 4 }) + bo(40, 34, 150, 52, { r: 3 }) + bo(42, 36, 86, 48, { r: 2, f: B, fo: 0.22, c: "none" })
+    + bo(128, 36, 10, 48, { r: 1, f: GRIS, fo: 0.9 }) + bo(138, 54, 112, 12, { r: 2, f: GRIS, fo: 0.6 }) + (o.p ? t(85, 64, o.p, { a: "middle", g: 1, c: rq(o.p, B) }) : "") + cote(28, 36, 28, 84) + (o.D ? t(40, 104, o.D, { g: 1, t: 10.5 }) : "")
+    + fl(252, 60, 304, 60, { c: R, w: 3, k: 11 }) + (o.F ? t(256, 47, o.F, { g: 1, c: rq(o.F, R) }) : "") + lignes(256, 88, o.L) + `</svg>`;
+  // Un ressort comprimé : o.k (raideur), o.l0 (longueur libre, en pointillés), o.l (longueur comprimée), o.F.
+  D.ressort = (o) => { const zig = (x0, x1, y) => { const n = 16, pas = (x1 - x0) / n; let d = `M${x0} ${y}`; for (let i = 0; i < n; i++) d += `L${(x0 + pas * (i + 0.5)).toFixed(1)} ${y + (i % 2 ? 12 : -12)}`; return che(d + `L${x1} ${y}`, { w: 2 }); };
+    return svg(400, 122, `Un ressort. ${[o.k, o.l0, o.l, o.F].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + l(30, 20, 30, 78, { w: 3 }) + zig(30, 170, 50) + l(170, 30, 170, 70, { w: 3 }) + l(226, 30, 226, 70, { w: 1.2, d: "4 3" }) + fl(220, 50, 176, 50, { c: R, w: 3, k: 10 })
+      + (o.F ? t(232, 46, o.F, { g: 1, c: rq(o.F, R) }) : "") + (o.k ? t(100, 26, o.k, { a: "middle", g: 1 }) : "") + (o.l ? cote(30, 88, 170, 88) + t(100, 101, o.l, { a: "middle", g: 1, t: 10.5 }) : "") + (o.l0 ? cote(30, 108, 226, 108) + t(232, 112, o.l0, { g: 1, t: 10.5 }) : "") + lignes(300, 76, o.L) + `</svg>`; };
+  // Un levier : une barre, son axe (o.axe : { x, t, ecrou }), un second appui (o.appui : { x, t }), des forces (o.F : [{ x, t, s : "bas" ou "haut", c }]),
+  // des cotes sous la barre (o.cotes : [{ a, b, t }]). x, a, b : la place le long de la barre, de 0 (à gauche) à 1 (à droite).
+  D.levier = (o) => { const X = (k) => 40 + 230 * k, y = 62, A = o.axe || { x: 0 }, C = o.cotes || [], tri = (x) => che(`M${x} ${y + 5}l-10 16h20z`, { f: GRIS, fo: 0.9 }) + l(x - 16, y + 21, x + 16, y + 21, { w: 2 });
+    let h = svg(400, 122 + 18 * C.length, `${o.nom || "Un levier"}, son axe et les forces qu'il reçoit. ${[A.t].concat((o.F || []).map((f) => f.t), C.map((c) => c.t), o.L || []).filter(Boolean).join(". ")}.`, 450) + bo(34, y - 5, 242, 10, { r: 3, f: GRIS, fo: 0.7 });
+    h += A.ecrou ? che(`M${X(A.x) - 9} ${y}l4.5 -8h9l4.5 8l-4.5 8h-9z`, { f: "#fff", w: 2 }) + t(X(A.x), y + 26, A.t || "", { a: "middle", g: 1 }) : tri(X(A.x)) + t(X(A.x), y + 35, A.t || "", { a: "middle", g: 1 });
+    if (o.appui) h += tri(X(o.appui.x)) + t(X(o.appui.x), y + 35, o.appui.t || "", { a: "middle", g: 1 });
+    for (const f of o.F || []) { const x = X(f.x), haut = f.s === "haut", c = f.c || R, dr = f.x > 0.75; h += (haut ? fl(x, y + 46, x, y + 8, { c, w: 3, k: 10 }) : fl(x, y - 46, x, y - 8, { c, w: 3, k: 10 })) + t(dr ? x - 7 : x + 7, haut ? y + 46 : y - 38, f.t, { g: 1, c: rq(f.t, c), a: dr ? "end" : "start" }); }
+    C.forEach((c, i) => { const yy = y + 54 + i * 18; h += cote(X(c.a), yy, X(c.b), yy) + t((X(c.a) + X(c.b)) / 2, yy + 13, c.t, { a: "middle", g: 1, t: 10.5 }); });
+    return h + lignes(300, 30, o.L) + `</svg>`; };
+  // Un mât planté dans le sol, poussé par une force horizontale : o.F, o.vers ("gauche" ou "droite"), o.h (la hauteur du support de la force), o.pied.
+  D.mat = (o) => { const g = !/droite/.test(o.vers || "gauche"); return svg(400, 132, `Un mât planté dans le sol, poussé par une force horizontale. ${[o.F, o.h, o.pied].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + l(40, 116, 220, 116, { w: 2 }) + Array.from({ length: 12 }, (_, i) => l(48 + i * 14, 116, 40 + i * 14, 124, { w: 1, o: 0.5 })).join("")
+    + bo(126, 34, 8, 82, { r: 1, f: GRIS, fo: 0.8 }) + bo(104, 10, 52, 44, { r: 4, f: "#fff", w: 2 }) + (g ? fl(214, 32, 160, 32, { c: R, w: 3, k: 11 }) : fl(46, 32, 100, 32, { c: R, w: 3, k: 11 })) + (o.F ? t(g ? 166 : 48, 22, o.F, { g: 1, c: rq(o.F, R) }) : "")
+    + cote(236, 32, 236, 116) + (o.h ? t(242, 78, o.h, { g: 1, t: 10.5 }) : "") + l(160, 32, 236, 32, { w: 1, d: "3 3" }) + rond(130, 116, 3.5, { f: "currentColor" }) + t(118, 112, o.pied || "", { g: 1, a: "end" }) + lignes(300, 36, o.L) + `</svg>`; };
+  // Un repère (x vers la droite, y vers le haut, origine O) : un point (o.pt), une force qui en part (o.F ; o.vers : "gauche" si elle va vers la gauche),
+  // son angle avec x (o.a), ses composantes en pointillés bleus (o.Fx, o.Fy).
+  D.repere = (o) => { const ox = 44, oy = 108, px = 142, py = 70, ang = o.vers === "gauche" ? 2.6 : 0.79, fx = +(px + 60 * Math.cos(ang)).toFixed(1), fy = +(py - 60 * Math.sin(ang)).toFixed(1), gch = fx < px;
+    return svg(400, 130, `Un repère d'origine O, x vers la droite, y vers le haut. ${[o.pt, o.F, o.a, o.Fx, o.Fy].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + fl(ox, oy, ox + 196, oy, { w: 1.4 }) + fl(ox, oy, ox, oy - 96, { w: 1.4 }) + t(ox + 200, oy + 4, "x", { g: 1 }) + t(ox - 5, oy - 98, "y", { g: 1, a: "end" }) + t(ox - 6, oy + 13, "O", { g: 1, a: "end" })
+      + l(ox, oy, px, py, { w: 1, d: "3 3" }) + rond(px, py, 3, { f: "currentColor" }) + (o.pt ? t(px - 4, py + 17, o.pt, { g: 1, t: 10.5, a: gch ? "start" : "end" }) : "") + fl(px, py, fx, fy, { c: R, w: 3, k: 11 }) + (o.F ? t(gch ? fx - 4 : fx + 5, fy - 5, o.F, { g: 1, c: rq(o.F, R), a: gch ? "end" : "start" }) : "")
+      + (o.a ? l(px, py, px + 50, py, { w: 1, d: "3 3" }) + che(`M${px + 26} ${py} A26 26 0 0 0 ${(px + 26 * Math.cos(ang)).toFixed(1)} ${(py - 26 * Math.sin(ang)).toFixed(1)}`, { w: 1 }) + t(px + 54, py + 4, o.a, { t: 10.5, g: 1 }) : "")
+      + (o.Fx ? l(px, fy, fx, fy, { c: B, w: 2, d: "5 3" }) + t((px + fx) / 2, fy - 6, o.Fx, { a: "middle", g: 1, t: 10.5, c: rq(o.Fx, B) }) : "") + (o.Fy ? l(px, py, px, fy, { c: B, w: 2, d: "5 3" }) + t(px - 6, (py + fy) / 2 + 4, o.Fy, { g: 1, t: 10.5, a: "end", c: rq(o.Fy, B) }) : "")
+      + lignes(262, 34, o.L) + `</svg>`; };
+  // Une charge suspendue à un crochet par deux élingues symétriques : o.m, o.a (angle de chaque élingue avec la verticale), o.T (tension d'une élingue).
+  D.elingues = (o) => svg(400, 132, `Une charge suspendue à un crochet par deux élingues symétriques. ${[o.m, o.a, o.T].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + che("M130 4v12a7 7 0 1 0 7 7", { w: 2.4 }) + l(130, 26, 86, 88, { w: 2 }) + l(130, 26, 174, 88, { w: 2 }) + l(130, 26, 130, 74, { w: 1, d: "3 3" })
+    + che("M130 58 A32 32 0 0 0 148.6 52.1", { w: 1 }) + (o.a ? t(136, 72, o.a, { t: 10.5, g: 1 }) : "") + bo(80, 88, 100, 34, { f: GRIS, fo: 0.6 }) + (o.m ? t(130, 110, o.m, { a: "middle", g: 1 }) : "") + fl(106, 60, 120, 40, { c: R, w: 3, k: 9 }) + (o.T ? t(98, 52, o.T, { g: 1, a: "end", c: rq(o.T, R) }) : "") + lignes(236, 40, o.L) + `</svg>`;
+
+  // Un solide en équilibre sous trois forces : leurs supports (en pointillés) se coupent en un même point I. o.L : lignes à droite.
+  D.troisForces = (o) => svg(400, 128, `Un solide en équilibre sous trois forces non parallèles : leurs supports se coupent en un même point. ${(o.L || []).join(". ")}.`, 450) + che("M70 52q30 -34 78 -18q46 14 34 52q-14 34 -70 28q-58 -6 -42 -62z", { f: GRIS, fo: 0.55 })
+    + l(126, 70, 60, 30, { w: 1, d: "3 3" }) + l(126, 70, 206, 42, { w: 1, d: "3 3" }) + l(126, 70, 126, 122, { w: 1, d: "3 3" }) + fl(84, 44.5, 60, 30, { c: R, w: 3, k: 10 }) + fl(172, 54, 206, 42, { c: R, w: 3, k: 10 }) + fl(126, 96, 126, 122, { c: R, w: 3, k: 10 })
+    + rond(126, 70, 3.2, { f: "currentColor" }) + t(132, 66, "I", { g: 1 }) + t(52, 24, "F_1", { g: 1, c: R }) + t(210, 38, "F_2", { g: 1, c: R }) + t(134, 120, "F_3", { g: 1, c: R }) + lignes(250, 60, o.L) + `</svg>`;
+
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();
