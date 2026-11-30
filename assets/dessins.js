@@ -287,6 +287,20 @@
       (o.U ? fl(52, 64, 52, 30, { c: B, w: 1.3 }) + fl(52, 76, 52, 110, { c: B, w: 1.3 }) + t(40, 74, o.U, { g: 1, t: 10.5, c: B }) : "") + (o.I ? fl(72, 24, 100, 24, { c: B, w: 2.2 }) + t(86, 14, o.I, { a: "middle", g: 1, c: /\?/.test(o.I) ? undefined : B }) : "") +
       o.R.map((x, i) => l(X(i) + w / 2, 24, X(i) + w / 2, 40) + l(X(i) + w / 2, 100, X(i) + w / 2, 116) + bo(X(i), 40, w, 60, { f: GRIS, fo: 0.45 }) + x.map((s, k) => t(X(i) + w / 2, (x.length === 3 ? 58 : 66) + k * 15, s, { a: "middle", g: k > 0, t: 10.5 })).join("")).join("") + lignes(30, 140, L) + `</svg>`; };
 
+  /* ---------- Machines électriques ---------- */
+  // Le modèle électrique du moteur à courant continu : la tension U, le courant I, la résistance d'induit R, la f.é.m. E ; o.L : lignes dessous.
+  D.mcc = (o) => { const L = o.L || [];
+    return svg(400, 112 + L.length * 17, `Le modèle électrique d'un moteur à courant continu : une résistance d'induit en série avec la force électromotrice. ${[o.U, o.I, o.R, o.E].concat(L).filter(Boolean).join(". ")}.`, 450) +
+      che("M34 26 H104 M160 26 H250 V42 M250 82 V98 H34") + rond(34, 26, 3, { f: "currentColor" }) + rond(34, 98, 3, { f: "currentColor" }) + t(14, 30, "+", { g: 1, t: 12 }) + t(14, 102, "−", { g: 1, t: 12 }) +
+      bo(104, 18, 56, 16, { f: "#fff", r: 1 }) + (o.R ? t(132, 50, o.R, { a: "middle", g: 1 }) : t(132, 50, "R", { a: "middle", t: 10 })) + rond(250, 62, 20, { f: GRIS, fo: 0.6 }) + t(250, 67, "M", { a: "middle", g: 1, t: 14 }) + (o.E ? t(224, 66, o.E, { a: "end", g: 1 }) : "") +
+      (o.U ? fl(52, 58, 52, 32, { c: B, w: 1.3 }) + fl(52, 68, 52, 92, { c: B, w: 1.3 }) + t(60, 67, o.U, { g: 1, c: /\?/.test(o.U) ? undefined : B }) : "") + (o.I ? fl(62, 26, 90, 26, { c: B, w: 2.2 }) + t(76, 15, o.I, { a: "middle", g: 1, c: /\?/.test(o.I) ? undefined : B }) : "") +
+      l(270, 62, 330, 62, { w: 4 }) + che("M306 46 A7 16 0 0 1 306 78", { c: "#8a5a00", w: 2 }) + `<polygon points="306,78 314,73 308,69" fill="#8a5a00"/>` + t(338, 66, "arbre", { t: 10 }) + lignes(34, 120, L) + `</svg>`; };
+  // Le plan couple – vitesse et ses quatre quadrants (numérotés, sans leurs noms) ; o.C, o.W : les deux valeurs à placer.
+  D.quadrants = (o) => svg(400, 132, `Le plan couple (axe horizontal) et vitesse (axe vertical), avec ses quatre quadrants numérotés. ${[o.C, o.W].filter(Boolean).join(". ")}.`, 450) +
+    fl(20, 66, 206, 66, { w: 1.4 }) + fl(112, 124, 112, 8, { w: 1.4 }) + t(204, 82, "couple C", { a: "end", t: 10 }) + t(118, 16, "vitesse Ω", { t: 10 }) +
+    [[160, 40, "1"], [64, 40, "2"], [64, 100, "3"], [160, 100, "4"]].map((q) => rond(q[0], q[1] - 4, 11, { w: 1 }) + t(q[0], q[1], q[2], { a: "middle", g: 1, t: 12 })).join("") +
+    t(232, 44, "la machine :", { t: 10.5 }) + lignes(232, 62, [o.C, o.W].filter(Boolean)) + t(232, 104, "quadrant et mode = ?", {}) + `</svg>`;
+
   SIP.dessin = D;
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();
