@@ -10,6 +10,13 @@
   let VERIF_EN_COURS = null; // questions « Vérifie que tu as compris » de la fiche (assets/verif.js)
   let OBSERVE_EN_COURS = null; // série « Observe et réponds » posée sur l'animation (assets/observe.js)
   let serieEnCours = false;
+  // Projet planeur (Seconde SI) : une série s'ouvre dans un cadre, par-dessus la page du projet (index.html?cadre=planeur,
+  // entrainements/2si-planeur.html). Pas d'en-tête du site ; la page du projet est prévenue (postMessage « planeur-serie ») quand la
+  // série commence, quand elle est finie (avec sa note) et quand l'élève veut revenir à sa mission.
+  const CADRE = /[?&]cadre=planeur(&|$)/.test(location.search) && window.parent !== window;
+  const CADRE_CIBLE = CADRE ? location.hash : "";
+  const auProjet = (quoi, x) => { if (!CADRE) return; try { window.parent.postMessage(Object.assign({ sip: "planeur-serie", quoi }, x || {}), location.origin); } catch (e) { /* rien */ } };
+  if (CADRE) { document.documentElement.classList.add("cadre"); document.addEventListener("keydown", (e) => { if (e.key === "Escape") auProjet("echap"); }); }          // Échap : la page du projet décide (« Sûr ? » en pleine série)
 
   // ---------------- Outils ----------------
   const pct = (s, m) => (m ? Math.round((100 * s) / m) : 0);
@@ -128,7 +135,7 @@
         const r = await SIP.api.connexion(niveau, document.getElementById("nom").value, document.getElementById("pin").value);
         if (!r.ok) { err.textContent = r.erreur === "BLOQUE" ? "Trop d'essais. Réessaie dans 10 minutes." : "Identifiant ou code incorrect."; return; }
         SIP.session.set({ jeton: r.jeton, eleve_id: r.eleve_id, nom: r.nom, niveau: r.niveau });
-        ETAT = null; location.hash = "#/tableau";
+        ETAT = null; if (CADRE) aller(CADRE_CIBLE); else location.hash = "#/tableau";          // dans le projet : on reprend la série demandée
       } catch (e) { err.textContent = "Connexion impossible (réseau ?). " + e.message; }
       finally { btn.disabled = false; }
     };
@@ -905,16 +912,17 @@
   function vueModule(id) {
     const m = SIP.module(id); const s = SIP.session.get();
     if (!m || !moduleOuvert(m, s.niveau)) return (location.hash = "#/tableau");
-    serieEnCours = true;
+    serieEnCours = true; auProjet("debut", { module: m.id });
     SIP.lancerSerie($app, {
       titre: m.titre,
       questions: SIP.tirerQuestions(m.questions, m.nbQuestions || 10),
-      surQuitter: () => { serieEnCours = false; location.hash = "#/tableau"; },
+      surQuitter: () => { serieEnCours = false; if (CADRE) { auProjet("quitter"); return; } location.hash = "#/tableau"; },
       surFin: async (res) => {
         serieEnCours = false;
         const envoye = await ecrire("enregistrer", { module: m.id, titre: m.titre, type: "entrainement", score: res.score, score_max: res.score_max, duree_s: res.duree_s, details: res.details });
         await chargerEtat();
         vueResultat(m.titre, res, envoye, m.fiches.map((f) => f.id), false, () => vueModule(id), m.competences);
+        auProjet("fin", { module: m.id, score: res.score, score_max: res.score_max, envoye: !!envoye });
       }
     });
   }
@@ -946,9 +954,10 @@
 
       <div class="rang" style="margin-top:24px">
         ${refaire ? `<button class="btn sec" id="refaire">Refaire un entraînement</button>` : ""}
-        <a class="btn sec" href="#/tableau">Retour à l'accueil</a>
+        ${CADRE ? `<button class="btn" type="button" id="au-projet">Retour à ma mission →</button>` : `<a class="btn sec" href="#/tableau">Retour à l'accueil</a>`}
       </div>`;
     const rf = document.getElementById("refaire"); if (rf && refaire) rf.onclick = refaire;
+    const ap = document.getElementById("au-projet"); if (ap) ap.onclick = () => auProjet("quitter");
     const ad = document.getElementById("adopter");
     if (ad) ad.onclick = async () => {
       const ids = [...document.querySelectorAll(".choix-fiche input:checked")].map((i) => i.value);
@@ -1130,9 +1139,10 @@
     const s = SIP.session.get();
     window.scrollTo(0, 0);
     try {
+      if (CADRE && s && (h[0] === "tableau" || h[0] === "")) { auProjet("quitter"); $app.innerHTML = `<p class="discret">Retour au projet…</p>`; return; }
       if (h[0] === "apercu") return await vueApercu(h[1]);
       if (estProjFlash(h) && SIP.flash) return SIP.flash.projeter($app, h[1] === "projeter" ? (h[2] || null) : h[1]);
-      if (!s) { if (h[0] === "connexion") return vueConnexion(h[1]); if (h[0] === "fiche") return vueFicheBac(h[1]); if (h[0] === "cours") return vueCours(h[1], h[2]); return vueAccueil(); }
+      if (!s) { if (h[0] === "connexion") return vueConnexion(h[1]); if (CADRE) return vueConnexion("2SI"); /* dans le projet planeur : directement la connexion de Seconde SI */ if (h[0] === "fiche") return vueFicheBac(h[1]); if (h[0] === "cours") return vueCours(h[1], h[2]); return vueAccueil(); }
       switch (h[0]) {
         case "module": return vueModule(h[1]);
         case "fiches": return await vueFichesDuJour();
@@ -1154,7 +1164,7 @@
     }
   }
   window.addEventListener("hashchange", router);
-  window.addEventListener("beforeunload", (e) => { if (serieEnCours) { e.preventDefault(); e.returnValue = ""; } });
+  window.addEventListener("beforeunload", (e) => { if (serieEnCours && !CADRE) { e.preventDefault(); e.returnValue = ""; } });          // dans le projet, c'est la page du projet qui demande « Sûr ? »
   window.addEventListener("online", () => SIP.viderFile().then(banniere));
   SIP.viderFile().catch(() => {}).then(banniere);
   // Aperçu resté ouvert alors que le professeur s'est déconnecté de l'espace prof : on en sort

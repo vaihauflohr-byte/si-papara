@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#1d3f7a">
 <link rel="stylesheet" href="../assets/style.css">
 <style>
-.pl-nav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 20px;position:sticky;top:0;background:var(--ground);padding:8px 0;z-index:5;border-bottom:1px solid var(--rule)}
+.pl-nav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 20px;position:sticky;top:0;background:var(--ground);padding:8px 0;z-index:40;border-bottom:1px solid var(--rule)}
 @media (max-width:700px){.pl-nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:8px 0 12px;padding:6px 0}.pl-nav::-webkit-scrollbar{display:none}.pl-nav button{flex:0 0 auto;padding:7px 11px}}.pl-nav button{font:inherit;font-family:var(--f-disp);font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding:7px 13px;border:1px solid var(--rule);border-radius:var(--r);background:var(--paper);color:var(--ink);cursor:pointer}
 .pl-nav button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .pl-sec[hidden]{display:none}
@@ -467,7 +467,7 @@ table.pl-pile td[data-l]:not(:first-child)::before{content:attr(data-l);display:
 .jeu-bonus b{font-size:.95rem;line-height:1.35}.jeu-bonus small{grid-column:1/-1;color:var(--ink-2)}
 .jeu-bp{font-family:var(--f-mono);font-weight:700;color:#a86500;white-space:nowrap}
 .jeu-bonus .btn{grid-column:1/-1;justify-self:start;margin-top:4px}
-@media (min-width:900px){.jeu{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}.jeu-niv,.jeu-mission.seul{grid-column:1/-1}}
+@media (min-width:900px){.jeu{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}.jeu-niv.seul,.jeu-mission.seul{grid-column:1/-1}}
 .vise{outline:3px solid #f08c00!important;outline-offset:3px;border-radius:6px;animation:jeu-vise 1.1s ease-in-out infinite}
 @keyframes jeu-vise{0%,100%{box-shadow:0 0 0 0 rgba(240,140,0,0)}50%{box-shadow:0 0 0 8px rgba(240,140,0,.45)}}
 @media (prefers-reduced-motion: reduce){.vise{animation:none}}
@@ -512,6 +512,53 @@ table.pl-pile td[data-l]:not(:first-child)::before{content:attr(data-l);display:
 .pts-bravo.p1 b,.pts-bravo.p2 b,.pts-bravo.p3 b,.pts-bravo.p4 b,.pts-bravo.lot b{font-size:1.12rem}.pts-bravo .pts-et{font-size:.95rem;color:#ffd24a}.pts-bravo.lot span{max-width:36em}
 @keyframes pts-monte{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 @media print{.pts-toasts,.pts-bravo{display:none!important}}
+/* ---------- Le mode mission (29 novembre) : la barre de la mission en bas de l'écran, le bon endroit en lumière (le reste grisé),
+   les séries ouvertes par-dessus le projet. La barre est dessinée par 2si-planeur/points.js ; la lumière et les séries, plus bas. ---------- */
+html.avec-mm body{padding-bottom:calc(var(--mm-h, 0px) + 14px)}
+.mm{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:50;width:min(980px,calc(100vw - 20px));box-sizing:border-box;background:var(--paper);color:var(--ink);border:2px solid var(--accent);border-radius:14px;box-shadow:0 10px 34px rgba(10,20,40,.28);padding:10px 52px 10px 16px}
+.mm-in{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+.mm-l{flex:1 1 320px;min-width:0}
+.mm-et{display:block;font-family:var(--f-disp);font-weight:600;font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
+.mm-t{margin:.15em 0 0;font-weight:600;font-size:1rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mm-t .discret,.mm-t small{font-weight:400}
+.mm-b{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;justify-content:flex-end}
+.mm-gain{font-family:var(--f-mono);font-weight:700;font-size:.9rem;color:var(--good);background:var(--good-soft);border:1px solid var(--good);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.mm-gain small{font-family:var(--f-body,inherit);font-weight:400;color:var(--ink-2)}
+.mm-auto{font-size:.86rem;color:var(--ink-3);max-width:17em}
+.mm-go{font-weight:700}.mm-tout{font-size:.86rem}
+.mm-petit{position:absolute;top:50%;right:8px;transform:translateY(-50%);appearance:none;border:1px solid var(--rule);background:var(--paper-2);color:var(--ink-2);border-radius:8px;width:34px;height:34px;font-size:1rem;cursor:pointer}
+.mm-bravo-t{display:block;font-weight:700;color:var(--good);margin-bottom:2px}.mm-bravo-t b{font-family:var(--f-mono)}
+.mm.mm-ok{border-color:var(--good)}.mm.mm-ici-on{border-color:#f6c445}
+.mm.mm-fete{animation:mm-fete .9s ease-out}
+@keyframes mm-fete{0%{box-shadow:0 0 0 0 rgba(79,180,119,.8),0 10px 34px rgba(10,20,40,.28)}100%{box-shadow:0 0 0 20px rgba(79,180,119,0),0 10px 34px rgba(10,20,40,.28)}}
+.mm-ligne{flex-wrap:nowrap}.mm-ligne .mm-bravo-t{display:none}
+.mm-t1{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:.92rem}
+.mm-n{font-family:var(--f-disp);font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);margin-right:4px}
+.mm.mm-ok .mm-n{color:var(--good)}
+.mm-ligne .mm-b{flex-wrap:nowrap}.mm-ligne .btn{padding:6px 12px;min-height:36px;white-space:nowrap}.mm-ligne .mm-auto{white-space:nowrap}
+@media (max-width:640px){.mm{left:0;right:0;bottom:0;transform:none;width:auto;border-radius:14px 14px 0 0;border-width:2px 0 0;padding:8px 46px calc(8px + env(safe-area-inset-bottom)) 12px}
+  .mm-l{flex-basis:100%}.mm-b{justify-content:flex-start;width:100%}.mm-t{font-size:.95rem;-webkit-line-clamp:2}
+  .mm:not(.mm-red) .mm-petit{top:8px;transform:none}.mm-ligne .mm-b{width:auto}.mm-ligne .mm-gain{display:none}}
+html.cao-fige .mm{z-index:3100;left:0;right:0;bottom:0;transform:none;width:auto;border-radius:0;border-width:2px 0 0;box-shadow:none;padding:4px 10px calc(4px + env(safe-area-inset-bottom))}
+html.cao-fige .mm-petit{display:none}
+html.cao-fige .cao.plein{bottom:var(--mm-h,0px)}
+html.cao-fige .pts-toasts{z-index:3200}
+html.avec-mm .pts-toasts{bottom:calc(var(--mm-h, 0px) + 18px)}
+/* le bon endroit en lumière, le reste de la page grisé : une ombre immense autour de lui (on peut toujours tout toucher) */
+.mm-ici{position:relative;z-index:35;box-shadow:0 0 0 3px #f6c445,0 0 0 100vmax rgba(12,20,34,.5)!important;border-radius:12px}
+.cao.plein.mm-ici{box-shadow:none!important;z-index:3000}
+.mm-badge{position:absolute;top:-13px;left:16px;z-index:2;background:#f6c445;color:#14213d;font-family:var(--f-disp);font-weight:700;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;padding:3px 11px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap}
+@media (prefers-reduced-motion: no-preference){.mm-badge{animation:mm-saute 1s ease-in-out 3}}
+@keyframes mm-saute{0%,100%{transform:none}50%{transform:translateY(-4px)}}
+/* une série, ouverte par-dessus le projet (le site dans un cadre : index.html?cadre=planeur) */
+.mm-serie{position:fixed;inset:0;z-index:4000;display:flex;flex-direction:column;background:var(--ground)}
+.mm-serie[hidden]{display:none}
+.mm-serie-haut{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:8px 12px calc(8px) 14px;background:#14213d;color:#fff}
+.mm-serie-t{flex:1 1 auto;min-width:0;font-weight:600}.mm-serie-t b{color:#ffd24a;font-family:var(--f-mono)}
+.mm-serie-haut .btn{background:#ffd24a;border-color:#ffd24a;color:#14213d;font-weight:700}
+.mm-serie iframe{flex:1;width:100%;border:0;background:var(--ground)}
+html.mm-serie-ouverte,html.mm-serie-ouverte body{overflow:hidden}
+@media print{.mm,.mm-serie,.mm-badge{display:none!important}.mm-ici{box-shadow:none!important}}
 </style>
 </head>
 <body>
@@ -746,7 +793,7 @@ table.pl-pile td[data-l]:not(:first-child)::before{content:attr(data-l);display:
       <tr><td>Qu'il reste droit</td><td>Le stabilisateur, la dérive, une aile bien centrée</td><td class="n">5</td></tr>
       <tr><td>Qu'il ne plonge pas</td><td>L'inclinaison de la fente de l'aile</td><td class="n">6</td></tr>
     </table></div>
-    <p>Chaque notion a ses questions dans les séries notées « Planeur 1 », « Planeur 2 » et « Planeur 3 » de ton tableau de bord.</p>
+    <p>Chaque notion a ses questions dans les séries notées « Planeur 1 », « Planeur 2 » et « Planeur 3 » : chacune s'ouvre dans ton projet, à sa mission.</p>
   </div>
 </section>
 
@@ -1009,7 +1056,7 @@ table.pl-pile td[data-l]:not(:first-child)::before{content:attr(data-l);display:
   </div>
   <div class="carte">
     <h2 style="margin-top:0">Les trois séries notées du site</h2>
-    <p>Elles sont sur ton tableau de bord, dans « Projet planeur ». Tu peux les refaire : les questions et les valeurs changent, et c'est ta <b>meilleure note</b> qui compte.</p>
+    <p>Chacune s'ouvre dans ton projet, quand ta mission te le demande (elles sont aussi sur ton tableau de bord, dans « Projet planeur »). Tu peux les refaire : les questions et les valeurs changent, et c'est ta <b>meilleure note</b> qui compte.</p>
     <ul>
       <li><b>Planeur 1 · Voler et rester stable</b> : à faire avant de dessiner.</li>
       <li><b>Planeur 2 · Dessiner et imprimer</b> : à faire pendant le travail dans l'atelier 3D.</li>
@@ -1035,7 +1082,7 @@ const ETAPES = [
     C("1o", "Remplis le tableau d'observation ci-dessous : le vol et le point d'équilibre de chaque planeur."),
     B("obs"),
     C("1d", "Lis les notions 1, 2 et 3 de l'onglet « Comprendre » : les forces, la finesse, le centre de gravité."),
-    C("1c", "Fais la série « Planeur 1 · Voler et rester stable » sur ton tableau de bord.") ] },
+    C("1c", "Fais la série « Planeur 1 · Voler et rester stable ».") ] },
   { t: "Former l'équipe", img: "pieces_nu", but: "Avoir une équipe et parler le même langage.", items: [
     C("2e", "Écris ci-dessous le nom de ton équipe et de ses membres."),
     B("equipe"),
@@ -1096,7 +1143,7 @@ const LIMITES = { envergure: 210, longueur: 210, masse: 30, couche: 0.2, pla: 1.
 
 /* ---------- Onglets ---------- */
 const boutons = [...document.querySelectorAll(".pl-nav button")];
-function ouvrir(s) { boutons.forEach((b) => b.setAttribute("aria-selected", b.dataset.s === s)); { const act = boutons.find((b) => b.dataset.s === s), nv = act && act.parentElement; if (nv && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = Math.max(0, act.offsetLeft - (nv.clientWidth - act.offsetWidth) / 2); } document.querySelectorAll(".pl-sec").forEach((x) => x.hidden = x.id !== "s-" + s); }
+function ouvrir(s) { boutons.forEach((b) => b.setAttribute("aria-selected", b.dataset.s === s)); { const act = boutons.find((b) => b.dataset.s === s), nv = act && act.parentElement; if (nv && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = Math.max(0, act.offsetLeft - (nv.clientWidth - act.offsetWidth) / 2); } document.querySelectorAll(".pl-sec").forEach((x) => x.hidden = x.id !== "s-" + s); if (LUM && LUM.zone.closest(".pl-sec") && LUM.zone.closest(".pl-sec").hidden) eteindre(); }
 const hautOnglets = () => { const n = document.querySelector(".pl-nav"); n.style.position = "static"; const y = n.getBoundingClientRect().top + scrollY; n.style.position = ""; return Math.max(0, y); };          // la place de la barre des onglets dans la page
 boutons.forEach((b) => b.onclick = () => { ouvrir(b.dataset.s); history.replaceState(null, "", "#" + b.dataset.s); const y = hautOnglets(); if (scrollY > y) window.scrollTo(0, y); });          // un autre onglet : on arrive sur son cadre bleu, sans repasser par le titre et la grande image
 if (boutons.some((b) => b.dataset.s === location.hash.slice(1))) ouvrir(location.hash.slice(1));
@@ -1220,7 +1267,7 @@ function viser(el) {          // ça clignote jusqu'à ce que l'élève y touche
 function allerA(dest, mid) {
   if (!dest) return;
   if (dest === "tab") { location.href = "../index.html#/tableau"; return; }
-  if (dest.startsWith("module:")) { location.href = "../index.html#/module/" + dest.slice(7); return; }
+  if (dest.startsWith("module:")) { ouvrirSerie(dest.slice(7)); return; }          // la série s'ouvre par-dessus le projet
   const [s, id] = dest.split("#"); ouvrir(s); history.replaceState(null, "", "#" + s);
   let cible = id && document.getElementById(id);
   if (s === "cao" && /^tu-[0-3]$/.test(id || "")) { const pe = $q('#cao [data-piece="essai"]'); if (pe) pe.click(); const bt = $q(`#atelier3d [data-o="${id}"]`); if (bt) bt.click(); cible = document.getElementById("cao"); }          // les défis, le didacticiel ou une évaluation : l'atelier s'ouvre au bon endroit
@@ -1232,8 +1279,72 @@ function allerA(dest, mid) {
     const but = el || cible; if (but) { const d = but.closest("details"); if (d) d.open = true; }
     if (but) but.scrollIntoView({ behavior: "smooth", block: el || s === "etapes" ? "center" : "start" }); else window.scrollTo(0, 0);
     if (el) viser(el);
+    const x = el || cible, zone = s === "cao" ? document.getElementById("cao") : x ? x.closest("details.carte, .carte, details") : null;
+    lumiere(zone, mid);          // le bon endroit en lumière, le reste grisé
   }, 120);
 }
+/* ---------- Le mode mission : le bon endroit en lumière (« ★ Ici »), le reste de la page grisé ; un toucher ailleurs, un autre
+   onglet ou Échap rendent la page ; la mission faite, la lumière s'éteint (2si-planeur/points.js) ---------- */
+var LUM = null;          // { zone, mid, avant : la mission était déjà faite (un défi bonus, « Y aller ») } (var : ouvrir() le lit dès le chargement)
+function eteindre() {
+  if (!LUM) return; const z = LUM.zone; LUM = null;
+  z.classList.remove("mm-ici"); const b = z.querySelector(":scope > .mm-badge"); if (b) b.remove();
+  document.querySelectorAll(".vise").forEach((x) => x.classList.remove("vise"));          // ce qui clignotait s'arrête aussi
+  document.dispatchEvent(new CustomEvent("planeur-ici"));
+}
+function lumiere(zone, mid) {
+  if (LUM) eteindre(); if (!zone) return;
+  LUM = { zone, mid: mid || "", avant: !!(mid && D.c[mid]) };
+  zone.classList.add("mm-ici");
+  if (!zone.classList.contains("cao")) { const b = document.createElement("span"); b.className = "mm-badge"; b.setAttribute("aria-hidden", "true"); b.textContent = "★ Ici"; zone.prepend(b); }
+  document.dispatchEvent(new CustomEvent("planeur-ici"));
+}
+window.PLANEUR_LUMIERE = { eteindre, active: () => !!LUM, mission: () => (LUM ? LUM.mid : ""), finie: () => !!(LUM && LUM.mid && !LUM.avant && D.c[LUM.mid]) };
+document.addEventListener("pointerdown", (ev) => { if (!LUM) return; const t = ev.target; if (LUM.zone.contains(t) || (t.closest && t.closest("#mm, .pts-toasts, .mm-serie, .pl-nav"))) return; eteindre(); }, true);
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && LUM && !document.querySelector(".cao.plein")) eteindre(); });
+/* ---------- Les séries s'ouvrent dans le projet : le site, dans un cadre par-dessus la page (index.html?cadre=planeur). Le cadre
+   prévient la page (postMessage « planeur-serie ») : la série commence, elle est finie (sa note), l'élève la quitte. ---------- */
+const NOMS_SERIES = { "2si-pl-vol": "Planeur 1 · Voler et rester stable", "2si-pl-onshape": "Planeur 2 · Dessiner et imprimer", "2si-pl-essais": "Planeur 3 · Essayer, mesurer, améliorer" };
+let SERIE = null;          // { id, sess : la session à l'ouverture, debut, fin }
+function ouvrirSerie(id) {
+  let o = document.getElementById("mm-serie");
+  if (!o) {
+    o = document.createElement("div"); o.id = "mm-serie"; o.className = "mm-serie no-print"; o.hidden = true; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Série notée");
+    o.innerHTML = `<div class="mm-serie-haut"><span class="mm-serie-t"></span><button type="button" class="btn" id="mm-serie-x">← Retour à ma mission</button></div><iframe id="mm-serie-f" title="Série notée"></iframe>`;
+    document.body.appendChild(o); document.getElementById("mm-serie-x").onclick = () => fermerSerie();
+  }
+  if (LUM) eteindre();
+  SERIE = { id, sess: localStorage.getItem("sip_session"), debut: false, fin: false };
+  o.querySelector(".mm-serie-t").textContent = `Série « ${NOMS_SERIES[id] || id} » · dans ton projet`;
+  const x = document.getElementById("mm-serie-x"); delete x.dataset.sur; x.textContent = "← Retour à ma mission";
+  document.getElementById("mm-serie-f").src = "../index.html?cadre=planeur#/module/" + encodeURIComponent(id);
+  o.hidden = false; document.documentElement.classList.add("mm-serie-ouverte"); x.focus();
+}
+function fermerSerie(sansDemander) {
+  const o = document.getElementById("mm-serie"); if (!o || o.hidden) return;
+  const x = document.getElementById("mm-serie-x");
+  if (!sansDemander && SERIE && SERIE.debut && !SERIE.fin && !x.dataset.sur) {          // en pleine série : on demande d'abord
+    x.dataset.sur = "1"; x.textContent = "Sûr ? La série ne sera pas notée";
+    setTimeout(() => { if (x.dataset.sur) { delete x.dataset.sur; x.textContent = "← Retour à ma mission"; } }, 4000); return;
+  }
+  o.hidden = true; document.getElementById("mm-serie-f").src = "about:blank"; document.documentElement.classList.remove("mm-serie-ouverte");
+  const change = !!SERIE && SERIE.sess !== localStorage.getItem("sip_session"); SERIE = null;
+  if (change) { location.reload(); return; }          // l'élève s'est connecté dans le cadre : la page reprend avec son compte
+  if (window.PLANEUR_POINTS) window.PLANEUR_POINTS.relireSeries();          // sa note compte, la mission se coche toute seule
+}
+window.addEventListener("message", (ev) => {
+  const d = ev.data; if (ev.origin !== location.origin || !d || d.sip !== "planeur-serie" || !SERIE) return;
+  if (d.quoi === "debut") SERIE.debut = true;
+  if (d.quoi === "fin") {
+    SERIE.fin = true; const n = d.score_max ? Math.round(d.score / d.score_max * 200) / 10 : null;
+    document.querySelector("#mm-serie .mm-serie-t").innerHTML = `Série « ${NOMS_SERIES[SERIE.id] || SERIE.id} »${n != null ? ` : <b>${String(n).replace(".", ",")} / 20</b>` : ""} ✓ notée`;
+    const x = document.getElementById("mm-serie-x"); delete x.dataset.sur; x.textContent = "Retour à ma mission →";
+    if (window.PLANEUR_POINTS) window.PLANEUR_POINTS.relireSeries();
+  }
+  if (d.quoi === "quitter") fermerSerie(true);
+  if (d.quoi === "echap") fermerSerie();          // Échap dans la série : comme le bouton « Retour à ma mission »
+});
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && SERIE) fermerSerie(); });
 const LIGNES = [].concat(...ETAPES.map((e, i) => e.items.filter((x) => x.k === "c").map((x) => ({ x, i }))));
 window.PLANEUR_MISSIONS = {
   courante() {          // la mission du moment : la première ligne des étapes pas encore cochée

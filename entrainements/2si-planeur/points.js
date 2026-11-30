@@ -96,14 +96,14 @@
   const vingt = (x, m) => { const H = rendus(x, m); return { ok: H.slice(0, 2).some((v) => v === 20), passe: H.length >= 2 && !H.slice(0, 2).some((v) => v === 20) }; };
   const moyD = (i, s) => (x) => { const m = moy(x.d, i); return { fait: m != null && m >= s, info: m == null ? "" : `ta moyenne : ${fr(m, 2)} m` }; };
   // ★ Décollage : les bases
-  SERIE("vol", 1, 8, 10, "Sur ton tableau de bord. Tu peux la refaire : c'est ta meilleure note qui compte.");
+  SERIE("vol", 1, 8, 10, "Elle s'ouvre dans ton projet. Tu peux la refaire : c'est ta meilleure note qui compte.");
   ajoute("equipe", "F", 1, 5, "Ton équipe est formée : son nom et ses membres", "Étape 2 : écris-les dans la page.", "etapes#2e", (x) => plein((x.d.f || {}).eqNom) && plein((x.d.f || {}).eqMb));
   ajoute("atelier", "B", 1, 10, "Les cinq défis de l'atelier 3D (2 points par défi)", "Atelier 3D, pièce d'essai : la plaque, le biseau, le trou, le congé, tout en noir.", "cao#tu-0",
     (x) => { const n = ["d1", "d2", "d3", "d4", "d5"].filter((k) => x.es[k]).length; return { fait: n === 5, pts: 2 * n, info: `${n} défi${n > 1 ? "s" : ""} sur 5` }; });
   ajoute("tuto", "B", 1, 5, "Le didacticiel noté à 20 / 20", "Atelier 3D, pièce d'essai, bouton « Didacticiel noté » : suis le bouton qui clignote.", "cao#tu-1", (x) => ({ fait: x.N[0] === 20 || +((x.es.B || {})[1]) === 20, info: noteDe(x.N[0]) }));
   ajoute("eval1", "B", 1, 5, "Évaluation 1, la platine : rendue, avec 10 / 20 ou plus", "Atelier 3D, bouton « Évaluation 1 » : rien ne clignote, lis le plan. Tu peux la refaire.", "cao#tu-2", (x) => rendue10(x, 2));
   ajoute("eval2", "B", 1, 5, "Évaluation 2, le support : rendue, avec 10 / 20 ou plus", "Atelier 3D, bouton « Évaluation 2 ». Tu peux la refaire.", "cao#tu-3", (x) => rendue10(x, 3));
-  SERIE("onshape", 1, 8, 10, "Sur ton tableau de bord. Tu peux la refaire : c'est ta meilleure note qui compte.");
+  SERIE("onshape", 1, 8, 10, "Elle s'ouvre dans ton projet. Tu peux la refaire : c'est ta meilleure note qui compte.");
   ajoute("idees", "E", 1, 7, "Trois idées dessinées, une choisie, et pourquoi", "Onglet « Créer ».", "creer", (x) => !!x.ch && String((x.a && x.a.pourquoi) || "").trim().length >= 10);
   ajoute("nom", "E", 1, 4, "Un nom et des couleurs à toi pour ton planeur", "Onglet « Créer » : son nom, la couleur du fuselage ou de l'aile.", "creer", (x) => !!x.ch && plein(x.ch.nom) && ((x.ch.cf || BLEU0) !== BLEU0 || (x.ch.ca || ORANGE0) !== ORANGE0));
   ajoute("sim1", "C", 1, 3, "Version 1 : la distance prévue par le simulateur, notée", "Onglet « Simulateur » : entre tes valeurs, puis « Noter dans le carnet ».", "sim", (x) => nombre(x.e(0).prev) != null);
@@ -111,7 +111,7 @@
     const f = x.d.f || {}, c = x.d.c || {}, n = (k) => nombre(f[k]), V = ["vf", "va", "vs"].map(n), env = n("env"), ep = n("ep"), lon = n("lon");
     const m = V.every((v) => v != null) ? V.reduce((s, v) => s + v, 0) * 1.24 + (n("lest") || 0) : null, cn = ep == null ? NaN : ep / 0.2;
     return env != null && env <= 210 && ep > 0 && Math.abs(cn - Math.round(cn)) < 1e-6 && lon != null && lon <= 210 && m != null && m <= 30 && !!c.plat; });
-  SERIE("essais", 1, 8, 10, "Sur ton tableau de bord. Tu peux la refaire : c'est ta meilleure note qui compte.");
+  SERIE("essais", 1, 8, 10, "Elle s'ouvre dans ton projet. Tu peux la refaire : c'est ta meilleure note qui compte.");
   ajoute("protocole", "C", 1, 4, "Ton protocole d'essai, écrit avant le premier lancer", "Onglet « Mes essais » : les quatre lignes du protocole.", "essais", (x) => ["p1", "p2", "p3", "p4"].every((k) => plein(x.d[k])));
   ajoute("v1", "C", 1, 6, "Version 1 : pesée, et trois lancers notés", "Onglet « Mes essais » : la masse et les trois distances.", "essais#t-essais", (x) => nombre(x.e(0).m) != null && lancers(x.d, 0).length === 3);
   ajoute("modif", "C", 1, 4, "Une seule modification : laquelle, pourquoi, et ce que tu attends", "Onglet « Mes essais », « Entre la version 1 et la version 2 ».", "essais#modif", (x) => ["modif", "pourquoi", "attendu"].every((k) => plein(x.d[k])));
@@ -148,7 +148,7 @@
   ajoute("part", "F", 3, 2, "Le professeur valide : chacun de ton équipe a une part visible du travail", "Le professeur le valide.", "", null, { prof: "part" });
   ajoute("oral-clair", "C", 3, 3, "Ton oral devant la classe : clair, en deux minutes, avec les chiffres de tes essais", "Le professeur le valide après ton passage.", "", null, { prof: "oral" });
   // ★★★★ Record : presque impossible
-  ajoute("series-20", "A", 4, 2, "Les trois séries à 20 / 20", "Sans aucune faute.", "tab", (x) => !!x.S && Object.keys(SERIES).every((k) => x.S[k] === 20));
+  ajoute("series-20", "A", 4, 2, "Les trois séries à 20 / 20", "Sans aucune faute.", "series", (x) => !!x.S && Object.keys(SERIES).every((k) => x.S[k] === 20));
   ajoute("noir", "B", 4, 3, "Ton planeur tout en noir : toutes les esquisses de ses trois pièces entièrement cotées", "Comme le défi 5 de la pièce d'essai, mais sur ton planeur : fuselage, aile et stabilisateur.", "cao", (x) => !!x.ch && toutNoir(x.ch, x.P3));
   ajoute("prevision", "C", 4, 5, "Une prévision juste : ta version 2 à moins de 10 % de la distance prévue par le simulateur", "Mets dans le simulateur les vraies valeurs de ton planeur (masse, point d'équilibre).", "sim", (x) => {
     const m = moy(x.d, 1), p = nombre(x.e(1).prev); if (m == null || p == null || !(m > 0)) return false;
@@ -236,10 +236,11 @@
   g.PlaneurPoints = API;
 
   /* ==================== sur la page du projet (2si-planeur.html) : le jeu ====================
-     En haut de chaque onglet (#guide, sous les onglets) : ton NIVEAU (ta note, l'avion qui monte), TA MISSION (la prochaine ligne des
-     étapes : ce qu'elle rapporte, « J'y vais » qui ouvre le bon endroit et fait clignoter ce qu'il faut toucher) et UN DÉFI BONUS à la
-     fois. Une mission finie, un défi gagné, un niveau passé : c'est fêté, avec la mission suivante. L'onglet « Mes points » est le
-     journal : tous les défis, palier par palier. La page fournit les missions (window.PLANEUR_MISSIONS : courante, fait, cocher, aller). */
+     En haut de chaque onglet (#guide, sous les onglets) : ton NIVEAU (ta note, l'avion qui monte) et UN DÉFI BONUS à la fois. En bas de
+     l'écran, toujours visible, la barre de TA MISSION (la prochaine ligne des étapes : ce qu'elle rapporte, « J'y vais » qui ouvre le bon
+     endroit, le met en lumière et fait clignoter ce qu'il faut toucher). Une mission finie, un défi gagné, un niveau passé : c'est fêté,
+     et la barre propose la mission suivante. L'onglet « Mes points » est le journal : tous les défis, palier par palier. La page fournit
+     les missions (window.PLANEUR_MISSIONS : courante, fait, cocher, aller) et la lumière (window.PLANEUR_LUMIERE). */
   const jeu = document.getElementById("guide"), page = document.getElementById("pts-page");
   if (!jeu || !page) return;
   const K1 = "sip_2si_planeur", K2 = "sip_2si_planeur_atelier", KG = "sip_2si_planeur_gagnes", KP = "sip_2si_planeur_points", KJ = "sip_2si_planeur_jeu";
@@ -280,26 +281,72 @@
     (MISSION_DEFIS[id] || []).forEach((k) => { const y = R.defis.find((d) => d.id === k); if (!y || y.etat === "gagne" || y.etat === "attente") return; pts += k === "atelier" ? 2 : y.max - (y.pts || 0); if (QUAND[k]) quand = QUAND[k]; });
     return { pts, quand };
   }
-  const boutonMission = (m, cls) => m.module ? `<a class="btn${cls || ""}" href="../index.html#/module/${esc(m.module)}">J'y vais →</a>` : m.va ? `<button type="button" class="btn${cls || ""}" data-aller="${esc(m.va)}" data-vise="${esc(m.id)}">J'y vais →</button>` : "";
+  const boutonMission = (m, cls, txt) => m.module ? `<button type="button" class="btn${cls || ""}" data-aller="module:${esc(m.module)}" data-vise="${esc(m.id)}">${txt || "Ouvrir la série →"}</button>` : m.va ? `<button type="button" class="btn${cls || ""}" data-aller="${esc(m.va)}" data-vise="${esc(m.id)}">${txt || "J'y vais →"}</button>` : "";
   function bonus() {          // le défi bonus du moment : le premier ouvert (sa mission est faite) et pas encore gagné ; les séries, seulement connecté
     const c = (lire(K1) || {}).c || {};
     for (const [id, m] of BONUS) { const y = R.defis.find((d) => d.id === id); if (!y || !(y.etat === "afaire" || y.etat === "partiel") || !c[m] || (y.c === "A" && !series)) continue; return y; }
     return null;
   }
-  function rendreJeu() {
-    const m = M() ? M().courante() : null, s = session(), N = niveauDe(R.note), suiv = NIVEAUX[N.n] || null, reste = suiv ? Math.max(1, Math.round(suiv.de * 10 - R.pts)) : 0, b = bonus();
+  function rendreJeu() {          // en haut de chaque onglet : le niveau et le défi bonus (la mission est dans la barre du bas)
+    const N = niveauDe(R.note), suiv = NIVEAUX[N.n] || null, reste = suiv ? Math.max(1, Math.round(suiv.de * 10 - R.pts)) : 0, b = bonus();
     jeu.className = "jeu no-print";
-    let h = `<div class="jeu-niv"><button type="button" class="jeu-note" data-aller="eval" title="Tous mes défis et mes points"><span>Niveau ${N.n} · ${N.nom}</span><b>${fr(R.note)}<small> / 20</small></b></button>
+    let h = `<div class="jeu-niv${b ? "" : " seul"}"><button type="button" class="jeu-note" data-aller="eval" title="Tous mes défis et mes points"><span>Niveau ${N.n} · ${N.nom}</span><b>${fr(R.note)}<small> / 20</small></b></button>
       <div class="jeu-alt">${jauge(R.note)}<span>${suiv ? `Encore ${reste} point${reste > 1 ? "s" : ""} pour le niveau ${suiv.n}, ${suiv.nom}` : "Niveau 4, Record : tu es tout en haut"} · <button type="button" class="btn-lien" data-aller="eval">mes défis →</button></span></div></div>`;
-    if (m) {
-      const gn = gain(m.id), auto = m.auto || (m.module && s), bt = boutonMission(m);
-      h += `<div class="jeu-mission${b ? "" : " seul"}"><span class="jeu-et">Mission ${m.n} sur ${m.total} · Étape ${m.etape} : ${esc(m.titre)}</span><p class="jeu-quoi">${m.t}</p>
-        <div class="jeu-b">${gn.pts ? `<span class="jeu-gain">+${gn.pts} point${gn.pts > 1 ? "s" : ""}${gn.quand ? ` <small>${esc(gn.quand)}</small>` : ""}</span>` : ""}${bt || `<span class="etiquette">à faire en vrai, dans la salle</span>`}
-        ${auto ? `<span class="gd-auto">Elle se valide toute seule quand c'est fait.</span>` : `<button type="button" class="btn sec" data-gfait="${esc(m.id)}">C'est fait ✓</button>`}</div></div>`;
-    } else h += `<div class="jeu-mission fini${b ? "" : " seul"}"><span class="jeu-et">Toutes les missions sont faites</span><p class="jeu-quoi">Bravo à ton équipe ! ${b ? "Pour monter encore, relève les défis bonus." : ""}</p></div>`;
     if (b) h += `<div class="jeu-bonus"><span class="jeu-bt">Défi bonus <span class="pts-et">${etoiles(b.e)}</span></span><b>${esc(b.titre)}</b><span class="jeu-bp">+${b.max - b.pts}</span>${b.info ? `<small>${esc(b.info)}</small>` : ""}
       ${b.aller ? `<button type="button" class="btn sec" data-aller="${esc(b.aller)}" data-vise="${esc(VISE_DEFI[b.id] || "")}">J'y vais →</button>` : ""}</div>`;
     jeu.innerHTML = h;
+    rendreBarre();
+  }
+  /* La barre de mission, toujours visible en bas de l'écran, comme dans un jeu (29 novembre, « il faut que ce soit immersif et
+     qu'ils suivent sans devoir chercher un peu partout ailleurs ») : LA mission du moment, ce qu'elle rapporte, et UN geste.
+     « J'y vais → » : la page ouvre le bon onglet, met l'endroit en lumière (« ★ Ici ») et grise le reste (window.PLANEUR_LUMIERE).
+     Sur place : « C'est fait ✓ » (ou elle se coche toute seule). Mission réussie : « Mission accomplie ✓ +N points », puis
+     « Mission suivante → » emmène au bon endroit suivant. Une série s'ouvre par-dessus le projet. « ▾ » la réduit à une ligne
+     (et dans l'atelier 3D en plein écran, elle reste sur une ligne). */
+  let barre = null, accompli = null, petit = false;
+  try { petit = localStorage.getItem("sip_planeur_mm_petit") === "1"; } catch (e) { /* rien */ }
+  const L = () => g.PLANEUR_LUMIERE || null;
+  function laBarre() {
+    if (barre) return barre;
+    barre = document.createElement("div"); barre.id = "mm"; barre.className = "mm no-print"; barre.setAttribute("role", "region"); barre.setAttribute("aria-label", "Ta mission");
+    document.body.appendChild(barre); document.documentElement.classList.add("avec-mm");
+    const taille = () => document.documentElement.style.setProperty("--mm-h", barre.offsetHeight + "px");
+    if (g.ResizeObserver) new ResizeObserver(taille).observe(barre); else g.addEventListener("resize", taille);
+    barre.addEventListener("click", (ev) => {
+      const p = ev.target.closest("[data-mm-petit]");
+      if (p) { petit = !petit; try { localStorage.setItem("sip_planeur_mm_petit", petit ? "1" : "0"); } catch (e) { /* rien */ } rendreBarre(); return; }
+      const f = ev.target.closest("[data-gfait]"); if (f && M()) { accompli = null; M().cocher(f.dataset.gfait); return; }
+      const t = ev.target.closest("[data-mm-tout]"); if (t && L()) { L().eteindre(); return; }
+      if (ev.target.closest("[data-aller]")) accompli = null;
+    });
+    return barre;
+  }
+  function rendreBarre() {
+    if (!R) return;
+    const b = laBarre(), m = M() ? M().courante() : null, lum = L(), ici = !!m && !!lum && lum.active() && lum.mission() === m.id;
+    const ok = accompli && Date.now() - accompli.t < 20000 ? accompli : null;
+    const bravo = ok ? `<span class="mm-bravo-t">Mission accomplie ✓${ok.plus > 0 ? ` <b>+${ok.plus} point${ok.plus > 1 ? "s" : ""}</b>` : ""}</span>` : "";
+    const replier = `<button type="button" class="mm-petit" data-mm-petit aria-label="${petit ? "Agrandir la barre de mission" : "Réduire la barre de mission"}" title="${petit ? "Agrandir" : "Réduire"}">${petit ? "▴" : "▾"}</button>`;
+    b.classList.toggle("mm-ok", !!ok); b.classList.toggle("mm-red", petit); b.classList.toggle("mm-ici-on", ici);
+    if (!m) {
+      b.innerHTML = `<div class="mm-in"><div class="mm-l">${bravo}<span class="mm-et">Toutes les missions sont faites</span><b class="mm-t">Bravo à ton équipe ! Pour monter encore : les défis bonus, en haut de la page.</b></div><div class="mm-b">${replier}</div></div>`;
+      return;
+    }
+    const gn = gain(m.id), auto = m.auto || (!!m.module && !!session()), suivante = !!ok;          // une série se coche toute seule si l'élève est connecté (ou en aperçu)
+    const aller = boutonMission(m, " mm-go", m.module ? (suivante ? "Mission suivante : la série →" : "Ouvrir la série →") : suivante ? "Mission suivante →" : "J'y vais →");
+    const fait = `<button type="button" class="btn${ici || !aller ? "" : " sec"} mm-fait" data-gfait="${esc(m.id)}">C'est fait ✓</button>`;
+    const indice = m.module ? "Elle se coche toute seule à la fin de la série." : "Elle se coche toute seule quand c'est fait.";
+    let actions;
+    if (ici) actions = (auto ? `<span class="mm-auto">${indice}</span>` : fait) + `<button type="button" class="btn-lien mm-tout" data-mm-tout>Tout voir</button>`;
+    else actions = (aller || `<span class="etiquette">à faire en vrai, dans la salle</span>`) + (auto ? `<span class="mm-auto">${indice}</span>` : fait);
+    const gainH = gn.pts ? `<span class="mm-gain">+${gn.pts} point${gn.pts > 1 ? "s" : ""}${gn.quand ? ` <small>${esc(gn.quand)}</small>` : ""}</span>` : "";
+    if (petit || document.documentElement.classList.contains("cao-fige")) {          // une ligne : la mission et le geste principal
+      const un = ici ? (auto ? `<span class="mm-auto">se coche toute seule</span>` : fait) : (aller || (auto ? "" : fait));
+      b.innerHTML = `<div class="mm-in mm-ligne">${bravo}<span class="mm-t1"><span class="mm-n">Mission ${m.n}/${m.total}</span> ${esc(texte(String(m.t).replace(/\s+ci-dessous\b/g, "")))}</span><div class="mm-b">${un}${replier}</div></div>`;
+      return;
+    }
+    b.innerHTML = `<div class="mm-in"><div class="mm-l">${bravo}<span class="mm-et">Mission ${m.n} sur ${m.total} · Étape ${m.etape} : ${esc(m.titre)}</span><p class="mm-t">${String(m.t).replace(/\s+ci-dessous\b/g, "")}</p></div>
+      <div class="mm-b">${gainH}${actions}${replier}</div></div>`;
   }
   function rendre() {
     clearTimeout(minut);
@@ -307,6 +354,7 @@
     if (series && M()) Object.keys(SERIE_MISSION).forEach((k) => { if (series[k] != null && !M().fait(SERIE_MISSION[k])) M().cocher(SERIE_MISSION[k]); });
     R = calcul();
     const s = session(), N = niveauDe(R.note);
+    if (L() && L().finie()) L().eteindre();          // la mission mise en lumière est faite : la page revient, la barre dit la suite
     rendreJeu();
     const ligne = (y) => `<div class="pts-d ${y.etat}"><span class="pts-ic" aria-hidden="true">${{ gagne: "✓", partiel: "◐", attente: "⏳", prof: "👤", afaire: "○", perdu: "✕" }[y.etat]}</span>
         <div class="pts-t"><b>${esc(y.titre)}</b><small><span class="pts-c">${esc(BLOCS[y.b].nom)}</span>${y.comment ? " · " + esc(y.comment) : ""}${y.info ? ` · <i>${esc(y.info)}</i>` : ""}${y.etat === "attente" ? ` · <i>fait : ${esc(ATTEND[y.attend] || "le professeur doit le voir")}</i>` : y.etat === "prof" ? " · <i>le professeur le valide</i>" : y.etat === "perdu" ? ` · <i>${y.attend === "concours" ? "le concours a eu lieu : ce défi est passé" : "ce défi est passé"}</i>` : ""}</small></div>
@@ -323,7 +371,7 @@
         return `<details class="carte pts-palier p${P.e}" data-palier="${P.e}"${ouvert ? " open" : ""}><summary><span class="pts-et">${etoiles(P.e)}</span><span class="pts-pn"><b>${esc(P.nom)}</b><span class="discret">${esc(P.dit)}</span></span><span class="pts-pq">${q.pts} / ${q.max}<small> points</small></span><span class="pts-pb"><i style="width:${q.max ? (q.pts / q.max) * 100 : 0}%"></i></span></summary>
           <div class="pts-liste">${L.map(ligne).join("")}</div></details>`; }).join("")}
       <div class="carte"><h2 style="margin-top:0">Comment ta note se calcule</h2>
-        <p>Suis tes missions une par une, en haut de chaque onglet : chacune te dit ce qu'elle rapporte. Ta note du jeu, ce sont tes points divisés par 10 : <b>200 points = 20 / 20</b>. Pour le bulletin, chaque défi compte dans un des trois blocs de compétences : chaque bloc donne sa note sur 20. Les défis faciles rapportent beaucoup de points ensemble ; les défis difficiles (les défis bonus), peu à la fois, mais ce sont eux qui font passer au-dessus de 15. Le site vérifie lui-même presque tout ; le professeur valide ce qu'il voit en classe (👤), ton carnet d'essais et les lancers du concours (⏳). Tu peux refaire les évaluations de l'atelier 3D : ce que tu as gagné reste gagné, mais plus tu t'approches de 20, plus c'est exigeant (★★ : un point de plus à chaque nouveau rendu ; ★★★ : 20 / 20 au premier ou au deuxième rendu). Un défi passé (✕) ne se rattrape plus.</p>
+        <p>Suis tes missions une par une, dans la barre en bas de l'écran : chacune te dit ce qu'elle rapporte. Ta note du jeu, ce sont tes points divisés par 10 : <b>200 points = 20 / 20</b>. Pour le bulletin, chaque défi compte dans un des trois blocs de compétences : chaque bloc donne sa note sur 20. Les défis faciles rapportent beaucoup de points ensemble ; les défis difficiles (les défis bonus), peu à la fois, mais ce sont eux qui font passer au-dessus de 15. Le site vérifie lui-même presque tout ; le professeur valide ce qu'il voit en classe (👤), ton carnet d'essais et les lancers du concours (⏳). Tu peux refaire les évaluations de l'atelier 3D : ce que tu as gagné reste gagné, mais plus tu t'approches de 20, plus c'est exigeant (★★ : un point de plus à chaque nouveau rendu ; ★★★ : 20 / 20 au premier ou au deuxième rendu). Un défi passé (✕) ne se rattrape plus.</p>
         <div class="pl-scroll"><table class="pl pts-tab"><tr><th></th><th>Bloc de compétences</th>${PALIERS.map((P) => `<th class="n">${"★".repeat(P.e)}</th>`).join("")}<th class="n">Total</th><th class="n">Toi</th><th class="n">Ta note</th></tr>
         ${Object.keys(BLOCS).map((k) => `<tr><td class="n"><b>${esc(BLOCS[k].ens)}</b></td><td>${esc(BLOCS[k].nom)}</td>${PALIERS.map((P) => `<td class="n">${DEFIS.filter((x) => x.b === k && x.e === P.e).reduce((s2, x) => s2 + x.pts, 0)}</td>`).join("")}<td class="n"><b>${R.parB[k].max}</b></td><td class="n">${R.parB[k].pts}</td><td class="n"><b>${fr(R.parB[k].note)}</b></td></tr>`).join("")}
         <tr><th colspan="2">Total</th>${PALIERS.map((P) => `<th class="n">${R.parE[P.e].max}</th>`).join("")}<th class="n">200</th><th class="n">${R.pts}</th><th class="n">${fr(R.note)}</th></tr></table></div></div>`;
@@ -353,9 +401,10 @@
     let nv = R.defis.filter((y) => y.etat === "gagne" && !enAttente(y) && avant.indexOf(y.id) < 0);
     const T = [];
     if (meme && lus && typeof J.z === "number" && N > J.z) T.push({ cls: "niveau", h: `<b>Niveau ${N} : ${NIVEAUX[N - 1].nom} ${"★".repeat(N)}</b><span>Bravo ! Tu passes au niveau supérieur.</span>` });          // d'abord le plus important
-    if (meme && J.m && J.m !== (m ? m.id : "") && M() && M().fait(J.m)) {          // la mission d'avant est faite
+    if (meme && J.m && J.m !== (m ? m.id : "") && M() && M().fait(J.m)) {          // la mission d'avant est faite : la barre le fête, et propose la suivante
       const plus = lus && typeof J.pts === "number" ? R.pts - J.pts : 0;
-      T.push({ cls: "mission", h: `<b>Mission accomplie ✓</b>${plus > 0 ? `<span class="pts-plus">+${plus} point${plus > 1 ? "s" : ""}</span>` : ""}${m ? `<span class="pts-suite">Mission suivante : ${esc(texte(m.t))}</span>${boutonMission(m)}` : `<span class="pts-suite">Toutes les missions sont faites !</span>`}` });
+      accompli = { plus, t: Date.now() }; rendreBarre(); setTimeout(rendreBarre, 20500);
+      if (barre) { barre.classList.remove("mm-fete"); void barre.offsetWidth; barre.classList.add("mm-fete"); }
       if (plus > 0) nv = [];          // les points sont déjà dans « Mission accomplie »
     }
     if (nv.length > 2) {          // beaucoup d'un coup (en revenant sur la page) : un seul message
@@ -367,12 +416,15 @@
   const plusTard = () => { clearTimeout(minut); minut = setTimeout(rendre, 500); };
   // aller là où se fait une mission ou un défi : la page sait ouvrir l'onglet et faire clignoter ce qu'il faut toucher
   function aller(dest, vise) {
+    if (dest === "series") dest = "module:" + SERIES[Object.keys(SERIES).sort((a, b) => ((series && series[a]) || 0) - ((series && series[b]) || 0))[0]][0];          // la série la plus loin de 20
     if (M()) { M().aller(dest, vise || ""); return; }
     if (dest === "tab") { location.href = "../index.html#/tableau"; return; }
     if (dest.startsWith("module:")) { location.href = "../index.html#/module/" + dest.slice(7); return; }
     const [sec] = dest.split("#"); if (typeof g.ouvrir === "function") g.ouvrir(sec); history.replaceState(null, "", "#" + sec); window.scrollTo(0, 0);
   }
-  document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-aller]"); if (!b || !(jeu.contains(b) || page.contains(b) || (boite && boite.contains(b)))) return; ev.preventDefault(); aller(b.dataset.aller, b.dataset.vise); });
+  document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-aller]"); if (!b || !(jeu.contains(b) || page.contains(b) || (boite && boite.contains(b)) || (barre && barre.contains(b)))) return; ev.preventDefault(); aller(b.dataset.aller, b.dataset.vise); });
+  document.addEventListener("planeur-ici", () => rendreBarre());          // l'endroit de la mission s'allume ou s'éteint : la barre change de geste
+  document.addEventListener("planeur-plein", () => rendreBarre());          // l'atelier 3D passe en plein écran, ou en sort
   // tout ce qui change le projet passe par PLANEUR_SYNC (la page, l'atelier d'idées, l'atelier 3D) : les points suivent
   const avant = g.PLANEUR_SYNC; g.PLANEUR_SYNC = function () { if (avant) avant.apply(this, arguments); plusTard(); };
   g.addEventListener("planeur-idee", plusTard);
