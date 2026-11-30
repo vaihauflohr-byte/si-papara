@@ -76,7 +76,7 @@
   const dateOuverte = (d) => !("ouvre" in d) || (!!d.ouvre && new Date().toLocaleDateString("fr-CA", { timeZone: "Pacific/Tahiti" }) >= d.ouvre);
   const estNote = (id) => typeof id === "string" && id.startsWith("d:");
   const moduleDe = (id) => (dev(id) ? "e4-devoir-" + id.slice(2) + (estNote(id) ? "" : "-entr") : id === "express" ? "e4-express" : morc(id) ? "e4-morceau-" + id.slice(2) : ann(id) ? "e4-annales-" + ann(id) : "e4-serie-" + id);
-  const titreDe = (id) => { const m = morc(id), d = dev(id); return d ? `Devoir noté · ${d.titre} · niveau ${d.niveau}` : id === "express" ? "Épreuve express" : m ? `${m.court} · ${m.titre}` : ann(id) ? "Annales · " + notion(ann(id)).nom : "Série · " + notion(id).nom; };
+  const titreDe = (id) => { const m = morc(id), d = dev(id); return d ? `Devoir noté · ${d.titre} · ${d.annale ? d.court : "niveau " + d.niveau}` : id === "express" ? "Épreuve express" : m ? `${m.court} · ${m.titre}` : ann(id) ? "Annales · " + notion(ann(id)).nom : "Série · " + notion(id).nom; };
   const lienDe = (id) => (dev(id) ? "#/devoir/" + id.slice(2) + "/entrainement" : id === "express" ? "#/express" : morc(id) ? "#/morceau/" + id.slice(2) : ann(id) ? "#/annales/" + ann(id) : "#/serie/" + id);
   const retourDe = (id) => (dev(id) ? "#/devoirs" + (dev(id).serie ? "/" + dev(id).serie : "") : morc(id) ? "#/morceaux" : ann(id) ? "#/" : "#/series");
   const melange = (L) => { const a = L.slice(); for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
@@ -546,18 +546,21 @@
   const etudes = () => (E4.SERIES_DEVOIRS || []).filter((s) => (E4.DEVOIRS || []).some((d) => d.serie === s.id));
   const niveauxDe = (sid) => (E4.DEVOIRS || []).filter((d) => d.serie === sid).sort((a, b) => (a.niveau || 0) - (b.niveau || 0));
   const etatDe = (d) => { const loc = connecte() && !enApercu() ? lireDev(d.id) : null;
-    return { id: d.id, serie: d.serie, titre: d.titre, niveau: d.niveau, nomNiveau: d.nomNiveau, ouvert: ouvertDev(d), n: nbQ(d), fini: !!(loc && loc.fini), note: loc && loc.fini ? noteRetenue(loc) : null, faites: loc && !loc.fini ? (loc.rep || []).length : 0 }; };
+    return { id: d.id, serie: d.serie, titre: d.titre, niveau: d.niveau, nomNiveau: d.nomNiveau, annale: !!d.annale, ouvert: ouvertDev(d), n: nbQ(d), fini: !!(loc && loc.fini), note: loc && loc.fini ? noteRetenue(loc) : null, faites: loc && !loc.fini ? (loc.rep || []).length : 0 }; };
   /* état des devoirs gardé sur l'appareil (page d'accueil E4) ; par étude : niveaux, nombre rendus, niveau à faire ensuite */
   E4.etatDevoirs = () => (E4.DEVOIRS || []).map(etatDe);
   E4.etatEtudes = () => etudes().map((s, i) => { const L = niveauxDe(s.id).map(etatDe);
     return { id: s.id, num: i + 1, annale: !!s.annale, titre: s.titre, desc: s.desc || "", notions: s.notions || [], niveaux: L, rendus: L.filter((x) => x.fini).length, suiv: L.find((x) => x.ouvert && !x.fini) || null, enCours: L.some((x) => x.faites > 0) }; });
   /* l'étude à continuer : un niveau en cours, sinon une étude commencée, sinon la première étude pas commencée */
   E4.etudeSuivante = (EE) => EE.find((e) => e.enCours) || EE.find((e) => e.rendus && e.suiv) || EE.find((e) => !e.rendus && e.suiv) || null;
-  const puceNiv = (x) => (x.fini ? `<span class="chip dispo">N${x.niveau} · ${nf(x.note, 1)} / 20</span>` : enApercu() ? `<span class="chip">N${x.niveau}</span>`
-    : x.ouvert ? `<span class="chip attente">N${x.niveau} · ${x.faites ? `en cours ${x.faites} / ${x.n}` : "à faire"}</span>` : `<span class="chip">N${x.niveau} · 🔒</span>`);
+  const puceNiv = (x) => { const nn = x.annale ? (x.niveau === 1 ? "1re moitié" : "2de moitié") : "N" + x.niveau;
+    return x.fini ? `<span class="chip dispo">${nn} · ${nf(x.note, 1)} / 20</span>` : enApercu() ? `<span class="chip">${nn}</span>`
+      : x.ouvert ? `<span class="chip attente">${nn} · ${x.faites ? `en cours ${x.faites} / ${x.n}` : "à faire"}</span>` : `<span class="chip">${nn} · 🔒</span>`; };
   const nomsNotions = (L) => L.map((id) => notion(id).nom).join(" · ");
-  const REGLES = (nE) => `<ul style="margin:6px 0 0;padding-left:1.2em">
+  const REGLES = (ET) => { const nE = ET.filter((s) => !s.annale).length, an = ET.length - nE;
+    return `<ul style="margin:6px 0 0;padding-left:1.2em">
             <li>${nE > 1 ? `<b>${nE} études</b>, chacune en <b>4 niveaux</b>` : "<b>4 niveaux</b>"}, du plus guidé à celui de l'épreuve, puis au-delà. <b>Dans une étude, chaque niveau s'ouvre quand tu as rendu le précédent.</b></li>
+            ${an ? `<li><b>${an > 1 ? an + " sujets" : "Un sujet"} d'annales</b>, chacun coupé en <b>deux devoirs de 2 h</b> chrono : à la fin du temps, ta copie est rendue telle qu'elle est. Les questions de rédaction sont vérifiées par l'IA : rédige comme sur ta copie d'examen. La 2de moitié s'ouvre le jour fixé par ton professeur, une fois la 1re rendue.</li>` : ""}
             <li>Ta note, sur 20, est transmise au professeur.</li>
             <li><b>Tu pars de 20 ; chaque erreur retire 2 points</b> (dans un devoir d'annales de 2 h : 20 divisé par le nombre de questions). Pour un calcul, tu as deux essais : si tu te trompes, tu perds ces points et tu peux te corriger. Pour un choix, une seule réponse.</li>
             <li><b>Tes valeurs sont les tiennes</b> : chaque élève a son installation, ses documents et ses résultats. Recopier un voisin ne sert à rien.</li>
@@ -565,7 +568,7 @@
             <li>Travaille comme à l'épreuve : copie, calculatrice et documents (onglets à gauche sur ordinateur, bouton « Documents » sur téléphone). À partir du niveau 2, c'est le dossier complet : dossier technique (DTEC, ton installation) et dossier ressources (DRES). Pas de bouton « Où chercher ? » dans un devoir.</li>
             <li>Tu peux quitter et reprendre plus tard <b>sur le même appareil</b> : tes réponses sont gardées.</li>
             <li>Une fois rendu, tu peux <b>le refaire</b>, avec de nouvelles valeurs : <b>ta nouvelle note remplace la précédente, même si elle est plus basse</b> (ton professeur voit toutes tes notes). Dans un devoir refait, le bouton « Où chercher ? » existe : <b>chaque usage retire ${PEN_OU_TXT}</b>. Un devoir refait commencé puis abandonné n'est pas noté.</li>
-          </ul>`;
+          </ul>`; };
   const CONNEXION = `<div class="carte" style="max-width:860px;margin-top:12px"><p style="margin:0"><b>Connecte-toi au site pour faire un devoir.</b></p><div class="actions"><a class="btn plein" href="../index.html#/connexion/BTS2-STI">Me connecter · BTS 2 STI</a><a class="btn" href="../index.html#/connexion/BTS2-ADM">BTS 2 ADM</a></div></div>`;
   function vueDevoirs(app, sid) {
     const hash = location.hash, ET = etudes(), etude = sid ? ET.find((s) => s.id === sid) : null;
@@ -575,7 +578,7 @@
       const parties = `<ul class="discret" style="margin:8px 0 0;padding-left:1.2em">${d.parties.map((p) => `<li><b>Partie ${esc(p[0])}</b> · ${esc(p[1])} (${p[2]} question${p[2] > 1 ? "s" : ""})</li>`).join("")}</ul>`;
       let etat, actions;
       if (enApercu()) { etat = `<span class="chip">Aperçu professeur</span>`; actions = `<a class="btn plein" href="#/devoir/${d.id}">Essayer le devoir</a><span class="discret">Autres valeurs à chaque essai, rien n'est gardé ni transmis.</span>`; }
-      else if (!connecte()) { etat = `<span class="chip attente">${ouvert ? "À faire" : prec && !renduLoc(prec.id) ? "🔒 Après le niveau " + (prec.niveau || "précédent") : "🔒 Fermé pour l'instant"}</span>`; actions = `<span class="discret">Connecte-toi pour commencer.</span>`; }
+      else if (!connecte()) { etat = `<span class="chip attente">${ouvert ? "À faire" : prec && !renduLoc(prec.id) ? "🔒 Après " + (d.annale ? "la 1re moitié" : "le niveau " + (prec.niveau || "précédent")) : "🔒 Fermé pour l'instant"}</span>`; actions = `<span class="discret">Connecte-toi pour commencer.</span>`; }
       else if (loc && loc.fini) {
         const cls = loc.note >= 16 ? "n3" : loc.note >= 10 ? "n2" : "n1";
         etat = `<span class="chip dispo">Rendu${loc.rendu ? " le " + esc(jourDe(loc.rendu)) : ""}</span>`;
@@ -591,10 +594,12 @@
           <h3 style="margin-top:4px">${d.annale ? "" : `Niveau ${d.niveau} · `}${esc(d.nomNiveau || "")} ${etat}</h3><p class="discret">${esc(d.resume)}</p>${parties}<div class="actions">${actions}</div></div>`;
     };
     const carteEtude = (e, suiv) => {   // une étude, sur la page des études
-      const tout = e.rendus === e.niveaux.length, lib = enApercu() || !connecte() ? "Voir les niveaux" : tout ? "Voir mes notes"
-        : e.suiv ? (e.suiv.faites ? `Reprendre le niveau ${e.suiv.niveau}` : e.rendus ? `Continuer : niveau ${e.suiv.niveau}` : "Commencer : niveau 1") : "Voir les niveaux";
+      const voir = e.annale ? "Voir les deux devoirs" : "Voir les niveaux", moitie = (x) => (x.niveau === 1 ? "1re moitié" : "2de moitié");
+      const tout = e.rendus === e.niveaux.length, lib = enApercu() || !connecte() ? voir : tout ? "Voir mes notes"
+        : e.suiv ? (e.annale ? `${e.suiv.faites ? "Reprendre" : e.rendus ? "Continuer" : "Commencer"} : ${moitie(e.suiv)}`
+          : e.suiv.faites ? `Reprendre le niveau ${e.suiv.niveau}` : e.rendus ? `Continuer : niveau ${e.suiv.niveau}` : "Commencer : niveau 1") : voir;
       const manque = e.annale ? 0 : 4 - e.niveaux.length;
-      return `<div class="carte"><div class="eyebrow">Étude ${e.num} · ${e.niveaux.length} niveau${e.niveaux.length > 1 ? "x" : ""}${manque > 0 ? " pour l'instant" : ""}</div>
+      return `<div class="carte"><div class="eyebrow">Étude ${e.num} · ${e.annale ? "2 devoirs de 2 h" : `${e.niveaux.length} niveau${e.niveaux.length > 1 ? "x" : ""}`}${manque > 0 ? " pour l'instant" : ""}</div>
           <h3 style="margin-top:4px">${esc(e.titre)}</h3><p class="discret">${esc(e.desc)}</p>
           ${e.notions.length ? `<p class="discret" style="font-size:.85rem;margin:6px 0 0"><b>Notions :</b> ${esc(nomsNotions(e.notions))}</p>` : ""}
           <div class="actions" style="align-items:center">${e.niveaux.map(puceNiv).join("")}${manque > 0 ? `<span class="chip">N${e.niveaux.length + 1}${manque > 1 ? " à N4" : ""} · bientôt</span>` : ""}<a class="btn${suiv === e ? " plein" : ""}" href="#/devoirs/${e.id}">${lib}</a></div></div>`;
@@ -610,18 +615,18 @@
         <p class="discret" style="max-width:860px">${esc(etude.desc || "")}${(etude.notions || []).length ? ` <b>Notions :</b> ${esc(nomsNotions(etude.notions))}.` : ""}</p>
         ${connecte() ? "" : CONNEXION}
         <div class="grille2" style="margin-top:14px">${L.map((d) => carte(d, S)).join("")}</div>
-        ${L.length < 4 ? `<p class="discret" style="margin-top:10px">${L.length === 3 ? "Le niveau 4 arrive" : `Les niveaux ${L.length + 1} à 4 arrivent`} bientôt : chacun s'ouvrira quand tu auras rendu le précédent.</p>` : ""}
-        <details class="carte" style="max-width:860px;margin-top:14px"><summary><b>Règles du devoir</b></summary>${REGLES(ET.length)}</details>
-        <p class="pied">Devoirs écrits pour le site dans la forme de l'épreuve E4 (dossier technique, dossier ressources, questions liées). Les installations étudiées sont inventées.</p>`;
+        ${L.length < 4 && !etude.annale ? `<p class="discret" style="margin-top:10px">${L.length === 3 ? "Le niveau 4 arrive" : `Les niveaux ${L.length + 1} à 4 arrivent`} bientôt : chacun s'ouvrira quand tu auras rendu le précédent.</p>` : ""}
+        <details class="carte" style="max-width:860px;margin-top:14px"><summary><b>Règles du devoir</b></summary>${REGLES(ET)}</details>
+        <p class="pied">${etude.annale ? "Sujet officiel de l'épreuve E4, coupé en deux devoirs de 2 h ; les valeurs numériques sont tirées pour chaque élève." : "Devoirs écrits pour le site dans la forme de l'épreuve E4 (dossier technique, dossier ressources, questions liées). Les installations étudiées sont inventées."}</p>`;
       } else {
         const EE = E4.etatEtudes(), suiv = connecte() && !enApercu() ? E4.etudeSuivante(EE) : null;
         app.innerHTML = `
         <p><a href="#/">← Accueil E4</a></p>
         <h1>Devoirs notés</h1>
-        <div class="carte" style="max-width:860px"><div class="eyebrow">Règles du devoir</div>${REGLES(ET.length)}</div>
+        <div class="carte" style="max-width:860px"><div class="eyebrow">Règles du devoir</div>${REGLES(ET)}</div>
         ${connecte() ? "" : CONNEXION}
         <div class="grille2" style="margin-top:14px">${EE.map((e) => carteEtude(e, suiv)).join("")}</div>
-        <p class="pied">Devoirs écrits pour le site dans la forme de l'épreuve E4 (dossier technique, dossier ressources, questions liées). Les installations étudiées sont inventées.</p>`;
+        <p class="pied">Devoirs par niveaux écrits pour le site dans la forme de l'épreuve E4 (dossier technique, dossier ressources, questions liées) : leurs installations sont inventées. Les devoirs « Annales » reprennent les sujets officiels, avec tes valeurs.</p>`;
       }
       app.querySelectorAll("[data-envoyer]").forEach((b) => b.addEventListener("click", async () => { b.disabled = true; await transmettreDevoir(b.dataset.envoyer); if (location.hash === hash) dessiner(S); }));
     };

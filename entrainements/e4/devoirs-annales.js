@@ -75,6 +75,8 @@ function questions(did, ids) {
   });
   return qs;
 }
+/* « Départ de… » → « départ de… », mais « PUE et… » reste en capitales */
+const minus = (s) => (/^\p{Lu}{2}/u.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
 const NB = {};
 const nbM = (m) => (NB[m] != null ? NB[m] : (NB[m] = (() => { try { return E4.tirerMorceau(m, true).length; } catch (e) { return 0; } })()));
 
@@ -90,7 +92,7 @@ COUPES.forEach(([id, court, titreSite, m1, m2, o1, o2]) => {
     (RED[`${id}-${k}`] || []).forEach((r) => { const p = parties.find((x) => String(x[0]).charAt(0) === String(r.apres).charAt(0)) || parties[parties.length - 1]; p[2]++; });
     const n = parties.reduce((a, p) => a + p[2], 0);
     DV.push({ id: did, serie: sid, annale: true, sujet: S, court: k === 1 ? "1re moitié" : "2de moitié", titre: court,
-      resume: `${court} · ${k === 1 ? "première" : "seconde"} moitié du sujet, en 2 h chrono : ${ids.map((m) => E4.morceau(m).titre.toLowerCase()).join(", ")}.`,
+      resume: `${court} · ${k === 1 ? "première" : "seconde"} moitié du sujet, en 2 h chrono : ${ids.map((m) => minus(E4.morceau(m).titre)).join(", ")}.`,
       duree_min: 120, limite_min: 120, pen: n ? 20 / n : 2, ouvre: ouvre,
       parties, gen: () => questions(`${id}-${k}`, ids), niveau: k, nomNiveau: `${k === 1 ? "1re" : "2de"} moitié · 2 h`,
       apres: k === 2 ? `${sid}-1` : undefined });
