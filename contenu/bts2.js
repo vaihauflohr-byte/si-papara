@@ -143,4 +143,30 @@ SIP.DEVOIRS_E4 = [
   { id: "qualite3", serie: "qualite", court: "Niveau 3", titre: "Qualité de l'énergie", niveau: 3, nomNiveau: "Comme à l'épreuve", parties: [["A", "La distorsion de la tension", 5], ["B", "Le filtre accordé", 4], ["C", "Avec le filtre", 2]] },
   { id: "qualite4", serie: "qualite", court: "Niveau 4", titre: "Qualité de l'énergie", niveau: 4, nomNiveau: "Au-delà de l'épreuve", parties: [["A", "Le filtre actif", 4], ["B", "Le transformateur", 3], ["C", "Les pertes", 2]] }
 ];
+/* devoirs d'annales en deux fois 2 h (entrainements/e4/devoirs-annales.js) : un sujet d'annales = une étude de deux devoirs */
+SIP.SERIES_E4.push(
+  { id: "an-marilyn", titre: "Annales · Marilyn 2026 en deux devoirs de 2 h" },
+  { id: "an-beauval", titre: "Annales · Beauval 2025 en deux devoirs de 2 h" },
+  { id: "an-stratus", titre: "Annales · Stratus 2024 en deux devoirs de 2 h" },
+  { id: "an-cogeneration", titre: "Annales · Cogénération 2023 en deux devoirs de 2 h" },
+  { id: "an-microcentrale", titre: "Annales · Microcentrale 2023 en deux devoirs de 2 h" },
+  { id: "an-telesiege", titre: "Annales · Télésiège 2022 en deux devoirs de 2 h" },
+  { id: "an-aerosol", titre: "Annales · Aérosol 2022 en deux devoirs de 2 h" }
+);
+SIP.DEVOIRS_E4.push(
+  { id: "an-marilyn-1", serie: "an-marilyn", court: "1re moitié", titre: "Marilyn 2026", niveau: 1, nomNiveau: "1re moitié · 2 h", parties: [["A","Départ de la nouvelle unité de refroidissement ; Bilan de puissance et taux de charge",35]] },
+  { id: "an-marilyn-2", serie: "an-marilyn", court: "2de moitié", titre: "Marilyn 2026", niveau: 2, nomNiveau: "2de moitié · 2 h", parties: [["B","Compensation de l'énergie réactive",10],["C","Alimentation de secours",12],["D","PUE et impact environnemental",4],["E","PUE et impact environnemental",5]] },
+  { id: "an-beauval-1", serie: "an-beauval", court: "1re moitié", titre: "Beauval 2025", niveau: 1, nomNiveau: "1re moitié · 2 h", parties: [["A","Alimentation du site",15],["B","Dimensionnement du nouveau départ",20]] },
+  { id: "an-beauval-2", serie: "an-beauval", court: "2de moitié", titre: "Beauval 2025", niveau: 2, nomNiveau: "2de moitié · 2 h", parties: [["C","Caractérisation de la motopompe",12],["D","Contrôle de débit et économies d'énergie",17]] },
+  { id: "an-stratus-1", serie: "an-stratus", court: "1re moitié", titre: "Stratus 2024", niveau: 1, nomNiveau: "1re moitié · 2 h", parties: [["A","Taux de charge et compensation ; Protection des personnes en schéma TNS",28],["B","Courants de court-circuit ; Disjoncteur et câble de la ligne A30",24]] },
+  { id: "an-stratus-2", serie: "an-stratus", court: "2de moitié", titre: "Stratus 2024", niveau: 2, nomNiveau: "2de moitié · 2 h", parties: [["C","Motorisation du dérouleur",10],["D","Régulation de la position du vérin",15],["E","Bilan économique",11]] },
+  { id: "an-cogeneration-1", serie: "an-cogeneration", court: "1re moitié", titre: "Cogénération 2023", niveau: 1, nomNiveau: "1re moitié · 2 h", parties: [["Q","",30]] },
+  { id: "an-cogeneration-2", serie: "an-cogeneration", court: "2de moitié", titre: "Cogénération 2023", niveau: 2, nomNiveau: "2de moitié · 2 h", parties: [["Q","",31]] },
+  { id: "an-microcentrale-1", serie: "an-microcentrale", court: "1re moitié", titre: "Microcentrale 2023", niveau: 1, nomNiveau: "1re moitié · 2 h", parties: [["Q","",26]] },
+  { id: "an-microcentrale-2", serie: "an-microcentrale", court: "2de moitié", titre: "Microcentrale 2023", niveau: 2, nomNiveau: "2de moitié · 2 h", parties: [["Q","",31]] },
+  { id: "an-telesiege-1", serie: "an-telesiege", court: "1re moitié", titre: "Télésiège 2022", niveau: 1, nomNiveau: "1re moitié · 2 h", parties: [["A","Vitesse et confort des passagers ; Moteur de la motrice ; Variateur et fréquence de réglage",26],["B","Raccordement HTA et comptage",9]] },
+  { id: "an-telesiege-2", serie: "an-telesiege", court: "2de moitié", titre: "Télésiège 2022", niveau: 2, nomNiveau: "2de moitié · 2 h", parties: [["B","Disjoncteur DJ1 et câbles du moteur",13],["C","Mode secours et groupe électrogène",16],["D","Régulation de la tension du câble",16]] },
+  { id: "an-aerosol-1", serie: "an-aerosol", court: "1re moitié", titre: "Aérosol 2022", niveau: 1, nomNiveau: "1re moitié · 2 h", parties: [["A","Cuverie et automatisation",16],["B","Pompes de circulation",9],["C","Bilan de puissance et transformateur",10]] },
+  { id: "an-aerosol-2", serie: "an-aerosol", court: "2de moitié", titre: "Aérosol 2022", niveau: 2, nomNiveau: "2de moitié · 2 h", parties: [["C","Courts-circuits et disjoncteurs",16],["D","Onduleur et compteurs d'énergie",14]] }
+);
 })();
