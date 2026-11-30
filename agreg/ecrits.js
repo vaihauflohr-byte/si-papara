@@ -36,7 +36,15 @@
   /* ---------- outils ---------- */
   const $ = (s) => document.querySelector(s);
   const E = (t) => (typeof esc === 'function' ? esc(t) : String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])));
-  const br = (t) => E(t).replace(/\n/g, '<br>');
+  /* Les blocs de code (Python, pseudo-code, C++) gardent leur indentation, en police à chasse fixe : une ligne indentée
+     ou ouverte par un mot-clé est du code, et les lignes de structure qui la touchent ({, }, Début, Fin…) aussi. */
+  const CODE = /^( {2,}\S|(def|for|while|if|elif|from|import|return|with|class) |else:|print\()/;
+  const STRUCT = /^([{}]|Début|Fin\b|Fonction |Tableaux )|::|[;{]$/;
+  const br = (t) => {
+    const L = String(t == null ? '' : t).split('\n'), c = L.map((l) => CODE.test(l));
+    for (let k = 0; k < 2; k++) L.forEach((l, i) => { if (!c[i] && STRUCT.test(l) && (c[i - 1] || c[i + 1])) c[i] = true; });
+    return L.map((l, i) => (c[i] ? `<code class="ec-code">${E(l)}</code>` : E(l))).join('<br>');
+  };
   const nf = (x, d) => (x == null || !isFinite(x) ? '—' : Number(x).toLocaleString('fr-FR', { maximumFractionDigits: d == null ? 2 : d, minimumFractionDigits: 0 }).replace('-', '−'));
   const n20 = (x) => (x == null || !isFinite(x) ? '—' : nf(x, 2) + ' / 20');
   const hm = (min) => { min = Math.max(0, Math.round(min)); const h = Math.floor(min / 60), m = min % 60; return h ? `${h} h${m ? ' ' + String(m).padStart(2, '0') : ''}` : `${m} min`; };
@@ -138,7 +146,7 @@
 .ec-clock{font:700 56px/1 ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;background:#183047;color:#fff;border-radius:14px;padding:18px 24px;display:inline-block;letter-spacing:.02em}.ec-clock.fin{background:#a8362b}
 .ec-pt{display:grid;grid-template-columns:auto 1fr auto;gap:8px 14px;align-items:center;background:#fff;border-radius:10px;padding:10px 14px;margin:8px 0;border-left:5px solid #c9d6e0}.ec-pt.on{border-left-color:#12566f;box-shadow:0 0 0 2px #12566f inset}.ec-pt.trop{border-left-color:#e0a83a}.ec-pt .bar{grid-column:1/-1;margin:0}.ec-pt .bar i{background:#12566f}.ec-pt.trop .bar i{background:#e0a83a}
 .ec-q{background:#fff;border-radius:10px;padding:12px 16px;margin:10px 0;border-left:5px solid #c9d6e0}.ec-q.ok{border-left-color:#2f9e6e}.ec-q.mi{border-left-color:#e0a83a}.ec-q.ko{border-left-color:#c9483b}.ec-q h4{margin:0 0 4px;font-size:15px;display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}.ec-q h4 small{font-weight:600}
-.ec-q details{margin-top:8px}.ec-q summary{cursor:pointer;font-weight:600;color:#12566f;font-size:14px}.ec-q .modele{white-space:normal;background:#f1f7f3;border-left:4px solid #2f9e6e;border-radius:8px;padding:10px 14px;margin:6px 0;font-size:15px}.ec-q .jury{margin-top:6px}
+.ec-q details{margin-top:8px}.ec-q summary{cursor:pointer;font-weight:600;color:#12566f;font-size:14px}.ec-q .modele{white-space:normal;background:#f1f7f3;border-left:4px solid #2f9e6e;border-radius:8px;padding:10px 14px;margin:6px 0;font-size:15px}.ec-q .jury{margin-top:6px}.ec-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;white-space:pre-wrap;word-break:break-word;background:none;padding:0}
 .ec-auto{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.ec-auto button{font:inherit;font-size:13px;border:1px solid #bbccd8;background:#fff;border-radius:6px;padding:5px 10px;cursor:pointer;color:inherit}.ec-auto button.on{background:#183047;color:#fff;border-color:#183047}
 .ec-page{display:grid;grid-template-columns:120px 1fr;gap:12px;background:#fff;border-radius:10px;padding:10px;margin:8px 0}.ec-page img{width:120px;border-radius:6px;border:1px solid #dbe5ec}.ec-page textarea{min-height:160px;font-size:14px}
 .ec-gauge{background:#fff;border-radius:12px;padding:12px 14px;margin:10px 0}.ec-gauge svg{width:100%;height:auto;display:block}
