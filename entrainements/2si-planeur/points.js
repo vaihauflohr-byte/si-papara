@@ -316,6 +316,7 @@
       const p = ev.target.closest("[data-mm-petit]");
       if (p) { petit = !petit; try { localStorage.setItem("sip_planeur_mm_petit", petit ? "1" : "0"); } catch (e) { /* rien */ } rendreBarre(); return; }
       const f = ev.target.closest("[data-gfait]"); if (f && M()) { accompli = null; M().cocher(f.dataset.gfait); return; }
+      const l = ev.target.closest("[data-lire]"); if (l && g.PLANEUR_LECTURES) { accompli = null; g.PLANEUR_LECTURES.ouvrir(l.dataset.lire); return; }
       const t = ev.target.closest("[data-mm-tout]"); if (t && L()) { L().eteindre(); return; }
       if (ev.target.closest("[data-aller]")) accompli = null;
     });
@@ -334,7 +335,9 @@
     }
     const gn = gain(m.id), auto = m.auto || (!!m.module && !!session()), suivante = !!ok;          // une série se coche toute seule si l'élève est connecté (ou en aperçu)
     const aller = boutonMission(m, " mm-go", m.module ? (suivante ? "Mission suivante : la série →" : "Ouvrir la série →") : suivante ? "Mission suivante →" : "J'y vais →");
-    const fait = `<button type="button" class="btn${ici || !aller ? "" : " sec"} mm-fait" data-gfait="${esc(m.id)}">C'est fait ✓</button>`;
+    const lecture = !!(g.PLANEUR_LECTURES && g.PLANEUR_LECTURES.a(m.id));          // une lecture : quelques questions pour vérifier qu'elle est comprise (lectures.js)
+    const fait = lecture ? `<button type="button" class="btn${ici || !aller ? "" : " sec"} mm-fait" data-lire="${esc(m.id)}">J'ai lu : je vérifie →</button>`
+      : `<button type="button" class="btn${ici || !aller ? "" : " sec"} mm-fait" data-gfait="${esc(m.id)}">C'est fait ✓</button>`;
     const indice = m.module ? "Elle se coche toute seule à la fin de la série." : "Elle se coche toute seule quand c'est fait.";
     let actions;
     if (ici) actions = (auto ? `<span class="mm-auto">${indice}</span>` : fait) + `<button type="button" class="btn-lien mm-tout" data-mm-tout>Tout voir</button>`;

@@ -559,6 +559,30 @@ html.avec-mm .pts-toasts{bottom:calc(var(--mm-h, 0px) + 18px)}
 .mm-serie iframe{flex:1;width:100%;border:0;background:var(--ground)}
 html.mm-serie-ouverte,html.mm-serie-ouverte body{overflow:hidden}
 @media print{.mm,.mm-serie,.mm-badge{display:none!important}.mm-ici{box-shadow:none!important}}
+/* « Vérifie que tu as compris » (2si-planeur/lectures.js) : les questions d'une mission de lecture, posées sur la barre de mission */
+.mm-quiz{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:55;width:min(860px,calc(100vw - 20px));max-height:min(80vh,660px);overflow:auto;box-sizing:border-box;background:var(--paper);color:var(--ink);border:2px solid #f6c445;border-radius:14px;box-shadow:0 12px 40px rgba(10,20,40,.35);padding:10px 16px 14px}
+.mm-quiz[hidden]{display:none}html.mq-ouvert .mm{visibility:hidden}
+.mq-tete{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin-bottom:4px}
+.mq-tete b{font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.05em;font-size:.82rem;color:var(--accent)}.mq-n{font-size:.85rem;color:var(--ink-2)}
+.mq-points{display:flex;gap:5px;margin-left:auto}.mq-points i{width:10px;height:10px;border-radius:50%;background:var(--rule)}.mq-points i.ok{background:var(--good)}.mq-points i.la{background:#f6c445}
+.mq-x{appearance:none;border:0;background:none;font-size:1.5rem;line-height:1;color:var(--ink-3);cursor:pointer;padding:2px 8px;min-height:36px}
+.mq-q{font-size:1.02rem;font-weight:600;line-height:1.45;margin:2px 0 8px}
+.mq-choix{display:grid;gap:7px}
+.mq-choix button{appearance:none;text-align:left;font:inherit;line-height:1.35;padding:9px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--paper);color:var(--ink);cursor:pointer;min-height:44px}
+.mq-choix button:hover:not(:disabled){border-color:var(--accent);background:var(--accent-soft)}
+.mq-choix button.bon{border:2px solid var(--good);background:var(--good-soft);font-weight:600;opacity:1}
+.mq-choix button.faux{border-color:#d0a8a8;color:var(--ink-3);text-decoration:line-through}
+.mq-choix button:disabled{cursor:default}
+.mq-retour{margin-top:10px;padding:9px 12px;border-radius:8px;line-height:1.45}.mq-retour.ok{background:var(--good-soft);border-left:4px solid var(--good)}.mq-retour.ko{background:#fff4e5;border-left:4px solid #f08c00}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .mq-retour.ko{background:#3a2a12}}
+.mq-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.mq-bande{display:none;align-items:center;gap:8px 12px;flex-wrap:wrap}.mq-bande span{flex:1 1 220px;font-weight:600}
+.mm-quiz.mq-replie .mq-corps,.mm-quiz.mq-replie .mq-points{display:none}.mm-quiz.mq-replie .mq-bande{display:flex}
+.mq-fin{text-align:center;padding:14px 0 6px}.mq-fin b{display:block;font-size:1.35rem;color:var(--good);margin-bottom:4px}
+.mm-relis{background:#fff3bf!important;color:#1b1b1b!important;box-shadow:0 0 0 3px #f6c445;border-radius:6px}tr.mm-relis>td,tr.mm-relis>th{background:#fff3bf!important;color:#1b1b1b!important}
+@media (max-width:640px){.mm-quiz{left:0;right:0;bottom:0;transform:none;width:auto;border-radius:14px 14px 0 0;border-width:2px 0 0;max-height:74vh;padding:8px 12px calc(12px + env(safe-area-inset-bottom))}}
+html.cao-fige .mm-quiz{z-index:3150}
+@media print{.mm-quiz{display:none!important}}
 </style>
 </head>
 <body>
@@ -609,7 +633,7 @@ html.mm-serie-ouverte,html.mm-serie-ouverte body{overflow:hidden}
     <div data-lab="pieces"></div>
   </div>
 
-  <div class="carte">
+  <div class="carte" id="cdc">
     <h2 style="margin-top:0">Le cahier des charges</h2>
     <p><b>Le besoin</b> : un planeur lancé à la main, qui parcourt la plus grande distance possible. <b>Les contraintes</b> : un planeur qui ne respecte pas une de ces lignes n'est pas imprimé.</p>
     <img class="pl-img" src="2si-planeur/img/cotes_max.webp" width="1500" height="1000" onerror="this.onerror=null;this.src=this.src.replace('.webp','.png')" alt="Planeur vu de dessus avec ses deux dimensions maximales : envergure 210 mm et longueur 210 mm" loading="lazy">
@@ -1289,7 +1313,7 @@ var LUM = null;          // { zone, mid, avant : la mission était déjà faite 
 function eteindre() {
   if (!LUM) return; const z = LUM.zone; LUM = null;
   z.classList.remove("mm-ici"); const b = z.querySelector(":scope > .mm-badge"); if (b) b.remove();
-  document.querySelectorAll(".vise").forEach((x) => x.classList.remove("vise"));          // ce qui clignotait s'arrête aussi
+  document.querySelectorAll(".vise, .mm-relis").forEach((x) => x.classList.remove("vise", "mm-relis"));          // ce qui clignotait, ce qui était en jaune, s'arrête aussi
   document.dispatchEvent(new CustomEvent("planeur-ici"));
 }
 function lumiere(zone, mid) {
@@ -1300,7 +1324,7 @@ function lumiere(zone, mid) {
   document.dispatchEvent(new CustomEvent("planeur-ici"));
 }
 window.PLANEUR_LUMIERE = { eteindre, active: () => !!LUM, mission: () => (LUM ? LUM.mid : ""), finie: () => !!(LUM && LUM.mid && !LUM.avant && D.c[LUM.mid]) };
-document.addEventListener("pointerdown", (ev) => { if (!LUM) return; const t = ev.target; if (LUM.zone.contains(t) || (t.closest && t.closest("#mm, .pts-toasts, .mm-serie, .pl-nav"))) return; eteindre(); }, true);
+document.addEventListener("pointerdown", (ev) => { if (!LUM) return; const t = ev.target; if (LUM.zone.contains(t) || (t.closest && t.closest("#mm, #mm-quiz, .pts-toasts, .mm-serie, .pl-nav"))) return; eteindre(); }, true);
 document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && LUM && !document.querySelector(".cao.plein")) eteindre(); });
 /* ---------- Les séries s'ouvrent dans le projet : le site, dans un cadre par-dessus la page (index.html?cadre=planeur). Le cadre
    prévient la page (postMessage « planeur-serie ») : la série commence, elle est finie (sa note), l'élève la quitte. ---------- */
@@ -1355,6 +1379,12 @@ window.PLANEUR_MISSIONS = {
   fait: (id) => !!D.c[id],
   cocher(id) { if (D.c[id]) return; D.c[id] = true; const c = $q(`[data-c="${id}"]`); if (c) c.checked = true; garder(); verifier(); },
   aller: allerA,
+  lu(id, info) { D.lu = D.lu || {}; D.lu[id] = info; },          // « Vérifie que tu as compris » : le nombre d'erreurs, pour le professeur (gardé avec la mission cochée)
+  relire(r, mid) {          // une réponse fausse : le passage qui donne la réponse, en jaune, dans sa carte en lumière
+    if (!r) return; ouvrir(r.onglet); history.replaceState(null, "", "#" + r.onglet);
+    setTimeout(() => { const carte = $q(r.carte), el = $q(r.el) || carte; if (!carte) return; const d = carte.closest("details"); if (d) d.open = true;
+      lumiere(carte, mid); document.querySelectorAll(".mm-relis").forEach((x) => x.classList.remove("mm-relis")); if (el) { el.classList.add("mm-relis"); el.scrollIntoView({ behavior: "smooth", block: "center" }); } }, 120);
+  },
 };
 function guide() {
   if (window.PLANEUR_POINTS) { window.PLANEUR_POINTS.bientot(); return; }          // le jeu s'en occupe ; sinon (il n'a pas pu se charger), le guide simple
@@ -1374,7 +1404,9 @@ const premiere = Math.max(0, ETAPES.findIndex((e) => e.items.some((x) => x.k ===
 document.getElementById("etapes").innerHTML = ETAPES.map((e, i) => `<details class="carte pl-et" ${i === premiere ? "open" : ""}><summary><span class="pl-num">${i + 1}</span><span class="pl-et-t"><b>${e.t}</b><span class="discret">${e.but}</span></span><img class="pl-et-thumb" src="2si-planeur/img/${e.img}.webp" width="${(TAILLES[e.img] || [])[0] || ""}" height="${(TAILLES[e.img] || [])[1] || ""}" onerror="this.onerror=null;this.src=this.src.replace('.webp','.png')" alt="" loading="lazy"><span class="etiquette" id="av${i}"></span></summary>
   <div class="pl-et-in">${e.items.map((x) => x.k === "c" ? `<label class="pl-fait" id="c-${x.id}"><input type="checkbox" data-c="${x.id}" ${D.c[x.id] ? "checked" : ""}><span>${x.t}</span></label>` : `<div class="pl-bloc">${BLOCS[x.id]()}</div>`).join("")}</div></details>`).join("");
 const $et = document.getElementById("etapes");
-const saisie = (ev) => { const el = ev.target; if (el.dataset.c != null) D.c[el.dataset.c] = el.checked; else if (el.dataset.f != null) D.f[el.dataset.f] = el.dataset.nb != null ? pt(el.value) : el.value; else return; garder(); verifier(); };
+const saisie = (ev) => { const el = ev.target;
+  if (el.dataset.c != null && el.checked && !D.c[el.dataset.c] && window.PLANEUR_LECTURES && PLANEUR_LECTURES.a(el.dataset.c)) { el.checked = false; if (!PLANEUR_LECTURES.ouvert()) PLANEUR_LECTURES.ouvrir(el.dataset.c); return; }          // une lecture se vérifie par ses questions
+  if (el.dataset.c != null) D.c[el.dataset.c] = el.checked; else if (el.dataset.f != null) D.f[el.dataset.f] = el.dataset.nb != null ? pt(el.value) : el.value; else return; garder(); verifier(); };
 $et.addEventListener("input", saisie); $et.addEventListener("change", saisie);
 
 /* ---------- Carnet d'essais ---------- */
@@ -1574,6 +1606,7 @@ document.querySelectorAll("table.pl-pile").forEach((t) => { const H = [...t.rows
 </script>
 <script src="../assets/backend.js" onerror="void 0"></script>
 <script src="2si-planeur/sync.js"></script>
+<script src="2si-planeur/lectures.js"></script>
 <script src="2si-planeur/points.js"></script>
 </body>
 </html>

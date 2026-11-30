@@ -264,9 +264,9 @@ SIP.definirModule({
     ${T(52, 102, "1 cm", { t: 10, a: "middle" })}${T(96, 64, "1 cm", { t: 10 })}${T(130, 40, "1 cm³ de PLA = 1,24 g", { t: 13, g: 1 })}${T(130, 62, "une pièce de 10 cm³, c'est 10 petits cubes :", { t: 10 })}${T(130, 78, "10 × 1,24 = 12,4 g", { t: 11, g: 1 })}</svg>`;
   const NOTION_PLA = motCle("la masse volumique du PLA", `${dessinCube}<p>Le PLA est le plastique de l'imprimante. Un petit cube de PLA de 1 cm de côté (1 cm³) pèse <b>1,24 g</b> : c'est sa <b>masse volumique</b>, 1,24 g/cm³. Pour trouver la masse d'une pièce, on multiplie son volume par 1,24.</p><div class="formule">masse = volume × 1,24</div>`);
   // l'écart relatif : le gain comparé à la version 1
-  const barresEcart = svgO(330, 78, "Version 1 et version 2 : le gain de la version 2, comparé à la longueur de la version 1", 390) +
+  const barresEcart = svgO(330, 100, "Version 1 et version 2 : le gain de la version 2, comparé à la longueur de la version 1 (gain sur V1, fois 100)", 390) +
     `<rect x="40" y="10" width="200" height="18" fill="#1d3f7a" fill-opacity=".7"/><rect x="40" y="38" width="200" height="18" fill="#1d3f7a" fill-opacity=".7"/><rect x="240" y="38" width="50" height="18" fill="#146c43"/>
-    ${T(34, 24, "V1", { a: "end", g: 1 })}${T(34, 52, "V2", { a: "end", g: 1 })}${T(265, 70, "le gain", { t: 10, a: "middle", c: "#146c43", g: 1 })}${T(140, 70, "comparé à V1 : gain ÷ V1 × 100", { t: 10, a: "middle" })}</svg>`;
+    ${T(34, 24, "V1", { a: "end", g: 1 })}${T(34, 52, "V2", { a: "end", g: 1 })}${T(265, 70, "le gain", { t: 10, a: "middle", c: "#146c43", g: 1 })}${T(118, 86, "comparé à V1 :", { t: 10, a: "end" })}${T(140, 79, "gain", { t: 10, a: "middle" })}<line x1="124" y1="83" x2="156" y2="83" stroke="currentColor"/>${T(140, 96, "V1", { t: 10, a: "middle" })}${T(162, 87, "× 100", { t: 10 })}</svg>`;
   const NOTION_ECART = motCle("l'écart relatif", `${barresEcart}<p>Il dit <b>de combien la version 2 a progressé, en % de la version 1</b>. Gagner 1 m quand on faisait 4 m, c'est 25 % de mieux ; gagner 1 m quand on faisait 10 m, seulement 10 %.</p>`);
   // deux versions, et ce qui varie d'un lancer à l'autre : les zones se chevauchent-elles ?
   const nuages = (m1, m2, et) => { const max = Math.ceil(Math.max(m1, m2) + et + 1), X = (m) => 30 + m * (270 / max); let g = "";
