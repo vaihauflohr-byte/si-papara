@@ -877,8 +877,21 @@
   }
   function vueBac() {
     if (niveau && niveau !== "TSI") return cadre(`<div class="carte"><p>L'entraînement bac SI concerne la Terminale SI : choisis « Terminale SI ».</p></div>`);
-    const { cols, lignes, dsList } = bacGrille();
-    if (!lignes.length) return cadre(`<div class="carte"><p>Aucun élève de Terminale SI. Crée-les dans l'onglet « Élèves et codes ».</p></div>`);
+    const G = bacGrille();
+    if (!G.lignes.length) return cadre(`<div class="carte"><p>Aucun élève de Terminale SI. Crée-les dans l'onglet « Élèves et codes ».</p></div>`);
+    // colonnes masquées tant qu'aucun élève n'a commencé (elles reviennent au premier essai) : les notions d'un DS dont
+    // l'échéance n'est pas passée et dont personne n'a rien fait (série, fiche, étape de préparation, DS blanc), et les
+    // préparations dont personne n'a fait d'étape ni de DS blanc
+    const prepCommencee = (j) => G.lignes.some((l) => { const p = l.preps[j]; return p.etapes.some((x) => x.n > 0) || !!(p.blanc && (p.blanc.n || p.blanc.nq)); });
+    const dsCommence = (ds) => G.lignes.some((l) => l.cells.some((c, i) => G.cols[i].ds === ds && (c.n > 0 || c.f !== null)))
+      || G.dsList.some((d, j) => d.ds === ds && prepCommencee(j));
+    const garderCol = G.cols.map((n) => Date.now() > Date.parse(n.echeance) || dsCommence(n.ds));
+    const garderPrep = G.dsList.map((d, j) => prepCommencee(j));
+    const cols = G.cols.filter((n, i) => garderCol[i]), dsList = G.dsList.filter((d, j) => garderPrep[j]);
+    const lignes = G.lignes.map((l) => Object.assign({}, l, { cells: l.cells.filter((c, i) => garderCol[i]), preps: l.preps.filter((p, j) => garderPrep[j]) }));
+    const masques = [...new Set(G.cols.filter((n, i) => !garderCol[i]).map((n) => n.ds || ""))]
+      .map((ds) => `${ds ? esc(ds) + " " : ""}(${G.cols.filter((n, i) => !garderCol[i] && (n.ds || "") === ds).map((n) => esc(court(n.lab))).join(", ")})`)
+      .concat(G.dsList.filter((d, j) => !garderPrep[j]).map((d) => `préparation du ${esc(d.ds)}`));
     // préparation d'un DS : une pastille par étape (E1 E2 E3, puis DSb), note avant l'échéance, « après » sinon
     const prep = (p) => `<td class="num prep-cell">${p.etapes.map((x) => x.b !== null ? `<span class="etiquette ${x.ok ? "ok" : "alerte"}" title="Étape ${x.k} : meilleure note avant l'échéance, ${x.n} essai${x.n > 1 ? "s" : ""}">E${x.k} ${x.ok ? "✓" : ""}${SIP.nb(x.b, 3)}</span>`
         : x.a !== null ? `<span class="etiquette ko" title="Étape ${x.k} : faite après l'échéance">E${x.k} après ${SIP.nb(x.a, 3)}</span>` : `<span class="etiquette" title="Étape ${x.k} : pas faite">E${x.k} —</span>`).join(" ")}${p.blanc ? ` <span class="etiquette ${p.blanc.n ? SIP.appreciation(p.blanc.b).cls : ""}" title="DS blanc en conditions de DS ou à son rythme : meilleure note, ${p.blanc.n} essai${p.blanc.n > 1 ? "s" : ""}">DSb ${p.blanc.n ? SIP.nb(p.blanc.b, 3) : "—"}</span>` + (p.blanc.nq ? ` <span class="etiquette ${SIP.appreciation(p.blanc.q).cls}" title="DS blanc question par question (corrigé après chaque question) : meilleure note, ${p.blanc.nq} essai${p.blanc.nq > 1 ? "s" : ""}">q/q ${SIP.nb(p.blanc.q, 3)}</span>` : "") : ""}</td>`;
@@ -902,6 +915,7 @@
         <td class="num">${l.dsb ? `<span class="etiquette ${SIP.appreciation(l.dsb.dernier).cls}">${SIP.nb(l.dsb.dernier, 3)}</span><div class="discret">${esc(l.dsb.ds)}${l.dsb.pas ? " · q/q" : ""} · ${SIP.fmtDate(l.dsb.le)}</div>${l.dsb.n > 1 ? `<div class="discret">meilleur ${SIP.nb(l.dsb.meilleur, 3)} · ${l.dsb.n} essais</div>` : ""}` : `<span class="discret">—</span>`}</td>
         <td class="num">${l.flash ? `<span class="etiquette ${SIP.appreciation(l.flash.dernier).cls}">${SIP.nb(l.flash.dernier, 3)}</span><div class="discret">${SIP.fmtDate(l.flash.le)}</div>${l.flash.n > 1 ? `<div class="discret">moy. ${SIP.nb(l.flash.moy, 3)} sur ${l.flash.n}</div>` : ""}` : `<span class="discret">—</span>`}</td></tr>`).join("")}
       </tbody></table></div>
+      ${masques.length ? `<p class="discret">Masqué tant qu'aucun élève n'a commencé : ${masques.join(" · ")}.</p>` : ""}
       <div class="rang no-print" style="margin-top:12px"><button class="btn sec" id="csv-bac">Exporter cette grille (CSV, pour Pronote)</button>
         <a class="btn sec" href="index.html#/flash/projeter" title="Le flash du jour à projeter : questions, code à taper par les élèves, chrono, correction">⚡ Projeter le flash du jour</a>
         <a class="btn" href="entrainements/evaluation.html" title="Sujets papier avec les mêmes questions que le site, autres valeurs, un par élève ; corrigé et comparaison avec les notes en ligne">Évaluation en classe →</a></div>
