@@ -69,6 +69,11 @@
   const ann = (id) => (typeof id === "string" && id.startsWith("a:") ? id.slice(2) : null);
   /* devoirs notés : « d:<id> » = le devoir (une seule fois) ; « e:<id> » = refait pour s'entraîner, autres valeurs */
   const dev = (id) => (typeof id === "string" && /^[de]:/.test(id) && E4.devoir ? E4.devoir(id.slice(2)) : null);
+  /* une erreur dans un devoir retire 2 points, ou la pénalité du devoir (devoirs d'annales de 2 h : 20 / nombre de questions) */
+  const penDe = (id) => { const d = dev(id); return d && d.pen ? d.pen : 2; };
+  const ptsTxt = (x) => (x === 2 ? "2 points" : `${nf(x, 2)} point${x >= 2 ? "s" : ""}`);
+  /* un devoir à date d'ouverture (champ ouvre « AAAA-MM-JJ ») reste fermé avant ce jour ; ouvre: null → fermé */
+  const dateOuverte = (d) => !("ouvre" in d) || (!!d.ouvre && new Date().toLocaleDateString("fr-CA", { timeZone: "Pacific/Tahiti" }) >= d.ouvre);
   const estNote = (id) => typeof id === "string" && id.startsWith("d:");
   const moduleDe = (id) => (dev(id) ? "e4-devoir-" + id.slice(2) + (estNote(id) ? "" : "-entr") : id === "express" ? "e4-express" : morc(id) ? "e4-morceau-" + id.slice(2) : ann(id) ? "e4-annales-" + ann(id) : "e4-serie-" + id);
   const titreDe = (id) => { const m = morc(id), d = dev(id); return d ? `Devoir noté · ${d.titre} · niveau ${d.niveau}` : id === "express" ? "Épreuve express" : m ? `${m.court} · ${m.titre}` : ann(id) ? "Annales · " + notion(ann(id)).nom : "Série · " + notion(id).nom; };
@@ -221,7 +226,7 @@
      n'en a pas) : chaque « Où chercher ? » retire PEN_OU points à la note ; st.ouQ : ouvert sur la question en cours, pas encore répondue */
   const PEN_OU = 1.5, PEN_OU_TXT = "1,5 point";
   const nbOu = () => st.rep.filter((r) => r && r.indice).length + (st.ouQ != null && st.ouQ >= st.rep.length ? 1 : 0);
-  const noteCourante = () => { if (dev(st.id)) return Math.max(0, 20 - 2 * (st.rep.reduce((a, r) => a + errDe(r), 0) + (st.pend ? st.pend.err : 0)) - PEN_OU * nbOu());
+  const noteCourante = () => { if (dev(st.id)) return Math.max(0, 20 - penDe(st.id) * (st.rep.reduce((a, r) => a + errDe(r), 0) + (st.pend ? st.pend.err : 0)) - PEN_OU * nbOu());
     const n = st.qs.length, err = st.rep.reduce((a, r) => a + 1 - fracDe(r), 0); return Math.max(0, Math.round((20 - 20 * err / n - PEN_OU * nbOu()) * 2) / 2); };
   function entete() {
     document.getElementById("s-pts").innerHTML = st.qs.map((q, k) => { const f = k < st.rep.length ? fracDe(st.rep[k]) : null;
@@ -266,7 +271,7 @@
         ${q.docs && q.docs.length ? (q.classeur ? `<p class="discret doc-rappel">📄 Tout le dossier est dans les onglets : DTEC (ton installation, avec tes valeurs) et DRES (ressources). Sur téléphone : bouton « Documents ».</p>` : `<p class="discret doc-rappel">📄 Données à chercher dans : ${q.docs.map((d) => `<b>${esc(d.nom)}</b>`).join(" · ")}</p>`) : ""}
         <p class="q-enonce">${q.q}</p>
         ${saisie}
-        ${dev(st.id) ? `<p class="discret" style="margin:6px 0 0">${q.type === "ch" ? "Une seule réponse : une erreur retire 2 points." : "Deux essais : chaque erreur retire 2 points. Si tu te trompes, tu peux te corriger."}${q.ou && !st.devoir ? ` « Où chercher ? » retire ${PEN_OU_TXT}.` : ""}</p>` : ""}
+        ${dev(st.id) ? `<p class="discret" style="margin:6px 0 0">${q.type === "ch" ? `Une seule réponse : une erreur retire ${ptsTxt(penDe(st.id))}.` : q.type === "redac" ? `Rédaction : chaque élément manquant du barème coûte sa part de ${ptsTxt(penDe(st.id))}.` : `Deux essais : chaque erreur retire ${ptsTxt(penDe(st.id))}. Si tu te trompes, tu peux te corriger.`}${q.ou && !st.devoir ? ` « Où chercher ? » retire ${PEN_OU_TXT}.` : ""}</p>` : ""}
         <div class="warn-serie" id="s-warn" hidden></div>
         <div class="actions" id="s-actions">${q.type === "ch" ? "" : `<button class="btn plein" id="s-valider">Valider</button>`}${q.ou && !st.devoir ? `<button class="btn" id="s-ou">Où chercher ? <small>(−${PEN_OU_TXT})</small></button>` : ""}</div>
         <div id="s-ind"></div><div id="s-fb"></div><div id="s-sig"></div>
@@ -283,7 +288,7 @@
       entete();
       const fin = st.i + 1 >= st.qs.length;
       document.getElementById("s-actions").innerHTML = `<button class="btn plein" id="s-suite">${fin ? "Voir le bilan →" : "Question suivante →"}</button>`;
-      document.getElementById("s-fb").innerHTML = opt.fb || `<div class="correction"><div class="verdict-serie ${ok ? "ok" : "ko"}">${ok ? (dev(st.id) && errDe(st.rep[st.i]) ? "Exact au 2e essai · −2 points pour le premier" : "Exact") : "Faux"}${ok ? "" : `${dev(st.id) ? ` · −${2 * errDe(st.rep[st.i])} points` : ""} · réponse attendue : <b>${attendu}</b>`}${indice ? ` · « Où chercher ? » : −${PEN_OU_TXT}` : ""}</div><div class="corrige">${q.expl}</div></div>`;
+      document.getElementById("s-fb").innerHTML = opt.fb || `<div class="correction"><div class="verdict-serie ${ok ? "ok" : "ko"}">${ok ? (dev(st.id) && errDe(st.rep[st.i]) ? `Exact au 2e essai · −${ptsTxt(penDe(st.id))} pour le premier` : "Exact") : "Faux"}${ok ? "" : `${dev(st.id) ? ` · −${2 * errDe(st.rep[st.i])} points` : ""} · réponse attendue : <b>${attendu}</b>`}${indice ? ` · « Où chercher ? » : −${PEN_OU_TXT}` : ""}</div><div class="corrige">${q.expl}</div></div>`;
       const s = document.getElementById("s-suite"); s.focus({ preventScroll: true });
       s.addEventListener("click", () => { if (fin) terminer(app, false); else { st.i++; question(app); window.scrollTo({ top: 0, behavior: "smooth" }); } });
     };
@@ -476,7 +481,7 @@
     if (!note && !enApercu()) try { SIP.ecrire("enregistrer", { module: "e4-devoir-" + did + "-entr", titre: `E4 · ${titreDe(id)} (refait, début)`, type: "devoir_debut", score: 0, score_max: 20, duree_s: 0, details: null }).catch(() => {}); } catch (e) { /* pas de connexion : rien */ }
     const rep = note ? (sauve.rep || []).slice(0, qs.length) : [];
     const pend = note && sauve.pend && sauve.pend.i === rep.length ? sauve.pend : null;
-    return { id, qs, i: Math.min(rep.length, Math.max(0, qs.length - 1)), rep, debut: Date.now() - (note ? sauve.ecoule || 0 : 0), fini: false, indices: 0, repere: d.duree_min, officiel: false, limite: null, transmis: false, devoir: note, did, pend, depart };
+    return { id, qs, i: Math.min(rep.length, Math.max(0, qs.length - 1)), rep, debut: Date.now() - (note ? sauve.ecoule || 0 : 0), fini: false, indices: 0, repere: d.duree_min, officiel: false, limite: d.limite_min ? d.limite_min * 60e3 : null, transmis: false, devoir: note, did, pend, depart };
   }
   /* après chaque réponse : les réponses et le temps passé restent sur l'appareil */
   function sauverDevoir() {
@@ -511,7 +516,7 @@
   const noteRetenue = (loc) => (loc && loc.dernier && (!loc.rendu || String(loc.dernier.le) > String(loc.rendu)) ? loc.dernier.note : loc ? loc.note : null);
   /* progression : un niveau s'ouvre quand le précédent (d.apres) est rendu ; l'aperçu du professeur ouvre tout */
   const renduLoc = (did) => { const o = lireDev(did); return !!(o && o.fini); };
-  const ouvertDev = (d) => enApercu() || !d.apres || renduLoc(d.apres);
+  const ouvertDev = (d) => enApercu() || ((!d.apres || renduLoc(d.apres)) && dateOuverte(d));
   async function ouvrirDevoir(app, did, libre) {
     const hash = location.hash, id = (libre ? "e:" : "d:") + did, d = E4.devoir(did);
     if (!connecte()) { location.hash = retourDe(id); return; }
@@ -545,7 +550,7 @@
   /* état des devoirs gardé sur l'appareil (page d'accueil E4) ; par étude : niveaux, nombre rendus, niveau à faire ensuite */
   E4.etatDevoirs = () => (E4.DEVOIRS || []).map(etatDe);
   E4.etatEtudes = () => etudes().map((s, i) => { const L = niveauxDe(s.id).map(etatDe);
-    return { id: s.id, num: i + 1, titre: s.titre, desc: s.desc || "", notions: s.notions || [], niveaux: L, rendus: L.filter((x) => x.fini).length, suiv: L.find((x) => x.ouvert && !x.fini) || null, enCours: L.some((x) => x.faites > 0) }; });
+    return { id: s.id, num: i + 1, annale: !!s.annale, titre: s.titre, desc: s.desc || "", notions: s.notions || [], niveaux: L, rendus: L.filter((x) => x.fini).length, suiv: L.find((x) => x.ouvert && !x.fini) || null, enCours: L.some((x) => x.faites > 0) }; });
   /* l'étude à continuer : un niveau en cours, sinon une étude commencée, sinon la première étude pas commencée */
   E4.etudeSuivante = (EE) => EE.find((e) => e.enCours) || EE.find((e) => e.rendus && e.suiv) || EE.find((e) => !e.rendus && e.suiv) || null;
   const puceNiv = (x) => (x.fini ? `<span class="chip dispo">N${x.niveau} · ${nf(x.note, 1)} / 20</span>` : enApercu() ? `<span class="chip">N${x.niveau}</span>`
@@ -554,7 +559,7 @@
   const REGLES = (nE) => `<ul style="margin:6px 0 0;padding-left:1.2em">
             <li>${nE > 1 ? `<b>${nE} études</b>, chacune en <b>4 niveaux</b>` : "<b>4 niveaux</b>"}, du plus guidé à celui de l'épreuve, puis au-delà. <b>Dans une étude, chaque niveau s'ouvre quand tu as rendu le précédent.</b></li>
             <li>Ta note, sur 20, est transmise au professeur.</li>
-            <li><b>Tu pars de 20 ; chaque erreur retire 2 points.</b> Pour un calcul, tu as deux essais : si tu te trompes, tu perds 2 points et tu peux te corriger. Pour un choix, une seule réponse.</li>
+            <li><b>Tu pars de 20 ; chaque erreur retire 2 points</b> (dans un devoir d'annales de 2 h : 20 divisé par le nombre de questions). Pour un calcul, tu as deux essais : si tu te trompes, tu perds ces points et tu peux te corriger. Pour un choix, une seule réponse.</li>
             <li><b>Tes valeurs sont les tiennes</b> : chaque élève a son installation, ses documents et ses résultats. Recopier un voisin ne sert à rien.</li>
             <li>La correction s'affiche dès que la question est finie ; quand une question reprend un résultat, il est rappelé (« On prendra… ») : une erreur ne se reporte pas sur la suite.</li>
             <li>Travaille comme à l'épreuve : copie, calculatrice et documents (onglets à gauche sur ordinateur, bouton « Documents » sur téléphone). À partir du niveau 2, c'est le dossier complet : dossier technique (DTEC, ton installation) et dossier ressources (DRES). Pas de bouton « Où chercher ? » dans un devoir.</li>
@@ -570,25 +575,25 @@
       const parties = `<ul class="discret" style="margin:8px 0 0;padding-left:1.2em">${d.parties.map((p) => `<li><b>Partie ${esc(p[0])}</b> · ${esc(p[1])} (${p[2]} question${p[2] > 1 ? "s" : ""})</li>`).join("")}</ul>`;
       let etat, actions;
       if (enApercu()) { etat = `<span class="chip">Aperçu professeur</span>`; actions = `<a class="btn plein" href="#/devoir/${d.id}">Essayer le devoir</a><span class="discret">Autres valeurs à chaque essai, rien n'est gardé ni transmis.</span>`; }
-      else if (!connecte()) { etat = `<span class="chip attente">${ouvert ? "À faire" : "🔒 Après le niveau " + (prec.niveau || "précédent")}</span>`; actions = `<span class="discret">Connecte-toi pour commencer.</span>`; }
+      else if (!connecte()) { etat = `<span class="chip attente">${ouvert ? "À faire" : prec && !renduLoc(prec.id) ? "🔒 Après le niveau " + (prec.niveau || "précédent") : "🔒 Fermé pour l'instant"}</span>`; actions = `<span class="discret">Connecte-toi pour commencer.</span>`; }
       else if (loc && loc.fini) {
         const cls = loc.note >= 16 ? "n3" : loc.note >= 10 ? "n2" : "n1";
         etat = `<span class="chip dispo">Rendu${loc.rendu ? " le " + esc(jourDe(loc.rendu)) : ""}</span>`;
         const nr = noteRetenue(loc), refait = nr !== loc.note || (loc.dernier && String(loc.dernier.le) > String(loc.rendu || ""));
         actions = `<span class="pastille ${nr >= 16 ? "n3" : nr >= 10 ? "n2" : "n1"}" style="font-size:1.05rem">${nf(nr, 1)} / 20</span>${refait ? `<span class="discret">note de ton dernier essai (refait le ${esc(jourDe(loc.dernier.le))}) · devoir noté : ${nf(loc.note, 1)} / 20</span>` : ""}${loc.envoi && !loc.transmis ? `<button class="btn plein" data-envoyer="${d.id}">Transmettre ma note</button>` : ""}<a class="btn" href="#/devoir/${d.id}/entrainement">Le refaire (nouvelle note)</a><span class="discret">Nouvelles valeurs ; ta nouvelle note remplacera celle-ci, même plus basse. « Où chercher ? » y retire ${PEN_OU_TXT}.</span>`;
-      } else if (!ouvert) { etat = `<span class="chip">🔒 Verrouillé</span>`; actions = `<span class="discret">S'ouvre quand tu as rendu le niveau ${prec.niveau} « ${esc(prec.nomNiveau || "")} ».</span>`; }
+      } else if (!ouvert) { etat = `<span class="chip">🔒 Verrouillé</span>`; actions = prec && !renduLoc(prec.id) ? `<span class="discret">S'ouvre quand tu as rendu ${d.annale ? "le devoir" : "le niveau " + prec.niveau} « ${esc(prec.nomNiveau || "")} ».</span>` : `<span class="discret">S'ouvre le jour du devoir : ton professeur te dira quand.</span>`; }
       else if (loc && (loc.rep || []).length) { etat = `<span class="chip attente">En cours · ${loc.rep.length} / ${n}</span>`; actions = `<a class="btn plein" href="#/devoir/${d.id}">Reprendre à la question ${Math.min(loc.rep.length + 1, n)}</a>`; }
       else {
         etat = `<span class="chip attente">À faire</span>`;
         actions = `<a class="btn plein" href="#/devoir/${d.id}">Commencer le devoir</a>${!loc && x && x.debuts ? `<p class="discret" style="flex-basis:100%;margin:6px 0 0">Tu as déjà commencé ce devoir sur un autre appareil : tes réponses y sont restées. Reprends-le de préférence là-bas ; si tu recommences ici, ton professeur le verra.</p>` : ""}`;
       }
       return `<div class="carte"${ouvert || enApercu() ? "" : ' style="opacity:.75"'}><div class="eyebrow">${n} questions · ≈ ${d.duree_min} min</div>
-          <h3 style="margin-top:4px">Niveau ${d.niveau} · ${esc(d.nomNiveau || "")} ${etat}</h3><p class="discret">${esc(d.resume)}</p>${parties}<div class="actions">${actions}</div></div>`;
+          <h3 style="margin-top:4px">${d.annale ? "" : `Niveau ${d.niveau} · `}${esc(d.nomNiveau || "")} ${etat}</h3><p class="discret">${esc(d.resume)}</p>${parties}<div class="actions">${actions}</div></div>`;
     };
     const carteEtude = (e, suiv) => {   // une étude, sur la page des études
       const tout = e.rendus === e.niveaux.length, lib = enApercu() || !connecte() ? "Voir les niveaux" : tout ? "Voir mes notes"
         : e.suiv ? (e.suiv.faites ? `Reprendre le niveau ${e.suiv.niveau}` : e.rendus ? `Continuer : niveau ${e.suiv.niveau}` : "Commencer : niveau 1") : "Voir les niveaux";
-      const manque = 4 - e.niveaux.length;
+      const manque = e.annale ? 0 : 4 - e.niveaux.length;
       return `<div class="carte"><div class="eyebrow">Étude ${e.num} · ${e.niveaux.length} niveau${e.niveaux.length > 1 ? "x" : ""}${manque > 0 ? " pour l'instant" : ""}</div>
           <h3 style="margin-top:4px">${esc(e.titre)}</h3><p class="discret">${esc(e.desc)}</p>
           ${e.notions.length ? `<p class="discret" style="font-size:.85rem;margin:6px 0 0"><b>Notions :</b> ${esc(nomsNotions(e.notions))}</p>` : ""}
@@ -674,7 +679,7 @@
     const details = st.qs.map((q, k) => { const r = st.rep[k] || {}, f = fracDe(r);
       const rep = q.type === "redac" && !r.horsTemps ? `✎ ${r.mode || "auto"} ${nf(f * q.el.length, 1)}/${q.el.length} · ${String(r.rep || "").replace(/\s+/g, " ")}` : String(r.rep || "");
       return { q: txt((q.ctx ? q.ctx + " · " : "") + q.q).slice(0, 400), rep: rep.slice(0, q.type === "redac" ? 300 : 80) + (r.indice ? " · indice" : ""), attendu: (q.type === "redac" ? attenduDe(q) : txt(r.attendu)).slice(0, q.type === "redac" ? 400 : 120),
-        pts: dev(st.id) ? -2 * errDe(r) - (r.indice ? PEN_OU : 0) : Math.round(f * 100) / 100, erreurs: dev(st.id) ? errDe(r) : f >= 1 ? 0 : 1, indice: r.indice ? true : undefined, essais: dev(st.id) ? r.essais || 1 : undefined, notion: q.nid, niveau: q.lv, g: q.g, ref: dev(st.id) ? q.ref : undefined, type: q.type === "redac" ? "redaction" : undefined }; });
+        pts: dev(st.id) ? -penDe(st.id) * errDe(r) - (r.indice ? PEN_OU : 0) : Math.round(f * 100) / 100, erreurs: dev(st.id) ? errDe(r) : f >= 1 ? 0 : 1, indice: r.indice ? true : undefined, essais: dev(st.id) ? r.essais || 1 : undefined, notion: q.nid, niveau: q.lv, g: q.g, ref: dev(st.id) ? q.ref : undefined, type: q.type === "redac" ? "redaction" : undefined }; });
     const titre = dev(st.id) ? "E4 · " + titreDe(st.id) + (estNote(st.id) ? "" : " (refait : nouvelle note)") : st.id === "express" ? "E4 · Épreuve express (" + st.qs.length + " q.)" : morc(st.id) ? "E4 · " + titreDe(st.id) + (st.officiel ? " (valeurs du sujet)" : "") : ann(st.id) ? "E4 · Annales — " + notion(ann(st.id)).nom + " (" + st.qs.length + " q.)" : "E4 · Série — " + notion(st.id).nom;
     const envoi = { module: moduleDe(st.id), titre, type: "externe", score: st.note, score_max: 20, duree_s: Math.round((st.fin - st.debut) / 1000), details };
     const moi = st, did = st.devoir ? st.did : null;
