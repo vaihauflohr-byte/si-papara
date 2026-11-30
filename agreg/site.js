@@ -105,7 +105,8 @@
 
   // ---------- Ma journée : la séance du jour, pour la Todolist d'Olivier (mission.ka-ilei.com/?todo) ----------
   // Le temps passé (page ouverte et utilisée), les questions répondues et justes du premier coup, les parties
-  // travaillées, jour par jour et par appareil, et les révisions à venir (nombre de questions par jour, entrée v|revisions), dans le document perso « agreg » (table perso et fonction
+  // travaillées, jour par jour et par appareil, les révisions à venir (nombre de questions par jour, entrée v|revisions)
+  // et les prochaines nuits de composition, de répétition et d'épreuve (entrée n|nuits), dans le document perso « agreg » (table perso et fonction
   // perso_fusionner : dépôt mission, supabase/journee.sql). Tant que la table n'existe pas, rien ne part ;
   // sans réseau, les trois derniers jours restent dans le navigateur et partent plus tard.
   const JOURNEE = (() => {
@@ -136,12 +137,14 @@
       x.min = +x.min || 0; x.q = +x.q || 0; x.ok = +x.ok || 0; x.p = x.p && typeof x.p === "object" ? x.p : {};
       return x;
     };
-    let actif = 0, change = false, jeton = "", st = null;
+    let actif = 0, change = false, jeton = "", etatRecu = null;
     // les révisions à venir (questions vues, date de la prochaine révision), comptées par jour, pour la Todolist
     const jourDe = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}`; };
-    function etat(s) { st = s; change = true; }
+    function etat(s) { etatRecu = s; change = true; }
+    // l'état de la page (let st de agreg/index.html), à défaut le dernier reçu par push()
+    const etatPage = () => { try { return typeof st !== "undefined" && st ? st : etatRecu; } catch (e) { return etatRecu; } };
     function revisions() {
-      let s = st;
+      let s = etatPage();
       if (!s) { try { s = JSON.parse(localStorage.getItem("agreg-ie-v2") || "null"); } catch (e) { s = null; } }
       if (!s || !s.q || typeof s.q !== "object") return null;
       const jours = {}, fin = Date.now() + 60 * 86400000;
@@ -151,6 +154,25 @@
         jours[j] = (jours[j] || 0) + 1;
       }
       return { jours, t: Date.now() };
+    }
+    // les prochaines nuits de l'agrégation (composition de la semaine, répétitions, épreuves), d'après le programme
+    // (agreg/ecrits-repetition.js) : la Todolist les affiche et, ces soirs-là, ses notifications arrivent avant 19 h 30
+    function nuits() {
+      const R = window.ECRITS_REPETITION;
+      if (!R || typeof R.programme !== "function") return null;
+      let W;
+      try { W = R.programme(Date.now()).W; } catch (e) { return null; }
+      if (!Array.isArray(W)) return null;
+      const now = Date.now(), l = [];
+      const g = etatPage();
+      const faites = (g && g.ec && g.ec.rep && g.ec.rep.f) || {};
+      const sujet = (s) => (s ? `${s.y} · ${s.th}`.slice(0, 120) : "");
+      for (const w of W) {
+        for (const p of w.vrais || []) if (p && p.e) l.push({ u: p.u, d: p.dur, k: "epreuve", c: p.c, n: p.e.nom });
+        for (const p of w.reps || []) if (p && p.e && !faites[p.cle] && !p.comp) l.push({ u: p.u, d: p.dur, k: "repetition", c: p.c, n: p.e.nom, s: sujet(p.s), id: p.s ? p.s.id : "" });
+        if (w.k === "compo" && !w.fait && w.e && w.u0) l.push({ u: w.u0, d: w.e.dur, k: "composition", c: w.c, n: w.e.nom, s: sujet(w.s), id: w.s ? w.s.id : "" });
+      }
+      return { l: l.filter((x) => Number.isFinite(x.u) && x.u + x.d * 60000 > now).sort((a, b) => a.u - b.u).slice(0, 40), t: now };
     }
     const bouge = () => { actif = Date.now(); };
     ["pointerdown", "keydown", "input", "scroll", "wheel", "touchstart"].forEach((t) => addEventListener(t, bouge, { passive: true, capture: true }));
@@ -171,6 +193,8 @@
       Object.keys(o).forEach((j) => { if (/^\d{4}-\d{2}-\d{2}$/.test(j)) e[`a|${j}|${appareil}`] = { v: du(o, j), m }; });
       const rv = revisions();
       if (rv) e["v|revisions"] = { v: rv, m };
+      const nt = nuits();
+      if (nt) e["n|nuits"] = { v: nt, m };
       change = false;
       try {
         const r = await fetch(String(C.supabaseUrl).replace(/\/+$/, "") + "/rest/v1/rpc/perso_fusionner", {
@@ -184,7 +208,7 @@
     setInterval(() => { envoyer(false); }, 120000);
     addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") envoyer(true); });
     addEventListener("pagehide", () => { envoyer(true); });
-    ready.then((ok) => { if (ok) { change = change || Object.keys(lire()).length > 0; setTimeout(() => { envoyer(false); }, 5000); } });
+    ready.then((ok) => { if (ok) { change = true; setTimeout(() => { envoyer(false); }, 5000); } }); // à chaque visite : programme et révisions à jour
     // chaque question corrigée passe par mark(k, first) dans agreg/index.html
     addEventListener("DOMContentLoaded", () => {
       const m = window.mark;
@@ -193,7 +217,7 @@
       f.journee = true;
       window.mark = f;
     });
-    return { question, envoyer, lire, etat, revisions };
+    return { question, envoyer, lire, etat, revisions, nuits };
   })();
 
   window.AGREG_HOOK = { ready, pull, push, sample, prepa, synced: () => synchro, panne: () => panne, err: ERR, journee: JOURNEE };
