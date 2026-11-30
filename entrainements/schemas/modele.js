@@ -143,7 +143,7 @@
   // les systèmes du labo : barrière levante (boucles de détection amont et aval), monte-charge à deux niveaux
   // (ralentissements, porte), station de pompage (trois pompes : P1 0,75 kW, P2 et P3 0,37 kW ; quatre électrodes)
   def("barriere", { nom: "Barrière levante et voitures (partie opérative)", court: "Barrière", cat: "po", pref: "PO", sansRot: true, boite: [-16, -7.4, 17, 5.4],
-    p: { moteur: "M1", sens: "1", haut: "S3", bas: "S4", amont: "B1", aval: "B2", duree: 3 }, bornes: () => [] });
+    p: { moteur: "M1", sens: "1", haut: "S3", bas: "S4", amont: "B1", aval: "B2", duree: 3, badge: "", vert: "", rouge: "" }, bornes: () => [] });   // badge, vert, rouge : facultatifs, montrés sur la machine en grand (machine.js)
   def("montecharge", { nom: "Monte-charge à deux niveaux (partie opérative)", court: "Monte-charge", cat: "po", pref: "PO", sansRot: true, boite: [-12, -11, 14, 10],
     p: { moteur: "M1", sens: "1", bas: "B1", haut: "B2", ralbas: "B3", ralhaut: "B4", porte: "S4", duree: 8, depart: "bas" }, bornes: () => [] });
   def("station", { nom: "Station de pompage à trois pompes (partie opérative)", court: "Station de pompage", cat: "po", pref: "PO", sansRot: true, boite: [-14, -8.8, 13, 8.4],

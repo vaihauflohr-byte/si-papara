@@ -447,7 +447,7 @@
     entreesP(b, 40, [["bp_no", "S2", { num: "13-14" }], ["fdc_no", "S3", { num: "13-14" }], ["fdc_no", "S4", { num: "13-14" }], ["capteur", "B1", { num: "13-14" }], ["capteur", "B2", { num: "13-14" }]]);
     sortiesP(b, 40, [[0, [["contact_nf", "KM2", { num: "21-22" }], ["bobine", "KM1", { tension: "230~" }]]], [1, [["contact_nf", "KM1", { num: "21-22" }], ["bobine", "KM2", { tension: "230~" }]]],
       [2, [["voyant", "H1", { couleur: "vert", tension: "230~" }]]], [3, [["voyant", "H2", { couleur: "rouge", tension: "230~" }]]]], { th: "F1" });
-    b.p("barriere", 46, 64, "PO1", { moteur: "M1", sens: "1", haut: "S3", bas: "S4", amont: "B1", aval: "B2", duree: 3 });
+    b.p("barriere", 46, 64, "PO1", { moteur: "M1", sens: "1", haut: "S3", bas: "S4", amont: "B1", aval: "B2", duree: 3, badge: "S2", vert: "H1", rouge: "H2" });
     return b.s;
   }
   // monte-charge (comme celui du labo : automate et ATV31) : S2 monte, S3 descend, porte fermée (S4) et S1 (arrêt) obligatoires ;

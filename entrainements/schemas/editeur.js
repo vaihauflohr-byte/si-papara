@@ -7,6 +7,7 @@
 (function () {
   "use strict";
   const CH = window.SchemasChrono || { demarrer() {}, echantillon() {}, tic() {}, arreter() {}, basculer() {}, ouvert: () => false };
+  const MA = window.SchemasMachine || { demarrer: () => false, maj() {}, arreter() {}, marges: () => ({ bas: 0, droite: 0, haut: 0 }) };   // la machine en grand, à côté du schéma (machine.js)
   const M = window.SchemasModele, SY = window.SchemasSymboles, MO = window.SchemasMoteur, X = window.SchemasExemples, SA = window.SchemasAutomate, PR = window.SchemasProgramme;
   const G = M.G;
   const $ = (id) => document.getElementById(id);
@@ -41,7 +42,7 @@
   const BAREME = { libres: 10, parMesure: 0.5, parErreur: 3, parFaute: 4 };
   let sel = new Set(), outil = "fleche", aPlacer = null;
   const vue = { x: 40, y: 40, z: 1.3 };
-  let sim = null, simE = null, simSig = "", rafId = 0, tPrec = 0, angles = {}, dernierTap = {};
+  let sim = null, simE = null, simSig = "", rafId = 0, tPrec = 0, angles = {}, dernierTap = {}, vueAvant = null;
   let histo = [], hpos = -1;
   let brouillon = null, curseur = null, survolBorne = null, survolPiece = null;
   let geste = null, espace = false;
@@ -166,8 +167,9 @@
     for (const el of monde.querySelectorAll("[data-rotor]")) { const a = angles[el.getAttribute("data-rotor")] || 0; el.setAttribute("transform", `rotate(${Math.round(a % 360)} 0 6)`); }
   }
   /* parties opératives : le chariot roule, l'eau monte ou descend (sans redessiner toute la feuille) */
-  function majSystemes() {
-    if (!simE) return;
+  function majSystemes() { animerDans(monde); majCartesPO(); }
+  function animerDans(monde) {   // monde : la feuille, ou la vue en grand de la machine (machine.js)
+    if (!simE || !monde) return;
     const o = (el, k) => simE.pieces[el.getAttribute(k)];
     for (const el of monde.querySelectorAll("[data-po]")) {
       const e = o(el, "data-po"); if (!e) continue;
@@ -194,7 +196,6 @@
     for (const el of monde.querySelectorAll("[data-cabine]")) { const e = o(el, "data-cabine"); if (e) el.setAttribute("transform", SY.geoCabine(e.pos).t); }
     for (const el of monde.querySelectorAll("[data-cable]")) { const e = o(el, "data-cable"); if (e) el.setAttribute("d", SY.geoCabine(e.pos).cable); }
     for (const el of monde.querySelectorAll("[data-volet]")) { const e = o(el, "data-volet"); if (e) el.setAttribute("transform", SY.geoTri(e.r).volet); }
-    majCartesPO();
   }
 
   /* ---------- vue : zoom et déplacement ---------- */
@@ -218,11 +219,13 @@
     s = s || schema;
     const r = svg.getBoundingClientRect(); if (!r.width || !r.height) return;
     const vide = !s.pieces.length && !s.fils.length;
-    const b = vide ? [0, 0, 40, 26] : M.bornesDe(s);
-    const bas = window.innerWidth <= 980 ? 50 : 0;
+    // la machine en grand prend un côté ou le bas de la feuille : on cadre le schéma dans ce qui reste (si elle est en bas, sans le petit symbole de la machine, déjà dessinée en grand)
+    const mg = MA.marges(), elec = mg.bas > 100 && !vide ? s.pieces.filter((pc) => !PO.test(pc.type)) : [];   // machine en bas : la hauteur manque
+    const b = vide ? [0, 0, 40, 26] : M.bornesDe(elec.length ? Object.assign({}, s, { pieces: elec }) : s);
+    const bas = (window.innerWidth <= 980 ? 50 : 0) + mg.bas, W = r.width - mg.droite, H = r.height - bas - mg.haut;   // en bas : le panneau du téléphone, la machine
     const x0 = b[0] * G - 60, y0 = b[1] * G - 40, w = (b[2] - b[0]) * G + 110, h = (b[3] - b[1]) * G + 80;
-    const z = vide ? (r.width < 600 ? 1 : 1.3) : clamp(Math.min(r.width / w, (r.height - bas) / h), 0.3, 2);
-    vue.z = z; vue.x = (r.width - w * z) / 2 - x0 * z; vue.y = Math.max(4, (r.height - bas - h * z) / 2) - y0 * z;
+    const z = vide ? (r.width < 600 ? 1 : 1.3) : clamp(Math.min(W / w, H / h), 0.3, 2);
+    vue.z = z; vue.x = (W - w * z) / 2 - x0 * z; vue.y = mg.haut + Math.max(4, (H - h * z) / 2) - y0 * z;
     appliquerVue();
   }
 
@@ -1603,18 +1606,23 @@
     const b = $("sc-simuler"); b.querySelector("span").textContent = doc.type === "depannage" || doc.type === "lecture" ? "Quitter" : "Arrêter"; b.querySelector("svg").innerHTML = '<rect x="6" y="6" width="12" height="12" rx="1.5"/>';
     fermerPalette();
     majBoutons(); construirePanneauSim(); dessiner();
+    // la machine en grand : le schéma se recadre au-dessus (on retrouve sa vue à l'arrêt)
+    const machine = doc.type !== "lecture" && MA.demarrer(schema, simE, { action: (ref, quoi, v) => { if (!sim) return false; const r = sim.action(ref, quoi, v); majSim(true); return r; }, animer: animerDans, ajuster: () => ajusterVue() });
+    vueAvant = machine ? { x: vue.x, y: vue.y, z: vue.z } : null; if (machine) ajusterVue();
     cancelAnimationFrame(rafId); rafId = requestAnimationFrame(boucle);
     const api = schema.pieces.find((pc) => pc.type === "automate" && pc.ref);
     majVoltmetre();
     if (doc.type === "lecture") bulle("Lis la question à droite, puis clique sur l'appareil sur le schéma.", 4500);
     else if (doc.type === "depannage") bulle(depEtat && depEtat.repare ? "Réparé : essaie le schéma, il marche de nouveau." : "Essaie le schéma : qu'est-ce qui ne marche pas ? Puis prends le <b>Voltmètre</b> pour trouver la panne.", 5500);
     else if (!schema.pieces.some((pc) => actionnable(pc))) bulle("Rien à actionner dans ce schéma : ajoute des boutons ou des interrupteurs.", 4000);
+    else if (machine) bulle("La machine est dessinée en grand, à côté du schéma : regarde-la travailler pendant que tu la commandes.", 4500);
     else if (api) bulle(`Clique sur les boutons du schéma. Clique sur <b>${esc(api.ref)}</b> pour voir son programme en direct.`, 5000);
     else bulle("Clique sur les boutons du schéma (ou dans la liste « Commandes »). Double-clic : le bouton reste appuyé.", 4500);
     directMarquer();
   }
   function arreterSim() {
-    sim = null; simE = null; cancelAnimationFrame(rafId); appuis.clear(); survolPiece = null; PR.live.fermer(); CH.arreter();
+    sim = null; simE = null; cancelAnimationFrame(rafId); appuis.clear(); survolPiece = null; PR.live.fermer(); CH.arreter(); MA.arreter();
+    if (vueAvant) { vue.x = vueAvant.x; vue.y = vueAvant.y; vue.z = vueAvant.z; vueAvant = null; appliquerVue(); }
     sondes = { a: null, b: null, prochaine: "a" }; sondesO = ohmVide(); consig = { cadenas: false, vat: false, fautes: 0 }; survolBorne = null; pince = null; pinceC = null; majPince(); majOhmmetre();
     if (outil === "volt" || outil === "designer" || outil === "pince" || outil === "ohm") { outil = "fleche"; document.querySelectorAll("#sc-barre [data-o]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.o === "fleche"))); }
     document.body.classList.remove("simu", "depannage"); majVoltmetre();
@@ -1647,6 +1655,7 @@
     const sig = signature(simE);
     if (force || sig !== simSig) majOhmmetre();
     if (sig !== simSig) { simSig = sig; dessiner(); majPanneauSim(); PR.live.maj(simE); } else { majRotors(); majSystemes(); }
+    MA.maj(simE);
   }
   function actionSim(pc, e) {
     const ref = pc.ref, A = simE.appareils[ref]; if (!A) return;
@@ -2114,7 +2123,9 @@
       else if (pc.type === "barriere") h += champRef("moteur", "Moteur de la lisse", motL) + `<label class="ch" for="pc-sens">Quand le moteur tourne dans le sens 1, la lisse</label><select id="pc-sens" data-ch="sens">${option("1", "se lève", P.sens)}${option("2", "se baisse", P.sens)}</select>`
         + champRef("haut", "Fin de course : barrière levée", capL) + champRef("bas", "Fin de course : barrière baissée", capL)
         + champRef("amont", "Boucle amont (la voiture arrive devant la lisse)", capL) + champRef("aval", "Boucle aval (la voiture est passée)", capL)
-        + nb("duree", "Durée pour lever la lisse (s)", 0.5, 60, 0.5);
+        + nb("duree", "Durée pour lever la lisse (s)", 0.5, 60, 0.5)
+        + `<p class="discret" style="margin-bottom:0">Facultatif, pour les voir sur la machine en grand pendant la simulation :</p>`
+        + champRef("badge", "Bouton du badge", refs((q) => /^bp_n[of]$/.test(q.type))) + champRef("vert", "Voyant du feu vert", refs((q) => q.type === "voyant")) + champRef("rouge", "Voyant du feu rouge", refs((q) => q.type === "voyant"));
       else if (pc.type === "montecharge") h += champRef("moteur", "Moteur du treuil", motL) + `<label class="ch" for="pc-sens">Quand le moteur tourne dans le sens 1, la cabine</label><select id="pc-sens" data-ch="sens">${option("1", "monte", P.sens)}${option("2", "descend", P.sens)}</select>`
         + champRef("bas", "Capteur : cabine en bas (niveau 0)", capL) + champRef("haut", "Capteur : cabine en haut (niveau 1)", capL)
         + champRef("ralbas", "Capteur de ralentissement, en bas", capL) + champRef("ralhaut", "Capteur de ralentissement, en haut", capL) + champRef("porte", "Contact de porte (actionné porte fermée)", capL)
@@ -2844,6 +2855,7 @@
       <p class="discret"><b>L'automate (API)</b> s'alimente en 24 V continu. Une entrée (%I0.0…) vaut 1 quand elle reçoit le +24 V (le COM des entrées va au 0 V). Ses sorties à relais (%Q0.0…) ferment un contact entre leur commun (C0, C1) et la sortie : on y branche les bobines, les voyants, ou les entrées d'un variateur. Clique sur l'automate, puis <b>Programmer</b> : en <b>Ladder</b> (des contacts et des bobines) ou en <b>GRAFCET</b> (des étapes et des transitions). En simulation, clique sur l'automate pour voir son programme en direct. Le bit système <b>%S6</b> est une horloge (1 pendant une demi-seconde, 0 pendant la suivante) : « H2 si %S6 » fait clignoter un voyant.</p>
       <p class="discret"><b>Le variateur</b> reçoit le réseau sur L1, L2, L3 et fait tourner le moteur branché sur U, V, W. LI1 (marche avant) et LI2 (marche arrière) s'activent avec son +24V ; la vitesse vient de AI1 (0-10 V : potentiomètre ou sortie AQ0 d'un automate), de sa molette, ou des vitesses présélectionnées (LI3, LI4). Il accélère et ralentit suivant ses rampes (ACC, DEC).</p>
       <h3 style="margin-top:14px">La partie opérative et les capteurs 3 fils</h3>
+      <p class="discret"><b>La machine en grand</b> : pendant la simulation, la machine du schéma est dessinée en grand à côté de la feuille (à droite sur un ordinateur, en bas sur un téléphone). On la voit travailler : la lisse de la barrière qui se lève, les voitures, les capteurs qui s'allument. Sous le dessin, les boutons et les voyants du schéma : appuie dessus pour commander la machine. Pour la barrière : « Une voiture arrive », puis clique sur la borne du badge. « Réduire » la range en bas.</p>
       <p class="discret"><b>Le chariot</b>, <b>la cuve</b> et <b>le tapis</b> (catégorie « Partie opérative ») montrent la machine elle-même. On choisit le moteur qui l'entraîne et les repères de ses capteurs : en simulation, le chariot roule et actionne tout seul ses fins de course ; l'eau monte, descend et fait basculer les interrupteurs de niveau (LSL : niveau bas, LSH : niveau haut) ; les caisses du tapis passent devant la cellule, qui les voit une par une : pour les compter, il faut un compteur dans l'automate. <b>Le tapis de tri</b> a en plus un aiguillage : un volet manœuvré par un vérin (dessiné selon l'ISO 1219, avec son distributeur 4/2). Quand la bobine de l'électrovanne (YV) est alimentée, la tige sort et le volet envoie la caisse dans le bac 2 ; sinon, elle tombe dans le bac 1. Pendant la simulation, « Bloquer la tige » (carte du tapis) simule une panne du vérin. Si rien n'arrête le moteur, le chariot force contre la butée (le moteur chauffe) ou la cuve déborde.</p>
       <p class="discret"><b>Les systèmes du labo</b> (même catégorie) : <b>la barrière levante</b> (vue de dessus) a deux fins de course (levée, baissée) et deux boucles de détection : amont, devant la lisse, et aval, après elle ; « Une voiture arrive » (panneau de simulation) en envoie une, qui attend que la lisse soit levée. La lisse ne doit jamais descendre sur une voiture. <b>Le monte-charge</b> a un capteur à chaque niveau, un capteur de ralentissement avant chaque niveau et un contact de porte (actionné porte fermée) ; avec un variateur, la cabine doit arriver en petite vitesse, et jamais bouger porte ouverte. <b>La station de pompage</b> a trois pompes (P1 débite deux fois plus que P2 ou P3) et quatre électrodes de niveau (10, 30, 70 et 90 %) : l'eau qui touche le bout d'une électrode ferme son contact.</p>
       <p class="discret"><b>Le capteur 3 fils</b> se branche comme dans les machines : BN (marron) au +24 V, BU (bleu) au 0 V, et BK (noir), sa sortie, sur une entrée de l'automate. Un capteur PNP donne du +24 V sur BK quand il détecte ; un NPN donne du 0 V (la charge va alors du +24 V à BK).</p>
