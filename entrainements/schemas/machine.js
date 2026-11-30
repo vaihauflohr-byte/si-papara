@@ -1,20 +1,23 @@
-/* Atelier schémas — la machine en grand (30 novembre 2026)
+/* Atelier schémas — la machine en grand et son armoire (30 novembre 2026)
    Sur la feuille, une partie opérative (chariot, cuve, tapis, barrière, monte-charge, station) est un petit symbole parmi
-   les fils : pendant la simulation on ne voyait pas ce qu'elle faisait. Ce fichier pose, au bas de la feuille, une grande vue
-   de la machine qui vit en même temps que le schéma :
-   - la barrière levante est redessinée en perspective cavalière : la voie, les deux boucles de détection, la lisse qui se lève
-     vraiment, ses deux fins de course, les voitures, et (réglages facultatifs de la barrière) la borne du badge, sur laquelle
-     on clique, et les deux feux ;
-   - les autres machines reprennent leur dessin de la feuille, agrandi ;
-   - sous le dessin, les boutons et les voyants du schéma, pour commander la machine sans chercher dans la feuille.
-   Où : sur un grand écran, à droite de la feuille (le schéma à gauche, la machine à droite ; la palette des symboles, qui ne
-   sert pas pendant la simulation, laisse sa place) ; sinon au bas de la feuille. L'élève peut la réduire.
+   les fils : pendant la simulation on ne voyait pas ce qu'elle faisait. Ce fichier pose, à côté de la feuille, une grande vue
+   qui vit en même temps que le schéma :
+   - LA MACHINE, redessinée en couleur et en relief (perspective cavalière) : la barrière (voie, boucles, lisse qui se lève,
+     voitures, borne du badge sur laquelle on clique, feux), le chariot sur ses rails, la cuve et la station de pompage (l'eau
+     monte, les pompes tournent), le tapis et le tapis de tri (les caisses avancent et tombent dans les bacs), le monte-charge
+     (la cabine, sa porte, ses capteurs). Les capteurs s'allument en vert, une phrase dit ce qui se passe ;
+   - L'ARMOIRE, sous la machine (ou à côté) : sur sa porte, les voyants et les boutons du schéma (on clique dessus) ; dedans,
+     l'automate avec ses entrées et ses sorties qui s'allument, le variateur et les contacteurs.
+   Les positions viennent des mêmes fonctions que les symboles de la feuille (SY.geoChariot, geoCuve, geoTapis, geoTri,
+   geoCabine) : la grande vue et la feuille montrent toujours la même chose.
+   Où : sur un grand écran, à droite de la feuille (le schéma à gauche ; la palette des symboles, qui ne sert pas pendant la
+   simulation, laisse sa place) ; sinon au bas de la feuille. L'élève peut la réduire.
    L'éditeur appelle demarrer(schema, E, api) au lancement de la simulation, maj(E) à chaque image, arreter() à la fin ;
    marges() lui dit la place prise sur la feuille (pour cadrer le schéma à côté).
    api = { action(ref, quoi, valeur), animer(racine), ajuster() }. */
 (function () {
   "use strict";
-  const M = window.SchemasModele, SY = window.SchemasSymboles;
+  const M = window.SchemasModele, SY = window.SchemasSymboles, SA = window.SchemasAutomate;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const r1 = (v) => Math.round(v * 10) / 10;
@@ -142,90 +145,288 @@
 
   /* cadrage : sur un écran étroit on ne garde que le milieu de la voie, pour que les voitures restent grandes */
   function cadrerBarriere() {
-    const etroit = S.el.clientWidth < 560, x = etroit ? 150 : 0, w = etroit ? 424 : LARG;
+    const etroit = (S.svg.parentNode.clientWidth || S.el.clientWidth) < 560, x = etroit ? 150 : 0, w = etroit ? 424 : LARG;   // la largeur du dessin, pas du panneau (l'armoire peut être à côté)
     S.svg.setAttribute("viewBox", `${x} 0 ${w} ${HAUT}`);
     const co = S.svg.querySelector("[data-compte]"); if (co) co.setAttribute("x", x + w - 10);
   }
 
   /* =====================================================================
-     LES AUTRES MACHINES : leur dessin de la feuille, agrandi
+     LES AUTRES MACHINES
+     Mêmes coordonnées que leur symbole de la feuille (vue de face, en pixels, y vers le bas), avec en plus une profondeur :
+     chaque pièce est une face avant « tirée » vers le fond (un pas de profondeur = 0,6 px à droite et 0,42 px vers le haut).
      ===================================================================== */
-  const texte = (t) => (t.t == null || t.t === "" ? "" : `<text x="${r1(t.x)}" y="${r1(t.y)}" class="sy-t ${t.cls}" text-anchor="${t.a}" dominant-baseline="central"${t.col ? ` style="fill:${t.col}"` : ""}>${esc(t.t)}</text>`);
-  function majGenerique(pc, e) {
-    const g = S.svg.querySelector("#ma-pc"); if (!g) return;
-    const c = Object.assign({}, e); c.mv = Math.abs(c.vit || 0) * 1000 > 0.02 ? Math.sign(c.vit) : 0; delete c.pos; delete c.niv; delete c.vit; delete c.r; delete c.voitures; delete c.c;
-    const sig = pc.id + JSON.stringify(c);
-    if (sig !== S.sig) {   // un état a changé (un capteur, un compteur) : on redessine ; sinon on ne fait que déplacer
-      S.sig = sig;
-      const d = SY.dessiner(pc, Object.assign({}, e, { c: {} }), {});
-      g.innerHTML = `<g class="sy">${d.corps}</g>` + d.textes.map(texte).join("");
-      if (!S.cadre) {   // le cadre : la boîte du symbole, élargie à tout ce qui est dessiné (les textes dépassent)
-        const b = M.boiteLocale(pc); let x0 = b[0] * 10, y0 = b[1] * 10, x1 = b[2] * 10, y1 = b[3] * 10;
-        try { const r = g.getBBox(); if (r.width && r.height) { x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.width); y1 = Math.max(y1, r.y + r.height); } } catch (x) { /* pas encore affiché */ }
-        S.cadre = true; S.svg.setAttribute("viewBox", `${r1(x0 - 10)} ${r1(y0 - 10)} ${r1(x1 - x0 + 20)} ${r1(y1 - y0 + 20)}`);
-      }
+  const PX = 0.6, PY = -0.42;
+  const q = (x, y, p) => `${r1(x + PX * (p || 0))},${r1(y + PY * (p || 0))}`;
+  function solide(L, p0, p1, cls, extra) {   // L : la face avant, dans le sens des aiguilles d'une montre ; on voit le dessus et le côté droit
+    let h = "";
+    for (let i = 0; i < L.length; i++) {
+      const a = L[i], b = L[(i + 1) % L.length], dx = b[0] - a[0], dy = b[1] - a[1];
+      if (dy * PX - dx * PY > 1e-6) h += `<polygon points="${q(a[0], a[1], p0)} ${q(b[0], b[1], p0)} ${q(b[0], b[1], p1)} ${q(a[0], a[1], p1)}" class="${cls} ${Math.abs(dx) > Math.abs(dy) ? "ma-dessus" : "ma-avant"}"/>`;
     }
-    S.api.animer(S.svg);
+    return h + `<polygon points="${L.map((a) => q(a[0], a[1], p0)).join(" ")}" class="${cls}"${extra || ""}/>`;
   }
+  const pave = (x0, y0, x1, y1, p0, p1, cls, extra) => solide([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], p0, p1, cls || "ma-s", extra);
+  const teinte = (c, h) => `<g style="--c:${c}">${h}</g>`;
+  const sol = (x0, x1, y, p0, p1) => `<polygon points="${q(x0, y, p0 == null ? -16 : p0)} ${q(x1, y, p0 == null ? -16 : p0)} ${q(x1, y, p1 || 74)} ${q(x0, y, p1 || 74)}" class="ma-sol"/>`;
+  const ligne = (L, cls, extra) => `<path d="M${L.map((a) => q(a[0], a[1], a[2]).replace(",", " ")).join("L")}" class="${cls}"${extra || ""}/>`;
+  // une étiquette : le repère en gras, ce que c'est en petit (a : "m" centré, "g" à gauche du point, "d" à droite)
+  const etq = (x, y, ref, nom, a) => (ref ? `<text x="${x}" y="${y}" class="ma-t${a || "m"}"><tspan class="ma-ref">${esc(ref)}</tspan>${nom ? `<tspan class="ma-nom" dx="4">${nom}</tspan>` : ""}</text>` : "");
+  const etq2 = (x, y, ref, nom) => (ref ? `<text x="${x}" y="${y}" class="ma-tm ma-ref">${esc(ref)}</text>` + (nom ? `<text x="${x}" y="${y + 11}" class="ma-tm ma-nom">${nom}</text>` : "") : "");
+  const moteurM = (x, y, r, k) => `<g data-mot="${k || ""}" class="ma-mo"><circle cx="${x}" cy="${y}" r="${r + 2.6}" class="ma-mot-t"/><circle cx="${x}" cy="${y}" r="${r}" class="ma-mot"/><text x="${x}" y="${y + 0.4}" class="ma-m">M</text></g>`;
+  const fleche = (k) => `<path data-sens="${k || ""}" class="ma-fl" style="display:none"/>`;
+  const FL = { d: "h22m0 0l-6 -4.5m6 4.5l-6 4.5", g: "h-22m0 0l6 -4.5m-6 4.5l6 4.5", h: "v-20m0 0l-4.5 6m4.5 -6l4.5 6", b: "v20m0 0l-4.5 -6m4.5 6l4.5 -6" };
+  const caisse = (x0, y0, x1, y1, p0, p1) => teinte("#d9a55b", pave(x0, y0, x1, y1, p0, p1)) + `<path d="M${q((x0 + x1) / 2, y0, p0).replace(",", " ")}V${r1(y1 + PY * p0)}" class="ma-ruban"/>`;
+  // un bac ouvert : le fond et les parois du fond d'abord, la paroi avant (qui laisse voir dedans) après ce qu'il contient
+  const bacFond = (x0, y0, x1, y1, p0, p1) => `<polygon points="${q(x0, y0, p1)} ${q(x1, y0, p1)} ${q(x1, y1, p1)} ${q(x0, y1, p1)}" class="ma-bac f"/><polygon points="${q(x0, y0, p0)} ${q(x0, y0, p1)} ${q(x0, y1, p1)} ${q(x0, y1, p0)}" class="ma-bac f"/>`;
+  const bacAvant = (x0, y0, x1, y1, p0, p1) => `<polygon points="${q(x1, y0, p0)} ${q(x1, y0, p1)} ${q(x1, y1, p1)} ${q(x1, y1, p0)}" class="ma-bac"/><polygon points="${q(x0, y0, p0)} ${q(x1, y0, p0)} ${q(x1, y1, p0)} ${q(x0, y1, p0)}" class="ma-bac"/>`;
+  const pose = (g, sel, on, cls) => { for (const el of g.querySelectorAll(sel)) el.classList.toggle(cls || "on", !!on); };
+  const ecrire = (g, sel, t) => { const el = g.querySelector(sel); if (el && el.textContent !== t) el.textContent = t; };
+  const sens = (g, k, x, y, d) => { const el = g.querySelector(`[data-sens="${k}"]`); if (!el) return; if (!d) el.style.display = "none"; else { el.style.display = ""; el.setAttribute("d", `M${x} ${y}${FL[d]}`); } };
+  const bouge = (e) => (Math.abs(e.vit || 0) * 1000 > 0.02 ? Math.sign(e.vit) : 0);
+
+  /* ---------- le chariot ---------- */
+  const SCENES = {};
+  SCENES.chariot = {
+    cadre: [-196, -98, 392, 156],
+    dessin(pc) {
+      const p = M.parametres(pc);
+      let h = sol(-186, 186, 30) + teinte("#aab4bf", pave(-160, 24, 160, 30, 2, 50)) + ligne([[-156, 24, 10], [156, 24, 10]], "ma-rail") + ligne([[-156, 24, 42], [156, 24, 42]], "ma-rail");
+      h += `<g data-butee="-1">${teinte("#d9534f", pave(-162, -10, -152, 24, 8, 44))}</g><g data-butee="1">${teinte("#d9534f", pave(152, -10, 162, 24, 8, 44))}</g>`;
+      // le portique qui porte les deux fins de course
+      h += ligne([[-176, 30, 26], [-176, -50, 26]], "ma-poteau") + ligne([[176, 30, 26], [176, -50, 26]], "ma-poteau") + teinte("#8492a0", pave(-178, -50, 178, -45, 22, 30));
+      // le chariot (dessiné en 0, déplacé) : ses roues du fond, sa caisse bleue, la came qui soulève les galets, son moteur
+      h += `<g data-ch>` + [-15, 15].map((x) => `<circle cx="${r1(x + PX * 36)}" cy="${r1(19 + PY * 36)}" r="5.5" class="ma-roue"/>`).join("")
+        + teinte("#4c8ed9", pave(-26, -6, 26, 14, 6, 40)) + teinte("#c3ccd6", solide([[-22, -6], [-19, -12], [19, -12], [22, -6]], 16, 30, "ma-s"))
+        + moteurM(-8, 4, 6.2, "m") + `<text x="3" y="4.4" class="ma-tg ma-blanc">${esc(net(p.moteur) || "?")}</text>`
+        + [-15, 15].map((x) => `<g data-roue="${x}"><circle cx="${x}" cy="19" r="6" class="ma-roue"/><path d="M${x - 6} 19H${x + 6}M${x} 13V25" class="ma-rayon"/><circle cx="${x}" cy="19" r="1.6" class="ma-moyeu"/></g>`).join("") + `</g>`;
+      // les fins de course : boîtier sous le portique, levier et galet (la came du chariot le soulève)
+      const fdc = (sx, k, r, nom) => { if (!r) return ""; const bx = sx < 0 ? -154 : 134, px = 140 * sx, rx = 133 * sx;
+        return `<g data-f="${k}" class="ma-fdc"><rect x="${bx}" y="-45" width="20" height="17" rx="2.5"/><g data-levier="${k}" data-sx="${sx}"><path d="M${px} -28L${rx} -14" class="ma-levier"/><circle cx="${rx}" cy="-14" r="3.2" class="ma-galet"/></g><circle cx="${px}" cy="-28" r="1.6" class="ma-axe"/>${etq2(144 * sx, -85, r, nom)}</g>`; };
+      return h + fdc(-1, "g", net(p.gauche), "à gauche") + fdc(1, "d", net(p.droite), "à droite") + fleche("m");
+    },
+    maj(g, pc, e) {
+      const c = SY.geoChariot(e.pos), mv = bouge(e), xc = c.xc;
+      g.querySelector("[data-ch]").setAttribute("transform", `translate(${xc} 0)`);
+      for (const r of g.querySelectorAll("[data-roue]")) r.setAttribute("transform", `rotate(${c.a} ${r.getAttribute("data-roue")} 19)`);
+      for (const k of ["g", "d"]) { const on = k === "g" ? e.cg : e.cd; pose(g, `[data-f="${k}"]`, on); const l = g.querySelector(`[data-levier="${k}"]`); if (l) { const sx = +l.getAttribute("data-sx"); l.setAttribute("transform", on ? `rotate(${16 * sx} ${140 * sx} -28)` : ""); } }
+      pose(g, '[data-butee="-1"]', e.butee === -1, "ko"); pose(g, '[data-butee="1"]', e.butee === 1, "ko"); pose(g, "[data-mot]", mv);
+      sens(g, "m", mv > 0 ? xc - 11 : xc + 11, 40, mv > 0 ? "d" : mv < 0 ? "g" : "");
+      const p = c01(e.pos);
+      return e.butee ? { txt: `Le chariot force contre la butée de ${e.butee < 0 ? "gauche" : "droite"} !`, ko: true }
+        : { txt: mv > 0 ? "Le chariot roule vers la droite." : mv < 0 ? "Le chariot roule vers la gauche." : p <= 0.05 ? "Le chariot est à gauche." : p >= 0.95 ? "Le chariot est à droite." : "Le chariot est arrêté en chemin." };
+    }
+  };
+
+  /* ---------- le tapis, et le tapis de tri ---------- */
+  function tapis(tri) {
+    const YS = tri ? 84 : 40;   // le sol
+    return {
+      cadre: tri ? [-182, -96, 398, 212] : [-182, -96, 378, 162],
+      dessin(pc) {
+        const p = M.parametres(pc), xs = tri ? 120 : 24, places = SY.geoTapis(0, p.ecart, p.caisses).places;
+        let h = sol(-172, tri ? 206 : 186, YS) + ligne([[-110, 7, 40], [-102, YS, 40]], "ma-pied") + ligne([[110, 7, 40], [102, YS, 40]], "ma-pied");
+        // le magasin : ses deux parois, les caisses qui attendent
+        h += teinte("#b9c4cf", pave(-145, -74, -142, -28, 6, 38)) + `<g data-mag="1">${caisse(-139.6, -60, -120.4, -45, 10, 34)}</g><g data-mag="0">${caisse(-139.6, -44, -120.4, -29, 10, 34)}</g>`;
+        // la bande : son dessus (qui défile), ses deux rouleaux (celui de droite est le tambour moteur)
+        h += teinte("#3d4854", pave(-126, -9, 126, 9, 0, 44)) + ligne([[-118, -9, 22], [118, -9, 22]], "ma-bande-m", " data-bande");
+        h += `<g data-roul><circle cx="-120" cy="0" r="6.5" class="ma-roue c"/><path d="M-126.5 0H-113.5M-120 -6.5V6.5" class="ma-rayon"/></g>` + moteurM(120, 0, 6.5, "m") + etq(96, 22, net(p.moteur) || "?", "", "d");
+        h += ligne([[-110, 7, 4], [-102, YS, 4]], "ma-pied") + ligne([[110, 7, 4], [102, YS, 4]], "ma-pied");
+        if (tri) {   // les deux bacs, sous le bout de la bande, et le volet qui choisit
+          h += bacFond(118, 50, 150, 78, 4, 40) + bacFond(156, 50, 190, 78, 4, 40) + `<text data-n="b1" x="${r1(134 + PX * 22)}" y="${r1(66 + PY * 22)}" class="ma-tm ma-gros">0</text><text data-n="b2" x="${r1(173 + PX * 22)}" y="${r1(66 + PY * 22)}" class="ma-tm ma-gros">0</text>`
+            + bacAvant(118, 50, 150, 78, 4, 40) + bacAvant(156, 50, 190, 78, 4, 40) + etq2(134, 90, "bac 1") + etq2(173, 90, "bac 2") + `<text data-n="cote" x="154" y="101" class="ma-tm ma-alerte"></text>`;
+          h += `<g data-volet>${ligne([[114, 14, 6], [114, 60, 6]], "ma-volet")}${ligne([[114, 14, 38], [114, 60, 38]], "ma-volet f")}${ligne([[114, 60, 6], [114, 60, 38]], "ma-volet f")}</g><circle cx="${r1(114 + PX * 6)}" cy="${r1(14 + PY * 6)}" r="2.4" class="ma-axe"/>`;
+        } else h += bacFond(130, 14, 160, 40, 4, 40) + `<text data-n="bac" x="${r1(145 + PX * 22)}" y="${r1(29 + PY * 22)}" class="ma-tm ma-gros"></text>` + bacAvant(130, 14, 160, 40, 4, 40) + etq2(150, 52, "bac");
+        // les caisses sur la bande (celle de droite se dessine par-dessus sa voisine)
+        h += `<g data-caisses>`; for (let j = 0; j < places; j++) h += `<g data-c="${j}" style="display:none">${caisse(-19.2, -25, 0, -9, 8, 36)}</g>`; h += `</g>`;
+        // la cellule : sa potence au fond, sa tête au-dessus de la bande, son faisceau
+        if (net(p.capteur)) h += ligne([[xs, -9, 44], [xs, -72, 44], [xs, -72, 22], [xs, -52, 22]], "ma-poteau") + `<g data-f="c" class="ma-fdc"><rect x="${r1(xs - 8 + PX * 22)}" y="${r1(-52 + PY * 22)}" width="16" height="11" rx="2.5"/>${ligne([[xs, -41, 22], [xs, -10, 22]], "ma-faisceau")}${etq(r1(xs + 12 + PX * 22), r1(-47 + PY * 22), net(p.capteur), "cellule", "g")}</g>`;
+        if (tri) {   // le vérin qui lève le volet, ses deux capteurs, son électrovanne
+          h += teinte("#c3ccd6", pave(-96, 42, -46, 54, 10, 26)) + `<g data-tige><path d="M-46 48H-12" class="ma-tige" transform="translate(-30 0)"/><rect x="-45" y="44.5" width="4" height="7" class="ma-axe"/></g>`;
+          const marque = (x, k, r) => (r ? `<g data-f="${k}" class="ma-fdc"><rect x="${x - 5}" y="32" width="10" height="8" rx="2"/>${etq2(x, 24, r)}</g>` : "");
+          h += marque(-42, "r", net(p.rentre)) + marque(-12, "s", net(p.sorti)) + `<text x="-71" y="${r1(48 + PY * 10)}" class="ma-tm ma-nom">vérin</text>`;
+          h += ligne([[-90, 54, 18], [-90, 70, 18], [-118, 70, 18]], "ma-tuyau f") + `<g data-ev class="ma-ev">${teinte("#5d6b7a", pave(-140, 62, -118, 78, 10, 26))}<circle cx="-129" cy="70" r="3.4" class="ma-led"/></g>` + etq2(-128, 92, net(p.verin) || "?", "électrovanne");
+        }
+        return h + `<text data-n="vues" x="${tri ? 20 : -20}" y="${tri ? 101 : 33}" class="ma-tm ma-nom"></text>` + fleche("m");
+      },
+      maj(g, pc, e) {
+        const p = M.parametres(pc), c = SY.geoTapis(e.pos, p.ecart, p.caisses), mv = bouge(e);
+        g.querySelectorAll("[data-c]").forEach((el, j) => { const x = c.cx[j]; if (x == null) el.style.display = "none"; else { el.style.display = ""; el.setAttribute("transform", `translate(${x} 0)`); } });
+        const b = g.querySelector("[data-bande]"); if (b) b.style.strokeDashoffset = c.off;
+        const rl = g.querySelector("[data-roul]"); if (rl) rl.setAttribute("transform", `rotate(${c.a} -120 0)`);
+        pose(g, '[data-f="c"]', e.cc); pose(g, "[data-mot]", mv);
+        const reste = e.reste; g.querySelectorAll("[data-mag]").forEach((el) => { el.style.display = reste === 0 || (reste === 1 && el.getAttribute("data-mag") === "1") ? "none" : ""; });
+        const n = e.vues || 0; ecrire(g, '[data-n="vues"]', `${n} caisse${n > 1 ? "s" : ""} vue${n > 1 ? "s" : ""} par la cellule`);
+        sens(g, "m", (tri ? 62 : 0) + (mv > 0 ? -11 : 11), tri ? 26 : 22, mv > 0 ? "d" : mv < 0 ? "g" : "");
+        if (!tri) { ecrire(g, '[data-n="bac"]', e.bac ? String(e.bac) : ""); return { txt: mv > 0 ? "Le tapis avance : les caisses vont vers le bac." : mv < 0 ? "Le tapis recule." : "Le tapis est arrêté." }; }
+        const t = SY.geoTri(e.r); g.querySelector("[data-volet]").setAttribute("transform", t.volet); g.querySelector("[data-tige]").setAttribute("transform", t.tige);
+        pose(g, '[data-f="r"]', e.cr); pose(g, '[data-f="s"]', e.cs); pose(g, "[data-ev]", e.ev);
+        ecrire(g, '[data-n="b1"]', String(e.bac1 || 0)); ecrire(g, '[data-n="b2"]', String(e.bac2 || 0)); ecrire(g, '[data-n="cote"]', e.cote ? `tombées à côté : ${e.cote}` : "");
+        return e.coince ? { txt: "La tige du vérin est bloquée !", ko: true } : { txt: (mv ? "Le tapis avance" : "Le tapis est arrêté") + (c01(e.r) > 0.5 ? " ; le volet envoie vers le bac 2." : " ; le volet laisse tomber dans le bac 1.") };
+      }
+    };
+  }
+  SCENES.tapis = tapis(false); SCENES.tri = tapis(true);
+
+  /* ---------- la cuve, et la station de pompage ---------- */
+  const tuyau = (L, k) => ligne(L, "ma-tuyau", k ? ` data-tuyau="${k}"` : "") + ligne(L, "ma-flux", k ? ` data-flux="${k}"` : "");
+  const eau3 = (y) => teinte("#4aa3e8", pave(-36, y, 36, 57.5, 3, 37, "ma-eau"));
+  function bache(station) {
+    return {
+      cadre: station ? [-152, -104, 322, 206] : [-124, -100, 300, 202],
+      dessin(pc) {
+        const p = M.parametres(pc);
+        let h = sol(station ? -140 : -114, 62, 92);
+        // la cuve : sa paroi du fond, l'eau, puis ses parois avant (en verre)
+        h += `<polygon points="${q(-38, -60, 40)} ${q(38, -60, 40)} ${q(38, 58, 40)} ${q(-38, 58, 40)}" class="ma-verre f"/><g data-eau3></g>`;
+        // les tuyaux et les pompes
+        if (station) {
+          h += tuyau([[-120, 70, 20], [-120, -28, 20]]) + tuyau([[-60, 56, 20], [-60, -74, 20], [-30, -74, 20], [-30, -58, 20]], "r") + `<text x="-120" y="82" class="ma-tm ma-nom">aspiration</text>`;
+          [56, 14, -28].forEach((y, k) => { const mr = net(p["pompe" + (k + 1)]); if (!mr) return;
+            h += tuyau([[-120, y, 20], [-93, y, 20]], "p" + k) + tuyau([[-75, y, 20], [-60, y, 20]], "p" + k) + `<g data-pompe="${k}" class="ma-pompe">${teinte("#3aa6a0", `<circle cx="${r1(-84 + PX * 20)}" cy="${r1(y + PY * 20)}" r="9.5" class="ma-s"/>`)}<path d="M${r1(-75 + PX * 20)} ${r1(y + PY * 20)}l-7.8 -4.5v9z" class="ma-axe"/></g>`
+              + moteurM(r1(-84 + PX * 20), r1(y - 18 + PY * 20), 6.6, "p" + k) + etq(r1(-95 + PX * 20), r1(y - 18 + PY * 20), mr, "", "d") + `<text x="${r1(-97 + PX * 20)}" y="${r1(y + 11 + PY * 20)}" class="ma-td ma-nom">P${k + 1}</text>`; });
+        } else {
+          h += tuyau([[-104, 40, 20], [-94, 40, 20]], "r") + tuyau([[-84, 30, 20], [-84, -72, 20], [-22, -72, 20], [-22, -58, 20]], "r");
+          h += `<g data-pompe="0" class="ma-pompe">${teinte("#3aa6a0", `<circle cx="${r1(-84 + PX * 20)}" cy="${r1(40 + PY * 20)}" r="10.5" class="ma-s"/>`)}<path d="M${r1(-84 + PX * 20)} ${r1(30 + PY * 20)}l-5 8.7h10z" class="ma-axe"/></g>` + moteurM(r1(-58 + PX * 20), r1(40 + PY * 20), 8, "p0")
+            + etq2(r1(-58 + PX * 20), 62, net(p.moteur) || "?", "moteur") + `<text x="${r1(-88 + PX * 20)}" y="62" class="ma-tm ma-nom">pompe</text>`;
+        }
+        h += `<path data-jet="r" class="ma-jet" style="display:none"/>` + ligne([[0, 58, 20], [0, 77, 20]], "ma-tuyau") + `<path d="M${q(-5, 62, 20).replace(",", " ")}h10l-10 10h10z" class="ma-vanne"/><path data-jet="s" class="ma-jet" style="display:none" d="M${q(0, 78, 20).replace(",", " ")}v12"/>`
+          + `<text data-n="sortie" x="${r1(11 + PX * 20)}" y="${r1(68 + PY * 20)}" class="ma-tg ma-nom"></text>`;
+        // les parois avant, les repères de niveau, les capteurs
+        h += `<polygon points="${q(38, -60, 0)} ${q(38, -60, 40)} ${q(38, 58, 40)} ${q(38, 58, 0)}" class="ma-verre"/><polygon points="${q(-38, -60, 0)} ${q(38, -60, 0)} ${q(38, 58, 0)} ${q(-38, 58, 0)}" class="ma-verre"/>`;
+        const N = station ? [["tbas", 0.1, "très bas"], ["bas", 0.3, "bas"], ["haut", 0.7, "haut"], ["thaut", 0.9, "très haut"]] : [["bas", 0.2, "niveau bas"], ["haut", 0.8, "niveau haut"]];
+        N.forEach(([k, L, nom], j) => { const y = station ? r1(57 - 113 * L) : (k === "haut" ? -33.4 : 34.4), r = net(p[k]), xe = 12 + 7 * j;
+          h += `<path d="M-36 ${y}H36" class="ma-repere"/>`; if (!r) return;
+          h += `<g data-f="n${j}" class="ma-fdc">` + (station ? ligne([[xe, -64, 20], [xe, y, 20]], "ma-electrode") + `<circle cx="${r1(xe + PX * 20)}" cy="${r1(y + PY * 20)}" r="2" class="ma-axe"/>` : `<rect x="${r1(20 + PX * 20)}" y="${r1(y - 4 + PY * 20)}" width="13" height="8" rx="4" class="ma-flotteur"/>`)
+            + `<path d="M${r1(38 + PX * 40)} ${r1(y + PY * 40)}H66" class="ma-trait"/><rect x="66" y="${r1(y + PY * 40 - 5)}" width="13" height="10" rx="2.5"/>${etq(83, r1(y + PY * 40), r, nom, "g")}</g>`; });
+        return h + `<text data-n="niv" x="${station ? -10 : 0}" y="-44" class="ma-tm ma-gros"></text><text data-n="al" x="0" y="46" class="ma-tm ma-alerte"></text><path data-jet="d" class="ma-jet" style="display:none" d="M-40 -58q-7 9 -6 30M${r1(40 + PX * 40)} ${r1(-58 + PY * 40)}q7 9 6 30"/>`;
+      },
+      maj(g, pc, e) {
+        const niv = c01(e.niv), c = SY.geoCuve(niv), y = r1(c.y), z = g.querySelector("[data-eau3]");
+        if (z && S.eauY !== y) { S.eauY = y; z.innerHTML = c.h > 0.3 ? eau3(y) : ""; }
+        ecrire(g, '[data-n="niv"]', Math.round(niv * 100) + " %"); ecrire(g, '[data-n="sortie"]', "sortie " + Math.round((e.conso || 0) * 100) + " %");
+        const P = station ? e.pompes || [] : [!!e.pompe], marche = P.some(Boolean), sort = (e.conso || 0) > 0 && niv > 0.001;
+        P.forEach((on, k) => { pose(g, `[data-pompe="${k}"]`, on); pose(g, `[data-mot="p${k}"]`, on); pose(g, `[data-flux="p${k}"]`, on); });
+        pose(g, '[data-flux="r"]', marche);
+        const jr = g.querySelector('[data-jet="r"]'); if (jr) { if (marche) { const x = station ? -30 : -22; jr.style.display = ""; jr.setAttribute("d", `M${q(x, -56, 20).replace(",", " ")}V${r1(Math.max(-50, y) + PY * 20)}`); } else jr.style.display = "none"; }
+        g.querySelector('[data-jet="s"]').style.display = sort ? "" : "none"; g.querySelector('[data-jet="d"]').style.display = e.deborde ? "" : "none";
+        (station ? e.cn || [] : [e.cb, e.ch]).forEach((on, j) => pose(g, `[data-f="n${j}"]`, on));
+        ecrire(g, '[data-n="al"]', e.vide ? "vide" : "");
+        const nom = station ? "La bâche" : "La cuve", qui = P.map((on, k) => (on ? "P" + (k + 1) : "")).filter(Boolean);
+        return e.deborde ? { txt: nom + " déborde !", ko: true } : e.vide ? { txt: nom + " est vide.", ko: true }
+          : { txt: station ? (qui.length ? `${qui.join(" et ")} pompe${qui.length > 1 ? "nt" : ""} : l'eau ${sort && !marche ? "baisse" : "arrive"}.` : "Aucune pompe ne tourne.") + ` Niveau : ${Math.round(niv * 100)} %.` : (marche ? "La pompe remplit la cuve." : "La pompe est à l'arrêt.") + ` Niveau : ${Math.round(niv * 100)} %.` };
+      }
+    };
+  }
+  SCENES.cuve = bache(false); SCENES.station = bache(true);
+
+  /* ---------- le monte-charge ---------- */
+  SCENES.montecharge = {
+    cadre: [-128, -138, 262, 248],
+    dessin(pc) {
+      const p = M.parametres(pc);
+      let h = sol(-118, 62, 88, -10, 60);
+      // la gaine : ses deux montants du fond, le palier du niveau 1, le treuil en haut
+      h += ligne([[-30, 88, 46], [-30, -92, 46]], "ma-montant f") + ligne([[30, 88, 46], [30, -92, 46]], "ma-montant f") + ligne([[-30, -92, 46], [30, -92, 46]], "ma-montant f");
+      h += teinte("#c8ced6", pave(-112, -12, -30, -6, 0, 46)) + `<text x="-108" y="-39" class="ma-tg ma-nom">niveau 1</text><text x="-108" y="79" class="ma-tg ma-nom">niveau 0</text>`;
+      h += `<path data-cable class="ma-cable"/>`;
+      // la cabine (dessinée en bas, déplacée) : son fond, son plancher, la caisse qu'elle porte, son toit, puis son cadre avant
+      h += `<g data-cabine>` + `<polygon points="${q(-26, 44, 40)} ${q(26, 44, 40)} ${q(26, 88, 40)} ${q(-26, 88, 40)}" class="ma-cab f"/><polygon points="${q(-26, 88, 4)} ${q(26, 88, 4)} ${q(26, 88, 40)} ${q(-26, 88, 40)}" class="ma-cab s"/>`
+        + caisse(-8, 68, 12, 86, 12, 30) + `<polygon points="${q(26, 44, 4)} ${q(26, 44, 40)} ${q(26, 88, 40)} ${q(26, 88, 4)}" class="ma-cab d"/><polygon points="${q(-26, 44, 4)} ${q(26, 44, 4)} ${q(26, 44, 40)} ${q(-26, 44, 40)}" class="ma-cab t"/>`
+        + `<rect x="${r1(-26 + PX * 4)}" y="${r1(44 + PY * 4)}" width="52" height="44" rx="2" class="ma-cab c"/><path data-porte class="ma-porte"/><g data-f="p" class="ma-fdc"><rect x="${r1(-33 + PX * 4)}" y="${r1(42 + PY * 4)}" width="8" height="7" rx="1.5"/></g></g>`;
+      h += ligne([[-30, 88, 0], [-30, -92, 0]], "ma-montant") + ligne([[30, 88, 0], [30, -92, 0]], "ma-montant") + ligne([[-30, -92, 0], [30, -92, 0], [30, -92, 46]], "ma-montant") + ligne([[-30, -92, 0], [-30, -92, 46]], "ma-montant");
+      h += teinte("#8492a0", pave(-20, -98, 20, -92, 12, 34)) + moteurM(r1(0 + PX * 23), r1(-106 + PY * 23), 8, "m") + etq(r1(13 + PX * 23), r1(-106 + PY * 23), net(p.moteur) || "?", "treuil", "g");
+      // les capteurs, sur le montant de droite
+      const capt = (y, k, r, nom) => (r ? `<g data-f="${k}" class="ma-fdc"><rect x="34" y="${y - 4.5}" width="12" height="9" rx="2.5"/>${etq(50, y, r, nom, "g")}</g>` : "");
+      h += capt(-8, "h", net(p.haut), "en haut") + capt(5, "rh", net(p.ralhaut), "ralentir") + capt(71, "rb", net(p.ralbas), "ralentir") + capt(84, "b", net(p.bas), "en bas");
+      return h + `<text data-n="porte" x="-108" y="34" class="ma-tg ma-nom"></text>` + fleche("m");
+    },
+    maj(g, pc, e) {
+      const P = M.parametres(pc), c = SY.geoCabine(e.pos), mv = bouge(e), dy = +(/translate\(0 (-?[\d.]+)\)/.exec(c.t) || [0, 0])[1], ferme = !!e.porte;
+      g.querySelector("[data-cabine]").setAttribute("transform", c.t);
+      g.querySelector("[data-cable]").setAttribute("d", `M${q(0, -92, 23).replace(",", " ")}V${r1(44 + dy + PY * 23)}`);
+      g.querySelector("[data-porte]").setAttribute("d", ferme ? `M${q(-26, 46, 4).replace(",", " ")}V${r1(86 + PY * 4)}` : `M${q(-26, 46, 4).replace(",", " ")}l-16 -6`);
+      pose(g, "[data-porte]", !ferme, "ouverte"); pose(g, '[data-f="p"]', e.cp); pose(g, '[data-f="h"]', e.ch); pose(g, '[data-f="rh"]', e.crh); pose(g, '[data-f="rb"]', e.crb); pose(g, '[data-f="b"]', e.cb); pose(g, "[data-mot]", mv);
+      ecrire(g, '[data-n="porte"]', `porte ${net(P.porte) ? net(P.porte) + " " : ""}${ferme ? "fermée" : "ouverte"}`); pose(g, '[data-n="porte"]', !ferme, "ma-alerte");
+      sens(g, "m", -44, mv > 0 ? -58 : -78, mv > 0 ? "h" : mv < 0 ? "b" : "");
+      const p = c01(e.pos);
+      return e.danger ? { txt: "La cabine bouge avec la porte ouverte !", ko: true } : e.butee ? { txt: `La cabine est en butée ${e.butee > 0 ? "en haut" : "en bas"} et le treuil force.`, ko: true }
+        : { txt: mv > 0 ? "La cabine monte." : mv < 0 ? "La cabine descend." : p <= 0.05 ? "La cabine est en bas, au niveau 0." : p >= 0.95 ? "La cabine est en haut, au niveau 1." : "La cabine est arrêtée entre les deux niveaux." };
+    }
+  };
 
   /* =====================================================================
      LE PANNEAU
      ===================================================================== */
   const carte = (ref) => { const z = $("sm-po"); return z ? [...z.querySelectorAll(".cmd[data-ref]")].find((c) => c.dataset.ref === ref) || null : null; };
 
-  function monter() {
-    const pc = S.L[S.i], P = M.parametres(pc), ba = pc.type === "barriere", act = ACTIONS[pc.type];
-    const onglets = S.L.length > 1 ? `<span class="ma-onglets" role="tablist" aria-label="Les machines du schéma">${S.L.map((q, k) => `<button type="button" role="tab" aria-selected="${k === S.i}" data-ma="onglet" data-k="${k}">${esc(q.ref)}</button>`).join("")}</span>` : "";
-    // les boutons et les voyants du schéma (sauf ceux que la scène de la barrière montre déjà)
-    const pris = new Set(ba ? [P.badge, P.vert, P.rouge].map(net).filter(Boolean) : []), vus = new Set(), B = [], V = [];
-    for (const q of S.schema.pieces) {
-      if (!q.ref || vus.has(q.ref) || pris.has(q.ref)) continue;
-      if (RE_BOUTON.test(q.type)) { vus.add(q.ref); B.push(q); } else if (q.type === "voyant") { vus.add(q.ref); V.push(q); }
+  /* l'armoire : sur la porte, les voyants et les boutons du schéma ; dedans, l'automate, le variateur, les contacteurs */
+  function armoire() {
+    const vus = new Set(), tri = (a, b) => a.ref.localeCompare(b.ref, "fr", { numeric: true });
+    const ceux = (f) => { const L = []; for (const x of S.schema.pieces) if (x.ref && f(x) && !vus.has(x.ref)) { vus.add(x.ref); L.push(x); } return L.sort(tri); };
+    const V = ceux((x) => x.type === "voyant").slice(0, 10), B = ceux((x) => RE_BOUTON.test(x.type)).slice(0, 10), A = ceux((x) => x.type === "automate").slice(0, 2), U = ceux((x) => x.type === "variateur").slice(0, 2), K = ceux((x) => x.type === "bobine").slice(0, 8);
+    if (!V.length && !B.length && !A.length && !U.length && !K.length) return "";
+    const voyant = (x) => `<span class="ar-e"><i class="ar-voy" data-voy="${esc(x.ref)}" style="--v:${SY.COUL_VOYANT[M.parametres(x).couleur] || SY.COUL_VOYANT.vert}"></i><b>${esc(x.ref)}</b></span>`;
+    const bouton = (x) => { const r = esc(x.ref), t = x.type, tenu = /^bp_/.test(t), cls = t === "arret_urgence" ? "au" : t === "bp_nf" ? "rouge" : tenu ? "vert" : "sel";
+      return `<span class="ar-e"><button type="button" class="ar-bp ${cls}" ${tenu ? `data-tenir="${r}"` : `data-ma="basculer" data-ref="${r}" aria-pressed="false"`} data-etat="${r}" aria-label="${r} : ${NOM_BOUTON[t]}" title="${r} : ${NOM_BOUTON[t]}${tenu ? " (appuyé tant que tu appuies)" : ""}"><i></i></button><b>${r}</b></span>`; };
+    const api = (x) => { const noms = SA ? SA.validerProg(x.prog).noms || {} : {};
+      const leds = (t, a) => { let h = ""; for (let k = 0; k < 8; k++) { const n = noms[a + k]; h += `<i class="ar-led ${t}" data-${t}="${k}" title="${a}${k}${n ? " : " + esc(n) : ""}"><u>${k}</u>${n ? `<small>${esc(String(n).slice(0, 5))}</small>` : ""}</i>`; } return h; };
+      return `<div class="ar-api" data-api="${esc(x.ref)}"><div class="ar-api-t"><b>${esc(x.ref)}</b><span>automate</span><i class="ar-run"></i><em>RUN</em></div><div class="ar-es"><span>entrées</span>${leds("i", "%I0.")}</div><div class="ar-es"><span>sorties</span>${leds("q", "%Q0.")}</div></div>`; };
+    const vari = (x) => `<div class="ar-var" data-var="${esc(x.ref)}"><b>${esc(x.ref)}</b><span>variateur</span><output>0 Hz</output></div>`;
+    const km = (x) => `<span class="ar-e"><i class="ar-km" data-km="${esc(x.ref)}"></i><b>${esc(x.ref)}</b></span>`;
+    const rang = (nom, h) => (h ? `<div class="ar-rang"><span class="ar-nom">${nom}</span>${h}</div>` : "");
+    const porte = rang("voyants", V.map(voyant).join("")) + rang("boutons", B.map(bouton).join("")), dedans = A.map(api).join("") + U.map(vari).join("") + rang("contacteurs", K.map(km).join(""));
+    return `<div class="ma-armoire" id="ma-armoire" role="group" aria-label="L'armoire électrique"><div class="ar-titre"><b>Armoire</b><span>ce qui commande la machine</span></div>`
+      + (porte ? `<div class="ar-porte">${porte}</div>` : "") + (dedans ? `<div class="ar-dedans">${dedans}</div>` : "") + `</div>`;
+  }
+  const nf1 = (x) => String(Math.round(x * 10) / 10).replace(".", ",");
+  function majArmoire(E) {
+    const A = E.appareils || {}, z = S.el.querySelector("#ma-armoire"); if (!z) return;
+    for (const el of z.querySelectorAll("[data-etat]")) { const a = A[el.dataset.etat] || {}, on = !!(a.appuye || a.maintenu || a.actionne); el.classList.toggle("on", on); if (el.hasAttribute("aria-pressed")) el.setAttribute("aria-pressed", String(on)); }
+    for (const el of z.querySelectorAll("[data-voy]")) el.classList.toggle("on", !!(A[el.dataset.voy] || {}).alim);
+    for (const el of z.querySelectorAll("[data-km]")) el.classList.toggle("on", !!(A[el.dataset.km] || {}).alim);
+    for (const el of z.querySelectorAll("[data-api]")) {
+      const a = A[el.dataset.api] || {}, I = a.entrees || [], Q = a.sorties || [];
+      el.classList.toggle("run", !!(a.alim && a.run)); el.classList.toggle("eteint", !a.alim);
+      el.querySelectorAll("[data-i]").forEach((l, k) => l.classList.toggle("on", !!I[k])); el.querySelectorAll("[data-q]").forEach((l, k) => l.classList.toggle("on", !!Q[k]));
     }
-    const tri = (a, b) => a.ref.localeCompare(b.ref, "fr", { numeric: true }); B.sort(tri); V.sort(tri);
-    let pup = "";
-    if (B.length) pup += `<span class="ma-pt">Boutons</span>` + B.slice(0, 10).map((q) => { const r = esc(q.ref), tenu = /^bp_/.test(q.type);
-      return `<button type="button" class="ma-bp${q.type === "arret_urgence" ? " au" : q.type === "bp_nf" ? " nf" : ""}" ${tenu ? `data-tenir="${r}"` : `data-ma="basculer" data-ref="${r}" aria-pressed="false"`} data-etat="${r}" title="${r} : ${NOM_BOUTON[q.type]}${tenu ? " (reste appuyé tant que tu appuies)" : ""}">${r}</button>`; }).join("");
-    if (V.length) pup += `<span class="ma-pt">Voyants</span>` + V.slice(0, 10).map((q) => `<span class="ma-voy" data-voy="${esc(q.ref)}" style="--v:${SY.COUL_VOYANT[M.parametres(q).couleur] || SY.COUL_VOYANT.vert}"><i></i>${esc(q.ref)}</span>`).join("");
+    for (const el of z.querySelectorAll("[data-var]")) { const a = A[el.dataset.var] || {}, f = Math.abs(a.fs != null ? a.fs : a.f || 0), t = !a.alim ? "éteint" : a.defaut ? "défaut" : nf1(f) + " Hz", o = el.querySelector("output"); if (o.textContent !== t) o.textContent = t; el.classList.toggle("on", !!a.alim && f > 0.05); }
+  }
+
+  function monter() {
+    const pc = S.L[S.i], ba = pc.type === "barriere", act = ACTIONS[pc.type], sc = SCENES[pc.type];
+    const onglets = S.L.length > 1 ? `<span class="ma-onglets" role="tablist" aria-label="Les machines du schéma">${S.L.map((x, k) => `<button type="button" role="tab" aria-selected="${k === S.i}" data-ma="onglet" data-k="${k}">${esc(x.ref)}</button>`).join("")}</span>` : "";
     S.el.innerHTML = `<div class="ma-tete"><b class="ma-titre">${S.L.length > 1 ? "" : `<span class="ma-rep">${esc(pc.ref)} · </span>`}${NOMS[pc.type]}</b>${onglets}<span class="ma-etat" id="ma-etat" role="status"></span>`
       + `<span class="ma-act">${act ? `<button type="button" class="btn ma-agir" data-ma="agir" data-quoi="${act[0]}">${act[1]}</button>` : ""}`
       + `<button type="button" class="ma-plier" data-ma="plier" aria-expanded="${!replie}" title="Réduire ou agrandir la vue de la machine"><span>${replie ? "Agrandir" : "Réduire"}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></span></div>`
-      + `<div class="ma-corps" id="ma-corps"${replie ? " hidden" : ""}><div class="ma-scene${ba ? " barriere" : ""}"><svg id="ma-svg" class="ma-svg" role="img" aria-label="${NOMS[pc.type]}, pendant la simulation" preserveAspectRatio="xMidYMid meet">${ba ? sceneBarriere(pc) : `<g class="pc" id="ma-pc"></g>`}</svg></div>`
-      + (pup ? `<div class="ma-pupitre" id="ma-pupitre">${pup}</div>` : "") + `<ul class="ma-capteurs" id="ma-capteurs" aria-label="Les capteurs de la machine"></ul></div>`;
-    S.svg = S.el.querySelector("#ma-svg"); S.sig = ""; S.cadre = false; S.k = 0; S.t = 0; S.io = null;
+      + `<div class="ma-corps" id="ma-corps"${replie ? " hidden" : ""}><div class="ma-scene"><svg id="ma-svg" class="ma-svg" role="img" aria-label="${NOMS[pc.type]}, pendant la simulation" preserveAspectRatio="xMidYMid meet">${ba ? sceneBarriere(pc) : sc.dessin(pc)}</svg></div>${armoire()}</div>`;
+    S.svg = S.el.querySelector("#ma-svg"); S.k = 0; S.t = 0; S.eauY = null;
     S.el.classList.toggle("replie", replie); S.el.classList.toggle("barriere", ba); document.body.classList.toggle("ma-replie", replie);
-    if (ba) cadrerBarriere(); else S.svg.setAttribute("viewBox", "-160 -100 320 200");
+    if (ba) cadrerBarriere(); else S.svg.setAttribute("viewBox", sc.cadre.join(" "));
   }
 
   function maj(E) {
     if (!S || !E) return;
     S.E = E;
     const pc = S.L[S.i], e = (E.pieces || {})[pc.id] || {}, c = carte(pc.ref), et = $("ma-etat");
-    let dit = null;
-    if (pc.type === "barriere") dit = majBarriere(pc, e, E); else if (!replie) majGenerique(pc, e);
-    if (!dit) { const x = c && c.querySelector(".etat"); dit = { txt: x ? x.textContent : "", ko: !!(x && /\bko\b/.test(x.className)) }; }
+    const dit = pc.type === "barriere" ? majBarriere(pc, e, E) : SCENES[pc.type].maj(S.svg, pc, e);
     if (et) { if (et.textContent !== dit.txt) et.textContent = dit.txt; et.classList.toggle("ko", !!dit.ko); }
     const ag = S.el.querySelector('[data-ma="agir"]');
     if (ag) { const b = c && c.querySelector(`button[data-e="${ag.dataset.quoi}"]`); if (b) { if (pc.type !== "barriere" && ag.textContent !== b.textContent) ag.textContent = b.textContent; ag.disabled = b.disabled; } }
-    const A = E.appareils || {};
-    for (const el of S.el.querySelectorAll("[data-etat]")) { const a = A[el.dataset.etat] || {}, on = !!(a.appuye || a.maintenu || a.actionne); el.classList.toggle("on", on); if (el.hasAttribute("aria-pressed")) el.setAttribute("aria-pressed", String(on)); }
-    for (const el of S.el.querySelectorAll("[data-voy]")) el.classList.toggle("on", !!(A[el.dataset.voy] || {}).alim);
-    // les capteurs, en toutes lettres (le texte de la carte de la machine, dans le panneau de simulation)
-    const io = c && c.querySelector(".io-x"), tx = io ? io.textContent : "", ul = $("ma-capteurs");
-    if (ul && tx !== S.io) { S.io = tx; ul.innerHTML = tx.split(" · ").filter(Boolean).map((t) => `<li>${esc(t)}</li>`).join(""); }
+    if (!replie) majArmoire(E);
   }
 
-  /* à droite de la feuille si l'écran est assez large pour que le schéma y gagne, sinon en bas (et toujours en bas, réduite) */
+  /* à droite de la feuille si le schéma y reste au moins aussi grand qu'avec la machine en bas (on compare les deux cadrages),
+     sinon en bas ; et toujours en bas quand la vue est réduite */
   function disposer() {
     const vue = $("sc-vue"); if (!S || !vue) return false;
     const W = vue.clientWidth, H = vue.clientHeight, w = Math.round(Math.min(600, Math.max(420, W * 0.34)));   // un tiers de la feuille, entre 420 et 600 px
-    // à droite si le schéma y reste au moins aussi grand qu'avec la machine en bas (on compare les deux cadrages)
     const b = M.bornesDe(S.schema), ls = (b[2] - b[0]) * 10 + 110, hs = (b[3] - b[1]) * 10 + 80;
     const zc = Math.min((W - w - 20) / ls, (H - 36) / hs), zb = Math.min(W / ls, (H - 310) / (hs * 0.85));
     const cote = !replie && window.innerWidth > 980 && W >= 860 && zc >= 0.85 * zb;
     const change = S.el.classList.contains("cote") !== cote || (cote && S.w !== w);
     S.w = cote ? w : 0; vue.style.setProperty("--ma-w", S.w + "px");
     S.el.classList.toggle("cote", cote); document.body.classList.toggle("ma-cote", cote);
+    S.el.classList.toggle("large", !cote && S.el.clientWidth >= 640);   // en bas, sur une tablette : la machine et l'armoire côte à côte
     return change;
   }
   function mesurer() {
