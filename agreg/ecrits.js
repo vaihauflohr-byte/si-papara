@@ -86,7 +86,9 @@
       qs.forEach((y, j) => { PTS[y.n] = (1 + plus[j]) / 4; });
     });
     const q = f.q.map((x) => ({ ...x, pts: PTS[x.n] || 0.25 }));
-    const parties = f.parties.map((p) => { const qs = q.filter((x) => x.p === p.id); return { ...p, qs, sur: qs.reduce((a, x) => a + x.pts, 0) }; });
+    // l : numérotation du sujet quand elle n'est pas 1, 2, 3… (QA-1, QB-4…) ; n reste le rang de la question
+    const lab = (n) => { const y = q.find((z) => z.n === n); return y && y.l ? y.l : String(n); };
+    const parties = f.parties.map((p) => { const qs = q.filter((x) => x.p === p.id); return { ...p, qs, bq: lab(p.q[0]) + ' à ' + lab(p.q[1]), sur: qs.reduce((a, x) => a + x.pts, 0) }; });
     return (CACHE[id] = { ...f, id, q, parties, total: q.reduce((a, x) => a + x.pts, 0) });
   }
   const aFiche = (id) => !!FI[id];
@@ -228,7 +230,7 @@
       const nq = F.q.length;
       h += `<p>${nq} questions en ${F.parties.length} parties indépendantes. ${F.stats ? `Rapport du jury : ${F.stats.copies} copies, moyenne ${nf(F.stats.moy)}, meilleure note ${nf(F.stats.max)}.` : ''}</p>
       <div class="modes" style="margin:16px 0"><button class="mode" data-go="ecrits-lecture-${id}" style="background:#4a5fa8"><b>1. Lecture stratégique</b><span>15 minutes pour bâtir ton plan d’attaque, puis comparaison avec le plan modèle.${S().lect[id] ? ` Dernière : ${nf(S().lect[id].acc, 0)} % d’accord.` : ''}</span></button><button class="mode" data-go="ecrits-compo-${id}" style="background:${D.coul}"><b>2. Composer</b><span>${hm(D.dur)} au chronomètre, sur papier, avec ton budget de temps par partie.</span></button><button class="mode" data-go="ecrits-corrige-${id}" style="background:#2f6f4e"><b>3. Le corrigé</b><span>Question par question : la copie modèle et ce que le jury a écrit.</span></button></div>
-      <div class="ec-sc"><table class="ec-tab"><tr><th>Partie</th><th>Questions</th><th>Poids estimé</th><th>Ce que dit le jury</th></tr>${F.parties.map((p) => `<tr><td><b>${E(p.id)}</b> · ${E(p.titre)}</td><td class="n">${p.q[0]} à ${p.q[1]}</td><td class="n">${nf(p.sur)} / 20</td><td><small>${E(p.jury)}</small></td></tr>`).join('')}</table></div>
+      <div class="ec-sc"><table class="ec-tab"><tr><th>Partie</th><th>Questions</th><th>Poids estimé</th><th>Ce que dit le jury</th></tr>${F.parties.map((p) => `<tr><td><b>${E(p.id)}</b> · ${E(p.titre)}</td><td class="n">${E(p.bq)}</td><td class="n">${nf(p.sur)} / 20</td><td><small>${E(p.jury)}</small></td></tr>`).join('')}</table></div>
       <h2 class="sec">Un soir de semaine : une seule partie</h2><p class="muted">La partie au chronomètre, au temps que lui donne le plan, puis corrigée comme une copie entière. Sa note reste à part : elle n’entre pas dans la prévision, qui ne compte que les sujets entiers.</p>
       <div class="btns ec-seules">${F.parties.map((p) => `<a class="b sec" href="#ecrits-partie-${E(p.id)}-${id}">Partie ${E(p.id)} · ${hm(budgetPartie(id, p))}</a>`).join('')}</div>`;
     } else {
@@ -245,7 +247,7 @@
   function blocQ(q, opts) {
     opts = opts || {};
     const r = opts.res, cl = r && r.pts != null ? (r.pts >= q.pts * 0.75 ? 'ok' : r.pts > 0 ? 'mi' : 'ko') : '';
-    return `<div class="ec-q ${cl}" id="q${q.n}"><h4><span>Question ${q.n}${q.nt && notionOk(q.nt) ? ` <a class="ec-tag" href="#n-${q.nt}">notion</a>` : q.nt === 'ped' ? ` <a class="ec-tag" href="#ecrits-peda${typePeda(q.q)}">pédagogie : s’entraîner</a>` : ''}</span><small>${r && r.pts != null ? `${nf(r.pts)} / ${nf(q.pts)} pt` : `${nf(q.pts)} pt`}</small></h4><div>${E(q.q)}</div>
+    return `<div class="ec-q ${cl}" id="q${q.n}"><h4><span>Question ${q.l ? E(q.l) : q.n}${q.nt && notionOk(q.nt) ? ` <a class="ec-tag" href="#n-${q.nt}">notion</a>` : q.nt === 'ped' ? ` <a class="ec-tag" href="#ecrits-peda${typePeda(q.q)}">pédagogie : s’entraîner</a>` : ''}</span><small>${r && r.pts != null ? `${nf(r.pts)} / ${nf(q.pts)} pt` : `${nf(q.pts)} pt`}</small></h4><div>${E(q.q)}</div>
       ${r && r.com ? `<div class="corr" style="margin-top:8px"><b>${r.ia ? 'Correction de l’IA' : 'Ton auto-évaluation'}</b><p>${E(r.com)}</p></div>` : ''}
       ${opts.auto ? `<div class="ec-auto" data-q="${q.n}">${[[1, 'Juste'], [0.5, 'À moitié'], [0.25, 'Amorcé'], [0, 'Faux ou rien']].map(([k, t]) => `<button type="button" data-k="${k}" class="${r && !r.ia && r.pts != null && Math.abs(r.pts - quart(k * q.pts)) < 0.01 ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
       <details${opts.ouvert ? ' open' : ''}><summary>La copie modèle</summary><div class="modele">${br(q.r)}</div></details>
@@ -275,7 +277,7 @@
     let h = `<a class="back" href="#ecrits-sujet-${id}">← ${E(F.titre)}</a><div class="eyebrow">${D.court} · session ${x.y} · lecture stratégique</div><h1>Les 15 premières minutes</h1>
     <p class="muted">Ouvre le sujet et survole-le en entier : les parties, les questions, les documents réponses, les valeurs « données pour la suite ». Puis construis ton plan : dans quel ordre, combien de minutes, quelles questions récolter d’abord, quels pièges éviter. Ton temps de composition : ${hm(D.dur)}, dont ${hm(dispo)} à répartir (15 min de lecture et 15 min de relecture réservées).</p>
     ${liens(x, F)}<div class="btns" style="align-items:center"><span class="ec-clock" id="ec-cl" style="font-size:34px;padding:10px 18px">15:00</span><button class="b" id="ec-go">Démarrer les 15 minutes</button></div>
-    <div class="ec-sc"><table class="ec-tab ec-plan" style="margin-top:16px"><tr><th>Partie</th><th>Ordre</th><th>Minutes</th><th>Questions sûres à faire d’abord</th><th>Pièges repérés</th></tr>${F.parties.map((p, i) => { const v = L && L.plan && L.plan[p.id] || {}; return `<tr><td><b>${E(p.id)}</b> · ${E(p.titre)}<br><small>questions ${p.q[0]} à ${p.q[1]} (${p.qs.length})</small></td><td><select data-o="${E(p.id)}">${Array.from({ length: n }, (_, k) => `<option${(v.o || i + 1) === k + 1 ? ' selected' : ''}>${k + 1}</option>`).join('')}</select></td><td><input type="number" min="0" max="${D.dur}" step="5" data-m="${E(p.id)}" value="${v.m != null ? v.m : ''}" placeholder="min"></td><td><input data-c="${E(p.id)}" value="${E(v.c || '')}" placeholder="ex. Q18 à Q20"></td><td><input data-p="${E(p.id)}" value="${E(v.p || '')}" placeholder="ex. unité, hypothèse"></td></tr>`; }).join('')}</table></div>
+    <div class="ec-sc"><table class="ec-tab ec-plan" style="margin-top:16px"><tr><th>Partie</th><th>Ordre</th><th>Minutes</th><th>Questions sûres à faire d’abord</th><th>Pièges repérés</th></tr>${F.parties.map((p, i) => { const v = L && L.plan && L.plan[p.id] || {}; return `<tr><td><b>${E(p.id)}</b> · ${E(p.titre)}<br><small>questions ${E(p.bq)} (${p.qs.length})</small></td><td><select data-o="${E(p.id)}">${Array.from({ length: n }, (_, k) => `<option${(v.o || i + 1) === k + 1 ? ' selected' : ''}>${k + 1}</option>`).join('')}</select></td><td><input type="number" min="0" max="${D.dur}" step="5" data-m="${E(p.id)}" value="${v.m != null ? v.m : ''}" placeholder="min"></td><td><input data-c="${E(p.id)}" value="${E(v.c || '')}" placeholder="ex. Q18 à Q20"></td><td><input data-p="${E(p.id)}" value="${E(v.p || '')}" placeholder="ex. unité, hypothèse"></td></tr>`; }).join('')}</table></div>
     <p id="ec-tot" class="muted"></p><div class="btns"><button class="b" id="ec-cmp">Comparer au plan modèle</button></div><div id="ec-res"></div>`;
     app().innerHTML = h;
     const lire = () => { const o = {}; F.parties.forEach((p) => { o[p.id] = { o: +$(`[data-o="${p.id}"]`).value, m: $(`[data-m="${p.id}"]`).value === '' ? null : +$(`[data-m="${p.id}"]`).value, c: $(`[data-c="${p.id}"]`).value.trim().slice(0, 200), p: $(`[data-p="${p.id}"]`).value.trim().slice(0, 200) }; }); return o; };
@@ -313,7 +315,7 @@
     if (!s) { box.innerHTML = '<p class="hint">L’IA n’est pas disponible pour l’instant.</p>'; return; }
     const p = `Tu es membre du jury de l'agrégation SII, option ingénierie électrique, et formateur de candidats. Un candidat vient de faire la lecture stratégique de 15 minutes d'un sujet de ${D.court.toLowerCase()} (${D.nom}, ${D.dur / 60} h).
 Sujet : ${F.titre}. Parties :
-${F.parties.map((x) => `- Partie ${x.id} (${x.titre}), questions ${x.q[0]} à ${x.q[1]}, poids estimé ${x.sur} / 20. Plan modèle : ${x.lecture.ordre}e, ${x.lecture.min} min ; à récolter d'abord : ${x.lecture.cadeaux} ; piège : ${x.lecture.piege}.`).join('\n')}
+${F.parties.map((x) => `- Partie ${x.id} (${x.titre}), questions ${x.bq}, poids estimé ${x.sur} / 20. Plan modèle : ${x.lecture.ordre}e, ${x.lecture.min} min ; à récolter d'abord : ${x.lecture.cadeaux} ; piège : ${x.lecture.piege}.`).join('\n')}
 Plan modèle : ${F.plan.resume}
 Plan du candidat (temps à répartir : ${dispo} min) :
 ${F.parties.map((x) => `- Partie ${x.id} : rang ${plan[x.id].o}, ${plan[x.id].m == null ? 'durée non indiquée' : plan[x.id].m + ' min'} ; questions sûres : ${plan[x.id].c || 'rien'} ; pièges : ${plan[x.id].p || 'rien'}.`).join('\n')}
@@ -364,7 +366,7 @@ Réponds en JSON : {"note_sur_10": 7, "bien": ["…"], "a_revoir": ["…"], "con
   function compoPartie(x, F, D, p) {
     const id = x.id, L = S().lect[id], b = budgetPartie(id, p);
     app().innerHTML = `<a class="back" href="#ecrits-sujet-${id}">← ${E(titreDe(x))}</a><div class="eyebrow">${D.court} · session ${x.y} · une seule partie</div><h1>Composer la partie ${E(p.id)}</h1>
-      <p>${E(p.titre)} : questions ${p.q[0]} à ${p.q[1]}, ${nf(p.sur)} points sur les 20 du sujet.</p>
+      <p>${E(p.titre)} : questions ${E(p.bq)}, ${nf(p.sur)} points sur les 20 du sujet.</p>
       <div class="jury"><b>Le jury sur cette partie</b><p>${E(p.jury)}</p></div>
       <div class="keep"><b>Avant de lancer le chronomètre</b><ul><li>Le sujet ouvert à la partie ${E(p.id)}, avec ses documents réponses : les parties sont indépendantes, les valeurs « données pour la suite » suffisent.</li><li>Une copie numérotée, le numéro de la question avant chaque réponse.</li><li>Expression littérale, puis valeurs, puis résultat encadré avec son unité.</li><li>À repérer d’abord : ${E(p.lecture.cadeaux)}.</li></ul></div>${liens(x, F)}
       <div class="fields"><div class="fld"><label for="ec-dur">Durée</label><input id="ec-dur" type="number" min="10" max="300" step="5" value="${b}"><span class="u">minutes (${L && L.plan && L.plan[p.id] && L.plan[p.id].m ? 'ton plan' : 'plan modèle'} : ${hm(b)})</span></div></div>
@@ -462,7 +464,7 @@ Réponds en JSON : {"note_sur_10": 7, "bien": ["…"], "a_revoir": ["…"], "con
     };
     const ecrirePages = () => { const o = lireLS(TR) || {}; o[key] = pages.map((t) => String(t).slice(0, 9000)); const ks = Object.keys(o); if (ks.length > 40) ks.slice(0, ks.length - 40).forEach((k) => delete o[k]); ecrireLS(TR, o); };
     const draw = (msg) => {
-      box.innerHTML = `<h2 class="sec">Partie ${E(p.id)} · ${E(p.titre)} <small class="muted">(questions ${p.q[0]} à ${p.q[1]}, ${nf(p.sur)} pt${c.sp && c.sp[p.id] != null ? ` · tu y as passé ${hm(c.sp[p.id])}${c.b && c.b[p.id] ? ` pour ${hm(c.b[p.id])} prévues` : ''}` : ''})</small></h2>
+      box.innerHTML = `<h2 class="sec">Partie ${E(p.id)} · ${E(p.titre)} <small class="muted">(questions ${E(p.bq)}, ${nf(p.sur)} pt${c.sp && c.sp[p.id] != null ? ` · tu y as passé ${hm(c.sp[p.id])}${c.b && c.b[p.id] ? ` pour ${hm(c.b[p.id])} prévues` : ''}` : ''})</small></h2>
       <div class="jury"><b>Le jury sur cette partie</b><p>${E(p.jury)}</p></div>
       <div class="card"><b>1. Les pages de ta copie</b><p class="muted">Photos de la partie ${E(p.id)} seulement, dans l’ordre. Chaque photo est transcrite par l’IA ; corrige la transcription si elle a mal lu, c’est elle qui sera notée.</p>
       <div class="btns"><label class="b filebtn">Ajouter des photos<input type="file" accept="image/*" multiple hidden id="ec-f"></label><button class="b sec" id="ec-tr" ${photos.length ? '' : 'disabled'}>Transcrire ${photos.length ? photos.length + ' photo' + (photos.length > 1 ? 's' : '') : 'les photos'}</button><button class="b sec" id="ec-add">Ajouter une page tapée</button></div>
@@ -514,7 +516,7 @@ Réponds en JSON : {"note_sur_10": 7, "bien": ["…"], "a_revoir": ["…"], "con
   }
   const bilanHTML = (b) => `<div class="aires">${b.b && b.b.length ? `<h3>Points forts</h3><ul>${b.b.map((t) => `<li>${E(t)}</li>`).join('')}</ul>` : ''}${b.a && b.a.length ? `<h3>À travailler</h3><ul>${b.a.map((t) => `<li>${E(t)}</li>`).join('')}</ul>` : ''}${b.f && b.f.length ? `<h3>La forme</h3><ul>${b.f.map((t) => `<li>${E(t)}</li>`).join('')}</ul>` : ''}</div>`;
   function promptTrans(F, x, p) {
-    return `Tu es correcteur à l'agrégation SII. L'image jointe est une page manuscrite de la copie d'un candidat : partie ${p.id} (${p.titre}, questions ${p.q[0]} à ${p.q[1]}) du sujet « ${F.titre} » (${EPR[x.t].court.toLowerCase()}, session ${x.y}).
+    return `Tu es correcteur à l'agrégation SII. L'image jointe est une page manuscrite de la copie d'un candidat : partie ${p.id} (${p.titre}, questions ${p.bq}) du sujet « ${F.titre} » (${EPR[x.t].court.toLowerCase()}, session ${x.y}).
 Transcris-la fidèlement, sans corriger, compléter ni commenter :
 - garde les numéros de questions tels qu'écrits (Q12, 12., Question 12…) en début de ligne ;
 - garde les expressions littérales, les applications numériques, les unités, et écris les résultats encadrés ou soulignés entre [[ et ]] ;
@@ -525,7 +527,7 @@ Réponds en JSON : {"texte": "la transcription, une ligne par ligne de la copie"
   }
   function promptCorr(F, x, p, pages) {
     const tout = pages.map((t, i) => `--- page ${i + 1} ---\n${t}`).join('\n');
-    const bar = p.qs.map((q) => `Q${q.n} (barème ${q.pts} pt). Énoncé résumé : ${q.q}\nÉléments de correction : ${q.r.replace(/\n/g, ' ')}\nCe que le jury a écrit : ${q.j}`).join('\n\n');
+    const bar = p.qs.map((q) => `Q${q.n}${q.l ? ` (numérotée ${q.l} dans le sujet et sur la copie)` : ''} (barème ${q.pts} pt). Énoncé résumé : ${q.q}\nÉléments de correction : ${q.r.replace(/\n/g, ' ')}\nCe que le jury a écrit : ${q.j}`).join('\n\n');
     const corps = (copie) => `Tu es membre du jury de l'agrégation ${EPR[x.t].c} SII, option ingénierie électrique. Tu corriges la partie ${p.id} (${p.titre}) d'une copie sur le sujet « ${F.titre} » (session ${x.y}, ${EPR[x.t].nom}, ${hm(EPR[x.t].dur)}).
 
 Ce que le rapport du jury attend sur cette épreuve :
@@ -541,7 +543,7 @@ ${copie}
 >>>
 
 Consignes :
-1. Note chaque question de la partie entre 0 et son barème, par pas de 0,25. Une question absente de la copie vaut 0. Ne note que ce qui est écrit : ne devine pas une intention.
+1. Note chaque question de la partie entre 0 et son barème, par pas de 0,25.${p.qs.some((q) => q.l) ? ' Le champ "n" de ta réponse est le numéro Qn du barème ci-dessus, pas la numérotation du sujet.' : ''} Une question absente de la copie vaut 0. Ne note que ce qui est écrit : ne devine pas une intention.
 2. Barème d'un jury : démarche juste et application numérique fausse, environ la moitié des points ; résultat juste sans justification, la moitié au plus ; unité absente ou fausse, ou expression littérale absente avant l'application numérique, un quart des points en moins. Une autre méthode juste vaut tous les points.
 3. Pour chaque question, un "commentaire" de deux phrases au plus : ce qui est juste, ce qui manque par rapport à l'attendu du jury. Tutoie le candidat.
 4. "forme" : au plus quatre remarques sur la forme de cette partie (littéral avant numérique, unités, résultats encadrés, numérotation, justification des hypothèses, lisibilité, orthographe).
