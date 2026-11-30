@@ -531,7 +531,7 @@
         quiz: [{ enonce: "Supprimer la composante continue :", choix: ["passe-haut", "passe-bas", "réjecteur"], bonne: 0 }, { enonce: "Filtre « trappe » :", choix: ["réjecteur de bande", "passe-bande", "passe-bas"], bonne: 0 }] },
       { id: "tsi-s13-fi-gain", titre: "Gain, fréquence de coupure, bande passante",
         recto: "Comment calcule-t-on le gain en dB et où se trouve la fréquence de coupure ?",
-        verso: `<div class="formule">A = V<sub>s</sub>/V<sub>e</sub> &nbsp;·&nbsp; G = 20·log(A) en dB</div><ul><li>G &gt; 0 : amplifie · G &lt; 0 : atténue · G = 0 : ni l'un ni l'autre.</li><li>f<sub>c</sub> : G = G<sub>max</sub> − 3 dB (A divisé par √2).</li><li>Bande passante = f<sub>c2</sub> − f<sub>c1</sub>.</li></ul><p class="astuce">Repères : ×10 → +20 dB · ×2 ≈ +6 dB · ÷√2 → −3 dB · ÷10 → −20 dB.</p>`,
+        verso: `<div class="formule">A = V<sub>s</sub>/V<sub>e</sub> &nbsp;·&nbsp; G = 20·log(A) en dB</div><ul><li>G &gt; 0 : amplifie · G &lt; 0 : atténue · G = 0 : ni l'un ni l'autre.</li><li>f<sub>c</sub> : G = G<sub>max</sub> − 3 dB (A divisé par √2).</li><li>Bande passante = f<sub>c2</sub> − f<sub>c1</sub>.</li></ul><p class="astuce">Repères : ×10 → +20 dB · ×2 ≈ +6 dB · divisé par √2 → −3 dB · divisé par 10 → −20 dB.</p>`,
         quiz: [{ enonce: "A = 10 correspond à…", choix: ["20 dB", "10 dB", "1 dB"], bonne: 0 }, { enonce: "G<sub>max</sub> = 12 dB, gain à f<sub>c</sub> :", choix: ["9 dB", "6 dB", "12 dB"], bonne: 0 }] },
       { id: "tsi-s13-fi-rc", titre: "Filtre RC et ordre d'un filtre",
         recto: "Fréquence de coupure d'un filtre RC ? Comment reconnaître passe-bas et passe-haut ? Que change l'ordre ?",

@@ -26,6 +26,9 @@
     melange: (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   };
   SIP.R = R;
+  // Écrire une fraction entière (jamais « ÷ » ni « a / b ») ; appeler un dessin de assets/dessins.js sans planter s'il manque
+  SIP.frac = (n, d) => `<span class="frac"><span class="nu">${n}</span><span class="sr"> sur </span><span class="de">${d}</span></span>`;
+  SIP.des = (nom, ...a) => (SIP.dessin && SIP.dessin[nom] ? SIP.dessin[nom](...a) : "");
   SIP.nb = (x, sig = 4) => {
     if (!isFinite(x)) return String(x);
     const v = Number(Number(x).toPrecision(sig));

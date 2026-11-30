@@ -6,7 +6,7 @@
    la copie gardée sur le téléphone ne sert que sans réseau, ou quand il est trop lent.
    Les données des élèves (Supabase) ne passent jamais par ici.
    ===================================================================== */
-const VERSION = "2026-11-09T09:00";
+const VERSION = "2026-11-30T08:00";
 const CACHE = "sip-site-v1";
 const COEUR = [
   "./",
@@ -21,6 +21,7 @@ const COEUR = [
   "assets/appli.js",
   "assets/signaler.js",
   "assets/moteur.js",
+  "assets/dessins.js",
   "contenu/competences.js",
   "contenu/bac-si.js",
   "contenu/ds-blancs.js",

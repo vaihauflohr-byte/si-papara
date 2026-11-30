@@ -601,7 +601,7 @@
     fiches: [
       { id: "tsi-s11-dyn-transl", titre: "PFD en translation : ΣF = m·a",
         recto: "Qu'énonce le PFD pour un solide en translation ? Comment l'appliquer à un ascenseur ?",
-        verso: `<div class="formule">ΣF<sub>ext</sub> = m·a</div><ul><li>m en kg, a en m/s² (a = Δv/Δt), F en N</li><li>Ascenseur qui démarre en montée : T − m·g = m·a → T = m·(g + a)</li><li>1<sup>re</sup> loi : sans force, vitesse conservée (repère galiléen) ; 3<sup>e</sup> loi : actions réciproques opposées</li></ul><p class="astuce">Axe dans le sens du mouvement ; a &lt; 0 = freinage. km/h ÷ 3,6 → m/s.</p>`,
+        verso: `<div class="formule">ΣF<sub>ext</sub> = m·a</div><ul><li>m en kg, a en m/s² (a = Δv/Δt), F en N</li><li>Ascenseur qui démarre en montée : T − m·g = m·a → T = m·(g + a)</li><li>1<sup>re</sup> loi : sans force, vitesse conservée (repère galiléen) ; 3<sup>e</sup> loi : actions réciproques opposées</li></ul><p class="astuce">Axe dans le sens du mouvement ; a &lt; 0 = freinage. km/h divisés par 3,6 → m/s.</p>`,
         quiz: [{ enonce: "Ascenseur 1 000 kg, a = 1 m/s² vers le haut : T ≈", choix: ["10,8 kN", "9,8 kN", "1 kN"], bonne: 0 }, { enonce: "Si ΣF<sub>ext</sub> = 0, le solide…", choix: ["est immobile ou en mouvement rectiligne uniforme", "s'arrête forcément", "accélère"], bonne: 0 }, { enonce: "72 km/h =", choix: ["20 m/s", "259 m/s", "7,2 m/s"], bonne: 0 }] },
       { id: "tsi-s11-dyn-rot", titre: "PFD en rotation : ΣM = J·α",
         recto: "Qu'énonce le PFD pour un solide en rotation autour d'un axe fixe ? Comment calculer un temps de démarrage ?",

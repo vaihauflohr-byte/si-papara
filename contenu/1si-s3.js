@@ -463,7 +463,7 @@
         quiz: [{ enonce: "CAN 8 bits, PE = 5 V : q ≈ …", choix: ["19,5 mV", "0,625 V", "5 mV"], bonne: 0 }, { enonce: "De 8 à 10 bits (même PE), le quantum…", choix: ["Est divisé par 4", "Est multiplié par 4", "Ne change pas"], bonne: 0 }] },
       { id: "1si-s3-can-cna", titre: "Quantum d'un CNA",
         recto: "Quantum d'un CNA n bits, et tension de sortie pour un code N ?",
-        verso: `<div class="formule">CNA : q = PE / (2<sup>n</sup> − 1)</div><div class="formule">V<sub>s</sub> = V<sub>smin</sub> + N × q &nbsp;·&nbsp; N = (V<sub>s</sub> − V<sub>smin</sub>) / q</div><p>N va de 0 à N<sub>max</sub> = 2<sup>n</sup> − 1 ; PE est atteinte pour N<sub>max</sub>.</p><p class="astuce">CAN : ÷ 2<sup>n</sup> ; CNA : ÷ (2<sup>n</sup> − 1). 3 bits, PE = 7 V → q = 1 V.</p>`,
+        verso: `<div class="formule">CNA : q = PE / (2<sup>n</sup> − 1)</div><div class="formule">V<sub>s</sub> = V<sub>smin</sub> + N × q &nbsp;·&nbsp; N = (V<sub>s</sub> − V<sub>smin</sub>) / q</div><p>N va de 0 à N<sub>max</sub> = 2<sup>n</sup> − 1 ; PE est atteinte pour N<sub>max</sub>.</p><p class="astuce">CAN : PE divisée par 2<sup>n</sup> ; CNA : PE divisée par (2<sup>n</sup> − 1). 3 bits, PE = 7 V → q = 1 V.</p>`,
         quiz: [{ enonce: "CNA 3 bits, PE = 7 V : sortie pour 101 ?", choix: ["5 V", "7 V", "3 V"], bonne: 0 }, { enonce: "Code maximal d'un CNA 8 bits :", choix: ["255", "256", "8"], bonne: 0 }] },
       { id: "1si-s3-can-bits", titre: "Nombre de bits et codes binaires",
         recto: "Combien de valeurs sur n bits ? Comment passer du binaire au décimal ?",

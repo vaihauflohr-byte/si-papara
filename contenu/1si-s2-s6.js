@@ -216,7 +216,7 @@
         ] },
       { id: C.vit, titre: "Vitesse moyenne et conversions",
         recto: "Comment calculer une vitesse moyenne (linéaire et angulaire) et convertir les unités ?",
-        verso: `<div class="formule">v<sub>moy</sub> = Δx / Δt &nbsp;·&nbsp; ω<sub>moy</sub> = Δθ / Δt</div><div class="formule">ω = π·N / 30</div><ul><li>km/h → m/s : ÷ 3,6 ; m/s → km/h : × 3,6</li><li>1 tour = 2π rad = 360° ; N en tr/min, ω en rad/s</li></ul><p class="astuce">Toujours passer en unités SI (m, s, rad) avant de calculer.</p>`,
+        verso: `<div class="formule">v<sub>moy</sub> = Δx / Δt &nbsp;·&nbsp; ω<sub>moy</sub> = Δθ / Δt</div><div class="formule">ω = π·N / 30</div><ul><li>km/h → m/s : on divise par 3,6 ; m/s → km/h : on multiplie par 3,6</li><li>1 tour = 2π rad = 360° ; N en tr/min, ω en rad/s</li></ul><p class="astuce">Toujours passer en unités SI (m, s, rad) avant de calculer.</p>`,
         quiz: [
           { enonce: "72 km/h = …", choix: ["20 m/s", "259,2 m/s", "1,2 m/s"], bonne: 0 },
           { enonce: "N = 300 tr/min → ω ≈ …", choix: ["31,4 rad/s", "5 rad/s", "1885 rad/s"], bonne: 0 },
