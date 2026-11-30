@@ -85,7 +85,7 @@
       const plus = restes(ws.map((w) => (tot - n) * w / Ws), tot - n);
       qs.forEach((y, j) => { PTS[y.n] = (1 + plus[j]) / 4; });
     });
-    const q = f.q.map((x) => ({ ...x, pts: PTS[x.n] || 0.25 }));
+    const q = f.q.map((x) => ({ ...x, pts: PTS[x.n] || 0.25, sj: !!f.sansJury }));
     // l : numérotation du sujet quand elle n'est pas 1, 2, 3… (QA-1, QB-4…) ; n reste le rang de la question
     const lab = (n) => { const y = q.find((z) => z.n === n); return y && y.l ? y.l : String(n); };
     const parties = f.parties.map((p) => { const qs = q.filter((x) => x.p === p.id); return { ...p, qs, bq: lab(p.q[0]) + ' à ' + lab(p.q[1]), sur: qs.reduce((a, x) => a + x.pts, 0) }; });
@@ -212,29 +212,31 @@
     return `<li><a href="#ecrits-sujet-${x.id}"><b>${x.y}</b><span>${E(titreDe(x))}${x.n ? ` <small>(${E(x.n)})</small>` : ''}</span>${aFiche(x.id) ? '<span class="ec-tag">corrigé complet</span>' : ''}${last ? `<span class="ec-tag ok">${nf(last.note, 1)}/20</span>` : cs.length ? '<span class="ec-tag w">à corriger</span>' : ''}${ps ? `<span class="ec-tag">${ps} partie${ps > 1 ? 's' : ''} seule${ps > 1 ? 's' : ''}</span>` : ''}</a></li>`;
   }
   const titreDe = (x) => (FI[x.id] && FI[x.id].titre) || x.th;
+  /* Ancien format de l'interne (2014 à 2016) : durée, coefficient et intitulé propres au sujet. */
+  const durDe = (x) => x.d || EPR[x.t].dur, coefDe = (x) => x.cf || EPR[x.t].coef, nomDe = (x) => x.nm || EPR[x.t].nom;
 
   /* ---------- page d'un sujet ---------- */
   function liens(x, F) {
     const u = x.u.map((v, i) => `<a class="b" href="${E(v)}" target="_blank" rel="noopener">${x.u.length > 1 ? `Sujet officiel, fichier ${i + 1}` : 'Ouvrir le sujet officiel (PDF)'}</a>`).join('');
     const d = `<a class="b sec" href="https://drive.google.com/drive/search?q=${encodeURIComponent(x.f[0])}" target="_blank" rel="noopener">Mon exemplaire dans Google Drive</a>`;
-    const r = F && F.rapport ? `<a class="b sec" href="${E(F.rapport)}" target="_blank" rel="noopener">Rapport du jury ${x.y}</a>` : '';
+    const r = F && F.rapport ? `<a class="b sec" href="${E(F.rapport)}" target="_blank" rel="noopener">${F.rapportT ? E(F.rapportT) : 'Rapport du jury ' + x.y}</a>` : '';
     return `<div class="ec-links">${u}${r}${d}</div>`;
   }
   function pageSujet(id) {
     styles();
     const x = sujet(id); if (!x) return accueil();
     const D = EPR[x.t], F = fiche(id), cs = S().comp.filter((c) => c.id === id).sort((a, b) => b.t - a.t), run = S().run;
-    let h = `<a class="back" href="#ecrits">← Les écrits</a><div class="eyebrow">${D.court} · session ${x.y} · ${hm(D.dur)} · coefficient ${D.coef}</div><h1>${E(titreDe(x))}</h1><p class="muted">${E(D.nom)}${x.n ? ' · ' + E(x.n) : ''} · ${x.p} pages${x.u.length > 1 ? ' en ' + x.u.length + ' fichiers' : ''}.</p>${liens(x, F)}`;
+    let h = `<a class="back" href="#ecrits">← Les écrits</a><div class="eyebrow">${D.court} · session ${x.y} · ${hm(durDe(x))} · coefficient ${coefDe(x)}</div><h1>${E(titreDe(x))}</h1><p class="muted">${E(nomDe(x))}${x.n ? ' · ' + E(x.n) : ''} · ${x.p} pages${x.u.length > 1 ? ' en ' + x.u.length + ' fichiers' : ''}.</p>${liens(x, F)}`;
     if (run && run.id === id) h += `<div class="hint">${run.seule ? `La partie ${E(run.seule)} de ce sujet est en cours` : 'Une composition de ce sujet est en cours'} (commencée le ${jour(run.t0)}). <a href="#${E(routeRun(run))}">Reprendre le chronomètre</a></div>`;
     if (F) {
       const nq = F.q.length;
       h += `<p>${nq} questions en ${F.parties.length} parties indépendantes. ${F.stats ? `Rapport du jury : ${F.stats.copies} copies, moyenne ${nf(F.stats.moy)}, meilleure note ${nf(F.stats.max)}.` : ''}</p>
-      <div class="modes" style="margin:16px 0"><button class="mode" data-go="ecrits-lecture-${id}" style="background:#4a5fa8"><b>1. Lecture stratégique</b><span>15 minutes pour bâtir ton plan d’attaque, puis comparaison avec le plan modèle.${S().lect[id] ? ` Dernière : ${nf(S().lect[id].acc, 0)} % d’accord.` : ''}</span></button><button class="mode" data-go="ecrits-compo-${id}" style="background:${D.coul}"><b>2. Composer</b><span>${hm(D.dur)} au chronomètre, sur papier, avec ton budget de temps par partie.</span></button><button class="mode" data-go="ecrits-corrige-${id}" style="background:#2f6f4e"><b>3. Le corrigé</b><span>Question par question : la copie modèle et ce que le jury a écrit.</span></button></div>
-      <div class="ec-sc"><table class="ec-tab"><tr><th>Partie</th><th>Questions</th><th>Poids estimé</th><th>Ce que dit le jury</th></tr>${F.parties.map((p) => `<tr><td><b>${E(p.id)}</b> · ${E(p.titre)}</td><td class="n">${E(p.bq)}</td><td class="n">${nf(p.sur)} / 20</td><td><small>${E(p.jury)}</small></td></tr>`).join('')}</table></div>
+      <div class="modes" style="margin:16px 0"><button class="mode" data-go="ecrits-lecture-${id}" style="background:#4a5fa8"><b>1. Lecture stratégique</b><span>15 minutes pour bâtir ton plan d’attaque, puis comparaison avec le plan modèle.${S().lect[id] ? ` Dernière : ${nf(S().lect[id].acc, 0)} % d’accord.` : ''}</span></button><button class="mode" data-go="ecrits-compo-${id}" style="background:${D.coul}"><b>2. Composer</b><span>${hm(durDe(x))} au chronomètre, sur papier, avec ton budget de temps par partie.</span></button><button class="mode" data-go="ecrits-corrige-${id}" style="background:#2f6f4e"><b>3. Le corrigé</b><span>Question par question : la copie modèle et ce que le jury a écrit.</span></button></div>
+      <div class="ec-sc"><table class="ec-tab"><tr><th>Partie</th><th>Questions</th><th>Poids estimé</th>${F.sansJury ? '' : '<th>Ce que dit le jury</th>'}</tr>${F.parties.map((p) => `<tr><td><b>${E(p.id)}</b> · ${E(p.titre)}</td><td class="n">${E(p.bq)}</td><td class="n">${nf(p.sur)} / 20</td>${F.sansJury ? '' : `<td><small>${E(p.jury)}</small></td>`}</tr>`).join('')}</table></div>
       <h2 class="sec">Un soir de semaine : une seule partie</h2><p class="muted">La partie au chronomètre, au temps que lui donne le plan, puis corrigée comme une copie entière. Sa note reste à part : elle n’entre pas dans la prévision, qui ne compte que les sujets entiers.</p>
       <div class="btns ec-seules">${F.parties.map((p) => `<a class="b sec" href="#ecrits-partie-${E(p.id)}-${id}">Partie ${E(p.id)} · ${hm(budgetPartie(id, p))}</a>`).join('')}</div>`;
     } else {
-      h += `<div class="hint">Pas encore de corrigé question par question pour ce sujet. Compose-le au chronomètre, puis note-toi avec le rapport du jury de la session ${x.y} : ta note entre dans la prévision.</div><div class="btns" style="margin-top:14px"><button class="b" data-go="ecrits-compo-${id}">Composer en conditions réelles (${hm(D.dur)})</button></div>`;
+      h += `<div class="hint">Pas encore de corrigé question par question pour ce sujet. Compose-le au chronomètre, puis note-toi avec le rapport du jury de la session ${x.y} : ta note entre dans la prévision.</div><div class="btns" style="margin-top:14px"><button class="b" data-go="ecrits-compo-${id}">Composer en conditions réelles (${hm(durDe(x))})</button></div>`;
     }
     if (cs.length) {
       h += `<h2 class="sec">Mes compositions</h2><div class="ec-sc"><table class="ec-tab"><tr><th>Date</th><th>Durée</th><th>Note</th><th></th></tr>${cs.map((c) => { const N = noteComp(c); return `<tr><td>${jour(c.t)}${c.seule ? `<br><small>partie ${E(c.seule)} seule</small>` : ''}${c.pause ? '<br><small>avec pause</small>' : ''}</td><td class="n">${c.d ? hm(c.d) : '—'}</td><td class="n">${N ? (N.seule ? `${nf(N.ptsCorr)} / ${nf(N.surCorr)} pt<br><small>${n20(N.note)} sur la partie</small>` : n20(N.note) + (N.complet ? '' : `<br><small>${N.parties} partie${N.parties > 1 ? 's' : ''} sur ${N.tot} corrigée${N.parties > 1 ? 's' : ''}</small>`)) : '—'}</td><td><a href="#ecrits-corr-${id}-${c.t}${c.seule ? '-' + E(c.seule) : ''}">${N ? 'Voir la correction' : 'Corriger'}</a></td></tr>`; }).join('')}</table></div>`;
@@ -251,7 +253,7 @@
       ${r && r.com ? `<div class="corr" style="margin-top:8px"><b>${r.ia ? 'Correction de l’IA' : 'Ton auto-évaluation'}</b><p>${E(r.com)}</p></div>` : ''}
       ${opts.auto ? `<div class="ec-auto" data-q="${q.n}">${[[1, 'Juste'], [0.5, 'À moitié'], [0.25, 'Amorcé'], [0, 'Faux ou rien']].map(([k, t]) => `<button type="button" data-k="${k}" class="${r && !r.ia && r.pts != null && Math.abs(r.pts - quart(k * q.pts)) < 0.01 ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
       <details${opts.ouvert ? ' open' : ''}><summary>La copie modèle</summary><div class="modele">${br(q.r)}</div></details>
-      <details${opts.ouvert ? ' open' : ''}><summary>Ce que le jury a écrit${q.tx ? ` · ${E(q.tx)}` : ''}</summary><div class="jury"><p>${br(q.j)}</p></div></details></div>`;
+      ${q.sj ? '' : `<details${opts.ouvert ? ' open' : ''}><summary>Ce que le jury a écrit${q.tx ? ` · ${E(q.tx)}` : ''}</summary><div class="jury"><p>${br(q.j)}</p></div></details>`}</div>`;
   }
   // le type d'exercice pédagogique le plus proche d'une question du sujet
   function typePeda(t) {
@@ -262,9 +264,9 @@
     styles();
     const x = sujet(id), F = fiche(id); if (!x || !F) return pageSujet(id);
     let h = `<a class="back" href="#ecrits-sujet-${id}">← ${E(F.titre)}</a><div class="eyebrow">${EPR[x.t].court} · session ${x.y} · le corrigé</div><h1>Le corrigé question par question</h1>
-    <p class="muted">Cherche d’abord la question toi-même, puis ouvre la copie modèle. « Ce que le jury a écrit » reprend les éléments de correction et les remarques du rapport ${x.y}.</p>
-    <div class="jury"><b>Ce que le jury a écrit sur l’épreuve</b>${F.general.map((g) => `<p>• ${E(g)}</p>`).join('')}</div>`;
-    F.parties.forEach((p) => { h += `<h2 class="sec">Partie ${E(p.id)} · ${E(p.titre)} <small class="muted">(${nf(p.sur)} pt)</small></h2><div class="jury"><b>Le jury sur cette partie</b><p>${E(p.jury)}</p></div>${p.qs.map((q) => blocQ(q)).join('')}`; });
+    <p class="muted">${F.sansJury ? 'Cherche d’abord la question toi-même, puis ouvre la copie modèle. Aucun rapport du jury ni élément de correction n’a été retrouvé pour ce sujet : la copie modèle est vérifiée par le calcul, sans commentaire du jury.' : `Cherche d’abord la question toi-même, puis ouvre la copie modèle. « Ce que le jury a écrit » reprend les éléments de correction et les remarques du rapport ${x.y}.`}</p>
+    <div class="jury"><b>${F.sansJury ? 'Sur l’épreuve' : 'Ce que le jury a écrit sur l’épreuve'}</b>${F.general.map((g) => `<p>• ${E(g)}</p>`).join('')}</div>`;
+    F.parties.forEach((p) => { h += `<h2 class="sec">Partie ${E(p.id)} · ${E(p.titre)} <small class="muted">(${nf(p.sur)} pt)</small></h2>${F.sansJury ? '' : `<div class="jury"><b>Le jury sur cette partie</b><p>${E(p.jury)}</p></div>`}${p.qs.map((q) => blocQ(q)).join('')}`; });
     app().innerHTML = h; app().onclick = null;
   }
 
@@ -272,12 +274,12 @@
   function lecture(id) {
     styles();
     const x = sujet(id), F = fiche(id); if (!x || !F) return pageSujet(id);
-    const D = EPR[x.t], n = F.parties.length, dispo = D.dur - 30, L = S().lect[id];
+    const D = { ...EPR[x.t], nom: nomDe(x), dur: durDe(x) }, n = F.parties.length, dispo = durDe(x) - 30, L = S().lect[id];
     let fin = 0, tm = 0;
     let h = `<a class="back" href="#ecrits-sujet-${id}">← ${E(F.titre)}</a><div class="eyebrow">${D.court} · session ${x.y} · lecture stratégique</div><h1>Les 15 premières minutes</h1>
-    <p class="muted">Ouvre le sujet et survole-le en entier : les parties, les questions, les documents réponses, les valeurs « données pour la suite ». Puis construis ton plan : dans quel ordre, combien de minutes, quelles questions récolter d’abord, quels pièges éviter. Ton temps de composition : ${hm(D.dur)}, dont ${hm(dispo)} à répartir (15 min de lecture et 15 min de relecture réservées).</p>
+    <p class="muted">Ouvre le sujet et survole-le en entier : les parties, les questions, les documents réponses, les valeurs « données pour la suite ». Puis construis ton plan : dans quel ordre, combien de minutes, quelles questions récolter d’abord, quels pièges éviter. Ton temps de composition : ${hm(durDe(x))}, dont ${hm(dispo)} à répartir (15 min de lecture et 15 min de relecture réservées).</p>
     ${liens(x, F)}<div class="btns" style="align-items:center"><span class="ec-clock" id="ec-cl" style="font-size:34px;padding:10px 18px">15:00</span><button class="b" id="ec-go">Démarrer les 15 minutes</button></div>
-    <div class="ec-sc"><table class="ec-tab ec-plan" style="margin-top:16px"><tr><th>Partie</th><th>Ordre</th><th>Minutes</th><th>Questions sûres à faire d’abord</th><th>Pièges repérés</th></tr>${F.parties.map((p, i) => { const v = L && L.plan && L.plan[p.id] || {}; return `<tr><td><b>${E(p.id)}</b> · ${E(p.titre)}<br><small>questions ${E(p.bq)} (${p.qs.length})</small></td><td><select data-o="${E(p.id)}">${Array.from({ length: n }, (_, k) => `<option${(v.o || i + 1) === k + 1 ? ' selected' : ''}>${k + 1}</option>`).join('')}</select></td><td><input type="number" min="0" max="${D.dur}" step="5" data-m="${E(p.id)}" value="${v.m != null ? v.m : ''}" placeholder="min"></td><td><input data-c="${E(p.id)}" value="${E(v.c || '')}" placeholder="ex. Q18 à Q20"></td><td><input data-p="${E(p.id)}" value="${E(v.p || '')}" placeholder="ex. unité, hypothèse"></td></tr>`; }).join('')}</table></div>
+    <div class="ec-sc"><table class="ec-tab ec-plan" style="margin-top:16px"><tr><th>Partie</th><th>Ordre</th><th>Minutes</th><th>Questions sûres à faire d’abord</th><th>Pièges repérés</th></tr>${F.parties.map((p, i) => { const v = L && L.plan && L.plan[p.id] || {}; return `<tr><td><b>${E(p.id)}</b> · ${E(p.titre)}<br><small>questions ${E(p.bq)} (${p.qs.length})</small></td><td><select data-o="${E(p.id)}">${Array.from({ length: n }, (_, k) => `<option${(v.o || i + 1) === k + 1 ? ' selected' : ''}>${k + 1}</option>`).join('')}</select></td><td><input type="number" min="0" max="${durDe(x)}" step="5" data-m="${E(p.id)}" value="${v.m != null ? v.m : ''}" placeholder="min"></td><td><input data-c="${E(p.id)}" value="${E(v.c || '')}" placeholder="ex. Q18 à Q20"></td><td><input data-p="${E(p.id)}" value="${E(v.p || '')}" placeholder="ex. unité, hypothèse"></td></tr>`; }).join('')}</table></div>
     <p id="ec-tot" class="muted"></p><div class="btns"><button class="b" id="ec-cmp">Comparer au plan modèle</button></div><div id="ec-res"></div>`;
     app().innerHTML = h;
     const lire = () => { const o = {}; F.parties.forEach((p) => { o[p.id] = { o: +$(`[data-o="${p.id}"]`).value, m: $(`[data-m="${p.id}"]`).value === '' ? null : +$(`[data-m="${p.id}"]`).value, c: $(`[data-c="${p.id}"]`).value.trim().slice(0, 200), p: $(`[data-p="${p.id}"]`).value.trim().slice(0, 200) }; }); return o; };
@@ -352,12 +354,12 @@ Réponds en JSON : {"note_sur_10": 7, "bien": ["…"], "a_revoir": ["…"], "con
     const ordre = F ? parts.slice().sort((a, b) => ((L && L.plan && L.plan[a.id] ? L.plan[a.id].o : a.lecture.ordre) - (L && L.plan && L.plan[b.id] ? L.plan[b.id].o : b.lecture.ordre))) : [];
     let h = `<a class="back" href="#ecrits-sujet-${id}">← ${E(titreDe(x))}</a><div class="eyebrow">${D.court} · session ${x.y}</div><h1>Composer en conditions réelles</h1>
     <div class="keep"><b>Avant de lancer le chronomètre</b><ul><li>Le sujet ouvert ou imprimé, avec ses documents réponses (à rendre tous, même vides).</li><li>Des copies : une copie séparée par partie, chaque feuille numérotée, le numéro de la question avant chaque réponse.</li><li>Expression littérale, puis valeurs, puis résultat encadré avec son unité.</li><li>Téléphone en mode avion ; cet écran reste allumé pendant l’épreuve si l’appareil le permet.</li></ul></div>${liens(x, F)}
-    <div class="fields"><div class="fld"><label for="ec-dur">Durée de l’épreuve</label><input id="ec-dur" type="number" min="30" max="480" step="5" value="${D.dur}"><span class="u">minutes${x.t[0] !== 'a' ? ` (officiel : ${hm(D.dur)})` : ' (à vérifier sur le sujet)'}</span></div></div>`;
+    <div class="fields"><div class="fld"><label for="ec-dur">Durée de l’épreuve</label><input id="ec-dur" type="number" min="30" max="480" step="5" value="${durDe(x)}"><span class="u">minutes${x.t[0] !== 'a' ? ` (officiel : ${hm(durDe(x))})` : ' (à vérifier sur le sujet)'}</span></div></div>`;
     if (F) h += `<h2 class="sec">Ton budget de temps</h2><p class="muted">${L ? 'Repris de ta lecture stratégique du ' + jour(L.t) + '.' : 'Plan modèle ; fais la lecture stratégique pour composer avec ton propre plan.'} Le chronomètre te dira quand une partie dépasse son budget.</p><div class="ec-sc"><table class="ec-tab"><tr><th>Ordre</th><th>Partie</th><th>Budget</th></tr>${ordre.map((p, i) => `<tr><td class="n">${i + 1}</td><td><b>${E(p.id)}</b> · ${E(p.titre)}</td><td class="n">${hm(budg(p))}</td></tr>`).join('')}</table></div>`;
     h += `<div class="btns" style="margin-top:16px"><button class="b" id="ec-start">Lancer le chronomètre</button></div>`;
     app().innerHTML = h;
     $('#ec-start').onclick = () => {
-      const dur = Math.max(30, Math.min(480, +$('#ec-dur').value || D.dur));
+      const dur = Math.max(30, Math.min(480, +$('#ec-dur').value || durDe(x)));
       S().run = { id, t0: Date.now(), dur, pz: [], cur: ordre.length ? ordre[0].id : null, b: Object.fromEntries(parts.map((p) => [p.id, budg(p)])), sp: {}, ord: ordre.map((p) => p.id), since: Date.now() };
       save(); chrono(id);
     };
@@ -528,7 +530,7 @@ Réponds en JSON : {"texte": "la transcription, une ligne par ligne de la copie"
   function promptCorr(F, x, p, pages) {
     const tout = pages.map((t, i) => `--- page ${i + 1} ---\n${t}`).join('\n');
     const bar = p.qs.map((q) => `Q${q.n}${q.l ? ` (numérotée ${q.l} dans le sujet et sur la copie)` : ''} (barème ${q.pts} pt). Énoncé résumé : ${q.q}\nÉléments de correction : ${q.r.replace(/\n/g, ' ')}\nCe que le jury a écrit : ${q.j}`).join('\n\n');
-    const corps = (copie) => `Tu es membre du jury de l'agrégation ${EPR[x.t].c} SII, option ingénierie électrique. Tu corriges la partie ${p.id} (${p.titre}) d'une copie sur le sujet « ${F.titre} » (session ${x.y}, ${EPR[x.t].nom}, ${hm(EPR[x.t].dur)}).
+    const corps = (copie) => `Tu es membre du jury de l'agrégation ${EPR[x.t].c} SII, option ingénierie électrique. Tu corriges la partie ${p.id} (${p.titre}) d'une copie sur le sujet « ${F.titre} » (session ${x.y}, ${nomDe(x)}, ${hm(durDe(x))}).
 
 Ce que le rapport du jury attend sur cette épreuve :
 ${F.general.map((g) => '- ' + g).join('\n')}
