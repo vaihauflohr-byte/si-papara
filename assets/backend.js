@@ -610,7 +610,13 @@ window.SIP = window.SIP || {};
       try { avant = JSON.parse(localStorage.getItem(CLE_AVANT)); localStorage.removeItem(CLE_AVANT); } catch (e) {}
       if (avant) SIP.session.set(avant); else SIP.session.clear();
     },
-    effacer() { try { localStorage.removeItem(CLE_APERCU); } catch (e) {} }   // efface les essais faits en aperçu
+    effacer() {   // efface les essais faits en aperçu, et le projet planeur fait en aperçu (voir entrainements/2si-planeur/qui.js)
+      try {
+        localStorage.removeItem(CLE_APERCU); localStorage.removeItem("sip_2si_planeur_range:apercu");
+        if (localStorage.getItem("sip_2si_planeur_qui") === "apercu") ["sip_2si_planeur", "sip_2si_planeur_atelier", "sip_2si_planeur_t", "sip_2si_planeur_envoye",
+          "sip_2si_planeur_gagnes", "sip_2si_planeur_jeu", "sip_2si_planeur_points"].forEach((k) => localStorage.removeItem(k));
+      } catch (e) {}
+    }
   };
   // =====================================================================
   //  Vérification des réponses rédigées par l'IA : fonction Supabase « corriger »

@@ -5,6 +5,8 @@
 (function () {
   "use strict";
   const K1 = "sip_2si_planeur", K2 = "sip_2si_planeur_atelier", KT = "sip_2si_planeur_t";
+  const KE = "sip_2si_planeur_envoye";          // le travail de cet appareil est sur le compte jusqu'à cette date (qui.js s'en sert quand un autre élève se connecte ici)
+  const envoye = (t) => { try { localStorage.setItem(KE, String(t)); } catch (e) { /* rien */ } };
   const lire = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   const el = document.getElementById("sync-etat");
   const MSG = { hors: `Tu n'es pas connecté : ton avancement reste sur cet appareil. <a href="../index.html">Me connecter</a> pour le retrouver partout.`,
@@ -26,9 +28,9 @@
   async function pousser() {
     clearTimeout(minuterie); minuterie = 0; clearTimeout(relance); relance = 0;
     if (enVol) { encore = true; return; }                // un envoi à la fois : le suivant part juste après, avec le travail le plus récent
-    enVol = true; sale = false; const a = lire(K2), r = window.PLANEUR_RESUME ? window.PLANEUR_RESUME() : {};
+    enVol = true; sale = false; const a = lire(K2), r = window.PLANEUR_RESUME ? window.PLANEUR_RESUME() : {}, t = +localStorage.getItem(KT) || Date.now();
     if (a && a.idees) { const c = a.idees[a.choisi == null ? a.n || 0 : a.choisi]; r.planeur = c && c.nom ? c.nom : ""; r.choisi = a.choisi != null; }
-    try { await SIP.api.projetEnregistrer(Object.assign({}, distant, { planeur: { d: lire(K1) || {}, a, t: +localStorage.getItem(KT) || Date.now(), r } })); nEssais = 0; if (!sale) dire("ok"); }
+    try { await SIP.api.projetEnregistrer(Object.assign({}, distant, { planeur: { d: lire(K1) || {}, a, t, r } })); nEssais = 0; envoye(t); if (!sale) dire("ok"); }
     catch (e) { sale = true; if (expiree(e)) { arret = true; dire("hors"); } else { dire("erreur"); plusTard(pousser); } }
     finally { enVol = false; if (encore) { encore = false; if (!arret) pousser(); } }
   }
@@ -39,10 +41,10 @@
       retours(r);
       if (p && p.t > tl) {                              // le compte est plus récent que cet appareil : on reprend le compte
         localStorage.setItem(K1, JSON.stringify(p.d || {})); if (p.a) localStorage.setItem(K2, JSON.stringify(p.a)); else localStorage.removeItem(K2);
-        localStorage.setItem(KT, String(p.t)); location.reload(); return;
+        localStorage.setItem(KT, String(p.t)); envoye(p.t); location.reload(); return;
       }
       pret = true; nEssais = 0;
-      if (tl > (p ? p.t : 0) || (!p && (lire(K1) || lire(K2)))) { if (!tl) localStorage.setItem(KT, String(Date.now())); pousser(); } else dire("ok");
+      if (tl > (p ? p.t : 0) || (!p && (lire(K1) || lire(K2)))) { if (!tl) localStorage.setItem(KT, String(Date.now())); pousser(); } else { if (p) envoye(p.t); dire("ok"); }
     } catch (e) { if (expiree(e)) { arret = true; dire("hors"); } else { dire("erreur"); plusTard(demarrer); } }
     finally { demarrage = false; }
   }

@@ -29,7 +29,7 @@
       (att && !ap ? `<div class="demo-banniere">${pluriel(att, "résultat")} en attente d'envoi (pas de réseau). Envoi automatique au retour de la connexion.</div>` : "");
     if (!ap) return;
     document.getElementById("ap-niv").onchange = (e) => { SIP.apercu.demarrer(e.target.value); ETAT = null; aller("#/tableau"); };
-    document.getElementById("ap-raz").onclick = () => { if (confirm("Effacer tous les essais faits en aperçu (séries, fiches, révisions) dans ce navigateur ?")) { SIP.apercu.effacer(); ETAT = null; aller("#/tableau"); } };
+    document.getElementById("ap-raz").onclick = () => { if (confirm("Effacer tous les essais faits en aperçu (séries, fiches, révisions, projet planeur) dans ce navigateur ?")) { SIP.apercu.effacer(); ETAT = null; aller("#/tableau"); } };
     document.getElementById("ap-fin").onclick = () => { SIP.apercu.quitter(); ETAT = null; aller(SIP.session.get() ? "#/tableau" : "#/"); };
   }
   // navigation qui recharge la vue même si l'adresse ne change pas

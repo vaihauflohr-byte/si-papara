@@ -266,7 +266,7 @@
   page.addEventListener("toggle", (ev) => { const d = ev.target; if (d.dataset && d.dataset.palier) ouverts[d.dataset.palier] = d.open; }, true);
   const session = () => { try { return window.SIP && SIP.session && SIP.session.get(); } catch (e) { return null; } };
   async function lireSeries(force) {          // les séries notées de l'élève connecté (son historique d'entraînements)
-    const s = session(); if (!s || s.apercu || !window.SIP || !SIP.api || !SIP.api.etat) { series = null; seriesLues = true; return; }
+    const s = session(); if (!s || !window.SIP || !SIP.api || !SIP.api.etat) { series = null; seriesLues = true; return; }          // en aperçu : les séries faites en aperçu (base de ce navigateur)
     if (!force && Date.now() - lu < 60000) return; lu = Date.now();
     try { const r = await SIP.api.etat(); series = seriesDe((r && r.historique) || []); seriesLues = true; } catch (e) { /* hors ligne : on garde ce qu'on avait */ }
   }
@@ -292,7 +292,7 @@
     let h = `<div class="jeu-niv"><button type="button" class="jeu-note" data-aller="eval" title="Tous mes défis et mes points"><span>Niveau ${N.n} · ${N.nom}</span><b>${fr(R.note)}<small> / 20</small></b></button>
       <div class="jeu-alt">${jauge(R.note)}<span>${suiv ? `Encore ${reste} point${reste > 1 ? "s" : ""} pour le niveau ${suiv.n}, ${suiv.nom}` : "Niveau 4, Record : tu es tout en haut"} · <button type="button" class="btn-lien" data-aller="eval">mes défis →</button></span></div></div>`;
     if (m) {
-      const gn = gain(m.id), auto = m.auto || (m.module && s && !s.apercu), bt = boutonMission(m);
+      const gn = gain(m.id), auto = m.auto || (m.module && s), bt = boutonMission(m);
       h += `<div class="jeu-mission${b ? "" : " seul"}"><span class="jeu-et">Mission ${m.n} sur ${m.total} · Étape ${m.etape} : ${esc(m.titre)}</span><p class="jeu-quoi">${m.t}</p>
         <div class="jeu-b">${gn.pts ? `<span class="jeu-gain">+${gn.pts} point${gn.pts > 1 ? "s" : ""}${gn.quand ? ` <small>${esc(gn.quand)}</small>` : ""}</span>` : ""}${bt || `<span class="etiquette">à faire en vrai, dans la salle</span>`}
         ${auto ? `<span class="gd-auto">Elle se valide toute seule quand c'est fait.</span>` : `<button type="button" class="btn sec" data-gfait="${esc(m.id)}">C'est fait ✓</button>`}</div></div>`;
