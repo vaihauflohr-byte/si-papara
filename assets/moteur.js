@@ -45,6 +45,7 @@
   //  - { gen: (r) => ({ enonce, reponse, unite, tolerance(%), absolu?, explication }), fiche }            → calcul
   //  - { gen: (r) => ({ type:"texte", enonce, reponses:[…], explication }), fiche }                          → réponse courte (binaire, hexa, mot)
   //  - { gen: (r) => ({ type:"qcm", enonce, choix, bonne, explication }), fiche }                             → QCM à données aléatoires
+  //  Toutes : « notion » (facultatif, HTML) = « Le mot à connaître », un mot nouveau expliqué avec un dessin, affiché au-dessus de l'énoncé
   function melangerQcm(q) {
     const ordre = R.melange(q.choix.map((c, i) => i));
     return Object.assign({}, q, { type: "qcm", choix: ordre.map((i) => q.choix[i]), bonne: ordre.indexOf(q.bonne) });
@@ -107,6 +108,7 @@
       racine.innerHTML = `${entete()}
         <div class="carte q-carte">
           <div class="q-num">Question ${i + 1} / ${n}</div>
+          ${q.notion ? `<div class="q-notion">${q.notion}</div>` : ""}
           <div class="q-enonce">${q.enonce}</div>
           ${corps}
           <div class="retour" hidden></div>
