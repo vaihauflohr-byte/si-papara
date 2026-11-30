@@ -717,7 +717,7 @@
       <div class="cao-outils" id="cao-outils"></div>
       <div class="cao-corps">
         <div class="cao-arbre" id="cao-arbre"></div>
-        <div class="cao-vue"><div id="cao-dialogue"></div><div class="cao-scene"><div class="a3-mini" id="a3-mini" hidden></div><button type="button" class="a3-planb" id="a3-planb" data-o="mini">Voir le plan</button><canvas id="a3-cv" width="760" height="460" aria-label="Vue 3D : fais glisser pour tourner"></canvas><svg class="a3-marq" id="a3-marq" aria-hidden="true" style="display:none"></svg><div id="a3-esq"></div><div class="cao-menu" id="cao-menu" hidden role="menu"></div><div class="a3-boite" id="a3-boite" hidden><span id="a3-pre"></span><input id="a3-val" type="text" inputmode="decimal" autocomplete="off" aria-label="Valeur de la cote, en millimètres"><span id="a3-unite">mm</span><button type="button" data-o="val-ok" title="Valider la valeur (Entrée)" aria-label="Valider la valeur">✓</button></div><div class="a3-coupe" id="a3-coupe" hidden><b>Coupe</b><span class="a3-cpl" role="group" aria-label="Plan de coupe"><button type="button" data-cpl="x" title="Couper avec un plan parallèle au plan Droite">Droite</button><button type="button" data-cpl="y" title="Couper avec un plan parallèle au plan Dessus">Dessus</button><button type="button" data-cpl="z" title="Couper avec un plan parallèle au plan Face">Face</button></span><input type="range" id="a3-cpr" min="0" max="10" step="0.1" value="5" aria-label="Position du plan de coupe, en millimètres"><span id="a3-cpv"></span><button type="button" data-o="coupe-inv" title="Garder l'autre moitié">⇄</button><button type="button" data-o="coupe" title="Fermer la coupe (touche C)" aria-label="Fermer la coupe">✕</button></div></div><div class="cao-cotes" id="a3-cotes"></div>
+        <div class="cao-vue"><div id="cao-dialogue"></div><div class="cao-scene"><div class="a3-mini" id="a3-mini" hidden></div><div class="dj-fete" id="dj-fete" hidden role="status" aria-live="polite"></div><button type="button" class="a3-planb" id="a3-planb" data-o="mini">Voir le plan</button><canvas id="a3-cv" width="760" height="460" aria-label="Vue 3D : fais glisser pour tourner"></canvas><svg class="a3-marq" id="a3-marq" aria-hidden="true" style="display:none"></svg><div id="a3-esq"></div><div class="cao-menu" id="cao-menu" hidden role="menu"></div><div class="a3-boite" id="a3-boite" hidden><span id="a3-pre"></span><input id="a3-val" type="text" inputmode="decimal" autocomplete="off" aria-label="Valeur de la cote, en millimètres"><span id="a3-unite">mm</span><button type="button" data-o="val-ok" title="Valider la valeur (Entrée)" aria-label="Valider la valeur">✓</button></div><div class="a3-coupe" id="a3-coupe" hidden><b>Coupe</b><span class="a3-cpl" role="group" aria-label="Plan de coupe"><button type="button" data-cpl="x" title="Couper avec un plan parallèle au plan Droite">Droite</button><button type="button" data-cpl="y" title="Couper avec un plan parallèle au plan Dessus">Dessus</button><button type="button" data-cpl="z" title="Couper avec un plan parallèle au plan Face">Face</button></span><input type="range" id="a3-cpr" min="0" max="10" step="0.1" value="5" aria-label="Position du plan de coupe, en millimètres"><span id="a3-cpv"></span><button type="button" data-o="coupe-inv" title="Garder l'autre moitié">⇄</button><button type="button" data-o="coupe" title="Fermer la coupe (touche C)" aria-label="Fermer la coupe">✕</button></div></div><div class="cao-cotes" id="a3-cotes"></div>
           <div class="cao-vues"><svg id="cao-cube" viewBox="-50 -50 100 100" role="group" aria-label="Cube de vue : clique une face pour regarder la pièce de ce côté"></svg><span id="cao-vues"><button type="button" data-vue="iso" title="Vue isométrique : les trois faces du cube se voient pareil, comme dans Onshape">Iso</button><button type="button" data-o="plans" id="cao-pl" title="Afficher ou masquer les trois plans de départ (touche P)">Plans</button><button type="button" data-o="eclate" id="cao-ecl" title="Écarter les trois pièces pour voir comment elles s'assemblent">Éclaté</button><button type="button" data-o="rendu" id="cao-rendu" title="Changer l'affichage">Arêtes</button></span><span class="cao-z" id="cao-esqv"><button type="button" data-o="longueurs" id="cao-lg" title="Afficher ou cacher la longueur de tous les traits, entre parenthèses">Longueurs</button><button type="button" data-o="normale" title="Regarder l'esquisse bien en face (touche N)">Normale à l'esquisse</button></span><span class="cao-z"><button type="button" data-o="zplus" title="Zoom avant" aria-label="Zoom avant">+</button><button type="button" data-o="zmoins" title="Zoom arrière" aria-label="Zoom arrière">−</button><button type="button" data-o="zfit" title="Tout voir">Ajuster</button></span></div></div>
       </div>
       <div class="cao-msgz"><div class="cao-msg" id="cao-msg" aria-live="polite"></div><button type="button" class="cao-aideb" data-o="aide" title="Aide-mémoire : les gestes et les raccourcis (touche ?)" aria-label="Aide-mémoire">?</button></div>
@@ -781,7 +781,7 @@
   const etatP = () => JSON.stringify(piece === "essai" ? lib().f : (idee().cao && idee().cao[piece]) || null), photo = () => ({ p: piece, l: AT.lettre(), j: etatP() });
   const noter = () => { const n = photo(); if (courant && courant.p === n.p && courant.l === n.l && courant.j !== n.j) { hist.push(courant); if (hist.length > 80) hist.shift(); futur = []; } courant = n; };
   function remettre(s) { const d = idee(), v = JSON.parse(s.j); if (s.p === "essai") { const o = lib(); o.f = v || []; } else { d.cao = d.cao || {}; if (v) d.cao[s.p] = v; else delete d.cao[s.p]; }
-    courant = s; trace = null; pt0 = null; curseur = null; sel = null; dial = null; edit = null; cot1 = null; infer = null; maj(); muet = true; AT.rafraichir(); muet = false; }
+    courant = s; trace = null; pt0 = null; curseur = null; sel = null; dial = null; edit = null; cot1 = null; infer = null; djHist = true; maj(); muet = true; AT.rafraichir(); muet = false; }
   function reculer(de, vers, mot) { const s = de.pop(); if (!s) { dire("Rien à " + mot + "."); return maj(); } if (s.l !== AT.lettre()) { hist = []; futur = []; return maj(); } piece = s.p; vers.push(photo()); remettre(s); }
 
   /* ---------- la vue 3D : faces éclairées, vraies arêtes, cube de vue, vue éclatée ---------- */
@@ -1124,6 +1124,7 @@
   const propre = () => { clearTimeout(net); net = setTimeout(() => peindre(), 150); };       // une fois le geste fini, on recalcule l'image fine
   function animer(c, ms) {
     cancelAnimationFrame(anim3); const d0 = Object.assign({}, vue), cles = Object.keys(c); if (c.a != null) { let da = c.a - d0.a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; c = Object.assign({}, c, { a: d0.a + da }); }
+    animVers = { a: c.a, b: c.b, fin: performance.now() + ms };          // où la vue est en train d'aller (une esquisse ouverte pendant ce temps s'en souvient)
     if (calme) { Object.assign(vue, c); return peindre(); }
     const t0 = performance.now(), pas = (t) => { const u = Math.min(1, Math.max(0, (t - t0) / ms)), s = u * u * (3 - 2 * u); cles.forEach((kk) => (vue[kk] = d0[kk] + (c[kk] - d0[kk]) * s)); peindre(u < 1); if (u < 1) anim3 = requestAnimationFrame(pas); }; anim3 = requestAnimationFrame(pas);
   }
@@ -1195,11 +1196,17 @@
       return ["valider", T + "le trou est à sa place : valide l'esquisse."]; }
     return null;
   }
-  function guide() {
+  function guide() {                            // au doigt, les défis ne parlent pas de la touche Entrée : la boîte de valeur a son bouton ✓, les cases sous le dessin se valident au clavier du téléphone
+    const r = guide0(); if (r && r[1] && tactile && piece === "essai" && !lib().tu) r[1] = String(r[0] || "").indexOf("q:#a3-cotes") === 0 ? r[1].replace(/puis Entrée/g, "puis valide sur le clavier") : r[1].replace(/appuie sur Entrée/g, "touche le bouton ✓").replace(/Entrée/g, "le bouton ✓");
+    return r;
+  }
+  function guide0() {
     if (dial && dial.t && dial.t !== "ext") return null;          // une boîte de fonction 3D ouverte : pas de consigne de défi par-dessus
     if (piece === "essai" && lib().tu) { const gT = modeE() === 1 ? guideT() : null; if (gT && tactile) gT[1] = gT[1].replace(/Appuie sur Échap/g, "Touche ✕ dans la boîte").replace(/ \(Souris[^)]*\)/, "").replace(/Déplace la souris[^:]*: la cote mesure alors l'autre distance\. Puis tape/, "Annule (✕) et recommence : la cote proposera l'autre distance. Tape").replace(/Entrée/g, "le bouton ✓"); return gT; }          // les évaluations se font sans guidage ; au doigt, on valide avec le bouton ✓ de la boîte
-    if (piece !== "essai" || lib().d1) return null; const F = lib().f, e1 = F.find((f) => f.t === "esq"), ct = e1 && (e1.c || []).find(valable), ext = F.some((f) => f.t === "ext"), D = "Défi 1 · ";
+    djPas = null; if (piece !== "essai" || !DJ) return null; const Sd = etatD(); if (!Sd.actif || !Sd.n) return null; if (Sd.n > 1) return [null, null, guide2, guide3, guide4, guide5][Sd.n](Sd);          // les défis 2 à 5 : plus bas
+    const F = lib().f, e1 = F.find((f) => f.t === "esq"), ct = e1 && (e1.c || []).find(valable), ext = F.some((f) => f.t === "ext"), D = "Défi 1 · ";
     const bon = ct && ct.k === "poly" && ct.p.length === 4 && (() => { const xs = ct.p.map((p) => p[0]), ys = ct.p.map((p) => p[1]); return Math.abs(Math.max(...xs) - Math.min(...xs) - 60) < 0.02 && Math.abs(Math.max(...ys) - Math.min(...ys) - 20) < 0.02; })();
+    djPas = dial ? 4 : mode === "piece" ? (!e1 ? 0 : !bon ? 2 : 4) : !ct ? 1 : !bon ? 2 : 3;          // l'étape en cours, pour la carte du défi
     if (dial) return ["ext-ok", D + "choisis Nouveau, tape 5 mm de profondeur, puis valide avec ✓."];
     if (mode === "piece") return !e1 ? (choixPlan ? ["plan-face", D + "choisis le plan de l'esquisse : clique « Face » dans l'arbre, à gauche."] : ["esquisse", D + (planSel ? "un plan est sélectionné : clique sur Esquisse." : "commence par cliquer sur Esquisse.")]) : !bon ? ["f:" + e1.id, D + "rouvre « Esquisse 1 » dans l'arbre, à gauche, pour la terminer."] : !ext ? ["extruder", D + "l'esquisse est prête : clique sur Extruder."] : ["f:" + F.find((f) => f.t === "ext").id, D + "clique sur « Extrusion 1 » dans l'arbre et mets 5 mm de profondeur."];
     if (!ct) return outil === "rect" ? ["", D + (pt0 ? "clique maintenant le coin opposé, plus haut et plus à droite." : "clique le premier coin sur l'origine (le petit rond), puis le coin opposé.")] : ["rect", D + "choisis l'outil Rectangle."];
@@ -1207,13 +1214,150 @@
     if (!bon) return outil === "cote" ? ["", D + (edit ? "tape la valeur, puis appuie sur Entrée." : "clique le trait du bas, tape 60, Entrée. Puis clique un trait de côté, tape 20, Entrée.")] : ["cote", D + "le rectangle est tracé. Choisis l'outil Cote pour fixer ses dimensions."];
     return ["valider", D + "60 × 20 mm : c'est bon. Clique sur Valider l'esquisse."];
   }
-  function conseil() {                         // hors du défi 1 : le bouton du prochain geste évident, pour ne jamais rester bloqué
-    if (dial || piece === "essai" && (lib().tu >= 2 || !lib().d1 && !lib().tu)) return null; const F = lireF(), E1 = F.filter((f) => f.t === "esq" && (f.c || []).some(valable));
+  /* ---------- les cinq défis : où en est la pièce, le guidage pas à pas, les étoiles et le chrono (les dessins : defis3d.js) ----------
+     Les points du projet gardent leurs drapeaux (d1 … d5 : acquis pour toujours). Ici, on lit la pièce d'essai telle qu'elle est : un
+     défi est « fait dans la pièce » quand ses fonctions le montrent (la plaque, le coin coupé, le trou, le congé, tout en noir), et
+     l'esquisse qui le porte est validée. Le guidage suit le premier défi qui n'y est pas ; « Rejouer » vide la pièce, et il repart du
+     défi 1. J (dans la pièce d'essai, enregistré avec elle) : e les étoiles, t les meilleurs temps, sans : l'aide est coupée, jeu : le
+     guidage a été relancé ; la partie en cours : f les défis déjà comptés, n le défi chronométré, s ses secondes, a : il a été aidé. */
+  const DJ = window.PlaneurDefis || null;
+  let animVers = null, djVu = 0, djConf = false, djHist = false, djT = 0, djFeteT = 0, djN = 0, djSuivi = false, djPas = null, djPlaque = false, djTxt = null;
+  const djJ = () => { const o = lib(); if (!o.J || typeof o.J !== "object") o.J = {}; ["e", "t"].forEach((k) => { if (!o.J[k] || typeof o.J[k] !== "object") o.J[k] = {}; }); return o.J; };
+  const djAide = () => !djJ().sans, djP = (k, r) => { djPas = k; return r; };          // djP : rend la consigne, et note l'étape en cours pour la carte du défi
+  function dansPlaque(c, c1) {                  // le cercle c est-il tout entier dans le contour c1 ?
+    if (!c || !c1) return false; const P = c1.p, n = P.length, x = c.c[0], y = c.c[1]; let dedans = false, d = 1e9;
+    for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; if ((a[1] > y) !== (b[1] > y) && x < a[0] + ((y - a[1]) * (b[0] - a[0])) / (b[1] - a[1])) dedans = !dedans; d = Math.min(d, distSeg([x, y], a, b)); }
+    return dedans && d >= c.r - 0.02;
+  }
+  function etatD() {
+    const o = lib(), F = o.f, pres = (a, b, t) => Math.abs(a - b) < (t || 0.02), Es = F.filter((f) => f.t === "esq" && plDe(f) === "z"), J = djJ();
+    const e1 = Es.find((f) => (f.c || []).some((ct) => ct.k === "poly" && valable(ct))) || null, c1 = e1 ? e1.c.find((ct) => ct.k === "poly" && valable(ct)) : null, ci1 = c1 ? e1.c.indexOf(c1) : -1, x1 = e1 ? F.find((f) => f.t === "ext" && f.e === e1.id) || null : null;
+    const bb = c1 ? [Math.min(...c1.p.map((q) => q[0])), Math.min(...c1.p.map((q) => q[1])), Math.max(...c1.p.map((q) => q[0])), Math.max(...c1.p.map((q) => q[1]))] : null;
+    const enE = mode === "esquisse" ? esqId : 0, vu = (k) => !!(J.f && J.f[k]);          // une esquisse ouverte : son défi ne compte qu'une fois l'esquisse validée (ensuite, la rouvrir ne le défait pas)
+    const g1 = (!!bb && pres(bb[2] - bb[0], 60) && pres(bb[3] - bb[1], 20) && !!x1 && x1.op !== "cut" && !x1.tout && pres(+x1.prof, 5)) || (!!c1 && djPlaque);
+    const g2 = g1 && pres(Math.abs(aire(c1.p).a), 1152, 0.5) && (enE !== e1.id || vu(2));
+    let e2 = null, c2 = null; Es.forEach((f) => { if (c2) return; const c = (f.c || []).find((ct) => ct.k === "cercle" && valable(ct)); if (c) { e2 = f; c2 = c; } });
+    const x2 = e2 ? F.find((f) => f.t === "ext" && f.e === e2.id) || null : null, dedans = dansPlaque(c2, c1);
+    const g3 = g1 && !!c2 && pres(c2.r, 2) && dedans && !!x2 && (e2 === e1 || (x2.op === "cut" && !!x2.tout)) && (enE !== e2.id || vu(3));
+    const g4 = g1 && ((Object.keys(c1.a || {}).length > 0 && (enE !== e1.id || vu(4))) || F.some((f) => f.t === "cg3" && f.k !== "chanf" && f.r > 0 && ((f.a || []).length || (f.e3 || []).length || (f.fa || []).length)));
+    const Ev = F.filter((f) => f.t === "esq" && (f.c || []).some(valable)), noir = Ev.length > 0 && Ev.every((f) => f.c.filter(valable).every((ct) => definis(ct).tout));
+    const g5 = g2 && g3 && noir && (!enE || vu(5)), g = [false, g1, g2, g3, g4, g5], n = [1, 2, 3, 4, 5].find((k) => !g[k]) || 0;
+    const tousG = [1, 2, 3, 4, 5].every((k) => o["d" + k]), suivi = J.jeu === 1 || (!tousG && (!o.d1 || g1 || !F.length));          // le parcours des défis est en cours : « Rejouer », ou il reste des défis à gagner (première fois, plaque en place, pièce vide) ; les cinq gagnés, une pièce qu'on modifie librement n'est plus guidée
+    return { o, F, Es, e1, c1, ci1, x1, bb, e2, c2, x2, dedans, g, n, suivi, actif: suivi && !J.sans };
+  }
+  function guide2(S) {                          // le nez en biseau : un point ajouté sur un trait, puis deux points placés par leurs cotes X et Y
+    const D = "Défi 2 · ", e1 = S.e1, c1 = S.c1, ci = S.ci1, P = c1.p, n = P.length, bb = S.bb, pres = (a, b) => Math.abs(a - b) < 0.02, un = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; };
+    if (mode === "piece") return djP(0, ["f:" + e1.id, D + "rouvre « Esquisse 1 » dans l'arbre, à gauche : on va couper un coin de la plaque."]);
+    if (esqId !== e1.id) return djP(0, ["valider", D + "ce n'est pas la bonne esquisse. Valide celle-ci, puis rouvre « Esquisse 1 » dans l'arbre."]);
+    const coin = [[bb[0], bb[1]], [bb[2], bb[1]], [bb[2], bb[3]], [bb[0], bb[3]]], iC = coin.map((c) => P.findIndex((q) => pres(q[0], c[0]) && pres(q[1], c[1]))), la = iC.filter((i) => i >= 0).length, autres = P.map((_, i) => i).filter((i) => iC.indexOf(i) < 0);
+    const placer = (i, cible, quoi, k) => { const q = P[i]; if (!(sel && sel.c === ci && sel.t === "p" && sel.i === i)) return djP(k, outil === "sel" ? ["pt:" + ci + ":" + i, D + "clique " + quoi + " (il clignote) : ses deux cotes, " + C().ch[0] + " et " + C().ch[1] + ", s'affichent sous le dessin."] : ["sel", D + "prends l'outil Sélection (la flèche)."]);
+      const kx = !pres(q[0], cible[0]) ? 0 : 1; return djP(k, ['q:#a3-cotes [data-cote="' + kx + '"]', D + "sous le dessin, dans la case « " + C().ch[kx] + " », tape " + val(cible[kx]) + ", puis Entrée."]); };
+    if (pres(Math.abs(aire(P).a), 1152)) return djP(4, ["valider", D + "le coin est coupé : 12 mm d'un côté, 8 mm de l'autre. Valide l'esquisse."]);
+    if (n === 4 && la === 4) { const iT = P.findIndex((q, i) => pres(q[1], bb[3]) && pres(P[(i + 1) % n][1], bb[3])); return djP(1, outil !== "sel" ? ["sel", D + "prends l'outil Sélection (la flèche)."] : ["sg:" + ci + ":" + iT, D + "double-clique le trait du haut (il clignote) : un point s'y ajoute."]); }
+    if (n === 5 && la === 4) {                  // un point vient d'être ajouté sur un bord : lui à 12 mm d'un coin, puis ce coin reculé de 8 mm
+      const N = autres[0], tenu = (K) => { const Ko = (K - 1 + n) % n === N ? (K + 1) % n : (K - 1 + n) % n, sg = Ko === (K + 1) % n ? K : Ko; return (c1.d || {})[sg] != null || (c1.q || []).some((z) => z.a === K && (z.co || z.fx)); };
+      const A = (N - 1 + n) % n, B = (N + 1) % n, libres = [B, A].filter((K) => !tenu(K)); if (!libres.length) return djP(1, ["", D + "ce point est entre deux coins qui ne peuvent pas bouger. Annule (↶), puis double-clique plutôt le trait du haut."]);
+      const K = libres.find((x) => pres(P[x][0], bb[0]) && pres(P[x][1], bb[3])) != null ? libres.find((x) => pres(P[x][0], bb[0]) && pres(P[x][1], bb[3])) : libres[0], Ko = (K - 1 + n) % n === N ? (K + 1) % n : (K - 1 + n) % n;
+      const dN = Math.hypot(P[N][0] - P[K][0], P[N][1] - P[K][1]), u = un(P[K], P[N]), v = un(P[K], P[Ko]), tK = pres(dN, 8) ? 12 : 8;
+      if (!pres(dN, 12) && !pres(dN, 8)) return placer(N, [P[K][0] + 12 * u[0], P[K][1] + 12 * u[1]], "le nouveau point", 2);
+      return placer(K, [P[K][0] + tK * v[0], P[K][1] + tK * v[1]], pres(P[K][0], bb[0]) && pres(P[K][1], bb[3]) ? "le coin en haut à gauche" : "le coin d'à côté", 3); }
+    if (n === 5 && la === 3) {                  // le coin est coupé, mais pas encore de 12 et de 8
+      const Cm = coin[iC.indexOf(-1)], H = Math.abs(P[autres[0]][1] - Cm[1]) <= Math.abs(P[autres[1]][1] - Cm[1]) ? autres[0] : autres[1], V = H === autres[0] ? autres[1] : autres[0];
+      const sx = pres(Cm[0], bb[0]) ? 1 : -1, sy = pres(Cm[1], bb[1]) ? 1 : -1, dH = Math.abs(P[H][0] - Cm[0]), dV = Math.abs(P[V][1] - Cm[1]), surH = pres(P[H][1], Cm[1]), surV = pres(P[V][0], Cm[0]);
+      const tH = surV && pres(dV, 12) ? 8 : surH && pres(dH, 8) && !pres(dV, 8) ? 8 : 12, tV = tH === 12 ? 8 : 12;
+      if (!surH || !pres(dH, tH)) return placer(H, [Cm[0] + sx * tH, Cm[1]], "ce point", 2);
+      return placer(V, [Cm[0], Cm[1] + sy * tV], "ce point", 3); }
+    if (la === 4 && autres.length >= 2) { const x = autres[autres.length - 1]; return djP(1, sel && sel.c === ci && sel.t === "p" && sel.i === x ? ["suppr", D + "ce point est en trop : clique sur Supprimer."] : ["pt:" + ci + ":" + x, D + "un seul point suffit. Clique le point en trop (il clignote), puis Supprimer."]); }
+    return djP(1, ["", D + "le contour doit rester un rectangle de 60 × 20 mm, avec un seul coin coupé. Annule (↶) pour revenir en arrière."]);
+  }
+  function guide3(S) {                          // le trou : une nouvelle esquisse sur la face avant, un cercle de 4 mm, puis Extruder en « Supprimer », « À travers tout »
+    const D = "Défi 3 · ", F = S.F, pres = (a, b) => Math.abs(a - b) < 0.02, e2 = S.e2, c2 = S.c2, x2 = S.x2;
+    if (dial) { if (e2 && dial.e === e2.id) return djP(4, dial.op !== "cut" ? ['q:#cao-dialogue [data-op="cut"]', D + "choisis Supprimer : cette extrusion enlève de la matière."] : !dial.tout ? ["q:#cao-lim", D + "dans « Limite », choisis « À travers tout » : le trou traverse la plaque."] : ["ext-ok", D + "valide avec ✓."]);
+      return djP(4, e2 && !x2 ? ["q:#cao-esq", D + "dans « Esquisse », choisis « " + nomF(F, e2) + " » : celle du cercle."] : ["ext-non", D + "ce n'est pas la bonne extrusion : ferme la boîte avec ✕."]); }
+    if (mode === "piece") {
+      if (!e2) { const vide = S.Es.find((f) => f !== S.e1 && !(f.c || []).some(valable)); if (vide) return djP(1, ["f:" + vide.id, D + "rouvre « " + nomF(F, vide) + " » dans l'arbre : il lui manque le cercle."]);
+        const iF = Math.max(0, FP.findIndex((f) => (f.pl || "z") === "z"));
+        return djP(0, choixPlan ? (FP.length ? ["face-" + iF, D + "clique la face avant de la pièce, en bleu, dans l'arbre ou dans la vue : le trou se dessine dessus."] : ["plan-face", D + "clique le plan « Face », dans l'arbre."]) : ["esquisse", D + "clique sur Esquisse : une nouvelle esquisse, pour le trou."]); }
+      if (!pres(c2.r, 2) || !S.dedans) return djP(2, ["f:" + e2.id, D + "rouvre « " + nomF(F, e2) + " » dans l'arbre : " + (!pres(c2.r, 2) ? "le cercle doit faire 4 mm de diamètre." : "le cercle doit être tout entier dans la plaque.")]);
+      if (!x2) return djP(4, ["extruder", D + "clique sur Extruder : cette fois, on enlève de la matière."]);
+      return djP(4, ["f:" + x2.id, D + "clique « " + nomF(F, x2) + " » dans l'arbre : choisis Supprimer et « À travers tout »."]); }
+    const k = K(); if (!k) return null;
+    if (plDe(k) !== "z") return djP(0, ["esq-non", D + "cette esquisse n'est pas sur la face avant. Ferme-la avec ✕, reclique Esquisse, et choisis la face avant de la pièce."]);
+    if (S.e1 && k.id === S.e1.id) return djP(0, ["valider", D + "c'est l'esquisse de la plaque. Valide-la : le trou se dessine dans une nouvelle esquisse."]);
+    const ci = (k.c || []).findIndex((ct) => ct.k === "cercle" && valable(ct)), c = ci >= 0 ? k.c[ci] : null;
+    if (!c) return djP(1, outil === "cercle" ? ["", D + (pt0 ? "clique un peu plus loin : le cercle prend sa taille." : "clique au milieu de la plaque : ce sera le centre du trou.")] : ["cercle", D + "choisis l'outil Cercle."]);
+    if (edit) return djP(2, ["", D + (edit.t === "o" ? "tape le diamètre : 4, puis Entrée." : "tape la valeur, puis Entrée.")]);
+    if (!pres(c.r, 2)) return djP(2, outil === "cote" ? ["ce:" + ci, D + "clique le cercle (il clignote), tape 4, puis Entrée."] : ["cote", D + "choisis Cote : le trou doit faire 4 mm de diamètre."]);
+    if (!dansPlaque(c, S.c1)) return djP(2, outil === "sel" ? ["pt:" + ci + ":0", D + "le cercle dépasse de la plaque : fais glisser son centre (il clignote) vers le milieu."] : ["sel", D + "le cercle dépasse de la plaque. Prends Sélection, pour le déplacer."]);
+    return djP(3, ["valider", D + "un trou de 4 mm, dans la plaque : valide l'esquisse."]);
+  }
+  function guide4(S) {                          // le coin arrondi : l'outil Congé de l'esquisse, sur le coin en haut à droite
+    const D = "Défi 4 · ", e1 = S.e1, c1 = S.c1, ci = S.ci1, P = c1.p, n = P.length, bb = S.bb, pres = (a, b) => Math.abs(a - b) < 0.02;
+    if (dial) return null;
+    if (mode === "piece") return djP(0, ["f:" + e1.id, D + "rouvre « Esquisse 1 » dans l'arbre : on va arrondir un coin de la plaque."]);
+    if (esqId !== e1.id) return djP(0, ["valider", D + "ce n'est pas la bonne esquisse. Valide celle-ci, puis rouvre « Esquisse 1 » dans l'arbre."]);
+    if (edit && edit.t === "a") return djP(2, ["", D + "tape le rayon : 5, puis Entrée."]);
+    if (Object.keys(c1.a || {}).length) return djP(3, ["valider", D + "le coin est arrondi. Valide l'esquisse, et regarde le volume : il a un peu baissé."]);
+    if (outil !== "conge") return djP(1, ["conge", D + "choisis l'outil Congé : il arrondit un coin."]);
+    const droit = (i) => { const a = P[(i - 1 + n) % n], q = P[i], b = P[(i + 1) % n], u = [a[0] - q[0], a[1] - q[1]], v = [b[0] - q[0], b[1] - q[1]]; return Math.abs(u[0] * v[0] + u[1] * v[1]) < 1e-6 && Math.hypot(u[0], u[1]) >= 8 && Math.hypot(v[0], v[1]) >= 8; };
+    let iC = P.findIndex((q, i) => pres(q[0], bb[2]) && pres(q[1], bb[3]) && droit(i)); const haut = iC >= 0; if (iC < 0) iC = P.findIndex((q, i) => droit(i) && !(c1.q || []).some((z) => z.a === i && z.co));
+    return djP(1, [iC >= 0 ? "pt:" + ci + ":" + iC : "", D + (haut ? "clique le coin en haut à droite de la plaque (il clignote), puis tape 5." : "clique un coin de la plaque" + (iC >= 0 ? " (celui qui clignote)" : "") + ", puis tape 5.")]);
+  }
+  function guide5(S) {                          // tout en noir : pour chaque point encore bleu, la contrainte ou la cote qui le fixe
+    const D = "Défi 5 · ", F = S.F, bleue = (f) => (f.c || []).filter(valable).some((ct) => !definis(ct).tout), cible = F.filter((f) => f.t === "esq" && (f.c || []).some(valable)).find(bleue), pres = (a, b) => Math.abs(a - b) < 0.02;
+    if (dial) return null;
+    if (mode === "piece") return cible ? djP(cible === S.e1 ? 0 : 3, ["f:" + cible.id, D + "rouvre « " + nomF(F, cible) + " » dans l'arbre : elle a encore des traits bleus."]) : null;
+    const k = K(); if (!k) return null; const e2 = k !== S.e1;
+    if (!bleue(k)) return djP(e2 ? 5 : 2, ["valider", D + "ici, tout est noir. Valide l'esquisse" + (cible ? " : il reste « " + nomF(F, cible) + " »." : ".")]);
+    if (edit) return djP(e2 ? 4 : 2, ["", D + "la valeur proposée est la bonne : appuie sur Entrée."]);
+    const ci = k.c.findIndex((ct) => valable(ct) && !definis(ct).tout), ct = k.c[ci];
+    if (ct.k === "cercle") {
+      if (!ct.dd) return djP(4, outil === "cote" ? ["ce:" + ci, D + "clique le cercle (il clignote), puis Entrée : son diamètre est fixé."] : ["cote", D + "choisis Cote : le diamètre du trou n'est pas encore fixé."]);
+      if (outil !== "cote") return djP(4, ["cote", D + "choisis Cote : il faut dire où est le centre du trou."]);
+      if (cot1 && cot1.c === ci && !cot1.x) return djP(4, ["or", D + "clique maintenant l'origine (le petit rond, au coin de la plaque), puis Entrée."]);
+      return djP(4, ["pt:" + ci + ":0", D + ((ct.q || []).some((z) => z.a === 0) ? "une distance est fixée. Recommence pour l'autre : clique le centre du trou, puis l'origine, puis Entrée." : "clique le centre du trou (il clignote), puis l'origine : la cote dit à quelle distance il est. Il en faut deux.")]); }
+    const P = ct.p, n = P.length, Df = definis(ct).pts, G = ct.g || {}, Dm = ct.d || {}; let ch = null;          // ch : [quoi faire, le trait, le point]
+    for (let i = 0; i < n && !ch; i++) { if (Df[i]) continue; const V = [[(i - 1 + n) % n, (i - 1 + n) % n], [(i + 1) % n, i]].filter((x) => Df[x[0]]);          // ses voisins déjà noirs, et le trait qui y mène
+      V.forEach((x) => { if (!ch && G[x[1]] != null && Dm[x[1]] == null) ch = ["cote", x[1], i]; });          // un trait déjà horizontal ou vertical : il lui manque sa longueur
+      V.forEach((x) => { const a = P[x[1]], b = P[(x[1] + 1) % n]; if (!ch && G[x[1]] == null && pres(a[1], b[1])) ch = ["horiz", x[1], i]; else if (!ch && G[x[1]] == null && pres(a[0], b[0])) ch = ["vert", x[1], i]; });
+      if (!ch && V.length) ch = ["pos", -1, i]; }
+    if (!ch) ch = ["pos", -1, Df.findIndex((x) => !x)];
+    const sg = ch[1], haut = sg >= 0 && ct === S.c1 && pres(P[sg][1], S.bb[3]) && pres(P[(sg + 1) % n][1], S.bb[3]), nomT = haut ? "le trait du haut (il clignote)" : "le trait qui clignote";
+    if (ch[0] === "horiz" || ch[0] === "vert") { const N = ch[0] === "horiz" ? "Horizontal" : "Vertical";
+      if (outil !== ch[0]) return djP(e2 ? 4 : 1, tous ? [ch[0], D + "choisis la contrainte " + N + "."] : ["plus", D + "clique « Plus d'outils » : les contraintes (" + N + "…) s'affichent dans la barre."]);
+      return djP(e2 ? 4 : 1, ["sg:" + ci + ":" + sg, D + "clique " + nomT + " : il restera " + N.toLowerCase() + "."]); }
+    if (outil !== "cote") return djP(e2 ? 4 : 2, ["cote", D + (ch[0] === "cote" ? "choisis Cote : il reste des longueurs à fixer." : "choisis Cote : un point bleu doit être placé.")]);
+    if (ch[0] === "cote") return djP(e2 ? 4 : 2, ["sg:" + ci + ":" + sg, D + "clique " + nomT + ", puis Entrée : sa longueur est fixée."]);
+    if (cot1 && cot1.c === ci && cot1.i === ch[2] && !cot1.x) return djP(e2 ? 4 : 2, ["or", D + "clique maintenant l'origine (le petit rond), puis Entrée."]);
+    return djP(e2 ? 4 : 2, ["pt:" + ci + ":" + ch[2], D + "clique le point bleu qui clignote, puis l'origine, puis Entrée. Recommence tant qu'il reste bleu."]);
+  }
+  function djTic() {                            // le chrono du défi en cours : seulement le temps où l'élève agit (un silence de plus de 20 s ne compte pas)
+    if (!DJ || piece !== "essai" || lib().tu || !djN || !djSuivi) return; const J = djJ(), t = Date.now();
+    if (J.n !== djN) { J.n = djN; J.s = 0; J.a = 0; } else if (djT) J.s = Math.round(((+J.s || 0) + Math.min(20, (t - djT) / 1000)) * 10) / 10;
+    djT = t; if (!J.sans) J.a = 1;
+  }
+  const djSec = () => { const J = djJ(); return (+J.s || 0) + (djT ? Math.min(20, (Date.now() - djT) / 1000) : 0); };
+  function djChrono() { const c = $("dj-chrono"); if (!c) return; const J = djJ(); if (!djN || J.n !== djN) { c.textContent = ""; return; } const s = Math.floor(djSec()); c.textContent = "⏱ " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+  function djFeter(f) { const el = $("dj-fete"); if (!el) return; el.innerHTML = DJ.fete(f); el.hidden = false; el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; clearTimeout(djFeteT); djFeteT = setTimeout(() => { el.hidden = true; }, 7000); }
+  function djSuivre(S, avant) {                 // un défi vient d'être fait dans la pièce : son temps, ses étoiles, et on le fête
+    const o = S.o, J = djJ(); let fete = null;
+    if (!J.f || typeof J.f !== "object") { J.f = {}; for (let k = 1; k <= 5; k++) if (S.g[k]) J.f[k] = 1; }          // première lecture : ce qui est déjà fait ne se fête pas
+    if (!o.f.length && (Object.keys(J.f).length || J.n)) { J.f = {}; J.n = 0; J.s = 0; J.a = 0; djT = 0; }          // pièce vidée : une nouvelle partie
+    for (let k = 1; k <= 5; k++) { if (!S.g[k] || J.f[k]) continue; J.f[k] = 1; let t = null, e = 0, rec = false;
+      if (J.n === k && !djHist) { t = Math.max(1, Math.round(djSec())); e = J.a ? 1 : t <= DJ.T3[k] ? 3 : 2; rec = J.t[k] != null && t < J.t[k]; if (J.t[k] == null || t < J.t[k]) J.t[k] = t; if (e > (J.e[k] || 0)) J.e[k] = e; }
+      J.n = 0; J.s = 0; J.a = 0; djT = 0;
+      if (!djHist) fete = { k, e: Math.max(e, 1), t, rec, pts: !avant[k], suite: [1, 2, 3, 4, 5].find((x) => !S.g[x]) || 0, tous: !S.n }; }
+    if (!S.n && J.jeu) delete J.jeu;          // les cinq sont faits : le guidage relancé s'arrête là
+    if (fete) { djVu = 0; djFeter(fete); }
+  }
+  function conseil() {                         // hors des défis guidés : le bouton du prochain geste évident, pour ne jamais rester bloqué
+    if (dial || piece === "essai" && (lib().tu >= 2 || !lib().d1 && !lib().tu || !lib().tu && DJ && !djAide())) return null; const F = lireF(), E1 = F.filter((f) => f.t === "esq" && (f.c || []).some(valable));
     if (mode === "piece") return choixPlan ? [FP.length ? "face-0" : "plan-" + C().pl] : !F.length ? ["esquisse"] : E1.some((f) => !F.some((x) => (x.t === "ext" || x.t === "rev") && x.e === f.id)) ? ["extruder"] : null;
     const k = K(), L = k ? (k.c || []).filter(valable) : []; return L.length && outil === "sel" && !sel && !edit && !trace && L.every((ct) => definis(ct).tout) ? ["valider"] : null;
   }
   /* ---------- barre d'outils, arbre des fonctions, boîtes ---------- */
   const HT = {}; ["outils:cao-outils", "arbre:cao-arbre", "dial:cao-dialogue"].forEach((x) => { const q = x.split(":"); let der = null; Object.defineProperty(HT, q[0], { set(v) { if (v !== der) { der = v; $(q[1]).innerHTML = v; } } }); });      // on ne réécrit une barre que si elle change : un clic en cours sur un bouton n'est jamais perdu
+  const iciT = (t) => pourDoigt(window.innerWidth <= 760 ? String(t || "").replace(/dans l'arbre,? à gauche/g, "dans la liste en haut").replace(/dans l'arbre/g, "dans la liste en haut") : t);          // sur un écran étroit, l'arbre est une liste, en haut
   function outils() {
     const on = (k) => (outil === k ? "on" : ""), F = lireF(), aE = F.some((f) => f.t === "esq" && (f.c || []).some(valable));
     const M0 = mode === "piece" ? matiere() : null, vol = !!(M0 && M0.zmax), d3 = (t, k) => (dial && dial.t === t && (!k || dial.k === k) ? "on" : vol ? "" : "off");
@@ -1234,7 +1378,7 @@
       conge: "Congé : clique le coin à arrondir, tape le rayon, puis Entrée.", arc: arcE ? "Arc : déplace la souris, le trait se courbe. Clique pour poser l'arc. Échap : annuler." : "Arc : clique un trait du contour, puis l'endroit par où l'arc doit passer.", horiz: "Horizontal : clique le trait qui doit rester horizontal.", vert: "Vertical : clique le trait qui doit rester vertical.", fixe: "Fixer : clique le point (ou le trait) qui ne doit plus bouger du tout." };
     ["par", "per", "eg"].forEach((x) => (A[x] = NOMR[x][0] + (cs1 ? " : clique maintenant le deuxième trait, dans le même contour." : " : clique un premier trait, puis un deuxième, dans le même contour.")));
     if (!info && M && M.attente3) info = "Le moteur 3D se charge (la première fois seulement)…"; else if (!info && M && M.erreur3) info = M.erreur3 === "calcul" ? "Le calcul en 3D de cette pièce n'a pas abouti : annule (↶) la dernière fonction, ou change sa valeur." : "Le moteur 3D n'a pas pu se charger : la révolution et le tour des faces ne s'affichent pas. Vérifie le réseau, puis recharge la page.";
-    const g = guide(), ici = (t) => pourDoigt(window.innerWidth <= 760 ? String(t || "").replace(/dans l'arbre,? à gauche/g, "dans la liste en haut").replace(/dans l'arbre/g, "dans la liste en haut") : t);
+    const g = guide(), ici = iciT; djTxt = g ? g[1] : null;
     $("cao-msg").textContent = ici(g && !infoFort && !/impossible|bloqu|valable|refus|annul|Pas ce plan/.test(info) ? g[1] : info || A[mode === "piece" ? "piece" : outil]); info = ""; infoFort = false;
   }
   function arbre() {
@@ -1434,6 +1578,8 @@
     if (infer && !edit) { (infer.al || []).forEach((al) => (plus += seg(S(al), S(infer.p), "a3-inf"))); if (infer.co) { const q = S(infer.p); plus += `<circle class="a3-co" cx="${n1(q[0])}" cy="${n1(q[1])}" r="9"/>`; } }
     esq.innerHTML = `<svg viewBox="0 0 ${W} ${Hh.toFixed(1)}" id="a3-svg" class="o-${outil}" role="img" aria-label="Esquisse : ${c.nom}"><g transform="matrix(${m.map((x) => x.toFixed(5)).join(" ")})">${g}${dans}</g>${hors}${origine}${pts}<g class="a3-plus">${plus}</g></svg>`;
     if (piece === "essai" && modeE() === 1) { const gT = guideT(), el = gT && /^(xe|pt):/.test(gT[0]) ? cibleG(gT[0]) : null; if (el) el.classList.add("guide"); }          // le didacticiel : le bord ou le point à viser clignote, même après un redessin
+    const djG = () => { if (piece !== "essai" || modeE() || !DJ) return; const gD = guide(), el = gD && /^(pt:|sg:|ce:|or$|q:#a3-cotes)/.test(gD[0]) ? cibleG(gD[0]) : null; if (el) el.classList.add("guide");
+      if (gD && gD[1] !== djTxt) { djTxt = gD[1]; $("cao-msg").textContent = iciT(gD[1]); racine.querySelectorAll("#cao-outils .guide").forEach((x) => x.classList.remove("guide")); const bt2 = /^[a-z-]+$/.test(gD[0] || "") ? cibleG(gD[0]) : null; if (bt2) bt2.classList.add("guide"); } };          // les défis : pareil, pour le point, le trait, le cercle, l'origine ou la case à viser (appelé une fois la barre sous le dessin écrite)
     if (edit && ancre) { boite.hidden = false; boite.style.left = n1(Math.max(46, Math.min(W - 46, ancre[0]))) + "px"; boite.style.top = n1(Math.max(18, Math.min(Hh - 18, ancre[1]))) + "px"; $("a3-pre").textContent = edit.t === "o" ? "Ø" : edit.t === "a" || edit.t === "b" ? "R" : ""; $("a3-unite").textContent = edit.t === "an" ? "°" : "mm"; } else { boite.hidden = true; if (edit) edit = null; }
     /* la barre sous le dessin : l'état de l'esquisse, ou ce qui est sélectionné */
     const ct = sel && (k.c || [])[sel.c], champ = (i, v) => `<label>${plE === "z" ? c.ch[i] : ["Horizontal", "Vertical"][i]} <input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" data-pas="0.5" data-cote="${i}" value="${vz(v)}"> mm</label>`, ret = (t) => `<button type="button" class="cao-pb" data-o="suppr">${t}</button>`;
@@ -1447,9 +1593,10 @@
     else if (sel.t === "r" && (ct.r2 || [])[sel.i]) B.innerHTML = `<b>Contrainte</b><span>${NOMR[ct.r2[sel.i].t][0]} : ${NOMR[ct.r2[sel.i].t][1]}.</span>` + ret("Retirer la contrainte");
     else if (sel.t === "g" || sel.t === "co") B.innerHTML = `<b>Contrainte</b><span>${sel.t === "co" ? ((ct.q || []).some((x) => x.fx && x.a === sel.i) ? "Fixer : ce point ne bouge plus." : "Coïncident : ce point est attaché à l'origine.") : (ct.g || {})[sel.i] === 1 ? "Ce trait reste horizontal." : "Ce trait reste vertical."}</span>` + ret("Retirer la contrainte");
     else B.innerHTML = "";
+    djG();
   }
   function defis() {
-    const D = $("a3-defis"); D.hidden = piece !== "essai"; $("a3-bilan").hidden = piece === "essai"; if (piece !== "essai") return;
+    const D = $("a3-defis"); D.hidden = piece !== "essai"; $("a3-bilan").hidden = piece === "essai"; djN = 0; djSuivi = false; if (piece !== "essai") return;
     const mE = modeE(), NOMS = ["Cinq défis pour apprendre", "Didacticiel noté : l'équerre percée", "Évaluation 1 : la platine", "Évaluation 2 : le support"], Nn = notesEssai(lib()), ST = [[1, 2, 3, 4, 5].filter((q) => lib()["d" + q]).length + " / 5 réussis", Nn[0] == null ? "à faire" : Nn[0] + " / 20"].concat([2, 3].map((m) => (Nn[m - 1] == null ? "à faire" : Nn[m - 1] + " / 20 · " + ((lib().R || {})[m] ? "rendue" : "en cours")))),
       choix = `<div class="a3-choix">${NOMS.map((t, n) => `<button type="button" data-o="tu-${n}" class="${mE === n ? "on" : ""}">${t}<small>${ST[n]}</small></button>`).join("")}</div>`;          // où j'en suis, d'un coup d'œil : utile quand on travaille seul entre deux séances
     if (mE) { const N = noteEval(lib().f, mE), rendue = mE >= 2 && !!(lib().R || {})[mE], nbR = (lib().T || {})[mE] || 0;
@@ -1462,20 +1609,20 @@
           : rendConf ? `<p class="no-print"><b>Rendre ta pièce ?</b> Elle ne pourra plus être modifiée : c'est elle qui sera notée. <button type="button" class="btn" data-o="tu-rend2">Oui, je rends ma pièce</button> <button type="button" class="btn sec" data-o="tu-rendnon">Pas encore</button></p>`
           : `<p class="no-print"><button type="button" class="btn" data-o="tu-rend">Rendre ma pièce</button> <button type="button" class="btn sec" data-o="tu-raz">Recommencer cette pièce</button> <span class="discret">Pendant le travail, tu ne vois que ta note. Le détail s'affiche quand tu as rendu ta pièce.</span></p>`}`; if (tactile) D.innerHTML = auDoigt(D.innerHTML); return; }
     const o = lib(), M = moteur(o.f), pr = props(M), b = boite(M), l = pr.v ? b.b[0] - b.a[0] : 0, h = pr.v ? b.b[1] - b.a[1] : 0, pres = (x, y, t) => Math.abs(x - y) < t, plaque = pr.v > 0 && pres(l, 60, 0.02) && pres(h, 20, 0.02) && pres(M.zmax, 5, 0.01) && M.zs.length === 1;
-    if (plaque && pres(b.s, 1200, 0.5)) o.d1 = true; if (plaque && pres(b.s, 1152, 0.5)) o.d2 = true; if (plaque && (pres(b.s, 1200 - 12.52, 0.6) || pres(b.s, 1152 - 12.52, 0.6))) o.d3 = true; if (pr.v > 0 && (o.f.some((f) => (f.c || []).some((ct) => ct.k === "poly" && (ct.p.length >= 7 || Object.keys(ct.a || {}).length || Object.keys(ct.b || {}).length))))) o.d4 = o.d4 || o.f.some((f) => f.conge); if (pr.v > 0 && o.f.some((f) => f.t === "cg3" && f.k !== "chanf" && f.r > 0 && (f.a || []).length)) o.d4 = true;
-    const esqs = o.f.filter((f) => f.t === "esq" && (f.c || []).some(valable)); if (o.d2 && o.d3 && pr.v > 0 && esqs.length && esqs.every((f) => f.c.filter(valable).every((ct) => definis(ct).tout))) o.d5 = true;          // défi 5 : après le biseau et le trou, toutes les esquisses en noir
-    const li = (ok, t) => `<li class="${ok ? "ok" : "av"}">${t}</li>`;
-    D.innerHTML = choix + `<h3 style="margin-top:0">Cinq défis pour apprendre</h3><div class="at-tuiles"><div><span>Largeur × hauteur</span><b>${fr(l, 1)} × ${fr(h, 1)} mm</b></div><div><span>Épaisseur</span><b>${fr(M.zmax, 1)} mm</b></div><div><span>Volume</span><b>${fr(pr.v, 2)} cm³</b></div><div><span>Masse en PLA</span><b>${fr(pr.m, 1)} g</b></div></div>
-      <ul class="at-cons" style="margin-top:10px">${li(o.d1, "<b>Défi 1 : la plaque.</b> Esquisse → plan « Face » → Rectangle, en partant de l'origine → Cote : 60 mm et 20 mm, les traits deviennent noirs → Valider l'esquisse → Extruder, Nouveau, 5 mm. Volume attendu : 6,00 cm³. <span class=\"discret\">La ligne sous le dessin te dit quoi faire, et le bouton à cliquer clignote.</span>")}
-      ${li(o.d2, "<b>Défi 2 : le nez en biseau.</b> Rouvre l'Esquisse 1, ajoute un point sur le trait du haut (double-clic) et coupe un coin : 12 mm d'un côté, 8 mm de l'autre, avec les cotes du point. Si un point refuse de bouger, une cote ou une contrainte le tient : touche le trait, puis « Retirer ». Volume attendu : 5,76 cm³.")}
-      ${li(o.d3, "<b>Défi 3 : le trou.</b> Nouvelle esquisse → Cercle → Cote : clique le cercle, tape 4, Entrée → Valider → Extruder, Supprimer, À travers tout. Volume attendu : 5,70 cm³.")}
-      ${li(o.d4, "<b>Défi 4 : le coin arrondi.</b> Rouvre l'Esquisse 1, clique Congé, puis un coin du contour, tape 5, Entrée. Regarde le volume baisser un peu.")}
-      ${li(o.d5, "<b>Défi 5 : tout en noir.</b> Rends tes deux esquisses entièrement définies, comme on le demande dans Onshape. Pour le biseau : une contrainte Horizontal sur le trait du haut, puis des cotes de longueur. Pour le trou : sa cote de diamètre, puis deux cotes de position (Cote, clic sur le centre, clic sur l'origine). La barre sous le dessin te dit quand tout est noir.")}
-      ${li(o.f.some((f) => f.t === "cg3" && (f.a || []).length) && o.f.some((f) => f.t === "rep" && f.n >= 2 && (f.ids || []).length), "<b>Bonus : comme dans un vrai logiciel de CAO.</b> Dans la barre de la pièce, Congé → clique des coins de la plaque (en pointillés bleus) → 3 mm → ✓. Puis Répétition → coche l'extrusion du trou → 3 trous, écart 10 mm (négatif pour aller de l'autre côté) → ✓. Pas de note ici : c'est pour apprendre.")}</ul>
-      ${o.d1 && o.d2 && o.d3 && o.d4 ? `<p><b>${o.d5 ? "Les cinq défis sont réussis." : "Les quatre premiers défis sont réussis."}</b> Passe à l'onglet « Fuselage », en bas de l'atelier${o.d5 ? "" : " ; le défi 5 peut attendre"}.</p>` : ""}`; if (tactile) D.innerHTML = auDoigt(D.innerHTML);          // au doigt : « touche » plutôt que « clique »
+    const avant = [0, 1, 2, 3, 4, 5].map((k) => !!o["d" + k]);
+    if (mode === "piece") { if (plaque && pres(b.s, 1200, 0.5)) o.d1 = true; if (plaque && pres(b.s, 1152, 0.5)) o.d2 = true; if (plaque && (pres(b.s, 1200 - 12.52, 0.6) || pres(b.s, 1152 - 12.52, 0.6))) o.d3 = true; if (pr.v > 0 && (o.f.some((f) => (f.c || []).some((ct) => ct.k === "poly" && (ct.p.length >= 7 || Object.keys(ct.a || {}).length || Object.keys(ct.b || {}).length))))) o.d4 = o.d4 || o.f.some((f) => f.conge); if (pr.v > 0 && o.f.some((f) => f.t === "cg3" && f.k !== "chanf" && f.r > 0 && (f.a || []).length)) o.d4 = true;
+      const esqs = o.f.filter((f) => f.t === "esq" && (f.c || []).some(valable)); if (o.d2 && o.d3 && pr.v > 0 && esqs.length && esqs.every((f) => f.c.filter(valable).every((ct) => definis(ct).tout))) o.d5 = true;          // défi 5 : après le biseau et le trou, toutes les esquisses en noir
+    }
+    djPlaque = plaque; const S = etatD(); for (let k = 1; k <= 5; k++) if (S.g[k]) o["d" + k] = true;          // ce que les fonctions de la pièce montrent compte aussi (un trou percé après le congé, par exemple)
+    djSuivre(S, avant); djN = S.n; djSuivi = S.suivi; if (S.actif) guide(); else djPas = null;          // l'étape en cours, pour la carte
+    const bonus = o.f.some((f) => f.t === "cg3" && (f.a || []).length) && o.f.some((f) => f.t === "rep" && f.n >= 2 && (f.ids || []).length);
+    D.innerHTML = choix.replace(/\d \/ 5 réussis/, [1, 2, 3, 4, 5].filter((q) => o["d" + q]).length + " / 5 réussis") + DJ.rendre({ n: S.n, vu: djVu, faits: S.g, gagnes: [0, 1, 2, 3, 4, 5].map((k) => !!o["d" + k]), bonus, J: djJ(), aide: djAide(), actif: S.actif, pas: djPas, vol: pr.v, vide: !o.f.length, plaque: S.g[1], conf: djConf, IC, etroit: window.innerWidth <= 760 })
+      + `<h4 class="dj-h4">Ta pièce, en ce moment</h4><div class="at-tuiles"><div><span>Largeur × hauteur</span><b>${fr(l, 1)} × ${fr(h, 1)} mm</b></div><div><span>Épaisseur</span><b>${fr(M.zmax, 1)} mm</b></div><div><span>Volume</span><b>${fr(pr.v, 2)} cm³</b></div><div><span>Masse en PLA</span><b>${fr(pr.m, 1)} g</b></div></div>`; if (tactile) D.innerHTML = auDoigt(D.innerHTML);          // au doigt : « touche » plutôt que « clique »
   }
-  const cibleG = (c0) => (!c0 ? null : c0.indexOf("f:") === 0 ? racine.querySelector(`#cao-arbre [data-f="${c0.slice(2)}"]`) : c0.indexOf("xe:") === 0 ? racine.querySelector(`#a3-svg [data-xe="${c0.slice(3)}"]`) : c0.indexOf("pt:") === 0 ? racine.querySelector(`#a3-svg .a3-ph[data-c="${c0.slice(3).split(":")[0]}"][data-i="${c0.slice(3).split(":")[1]}"]`) : racine.querySelector(`[data-o="${c0}"]`));          // f: une fonction de l'arbre ; xe: un bord de la pièce ; pt: un point de l'esquisse ; sinon un bouton
-  function clignoter() { racine.querySelectorAll(".guide").forEach((x) => x.classList.remove("guide")); const g = guide() || conseil(), c0 = g && g[0], bg = cibleG(c0); if (!bg) return; bg.classList.add("guide");
+  const cibleG = (c0) => (!c0 ? null : c0.indexOf("f:") === 0 ? racine.querySelector(`#cao-arbre [data-f="${c0.slice(2)}"]`) : c0.indexOf("xe:") === 0 ? racine.querySelector(`#a3-svg [data-xe="${c0.slice(3)}"]`) : c0.indexOf("pt:") === 0 ? racine.querySelector(`#a3-svg .a3-ph[data-c="${c0.slice(3).split(":")[0]}"][data-i="${c0.slice(3).split(":")[1]}"]`) : c0.indexOf("sg:") === 0 ? racine.querySelector(`#a3-svg .a3-sh[data-c="${c0.slice(3).split(":")[0]}"][data-s="${c0.slice(3).split(":")[1]}"]`) : c0.indexOf("ce:") === 0 ? racine.querySelector(`#a3-svg .a3-oh[data-c="${c0.slice(3)}"]`) : c0 === "or" ? racine.querySelector("#a3-svg [data-or]") : c0.indexOf("q:") === 0 ? racine.querySelector(c0.slice(2)) : racine.querySelector(`[data-o="${c0}"]`));          // f: une fonction de l'arbre ; xe: un bord de la pièce ; pt: un point de l'esquisse ; sinon un bouton
+  function clignoter() { racine.querySelectorAll(".guide").forEach((x) => x.classList.remove("guide")); const g = guide() || conseil(), c0 = g && g[0], bg = cibleG(c0);
+    if (g && g[1] && piece === "essai" && !modeE() && g[1] !== djTxt) { djTxt = g[1]; $("cao-msg").textContent = iciT(g[1]); }          // les défis : la consigne suit, même quand seule une boîte a changé
+    if (!bg) return; bg.classList.add("guide");
     const A = bg.closest("#cao-arbre"); if (A && A.scrollWidth > A.clientWidth + 2) { const ra = A.getBoundingClientRect(), rb = bg.getBoundingClientRect(); if (rb.left < ra.left || rb.right > ra.right) A.scrollLeft += rb.left - ra.left - 16; } }          // le bouton du prochain geste clignote
   function maj(leger) {
     try { const d0 = idee(), Fp = piece !== "essai" && mode === "piece" ? apercu() : null; E = etude(Fp ? Object.assign({}, d0, { cao: Object.assign({}, d0.cao, { [piece]: Fp }) }) : d0); } catch (x) { E = null; console.error("atelier 3D", x); }
@@ -1484,17 +1631,18 @@
     { const k0 = mode === "esquisse" ? K() : null; HA = etages(lireF()).H; hE = k0 ? HA[k0.id] || 0 : 0; const pl0 = k0 ? plDe(k0) : "z"; if (pl0 !== plE || !k0) limS = null; plE = pl0; try { FP = mode === "piece" && choixPlan ? facesP() : []; } catch (x) { FP = []; } }
     if (!leger) arbre();                        // l'arbre d'abord : sa hauteur donne celle de la vue 3D
     const des = mode === "esquisse", avant = TR.length; esq.hidden = !des; $("cao").classList.toggle("dessin", des); $("cao-vues").hidden = des; $("cao-esqv").hidden = !des; $("cao-ecl").hidden = piece === "essai"; $("cao-lg").classList.toggle("on", mesures); if (!des) { $("a3-cotes").innerHTML = ""; $("a3-boite").hidden = true; }
-    const c0 = ctr.slice(); let retour = null; if (modeAvant === "esquisse" && !des) { aCadrer = true; zoneE = null; if (vueAvant) retour = vueAvant.slice(); } if (modeAvant !== "esquisse" && des) { aNormal = true; vueAvant = [vue.a, vue.b]; } modeAvant = mode;          // l'esquisse fermée, on retrouve la vue 3D d'avant
+    const c0 = ctr.slice(); let retour = null; if (modeAvant === "esquisse" && !des) { aCadrer = true; zoneE = null; if (vueAvant) retour = vueAvant.slice(); } if (modeAvant !== "esquisse" && des) { aNormal = true; vueAvant = animVers && performance.now() < animVers.fin && animVers.a != null && animVers.b != null ? [animVers.a, animVers.b] : [vue.a, vue.b]; } modeAvant = mode;          // l'esquisse fermée, on retrouve la vue 3D d'avant
     try { charger(); } catch (x) { TR = []; AR = []; console.error("vue 3D", x); }
     if (mes && (mode !== "piece" || dial || choixPlan)) { mes = null; cv.style.cursor = ""; } else if (mes && mes.M !== (MG[piece] || null)) { mes.M = MG[piece] || null; mes.s = []; mes.sv = null; mes.res = null; }          // Mesurer se ferme quand on dessine ou qu'une fonction s'ouvre ; la pièce a changé : la mesure repart de zéro
     let cible = null; if (des) { vue.e = 0; if (aNormal || !vue.k0 || !zoneE) zoneE = zoneEsq(); const L = zoneE; ctr = monde([(L[0][0] + L[0][1]) / 2, (L[1][0] + L[1][1]) / 2]); if (aNormal || !vue.k0) { const n = normale(); cible = { a: n[0], b: n[1], px: 0, py: 0, z: 1, k0: cadre(n[0], n[1]) }; aNormal = false; } }      // on dessine : la vue se place en face de l'esquisse
     else { const o = retour || (aExt ? isoExt() : null); aExt = false; if (o || aCadrer || !vue.k0 || !avant !== !TR.length) { const a = o ? o[0] : vue.a, b = o ? o[1] : vue.b; cible = { a, b, px: 0, py: 0, z: 1, k0: cadre(a, b) }; aCadrer = false; } }
-    barreCoupe(); if (cible) { if (vue.k0 && !calme && !leger && !des) glisse(c0, cible); else Object.assign(vue, cible); }          // comme dans Onshape : la vue glisse jusqu'à sa nouvelle place (esquisse fermée, extrusion), au lieu de sauter ; en entrant dans une esquisse, elle se met tout de suite en face : on peut dessiner aussitôt
+    barreCoupe(); if (cible) { if (vue.k0 && !calme && !leger && !des) glisse(c0, cible); else { cancelAnimationFrame(anim3); Object.assign(vue, cible); } }          // comme dans Onshape : la vue glisse jusqu'à sa nouvelle place (esquisse fermée, extrusion), au lieu de sauter ; en entrant dans une esquisse, elle se met tout de suite en face : on peut dessiner aussitôt
     peindre();
     if (leger) return;
-    outils(); dialogue(); defis(); $("a3-qui").textContent = AT.titre();
+    defis(); outils(); dialogue(); djHist = false; $("a3-qui").textContent = AT.titre();          // les défis d'abord : la consigne dit tout de suite la suite
     if (!dial) { dialVu = null; plie = false; } else if (dial !== dialVu) { dialVu = dial; plie = false; dialogue(); const pf = $("cao-prof") || racine.querySelector("#cao-dialogue [data-focus]"); if (pf && !tactile) { pf.focus(); pf.select(); } }          // la boîte d'extrusion s'ouvre avec le curseur dans la profondeur : on tape la valeur, puis Entrée
-    clignoter(); { const mi = $("a3-mini"), mm = piece === "essai" ? +lib().tu || (lib().tu === true ? 1 : 0) : 0; if (mi.dataset.m !== String(mm)) { mi.dataset.m = String(mm); mi.hidden = !mm; mi.innerHTML = mm ? PLANS[mm] : ""; } mi.classList.toggle("voir", miniVu); const pb = $("a3-planb"); pb.classList.toggle("la", !!mm); pb.textContent = miniVu ? "Fermer le plan" : "Voir le plan"; }
+    clignoter(); { const mi = $("a3-mini"), mm = piece === "essai" ? +lib().tu || (lib().tu === true ? 1 : 0) : 0, dn = !mm && piece === "essai" && DJ && djSuivi ? djN : 0, cle = mm ? String(mm) : dn ? "d" + dn + (djAide() ? "g" : "s") : "0";          // dans un coin de la vue : le plan de l'évaluation, ou le dessin du défi en cours
+      if (mi.dataset.m !== cle) { mi.dataset.m = cle; mi.hidden = !mm && !dn; mi.innerHTML = mm ? PLANS[mm] : dn ? DJ.mini(dn, djAide()) : ""; } mi.classList.toggle("voir", miniVu); const pb = $("a3-planb"); pb.classList.toggle("la", !!mm || !!dn); pb.textContent = miniVu ? (mm ? "Fermer le plan" : "Fermer le défi") : mm ? "Voir le plan" : "Voir le défi"; djChrono(); }
     if (!E) return;
     $("a3-tab").innerHTML = `<tr><th>Pièce</th><th class="n">Épaisseur</th><th class="n">Volume</th><th class="n">Masse</th></tr>` + Object.values(E.P).map((p) => `<tr><td>${p.nom}</td><td class="n">${fr(p.ep, 1)} mm</td><td class="n">${fr(p.v, 1)} cm³</td><td class="n">${fr(p.m, 1)} g</td></tr>`).join("") + `<tr><td><b>Total sans lest</b></td><td></td><td class="n"><b>${fr(E.P.fus.v + E.P.aile.v + E.P.stab.v, 1)} cm³</b></td><td class="n"><b>${fr(E.m, 1)} g</b></td></tr>`;
     $("a3-tuiles").innerHTML = [["Équilibre sans lest", fr(E.xg, 0) + " mm du nez"], ["Équilibre visé", fr(E.cible, 0) + " mm du nez"], ["Lest à ajouter", E.lest < -0.5 ? "impossible" : fr(Math.max(0, E.lest), 1) + " g"], ["Masse prête à voler", fr(E.m + Math.max(0, E.lest), 1) + " g"]].map((x) => `<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join("");
@@ -1890,6 +2038,14 @@
       if (k === "hors" && window.confirm("Tu n'es pas connecté : ton travail reste sur cet appareil, et ton professeur ne le voit pas.\n\nAller te connecter maintenant ? Ton travail est gardé : il partira sur ton compte quand tu reviendras sur cette page.")) { location.href = "../index.html"; return; }
       dire({ ok: "Enregistré : ton travail est sur ton compte. Tu le retrouves sur un autre appareil, et ton professeur le voit.", attente: "Enregistrement en cours, quelques secondes.", erreur: "Pas enregistré : la connexion avec le site ne passe pas. Ton travail reste sur cet appareil ; il partira tout seul dès que le réseau revient (garde la page ouverte, ou reviens-y plus tard).", hors: "Non connecté : ton travail reste sur cet appareil. Connecte-toi depuis la page d'accueil du site.", prof: "Connecté en professeur : ce travail n'est enregistré que sur cet appareil. Pour tester l'enregistrement, connecte-toi avec un compte d'élève de Seconde SI.", apercu: "Aperçu professeur : rien n'est transmis." }[k] || "État de l'enregistrement inconnu."); return maj(); }
     if (o === "mini") { miniVu = !miniVu; return maj(); }
+    if (o.indexOf("dj-") === 0 && DJ) { const J = djJ(), haut = () => $("cao").scrollIntoView({ block: "start", behavior: calme ? "auto" : "smooth" });          // les cartes des cinq défis
+      if (o.indexOf("dj-v-") === 0) { djVu = +o.slice(5); djConf = false; return maj(); }
+      if (o === "dj-aide-1" || o === "dj-aide-0") { J.sans = o === "dj-aide-0" ? 1 : 0; if (!J.sans) J.a = 1; dire(J.sans ? "Sans aide : plus de bouton qui clignote. Le dessin du défi reste dans un coin de la vue." : "Avec le guide : cette ligne te dit quoi faire, et le bouton à cliquer clignote."); return complet(); }
+      if (o === "dj-go") { J.jeu = 1; djVu = 0; haut(); return complet(); }
+      if (o === "dj-rejouer") { djConf = true; return maj(); }
+      if (o === "dj-rejouer-non") { djConf = false; return maj(); }
+      if (o === "dj-rejouer-oui") { djConf = false; djVu = 0; lib().f = []; J.jeu = 1; J.f = {}; J.n = 0; J.s = 0; J.a = 0; djT = 0; mode = "piece"; quitter(); dial = null; dire("C'est reparti, au défi 1. Tes points et tes étoiles sont gardés ; Annuler (↶) fait revenir ta pièce."); haut(); return complet(); }
+      return; }
     if (o === "plein") { if (plein) pleinAuto = false; pleinEcran(!plein); if (!plein) setTimeout(placer, 40);
       requestAnimationFrame(() => { vue.px = vue.py = 0; vue.z = 1; vue.k0 = cadre(vue.a, vue.b); peindre(); if (!plein) $("cao").scrollIntoView({ block: "nearest" }); }); return; }
     if (o === "annuler") return reculer(hist, futur, "annuler"); if (o === "retablir") return reculer(futur, hist, "rétablir");
@@ -1976,6 +2132,8 @@
     if (o === "origine" || o === "vider") { if (piece === "essai") { const l = lib(); l.f = []; } else if (o === "vider") { d.cao = d.cao || {}; d.cao[piece] = []; } else if (d.cao) delete d.cao[piece]; mode = "piece"; quitter(); dial = null; dire(o === "vider" || piece === "essai" ? "Pièce vide. Annuler (↶) la fait revenir." : "Pièce remise à son état de départ."); return complet(); }
     if (o === "fentes" && E) { d.cao = d.cao || {}; const F = (Array.isArray(d.cao.fus) ? d.cao.fus : JSON.parse(JSON.stringify(fonctions(d, "fus", E.G)))).filter((f) => !f.auto); d.cao.fus = F.concat(fentes(E.G, suivant(F))); if (piece === "fus") { mode = "piece"; quitter(); } $("a3-msg").textContent = "Fentes et trou du lest replacés."; return complet(); } });
   window.addEventListener("planeur-idee", () => { if (muet) return; quitter(); dial = null; hist = []; futur = []; if (piece !== "essai") mode = "piece"; maj(); courant = photo(); });
+  racine.addEventListener("pointerdown", djTic, true); racine.addEventListener("keydown", djTic, true);          // le chrono des défis avance à chaque geste dans l'atelier
+  setInterval(() => { if (!document.hidden && djN) djChrono(); }, 1000);
   large(); maj(); courant = photo(); if (secA && !secA.hidden && location.hash === "#cao") setTimeout(placer, 60);
   });
 })();
