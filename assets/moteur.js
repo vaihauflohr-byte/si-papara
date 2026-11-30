@@ -46,6 +46,7 @@
   //  - { gen: (r) => ({ type:"texte", enonce, reponses:[…], explication }), fiche }                          → réponse courte (binaire, hexa, mot)
   //  - { gen: (r) => ({ type:"qcm", enonce, choix, bonne, explication }), fiche }                             → QCM à données aléatoires
   //  Toutes : « notion » (facultatif, HTML) = « Le mot à connaître », un mot nouveau expliqué avec un dessin, affiché au-dessus de l'énoncé
+  //  Nombre ou texte : « aide » (facultatif, HTML) = l'indice donné après un premier essai faux, à la place de « Vérifie tes unités et ta formule »
   function melangerQcm(q) {
     const ordre = R.melange(q.choix.map((c, i) => i));
     return Object.assign({}, q, { type: "qcm", choix: ordre.map((i) => q.choix[i]), bonne: ordre.indexOf(q.bonne) });
@@ -157,7 +158,7 @@
       } else {
         let indice = "";
         if (q.type !== "texte") indice = ` (résultat ${SIP.lireNombre(brut) > q.reponse ? "trop grand" : "trop petit"})`;
-        retour(false, `<strong>Pas encore — −${SIP.PENALITE} points</strong>${indice}. Vérifie ${q.type === "texte" ? "ta réponse" : "tes unités et ta formule"} — dernier essai.`, false);
+        retour(false, `<strong>Pas encore — −${SIP.PENALITE} points</strong>${indice}. ${q.aide ? "<b>Un indice :</b> " + q.aide + " Dernier essai." : "Vérifie " + (q.type === "texte" ? "ta réponse" : "tes unités et ta formule") + " — dernier essai."}`, false);
         const inp = racine.querySelector("input"); inp.select(); inp.focus();
       }
     }
