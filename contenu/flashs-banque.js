@@ -335,8 +335,8 @@ window.SIP = window.SIP || {};
     + `<rect x="97" y="252" width="120" height="30" rx="15" fill="none" stroke="currentColor" stroke-width="1.5"/>` + tx(157, 272, "Fin", `${MIL} ${GRAS}`));
 
   // =================================================================== info-codage
-  const figOctet = (() => {
-    const bits = "01001101", poids = [128, 64, 32, 16, 8, 4, 2, 1];
+  const figOctetDe = (bits) => {
+    const poids = [128, 64, 32, 16, 8, 4, 2, 1];
     let s = tx(20, 16, "octet envoyé par le capteur (les petits nombres sont les poids) :", `font-size="14" ${PALE}`);
     for (let i = 0; i < 8; i++) {
       const x = 20 + i * 48 + (i >= 4 ? 12 : 0), on = bits[i] === "1";
@@ -345,28 +345,32 @@ window.SIP = window.SIP || {};
       s += tx(x + 21, 74, bits[i], `${MIL} ${GRAS} font-size="16"${on ? " " + RF : ""}`);
     }
     s += tx(20, 116, "hexadécimal : A = 10, B = 11, C = 12, D = 13, E = 14, F = 15", 'font-size="14"');
-    return svg(430, 126, "Un octet de 8 bits, de gauche à droite : 0 1 0 0 1 1 0 1, avec les poids 128, 64, 32, 16, 8, 4, 2, 1 au-dessus des cases ; rappel : en hexadécimal, A = 10, B = 11, C = 12, D = 13, E = 14, F = 15", s);
-  })();
+    return svg(430, 126, `Un octet de 8 bits, de gauche à droite : ${bits.split("").join(" ")}, avec les poids 128, 64, 32, 16, 8, 4, 2, 1 au-dessus des cases ; rappel : en hexadécimal, A = 10, B = 11, C = 12, D = 13, E = 14, F = 15`, s);
+  };
+  const figOctet = figOctetDe("01001101");
 
-  const figCuve = (() => {
+  const figCuveDe = (H, b) => {
     let s = `<path d="M40 40 L40 180 L160 180 L160 40" fill="none" stroke="currentColor" stroke-width="2"/>`;
     s += `<rect x="41" y="100" width="118" height="79" fill="currentColor" fill-opacity=".12"/>` + ln(41, 100, 159, 100, 'stroke-width="1.2"');
     s += boite(78, 12, 44, 18, { rx: 3, op: 0.2 }) + tx(130, 26, "capteur", 'font-size="14"');
     s += ln(100, 30, 100, 98, 'stroke-width="1" stroke-dasharray="4 3"');
     s += ln(178, 40, 178, 180, 'stroke-width="1.5"');
-    [[0, 180], [50, 145], [100, 110], [150, 75], [200, 40]].forEach(([v, y]) => {
+    [0, 1, 2, 3, 4].forEach((i) => {
+      const y = 180 - 35 * i;
       s += ln(172, y, 184, y, 'stroke-width="1.5"');
-      if (v % 100 === 0) s += tx(190, y + 5, `${v} cm`, 'font-size="14"');
+      if (i % 2 === 0) s += tx(190, y + 5, `${H * i / 4} cm`, 'font-size="14"');
     });
     s += tx(262, 50, "résolution : 1 cm", `${GRAS} ${RF}`);
     s += tx(262, 70, "(au centimètre près)", `font-size="14" ${PALE}`);
     s += tx(262, 112, "puissances de 2 :", 'font-size="14"');
-    [[6, 64], [7, 128], [8, 256], [9, 512]].forEach(([n, v], i) => { s += tx(272, 138 + i * 25, pui("2", n, ` = ${v}`), 'font-size="16"'); });
-    return svg(440, 222, "Une cuve d'eau avec un capteur au-dessus ; une règle graduée de 0 cm à 200 cm ; résolution : 1 cm, au centimètre près ; rappel des puissances de 2 : 2 puissance 6 = 64, 2 puissance 7 = 128, 2 puissance 8 = 256, 2 puissance 9 = 512", s);
-  })();
+    const ps = [b - 2, b - 1, b, b + 1];
+    ps.forEach((n, i) => { s += tx(272, 138 + i * 25, pui("2", n, ` = ${2 ** n}`), 'font-size="16"'); });
+    return svg(440, 222, `Une cuve d'eau avec un capteur au-dessus ; une règle graduée de 0 cm à ${H} cm ; résolution : 1 cm, au centimètre près ; rappel des puissances de 2 : ${ps.map((n) => `2 puissance ${n} = ${2 ** n}`).join(", ")}`, s);
+  };
+  const figCuve = figCuveDe(200, 8);
 
-  const figTrame = (() => {
-    const oct = ["A5", "1C", "4B", "0D"], sens = [["début", ""], ["température", "(en °C)"], ["hauteur d'eau", "(en cm)"], ["fin", ""]];
+  const figTrameDe = (t1, t2) => {
+    const oct = ["A5", t1, t2, "0D"], sens = [["début", ""], ["température", "(en °C)"], ["hauteur d'eau", "(en cm)"], ["fin", ""]];
     let s = tx(14, 20, "trame envoyée par le capteur de la cuve, en hexadécimal :", `font-size="14" ${PALE}`);
     oct.forEach((o, i) => {
       const x = 20 + i * 106, c = x + 45, mis = i === 1 || i === 2;
@@ -376,8 +380,24 @@ window.SIP = window.SIP || {};
       s += tx(c, 116, sens[i][0], `${MIL} font-size="14"`) + (sens[i][1] ? tx(c, 134, sens[i][1], `${MIL} font-size="14"`) : "");
     });
     s += tx(14, 162, "hexadécimal : A = 10, B = 11, C = 12, D = 13, E = 14, F = 15", 'font-size="14"');
-    return svg(450, 172, "Trame de 4 octets écrits en hexadécimal : octet 0 = A5 (début), octet 1 = 1C (température en °C), octet 2 = 4B (hauteur d'eau en cm), octet 3 = 0D (fin) ; rappel : A = 10, B = 11, C = 12, D = 13, E = 14, F = 15", s);
-  })();
+    return svg(450, 172, `Trame de 4 octets écrits en hexadécimal : octet 0 = A5 (début), octet 1 = ${t1} (température en °C), octet 2 = ${t2} (hauteur d'eau en cm), octet 3 = 0D (fin) ; rappel : A = 10, B = 11, C = 12, D = 13, E = 14, F = 15`, s);
+  };
+  const figTrame = figTrameDe("1C", "4B");
+
+  // valeurs qui changent en codage : un quartet « 1101 → 8 + 4 + 1 = 13 → D » (court : « 1101 → 13 → D »)
+  const HEX = "0123456789ABCDEF", SUPS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+  const supN = (n) => String(n).split("").map((c) => SUPS[+c]).join("");
+  const hex2 = (n) => HEX[n >> 4] + HEX[n & 15];
+  const quartet = (n, court) => {
+    const b = n.toString(2).padStart(4, "0"), p = [8, 4, 2, 1].filter((w, i) => b[i] === "1");
+    return `${b} → ` + (!court && p.length > 1 ? `${p.join(" + ")} = ${n}` : `${n}`) + (n >= 10 ? ` → ${HEX[n]}` : "");
+  };
+  // un octet de la trame : calcul et réponses fausses fréquentes (chiffres recollés, ×10 au lieu de ×16, octet recopié)
+  const octetLu = (n) => {
+    const a = n >> 4, b = n & 15, h = hex2(n);
+    const faux = [`${a}${b}`, String(10 * a + b)].filter((x, i, t) => x !== String(n) && x !== h && t.indexOf(x) === i);
+    return { h, calc: `${h} = ${a} × 16 + ${b}`, faux: b < 10 && a < 10 ? `${h} lu comme un nombre décimal, ou laissé tel quel` : `${faux.length ? faux.join(", ") + " ou " : ""}${h} laissé tel quel` };
+  };
 
   // =================================================================== la banque
   SIP.FLASH_BANQUE = [
@@ -644,7 +664,26 @@ window.SIP = window.SIP || {};
       elements: [
         { t: "(0100 1101) en binaire = 77 en décimal (64 + 8 + 4 + 1)", p: 1, aide: "77 avec le calcul des poids (64 + 8 + 4 + 1) : present. 77 sans calcul : partiel. Une autre valeur : absent." },
         { t: "En hexadécimal : 4D (0100 → 4 ; 1101 → 13 → D)", p: 1, aide: "4D (ou 0x4D, 4Dh) : present, sans justification exigée. D4 ou 413 : absent." }
-      ]
+      ],
+      variante: (r) => {
+        // deux quartets non nuls et différents, dont au moins un s'écrit avec une lettre
+        let h = 4, l = 13;
+        for (let i = 0; i < 60; i++) { h = entre(r, 1, 15); l = entre(r, 1, 15); if (h !== l && (h >= 10 || l >= 10)) break; }
+        const v = 16 * h + l, bits = v.toString(2).padStart(8, "0"), oct = `${bits.slice(0, 4)} ${bits.slice(4)}`;
+        const poids = [128, 64, 32, 16, 8, 4, 2, 1].filter((w, i) => bits[i] === "1"), somme = poids.join(" + ");
+        const liste = poids.length > 1 ? `${poids.slice(0, -1).join(", ")} et ${poids[poids.length - 1]}` : `${poids[0]}`;
+        const hx = HEX[h] + HEX[l], faux = [HEX[l] + HEX[h], `${h}${l}`].filter((x, i, t) => x !== hx && t.indexOf(x) === i);
+        return {
+          enonce: "Le capteur envoie cet octet. Convertis-le en décimal, puis en hexadécimal.",
+          fig: figOctetDe(bits),
+          ia: `Un capteur envoie l'octet (${oct}) en binaire. Les poids des bits, de gauche à droite : 128, 64, 32, 16, 8, 4, 2, 1. Rappel : en hexadécimal, A = 10, B = 11, C = 12, D = 13, E = 14, F = 15. Convertir cet octet en décimal, puis en hexadécimal.`,
+          corrige: `Bits à 1 : poids ${liste}. ${somme} = <b>${v}</b>. En hexadécimal, on coupe en deux paquets de 4 bits : ${quartet(h)} ; ${quartet(l)}. L'octet vaut <b>${hx}</b>.`,
+          elements: [
+            { t: `(${oct}) en binaire = ${v} en décimal (${somme})`, p: 1, aide: `${v} avec le calcul des poids (${somme}) : present. ${v} sans calcul : partiel. Une autre valeur : absent.` },
+            { t: `En hexadécimal : ${hx} (${quartet(h, true)} ; ${quartet(l, true)})`, p: 1, aide: `${hx} (ou 0x${hx}, ${hx}h) : present, sans justification exigée. ${faux.join(" ou ")} : absent.` }
+          ]
+        };
+      }
     },
     {
       id: "info-codage-2", notion: "info-codage", theme: "Codage · nombre de bits",
@@ -655,7 +694,24 @@ window.SIP = window.SIP || {};
       elements: [
         { t: "201 valeurs (de 0 à 200 cm, en comptant le 0)", p: 1, aide: "201 : present, sans calcul exigé. 200 (le zéro oublié) ou 256 : absent." },
         { t: "8 bits au minimum (2⁷ = 128 < 201 ≤ 2⁸ = 256), soit 1 octet", p: 1, aide: "8 bits justifié (2⁷ = 128 < 201 ≤ 2⁸ = 256, ou « 128 trop petit, 256 suffit ») : present. 8 bits sans justification : partiel. « 1 octet » n'est pas exigé. 7 bits ou 9 bits : absent. Nombre de valeurs faux mais nombre de bits cohérent avec lui et justifié : present (erreur reportée)." }
-      ]
+      ],
+      variante: (r) => {
+        // hauteurs choisies loin des puissances de 2 (pas de piège à 256 valeurs pile) : de 6 à 9 bits
+        const H = choix(r, [50, 60, 80, 100, 120, 150, 180, 250, 300, 400, 500]), N = H + 1;
+        let b = 1; while (2 ** b < N) b++;
+        const p1 = 2 ** (b - 1), p2 = 2 ** b, octet = b === 8 ? ", soit 1 octet" : "";
+        const rappel = [b - 2, b - 1, b, b + 1].map((n) => `2^${n} = ${2 ** n}`).join(", ");
+        return {
+          enonce: `Le capteur mesure la hauteur d'eau de 0 à ${H} cm, au centimètre près. Combien de valeurs différentes faut-il coder ? Combien de bits au minimum ?`,
+          fig: figCuveDe(H, b),
+          ia: `Un capteur mesure la hauteur d'eau d'une cuve de 0 à ${H} cm, avec une résolution de 1 cm (au centimètre près). Rappel : ${rappel}. Combien de valeurs différentes faut-il coder ? Combien de bits au minimum ?`,
+          corrige: `De 0 à ${H} cm au centimètre près : <b>${N} valeurs</b> (on compte le zéro). 2<sup>${b - 1}</sup> = ${p1} est trop petit ; 2<sup>${b}</sup> = ${p2} ≥ ${N} : il faut <b>${b} bits</b>${octet}.`,
+          elements: [
+            { t: `${N} valeurs (de 0 à ${H} cm, en comptant le 0)`, p: 1, aide: `${N} : present, sans calcul exigé. ${H} (le zéro oublié) ou ${p2} : absent.` },
+            { t: `${b} bits au minimum (2${supN(b - 1)} = ${p1} < ${N} ≤ 2${supN(b)} = ${p2})${octet}`, p: 1, aide: `${b} bits justifié (2${supN(b - 1)} = ${p1} < ${N} ≤ 2${supN(b)} = ${p2}, ou « ${p1} trop petit, ${p2} suffit ») : present. ${b} bits sans justification : partiel.${b === 8 ? " « 1 octet » n'est pas exigé." : ""} ${b - 1} bits ou ${b + 1} bits : absent. Nombre de valeurs faux mais nombre de bits cohérent avec lui et justifié : present (erreur reportée).` }
+          ]
+        };
+      }
     },
     {
       id: "info-codage-3", notion: "info-codage", theme: "Codage · lire une trame",
@@ -666,7 +722,23 @@ window.SIP = window.SIP || {};
       elements: [
         { t: "Température : 1C = 1 × 16 + 12 = 28 °C", p: 1, aide: "28 °C avec le calcul 1 × 16 + 12 : present. 28 °C sans calcul, ou 28 sans unité : partiel. 112, 22 ou 1C laissé tel quel : absent." },
         { t: "Hauteur d'eau : 4B = 4 × 16 + 11 = 75 cm", p: 1, aide: "75 cm avec le calcul 4 × 16 + 11 : present. 75 cm sans calcul, ou 75 sans unité : partiel. 411 ou 4B laissé tel quel : absent." }
-      ]
+      ],
+      variante: (r) => {
+        // température de l'eau de 17 à 39 °C, hauteur de 20 à 250 cm ; au moins une lettre dans les deux octets
+        let T = 28, H = 75;
+        for (let i = 0; i < 60; i++) { T = entre(r, 17, 39); H = entre(r, 20, 250); if (T % 16 >= 10 || H % 16 >= 10 || H >= 160) break; }
+        const t = octetLu(T), h = octetLu(H);
+        return {
+          enonce: "Le capteur de la cuve envoie cette trame. Décode la température (octet 1) et la hauteur d'eau (octet 2), avec leur unité.",
+          fig: figTrameDe(t.h, h.h),
+          ia: `Trame de 4 octets envoyée par le capteur d'une cuve, en hexadécimal : octet 0 = A5 (début) ; octet 1 = ${t.h} (température, en °C) ; octet 2 = ${h.h} (hauteur d'eau, en cm) ; octet 3 = 0D (fin). Rappel : A = 10, B = 11, C = 12, D = 13, E = 14, F = 15. Décoder la température et la hauteur d'eau, avec leur unité.`,
+          corrige: `Le chiffre de gauche pèse 16, celui de droite pèse 1. Température : ${t.calc} = <b>${T} °C</b>. Hauteur d'eau : ${h.calc} = <b>${H} cm</b>.`,
+          elements: [
+            { t: `Température : ${t.calc} = ${T} °C`, p: 1, aide: `${T} °C avec le calcul ${t.calc.split(" = ")[1]} : present. ${T} °C sans calcul, ou ${T} sans unité : partiel. ${t.faux} : absent.` },
+            { t: `Hauteur d'eau : ${h.calc} = ${H} cm`, p: 1, aide: `${H} cm avec le calcul ${h.calc.split(" = ")[1]} : present. ${H} cm sans calcul, ou ${H} sans unité : partiel. ${h.faux} : absent.` }
+          ]
+        };
+      }
     }
   ];
 
