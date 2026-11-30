@@ -13,6 +13,7 @@
     m.fiches = m.fiches || [];
     m.competences = m.competences || [];
     m.fiches.forEach((f) => { f.module = m.id; f.moduleTitre = m.titre; f.niveaux = m.niveaux; SIP.FICHES[f.id] = f; });
+    (m.questions || []).forEach((t) => { t._m = m.id; });   // pour retrouver les dessins de la série (SIP.ILLUS)
     SIP.MODULES.push(m);
   };
   SIP.modulesDu = (niveau) => SIP.MODULES.filter((m) => m.niveaux.includes(niveau));
@@ -54,13 +55,26 @@
     const ordre = R.melange(q.choix.map((c, i) => i));
     return Object.assign({}, q, { type: "qcm", choix: ordre.map((i) => q.choix[i]), bonne: ordre.indexOf(q.bonne) });
   }
+  // Les dessins ajoutés après coup aux « questions de cours » (contenu/illus-*.js), sans toucher aux générateurs :
+  // SIP.ILLUS[id de la série] = [[un bout de l'énoncé, (b, q, x) => dessin, indice facultatif], …]. b : les textes en gras de l'énoncé, dans l'ordre ; x : tous ses nombres.
+  // On reconnaît la question à son texte, pas à son rang : si l'énoncé change, le dessin disparaît au lieu de se tromper de question.
+  function illustrer(t, q) {
+    const I = SIP.ILLUS && t._m && SIP.ILLUS[t._m];
+    if (!I || !q.enonce || /<svg/.test(q.enonce)) return q;
+    try {
+      const brut = q.enonce.replace(/<[^>]+>/g, ""), e = I.find((x) => brut.includes(x[0]));
+      if (e) { const b = (q.enonce.match(/<b>[\s\S]*?<\/b>/g) || []).map((x) => x.replace(/<[^>]+>/g, "")), x = brut.match(/\d[\d\u202f\u00a0]*(?:,\d+)?/g) || [], d = e[1] ? e[1](b, q, x) : "";
+        if (d) q.enonce = d + q.enonce; if (e[2] && !q.aide) q.aide = typeof e[2] === "function" ? e[2](b, q, x) : e[2]; }
+    } catch (err) { /* pas de dessin plutôt qu'une question cassée */ }
+    return q;
+  }
   function instancier(t) {
     if (t.gen) {
       const q = Object.assign({ type: "num", tolerance: 2 }, t.gen(R), { fiche: t.fiche });
-      return q.type === "qcm" ? melangerQcm(q) : q;
+      return illustrer(t, q.type === "qcm" ? melangerQcm(q) : q);
     }
-    if (t.type === "qcm") return melangerQcm(t);
-    return Object.assign({}, t);
+    if (t.type === "qcm") return illustrer(t, melangerQcm(t));
+    return illustrer(t, Object.assign({}, t));
   }
   SIP.instancier = instancier;
   SIP.tirerQuestions = (modeles, n) => {
