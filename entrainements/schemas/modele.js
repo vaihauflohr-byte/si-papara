@@ -41,6 +41,7 @@
      p : paramètres par défaut · bornes(p) : bornes dans le repère du symbole · boite : [x0, y0, x1, y1] */
   const TYPES = {};
   const def = (id, o) => { TYPES[id] = Object.assign({ id, p: {}, pref: "", boite: [-1, -3, 1, 3] }, o); };
+  // p.nom (boutons, voyants, bobines, automate, variateur) : le nom écrit sur l'étiquette de l'armoire (machine.js), facultatif
 
   // Alimentations
   // slt : schéma de liaison à la terre (TT, TN-S, IT) ; ra, rn : prises de terre des masses et du neutre, en TT (ohms)
@@ -69,11 +70,11 @@
     bornes: () => [{ id: "L", x: 0, y: -3, d: "n", n: "L" }, { id: "PE", x: 0, y: 3, d: "s", n: "PE" }] });
 
   // Commande (organes que l'on actionne à la main pendant la simulation)
-  def("bp_no", { nom: "Bouton poussoir à fermeture", court: "BP marche", cat: "cmd", pref: "S", p: { num: "13-14" }, boite: [-3, -3, 1, 3], bornes: (p) => deuxNum(p, "13", "14") });
-  def("bp_nf", { nom: "Bouton poussoir à ouverture", court: "BP arrêt", cat: "cmd", pref: "S", p: { num: "11-12" }, boite: [-3, -3, 1.6, 3], bornes: (p) => deuxNum(p, "11", "12") });
-  def("arret_urgence", { nom: "Arrêt d'urgence (coup de poing)", court: "Arrêt d'urgence", cat: "cmd", pref: "S", p: { num: "11-12" }, boite: [-3.4, -3, 1.6, 3], bornes: (p) => deuxNum(p, "11", "12") });
-  def("selecteur", { nom: "Sélecteur 2 positions", court: "Sélecteur", cat: "cmd", pref: "S", p: { num: "13-14", contact: "no" }, boite: [-3.2, -3, 1.6, 3], bornes: (p) => deuxNum(p, p.contact === "nf" ? "11" : "13", p.contact === "nf" ? "12" : "14") });
-  def("interrupteur", { nom: "Interrupteur", court: "Interrupteur", cat: "cmd", pref: "S", p: { num: "13-14" }, boite: [-3, -3, 1, 3], bornes: (p) => deuxNum(p, "13", "14") });
+  def("bp_no", { nom: "Bouton poussoir à fermeture", court: "BP marche", cat: "cmd", pref: "S", p: { nom: "", num: "13-14" }, boite: [-3, -3, 1, 3], bornes: (p) => deuxNum(p, "13", "14") });
+  def("bp_nf", { nom: "Bouton poussoir à ouverture", court: "BP arrêt", cat: "cmd", pref: "S", p: { nom: "", num: "11-12" }, boite: [-3, -3, 1.6, 3], bornes: (p) => deuxNum(p, "11", "12") });
+  def("arret_urgence", { nom: "Arrêt d'urgence (coup de poing)", court: "Arrêt d'urgence", cat: "cmd", pref: "S", p: { nom: "", num: "11-12" }, boite: [-3.4, -3, 1.6, 3], bornes: (p) => deuxNum(p, "11", "12") });
+  def("selecteur", { nom: "Sélecteur 2 positions", court: "Sélecteur", cat: "cmd", pref: "S", p: { nom: "", num: "13-14", contact: "no" }, boite: [-3.2, -3, 1.6, 3], bornes: (p) => deuxNum(p, p.contact === "nf" ? "11" : "13", p.contact === "nf" ? "12" : "14") });
+  def("interrupteur", { nom: "Interrupteur", court: "Interrupteur", cat: "cmd", pref: "S", p: { nom: "", num: "13-14" }, boite: [-3, -3, 1, 3], bornes: (p) => deuxNum(p, "13", "14") });
   def("fdc_no", { nom: "Fin de course à fermeture", court: "Fin de course NO", cat: "cmd", pref: "S", p: { num: "13-14" }, boite: [-2.4, -3, 1, 3], bornes: (p) => deuxNum(p, "13", "14") });
   def("fdc_nf", { nom: "Fin de course à ouverture", court: "Fin de course NF", cat: "cmd", pref: "S", p: { num: "11-12" }, boite: [-2.4, -3, 1.6, 3], bornes: (p) => deuxNum(p, "11", "12") });
   def("capteur", { nom: "Capteur de proximité", court: "Capteur", cat: "cmd", pref: "B", p: { num: "13-14" }, boite: [-3.6, -3, 1, 3], bornes: (p) => deuxNum(p, "13", "14") });
@@ -82,7 +83,7 @@
     bornes: () => [{ id: "BN", x: -1, y: -3, d: "n", n: "BN" }, { id: "BU", x: 1, y: -3, d: "n", n: "BU" }, { id: "BK", x: 0, y: 3, d: "s", n: "BK" }] });
 
   // Contacteurs et relais
-  def("bobine", { nom: "Bobine de contacteur", court: "Bobine KM", cat: "rel", pref: "KM", p: { tension: "230~" }, boite: [-1.4, -3, 1.4, 3], bornes: () => deux("A1", "A2") });
+  def("bobine", { nom: "Bobine de contacteur", court: "Bobine KM", cat: "rel", pref: "KM", p: { nom: "", tension: "230~" }, boite: [-1.4, -3, 1.4, 3], bornes: () => deux("A1", "A2") });
   def("relais", { nom: "Bobine de relais auxiliaire", court: "Relais KA", cat: "rel", pref: "KA", p: { tension: "230~" }, boite: [-1.4, -3, 1.4, 3], bornes: () => deux("A1", "A2") });
   def("tempo_travail", { nom: "Relais temporisé travail (retard à l'enclenchement)", court: "Tempo. travail", cat: "rel", pref: "KA", p: { tension: "230~", delai: 3 }, boite: [-2.4, -3, 2.6, 3], bornes: () => deux("A1", "A2") });
   def("tempo_repos", { nom: "Relais temporisé repos (retard au déclenchement)", court: "Tempo. repos", cat: "rel", pref: "KA", p: { tension: "230~", delai: 3 }, boite: [-2.4, -3, 2.6, 3], bornes: () => deux("A1", "A2") });
@@ -96,7 +97,7 @@
 
   // Récepteurs
   def("electrovanne", { nom: "Électrovanne (bobine de distributeur)", court: "Électrovanne", cat: "rec", pref: "YV", p: { tension: "230~" }, boite: [-1.6, -3, 4.2, 3], bornes: () => deux("A1", "A2") });
-  def("voyant", { nom: "Voyant", court: "Voyant", cat: "rec", pref: "H", p: { couleur: "vert", tension: "230~" }, boite: [-1.2, -3, 1.6, 3], bornes: () => deux("X1", "X2") });
+  def("voyant", { nom: "Voyant", court: "Voyant", cat: "rec", pref: "H", p: { nom: "", couleur: "vert", tension: "230~" }, boite: [-1.2, -3, 1.6, 3], bornes: () => deux("X1", "X2") });
   // puissance : la puissance utile (kW), pour le courant que mesure la pince (In ≈ P / (√3 · 400 V · 0,8 · 0,82))
   def("moteur", { nom: "Moteur asynchrone triphasé", court: "Moteur M 3~", cat: "rec", pref: "M", p: { puissance: 2.2 }, boite: [-2.8, -4, 4.4, 3.4],
     bornes: () => [{ id: "U", x: -2, y: -4, d: "n", n: "U" }, { id: "V", x: 0, y: -4, d: "n", n: "V" }, { id: "W", x: 2, y: -4, d: "n", n: "W" }, { id: "PE", x: 4, y: -4, d: "n", n: "PE" }] });
@@ -116,7 +117,7 @@
     L.push({ id: "AQ0", x: 9, y: 6, d: "s", n: "AQ0" });
     return L;
   })();
-  def("automate", { nom: "Automate programmable (API)", court: "Automate", cat: "api", pref: "API", boite: [-12.4, -6, 10.4, 6],
+  def("automate", { nom: "Automate programmable (API)", court: "Automate", cat: "api", pref: "API", boite: [-12.4, -6, 10.4, 6], p: { nom: "" },
     libre: (id) => id !== "p24" && id !== "m0", bornes: () => BORNES_API });
   const BORNES_VAR = [
     { id: "L1", x: -2, y: -5, d: "n", n: "L1" }, { id: "L2", x: 0, y: -5, d: "n", n: "L2" }, { id: "L3", x: 2, y: -5, d: "n", n: "L3" }, { id: "PE", x: 4, y: -5, d: "n", n: "PE" },
@@ -125,7 +126,7 @@
     { id: "LI1", x: 8, y: 3, d: "e", n: "LI1" }, { id: "LI2", x: 8, y: 5, d: "e", n: "LI2" }, { id: "LI3", x: 8, y: 7, d: "e", n: "LI3" }, { id: "LI4", x: 8, y: 9, d: "e", n: "LI4" },
     { id: "P10", x: 8, y: 11, d: "e", n: "+10V" }, { id: "AI1", x: 8, y: 13, d: "e", n: "AI1" }, { id: "COM", x: 8, y: 15, d: "e", n: "COM" }];
   def("variateur", { nom: "Variateur de vitesse (ATV)", court: "Variateur", cat: "api", pref: "U",
-    p: { hsp: 50, lsp: 0, acc: 3, dec: 3, sp2: 10, sp3: 25, sp4: 50, ref: "AI1" }, boite: [-3.4, -5, 8, 17],
+    p: { nom: "", hsp: 50, lsp: 0, acc: 3, dec: 3, sp2: 10, sp3: 25, sp4: 50, ref: "AI1" }, boite: [-3.4, -5, 8, 17],
     libre: (id) => !/^(L1|L2|L3|U|V|W)$/.test(id), bornes: () => BORNES_VAR });
   // potentiomètre : les trois bornes à gauche (1 en haut, 2 = curseur, 3 en bas), à poser contre +10V, AI1, COM d'un variateur
   def("potentiometre", { nom: "Potentiomètre de consigne", court: "Potentiomètre", cat: "api", pref: "R", p: { pos: 50 }, boite: [-2, -2.8, 2.4, 2.8],

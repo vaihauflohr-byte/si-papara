@@ -1607,7 +1607,7 @@
     fermerPalette();
     majBoutons(); construirePanneauSim(); dessiner();
     // la machine en grand : le schéma se recadre au-dessus (on retrouve sa vue à l'arrêt)
-    const machine = doc.type !== "lecture" && MA.demarrer(schema, simE, { action: (ref, quoi, v) => { if (!sim) return false; const r = sim.action(ref, quoi, v); majSim(true); return r; }, animer: animerDans, ajuster: () => ajusterVue() });
+    const machine = doc.type !== "lecture" && MA.demarrer(schema, simE, { action: (ref, quoi, v) => { if (!sim) return false; const r = sim.action(ref, quoi, v); majSim(true); return r; }, animer: animerDans, ajuster: () => ajusterVue(), nommer });
     vueAvant = machine ? { x: vue.x, y: vue.y, z: vue.z } : null; if (machine) ajusterVue();
     cancelAnimationFrame(rafId); rafId = requestAnimationFrame(boucle);
     const api = schema.pieces.find((pc) => pc.type === "automate" && pc.ref);
@@ -2071,6 +2071,7 @@
       h += `<label class="ch" for="pc-ref">Appartient à (repère de l'appareil)</label><input type="text" id="pc-ref" data-ch="ref" value="${esc(pc.ref)}" list="pc-refs" autocomplete="off" maxlength="12" spellcheck="false"><datalist id="pc-refs">${L.map((r) => `<option value="${esc(r)}">`).join("")}</datalist>`;
       if (pc.ref && !schema.pieces.some((q) => q.ref === pc.ref && !M.TYPES[q.type].lien) && !/^contact_th/.test(pc.type)) h += `<p style="color:var(--warn);font-size:.85rem">Il n'y a pas encore d'appareil ${esc(pc.ref)} sur la feuille${L.length ? ` (appareils possibles : ${L.map(esc).join(", ")})` : ""}.</p>`;
     } else if (T.pref) h += `<label class="ch" for="pc-ref">Repère</label><input type="text" id="pc-ref" data-ch="ref" value="${esc(pc.ref)}" autocomplete="off" maxlength="12" spellcheck="false">`;
+    if (T.p.nom !== undefined) h += `<label class="ch" for="pc-nom">Nom sur l'armoire (facultatif)</label><input type="text" id="pc-nom" data-ch="nom" value="${esc(P.nom)}" maxlength="16" autocomplete="off" placeholder="${pc.type === "voyant" ? "Défaut, En marche…" : pc.type === "bobine" ? "Montée, Pompe 1…" : /^(automate|variateur)$/.test(pc.type) ? "Automate, Variateur…" : "Marche, Arrêt…"}">`;
     if (M.AVEC_NUM.indexOf(pc.type) >= 0 && !/^contact_th/.test(pc.type)) h += `<label class="ch" for="pc-num">Numéros des bornes</label><input type="text" id="pc-num" data-ch="num" value="${esc(P.num)}" maxlength="9" autocomplete="off" placeholder="13-14">`;
     if (pc.type === "selecteur") h += `<label class="ch" for="pc-contact">Contact</label><select id="pc-contact" data-ch="contact">${option("no", "à fermeture (fermé en position 1)", P.contact)}${option("nf", "à ouverture (ouvert en position 1)", P.contact)}</select>`;
     if (P.tension !== undefined) h += `<label class="ch" for="pc-tension">Tension ${pc.type === "voyant" ? "du voyant" : "de la bobine"}</label><select id="pc-tension" data-ch="tension">${M.TENSIONS.map((t) => option(t.id, t.nom, P.tension)).join("")}</select>`;
@@ -2146,6 +2147,14 @@
     const pc = pieceChoisieSeule(); if (!pc) return;
     for (const el of pn.querySelectorAll("[data-ch]")) el.onchange = () => changerChamp(pc, el.dataset.ch, el.value);
   }
+  const nomPropre = (v) => String(v == null ? "" : v).replace(/[<>"&]/g, "").replace(/\s+/g, " ").trim().slice(0, 16);   // le nom écrit sur l'étiquette de l'armoire
+  // depuis l'armoire (machine.js) : on clique sur une étiquette pour la réécrire ; le nom est rangé dans le schéma
+  function nommer(ref, v) {
+    const nom = nomPropre(v); let n = 0;
+    for (const pc of schema.pieces) if (pc.ref === ref && M.TYPES[pc.type].p.nom !== undefined && ((pc.p && pc.p.nom) || "") !== nom) { pc.p = pc.p || {}; pc.p.nom = nom; n++; }
+    if (n) commit();
+    return nom;
+  }
   function changerChamp(pc, k, v) {
     const T = M.TYPES[pc.type];
     if (k === "ref") {
@@ -2158,6 +2167,7 @@
       }
       if (T.lien && M.AVEC_NUM.indexOf(pc.type) >= 0) { const n = M.numeroContact(schema, pc); if (n) pc.p.num = n; }
       retenir(pc);
+    } else if (k === "nom") { pc.p = pc.p || {}; pc.p.nom = nomPropre(v);
     } else if (k === "num") {
       const m = /^\s*([0-9A-Za-z]{1,4})\s*-\s*([0-9A-Za-z]{1,4})\s*$/.exec(v);
       if (!m) { bulle("Écris les deux numéros séparés par un tiret, par exemple 13-14.", 3500); majPanneau(); return; }
@@ -2169,7 +2179,7 @@
     } else if (k === "poles" || k === "prim" || k === "sec" || k === "idn") pc.p[k] = Number(v);
     else if (k === "ra" || k === "rn") { const x = Number(String(v).replace(",", ".")); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p[k] = clamp(Math.round(x * 10) / 10, 0.1, 1000); }
     else if (k === "puissance") { const x = Number(String(v).replace(",", ".")); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p.puissance = clamp(Math.round(x * 100) / 100, 0.06, 400); }
-    else if (T.cat === "po" && /^(moteur|gauche|droite|bas|haut|capteur|verin|rentre|sorti|amont|aval|ralbas|ralhaut|porte|pompe1|pompe2|pompe3|tbas|thaut)$/.test(k)) pc.p[k] = String(v).trim().toUpperCase().replace(/[^A-Z0-9_.\-]/g, "").slice(0, 12);
+    else if (T.cat === "po" && /^(moteur|gauche|droite|bas|haut|capteur|verin|rentre|sorti|amont|aval|ralbas|ralhaut|porte|pompe1|pompe2|pompe3|tbas|thaut|badge|vert|rouge)$/.test(k)) pc.p[k] = String(v).trim().toUpperCase().replace(/[^A-Z0-9_.\-]/g, "").slice(0, 12);
     else if (T.cat === "po" && /^(duree|conso|niveau|ecart|caisses|course)$/.test(k)) {
       const x = Number(String(v).replace(",", "."));
       if (!Number.isFinite(x)) { majPanneau(); return; }
@@ -2855,7 +2865,7 @@
       <p class="discret"><b>L'automate (API)</b> s'alimente en 24 V continu. Une entrée (%I0.0…) vaut 1 quand elle reçoit le +24 V (le COM des entrées va au 0 V). Ses sorties à relais (%Q0.0…) ferment un contact entre leur commun (C0, C1) et la sortie : on y branche les bobines, les voyants, ou les entrées d'un variateur. Clique sur l'automate, puis <b>Programmer</b> : en <b>Ladder</b> (des contacts et des bobines) ou en <b>GRAFCET</b> (des étapes et des transitions). En simulation, clique sur l'automate pour voir son programme en direct. Le bit système <b>%S6</b> est une horloge (1 pendant une demi-seconde, 0 pendant la suivante) : « H2 si %S6 » fait clignoter un voyant.</p>
       <p class="discret"><b>Le variateur</b> reçoit le réseau sur L1, L2, L3 et fait tourner le moteur branché sur U, V, W. LI1 (marche avant) et LI2 (marche arrière) s'activent avec son +24V ; la vitesse vient de AI1 (0-10 V : potentiomètre ou sortie AQ0 d'un automate), de sa molette, ou des vitesses présélectionnées (LI3, LI4). Il accélère et ralentit suivant ses rampes (ACC, DEC).</p>
       <h3 style="margin-top:14px">La partie opérative et les capteurs 3 fils</h3>
-      <p class="discret"><b>La machine et son armoire, en grand</b> : pendant la simulation, la machine du schéma est dessinée en grand et en couleur à côté de la feuille (à droite sur un ordinateur, en bas sur un téléphone). On la voit travailler : la lisse de la barrière qui se lève, le chariot qui roule, l'eau qui monte, les caisses qui avancent, la cabine qui monte ; ses capteurs s'allument en vert et une phrase dit ce qui se passe. Dessous, <b>l'armoire</b> : sur sa porte, les voyants et les boutons du schéma (appuie dessus pour commander la machine) ; dedans, l'automate avec ses entrées et ses sorties qui s'allument, le variateur et les contacteurs. Pour la barrière : « Une voiture arrive », puis clique sur la borne du badge. « Réduire » range le tout en bas.</p>
+      <p class="discret"><b>La machine et son armoire, en grand</b> : pendant la simulation, la machine du schéma est dessinée en grand et en couleur à côté de la feuille (à droite sur un ordinateur, en bas sur un téléphone). On la voit travailler : la lisse de la barrière qui se lève, le chariot qui roule, l'eau qui monte, les caisses qui avancent, la cabine qui monte ; ses capteurs s'allument en vert et une phrase dit ce qui se passe. Dessous, <b>l'armoire</b> : sur sa porte, les voyants et les boutons du schéma (appuie dessus pour commander la machine) ; par sa vitre, l'automate avec ses entrées et ses sorties qui s'allument, le variateur et les contacteurs. <b>Clique sur une étiquette</b> pour écrire le nom de l'élément (« Marche », « Arrêt », « Feu vert »…) : il est gardé avec le schéma (on le règle aussi dans les propriétés de l'élément, « Nom sur l'armoire »). Pour la barrière : « Une voiture arrive », puis clique sur la borne du badge. « Réduire » range le tout en bas.</p>
       <p class="discret"><b>Le chariot</b>, <b>la cuve</b> et <b>le tapis</b> (catégorie « Partie opérative ») montrent la machine elle-même. On choisit le moteur qui l'entraîne et les repères de ses capteurs : en simulation, le chariot roule et actionne tout seul ses fins de course ; l'eau monte, descend et fait basculer les interrupteurs de niveau (LSL : niveau bas, LSH : niveau haut) ; les caisses du tapis passent devant la cellule, qui les voit une par une : pour les compter, il faut un compteur dans l'automate. <b>Le tapis de tri</b> a en plus un aiguillage : un volet manœuvré par un vérin (dessiné selon l'ISO 1219, avec son distributeur 4/2). Quand la bobine de l'électrovanne (YV) est alimentée, la tige sort et le volet envoie la caisse dans le bac 2 ; sinon, elle tombe dans le bac 1. Pendant la simulation, « Bloquer la tige » (carte du tapis) simule une panne du vérin. Si rien n'arrête le moteur, le chariot force contre la butée (le moteur chauffe) ou la cuve déborde.</p>
       <p class="discret"><b>Les systèmes du labo</b> (même catégorie) : <b>la barrière levante</b> (vue de dessus) a deux fins de course (levée, baissée) et deux boucles de détection : amont, devant la lisse, et aval, après elle ; « Une voiture arrive » (panneau de simulation) en envoie une, qui attend que la lisse soit levée. La lisse ne doit jamais descendre sur une voiture. <b>Le monte-charge</b> a un capteur à chaque niveau, un capteur de ralentissement avant chaque niveau et un contact de porte (actionné porte fermée) ; avec un variateur, la cabine doit arriver en petite vitesse, et jamais bouger porte ouverte. <b>La station de pompage</b> a trois pompes (P1 débite deux fois plus que P2 ou P3) et quatre électrodes de niveau (10, 30, 70 et 90 %) : l'eau qui touche le bout d'une électrode ferme son contact.</p>
       <p class="discret"><b>Le capteur 3 fils</b> se branche comme dans les machines : BN (marron) au +24 V, BU (bleu) au 0 V, et BK (noir), sa sortie, sur une entrée de l'automate. Un capteur PNP donne du +24 V sur BK quand il détecte ; un NPN donne du 0 V (la charge va alors du +24 V à BK).</p>

@@ -6,15 +6,16 @@
      voitures, borne du badge sur laquelle on clique, feux), le chariot sur ses rails, la cuve et la station de pompage (l'eau
      monte, les pompes tournent), le tapis et le tapis de tri (les caisses avancent et tombent dans les bacs), le monte-charge
      (la cabine, sa porte, ses capteurs). Les capteurs s'allument en vert, une phrase dit ce qui se passe ;
-   - L'ARMOIRE, sous la machine (ou à côté) : sur sa porte, les voyants et les boutons du schéma (on clique dessus) ; dedans,
-     l'automate avec ses entrées et ses sorties qui s'allument, le variateur et les contacteurs.
+   - L'ARMOIRE, sous la machine (ou à côté), dessinée comme une vraie : sur sa porte, les voyants et les boutons du schéma
+     (on clique dessus) ; par sa vitre, l'automate avec ses entrées et ses sorties qui s'allument, le variateur et les
+     contacteurs. On clique sur une étiquette pour écrire le nom d'un élément (api.nommer le range dans le schéma).
    Les positions viennent des mêmes fonctions que les symboles de la feuille (SY.geoChariot, geoCuve, geoTapis, geoTri,
    geoCabine) : la grande vue et la feuille montrent toujours la même chose.
    Où : sur un grand écran, à droite de la feuille (le schéma à gauche ; la palette des symboles, qui ne sert pas pendant la
    simulation, laisse sa place) ; sinon au bas de la feuille. L'élève peut la réduire.
    L'éditeur appelle demarrer(schema, E, api) au lancement de la simulation, maj(E) à chaque image, arreter() à la fin ;
    marges() lui dit la place prise sur la feuille (pour cadrer le schéma à côté).
-   api = { action(ref, quoi, valeur), animer(racine), ajuster() }. */
+   api = { action(ref, quoi, valeur), animer(racine), ajuster(), nommer(ref, nom) }. */
 (function () {
   "use strict";
   const M = window.SchemasModele, SY = window.SchemasSymboles, SA = window.SchemasAutomate;
@@ -97,7 +98,7 @@
       h += `<g data-tenir="${r}" class="ma-badge" tabindex="0" role="button" aria-label="Passer le badge (${r})"><title>Passer le badge (${r}) : clique ici</title>`
         + `<rect x="${b1[0] - 24}" y="${b1[1] - 30}" width="48" height="${r1(bl[1] + 34 - (b1[1] - 30))}" class="ma-zone"/><circle cx="${b1[0]}" cy="${b1[1] - 10}" r="17" class="ma-halo"/>`
         + `<path d="M${b0[0]} ${b0[1]}V${b1[1]}" class="ma-poteau"/><rect x="${b1[0] - 8.5}" y="${b1[1] - 22}" width="17" height="23" rx="3" class="ma-borne"/>`
-        + `<rect x="${b1[0] - 5}" y="${b1[1] - 11}" width="10" height="7" rx="1.2" class="ma-carte"/><circle cx="${b1[0]}" cy="${b1[1] - 17}" r="2.3" class="ma-led"/>${lib(bl, net(p.badge), "badge")}</g>`;
+        + `<rect x="${b1[0] - 5}" y="${b1[1] - 11}" width="10" height="7" rx="1.2" class="ma-carte"/><circle cx="${b1[0]}" cy="${b1[1] - 17}" r="2.3" class="ma-led"/>${lib(bl, net(p.badge), esc(nomDe(net(p.badge)) || "badge"))}</g>`;
     }
     return h + `<text data-compte class="ma-compte" y="${HAUT - 7}"></text>`;
   }
@@ -359,24 +360,45 @@
      ===================================================================== */
   const carte = (ref) => { const z = $("sm-po"); return z ? [...z.querySelectorAll(".cmd[data-ref]")].find((c) => c.dataset.ref === ref) || null : null; };
 
-  /* l'armoire : sur la porte, les voyants et les boutons du schéma ; dedans, l'automate, le variateur, les contacteurs */
+  /* L'ARMOIRE : un caisson gris, sa porte (charnières, serrure, triangle « danger électrique », plaque) ; sur la porte, les
+     voyants et les boutons du schéma, chacun avec son étiquette gravée ; par la vitre, le rail avec l'automate, le variateur et
+     les contacteurs, entre deux goulottes. On clique sur une étiquette pour écrire le nom de l'élément (« Marche », « Feu
+     vert »…) : il est rangé dans le schéma (p.nom de la pièce), donc enregistré et repris d'une fois sur l'autre. */
+  const nomDe = (ref) => { for (const x of S.schema.pieces) if (x.ref === ref) { const n = net(M.parametres(x).nom); if (n) return n; } return ""; };
+  const plaque = (ref) => { const n = nomDe(ref), r = esc(ref);
+    return `<span class="ar-pl" role="button" tabindex="0" data-nom="${r}" title="Clique pour écrire le nom de ${r}">${esc(n || ref)}</span><small class="ar-rf">${n ? r : ""}</small>`; };
+  const DANGER = `<svg class="ar-danger" viewBox="0 0 24 22" role="img" aria-label="Danger électrique"><path d="M12 1.5L23 20.5H1Z" fill="#ffd43b" stroke="#1f2d3d" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.2 6.5l-4 6.2h3l-1.4 5 4.4-6.6h-3z" fill="#1f2d3d"/></svg>`;
   function armoire() {
     const vus = new Set(), tri = (a, b) => a.ref.localeCompare(b.ref, "fr", { numeric: true });
     const ceux = (f) => { const L = []; for (const x of S.schema.pieces) if (x.ref && f(x) && !vus.has(x.ref)) { vus.add(x.ref); L.push(x); } return L.sort(tri); };
     const V = ceux((x) => x.type === "voyant").slice(0, 10), B = ceux((x) => RE_BOUTON.test(x.type)).slice(0, 10), A = ceux((x) => x.type === "automate").slice(0, 2), U = ceux((x) => x.type === "variateur").slice(0, 2), K = ceux((x) => x.type === "bobine").slice(0, 8);
     if (!V.length && !B.length && !A.length && !U.length && !K.length) return "";
-    const voyant = (x) => `<span class="ar-e"><i class="ar-voy" data-voy="${esc(x.ref)}" style="--v:${SY.COUL_VOYANT[M.parametres(x).couleur] || SY.COUL_VOYANT.vert}"></i><b>${esc(x.ref)}</b></span>`;
+    const voyant = (x) => `<span class="ar-e"><i class="ar-voy" data-voy="${esc(x.ref)}" style="--v:${SY.COUL_VOYANT[M.parametres(x).couleur] || SY.COUL_VOYANT.vert}"></i>${plaque(x.ref)}</span>`;
     const bouton = (x) => { const r = esc(x.ref), t = x.type, tenu = /^bp_/.test(t), cls = t === "arret_urgence" ? "au" : t === "bp_nf" ? "rouge" : tenu ? "vert" : "sel";
-      return `<span class="ar-e"><button type="button" class="ar-bp ${cls}" ${tenu ? `data-tenir="${r}"` : `data-ma="basculer" data-ref="${r}" aria-pressed="false"`} data-etat="${r}" aria-label="${r} : ${NOM_BOUTON[t]}" title="${r} : ${NOM_BOUTON[t]}${tenu ? " (appuyé tant que tu appuies)" : ""}"><i></i></button><b>${r}</b></span>`; };
+      return `<span class="ar-e"><button type="button" class="ar-bp ${cls}" ${tenu ? `data-tenir="${r}"` : `data-ma="basculer" data-ref="${r}" aria-pressed="false"`} data-etat="${r}" aria-label="${r} : ${NOM_BOUTON[t]}" title="${r} : ${NOM_BOUTON[t]}${tenu ? " (appuyé tant que tu appuies)" : ""}"><i></i></button>${plaque(x.ref)}</span>`; };
     const api = (x) => { const noms = SA ? SA.validerProg(x.prog).noms || {} : {};
       const leds = (t, a) => { let h = ""; for (let k = 0; k < 8; k++) { const n = noms[a + k]; h += `<i class="ar-led ${t}" data-${t}="${k}" title="${a}${k}${n ? " : " + esc(n) : ""}"><u>${k}</u>${n ? `<small>${esc(String(n).slice(0, 5))}</small>` : ""}</i>`; } return h; };
-      return `<div class="ar-api" data-api="${esc(x.ref)}"><div class="ar-api-t"><b>${esc(x.ref)}</b><span>automate</span><i class="ar-run"></i><em>RUN</em></div><div class="ar-es"><span>entrées</span>${leds("i", "%I0.")}</div><div class="ar-es"><span>sorties</span>${leds("q", "%Q0.")}</div></div>`; };
-    const vari = (x) => `<div class="ar-var" data-var="${esc(x.ref)}"><b>${esc(x.ref)}</b><span>variateur</span><output>0 Hz</output></div>`;
-    const km = (x) => `<span class="ar-e"><i class="ar-km" data-km="${esc(x.ref)}"></i><b>${esc(x.ref)}</b></span>`;
-    const rang = (nom, h) => (h ? `<div class="ar-rang"><span class="ar-nom">${nom}</span>${h}</div>` : "");
-    const porte = rang("voyants", V.map(voyant).join("")) + rang("boutons", B.map(bouton).join("")), dedans = A.map(api).join("") + U.map(vari).join("") + rang("contacteurs", K.map(km).join(""));
-    return `<div class="ma-armoire" id="ma-armoire" role="group" aria-label="L'armoire électrique"><div class="ar-titre"><b>Armoire</b><span>ce qui commande la machine</span></div>`
-      + (porte ? `<div class="ar-porte">${porte}</div>` : "") + (dedans ? `<div class="ar-dedans">${dedans}</div>` : "") + `</div>`;
+      return `<div class="ar-api" data-api="${esc(x.ref)}"><div class="ar-api-t">${plaque(x.ref)}<span>automate</span><i class="ar-run"></i><em>RUN</em></div><div class="ar-es"><span>entrées</span>${leds("i", "%I0.")}</div><div class="ar-es"><span>sorties</span>${leds("q", "%Q0.")}</div></div>`; };
+    const vari = (x) => `<span class="ar-e"><span class="ar-var" data-var="${esc(x.ref)}"><output>0 Hz</output><i></i></span>${plaque(x.ref)}</span>`;
+    const km = (x) => `<span class="ar-e"><span class="ar-km" data-km="${esc(x.ref)}"><i></i></span>${plaque(x.ref)}</span>`;
+    const facade = (V.length ? `<div class="ar-rang">${V.map(voyant).join("")}</div>` : "") + (B.length ? `<div class="ar-rang">${B.map(bouton).join("")}</div>` : "");
+    const rail = A.map(api).join("") + (U.length || K.length ? `<div class="ar-rail">${U.map(vari).join("")}${K.map(km).join("")}</div>` : "");
+    return `<div class="ma-armoire" id="ma-armoire" role="group" aria-label="L'armoire électrique"><p class="ar-aide"><b>L'armoire.</b> Clique sur une étiquette pour écrire le nom de l'élément.</p><div class="ar-caisson"><i class="ar-ch a"></i><i class="ar-ch b"></i>`
+      + `<div class="ar-entete">${DANGER}<span class="ar-marque">Armoire de commande</span><i class="ar-serrure"></i></div>`
+      + (facade ? `<div class="ar-facade">${facade}</div>` : "") + (rail ? `<div class="ar-vitre"><div class="ar-goul"></div><div class="ar-plat">${rail}</div><div class="ar-goul"></div></div>` : "")
+      + `</div><div class="ar-socle"></div></div>`;
+  }
+  // écrire un nom sur une étiquette : Entrée (ou un clic ailleurs) le garde, Échap l'annule
+  function editer(pl) {
+    if (!S || pl.querySelector("input")) return;
+    const ref = pl.getAttribute("data-nom"), anc = nomDe(ref);
+    pl.classList.add("edite"); pl.innerHTML = `<input type="text" maxlength="16" value="${esc(anc)}" placeholder="${esc(ref)}" aria-label="Nom de ${esc(ref)}" spellcheck="false" autocomplete="off" enterkeyhint="done">`;
+    const i = pl.querySelector("input"); let fini = false;
+    const finir = (garder) => { if (fini || !S) return; fini = true; if (garder && i.value !== anc && S.api.nommer) S.api.nommer(ref, i.value); monter(); maj(S.E); mesurer(); };
+    i.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key === "Enter") { ev.preventDefault(); finir(true); } else if (ev.key === "Escape") { ev.preventDefault(); finir(false); } });
+    for (const n of ["keyup", "keypress", "pointerdown", "click"]) i.addEventListener(n, (ev) => ev.stopPropagation());
+    i.addEventListener("blur", () => finir(true));
+    i.focus(); i.select();
   }
   const nf1 = (x) => String(Math.round(x * 10) / 10).replace(".", ",");
   function majArmoire(E) {
@@ -389,7 +411,7 @@
       el.classList.toggle("run", !!(a.alim && a.run)); el.classList.toggle("eteint", !a.alim);
       el.querySelectorAll("[data-i]").forEach((l, k) => l.classList.toggle("on", !!I[k])); el.querySelectorAll("[data-q]").forEach((l, k) => l.classList.toggle("on", !!Q[k]));
     }
-    for (const el of z.querySelectorAll("[data-var]")) { const a = A[el.dataset.var] || {}, f = Math.abs(a.fs != null ? a.fs : a.f || 0), t = !a.alim ? "éteint" : a.defaut ? "défaut" : nf1(f) + " Hz", o = el.querySelector("output"); if (o.textContent !== t) o.textContent = t; el.classList.toggle("on", !!a.alim && f > 0.05); }
+    for (const el of z.querySelectorAll("[data-var]")) { const a = A[el.dataset.var] || {}, f = Math.abs(a.fs != null ? a.fs : a.f || 0), t = !a.alim ? "- - -" : a.defaut ? "déf." : nf1(f) + " Hz", o = el.querySelector("output"); if (o.textContent !== t) o.textContent = t; el.classList.toggle("on", !!a.alim && f > 0.05); el.classList.toggle("eteint", !a.alim); }
   }
 
   function monter() {
@@ -450,6 +472,7 @@
   }
   function brancher(el) {
     el.addEventListener("click", (ev) => {
+      const pl = ev.target.closest("[data-nom]"); if (pl && S) { editer(pl); return; }
       const b = ev.target.closest("[data-ma]"); if (!b || !S) return;
       const q = b.dataset.ma, pc = S.L[S.i];
       if (q === "plier") { replie = !replie; disposer(); monter(); maj(S.E); mesurer(); S.api.ajuster(); const p = S.el.querySelector('[data-ma="plier"]'); if (p) p.focus(); }
@@ -460,7 +483,8 @@
     // un bouton poussoir (ou le badge) reste appuyé tant qu'on appuie dessus
     el.addEventListener("pointerdown", (ev) => { const b = ev.target.closest("[data-tenir]"); if (!b) return; ev.preventDefault(); try { b.setPointerCapture(ev.pointerId); } catch (x) { /* rien */ } tenir(b.getAttribute("data-tenir")); });
     for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(n, (ev) => { const b = ev.target.closest("[data-tenir]"); if (b) lacher(b.getAttribute("data-tenir")); });
-    el.addEventListener("keydown", (ev) => { const b = ev.target.closest("[data-tenir]"); if (b && (ev.key === " " || ev.key === "Enter") && !ev.repeat) { ev.preventDefault(); tenir(b.getAttribute("data-tenir")); } });
+    el.addEventListener("keydown", (ev) => { const pl = ev.target.closest("[data-nom]"); if (pl && ev.target === pl && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); editer(pl); return; }
+      const b = ev.target.closest("[data-tenir]"); if (b && (ev.key === " " || ev.key === "Enter") && !ev.repeat) { ev.preventDefault(); tenir(b.getAttribute("data-tenir")); } });
     el.addEventListener("keyup", (ev) => { const b = ev.target.closest("[data-tenir]"); if (b && (ev.key === " " || ev.key === "Enter")) lacher(b.getAttribute("data-tenir")); });
     el.addEventListener("focusout", (ev) => { const b = ev.target.closest && ev.target.closest("[data-tenir]"); if (b) lacher(b.getAttribute("data-tenir")); });
     el.addEventListener("contextmenu", (ev) => { if (ev.target.closest("[data-tenir]")) ev.preventDefault(); });

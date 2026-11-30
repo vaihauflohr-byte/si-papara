@@ -668,19 +668,31 @@ body.chrono .sc-machine{bottom:calc(16px + var(--ch-h,0px))}
 .ma-corps[hidden]{display:none}
 .ma-scene{background:var(--sc-feuille);line-height:0}
 .ma-svg{display:block;width:100%;height:auto;max-height:clamp(140px,25vh,250px)}
-/* l'armoire : sur la porte, les voyants et les boutons du schéma ; dedans, l'automate, le variateur, les contacteurs */
-.ma-armoire{border-top:1px solid var(--rule-2);padding:8px 10px 10px;background:linear-gradient(180deg,#eef1f4,#e1e6eb);color:#1f2d3d}
-.ar-titre{display:flex;align-items:baseline;gap:8px;margin-bottom:6px;font-size:.76rem}
-.ar-titre b{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em}
-.ar-titre span{color:#5b6773}
-.ar-porte{border:2px solid #9aa5b1;border-radius:8px;background:#f7f8fa;padding:8px 10px;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(0,0,0,.14);display:flex;flex-wrap:wrap;gap:8px 20px}
-.ar-rang{display:flex;align-items:flex-end;flex-wrap:wrap;gap:6px 12px}
-.ar-nom{font-size:.64rem;text-transform:uppercase;letter-spacing:.07em;color:#5b6773;align-self:center}
-.ar-e{display:inline-flex;flex-direction:column;align-items:center;gap:3px}
-.ar-e b{font-size:.72rem;font-weight:700;background:#1f2d3d;color:#fff;border-radius:3px;padding:0 5px;line-height:1.4}
-.ar-voy{width:26px;height:26px;border-radius:50%;border:3px solid #7b8794;background:#a9b2bc;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.8) 0 10%,transparent 38%),color-mix(in srgb,var(--v) 30%,#9aa5b1);box-shadow:inset 0 -2px 3px rgba(0,0,0,.25)}
+/* l'armoire : un caisson gris et sa porte (charnières, serrure, triangle, plaque) ; sur la porte, les voyants et les boutons
+   avec leur étiquette gravée ; par la vitre, le rail avec l'automate, le variateur et les contacteurs entre deux goulottes */
+.ma-armoire{border-top:1px solid var(--rule-2);padding:8px 14px 6px 16px;background:var(--paper)}
+.ar-caisson{position:relative;background:linear-gradient(135deg,#eceff2 0%,#dde1e6 50%,#cfd4da 100%);border:2px solid #7b8794;border-radius:7px;padding:8px 12px 10px 14px;color:#1f2d3d;box-shadow:inset 0 0 0 4px #e9ecef,inset 0 0 0 5px #a6aeb7,3px 4px 0 #9aa3ad,3px 5px 8px rgba(0,0,0,.25)}
+.ar-ch{position:absolute;left:-6px;width:8px;height:24px;border-radius:2px;background:linear-gradient(90deg,#6b7682,#cfd5db 45%,#7b8794);border:1px solid #4d5864}
+.ar-ch.a{top:20px}
+.ar-ch.b{bottom:20px}
+.ar-entete{display:flex;align-items:center;gap:8px;margin:0 0 7px}
+.ar-danger{width:22px;height:20px;flex:none}
+.ar-marque{font-size:.62rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#2b3038;background:linear-gradient(#fbfbfc,#dfe3e8);border:1px solid #6b7682;border-radius:2px;padding:1px 9px;box-shadow:0 1px 0 rgba(255,255,255,.8) inset}
+.ar-serrure{margin-left:auto;flex:none;width:19px;height:19px;border-radius:50%;border:1px solid #4d5864;background:radial-gradient(circle,#1f2d3d 0 18%,#c3ccd6 21% 58%,#7b8794 62%);position:relative}
+.ar-serrure::after{content:"";position:absolute;left:50%;top:50%;width:3px;height:9px;margin:-4.5px 0 0 -1.5px;background:#1f2d3d;border-radius:1px}
+.ar-facade{display:flex;flex-wrap:wrap;gap:10px 22px;padding:0 2px 2px}
+.ar-rang{display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px 12px}
+.ar-e{display:inline-flex;flex-direction:column;align-items:center;gap:3px;min-width:46px}
+/* l'étiquette gravée : on clique dessus pour écrire le nom */
+.ar-pl{display:inline-block;min-width:34px;max-width:112px;box-sizing:border-box;padding:1px 6px;background:linear-gradient(#fcfcfd,#dde1e6);border:1px solid #5b6773;border-radius:2px;font-size:.66rem;font-weight:700;line-height:1.45;letter-spacing:.04em;text-transform:uppercase;text-align:center;color:#1f2d3d;cursor:text;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 1px 1px rgba(0,0,0,.18)}
+.ar-pl:hover,.ar-pl:focus-visible{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);outline:none}
+.ar-pl.edite{padding:0;max-width:none;overflow:visible;text-transform:none}
+.ar-pl input{width:118px;min-height:0;height:22px;margin:0;padding:0 5px;border:0;border-radius:2px;font:inherit;font-size:.78rem;font-weight:600;letter-spacing:0;text-align:center;color:#1f2d3d;background:#fff;box-shadow:0 0 0 2px var(--accent)}
+.ar-rf{font-size:.6rem;line-height:1;color:#5b6773;margin-top:-2px}
+.ar-rf:empty{display:none}
+.ar-voy{width:28px;height:28px;border-radius:50%;border:3px solid #8b949e;outline:1px solid #4d5864;background:#a9b2bc;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.8) 0 10%,transparent 38%),color-mix(in srgb,var(--v) 30%,#9aa5b1);box-shadow:inset 0 -2px 3px rgba(0,0,0,.25)}
 .ar-voy.on{background:var(--v);background:radial-gradient(circle at 35% 30%,#fff 0 13%,transparent 45%),var(--v);box-shadow:0 0 0 3px rgba(255,255,255,.7),0 0 12px 2px var(--v)}
-.ar-bp{width:40px;height:40px;min-height:0;padding:0;margin:0;border-radius:50%;border:3px solid #7b8794;background:#dfe4ea;cursor:pointer;touch-action:none;display:grid;place-items:center;box-shadow:0 2px 0 #7b8794;user-select:none;-webkit-user-select:none}
+.ar-bp{width:40px;height:40px;min-height:0;padding:0;margin:0;border-radius:50%;border:3px solid #8b949e;outline:1px solid #4d5864;background:#dfe4ea;cursor:pointer;touch-action:none;display:grid;place-items:center;box-shadow:0 2px 0 #6b7682;user-select:none;-webkit-user-select:none}
 .ar-bp i{width:25px;height:25px;border-radius:50%;background:#2f9e44;box-shadow:inset 0 -3px 4px rgba(0,0,0,.28),inset 0 2px 2px rgba(255,255,255,.4)}
 .ar-bp.rouge i{background:#e03131}
 .ar-bp.au{border-color:#e8a100;background:#f5c13a}
@@ -691,39 +703,55 @@ body.chrono .sc-machine{bottom:calc(16px + var(--ch-h,0px))}
 .ar-bp.on{transform:translateY(2px);box-shadow:none}
 .ar-bp.vert.on i,.ar-bp.rouge.on i{filter:brightness(1.3)}
 .ar-bp:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.ar-dedans{margin-top:8px;display:flex;flex-direction:column;gap:6px}
-.ar-api{background:#2b3038;color:#e9eef4;border-radius:6px;padding:6px 8px;border:1px solid #11151a}
-.ar-api.eteint{opacity:.6}
-.ar-api-t{display:flex;align-items:center;gap:6px;font-size:.78rem;margin-bottom:2px}
-.ar-api-t span{color:#aab4bf}
-.ar-api-t em{font-style:normal;font-size:.66rem;color:#aab4bf}
+/* la vitre : on voit la platine, les goulottes, le rail et ce qui est monté dessus */
+.ar-vitre{position:relative;margin-top:8px;border:3px solid #4d5864;border-radius:4px;background:#d3d8de;box-shadow:inset 0 0 10px rgba(0,0,0,.28);overflow:hidden}
+.ar-vitre::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.34) 0 9%,transparent 9.5% 16%,rgba(255,255,255,.16) 16.5% 20%,transparent 20.5%);pointer-events:none}
+.ar-goul{height:8px;background:repeating-linear-gradient(90deg,#8d97a2 0 2px,#b4bcc5 2px 7px);border-top:1px solid #6b7682;border-bottom:1px solid #6b7682}
+.ar-plat{padding:6px 8px;display:flex;flex-direction:column;gap:6px}
+.ar-api{background:#30363f;color:#e9eef4;border-radius:4px;padding:5px 8px 6px;border:1px solid #11151a;border-top:5px solid #aab2bb;border-bottom:5px solid #aab2bb;box-shadow:0 2px 3px rgba(0,0,0,.3)}
+.ar-api.eteint{filter:grayscale(1) brightness(.85)}
+.ar-api-t{display:flex;align-items:center;gap:6px;font-size:.74rem;margin-bottom:2px}
+.ar-api-t > span:not(.ar-pl){color:#aab4bf}
+.ar-api-t .ar-rf{color:#aab4bf;margin:0}
+.ar-api-t em{font-style:normal;font-size:.64rem;color:#aab4bf}
 .ar-run{width:9px;height:9px;border-radius:50%;background:#59606b;margin-left:auto}
 .ar-api.run .ar-run{background:#2fb344;box-shadow:0 0 6px #2fb344}
 .ar-es{display:flex;align-items:stretch;gap:3px;margin-top:3px}
-.ar-es > span{font-size:.62rem;color:#aab4bf;width:42px;flex:none;align-self:center}
-.ar-led{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;font-style:normal;background:#3d4652;border-radius:3px;padding:2px 0 1px;line-height:1.1}
-.ar-led u{text-decoration:none;font-size:.7rem;font-weight:700;color:#aab4bf}
-.ar-led small{font-size:.56rem;color:#8a95a1;overflow:hidden;max-width:100%;white-space:nowrap}
+.ar-es > span{font-size:.6rem;color:#aab4bf;width:40px;flex:none;align-self:center}
+.ar-led{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;font-style:normal;background:#434c58;border-radius:3px;padding:2px 0 1px;line-height:1.1}
+.ar-led u{text-decoration:none;font-size:.68rem;font-weight:700;color:#aab4bf}
+.ar-led small{font-size:.54rem;color:#8a95a1;overflow:hidden;max-width:100%;white-space:nowrap}
 .ar-led.i.on{background:#2fb344}
 .ar-led.q.on{background:#f08c00}
 .ar-led.on u,.ar-led.on small{color:#fff}
-.ar-var{display:flex;align-items:center;gap:8px;background:#2b3038;color:#e9eef4;border-radius:6px;padding:5px 8px;font-size:.78rem;border:1px solid #11151a}
-.ar-var span{color:#aab4bf}
-.ar-var output{margin-left:auto;font-family:var(--f-mono);background:#0d1318;color:#6ee7a0;border-radius:4px;padding:1px 8px;font-weight:700}
-.ar-km{width:24px;height:18px;border-radius:3px;border:2px solid #7b8794;background:#dfe4ea}
-.ar-km.on{background:#ffd43b;border-color:#e8a100;box-shadow:0 0 8px #ffd43b}
-.ar-dedans .ar-rang{padding:2px 2px 0}
+/* le rail : une bande d'acier derrière le variateur et les contacteurs */
+.ar-rail{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 12px;padding:2px 4px 0;background:linear-gradient(transparent 0 14px,#eef0f3 14px 16px,#9aa3ad 16px 24px,#eef0f3 24px 26px,transparent 26px)}
+.ar-km{position:relative;display:block;width:34px;height:38px;border:1px solid #4d5864;border-radius:3px;background:linear-gradient(#2b3038 0 10px,#f1f3f5 10px 28px,#2b3038 28px);box-shadow:0 2px 3px rgba(0,0,0,.3)}
+.ar-km::before,.ar-km::after{content:"";position:absolute;left:5px;right:5px;height:3px;background:repeating-linear-gradient(90deg,#c3ccd6 0 4px,transparent 4px 10px)}
+.ar-km::before{top:4px}
+.ar-km::after{bottom:4px}
+.ar-km i{position:absolute;left:50%;top:12px;width:14px;height:9px;margin-left:-7px;border-radius:2px;background:#59606b;border:1px solid #1f2d3d;transition:transform .08s}
+.ar-km.on i{background:#ffd43b;box-shadow:0 0 8px 1px #ffd43b;transform:translateY(4px)}
+.ar-var{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:74px;height:46px;box-sizing:border-box;padding:5px 6px 0;border:1px solid #11151a;border-radius:4px;background:linear-gradient(#3d4652,#2b3038);box-shadow:0 2px 3px rgba(0,0,0,.3)}
+.ar-var output{display:block;width:100%;box-sizing:border-box;font-family:var(--f-mono);font-size:.72rem;font-weight:700;text-align:right;background:#0d1318;color:#6ee7a0;border-radius:2px;padding:1px 4px}
+.ar-var.eteint output{color:#3d4652}
+.ar-var i{width:34px;height:10px;border-radius:5px;background:radial-gradient(circle,#c3ccd6 0 3px,transparent 3.5px) 0 0/11px 10px}
+.ar-socle{height:9px;margin:0 12px;border-radius:0 0 3px 3px;background:linear-gradient(#5b6773,#3d4854)}
+.ar-aide{margin:0 0 6px;font-size:.72rem;line-height:1.3;color:var(--ink-3)}
+.ar-aide b{color:var(--ink-2)}
 /* en bas, sur une tablette : la machine et l'armoire côte à côte ; sur un téléphone : la porte de l'armoire sur une ligne */
 .sc-machine.large .ma-corps:not([hidden]){display:flex}
-.sc-machine.large .ma-scene{flex:1 1 60%;min-width:0}
-.sc-machine.large .ma-armoire{flex:1 1 40%;max-width:380px;border-top:0;border-left:1px solid var(--rule-2);overflow:auto;max-height:clamp(140px,25vh,250px);padding:6px 8px}
-.sc-machine.large .ar-titre,.sc-machine.large .ar-nom{display:none}
-.sc-machine.large .ar-porte{padding:6px 8px;gap:6px 14px}
-.sc-machine.large .ar-dedans{margin-top:6px}
-.sc-machine:not(.cote):not(.large) .ma-armoire{padding:6px 8px;overflow-x:auto}
-.sc-machine:not(.cote):not(.large) .ar-titre,.sc-machine:not(.cote):not(.large) .ar-dedans,.sc-machine:not(.cote):not(.large) .ar-nom{display:none}
-.sc-machine:not(.cote):not(.large) .ar-porte{flex-wrap:nowrap;gap:6px 14px;padding:6px 8px;width:max-content;min-width:100%;box-sizing:border-box}
-.sc-machine:not(.cote):not(.large) .ar-rang{flex-wrap:nowrap}
+.sc-machine.large .ma-scene{flex:1 1 58%;min-width:0}
+.sc-machine.large .ma-armoire{flex:1 1 42%;max-width:400px;border-top:0;border-left:1px solid var(--rule-2);overflow:auto;max-height:clamp(140px,25vh,250px);padding:8px 10px 6px 14px}
+.sc-machine.large .ar-entete,.sc-machine.large .ar-socle{display:none}
+.sc-machine.large .ar-vitre{margin-top:8px}
+.sc-machine:not(.cote):not(.large) .ma-armoire{padding:6px 8px 6px 12px;overflow-x:auto}
+.sc-machine:not(.cote):not(.large) .ar-entete,.sc-machine:not(.cote):not(.large) .ar-vitre,.sc-machine:not(.cote):not(.large) .ar-socle,.sc-machine:not(.cote):not(.large) .ar-aide{display:none}
+.sc-machine:not(.cote):not(.large) .ar-caisson{padding:7px 10px 6px 12px;width:max-content;min-width:100%;box-sizing:border-box}
+.sc-machine:not(.cote):not(.large) .ar-facade,.sc-machine:not(.cote):not(.large) .ar-rang{flex-wrap:nowrap}
+.sc-machine:not(.cote):not(.large) .ar-ch{height:16px}
+.sc-machine:not(.cote):not(.large) .ar-ch.a{top:8px}
+.sc-machine:not(.cote):not(.large) .ar-ch.b{bottom:8px}
 /* les scènes des machines : pièces en relief (une face avant, son dessus plus clair, son côté plus sombre) */
 .ma-s{fill:var(--c,#cfd6de);stroke:#1f2d3d;stroke-width:1;stroke-linejoin:round}
 .ma-sol{fill:#e9edf1;fill:color-mix(in srgb,var(--ink) 8%,var(--sc-feuille))}
