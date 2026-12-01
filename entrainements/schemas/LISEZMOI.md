@@ -272,6 +272,24 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    (deux Icc à 4 % près, deux pouvoirs de coupure, la sélectivité), vérifiées une par une : 2 points du premier coup,
    1 au deuxième essai, la réponse et la méthode au troisième échec ; les courbes n'apparaissent qu'une fois l'Icc du
    tableau trouvé ; note sur 20 gardée (`schemas:iccs:<qui>`) et envoyée au suivi (module `schemas-icc-<id>`).
+12 quinquies. **Solaire, batterie et borne de recharge** (`solaire.js` ; Fichier, trois exercices dans « Défis », liens
+   `#solaire` et `#solaire=<id>`) — pour les projets U61 / U62 (solaire avec batterie et recharge de voitures). Une
+   installation en autoconsommation simulée sur **une journée, quart d'heure par quart d'heure** : production en cloche de
+   6 h à 18 h (environ 5 kWh par kWc un jour de beau temps ; ciel voilé 70 %, très nuageux 35 %), écrêtée à la puissance
+   de l'onduleur ; consommation = profil du bâtiment (bureaux, atelier, maison) + recharge des voitures (puissance de la
+   borne, kWh par jour, heure de début, minuit passé s'il le faut). Le solaire sert d'abord la consommation, le surplus
+   charge la batterie puis part au réseau ; le manque vient de la batterie (jusqu'à 10 %) puis du réseau. Batterie :
+   rendement 95 % à la charge et à la décharge, puissance limitée à la moitié de sa capacité par heure, trois jours
+   enchaînés pour partir d'un niveau établi. **Dessins** : les courbes de la journée (consommation empilée par origine,
+   production, charge de la batterie), deux barres (« où va la production », « d'où vient la consommation »), et le
+   **schéma unifilaire** : panneaux et chaînes, coffret continu (interrupteur-sectionneur, parafoudre), onduleur hybride,
+   batterie, coffret alternatif (disjoncteur à 1,25 fois le courant de l'onduleur, parafoudre), tableau général, compteur
+   et réseau, bâtiment, borne avec son disjoncteur et son différentiel 30 mA. Six tuiles : kWc, kWh produits, consommés,
+   **taux d'autoconsommation**, **taux d'autoproduction**, kWh achetés. Avis : onduleur trop petit (écrêtage) ou trop
+   gros, chaîne au-dessus de 1000 V, batterie qui ne monte pas ou ne descend pas. Exercices (`EXERCICES`) : des objectifs
+   à tenir en réglant l'installation (bureaux : combien de panneaux ; deux voitures : à quelle heure recharger ; maison :
+   quelle batterie), « Vérifier » dit pour chaque objectif ce qu'on obtient ; note 20, −2 par vérification ratée, jamais
+   moins de 10 ; gardée (`schemas:sols:<qui>`) et envoyée au suivi (module `schemas-solaire-<id>`).
 13. **Fichier** : **Sur mon compte** (élève connecté au site, `chargerSite()` puis `SIP.api`) : « Garder ce schéma sur mon
    compte » (40 au plus, 200 ko chacun ; un schéma rouvert depuis le compte est remis au même endroit), la liste (date,
    symboles, « envoyé au professeur le… · vu ✓ »), Ouvrir, Supprimer (en deux temps), « Envoyer au professeur… » avec
@@ -504,6 +522,7 @@ rouleaux, magasin, cellule, bacs, volet), pas des symboles.
 | `../schemas.html` | la page : en-tête du site, barre d'outils, palette, feuille, panneau, fenêtres, styles (clair et sombre) |
 | `automate.js` | l'**automate**, sans la page (marche dans Node) : adresses et mnémoniques, lecture sûre d'un programme (`validerProg`), analyse des réceptivités (`parser`), compilation et erreurs (`analyser`), exécution (`creerAutomate` : `demarrer`, `scan`, `prochain`, `etat`) |
 | `programme.js` | l'**éditeur de programme** (fenêtre « Programmer ») : grille Ladder, formulaires et dessin du GRAFCET, table des mnémoniques et propositions d'après le câblage ; la **vue en direct** pendant la simulation |
+| `solaire.js` | **solaire, batterie et borne de recharge**, sans la page (marche dans Node) : `simuler(inst)` (la journée en 96 pas, les énergies, les deux taux, le matériel), `courbes`, `barres`, `legende`, `unifilaire`, `EXERCICES`, `objectif`, `reussi`, `note` |
 | `protections.js` | **courts-circuits et sélectivité**, sans la page (marche dans Node) : `calculer(inst)` (Icc aux bornes du transformateur, au TGBT, au tableau ; pouvoirs de coupure ; sélectivité), `temps(q, I, lent)` (courbe d'un disjoncteur), `courbesSvg`, `unifilaire`, `etapes` (le corrigé), `verifier`, `aide`, `note`, `EXERCICES` |
 | `service.js` | la **mise en service guidée**, logique sans la page (marche dans Node) : installations (`CAS`), moteurs et plages de réglage, lignes de la fiche, tirage du défaut, `options()` et `apres()` pour la simulation, `masquer()`, les mesures (`mesureOhm`, `mesureVolt`, `mesurePince`), `juger`, `corriger`, `validerReglage`, `tic()` (ce que la simulation fait voir), note, et les rendus : `carte()`, `fiche()`, `plaque()`, `molette()`, `cibles()` |
 | `modele.js` | le **modèle**, sans la page (marche dans Node) : catalogue des symboles (bornes, paramètres, préfixe du repère), rotation, liste des liaisons (`netlist`), repères et numéros automatiques, tracé automatique des fils (`router`), lecture sûre d'un `.json` (`valider`) |
@@ -774,6 +793,10 @@ Dans la page, `window.SchemasAtelier` donne accès au schéma et à la simulatio
 ## Essais
 
 Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
+- `t_sol.js` (Node, dans `/tmp/sol`, 44 contrôles) : 5 kWh par kWc, les deux bilans d'énergie, météo, écrêtage, batterie
+  (limites de charge, rendement, puissance), recharge à l'heure choisie et après minuit, chaînes et calibres, les
+  dessins, les trois exercices (ce qui réussit, ce qui rate). `e2e_sol.py` (dans `/tmp/sol`, 38 contrôles, PC et
+  téléphone) : la page libre, les réglages gardés, deux exercices entiers, les défis, le menu Fichier.
 - `t_prot.js` (Node, dans `/tmp/prot`, 38 contrôles) : Icc refait à la main, pouvoirs de coupure, les cas de sélectivité,
   les courbes (pas de déclenchement à 1,1 In, entre 1 s et 60 s à 2,55 In, instantané au-dessus du seuil), le schéma,
   les réponses de l'élève. `e2e_prot.py` (dans `/tmp/prot`, 46 contrôles, PC et téléphone) : la page libre, un exercice

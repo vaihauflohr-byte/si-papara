@@ -757,6 +757,44 @@ dialog.sc-d.sc-dim .d-corps{flex:1 1 auto;min-height:0;overflow:auto}
 .pr-ch input,.pr-ch select{min-height:38px;padding:.3rem .5rem;font-size:.95rem;max-width:150px}
 .pr-r{margin:6px 0 0;font-size:.9rem}.pr-r.ok{color:var(--good);font-weight:600}.pr-r.ko{color:var(--ink)}
 .pr-met li{margin-bottom:4px}
+/* ---------- solaire, batterie et borne de recharge (schemas/solaire.js) ---------- */
+.so-form{margin:8px 0 10px}
+.so-tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}
+.so-tu{border:1px solid var(--rule);border-radius:10px;padding:8px 10px;background:var(--paper)}
+.so-tu b{font:700 1.45rem var(--f-mono);color:var(--ink)}
+.so-tu span{margin-left:4px;font-weight:700;color:var(--ink-2)}
+.so-tu small{display:block;color:var(--ink-2);line-height:1.25;margin-top:2px}
+.so-tu.a{border-color:#f59f00;background:#fff9db}.so-tu.b{border-color:#2f9e44;background:#ebfbee}
+.so-tu.a b,.so-tu.a span,.so-tu.a small,.so-tu.b b,.so-tu.b span,.so-tu.b small{color:#16202a}
+.so-courbes,.so-barres,.so-uni{display:block;width:100%;height:auto;margin:0 auto}
+.so-courbes{max-width:700px}.so-barres{max-width:700px}.so-uni{max-width:760px;min-width:520px}
+.so-uni-z{overflow-x:auto}
+.so-courbes .so-gr,.so-barres .so-gr{stroke:#dee2e6;stroke-width:1;fill:none}
+.so-courbes .so-cadre,.so-barres .so-cadre{fill:none;stroke:#868e96;stroke-width:1.2}
+.so-courbes .so-ax,.so-barres .so-ax{font:9px ui-monospace,monospace;fill:#495057}
+.so-courbes .so-vert{fill:#2b8a3e}
+.so-courbes .so-l-prod{fill:none;stroke:#e67700;stroke-width:2.6;stroke-linejoin:round}
+.so-courbes .so-l-conso{fill:none;stroke:#16202a;stroke-width:2;stroke-linejoin:round}
+.so-courbes .so-l-soc{fill:none;stroke:#2f9e44;stroke-width:1.8;stroke-dasharray:5 4}
+.so-barres .so-bt{font:700 10px system-ui,sans-serif;fill:#16202a}
+.so-barres .so-bn{font:600 9px system-ui,sans-serif;fill:#16202a}.so-barres .so-bv{font:700 9px ui-monospace,monospace;fill:#16202a}
+.so-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.82rem;margin:4px 0 10px}
+.so-leg span{display:inline-flex;align-items:center;gap:5px}
+.so-leg i{display:inline-block;width:14px;height:10px;border-radius:2px;opacity:.75}
+.so-leg i.tr{height:0;border-top:3px solid;border-radius:0;opacity:1}.so-leg i.tr.pt{border-top-style:dashed}
+.so-uni .so-f{fill:none;stroke:#16202a;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.so-uni .so-bo{fill:#f8f9fa;stroke:#868e96;stroke-width:1.2}
+.so-uni .so-cc{fill:none;stroke:#e03131;stroke-width:2.2}.so-uni .so-ca{fill:none;stroke:#16202a;stroke-width:2.2}
+.so-uni .so-barre{stroke:#16202a;stroke-width:5;stroke-linecap:round}
+.so-uni .so-terre{fill:none;stroke:#2f9e44;stroke-width:1.6;stroke-linecap:round}
+.so-uni .so-ddr{fill:none;stroke:#1c7ed6;stroke-width:1.6}
+.so-uni .so-pv path{fill:#dbe4ff;stroke:#364fc7;stroke-width:1.4;stroke-linejoin:round}
+.so-uni text{font:600 9px system-ui,sans-serif;fill:#16202a}
+.so-uni .so-tn{font-weight:800;font-size:9.5px}.so-uni .so-tv{font:800 10px ui-monospace,monospace;fill:#d9480f}.so-uni .so-d{font-weight:400;fill:#48525c;font-size:8.2px}
+.so-obj{border:1px solid var(--accent);border-left-width:5px;border-radius:8px;padding:6px 12px 10px;margin:8px 0;background:var(--accent-soft)}
+.so-obj ul{list-style:none;margin:4px 0 8px;padding:0}
+.so-obj li{padding:2px 0}.so-obj li.ok{color:var(--good);font-weight:600}.so-obj li.ko{color:var(--bad);font-weight:600}
+.so-avis{margin:8px 0;padding-left:1.2em;color:var(--ink)}
 /* impression : seulement le schéma, avec son cartouche */
 #sc-impression{display:none}
 @media print{
@@ -1092,6 +1130,7 @@ text.ma-alerte{fill:var(--bad)}
 <dialog class="sc-d" id="d-nomen"><div class="d-tete"><h2>Nomenclature et bornier</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-nomen-c"></div></dialog>
 <dialog class="sc-d sc-dim" id="d-dim"><div class="d-tete"><h2 id="d-dim-t">Calcul des câbles</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-dim-c"></div></dialog>
 <dialog class="sc-d sc-dim" id="d-icc"><div class="d-tete"><h2 id="d-icc-t">Courts-circuits et sélectivité</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-icc-c"></div></dialog>
+<dialog class="sc-d sc-dim" id="d-solaire"><div class="d-tete"><h2 id="d-solaire-t">Solaire, batterie et borne de recharge</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-solaire-c"></div></dialog>
 <dialog class="sc-d" id="d-fiche"><div class="d-tete"><h2>Fiche de contrôles</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-fiche-c"></div></dialog>
 <dialog class="sc-d" id="d-aide"><div class="d-tete"><h2>Comment ça marche</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-aide-c"></div></dialog>
 <div id="sc-impression"></div>
@@ -1109,6 +1148,7 @@ text.ma-alerte{fill:var(--bad)}
 <script src="schemas/service.js"></script>
 <script src="schemas/dimensionnement.js"></script>
 <script src="schemas/protections.js"></script>
+<script src="schemas/solaire.js"></script>
 <script src="schemas/editeur.js"></script>
 <script src="../assets/appli.js" onerror="void 0"></script>
 </body>

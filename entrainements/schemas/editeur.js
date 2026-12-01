@@ -1484,6 +1484,83 @@
     E.envoi = res; if (E === iccEtat) { garderIcc(); if ($("d-icc").open) rendreIcc(); }
   }
 
+  /* =====================================================================
+     SOLAIRE, BATTERIE ET BORNE DE RECHARGE (solaire.js) : page libre (Fichier) ou exercice (Défis, #solaire=<id>)
+     ===================================================================== */
+  const SO = window.SchemasSolaire || null;
+  let solEtat = null;   // { exo, inst, echecs, verif, debut, fin, envoi }
+  const cleSol = (id) => "schemas:sol:" + QUI + ":" + id, CLE_SOLS = "schemas:sols:" + QUI;
+  function garderSol() { const E = solEtat; if (!E) return; if (E.exo) garder(cleSol(E.exo.id), { inst: E.inst, echecs: E.echecs, debut: E.debut, fin: E.fin, envoi: E.envoi }); else garder("schemas:solaire-libre", E.inst); }
+  function ouvrirSolaire(id, neuf) {
+    if (!SO) return;
+    const exo = id ? SO.EXERCICES.find((x) => x.id === id) : null; if (id && !exo) return;
+    if (exo) { const P = (!neuf && lire(cleSol(exo.id))) || {}; solEtat = { exo, inst: SO.valider(P.inst || exo.inst), echecs: P.echecs || 0, verif: null, debut: P.debut || Date.now(), fin: P.fin || 0, envoi: P.envoi || "" }; for (const k of exo.fixe) solEtat.inst[k] = SO.valider(exo.inst)[k]; }
+    else solEtat = { exo: null, inst: SO.valider(lire("schemas:solaire-libre") || {}) };
+    rendreSolaire(); ouvrirDialogue("d-solaire");
+    if (history.replaceState) history.replaceState(null, "", "#solaire" + (exo ? "=" + exo.id : ""));
+  }
+  function rendreSolaire() {
+    const E = solEtat; if (!E) return;
+    brancherSolaire();
+    const exo = E.exo, r = SO.simuler(E.inst), i = r.inst, fixe = (k) => (exo && (exo.fixe.indexOf(k) >= 0 || E.fin) ? " disabled" : "");
+    $("d-solaire-t").textContent = exo ? "Solaire : " + exo.titre : "Solaire, batterie et borne de recharge";
+    const opt = (L, v, f) => L.map((x) => `<option value="${x}"${String(x) === String(v) ? " selected" : ""}>${esc(f ? f(x) : x)}</option>`).join("");
+    const ch = (nom, k, corps) => `<label>${nom}${corps}</label>`;
+    let h = exo ? `<p>${exo.consigne}</p>` : `<p class="discret">Une journée à Tahiti, quart d'heure par quart d'heure : le solaire sert d'abord le bâtiment et la borne ; le surplus charge la batterie, puis part au réseau ; ce qui manque vient de la batterie, puis du réseau. Change les valeurs : tout suit.</p>`;
+    h += `<div class="dim-g so-form">
+      ${ch("Nombre de panneaux", "panneaux", `<input type="number" data-so="panneaux" value="${i.panneaux}" min="0" max="400" step="1" inputmode="numeric"${fixe("panneaux")}>`)}
+      ${ch("Puissance d'un panneau", "wc", `<select data-so="wc"${fixe("wc")}>${opt(SO.WC, i.wc, (x) => x + " Wc")}</select>`)}
+      ${ch("Onduleur", "onduleur", `<select data-so="onduleur"${fixe("onduleur")}>${opt(SO.ONDULEURS, i.onduleur, (x) => x + " kVA")}</select>`)}
+      ${ch("Batterie", "batterie", `<select data-so="batterie"${fixe("batterie")}>${opt(SO.BATTERIES, i.batterie, (x) => (x ? x + " kWh" : "pas de batterie"))}</select>`)}
+      ${ch("Bâtiment", "profil", `<select data-so="profil"${fixe("profil")}>${opt(Object.keys(SO.PROFILS), i.profil, (x) => SO.PROFILS[x].nom)}</select>`)}
+      ${ch("Sa consommation (kWh par jour)", "conso", `<input type="number" data-so="conso" value="${i.conso}" min="1" max="2000" step="1" inputmode="decimal"${fixe("conso")}>`)}
+      ${ch("Borne de recharge", "borne", `<select data-so="borne"${fixe("borne")}>${opt(SO.BORNES, i.borne, (x) => (x ? SO.fr(x) + " kW" : "pas de borne"))}</select>`)}
+      ${ch("À recharger (kWh par jour)", "recharge", `<input type="number" data-so="recharge" value="${i.recharge}" min="0" max="400" step="1" inputmode="decimal"${fixe("recharge")}${i.borne ? "" : " disabled"}>`)}
+      ${ch("Début de la recharge", "debut", `<select data-so="debut"${fixe("debut")}${i.borne ? "" : " disabled"}>${opt([...Array(24).keys()], i.debut, (x) => x + " h")}</select>`)}
+      ${ch("Météo du jour", "meteo", `<select data-so="meteo"${fixe("meteo")}>${opt(Object.keys(SO.METEO), i.meteo, (x) => SO.METEO[x].nom)}</select>`)}
+    </div>`;
+    if (exo) {
+      const V = E.verif;
+      h += `<div class="so-obj"><h3>Les objectifs</h3><ul>${exo.objectifs.map((o, k) => `<li class="${V ? (V[k].ok ? "ok" : "ko") : ""}">${V ? (V[k].ok ? "✓" : "✗") : "•"} ${esc(o[2])}${V ? ` <b>(${esc(V[k].dit)})</b>` : ""}</li>`).join("")}</ul>
+        ${E.fin ? `<div class="bravo">Objectifs tenus. <b>Note : ${nf(SO.note(E.echecs))} / 20</b>${E.echecs ? ` (${E.echecs} vérification${E.echecs > 1 ? "s" : ""} ratée${E.echecs > 1 ? "s" : ""})` : ""}${session ? (E.envoi === "envoye" ? " · dans le suivi du professeur ✓" : "") : " · connecte-toi au site pour que ton professeur la voie"}.</div>`
+          : `<p class="discret">Règle l'installation, regarde les courbes, puis vérifie. Note : 20, moins 2 par vérification ratée (jamais moins de 10).</p>`}
+        <div class="rang">${E.fin ? "" : `<button class="btn" type="button" data-sa="verifier">Vérifier</button>`}<button class="btn sec" type="button" data-sa="raz">Recommencer</button></div></div>`;
+    }
+    const E2 = r.E, tuile = (v, u, nom, cls) => `<div class="so-tu ${cls || ""}"><b>${v}</b><span>${u}</span><small>${nom}</small></div>`;
+    h += `<div class="so-tuiles">${tuile(SO.fr(r.kWc), "kWc", "puissance crête")}${tuile(SO.fr(E2.prod), "kWh", "produits dans la journée")}${tuile(SO.fr(E2.conso), "kWh", "consommés" + (E2.irve > 0.05 ? ` (dont ${SO.fr(E2.irve)} pour les voitures)` : ""))}${tuile(SO.fr(100 * r.tauxAuto, 0), "%", "de la production utilisée sur place", "a")}${tuile(SO.fr(100 * r.tauxProd, 0), "%", "de la consommation couverte par le solaire", "b")}${tuile(SO.fr(E2.reseau), "kWh", "achetés au réseau")}</div>
+      <h3>La journée</h3><div class="dim-uni">${SO.courbes(r)}</div>${SO.legende(r)}
+      <div class="dim-uni">${SO.barres(r)}</div>
+      <h3>Le schéma de l'installation</h3><div class="dim-uni so-uni-z">${SO.unifilaire(r)}</div>
+      ${r.dim.avis.length ? `<ul class="so-avis">${r.dim.avis.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
+      <p class="discret">Côté continu : interrupteur-sectionneur et parafoudre avant l'onduleur. Côté alternatif : disjoncteur (au moins 1,25 fois le courant de l'onduleur) et parafoudre. Borne de recharge : un circuit pour elle seule, avec son disjoncteur et son différentiel 30 mA (type A au moins, avec une protection contre les courants continus : type B, ou intégrée à la borne). Modèle simple : pas d'ombres, de température ni de saisons.</p>`;
+    $("d-solaire-c").innerHTML = h;
+  }
+  function brancherSolaire() {
+    const z = $("d-solaire-c"); if (!z || z.dataset.b) return; z.dataset.b = "1";
+    z.addEventListener("change", (ev) => {
+      const E = solEtat, t = ev.target; if (!E || !t.dataset.so || E.fin) return;
+      const o = Object.assign({}, E.inst); o[t.dataset.so] = t.value; E.inst = SO.valider(o);
+      if (E.exo) for (const k of E.exo.fixe) E.inst[k] = SO.valider(E.exo.inst)[k];
+      E.verif = null; garderSol(); const y = $("d-solaire").querySelector(".d-corps").scrollTop; rendreSolaire(); $("d-solaire").querySelector(".d-corps").scrollTop = y;
+    });
+    z.addEventListener("click", (ev) => {
+      const E = solEtat, b = ev.target.closest("button[data-sa]"); if (!E || !b || !E.exo) return;
+      if (b.dataset.sa === "raz") { ouvrirSolaire(E.exo.id, true); return; }
+      const r = SO.simuler(E.inst); E.verif = E.exo.objectifs.map((o) => SO.objectif(r, o));
+      if (SO.reussi(E.exo, r)) { E.fin = Date.now(); const P = lire(CLE_SOLS) || {}, n = SO.note(E.echecs); if (!P[E.exo.id] || n > P[E.exo.id].note) { P[E.exo.id] = { note: n, t: E.fin }; garder(CLE_SOLS, P); } envoyerSolaire(); }
+      else E.echecs++;
+      garderSol(); rendreSolaire();
+    });
+  }
+  async function envoyerSolaire() {
+    const E = solEtat; if (!session || !E || !E.exo || !E.fin || E.envoi) return;
+    E.envoi = "en cours";
+    const r = SO.simuler(E.inst);
+    const res = await envoyerAuSite({ module: "schemas-solaire-" + E.exo.id, titre: "Atelier schémas · Solaire : " + E.exo.titre, type: "externe", score: SO.note(E.echecs), score_max: 20, duree_s: Math.round((E.fin - E.debut) / 1000),
+      details: E.exo.objectifs.map((o) => { const c = SO.objectif(r, o); return { q: o[2], rep: c.dit, attendu: "tenu", pts: c.ok ? 1 : 0, bareme: 1, erreurs: E.echecs, essais: E.echecs + 1 }; }) });
+    E.envoi = res; if (E === solEtat) { garderSol(); if ($("d-solaire").open) rendreSolaire(); }
+  }
+
   /* ---------- le dépannage préparé par le professeur ---------- */
   const b64 = (u) => { let t = ""; for (let i = 0; i < u.length; i += 0x8000) t += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(t).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
   const deb64 = (t) => { const x = atob(t.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((t.length + 3) % 4)), u = new Uint8Array(x.length); for (let i = 0; i < x.length; i++) u[i] = x.charCodeAt(i); return u; };
@@ -2735,6 +2812,12 @@
       <div class="cartes">${PT.EXERCICES.map((x, k) => `<button class="carte-x" type="button" data-ic-x="${x.id}"><div class="ap">${PT.unifilaire(PT.calculer(x.inst), { A: true, B: true, p1: true, p2: true })}</div><span class="etq${PI[x.id] ? " fait" : ""}">${PI[x.id] ? `Note : ${nf(PI[x.id].note)}/20` : "Exercice " + (k + 1)} · ${"●".repeat(x.niveau)}${"○".repeat(3 - x.niveau)}</span><b>${esc(x.titre)}</b><small>${esc(x.resume)}</small></button>`).join("")}</div>`);
       for (const b of $("d-defis-c").querySelectorAll("[data-ic-x]")) b.onclick = () => ouvrirIcc(b.dataset.icX);
     }
+    if (SO) {
+      const PS2 = lire(CLE_SOLS) || {};
+      $("d-defis-c").insertAdjacentHTML("beforeend", `<h3 style="margin-top:18px">Solaire, batterie et borne de recharge</h3><p class="discret">Régler une installation en autoconsommation pour tenir des objectifs : combien de panneaux, quel onduleur, quelle batterie, à quelle heure recharger les voitures. On voit la journée se dérouler.</p>
+      <div class="cartes">${SO.EXERCICES.map((x, k) => `<button class="carte-x" type="button" data-so-x="${x.id}"><div class="ap">${SO.courbes(SO.simuler(x.inst))}</div><span class="etq${PS2[x.id] ? " fait" : ""}">${PS2[x.id] ? `Note : ${nf(PS2[x.id].note)}/20` : "Exercice " + (k + 1)} · ${"●".repeat(x.niveau)}${"○".repeat(3 - x.niveau)}</span><b>${esc(x.titre)}</b><small>${esc(x.resume)}</small></button>`).join("")}</div>`);
+      for (const b of $("d-defis-c").querySelectorAll("[data-so-x]")) b.onclick = () => ouvrirSolaire(b.dataset.soX);
+    }
     for (const b of $("d-defis-c").querySelectorAll("[data-lc]")) b.onclick = () => ouvrirLecture(b.dataset.lc);
     for (const b of $("d-defis-c").querySelectorAll("[data-df]")) b.onclick = () => ouvrirDefi(b.dataset.df);
     for (const b of $("d-defis-c").querySelectorAll("[data-dp]")) b.onclick = () => ouvrirDepannage(b.dataset.dp);
@@ -2751,6 +2834,7 @@
         <button type="button" data-f="imprimer"><span><b>Imprimer</b><small>Feuille A4 paysage</small></span></button>
         <button type="button" data-f="nomenclature"><span><b>Nomenclature et bornier</b><small>La liste des appareils (repère, désignation, caractéristiques, colonnes) et le bornier X1 des appareils du terrain</small></span></button>
         ${PT ? `<button type="button" data-f="icc"><span><b>Courts-circuits et sélectivité</b><small>Le courant de court-circuit au TGBT et au tableau, les pouvoirs de coupure, les courbes de déclenchement de deux disjoncteurs</small></span></button>` : ""}
+        ${SO ? `<button type="button" data-f="solaire"><span><b>Solaire, batterie et borne de recharge</b><small>Une journée d'autoconsommation : production, consommation, batterie, recharge des voitures, et le schéma de l'installation</small></span></button>` : ""}
         <button type="button" data-f="cables"><span><b>Calcul des câbles</b><small>Pour chaque départ du tableau : la protection, la section du câble et la chute de tension, pas à pas, et le schéma unifilaire</small></span></button>
         <button type="button" data-f="completer"><span><b>Préparer un schéma à compléter (professeur)</b><small>Le schéma juste, puis ce que l'élève doit faire : la vérification rejoue un essai sur ton corrigé, et leur note t'arrive</small></span></button>
         <button type="button" data-f="preparer"><span><b>Préparer un dépannage (professeur)</b><small>Cache une panne dans ce schéma, puis donne le lien aux élèves : tous la même panne, et leur note t'arrive</small></span></button>
@@ -3113,6 +3197,7 @@
     if (f === "nomenclature") { ouvrirNomenclature(); return; }
     if (f === "cables") { ouvrirDim(); return; }
     if (f === "icc") { ouvrirIcc(); return; }
+    if (f === "solaire") { ouvrirSolaire(); return; }
     if (f === "nouveau") { if (sim) arreterSim(); quitterDoc(); chargerSchema(M.nouveau()); fermerDialogues(); if (history.replaceState) history.replaceState(null, "", location.pathname); return; }
     if (f === "json") { telecharger(new Blob([JSON.stringify(schema, null, 1)], { type: "application/json" }), nomFichier() + ".json"); toast("Fichier exporté."); return; }
     if (f === "copie") { const nom = ($("f-nom").value || schema.titre || "Mon schéma").trim().slice(0, 80); const L = lire(CLE.copies) || []; L.unshift({ id: Date.now(), nom, t: Date.now(), schema: M.cloner(schema) }); garder(CLE.copies, L.slice(0, 30)); toast("Copie enregistrée."); ouvrirFichier(); return; }
@@ -3233,6 +3318,7 @@
       <p class="discret"><b>Pince</b> (pendant la simulation, à côté du Voltmètre) : ${DOIGT ? "touche" : "clique sur"} un fil pour lire le courant qui le traverse, ou un appareil (moteur, bobine…) pour le courant de chacune de ses bornes. Les trois phases d'un moteur prises ensemble donnent 0 A : il faut pincer <b>un seul</b> fil. Au démarrage direct, le moteur tire près de 6 fois son courant nominal (In) ; en marche, un peu moins que In. La ligne « Pince » du chronogramme trace la mesure.</p>
       <p class="discret"><b>Analyseur de réseau</b> (pendant la simulation, à côté de la Pince) : ${DOIGT ? "touche" : "clique sur"} un appareil et lis ce qui passe à cet endroit : la puissance active <b>P</b> (kW), la puissance réactive <b>Q</b> (kvar), la puissance apparente <b>S</b> (kVA), le <b>cos φ</b>, le courant de chaque phase et la tension. Sur un sectionneur, un disjoncteur ou un contacteur : ce qui le traverse ; sur un moteur ou une batterie : ce qu'il absorbe ; sur le réseau : ce qu'il fournit. Le <b>triangle des puissances</b> est dessiné (P à plat, Q debout, S en travers). « Garder en mémoire » laisse le triangle d'avant en pointillés, pour comparer. La <b>batterie de condensateurs</b> (Récepteurs) fournit la puissance réactive que les moteurs demandent : Q et le courant de ligne baissent, le cos φ remonte ; trop grosse, le courant passe en avance. Exemple « Relever le cos φ », défi 25.</p>
       <p class="discret"><b>Courts-circuits et sélectivité</b> (Fichier, et trois exercices dans la fenêtre « Défis ») : un transformateur, un TGBT, un tableau. Le <b>courant de court-circuit</b> est calculé à chaque étage (méthode des impédances) et écrit sur le schéma unifilaire ; le <b>pouvoir de coupure</b> de chaque disjoncteur doit être au moins égal à l'Icc là où il est posé ; les <b>courbes de déclenchement</b> des deux disjoncteurs sont dessinées sur le même graphique, avec la limite de sélectivité. Dans un exercice, c'est toi qui calcules, et la méthode s'affiche pas à pas à la fin.</p>
+      <p class="discret"><b>Solaire, batterie et borne de recharge</b> (Fichier, et trois exercices dans la fenêtre « Défis ») : une journée d'autoconsommation à Tahiti. Tu règles les panneaux, l'onduleur, la batterie, la consommation du bâtiment et l'heure de recharge des voitures ; les <b>courbes de la journée</b>, les deux barres (où va la production, d'où vient la consommation) et le <b>schéma de l'installation</b> avec ses protections suivent. Deux chiffres à regarder : la part de la production utilisée sur place, et la part de la consommation couverte par le solaire.</p>
       <p class="discret"><b>Lecture de schéma</b> (fenêtre « Défis », en bas) : une question sur le schéma (« Clique sur le contact d'auto-maintien »…), tu réponds en cliquant sur l'appareil. Deux essais par question ; après deux erreurs, la bonne réponse est entourée en vert. Ta note sur 20 part dans ton suivi si tu es connecté(e).</p>
       <p class="discret"><b>Dépannage</b> (fenêtre « Défis ») : un schéma juste, avec une panne cachée au hasard (un fil coupé, un contact qui ne conduit plus, une bobine, un voyant ou un fusible coupé). Les fils ne sont plus en couleur : on essaie, on mesure pour trouver où la tension s'arrête, puis « Désigner la panne ». La méthode : pointe noire sur le neutre (ou le 0 V), pointe rouge de borne en borne en partant de la phase ; ou bien les deux pointes aux bornes d'un même élément (un contact fermé qui conduit donne 0 V).</p>
       <p class="discret"><b>Mise en service</b> (fenêtre « Défis ») : un coffret neuf à rendre au client. Tu suis la <b>fiche de contrôles</b>, ligne par ligne. Hors tension d'abord : consigner, <b>continuité du conducteur de protection</b> à l'ohmmètre (2 Ω au plus), <b>isolement du moteur</b> au mégohmmètre (1 MΩ au moins), <b>réglage du relais thermique</b> au courant lu sur la plaque du moteur. Puis sous tension : les tensions, le <b>sens de rotation</b>, le <b>courant</b> à la pince, l'arrêt, l'essai du relais thermique. Après chaque mesure, c'est toi qui dis « conforme » ou « non conforme ». Un défaut de premier démarrage est parfois caché (pas toujours) : on le corrige hors tension, puis on recontrôle. À la fin, la fiche remplie s'imprime, avec une note sur 20.</p>
@@ -3349,6 +3435,8 @@
     const h = location.hash.replace(/^#/, ""), m = /^(defi|exemple|depannage|lecture|service)=([\w-]+)$/.exec(h), mp = /^panne=([\w-]+)$/.exec(h), mc = /^complet=([\w-]+)$/.exec(h);
     const mk = /^cables(?:=([\w-]+))?$/.exec(h);
     if (mk) { departSans(); setTimeout(() => ouvrirDimLien(mk[1]), 60); return; }
+    const ms = /^solaire(?:=([\w-]+))?$/.exec(h);
+    if (ms && SO) { departSans(); setTimeout(() => ouvrirSolaire(ms[1]), 60); return; }
     const mi = /^icc(?:=([\w-]+))?$/.exec(h);
     if (mi && PT) { departSans(); setTimeout(() => ouvrirIcc(mi[1]), 60); return; }
     if (mp) { ouvrirCodeProf(mp[1], true).then((ok) => { if (!ok) departSans(); }); return; }
@@ -3372,7 +3460,7 @@
     let s = null; const sv = lire(CLE.libre); if (sv) { try { s = M.valider(sv); } catch (e) { s = null; } }
     doc = { type: "libre" }; chargerSchema(s || M.nouveau());
   }
-  window.addEventListener("hashchange", () => { const mi = /^#icc(?:=([\w-]+))?$/.exec(location.hash); if (mi) { if (!$("d-icc").open) ouvrirIcc(mi[1]); return; } const mk = /^#cables(?:=([\w-]+))?$/.exec(location.hash); if (mk) { ouvrirDimLien(mk[1]); return; } const mp = /^#panne=([\w-]+)$/.exec(location.hash); if (mp) { if (!depProf || depProf.code !== mp[1]) ouvrirCodeProf(mp[1]); return; } const mc = /^#complet=([\w-]+)$/.exec(location.hash); if (mc) { if (!cpltProf || cpltProf.code !== mc[1]) ouvrirCodeCplt(mc[1]); return; } const m = /^#(defi|exemple|depannage|lecture|service)=([\w-]+)$/.exec(location.hash); if (m) { if (m[1] === "defi") ouvrirDefi(m[2]); else if (m[1] === "service") { if (doc.type !== "service" || doc.service !== m[2]) ouvrirService(m[2]); } else if (m[1] === "depannage") ouvrirDepannage(m[2]); else if (m[1] === "lecture") { if (doc.type !== "lecture" || doc.lecture !== m[2]) ouvrirLecture(m[2]); } else ouvrirExemple(m[2]); } });
+  window.addEventListener("hashchange", () => { const ms = /^#solaire(?:=([\w-]+))?$/.exec(location.hash); if (ms) { if (!$("d-solaire").open) ouvrirSolaire(ms[1]); return; } const mi = /^#icc(?:=([\w-]+))?$/.exec(location.hash); if (mi) { if (!$("d-icc").open) ouvrirIcc(mi[1]); return; } const mk = /^#cables(?:=([\w-]+))?$/.exec(location.hash); if (mk) { ouvrirDimLien(mk[1]); return; } const mp = /^#panne=([\w-]+)$/.exec(location.hash); if (mp) { if (!depProf || depProf.code !== mp[1]) ouvrirCodeProf(mp[1]); return; } const mc = /^#complet=([\w-]+)$/.exec(location.hash); if (mc) { if (!cpltProf || cpltProf.code !== mc[1]) ouvrirCodeCplt(mc[1]); return; } const m = /^#(defi|exemple|depannage|lecture|service)=([\w-]+)$/.exec(location.hash); if (m) { if (m[1] === "defi") ouvrirDefi(m[2]); else if (m[1] === "service") { if (doc.type !== "service" || doc.service !== m[2]) ouvrirService(m[2]); } else if (m[1] === "depannage") ouvrirDepannage(m[2]); else if (m[1] === "lecture") { if (doc.type !== "lecture" || doc.lecture !== m[2]) ouvrirLecture(m[2]); } else ouvrirExemple(m[2]); } });
   window.addEventListener("beforeunload", () => { if (!sim) sauver(); });
   if (session) setTimeout(envoyerDefis, 2500);   // défis réussis avant de se connecter, ou hors ligne : ils partent maintenant
   depart();
@@ -3386,6 +3474,7 @@
     charger: (s) => chargerSchema(M.valider(s)), ouvrirExemple, ouvrirDefi, verifierDefi, simuler: basculerSim, dessiner, svgExport,
     analyseur: () => (watt ? { piece: watt.piece, lu: lireWatt(true), memoire: wattMemo ? wattMemo.r : null } : null),
     serviceForcer: (kW, defaut) => { if (doc.type !== "service" || !SV) return; svEtat = SV.nouveau(doc.service); svEtat.kW = kW; svEtat.defaut = defaut; svEtat.ir = SV.MOTEURS.find((m) => m.kW === kW).plage[0]; garderSv(); chargerSchema(SV.schema(svEtat)); relancerSim(); },
+    ouvrirSolaire, solaire: () => (solEtat ? JSON.parse(JSON.stringify({ exo: solEtat.exo ? solEtat.exo.id : null, inst: solEtat.inst, echecs: solEtat.echecs || 0, fin: solEtat.fin || 0, verif: solEtat.verif || null, note: solEtat.exo && solEtat.fin ? SO.note(solEtat.echecs) : null })) : null),
     ouvrirIcc, icc: () => (iccEtat ? JSON.parse(JSON.stringify({ exo: iccEtat.exo ? iccEtat.exo.id : null, inst: iccEtat.inst, rep: iccEtat.rep || {}, essais: iccEtat.essais || {}, pts: iccEtat.pts || {}, ok: iccEtat.ok || {}, fin: iccEtat.fin || 0, note: iccEtat.exo ? PT.note(iccEtat) : null })) : null),
     ouvrirService, service: () => (svEtat ? JSON.parse(JSON.stringify(SV.garder(svEtat))) : null), megohm: () => megohm,
     ouvrirDepannage, ouvrirCodeProf, ouvrirLecture, lecture: () => (lecEtat ? JSON.parse(JSON.stringify(lecEtat)) : null), preparation: () => (prep ? JSON.parse(JSON.stringify(prep)) : null), lienPreparation: () => (prep && prep.panne ? lienPrep() : null),
