@@ -238,6 +238,24 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    connecté (module `schemas-service-<id>`, hors moyenne, comme les lectures). Le schéma de l'élève n'est jamais remplacé
    (`sauver()` ne garde pas un schéma de mise en service). Deux installations : `ms1-pompe` (démarrage direct, 10 lignes)
    et `ms2-portail` (deux sens, 12 lignes).
+12 ter. **Analyseur de réseau et batterie de condensateurs** (BTS : C13 mesurer, C17 diagnostic de performance énergétique ;
+   épreuve E4 : bilan de puissances, compensation). Bouton **« Analyseur »** de la barre d'outils, pendant la simulation
+   (outil `watt`) : un clic sur un appareil donne ce qui passe à cet endroit : **P** (kW), **Q** (kvar), **S** (kVA),
+   **cos φ** (avec « en retard (inductif) » ou « en avance (capacitif) »), le courant de chaque phase, la tension, et le
+   **triangle des puissances dessiné** (P à plat, Q debout vers le haut si inductif, vers le bas si capacitif, S en
+   travers). Sur un sectionneur, un disjoncteur, un différentiel, les pôles d'un contacteur, un relais thermique : ce qui
+   le traverse ; sur un moteur, une batterie, un variateur, un transformateur : ce qu'il absorbe ; sur le réseau : ce
+   qu'il fournit. « Garder en mémoire » garde la mesure : son triangle reste en pointillés et une ligne rappelle le cos φ,
+   Q et le courant d'avant, pour comparer avant et après compensation. L'afficheur est grand : le schéma se range à
+   côté (PC) ou au-dessus (téléphone) et retrouve sa vue quand on range l'analyseur ; la pince et l'analyseur ne se
+   posent pas en même temps. Nouveau symbole **« Condensateurs »** (Récepteurs, type `condensateurs`, repère C,
+   réglage `q` en kvar parmi les valeurs d'un catalogue : 0,5 à 50) : trois bornes L1, L2, L3 ; alimentée par les trois
+   phases, elle se dessine allumée et fait passer Q / (√3 · 400) ampères par phase, en avance d'un quart de tour.
+   Exemple **« Relever le cos φ »** (`#exemple=compensation`) : un atelier, Q1 en tête, un jeu de barres, deux moteurs
+   (7,5 et 5,5 kW, interrupteurs S1 et S2) et la batterie C1 de 5 kvar sur KM3 (S3) : P ≈ 12,6 kW, Q ≈ 9,5 kvar,
+   cos φ 0,80, 22,9 A ; batterie en service : 4,5 kvar, cos φ 0,94, 19,4 A. **Défi 25** (`d25-cos-phi`) : la batterie
+   est trop petite (1 kvar) ; l'élève mesure, calcule Q = P × (tan φ − tan φ') ≈ 4,4 kvar et choisit la batterie du
+   catalogue juste au-dessus : seul 5 kvar passe (4 : cos φ sous 0,93 ; 7,5 : trop grosse ; 10 et plus : courant en avance).
 13. **Fichier** : **Sur mon compte** (élève connecté au site, `chargerSite()` puis `SIP.api`) : « Garder ce schéma sur mon
    compte » (40 au plus, 200 ko chacun ; un schéma rouvert depuis le compte est remis au même endroit), la liste (date,
    symboles, « envoyé au professeur le… · vu ✓ »), Ouvrir, Supprimer (en deux temps), « Envoyer au professeur… » avec
@@ -658,6 +676,13 @@ fréquence), la charge mécanique (le chariot va à la même vitesse à vide ou 
   un point « en l'air » regarde à travers les récepteurs (bobines, voyants, électrovannes, primaires, capteurs 3 fils,
   enroulements des moteurs, entrées et alimentation des automates, entrées LI des variateurs) : un seul potentiel
   trouvé, c'est le sien ; plusieurs, la moyenne de leurs tensions complexes (récepteurs supposés égaux) ; aucun, 0 V.
+- **Puissances** : `sim.courants()` donne aussi `poles` (pièce → le courant de chaque pôle fermé, de `b1` vers `b2`) et
+  `tensions` (pièce → borne → phaseur de la tension par rapport au neutre). `SchemasMoteur.puissances(C, schema, pièce)`
+  → `{ P (W), Q (var), S (VA), cos, I: [A], U (V), n }` : S = Σ V · I* ; Q > 0 : inductif ; un appareil câblé tête en bas
+  est retourné (P ≥ 0) ; un appareil ouvert ou à l'arrêt : zéros ; `null` pour ce qui ne se mesure pas.
+  `sim.puissances("Q1")` (par repère ; `"réseau"` pour le réseau). Batterie de condensateurs : `etat().appareils.C1.alim`.
+  Dans les essais des défis : `verifier: { "cos:Q1": 0.93 }` (cos φ au moins égal, et pas de courant en avance) et
+  `{ "q:Q1": [3, 5.2] }` (puissance réactive restante entre deux valeurs, en kvar).
 - **Schéma de liaison à la terre** (`reseau.p.slt` : `TT` par défaut, `TN-S`, `IT` ; `ra`, `rn` en ohms) et **défauts
   d'isolement** : `sim.action("M1", "isolement", "U")` fait toucher (ou ne plus toucher) la phase de la borne U à la
   carcasse ; `""` répare tout. Un défaut « vivant » : sa borne est à une phase du réseau. TT : chaque différentiel fermé
@@ -732,6 +757,11 @@ Dans la page, `window.SchemasAtelier` donne accès au schéma et à la simulatio
 ## Essais
 
 Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
+- `t_watt.js` (Node, dans `/tmp/watt`, 36 contrôles) : P = √3 · U · I · cos φ, S² = P² + Q², la tête égale la somme des
+  départs, la batterie (−5 kvar, son courant, sur deux phases seulement : rien), batterie trop grosse (courant en
+  avance), l'exemple, le défi 25 pour sept batteries, la validation du symbole. `e2e_watt.py` (dans `/tmp/watt`,
+  52 contrôles, PC et téléphone) : l'exemple, le réglage de C1, l'analyseur sur Q1, C1, M1 et le réseau, le triangle,
+  la mémoire, aucun symbole caché sous l'afficheur, la pince sur la batterie, la palette, le défi 25 refusé puis réussi.
 - `t_service.js` (Node, dans `/tmp/ms`, 162 contrôles) : la mise en service jouée avec le vrai moteur de simulation,
   pour les quatre moteurs : fiche sans défaut (20 / 20), PE mal serré, défaut d'isolement, phases croisées, verdict
   faux, correction refusée sous tension, fautes, relais laissé au minimum, fiche rendue incomplète, le portail,

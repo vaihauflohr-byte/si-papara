@@ -101,6 +101,9 @@
   // puissance : la puissance utile (kW), pour le courant que mesure la pince (In ≈ P / (√3 · 400 V · 0,8 · 0,82))
   def("moteur", { nom: "Moteur asynchrone triphasé", court: "Moteur M 3~", cat: "rec", pref: "M", p: { puissance: 2.2 }, boite: [-2.8, -4, 4.4, 3.4],
     bornes: () => [{ id: "U", x: -2, y: -4, d: "n", n: "U" }, { id: "V", x: 0, y: -4, d: "n", n: "V" }, { id: "W", x: 2, y: -4, d: "n", n: "W" }, { id: "PE", x: 4, y: -4, d: "n", n: "PE" }] });
+  // q : la puissance réactive fournie (kvar) sous 400 V ; trois condensateurs couplés, sans résistance de décharge dessinée
+  def("condensateurs", { nom: "Batterie de condensateurs", court: "Condensateurs", cat: "rec", pref: "C", p: { q: 2.5 }, boite: [-3.2, -4, 3.2, 2.6],
+    bornes: () => [{ id: "L1", x: -2, y: -4, d: "n", n: "L1" }, { id: "L2", x: 0, y: -4, d: "n", n: "L2" }, { id: "L3", x: 2, y: -4, d: "n", n: "L3" }] });
   def("moteur6", { nom: "Moteur 6 bornes (étoile-triangle)", court: "Moteur 6 bornes", cat: "rec", pref: "M", p: { plaque: "400/690", puissance: 2.2 }, boite: [-2.8, -4, 4.4, 5],
     bornes: () => [{ id: "U1", x: -2, y: -4, d: "n", n: "U1" }, { id: "V1", x: 0, y: -4, d: "n", n: "V1" }, { id: "W1", x: 2, y: -4, d: "n", n: "W1" },
       { id: "U2", x: -2, y: 5, d: "s", n: "U2" }, { id: "V2", x: 0, y: 5, d: "s", n: "V2" }, { id: "W2", x: 2, y: 5, d: "s", n: "W2" }, { id: "PE", x: 4, y: -4, d: "n", n: "PE" }] });

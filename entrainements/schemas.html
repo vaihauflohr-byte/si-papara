@@ -186,12 +186,29 @@ body.chrono .sc-live{bottom:calc(16px + var(--ch-h,0px))}
 rect.marque-panne{stroke-width:3;stroke-opacity:.9}
 .marque-bon{fill:none;stroke:var(--good);stroke-width:7;stroke-opacity:.4;stroke-linecap:round;stroke-linejoin:round}
 rect.marque-bon{stroke-width:3;stroke-opacity:.9}
-body.depannage .sc-legende,body.volt .sc-legende,body.pince .sc-legende{display:none}
+body.depannage .sc-legende,body.volt .sc-legende,body.pince .sc-legende,body.watt .sc-legende{display:none}
 @media (max-width:980px){.sc-volt{top:auto;bottom:58px;left:8px;min-width:150px}}
 /* pince ampèremétrique : à côté du voltmètre ; sur la feuille, les mâchoires autour du fil */
 .sc-pince{left:auto;right:10px;top:50px}
 .sc-pince .sv-ecran{background:#2b1d06;color:#ffc078}
-body:not(.simu) [data-o="pince"]{display:none}
+body:not(.simu) [data-o="pince"],body:not(.simu) [data-o="watt"]{display:none}
+/* analyseur de réseau : comme la pince, avec les trois puissances et leur triangle */
+.sc-watt{min-width:232px;max-width:250px}
+.sc-watt .sv-ecran{background:#06262b;color:#66d9e8}
+.sc-watt .sv-p{display:block;white-space:normal}
+.wt-l{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;margin:4px 0;font-size:.9rem}
+.wt-l span{color:var(--ink-2);font-weight:700}
+.wt-l b{font-family:var(--f-mono);text-align:right}
+.wt-tri{display:block;width:100%;height:auto;margin-top:4px;background:var(--paper-2);border-radius:6px}
+.wt-tri path{fill:none;stroke-width:3;stroke-linecap:round}
+.wt-tri .wt-p{stroke:var(--good)}.wt-tri .wt-q{stroke:#e8590c}.wt-tri .wt-s{stroke:var(--ink)}
+.wt-tri text{font:700 10px var(--f-mono);fill:var(--ink)}
+.wt-tri .wt-tp{fill:var(--good)}.wt-tri .wt-tq{fill:#e8590c}
+.watt-c{stroke:#0c8599}
+.sc-watt{pointer-events:auto}
+.sc-watt .rang{margin-top:5px}.sc-watt .rang .btn{font-size:.82rem;padding:4px 8px}
+.wt-tri .wt-m{stroke:var(--ink-3);stroke-width:2;stroke-dasharray:4 4}
+.wt-memo{color:var(--ink-2);font-size:.82rem}
 .pince-m{fill:none;stroke:#f08c00;stroke-width:3.2;stroke-linecap:round}
 .pince-t{font-family:var(--f-mono);font-size:10px;font-weight:700;fill:#e8590c;paint-order:stroke;stroke:var(--sc-feuille);stroke-width:3px}
 .pince-c{fill:none;stroke:#f08c00;stroke-width:2;stroke-dasharray:5 3}
@@ -990,6 +1007,7 @@ text.ma-alerte{fill:var(--bad)}
   <button class="sc-b" type="button" data-o="volt" aria-pressed="false" disabled title="Voltmètre : mesurer la tension entre deux bornes (pendant la simulation)"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><rect x="8" y="6" width="8" height="4.5" rx="1"/><circle cx="12" cy="15.5" r="2.6"/><path d="M12 15.5l1.6-1.6"/></svg><span>Voltmètre</span></button>
   <button class="sc-b" type="button" data-o="ohm" aria-pressed="false" disabled title="Ohmmètre : la résistance entre deux bornes, hors tension seulement (pendant la simulation, après la consignation)"><svg viewBox="0 0 24 24"><path d="M4.5 19.5h4.6v-2.4A6.6 6.6 0 1 1 14.9 17.1v2.4h4.6"/></svg><span>Ohmmètre</span></button>
   <button class="sc-b" type="button" data-o="pince" aria-pressed="false" disabled title="Pince ampèremétrique : le courant dans un fil, ou dans chaque borne d'un appareil (pendant la simulation)"><svg viewBox="0 0 24 24"><path d="M9.5 13.5a5.5 5.5 0 117 1.4"/><path d="M16.5 14.9l-1.6 5.6H9.6l-.6-7"/><path d="M12 8v3.2"/></svg><span>Pince</span></button>
+  <button class="sc-b" type="button" data-o="watt" aria-pressed="false" disabled title="Analyseur de réseau : P, Q, S et cos φ à l'endroit d'un appareil (pendant la simulation)"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M7.5 15.5l3-5 2.5 3 3.5-6"/></svg><span>Analyseur</span></button>
   <button class="sc-b" type="button" data-a="chrono" aria-pressed="false" title="Chronogramme : l'état de chaque élément au fil du temps (pendant la simulation)"><svg viewBox="0 0 24 24"><path d="M3 18h3.5V7H11v11h3.5V7H19v11h2"/></svg><span>Chronogramme</span></button>
   <button class="sc-b" type="button" data-a="folio" aria-pressed="false" title="Repérage du folio : colonnes, numéros de fils, renvois des contacts sous les bobines (la nomenclature est dans Fichier)"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 9h16M9.3 9v10M14.7 9v10"/><path d="M6.4 7h.01M12 7h.01M17.4 7h.01"/></svg><span>Repérage</span></button>
   <span class="sc-sep"></span>
@@ -1021,6 +1039,7 @@ text.ma-alerte{fill:var(--bad)}
     <div class="sc-horloge" id="sc-horloge"></div>
     <div class="sc-volt" id="sc-volt" hidden aria-live="polite"></div>
     <div class="sc-volt sc-pince" id="sc-pince" hidden aria-live="polite"></div>
+    <div class="sc-volt sc-pince sc-watt" id="sc-watt" hidden aria-live="polite"></div>
     <div class="sc-volt sc-ohm" id="sc-ohm" hidden aria-live="polite"></div>
     <div class="sc-live" id="sc-live" hidden aria-live="off"></div>
     <div id="sc-bulle"></div>

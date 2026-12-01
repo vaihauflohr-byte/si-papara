@@ -60,6 +60,32 @@
     b.f([22, 10], [34, 10], [34, 11]).f([34, 17], [34, 32]).f([22, 39], [34, 39], [34, 38]);
     return b.s;
   }
+  // un atelier : Q1 en tête, un jeu de barres, deux moteurs (M1 7,5 kW, M2 5,5 kW) et une batterie de condensateurs C1,
+  // chacun sur son contacteur ; la commande : trois interrupteurs (S1 → KM1, S2 → KM2, S3 → KM3, la batterie)
+  function atelierCompensation(titre, kvar) {
+    const b = plan(titre);
+    b.p("reseau", 2, 0);
+    b.p("sectionneur", 4, 7, "Q1", { cal: 32 });
+    for (const x of [2, 4, 6]) b.f([x, 2], [x, 4]);
+    // le jeu de barres (L1, L2, L3) et, au bout, le départ de la batterie
+    b.f([2, 10], [2, 12], [38, 12], [38, 18]).f([4, 10], [4, 13], [40, 13], [40, 18]).f([6, 10], [6, 14], [42, 14], [42, 18]);
+    const depart = (x, km, th, mot, kW) => {
+      b.p("poles", x, 21, km); b.p("thermique", x, 29, th, { cal: Math.round(((kW * 1000) / (Math.sqrt(3) * 400 * 0.8 * 0.82)) * 10) / 10 }); b.p("moteur", x, 38, mot, { puissance: kW });
+      [x - 2, x, x + 2].forEach((c, k) => b.f([c, 12 + k], [c, 18]).f([c, 24], [c, 26]).f([c, 32], [c, 34]));
+    };
+    depart(16, "KM1", "F1", "M1", 7.5); depart(28, "KM2", "F2", "M2", 5.5);
+    b.p("poles", 40, 21, "KM3"); b.p("condensateurs", 40, 30, "C1", { q: kvar });
+    for (const x of [38, 40, 42]) b.f([x, 24], [x, 26]);
+    b.f([10, 2], [10, 44], [32, 44], [32, 34]).f([20, 34], [20, 44]);   // la terre des deux moteurs
+    // la commande
+    b.p("alim", 54, 1, "", { pot: "L" }); b.p("fusible", 54, 7, "F3", { cal: 2 }); b.f([54, 3], [54, 4]).f([54, 10], [54, 12]).f([54, 12], [70, 12]);
+    [[54, "S1", "KM1", "Moteur M1"], [62, "S2", "KM2", "Moteur M2"], [70, "S3", "KM3", "Batterie C1"]].forEach(([x, s2, km, nom]) => {
+      b.p("interrupteur", x, 17, s2, { nom }); b.p("bobine", x, 26, km, { tension: "230~" });
+      b.f([x, 12], [x, 14]).f([x, 20], [x, 23]).f([x, 29], [x, 31]);
+    });
+    b.f([54, 31], [70, 31]).f([54, 31], [54, 33]); b.p("alim", 54, 35, "", { pot: "N" });
+    return b.s;
+  }
   // commande marche-arrêt : L → F2 → F1 95-96 → S1 → S2 // KM1 13-14 → KM1 → N (x = 22)
   function commandeMA(b, o) {
     o = o || {};
@@ -715,7 +741,10 @@
       construire() { const b = plan("Défaut d'isolement en TT"); puissanceDifferentiel(b); commandeMA(b); return b.s; } },
     { id: "regime-it", titre: "Schéma IT : le contrôleur d'isolement", niveau: "Sécurité électrique",
       resume: "Neutre isolé. Au premier défaut d'isolement, rien ne coupe et pas de danger : le contrôleur CPI1 allume H1. Un deuxième défaut, sur une autre phase : court-circuit par la terre, Q1 coupe.",
-      construire() { return exempleIT(); } }
+      construire() { return exempleIT(); } },
+    { id: "compensation", titre: "Relever le cos φ : la batterie de condensateurs", niveau: "Diagnostic énergétique",
+      resume: "Un atelier : deux moteurs (S1, S2) et une batterie de condensateurs (S3). En simulation, pose l'« Analyseur » sur Q1 : P, Q, S, le cos φ et le courant de ligne, avec le triangle des puissances. Mets la batterie en service et regarde Q et le courant baisser. Essaie une batterie trop grosse (réglage de C1).",
+      construire() { return atelierCompensation("Relever le cos φ", 5); } }
   ];
   function inversion(verrou) {
     const b = plan(verrou ? "Inversion du sens de marche" : "Inversion du sens de marche (sans verrouillage)");
@@ -1148,6 +1177,17 @@
         { texte: "S2 : le moteur démarre", faire: marche, attendre: 4000, verifier: { M1: "marche", Q2: false }, terre: ["M1"], si: "Le moteur doit démarrer : Q2 doit relier Q1 à KM1 sur les trois phases (1-2, 3-4, 5-6)." },
         { texte: "Défaut d'isolement sur M1 (U touche la carcasse) : Q2 coupe", faire: [["isolement", "M1", "U"]], attendre: 300, verifier: { Q2: true, M1: "arret" }, si: "Q2 doit être en amont du moteur : le courant de défaut passe par ses pôles et revient par la terre, il voit la différence." },
         { texte: "Défaut réparé, Q2 réarmé : S2 redémarre le moteur", faire: [["isolement", "M1", ""], ["rearmer", "Q2"]].concat(marche), attendre: 4000, verifier: { M1: "marche", Q2: false } }
+      ] },
+    { id: "d25-cos-phi", titre: "Relève le cos φ de l'atelier", niveau: 2,
+      resume: "Mesurer P, Q et le cos φ à la tête de l'atelier, puis choisir la batterie de condensateurs.",
+      consigne: "<p>Le fournisseur d'énergie demande un <b>cos φ d'au moins 0,93</b> à la tête de l'atelier (tan φ' = 0,40 au plus). La batterie <b>C1</b> est câblée, mais elle est trop petite (1 kvar).</p><p>1 · Simule, mets les deux moteurs en marche (S1, S2), pose l'<b>Analyseur</b> sur Q1 : relève P et Q.<br>2 · Calcule la batterie qu'il faut : <b>Q = P × (tan φ − tan φ')</b>.<br>3 · Arrête la simulation, clique sur C1 et choisis la batterie du catalogue <b>juste au-dessus</b> de ton calcul.</p><p class=\"discret\">Trop grosse, la batterie renvoie de la puissance réactive au réseau : le cos φ redescend (courant en avance).</p>",
+      indice: "Avec les deux moteurs, l'analyseur donne à peu près P = 12,6 kW et Q = 9,5 kvar : tan φ = 0,75. Il faut enlever Q = 12,6 × (0,75 − 0,40) ≈ 4,4 kvar : dans le catalogue, la batterie juste au-dessus fait 5 kvar.",
+      depart() { return atelierCompensation("Relève le cos φ", 1); },
+      exige: { Q1: "sectionneur", KM3: "contacteur", C1: "condensateurs", M1: "moteur", M2: "moteur" },
+      etapes: [
+        { texte: "S1 et S2 : les deux moteurs tournent", faire: [["basculer", "S1"], ["basculer", "S2"]], attendre: 6000, verifier: { M1: "marche", M2: "marche" } },
+        { texte: "S3 : la batterie est en service, le cos φ à la tête (Q1) vaut au moins 0,93", faire: [["basculer", "S3"]], attendre: 500, verifier: { KM3: true, "cos:Q1": 0.93 }, si: "Q = P × (tan φ − tan φ') : relève P et Q sur Q1 avec l'analyseur, batterie hors service. La batterie doit fournir au moins ce Q, sans le dépasser de beaucoup." },
+        { texte: "La batterie est celle du catalogue juste au-dessus du besoin, pas plus grosse", faire: [], attendre: 100, verifier: { "q:Q1": [3, 5.2] }, si: "Le besoin est d'environ 4,4 kvar : la batterie juste au-dessus fait 5 kvar. Plus grosse, elle coûte plus cher pour rien, et trop grosse elle renvoie de la puissance réactive au réseau." }
       ] }
   ];
 

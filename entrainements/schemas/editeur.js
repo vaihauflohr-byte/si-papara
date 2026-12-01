@@ -225,8 +225,9 @@
     // la machine en grand prend un côté ou le bas de la feuille : on cadre le schéma dans ce qui reste (si elle est en bas, sans le petit symbole de la machine, déjà dessinée en grand)
     const mg = MA.marges(), elec = mg.bas > 100 && !vide ? s.pieces.filter((pc) => !PO.test(pc.type)) : [];   // machine en bas : la hauteur manque
     const b = vide ? [0, 0, 40, 26] : M.bornesDe(elec.length ? Object.assign({}, s, { pieces: elec }) : s);
+    const an = document.body.classList.contains("watt") ? (window.innerWidth > 980 ? [266, 0] : [0, 372]) : [0, 0];   // la place de l'afficheur de l'analyseur de réseau
     const haut = mg.haut + (doc.type === "service" && window.innerWidth > 980 ? 64 : 0);   // mise en service : le haut du schéma (le réseau, où l'on mesure) reste sous la bulle des messages
-    const bas = (window.innerWidth <= 980 ? 50 : 0) + mg.bas, W = r.width - mg.droite, H = r.height - bas - haut;   // en bas : le panneau du téléphone, la machine
+    const bas = (window.innerWidth <= 980 ? 50 : 0) + mg.bas + an[1], W = r.width - mg.droite - an[0], H = r.height - bas - haut;   // en bas : le panneau du téléphone, la machine
     const x0 = b[0] * G - 60, y0 = b[1] * G - 40, w = (b[2] - b[0]) * G + 110, h = (b[3] - b[1]) * G + 80;
     const z = vide ? (r.width < 600 ? 1.4 : 1.5) : clamp(Math.min(W / w, H / h), 0.3, 2);   // feuille vide : des symboles assez gros pour les viser, surtout au doigt
     vue.z = z; vue.x = (vide ? Math.max(8, (W - w * z) / 2) : (W - w * z) / 2) - x0 * z; vue.y = haut + Math.max(4, (H - h * z) / 2) - y0 * z;
@@ -581,6 +582,10 @@
       const pc = pieceA(w, tac ? 7 : 2);
       if (pc) { e.preventDefault(); repondreLecture(pc); geste = { type: "rien" }; return; }
     }
+    if (sim && e.button !== 1 && outil === "watt") {
+      const pc = pieceA(w, tac ? 7 : 2);
+      if (pc && WATT_APP.test(pc.type)) { e.preventDefault(); watt = { piece: pc.id }; majWatt(true); dessiner(); geste = { type: "rien" }; return; }
+    }
     if (sim && e.button !== 1 && outil === "pince") {
       const pc = pieceA(w, tac ? 7 : 2);
       if (pc && PINCE_APP.test(pc.type)) { e.preventDefault(); pince = { piece: pc.id }; majPince(true); svPince(true); dessiner(); geste = { type: "rien" }; return; }
@@ -839,8 +844,9 @@
     if (sel.size) { sel.clear(); rendre(); majPanneau(); majBoutons(); }
   }
   function choisirOutil(o, item) {
-    if (sim && !/^(main|fleche|volt|designer|pince|ohm)$/.test(o)) return;
-    if (!sim && (o === "volt" || o === "designer" || o === "pince" || o === "ohm")) return;
+    if (sim && !/^(main|fleche|volt|designer|pince|ohm|watt)$/.test(o)) return;
+    if (!sim && (o === "volt" || o === "designer" || o === "pince" || o === "ohm" || o === "watt")) return;
+    if (o === "watt" && pince) { pince = null; majPince(); } else if (o === "pince" && watt) { watt = null; majWatt(); }   // une seule pince à la fois
     if (o === "ohm") megohm = false;   // le calibre MΩ se choisit dans la fiche de mise en service
     if (o === "ohm" && outil !== "ohm") sondes = { a: null, b: null, prochaine: "a" };   // un seul multimètre : on passe de V à Ω
     if (o === "volt" && outil !== "volt") sondesO = { a: null, b: null, prochaine: "a" };
@@ -855,6 +861,7 @@
     else if (o === "ohm") bulle(consigne() ? `Ohmmètre : ${DOIGT ? "touche" : "clique sur"} une borne pour la pointe <b style="color:var(--p-l1)">rouge</b>, puis une autre pour la pointe <b>noire</b>.`
       : `<b>Ohmmètre : seulement hors tension.</b> Consigne d'abord (carte « Consignation », à droite) : couper, cadenas, vérifier l'absence de tension.`, 6000);
     else if (o === "pince") { bulle(`Pince : ${DOIGT ? "touche" : "clique sur"} un fil pour lire son courant, ou un appareil (moteur, bobine…) pour le courant de chacune de ses bornes.`, 5500); majPince(); }
+    else if (o === "watt") { majWatt(); bulle(`Analyseur : ${DOIGT ? "touche" : "clique sur"} un appareil pour lire P, Q, S et le cos φ à cet endroit.`, 4500); }
     else if (o === "designer") bulle(`${DOIGT ? "Touche" : "Clique sur"} l'élément que tu crois en panne : un fil, un contact, une bobine, un fusible…`, 6000);
     else if (o === "panne") bulle(`${DOIGT ? "Touche" : "Clique sur"} l'élément à mettre en panne : un fil, un contact, un fusible, une bobine, un voyant…`, 5000);
     else bulle("");
@@ -988,7 +995,8 @@
   }
   function cadenasSvg(x, y) { return `<g class="cadenas" transform="translate(${x} ${y})"><path d="M3.5 8V5.6a3.5 3.5 0 017 0V8"/><rect x="1" y="8" width="12" height="9" rx="2"/></g>`; }
   /* ---------- pince ampèremétrique : un fil (son courant), ou un appareil (le courant de chaque borne, et tous ensemble) ---------- */
-  const PINCE_APP = /^(moteur|moteur6|bobine|relais|tempo_travail|tempo_repos|voyant|electrovanne|transfo|automate|variateur|capteur3)$/;
+  const PINCE_APP = /^(moteur|moteur6|condensateurs|bobine|relais|tempo_travail|tempo_repos|voyant|electrovanne|transfo|automate|variateur|capteur3)$/;
+  const KVAR = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 7.5, 10, 12.5, 15, 20, 25, 30, 40, 50];   // les batteries qu'on trouve dans un catalogue
   let pince = null, pinceC = null, pinceT = 0;   // pince : { fil, x, y } (pas de la grille) ou { piece } ; pinceC : les courants
   function courantsSim(force) {
     if (!sim) return null;
@@ -1011,6 +1019,48 @@
     const somme = L.reduce((a, b) => (B[b.id] ? { re: a.re + B[b.id].re, im: a.im + B[b.id].im } : a), { re: 0, im: 0 });
     const I = lignes.length ? Math.max(...lignes.map((x) => x[1])) : 0;
     return { I, texte: nfA(I), lignes, ensemble: Math.hypot(somme.re, somme.im), In: C.In[pc.id] };
+  }
+  /* ---------- analyseur de réseau : posé sur un appareil, il donne P, Q, S, cos φ, les courants et la tension, et dessine le triangle des puissances ---------- */
+  const WATT_APP = /^(reseau|sectionneur|disjoncteur|disj_moteur|differentiel|poles|thermique|moteur|moteur6|condensateurs|variateur|transfo)$/;
+  let watt = null, vueWatt = null, wattMemo = null;   // { piece } ; la vue d'avant l'afficheur ; une mesure gardée en mémoire, pour comparer avant et après
+  const nfP = (v, u) => (Math.abs(v) < 0.5 ? "0 " + u : Math.abs(v) < 999.5 ? Math.round(v) + " " + u : (v / 1000).toFixed(2).replace(".", ",") + " k" + u);
+  function lireWatt(force) { const pc = watt && pieceParId(watt.piece), C = pc && courantsSim(force); return C ? MO.puissances(C, schema, pc) : null; }
+  function triangleWatt(r, m) {   // P à plat, Q debout (vers le haut : inductif ; vers le bas : capacitif), S en travers ; en pointillés, la mesure en mémoire
+    if (!r || r.S < 0.5) return "";
+    const W = 210, H = 104, cap = r.Q < -0.5 && !(m && m.Q > 0.5), L = [r].concat(m ? [m] : []);
+    const k = Math.min(...L.map((q) => Math.min(150 / Math.max(q.P, 1e-9), 58 / Math.max(Math.abs(q.Q), 1e-9), 150 / Math.max(q.S, 1e-9)))), x0 = 26, y0 = cap ? 22 : H - 22;
+    const px = x0 + r.P * k, qy = Math.max(6, Math.min(H - 6, y0 - r.Q * k)), plat = Math.abs(r.Q) * k < 3;
+    const memo = m && m.S > 0.5 ? `<path d="M${x0} ${y0}L${(x0 + m.P * k).toFixed(1)} ${(y0 - m.Q * k).toFixed(1)}V${y0}" class="wt-m"/>` : "";
+    return `<svg viewBox="0 0 ${W} ${H}" class="wt-tri" role="img" aria-label="Triangle des puissances : P ${nfP(r.P, "W")}, Q ${nfP(r.Q, "var")}, S ${nfP(r.S, "VA")}">${memo}
+      <path d="M${x0} ${y0}H${px.toFixed(1)}" class="wt-p"/>${plat ? "" : `<path d="M${px.toFixed(1)} ${y0}V${qy.toFixed(1)}" class="wt-q"/><path d="M${x0} ${y0}L${px.toFixed(1)} ${qy.toFixed(1)}" class="wt-s"/>`}
+      <text x="${((x0 + px) / 2).toFixed(1)}" y="${cap ? y0 - 6 : y0 + 14}" class="wt-tp" text-anchor="middle">P = ${nfP(r.P, "W")}</text>
+      ${plat ? "" : `<text x="${(px + 5).toFixed(1)}" y="${((y0 + qy) / 2 + 4).toFixed(1)}" class="wt-tq">Q</text><text x="${((x0 + px) / 2 - 6).toFixed(1)}" y="${((y0 + qy) / 2 + (cap ? 14 : -6)).toFixed(1)}" class="wt-ts" text-anchor="end">S</text><text x="${x0 + 20}" y="${cap ? y0 + 12 : y0 - 4}" class="wt-tf">φ</text>`}
+    </svg>`;
+  }
+  function majWatt(force) {
+    const z = $("sc-watt"); if (!z) return;
+    const voir = !!sim && (outil === "watt" || !!watt), avant = document.body.classList.contains("watt");
+    z.hidden = !voir; document.body.classList.toggle("watt", voir);
+    if (voir !== avant) {   // l'afficheur est grand : le schéma se range à côté (sur PC) ou au-dessus (au téléphone), et retrouve sa vue ensuite
+      if (voir) { vueWatt = { x: vue.x, y: vue.y, z: vue.z }; ajusterVue(); }
+      else if (vueWatt) { if (sim) { vue.x = vueWatt.x; vue.y = vueWatt.y; vue.z = vueWatt.z; appliquerVue(); } vueWatt = null; }
+    }
+    if (!voir) return;
+    const pc = watt ? pieceParId(watt.piece) : null, r = pc ? lireWatt(force) : null;
+    let h;
+    if (!r) h = `<div class="sv-ecran">cos φ —</div><div class="sv-p wt-aide">${DOIGT ? "touche" : "clique sur"} un appareil : le réseau, un sectionneur, un disjoncteur, un contacteur, un moteur, une batterie</div>`;
+    else {
+      const m = wattMemo && wattMemo.piece === pc.id ? wattMemo.r : null;
+      const quoi = pc.type === "reseau" ? "ce que le réseau fournit" : (MO.PRINCIPAL[pc.type] === "moteur" || pc.type === "condensateurs" || pc.type === "variateur" || pc.type === "transfo") ? "ce qu'il absorbe" : "ce qui le traverse";
+      const nature = r.S < 0.5 ? "" : r.Q < -0.5 ? (r.P < 0.5 ? "capacitif" : "en avance (capacitif)") : r.Q > 0.5 ? "en retard (inductif)" : "";
+      h = `<div class="sv-ecran">${r.cos == null ? "cos φ —" : "cos φ " + Math.min(1, r.cos).toFixed(2).replace(".", ",")}</div>
+        <div class="sv-p"><b>${esc(pc.type === "reseau" ? "Réseau" : pc.ref || M.TYPES[pc.type].court)}</b>&nbsp;· ${quoi}${nature ? " · " + nature : ""}</div>
+        <div class="wt-l"><span>P</span><b>${nfP(r.P, "W")}</b><span>Q</span><b>${nfP(r.Q, "var")}</b><span>S</span><b>${nfP(r.S, "VA")}</b></div>
+        <div class="sv-p">${r.n ? "I : " + r.I.map((x) => esc(nfA(x))).join(" · ") : "aucun courant"}${r.U > 1 ? " &nbsp; U : " + nf(Math.round(r.U / 10) * 10, 0) + " V" : ""}</div>${triangleWatt(r, m)}
+        ${m ? `<div class="sv-p wt-memo">En mémoire : cos φ ${m.cos == null ? "—" : Math.min(1, m.cos).toFixed(2).replace(".", ",")} · Q ${nfP(m.Q, "var")} · I ${esc(nfA(Math.max(0, ...m.I)))}</div>` : ""}
+        <div class="rang"><button class="btn sec" type="button" data-wt="${m ? "oublier" : "garder"}">${m ? "Effacer la mémoire" : "Garder en mémoire"}</button></div>`;
+    }
+    if (z.dataset.h !== h) { z.dataset.h = h; z.innerHTML = h; }
   }
   function majPince(force) {
     const z = $("sc-pince"); if (!z) return;
@@ -1054,6 +1104,9 @@
     if (pince && pince.fil) {
       const f = filParId(pince.fil), x = pince.x * G, y = pince.y * G, r = lirePince();
       if (f) h += `<g class="pince-g"><path class="pince-m" d="M${x - 7} ${y - 5}A8.6 8.6 0 1 1 ${x - 7} ${y + 5}"/><text class="pince-t" x="${x + 11}" y="${y - 10}" data-pince-t="1">${esc(r ? r.texte : "")}</text></g>`;
+    } else if (watt && sim) {
+      const pc = pieceParId(watt.piece);
+      if (pc) { const b = M.boiteAbs(pc); h += `<rect class="pince-c watt-c" x="${b[0] * G - 8}" y="${b[1] * G - 8}" width="${(b[2] - b[0]) * G + 16}" height="${(b[3] - b[1]) * G + 16}" rx="7"/>`; }
     } else if (pince && pince.piece) {
       const pc = pieceParId(pince.piece);
       if (pc) { const b = M.boiteAbs(pc); h += `<rect class="pince-c" x="${b[0] * G - 7}" y="${b[1] * G - 7}" width="${(b[2] - b[0]) * G + 14}" height="${(b[3] - b[1]) * G + 14}" rx="6"/>`; }
@@ -1813,8 +1866,8 @@
   function arreterSim() {
     sim = null; simE = null; cancelAnimationFrame(rafId); appuis.clear(); survolPiece = null; PR.live.fermer(); CH.arreter(); MA.arreter();
     if (vueAvant) { vue.x = vueAvant.x; vue.y = vueAvant.y; vue.z = vueAvant.z; vueAvant = null; appliquerVue(); }
-    sondes = { a: null, b: null, prochaine: "a" }; sondesO = ohmVide(); consig = { cadenas: false, vat: false, fautes: 0 }; megohm = false; survolBorne = null; pince = null; pinceC = null; majPince(); majOhmmetre();
-    if (outil === "volt" || outil === "designer" || outil === "pince" || outil === "ohm") { outil = "fleche"; document.querySelectorAll("#sc-barre [data-o]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.o === "fleche"))); }
+    sondes = { a: null, b: null, prochaine: "a" }; sondesO = ohmVide(); consig = { cadenas: false, vat: false, fautes: 0 }; megohm = false; survolBorne = null; pince = null; watt = null; wattMemo = null; pinceC = null; majPince(); majWatt(); majOhmmetre();
+    if (outil === "volt" || outil === "designer" || outil === "pince" || outil === "ohm" || outil === "watt") { outil = "fleche"; document.querySelectorAll("#sc-barre [data-o]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.o === "fleche"))); }
     document.body.classList.remove("simu", "depannage"); majVoltmetre();
     const b = $("sc-simuler"); b.querySelector("span").textContent = "Simuler"; b.querySelector("svg").innerHTML = '<path d="M7 4.5v15l12-7.5z"/>';
     bulle(""); majBoutons(); dessiner(); majPanneau(); directMarquer();
@@ -1841,7 +1894,7 @@
     if (!sim) return;
     if (force) { simE = masquer(sim.etat()); if (pince) { const r = lirePince(true); simE.pinceI = r ? r.I : null; } CH.echantillon(simE); }
     $("sc-horloge").textContent = "t = " + nf(sim.temps() / 1000) + " s";
-    majVoltmetre(); majPince(force);
+    majVoltmetre(); majPince(force); majWatt(force);
     const sig = signature(simE);
     if (force || sig !== simSig) majOhmmetre();
     if (sig !== simSig) { simSig = sig; dessiner(); majPanneauSim(); PR.live.maj(simE); } else { majRotors(); majSystemes(); }
@@ -2205,6 +2258,7 @@
     contact_th_nf: "Il s'ouvre quand le relais thermique déclenche : on le met en série dans la commande.",
     contact_th_no: "Il se ferme quand le relais thermique déclenche : il allume un voyant de défaut.",
     voyant: "Il s'allume quand il reçoit sa tension.",
+    condensateurs: "Trois condensateurs branchés sur les trois phases. Ils fournissent la puissance réactive que les moteurs demandent : le courant de ligne baisse et le cos φ remonte. On la commande par un contacteur. Mesure avant et après avec l'analyseur de réseau.",
     moteur: "Il tourne quand U, V, W reçoivent les trois phases. Croiser deux phases inverse le sens.",
     moteur6: "Six bornes. Étoile : U2, V2, W2 reliées. Triangle : U1 avec W2, V1 avec U2, W1 avec V2.",
     automate: "Il s'alimente en 24 V continu (+24V, 0V). Une entrée vaut 1 quand elle reçoit 24 V par rapport à COM. Une sortie à relais ferme le contact entre son commun (C0 ou C1) et %Q0.x. Son programme (Ladder ou GRAFCET) décide des sorties.",
@@ -2283,6 +2337,7 @@
     if (P.cal !== undefined) h += `<label class="ch" for="pc-cal">${pc.type === "thermique" || pc.type === "disj_moteur" ? "Réglage du thermique Ir (A)" : "Calibre (A)"}</label><input type="number" id="pc-cal" data-ch="cal" value="${esc(P.cal)}" min="0.1" max="1000" step="0.5" inputmode="decimal">`;
     if (pc.type === "alim") h += `<label class="ch" for="pc-pot">Potentiel</label><select id="pc-pot" data-ch="pot">${M.POTENTIELS.map((p) => option(p.id, `${p.nom} · ${p.aide}`, P.pot)).join("")}</select>`;
     if (pc.type === "transfo") h += `<label class="ch" for="pc-prim">Primaire</label><select id="pc-prim" data-ch="prim">${[400, 230].map((v) => option(v, v + " V", P.prim)).join("")}</select><label class="ch" for="pc-sec">Secondaire</label><select id="pc-sec" data-ch="sec">${[24, 48, 230].map((v) => option(v, v + " V", P.sec)).join("")}</select>`;
+    if (pc.type === "condensateurs") h += `<label class="ch" for="pc-q">Puissance réactive fournie (kvar)</label><select id="pc-q" data-ch="q">${KVAR.concat(KVAR.indexOf(Number(P.q)) < 0 ? [Number(P.q)] : []).sort((a, b) => a - b).map((v) => `<option value="${v}"${Number(P.q) === v ? " selected" : ""}>${nf(v, v % 1 ? 1 : 0)} kvar</option>`).join("")}</select><p class="discret">Sous 400 V, elle fait passer ${nf(((Number(P.q) || 0) * 1000) / (Math.sqrt(3) * 400), 1)} A par phase. Pour passer de tan φ à tan φ' : Q = P × (tan φ − tan φ').</p>`;
     if (pc.type === "moteur" || pc.type === "moteur6") h += `<label class="ch" for="pc-puissance">Puissance utile (kW)</label><input type="number" id="pc-puissance" data-ch="puissance" value="${esc(P.puissance)}" min="0.06" max="400" step="0.01" inputmode="decimal"><p class="discret">Pour la pince ampèremétrique : In ≈ ${nf(((Number(P.puissance) || 2.2) * 1000) / (Math.sqrt(3) * 400 * 0.8 * 0.82), 2)} A sous 400 V.</p>`;
     if (pc.type === "moteur6") h += `<label class="ch" for="pc-plaque">Plaque signalétique</label><select id="pc-plaque" data-ch="plaque">${option("400/690", "400 V / 690 V (étoile-triangle sur 400 V)", P.plaque)}${option("230/400", "230 V / 400 V (étoile sur 400 V)", P.plaque)}</select>`;
     if (pc.type === "automate") {
@@ -2374,6 +2429,7 @@
       const x = Number(String(v).replace(",", "."));
       if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; }
       pc.p[k] = k === "delai" ? clamp(Math.round(x * 10) / 10, 0.1, 600) : clamp(x, 0.1, 1000);
+    } else if (k === "q") { const x = Number(v); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p.q = clamp(x, 0.1, 500);
     } else if (k === "poles" || k === "prim" || k === "sec" || k === "idn") pc.p[k] = Number(v);
     else if (k === "ra" || k === "rn") { const x = Number(String(v).replace(",", ".")); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p[k] = clamp(Math.round(x * 10) / 10, 0.1, 1000); }
     else if (k === "puissance") { const x = Number(String(v).replace(",", ".")); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p.puissance = clamp(Math.round(x * 100) / 100, 0.06, 400); }
@@ -3039,7 +3095,7 @@
     ["bobine", {}, "Bobine de contacteur ou de relais", "07-15-01"], ["tempo_travail", {}, "Bobine de relais temporisé travail", "07-15-08"],
     ["tempo_repos", {}, "Bobine de relais temporisé repos", "07-15-07"], ["poles", {}, "Contacts principaux d'un contacteur", "07-13-02"],
     ["sectionneur", {}, "Sectionneur porte-fusibles", "07-21-08, 07-13-06"], ["disj_moteur", {}, "Disjoncteur moteur (magnétique et thermique)", "07-13-05"],
-    ["thermique", {}, "Relais thermique", "07-15-21"], ["fusible", {}, "Fusible", "07-21-01"], ["voyant", {}, "Voyant", "08-10-01"],
+    ["thermique", {}, "Relais thermique", "07-15-21"], ["fusible", {}, "Fusible", "07-21-01"], ["voyant", {}, "Voyant", "08-10-01"], ["condensateurs", {}, "Batterie de condensateurs (trois condensateurs)", "04-02-01"],
     ["electrovanne", {}, "Bobine d'électrovanne (distributeur)", "07-15-01"], ["moteur", {}, "Moteur triphasé", "06-04-01"], ["transfo", {}, "Transformateur", "06-09-01"], ["potentiometre", {}, "Potentiomètre", "04-01-07"]
   ];
   function ouvrirAide() {
@@ -3083,6 +3139,7 @@
       <p class="discret"><b>Défaut d'isolement et schémas de liaison à la terre</b> : en simulation, la carte « Défaut d'isolement » fait toucher une phase à la carcasse d'un moteur (⚡ U, V ou W). Ce qui se passe dépend du réseau (réglage « Schéma de liaison à la terre ») : en <b>TT</b>, le courant de défaut (environ 8 A) ne fait pas couper les fusibles : il faut un <b>différentiel</b> en amont, sinon la carcasse reste à 153 V ; en <b>TN-S</b>, c'est un court-circuit, la protection coupe ; en <b>IT</b>, le premier défaut ne coupe rien et n'est pas dangereux, le <b>contrôleur d'isolement</b> le signale, le deuxième (sur une autre phase) est un court-circuit. Une carcasse qui n'est pas reliée au PE est toujours dangereuse.</p>
       <p class="discret"><b>Ohmmètre et consignation</b> : l'ohmmètre mesure une résistance (une bobine : quelques centaines d'ohms ; un contact fermé : 0 Ω ; un contact ouvert ou un fil coupé : OL, l'infini), <b>seulement hors tension</b>. Avant, on consigne (carte « Consignation » du panneau) : <b>séparer</b> (couper l'alimentation), <b>condamner</b> (le cadenas), <b>vérifier l'absence de tension</b> au voltmètre (0 V là où il y avait une tension). Une mesure à l'ohmmètre sans consigner est une <b>faute de sécurité</b>. Hors tension, on peut enfoncer un contacteur à la main (✋) pour mesurer ses pôles. Mesurée en place, une bobine se lit en parallèle avec ce qui la touche.</p>
       <p class="discret"><b>Pince</b> (pendant la simulation, à côté du Voltmètre) : ${DOIGT ? "touche" : "clique sur"} un fil pour lire le courant qui le traverse, ou un appareil (moteur, bobine…) pour le courant de chacune de ses bornes. Les trois phases d'un moteur prises ensemble donnent 0 A : il faut pincer <b>un seul</b> fil. Au démarrage direct, le moteur tire près de 6 fois son courant nominal (In) ; en marche, un peu moins que In. La ligne « Pince » du chronogramme trace la mesure.</p>
+      <p class="discret"><b>Analyseur de réseau</b> (pendant la simulation, à côté de la Pince) : ${DOIGT ? "touche" : "clique sur"} un appareil et lis ce qui passe à cet endroit : la puissance active <b>P</b> (kW), la puissance réactive <b>Q</b> (kvar), la puissance apparente <b>S</b> (kVA), le <b>cos φ</b>, le courant de chaque phase et la tension. Sur un sectionneur, un disjoncteur ou un contacteur : ce qui le traverse ; sur un moteur ou une batterie : ce qu'il absorbe ; sur le réseau : ce qu'il fournit. Le <b>triangle des puissances</b> est dessiné (P à plat, Q debout, S en travers). « Garder en mémoire » laisse le triangle d'avant en pointillés, pour comparer. La <b>batterie de condensateurs</b> (Récepteurs) fournit la puissance réactive que les moteurs demandent : Q et le courant de ligne baissent, le cos φ remonte ; trop grosse, le courant passe en avance. Exemple « Relever le cos φ », défi 25.</p>
       <p class="discret"><b>Lecture de schéma</b> (fenêtre « Défis », en bas) : une question sur le schéma (« Clique sur le contact d'auto-maintien »…), tu réponds en cliquant sur l'appareil. Deux essais par question ; après deux erreurs, la bonne réponse est entourée en vert. Ta note sur 20 part dans ton suivi si tu es connecté(e).</p>
       <p class="discret"><b>Dépannage</b> (fenêtre « Défis ») : un schéma juste, avec une panne cachée au hasard (un fil coupé, un contact qui ne conduit plus, une bobine, un voyant ou un fusible coupé). Les fils ne sont plus en couleur : on essaie, on mesure pour trouver où la tension s'arrête, puis « Désigner la panne ». La méthode : pointe noire sur le neutre (ou le 0 V), pointe rouge de borne en borne en partant de la phase ; ou bien les deux pointes aux bornes d'un même élément (un contact fermé qui conduit donne 0 V).</p>
       <p class="discret"><b>Mise en service</b> (fenêtre « Défis ») : un coffret neuf à rendre au client. Tu suis la <b>fiche de contrôles</b>, ligne par ligne. Hors tension d'abord : consigner, <b>continuité du conducteur de protection</b> à l'ohmmètre (2 Ω au plus), <b>isolement du moteur</b> au mégohmmètre (1 MΩ au moins), <b>réglage du relais thermique</b> au courant lu sur la plaque du moteur. Puis sous tension : les tensions, le <b>sens de rotation</b>, le <b>courant</b> à la pince, l'arrêt, l'essai du relais thermique. Après chaque mesure, c'est toi qui dis « conforme » ou « non conforme ». Un défaut de premier démarrage est parfois caché (pas toujours) : on le corrige hors tension, puis on recontrôle. À la fin, la fiche remplie s'imprime, avec une note sur 20.</p>
@@ -3109,7 +3166,7 @@
     { cat: "prot", items: [{ type: "fusible", nom: "Fusible" }, { type: "sectionneur", nom: "Sectionneur" }, { type: "disjoncteur", p: { poles: 2 }, nom: "Disjoncteur 2P" }, { type: "disjoncteur", p: { poles: 3 }, nom: "Disjoncteur 3P" }, { type: "disj_moteur", nom: "Disj. moteur" }, { type: "thermique", nom: "Relais thermique" }, { type: "differentiel", p: { poles: 4 }, nom: "Différentiel" }, { type: "cpi", nom: "Contrôleur d'isolement" }] },
     { cat: "cmd", items: [{ type: "bp_no", nom: "BP marche" }, { type: "bp_nf", nom: "BP arrêt" }, { type: "arret_urgence", nom: "Arrêt d'urgence" }, { type: "selecteur", nom: "Sélecteur" }, { type: "interrupteur", nom: "Interrupteur" }, { type: "fdc_no", nom: "Fin de course NO" }, { type: "fdc_nf", nom: "Fin de course NF" }, { type: "capteur", nom: "Capteur" }, { type: "capteur3", p: { type: "PNP" }, nom: "Capteur 3 fils PNP" }, { type: "capteur3", p: { type: "NPN" }, nom: "Capteur 3 fils NPN" }] },
     { cat: "rel", items: [{ type: "bobine", nom: "Bobine KM" }, { type: "poles", nom: "Pôles KM" }, { type: "contact_no", nom: "Contact NO" }, { type: "contact_nf", nom: "Contact NF" }, { type: "relais", nom: "Relais KA" }, { type: "tempo_travail", nom: "Tempo. travail" }, { type: "tempo_repos", nom: "Tempo. repos" }, { type: "contact_tno", nom: "Contact tempo. NO" }, { type: "contact_tnf", nom: "Contact tempo. NF" }, { type: "contact_th_nf", nom: "Thermique 95-96" }, { type: "contact_th_no", nom: "Thermique 97-98" }] },
-    { cat: "rec", items: [{ type: "voyant", p: { couleur: "vert" }, nom: "Voyant" }, { type: "electrovanne", nom: "Électrovanne" }, { type: "moteur", nom: "Moteur 3~" }, { type: "moteur6", nom: "Moteur 6 bornes" }] },
+    { cat: "rec", items: [{ type: "voyant", p: { couleur: "vert" }, nom: "Voyant" }, { type: "electrovanne", nom: "Électrovanne" }, { type: "moteur", nom: "Moteur 3~" }, { type: "moteur6", nom: "Moteur 6 bornes" }, { type: "condensateurs", nom: "Condensateurs" }] },
     { cat: "api", items: [{ type: "automate", nom: "Automate (API)" }, { type: "variateur", nom: "Variateur" }, { type: "potentiometre", nom: "Potentiomètre" }] },
     { cat: "po", items: [{ type: "chariot", nom: "Chariot sur rail" }, { type: "cuve", nom: "Cuve et pompe" }, { type: "tapis", nom: "Tapis et caisses" }, { type: "tri", nom: "Tapis de tri (vérin)" },
       { type: "barriere", nom: "Barrière levante" }, { type: "montecharge", nom: "Monte-charge" }, { type: "station", nom: "Station de pompage" }] }
@@ -3165,6 +3222,7 @@
     for (const o of ["fil"]) document.querySelector(`#sc-barre [data-o="${o}"]`).disabled = !!sim;
     document.querySelector('#sc-barre [data-o="volt"]').disabled = !sim;
     { const p = document.querySelector('#sc-barre [data-o="pince"]'); if (p) p.disabled = !sim; }
+    { const p = document.querySelector('#sc-barre [data-o="watt"]'); if (p) p.disabled = !sim; }
     { const p = document.querySelector('#sc-barre [data-o="ohm"]'); if (p) p.disabled = !sim; }
   }
   let tBulle = 0;
@@ -3174,6 +3232,10 @@
     z.innerHTML = `<div class="sc-bulle">${html}</div>`;
     if (ms) tBulle = setTimeout(() => { z.innerHTML = ""; }, ms);
   }
+  $("sc-watt").addEventListener("click", (ev) => {   // garder une mesure en mémoire (le triangle en pointillés), pour comparer avant et après
+    const b = ev.target.closest("button[data-wt]"); if (!b || !watt) return;
+    wattMemo = b.dataset.wt === "garder" ? { piece: watt.piece, r: lireWatt(true) } : null; majWatt(true);
+  });
   $("sc-bulle").addEventListener("click", (ev) => { const b = ev.target.closest("button[data-ms-v]"); if (b && svEtat && doc.type === "service") svJuger(b.dataset.msId, b.dataset.msV); });
   function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
   function majVide() {
@@ -3227,6 +3289,7 @@
     schema: () => schema, simulation: () => sim, etat: () => simE, vue: () => Object.assign({}, vue), choix: () => [...sel], outil: () => outil, doc: () => Object.assign({}, doc),
     versEcran: (gx, gy) => { const r = svg.getBoundingClientRect(); return [r.left + vue.x + gx * G * vue.z, r.top + vue.y + gy * G * vue.z]; },
     charger: (s) => chargerSchema(M.valider(s)), ouvrirExemple, ouvrirDefi, verifierDefi, simuler: basculerSim, dessiner, svgExport,
+    analyseur: () => (watt ? { piece: watt.piece, lu: lireWatt(true), memoire: wattMemo ? wattMemo.r : null } : null),
     serviceForcer: (kW, defaut) => { if (doc.type !== "service" || !SV) return; svEtat = SV.nouveau(doc.service); svEtat.kW = kW; svEtat.defaut = defaut; svEtat.ir = SV.MOTEURS.find((m) => m.kW === kW).plage[0]; garderSv(); chargerSchema(SV.schema(svEtat)); relancerSim(); },
     ouvrirService, service: () => (svEtat ? JSON.parse(JSON.stringify(SV.garder(svEtat))) : null), megohm: () => megohm,
     ouvrirDepannage, ouvrirCodeProf, ouvrirLecture, lecture: () => (lecEtat ? JSON.parse(JSON.stringify(lecEtat)) : null), preparation: () => (prep ? JSON.parse(JSON.stringify(prep)) : null), lienPreparation: () => (prep && prep.panne ? lienPrep() : null),

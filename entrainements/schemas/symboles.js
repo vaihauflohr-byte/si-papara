@@ -217,6 +217,14 @@
         nums(["1", "2", "3", "4", "5", "6"]);
         break;
       }
+      case "condensateurs": {   // batterie de condensateurs triphasée : trois condensateurs (04-02-01) et leur point commun, dans leur coffret
+        h += R(-30, -22, 60, 46, "corps-b" + (sim && E.alim ? " alim" : ""));
+        [-20, 0, 20].forEach((x, k) => { const cc = c["L" + (k + 1)]; h += P(`M${x} -40V-6`, cc) + P(`M${x - 7} -6H${x + 7}`, cc, "arm") + P(`M${x - 7} 0H${x + 7}`, null, "arm") + P(`M${x} 0V13`); });
+        h += P("M-20 13H20");
+        tx.push(T(-34, 1, ref, "end", "ref"), T(34, 1, String(p.q).replace(".", ",") + " kvar", "start", "info"));
+        nums(["L1", "L2", "L3"]);
+        break;
+      }
       case "moteur": case "moteur6": {
         const six = t === "moteur6";
         h += P("M-20 -40V-7.3", c[six ? "U1" : "U"]) + P("M0 -40V-18", c[six ? "V1" : "V"]) + P("M20 -40V-7.3", c[six ? "W1" : "W"]) + P("M40 -40V6H24", c.PE);

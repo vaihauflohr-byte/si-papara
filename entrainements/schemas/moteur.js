@@ -30,7 +30,7 @@
     bp_no: "bouton", bp_nf: "bouton", arret_urgence: "au", selecteur: "selecteur", interrupteur: "interrupteur",
     fdc_no: "fdc", fdc_nf: "fdc", capteur: "capteur", transfo: "transfo", voyant: "voyant", moteur: "moteur", moteur6: "moteur",
     automate: "automate", variateur: "variateur", potentiometre: "potentiometre", capteur3: "capteur", chariot: "chariot", cuve: "cuve", tapis: "tapis", tri: "tri", electrovanne: "electrovanne",
-    barriere: "barriere", montecharge: "montecharge", station: "station", differentiel: "differentiel", cpi: "cpi" };
+    barriere: "barriere", montecharge: "montecharge", station: "station", differentiel: "differentiel", cpi: "cpi", condensateurs: "condensateurs" };
   const MULTI = new Set(["bouton", "au", "selecteur", "interrupteur", "fdc", "capteur"]);   // plusieurs contacts pour un même appareil
   const A_BOBINE = new Set(["contacteur", "relais", "travail", "repos"]);
   const NOM_SORTE = { contacteur: "le contacteur", relais: "le relais", travail: "le relais temporisé", repos: "le relais temporisé",
@@ -112,6 +112,7 @@
           Object.assign(d, { alim: false, depuis: -1e12, jamais: true, grille: false, main: false, delai: Math.max(100, Math.min(600000, Math.round((Number(P.delai) || 3) * 1000))) }); break;
         case "transfo": Object.assign(d, { alim: false, grille: false }); break;
         case "voyant": case "electrovanne": Object.assign(d, { alim: false, grille: false }); break;
+        case "condensateurs": d.alim = false; break;   // batterie de condensateurs : alimentée quand ses trois bornes voient les trois phases
         case "thermique": d.declenche = false; break;
         case "sectionneur": Object.assign(d, { ferme: true, fondus: [false, false, false] }); break;
         case "disjoncteur": case "disj_moteur": case "differentiel": Object.assign(d, { ferme: true, declenche: false }); break;
@@ -506,6 +507,7 @@
       vibrentAvant = vib;
       // moteurs
       for (const mo of moteurs) analyserMoteur(mo, uf, m);
+      for (const pc of pieces) if (pc.type === "condensateurs") { const d = devDe.get(pc.id); if (d) d.alim = new Set(["L1", "L2", "L3"].map((b) => phaseDe(potDe(uf, m, nd(pc, b)))).filter((x) => x !== null)).size === 3; }
       dernier = { uf, m };
       if (thBas) for (const mo of moteurs) mo.d.regleBas = mo.d.etatM === "marche" && !mo.d.bloque && condValides.some((c) => c.therm === thBas && c.ferme() && cheminMoteur(mo, c));
     }
@@ -1233,6 +1235,7 @@
         o.actionne = actionne(d);
         if (A_BOBINE.has(d.sorte) && M.BOBINES.indexOf(pc.type) >= 0) { o.alim = d.alim; o.grille = d.grille; o.prog = progression(d); o.vibre = vibrentAvant.has(d.cle); o.tempo = d.sorte === "travail" || d.sorte === "repos"; }
         else if (d.sorte === "voyant" || d.sorte === "transfo" || d.sorte === "electrovanne") { o.alim = d.alim; o.grille = d.grille; }
+        else if (d.sorte === "condensateurs") o.alim = d.alim;
         else if (d.sorte === "thermique") o.declenche = d.declenche;
         else if (d.sorte === "sectionneur") { o.ouvert = !d.ferme; o.fondus = d.fondus.slice(); }
         else if (d.sorte === "disjoncteur" || d.sorte === "disj_moteur" || d.sorte === "differentiel") { o.ouvert = !d.ferme; o.declenche = d.declenche; }
@@ -1455,7 +1458,8 @@
         else for (let k = 0; k <= n; k++) { const x = A[0] + dx * k, y = A[1] + dy * k; if (k === 0 || k === n || raccords.has(cle(x, y))) L.push([x, y]); }
         for (let j = 1; j < L.length; j++) segs.push(lien(cle(L[j - 1][0], L[j - 1][1]), cle(L[j][0], L[j][1]), { fil: f.id, x1: L[j - 1][0], y1: L[j - 1][1], x2: L[j][0], y2: L[j][1], n: net.fil[f.id] }));
       }
-      for (const c of condValides) if (c.b1 != null && c.b2 != null && c.ferme()) { const o = pts.get(c.pc.id); if (o && o[c.b1] && o[c.b2]) lien(o[c.b1], o[c.b2], { app: c.pc.id }); }
+      const liensApp = [];   // les conducteurs fermés des appareils (pôles, contacts) : leur courant va de b1 vers b2
+      for (const c of condValides) if (c.b1 != null && c.b2 != null && c.ferme()) { const o = pts.get(c.pc.id); if (o && o[c.b1] && o[c.b2]) liensApp.push(lien(o[c.b1], o[c.b2], { app: c.pc.id, b1: c.b1, b2: c.b2 })); }
       // les sources : quel potentiel, à quel point
       const srcPts = new Map(), ajSrc = (pc, b, p) => { const o = pts.get(pc.id); if (o && o[b]) (srcPts.get(o[b]) || srcPts.set(o[b], []).get(o[b])).push(p); };
       for (const pc of pieces) {
@@ -1499,6 +1503,12 @@
         } else if (d.couplage === "etoile") ["U", "V", "W"].forEach((x) => { const g = argDiff(pot(nd(pc, x + "1")), "N"); if (g) { const J = pol(I, g.deg - phi); entre(pc, x + "1", J); entre(pc, x + "2", neg(J)); } });
         else if (d.couplage === "triangle") ["U", "V", "W"].forEach((x) => dipole(pc, x + "1", x + "2", I / RAC3, phi));
       }
+      // les batteries de condensateurs : Q (kvar) sous 400 V, le courant en avance d'un quart de tour sur la tension
+      for (const pc of pieces) if (pc.type === "condensateurs") {
+        const d = devDe.get(pc.id); if (!d || !d.alim) continue;
+        const I = (Math.max(0, Number(M.parametres(pc).q) || 0) * 1000) / (RAC3 * 400);
+        ["L1", "L2", "L3"].forEach((b) => { const g = argDiff(pot(nd(pc, b)), "N"); if (g) entre(pc, b, pol(I, g.deg + 90)); });
+      }
       for (const [v, I] of parVar) { const pc = v.principal; if (pc) ["L1", "L2", "L3"].forEach((b) => { const g = argDiff(pot(nd(pc, b)), "N"); if (g) entre(pc, b, pol(I + 0.05, g.deg - 10)); }); }
       // l'automate (son alimentation et ses entrées), les entrées du variateur
       for (const d of automates) {
@@ -1523,11 +1533,15 @@
       return {
         segments: segs.map((e) => ({ fil: e.fil, x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, re: e.re, im: e.im, I: Math.hypot(e.re, e.im), ac: ac(e.n) })),
         bornes,   // pièce → borne → phaseur du courant qui entre par cette borne
-        In: Object.fromEntries(moteurs.map(({ pc }) => [pc.id, In(pc)]))
+        In: Object.fromEntries(moteurs.map(({ pc }) => [pc.id, In(pc)])),
+        // pour l'analyseur de réseau : le courant de chaque pôle fermé (de b1 vers b2), et la tension (phaseur, par rapport au neutre) de chaque borne
+        poles: liensApp.reduce((o, e) => { (o[e.app] = o[e.app] || []).push({ b1: e.b1, b2: e.b2, re: e.re, im: e.im }); return o; }, {}),
+        tensions: pieces.reduce((o, pc) => { const q = {}; for (const b of M.bornesAbs(pc)) { const p = pot(nd(pc, b.id)), v = p ? vPh(p) : null; if (v) q[b.id] = v; } o[pc.id] = q; return o; }, {})
       };
     }
     const api = {
       action, avancer, evaluer: () => { evaluer(); return api; }, etat, reinitialiser, rearmerAlimentation, enChemin, courants,
+      puissances: (ref) => { const pc = pieces.find((q) => (q.ref || "") === ref && /^(sectionneur|disjoncteur|disj_moteur|differentiel|poles|thermique|moteur|moteur6|condensateurs|variateur|transfo)$/.test(q.type)) || (ref === "réseau" ? pieces.find((q) => q.type === "reseau") : null); return pc ? puissances(courants(), s, pc) : null; },
       couper, mesurerAvant, resistance, coupe: () => coupe, pousser: (r, v) => action(r, "pousser", v),
       appuyer: (r) => action(r, "appuyer"), relacher: (r) => action(r, "relacher"), basculer: (r) => action(r, "basculer"),
       surcharge: (r) => action(r, "surcharge"), rearmer: (r) => action(r, "rearmer"),
@@ -1550,6 +1564,14 @@
     if (ref === "court") {
       const c = E.journal.filter((e) => e.court);
       return { ok: attendu ? c.length > 0 : c.length === 0, dit: c.length ? c[c.length - 1].texte : "pas de court-circuit" };
+    }
+    const mw = /^(cos|q):(.+)$/.exec(ref);
+    if (mw) {   // l'analyseur de réseau posé sur un appareil : « cos:Q1 » : cos φ au moins égal à… ; « q:Q1 » : puissance réactive restante entre [mini, maxi] kvar ; jamais en avance
+      const r = sim.puissances(mw[2]);
+      if (!r) return { ok: false, dit: `je ne trouve pas ${mw[2]} dans ton schéma` };
+      const fr = (v, d) => v.toFixed(d).replace(".", ","), dit = `à ${mw[2]} : P = ${fr(r.P / 1000, 1)} kW, Q = ${fr(r.Q / 1000, 1)} kvar${r.Q < -50 ? " (en avance : la batterie est trop grosse)" : ""}, cos φ = ${r.cos == null ? "—" : fr(Math.min(1, r.cos), 2)}`;
+      if (mw[1] === "cos") return { ok: r.cos != null && r.cos >= attendu && r.Q > -50, dit, attendu: `le cos φ à ${mw[2]} doit valoir au moins ${fr(attendu, 2)}, sans que le courant soit en avance` };
+      return { ok: r.Q / 1000 >= attendu[0] && r.Q / 1000 <= attendu[1], dit, attendu: `il doit rester entre ${fr(attendu[0], 1)} et ${fr(attendu[1], 1)} kvar à ${mw[2]}` };
     }
     if (!a) return { ok: false, dit: `je ne trouve pas ${ref} dans ton schéma` };
     if (a.sorte === "moteur") {
@@ -1721,6 +1743,31 @@
     return !scenario(schema, E, { panne, jamaisCourt: false }).ok;
   }
 
-  const API = { simulation, scenario, lireTension, POT_ALIM, PRINCIPAL, pannesPossibles, panneVisible, essaiAuto };
+  /* L'analyseur de réseau, posé sur un appareil. C : le résultat de sim.courants().
+     - un appareil à pôles (sectionneur, disjoncteur, contacteur, relais thermique…) : la puissance qui le traverse ;
+     - un récepteur (moteur, batterie de condensateurs, bobine…) : la puissance qu'il absorbe ;
+     - le réseau : la puissance qu'il fournit (les fils qui partent de ses bornes).
+     S = Σ V · I* (V : tension de la borne par rapport au neutre). Q > 0 : inductif (le courant est en retard) ; Q < 0 : capacitif.
+     → { P (W), Q (var), S (VA), cos, I : [A par conducteur sous tension], U (V entre deux conducteurs), n : nombre de conducteurs } ou null */
+  function puissances(C, schema, pc) {
+    if (!C || !pc) return null;
+    const V = (C.tensions || {})[pc.id] || {}, L = [];
+    if ((C.poles || {})[pc.id]) { for (const p of C.poles[pc.id]) if (V[p.b1]) L.push([V[p.b1], p]); }
+    else if ((C.bornes || {})[pc.id]) { for (const [b, I] of Object.entries(C.bornes[pc.id])) if (V[b]) L.push([V[b], I]); }
+    else if (pc.type === "reseau") {
+      for (const b of M.bornesAbs(pc)) {
+        if (!V[b.id]) continue;
+        const I = { re: 0, im: 0 };
+        for (const g of C.segments) { if (g.x1 === b.x && g.y1 === b.y) { I.re += g.re; I.im += g.im; } else if (g.x2 === b.x && g.y2 === b.y) { I.re -= g.re; I.im -= g.im; } }
+        L.push([V[b.id], I]);
+      }
+    } else if (!/^(sectionneur|disjoncteur|disj_moteur|differentiel|poles|thermique|moteur|moteur6|condensateurs|variateur|transfo)$/.test(pc.type)) return null;   // sinon : un appareil ouvert ou à l'arrêt, rien ne passe
+    let P = 0, Q = 0; const I = [], T = [];
+    for (const [v, i] of L) { P += v.re * i.re + v.im * i.im; Q += v.im * i.re - v.re * i.im; if (Math.hypot(v.re, v.im) > 1) { I.push(Math.hypot(i.re, i.im)); T.push(v); } }
+    if (P < -1e-6) { P = -P; Q = -Q; }   // appareil câblé « tête en bas » : l'énergie le traverse dans l'autre sens
+    const S = Math.hypot(P, Q), U = T.length >= 2 ? Math.hypot(T[0].re - T[1].re, T[0].im - T[1].im) : T.length ? Math.hypot(T[0].re, T[0].im) : 0;
+    return { P, Q, S, cos: S > 0.5 ? P / S : null, I, U, n: I.length };
+  }
+  const API = { simulation, scenario, lireTension, POT_ALIM, PRINCIPAL, pannesPossibles, panneVisible, essaiAuto, puissances };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasMoteur = API;
 })(typeof window !== "undefined" ? window : globalThis);
