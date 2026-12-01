@@ -719,6 +719,44 @@ dialog.sc-d.sc-dim .d-corps{flex:1 1 auto;min-height:0;overflow:auto}
   #sc-impression .ms-fiche .ms-tph th{background:#ddd;color:#000}
   #sc-impression .ms-fiche .ms-sign{margin-top:14mm;color:#000}
 }
+/* ---------- courts-circuits et sélectivité (schemas/protections.js) ---------- */
+.pr-cols{display:grid;grid-template-columns:minmax(230px,300px) minmax(0,1fr);gap:12px;align-items:start}
+@media (max-width:760px){.pr-cols{grid-template-columns:1fr}}
+.pr-uni{display:block;width:100%;max-width:300px;height:auto;margin:0 auto}
+.pr-uni .pr-f{fill:none;stroke:#16202a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pr-uni .pr-barre{stroke:#16202a;stroke-width:4;stroke-linecap:round}
+.pr-uni .pr-cc{stroke:#e03131;stroke-width:2.4;stroke-linecap:round}
+.pr-uni text{font:600 9.5px system-ui,sans-serif;fill:#16202a}
+.pr-uni .pr-ref{font-weight:800;font-size:11px}
+.pr-uni .pr-d{font-weight:400;fill:#48525c;font-size:8.8px}
+.pr-uni .pr-ok{fill:#2b8a3e}.pr-uni .pr-ko{fill:#c92a2a}.pr-uni .pr-q{fill:#e8590c;font-weight:800}
+.pr-uni .pr-icc-e rect{fill:#fff4e6;stroke:#e8590c;stroke-width:1.2}
+.pr-uni .pr-tk{font:800 10.5px ui-monospace,monospace;fill:#d9480f}
+.pr-courbes{display:block;width:100%;max-width:660px;height:auto;margin:0 auto}
+.pr-courbes .pr-gr{stroke:#dee2e6;stroke-width:1;fill:none}
+.pr-courbes .pr-cadre{fill:none;stroke:#868e96;stroke-width:1.2}
+.pr-courbes .pr-ax{font:9px ui-monospace,monospace;fill:#495057}
+.pr-courbes .pr-b{stroke-width:1.5;fill-opacity:.28;stroke-linejoin:round}
+.pr-courbes .pr-b.q1{fill:#e03131;stroke:#c92a2a}.pr-courbes .pr-b.q2{fill:#1c7ed6;stroke:#1864ab}
+.pr-courbes .pr-n{font:700 10px system-ui,sans-serif}.pr-courbes .pr-n.q1{fill:#c92a2a}.pr-courbes .pr-n.q2{fill:#1864ab}
+.pr-courbes .pr-icc{stroke:#212529;stroke-width:1.6;stroke-dasharray:6 4;fill:none}.pr-courbes .pr-is{stroke:#e8590c;stroke-width:1.6;stroke-dasharray:3 3;fill:none}
+.pr-courbes .pr-ti{font:700 9px ui-monospace,monospace;fill:#212529}.pr-courbes .pr-ts{font:700 9px ui-monospace,monospace;fill:#d9480f}
+.pr-verdict{border-left:4px solid var(--good);padding:6px 10px;background:var(--good-soft);border-radius:6px;margin:8px 0}
+.pr-verdict.partielle{border-left-color:#e8590c;background:#fff4e6;color:#7c2d12}
+.pr-verdict.nulle{border-left-color:var(--bad);background:var(--bad-soft)}
+.pr-fs{border:1px solid var(--rule);border-radius:8px;padding:6px 10px 10px;margin:0 0 8px}
+.pr-fs legend{font-weight:700;font-size:.85rem;padding:0 4px}
+.pr-coche{display:flex!important;align-items:center;gap:6px;align-self:end;min-height:38px}
+.pr-coche input{width:18px;height:18px;min-height:0;margin:0}
+.pr-qs{list-style:none;margin:0;padding:0;counter-reset:pq}
+.pr-qs li{counter-increment:pq;border:1px solid var(--rule);border-radius:8px;padding:8px 10px;margin-bottom:8px;background:var(--paper)}
+.pr-qs li.ok{border-color:var(--good)}.pr-qs li.ko{border-color:var(--bad)}
+.pr-qs label{display:block;font-weight:700}
+.pr-qs label::before{content:counter(pq) " · "}
+.pr-ch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:5px;font-weight:400}
+.pr-ch input,.pr-ch select{min-height:38px;padding:.3rem .5rem;font-size:.95rem;max-width:150px}
+.pr-r{margin:6px 0 0;font-size:.9rem}.pr-r.ok{color:var(--good);font-weight:600}.pr-r.ko{color:var(--ink)}
+.pr-met li{margin-bottom:4px}
 /* impression : seulement le schéma, avec son cartouche */
 #sc-impression{display:none}
 @media print{
@@ -1053,6 +1091,7 @@ text.ma-alerte{fill:var(--bad)}
 <dialog class="sc-d sc-prog" id="d-prog"><div class="d-tete"><h2 id="d-prog-t">Programmer l'automate</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-prog-c"></div></dialog>
 <dialog class="sc-d" id="d-nomen"><div class="d-tete"><h2>Nomenclature et bornier</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-nomen-c"></div></dialog>
 <dialog class="sc-d sc-dim" id="d-dim"><div class="d-tete"><h2 id="d-dim-t">Calcul des câbles</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-dim-c"></div></dialog>
+<dialog class="sc-d sc-dim" id="d-icc"><div class="d-tete"><h2 id="d-icc-t">Courts-circuits et sélectivité</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-icc-c"></div></dialog>
 <dialog class="sc-d" id="d-fiche"><div class="d-tete"><h2>Fiche de contrôles</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-fiche-c"></div></dialog>
 <dialog class="sc-d" id="d-aide"><div class="d-tete"><h2>Comment ça marche</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-aide-c"></div></dialog>
 <div id="sc-impression"></div>
@@ -1069,6 +1108,7 @@ text.ma-alerte{fill:var(--bad)}
 <script src="schemas/machine.js"></script>
 <script src="schemas/service.js"></script>
 <script src="schemas/dimensionnement.js"></script>
+<script src="schemas/protections.js"></script>
 <script src="schemas/editeur.js"></script>
 <script src="../assets/appli.js" onerror="void 0"></script>
 </body>

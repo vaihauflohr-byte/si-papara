@@ -256,6 +256,22 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    cos φ 0,80, 22,9 A ; batterie en service : 4,5 kvar, cos φ 0,94, 19,4 A. **Défi 25** (`d25-cos-phi`) : la batterie
    est trop petite (1 kvar) ; l'élève mesure, calcule Q = P × (tan φ − tan φ') ≈ 4,4 kvar et choisit la batterie du
    catalogue juste au-dessus : seul 5 kvar passe (4 : cos φ sous 0,93 ; 7,5 : trop grosse ; 10 et plus : courant en avance).
+12 quater. **Courts-circuits et sélectivité** (`protections.js` ; Fichier, trois exercices dans « Défis », liens `#icc` et
+   `#icc=<id>`) — BTS : épreuve E4, C8 dimensionner, C9 choisir les constituants. Une installation en deux étages :
+   transformateur HTA/BT → câble C1 → TGBT (disjoncteur Q1) → câble C2 → tableau (disjoncteur Q2). **Icc triphasé par la
+   méthode des impédances** : Icc = U20 / (√3 · Z), U20 = 410 V ; réseau amont 500 MVA ; transformateur Z = Ucc · U20² / Sn
+   (Ucc 4 % jusqu'à 630 kVA, 6 % au-delà), R = 0,29 Z, X = 0,957 Z ; câble cuivre R = 0,0225 L / S, X = 0,08 mΩ/m (les
+   valeurs du calcul des câbles). **Pouvoir de coupure** : au moins l'Icc à l'endroit du disjoncteur, valeur du catalogue
+   juste au-dessus (4,5 · 6 · 10 · 15 · 25 · 36 · 50 · 70 · 100 kA). **Sélectivité** jusqu'à l'Icc du tableau : en
+   surcharge In amont ≥ 1,6 In aval ; en court-circuit, limite = seuil magnétique bas de l'amont (B 3 In, C 5 In,
+   D 10 In) : totale si l'Icc reste dessous, partielle sinon, nulle si les seuils se chevauchent ; amont temporisé :
+   totale. **Dessins** : le schéma unifilaire avec l'Icc écrit à chaque étage (et « ✗ trop faible » sous un disjoncteur),
+   les **courbes de déclenchement** des deux disjoncteurs en échelles logarithmiques (bandes entre bord rapide et bord
+   lent), la ligne de l'Icc et celle de la limite de sélectivité. Page libre : tout se règle, les résultats suivent
+   (gardés dans `schemas:icc-libre`). Exercices (`EXERCICES` : atelier, station de pompage, bâtiment) : cinq réponses
+   (deux Icc à 4 % près, deux pouvoirs de coupure, la sélectivité), vérifiées une par une : 2 points du premier coup,
+   1 au deuxième essai, la réponse et la méthode au troisième échec ; les courbes n'apparaissent qu'une fois l'Icc du
+   tableau trouvé ; note sur 20 gardée (`schemas:iccs:<qui>`) et envoyée au suivi (module `schemas-icc-<id>`).
 13. **Fichier** : **Sur mon compte** (élève connecté au site, `chargerSite()` puis `SIP.api`) : « Garder ce schéma sur mon
    compte » (40 au plus, 200 ko chacun ; un schéma rouvert depuis le compte est remis au même endroit), la liste (date,
    symboles, « envoyé au professeur le… · vu ✓ »), Ouvrir, Supprimer (en deux temps), « Envoyer au professeur… » avec
@@ -488,6 +504,7 @@ rouleaux, magasin, cellule, bacs, volet), pas des symboles.
 | `../schemas.html` | la page : en-tête du site, barre d'outils, palette, feuille, panneau, fenêtres, styles (clair et sombre) |
 | `automate.js` | l'**automate**, sans la page (marche dans Node) : adresses et mnémoniques, lecture sûre d'un programme (`validerProg`), analyse des réceptivités (`parser`), compilation et erreurs (`analyser`), exécution (`creerAutomate` : `demarrer`, `scan`, `prochain`, `etat`) |
 | `programme.js` | l'**éditeur de programme** (fenêtre « Programmer ») : grille Ladder, formulaires et dessin du GRAFCET, table des mnémoniques et propositions d'après le câblage ; la **vue en direct** pendant la simulation |
+| `protections.js` | **courts-circuits et sélectivité**, sans la page (marche dans Node) : `calculer(inst)` (Icc aux bornes du transformateur, au TGBT, au tableau ; pouvoirs de coupure ; sélectivité), `temps(q, I, lent)` (courbe d'un disjoncteur), `courbesSvg`, `unifilaire`, `etapes` (le corrigé), `verifier`, `aide`, `note`, `EXERCICES` |
 | `service.js` | la **mise en service guidée**, logique sans la page (marche dans Node) : installations (`CAS`), moteurs et plages de réglage, lignes de la fiche, tirage du défaut, `options()` et `apres()` pour la simulation, `masquer()`, les mesures (`mesureOhm`, `mesureVolt`, `mesurePince`), `juger`, `corriger`, `validerReglage`, `tic()` (ce que la simulation fait voir), note, et les rendus : `carte()`, `fiche()`, `plaque()`, `molette()`, `cibles()` |
 | `modele.js` | le **modèle**, sans la page (marche dans Node) : catalogue des symboles (bornes, paramètres, préfixe du repère), rotation, liste des liaisons (`netlist`), repères et numéros automatiques, tracé automatique des fils (`router`), lecture sûre d'un `.json` (`valider`) |
 | `symboles.js` | les **dessins** SVG de chaque symbole, au repos ou dans l'état de la simulation (couleur de chaque borne, contact ouvert ou fermé…) ; icônes de la palette |
@@ -757,6 +774,10 @@ Dans la page, `window.SchemasAtelier` donne accès au schéma et à la simulatio
 ## Essais
 
 Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
+- `t_prot.js` (Node, dans `/tmp/prot`, 38 contrôles) : Icc refait à la main, pouvoirs de coupure, les cas de sélectivité,
+  les courbes (pas de déclenchement à 1,1 In, entre 1 s et 60 s à 2,55 In, instantané au-dessus du seuil), le schéma,
+  les réponses de l'élève. `e2e_prot.py` (dans `/tmp/prot`, 46 contrôles, PC et téléphone) : la page libre, un exercice
+  entier (erreurs, indices, note), les défis, le menu Fichier.
 - `t_watt.js` (Node, dans `/tmp/watt`, 36 contrôles) : P = √3 · U · I · cos φ, S² = P² + Q², la tête égale la somme des
   départs, la batterie (−5 kvar, son courant, sur deux phases seulement : rien), batterie trop grosse (courant en
   avance), l'exemple, le défi 25 pour sept batteries, la validation du symbole. `e2e_watt.py` (dans `/tmp/watt`,

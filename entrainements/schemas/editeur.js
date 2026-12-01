@@ -1400,6 +1400,90 @@
     ouvrirDialogue("d-fiche");
   }
 
+  /* =====================================================================
+     COURTS-CIRCUITS ET SÉLECTIVITÉ (protections.js) : page libre (Fichier) ou exercice (Défis, #icc=<id>)
+     ===================================================================== */
+  const PT = window.SchemasProtections || null;
+  let iccEtat = null;   // { exo, inst, rep, essais, pts, ok, debut, fin, envoi }
+  const cleIcc = (id) => "schemas:icc:" + QUI + ":" + id, CLE_ICCS = "schemas:iccs:" + QUI;
+  const iccFini = (E) => !!E.exo && PT.CHAMPS.every((c) => E.ok[c.k] || (E.essais[c.k] || 0) >= 3);
+  function garderIcc() { const E = iccEtat; if (!E) return; if (E.exo) garder(cleIcc(E.exo.id), { rep: E.rep, essais: E.essais, pts: E.pts, ok: E.ok, debut: E.debut, fin: E.fin, envoi: E.envoi }); else garder("schemas:icc-libre", E.inst); }
+  function ouvrirIcc(id, neuf) {
+    if (!PT) return;
+    const exo = id ? PT.EXERCICES.find((x) => x.id === id) : null;
+    if (id && !exo) return;
+    if (exo) { const P = (!neuf && lire(cleIcc(exo.id))) || {}; iccEtat = { exo, inst: PT.valider(exo.inst), rep: P.rep || {}, essais: P.essais || {}, pts: P.pts || {}, ok: P.ok || {}, debut: P.debut || Date.now(), fin: P.fin || 0, envoi: P.envoi || "" }; }
+    else iccEtat = { exo: null, inst: PT.valider(lire("schemas:icc-libre") || {}) };
+    rendreIcc(); ouvrirDialogue("d-icc");
+    if (history.replaceState) history.replaceState(null, "", "#icc" + (exo ? "=" + exo.id : ""));
+  }
+  function rendreIcc() {
+    const E = iccEtat; if (!E) return;
+    brancherIcc();
+    const exo = E.exo, fini = iccFini(E);
+    if (exo) { const r0 = PT.calculer(E.inst); if (E.ok.pdc1 || (E.essais.pdc1 || 0) >= 3) E.inst.q1.pdc = r0.pdc1 || E.inst.q1.pdc; if (E.ok.pdc2 || (E.essais.pdc2 || 0) >= 3) E.inst.q2.pdc = r0.pdc2 || E.inst.q2.pdc; }
+    const r = PT.calculer(E.inst), i = r.inst, clos = (k) => E.ok[k] || (E.essais[k] || 0) >= 3;
+    $("d-icc-t").textContent = exo ? "Courts-circuits : " + exo.titre : "Courts-circuits et sélectivité";
+    const opt = (L, v, f) => L.map((x) => `<option value="${x}"${x === v ? " selected" : ""}>${esc(f ? f(x) : x)}</option>`).join("");
+    let h = exo ? `<p>${esc(exo.resume)} Calcule les deux courants de court-circuit, choisis les pouvoirs de coupure dans le catalogue, puis dis si la sélectivité entre Q1 et Q2 est totale, partielle ou nulle.</p>`
+      : `<p class="discret">Un transformateur, un TGBT, un tableau : change les valeurs, les courants de court-circuit, les pouvoirs de coupure et les courbes suivent. Méthode des impédances (U20 = 410 V).</p>`;
+    h += `<div class="pr-cols"><div class="dim-uni">${PT.unifilaire(r, exo && !fini ? { A: !clos("IccA"), B: !clos("IccB"), p1: !clos("pdc1"), p2: !clos("pdc2") } : null)}</div><div class="pr-droite">`;
+    if (!exo) {
+      const dj = (k, q, nom) => `<fieldset class="pr-fs"><legend>${nom}</legend><div class="dim-g"><label>Calibre In<select data-ic="${k}.In">${opt(PT.CALIBRES, q.In, (x) => x + " A")}</select></label><label>Courbe<select data-ic="${k}.courbe">${opt(Object.keys(PT.COURBES), q.courbe, (x) => `${x} (magnétique : ${PT.COURBES[x][0]} à ${PT.COURBES[x][1]} In)`)}</select></label><label>Pouvoir de coupure<select data-ic="${k}.pdc">${opt(PT.PDC, q.pdc, (x) => PT.fr(x, 1) + " kA")}</select></label>${k === "q1" ? `<label class="pr-coche"><input type="checkbox" data-ic="q1.tempo"${q.tempo ? " checked" : ""}> temporisé (court retard)</label>` : ""}</div></fieldset>`;
+      h += `<fieldset class="pr-fs"><legend>Transformateur et câble C1 (jusqu'au TGBT)</legend><div class="dim-g"><label>Puissance<select data-ic="Sn">${opt(PT.TRANSFOS, i.Sn, (x) => x + " kVA")}</select></label><label>Longueur de C1 (m)<input type="number" data-ic="L1" value="${i.L1}" min="0" max="500" step="1" inputmode="decimal"></label><label>Section de C1<select data-ic="S1">${opt(PT.SECTIONS, i.S1, (x) => PT.fr(x, 1) + " mm²")}</select></label></div></fieldset>`
+        + dj("q1", i.q1, "Q1, au TGBT")
+        + `<fieldset class="pr-fs"><legend>Câble C2 (du TGBT au tableau)</legend><div class="dim-g"><label>Longueur de C2 (m)<input type="number" data-ic="L2" value="${i.L2}" min="0" max="1000" step="1" inputmode="decimal"></label><label>Section de C2<select data-ic="S2">${opt(PT.SECTIONS, i.S2, (x) => PT.fr(x, 1) + " mm²")}</select></label></div></fieldset>`
+        + dj("q2", i.q2, "Q2, au tableau");
+    } else {
+      h += `<ol class="pr-qs">`;
+      for (const c of PT.CHAMPS) {
+        const n = E.essais[c.k] || 0, bon = !!E.ok[c.k], ferme = clos(c.k), a = PT.attendu(r, c.k), v = E.rep[c.k] == null ? "" : E.rep[c.k];
+        const champ = c.sorte === "nombre" ? `<input type="text" inputmode="decimal" data-iq="${c.k}" value="${esc(v)}" ${ferme ? "disabled" : ""} placeholder="?"> ${c.unite}`
+          : c.sorte === "pdc" ? `<select data-iq="${c.k}" ${ferme ? "disabled" : ""}><option value="">?</option>${opt(PT.PDC, Number(v), (x) => PT.fr(x, 1) + " kA")}</select>`
+          : `<select data-iq="${c.k}" ${ferme ? "disabled" : ""}><option value="">?</option>${opt(["totale", "partielle", "nulle"], v)}</select>`;
+        h += `<li class="${bon ? "ok" : ferme ? "ko" : ""}"><label>${esc(c.nom)}<span class="pr-ch">${champ}${ferme ? "" : `<button class="btn sec" type="button" data-iv="${c.k}">Vérifier</button>`}</span></label>`
+          + (bon ? `<p class="pr-r ok">✓ ${n ? "Oui, après " + n + " essai" + (n > 1 ? "s" : "") + " raté" + (n > 1 ? "s" : "") : "Oui, du premier coup"}.</p>` : ferme ? `<p class="pr-r ko">La réponse : <b>${esc(c.sorte === "sel" ? a : PT.fr(a, 1) + " " + c.unite)}</b>. ${PT.aide(r, c.k, 3)}</p>` : n ? `<p class="pr-r ko">Pas encore (${n} essai${n > 1 ? "s" : ""}). ${PT.aide(r, c.k, n)}</p>` : "") + `</li>`;
+      }
+      h += `</ol>`;
+      if (fini) h += `<div class="bravo">Terminé. <b>Note : ${nf(PT.note(E))} / 20</b>${session ? (E.envoi === "envoye" ? " · dans le suivi du professeur ✓" : "") : " · connecte-toi au site pour que ton professeur la voie"}.</div>`;
+      else h += `<p class="discret">Chaque réponse vaut 2 points du premier coup, 1 au deuxième essai. Icc : à 4 % près. Les formules sont en bas ; les courbes apparaissent quand l'Icc du tableau est trouvé.</p>`;
+      h += `<div class="rang"><button class="btn sec" type="button" data-ia="raz">Recommencer</button></div>`;
+    }
+    h += `</div></div>`;
+    if (!exo || clos("IccB")) h += `<h3 style="margin-top:12px">Les courbes de déclenchement</h3><div class="dim-uni">${PT.courbesSvg(r)}</div>`;
+    if (!exo || fini) h += `<p class="pr-verdict ${r.sel.type}"><b>Sélectivité ${r.sel.type}.</b> ${esc(r.sel.pourquoi)}</p><details class="dim-prof"><summary>La méthode, pas à pas</summary><ol class="pr-met">${PT.etapes(r).map((t) => `<li>${t}</li>`).join("")}</ol></details>`;
+    else if (exo) h += `<details class="dim-prof"><summary>Les formules</summary><p>Icc = U20 / (√3 × Z), avec U20 = 410 V et Z = √(R² + X²). Réseau amont : X = U20² / Pcc (Pcc = 500 MVA). Transformateur : Z = Ucc × U20² / Sn, R = 0,29 Z, X = 0,957 Z. Câble en cuivre : R = 0,0225 × L / S (Ω, m, mm²), X = 0,08 mΩ par mètre. Seuil magnétique : courbe B 3 à 5 In, C 5 à 10 In, D 10 à 14 In.</p></details>`;
+    $("d-icc-c").innerHTML = h;
+  }
+  function brancherIcc() {
+    const z = $("d-icc-c"); if (!z || z.dataset.b) return; z.dataset.b = "1";
+    z.addEventListener("change", (ev) => {
+      const E = iccEtat, t = ev.target; if (!E) return;
+      if (t.dataset.ic && !E.exo) { const [a, b] = t.dataset.ic.split("."), v = t.type === "checkbox" ? t.checked : t.value; const o = JSON.parse(JSON.stringify(E.inst)); if (b) o[a][b] = v; else o[a] = v; E.inst = PT.valider(o); garderIcc(); rendreIcc(); }
+      else if (t.dataset.iq && E.exo) { E.rep[t.dataset.iq] = t.value; garderIcc(); }
+    });
+    z.addEventListener("click", (ev) => {
+      const E = iccEtat, b = ev.target.closest("button"); if (!E || !b) return;
+      if (b.dataset.ia === "raz" && E.exo) { ouvrirIcc(E.exo.id, true); return; }
+      const k = b.dataset.iv; if (!k || !E.exo) return;
+      const ch = z.querySelector(`[data-iq="${k}"]`), v = ch ? ch.value : ""; if (v === "") { toast("Écris d'abord ta réponse."); return; }
+      E.rep[k] = v;
+      const r = PT.calculer(PT.valider(E.exo.inst)), avant = iccFini(E);
+      if (PT.verifier(r, k, v)) { E.ok[k] = true; E.pts[k] = (E.essais[k] || 0) === 0 ? 2 : (E.essais[k] || 0) === 1 ? 1 : 0; }
+      else E.essais[k] = (E.essais[k] || 0) + 1;
+      if (!avant && iccFini(E)) { E.fin = Date.now(); const P = lire(CLE_ICCS) || {}, n = PT.note(E); if (!P[E.exo.id] || n > P[E.exo.id].note) { P[E.exo.id] = { note: n, t: E.fin }; garder(CLE_ICCS, P); } envoyerIcc(); }
+      garderIcc(); rendreIcc();
+    });
+  }
+  async function envoyerIcc() {
+    const E = iccEtat; if (!session || !E || !E.exo || !E.fin || E.envoi) return;
+    E.envoi = "en cours";
+    const r = PT.calculer(PT.valider(E.exo.inst));
+    const res = await envoyerAuSite({ module: "schemas-icc-" + E.exo.id, titre: "Atelier schémas · Courts-circuits : " + E.exo.titre, type: "externe", score: PT.note(E), score_max: 20, duree_s: Math.round((E.fin - E.debut) / 1000),
+      details: PT.CHAMPS.map((c) => ({ q: c.nom, rep: String(E.rep[c.k] == null ? "—" : E.rep[c.k]), attendu: String(c.sorte === "sel" ? PT.attendu(r, c.k) : PT.fr(PT.attendu(r, c.k), 1) + " " + c.unite), pts: E.pts[c.k] || 0, bareme: 2, erreurs: E.essais[c.k] || 0, essais: (E.essais[c.k] || 0) + (E.ok[c.k] ? 1 : 0) })) });
+    E.envoi = res; if (E === iccEtat) { garderIcc(); if ($("d-icc").open) rendreIcc(); }
+  }
+
   /* ---------- le dépannage préparé par le professeur ---------- */
   const b64 = (u) => { let t = ""; for (let i = 0; i < u.length; i += 0x8000) t += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(t).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
   const deb64 = (t) => { const x = atob(t.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((t.length + 3) % 4)), u = new Uint8Array(x.length); for (let i = 0; i < x.length; i++) u[i] = x.charCodeAt(i); return u; };
@@ -2645,6 +2729,12 @@
       <div class="cartes">${SV.CAS.map((c, k) => `<button class="carte-x" type="button" data-sv="${c.id}"><div class="ap">${apercu(SV.schema(SV.nouveau(c.id, () => 0.5)))}</div><span class="etq${PS[c.id] ? " fait" : ""}">${PS[c.id] ? `Meilleure note : ${nf(PS[c.id].note)}/20` : "Mise en service " + (k + 1)} · ${"●".repeat(c.niveau)}${"○".repeat(3 - c.niveau)}</span><b>${esc(c.titre)}</b><small>${esc(c.resume)}</small></button>`).join("")}</div>`);
       for (const b of $("d-defis-c").querySelectorAll("[data-sv]")) b.onclick = () => ouvrirService(b.dataset.sv);
     }
+    if (PT) {
+      const PI = lire(CLE_ICCS) || {};
+      $("d-defis-c").insertAdjacentHTML("beforeend", `<h3 style="margin-top:18px">Courts-circuits et sélectivité</h3><p class="discret">Un transformateur, un TGBT, un tableau : le courant de court-circuit à chaque étage, le pouvoir de coupure des disjoncteurs, et la sélectivité lue sur leurs courbes. BTS : épreuve E4.</p>
+      <div class="cartes">${PT.EXERCICES.map((x, k) => `<button class="carte-x" type="button" data-ic-x="${x.id}"><div class="ap">${PT.unifilaire(PT.calculer(x.inst), { A: true, B: true, p1: true, p2: true })}</div><span class="etq${PI[x.id] ? " fait" : ""}">${PI[x.id] ? `Note : ${nf(PI[x.id].note)}/20` : "Exercice " + (k + 1)} · ${"●".repeat(x.niveau)}${"○".repeat(3 - x.niveau)}</span><b>${esc(x.titre)}</b><small>${esc(x.resume)}</small></button>`).join("")}</div>`);
+      for (const b of $("d-defis-c").querySelectorAll("[data-ic-x]")) b.onclick = () => ouvrirIcc(b.dataset.icX);
+    }
     for (const b of $("d-defis-c").querySelectorAll("[data-lc]")) b.onclick = () => ouvrirLecture(b.dataset.lc);
     for (const b of $("d-defis-c").querySelectorAll("[data-df]")) b.onclick = () => ouvrirDefi(b.dataset.df);
     for (const b of $("d-defis-c").querySelectorAll("[data-dp]")) b.onclick = () => ouvrirDepannage(b.dataset.dp);
@@ -2660,6 +2750,7 @@
         <button type="button" data-f="svg"><span><b>Image SVG</b><small>Dessin vectoriel (net à toutes les tailles)</small></span></button>
         <button type="button" data-f="imprimer"><span><b>Imprimer</b><small>Feuille A4 paysage</small></span></button>
         <button type="button" data-f="nomenclature"><span><b>Nomenclature et bornier</b><small>La liste des appareils (repère, désignation, caractéristiques, colonnes) et le bornier X1 des appareils du terrain</small></span></button>
+        ${PT ? `<button type="button" data-f="icc"><span><b>Courts-circuits et sélectivité</b><small>Le courant de court-circuit au TGBT et au tableau, les pouvoirs de coupure, les courbes de déclenchement de deux disjoncteurs</small></span></button>` : ""}
         <button type="button" data-f="cables"><span><b>Calcul des câbles</b><small>Pour chaque départ du tableau : la protection, la section du câble et la chute de tension, pas à pas, et le schéma unifilaire</small></span></button>
         <button type="button" data-f="completer"><span><b>Préparer un schéma à compléter (professeur)</b><small>Le schéma juste, puis ce que l'élève doit faire : la vérification rejoue un essai sur ton corrigé, et leur note t'arrive</small></span></button>
         <button type="button" data-f="preparer"><span><b>Préparer un dépannage (professeur)</b><small>Cache une panne dans ce schéma, puis donne le lien aux élèves : tous la même panne, et leur note t'arrive</small></span></button>
@@ -3021,6 +3112,7 @@
     if (f === "completer") { ouvrirPrepC(); return; }
     if (f === "nomenclature") { ouvrirNomenclature(); return; }
     if (f === "cables") { ouvrirDim(); return; }
+    if (f === "icc") { ouvrirIcc(); return; }
     if (f === "nouveau") { if (sim) arreterSim(); quitterDoc(); chargerSchema(M.nouveau()); fermerDialogues(); if (history.replaceState) history.replaceState(null, "", location.pathname); return; }
     if (f === "json") { telecharger(new Blob([JSON.stringify(schema, null, 1)], { type: "application/json" }), nomFichier() + ".json"); toast("Fichier exporté."); return; }
     if (f === "copie") { const nom = ($("f-nom").value || schema.titre || "Mon schéma").trim().slice(0, 80); const L = lire(CLE.copies) || []; L.unshift({ id: Date.now(), nom, t: Date.now(), schema: M.cloner(schema) }); garder(CLE.copies, L.slice(0, 30)); toast("Copie enregistrée."); ouvrirFichier(); return; }
@@ -3140,6 +3232,7 @@
       <p class="discret"><b>Ohmmètre et consignation</b> : l'ohmmètre mesure une résistance (une bobine : quelques centaines d'ohms ; un contact fermé : 0 Ω ; un contact ouvert ou un fil coupé : OL, l'infini), <b>seulement hors tension</b>. Avant, on consigne (carte « Consignation » du panneau) : <b>séparer</b> (couper l'alimentation), <b>condamner</b> (le cadenas), <b>vérifier l'absence de tension</b> au voltmètre (0 V là où il y avait une tension). Une mesure à l'ohmmètre sans consigner est une <b>faute de sécurité</b>. Hors tension, on peut enfoncer un contacteur à la main (✋) pour mesurer ses pôles. Mesurée en place, une bobine se lit en parallèle avec ce qui la touche.</p>
       <p class="discret"><b>Pince</b> (pendant la simulation, à côté du Voltmètre) : ${DOIGT ? "touche" : "clique sur"} un fil pour lire le courant qui le traverse, ou un appareil (moteur, bobine…) pour le courant de chacune de ses bornes. Les trois phases d'un moteur prises ensemble donnent 0 A : il faut pincer <b>un seul</b> fil. Au démarrage direct, le moteur tire près de 6 fois son courant nominal (In) ; en marche, un peu moins que In. La ligne « Pince » du chronogramme trace la mesure.</p>
       <p class="discret"><b>Analyseur de réseau</b> (pendant la simulation, à côté de la Pince) : ${DOIGT ? "touche" : "clique sur"} un appareil et lis ce qui passe à cet endroit : la puissance active <b>P</b> (kW), la puissance réactive <b>Q</b> (kvar), la puissance apparente <b>S</b> (kVA), le <b>cos φ</b>, le courant de chaque phase et la tension. Sur un sectionneur, un disjoncteur ou un contacteur : ce qui le traverse ; sur un moteur ou une batterie : ce qu'il absorbe ; sur le réseau : ce qu'il fournit. Le <b>triangle des puissances</b> est dessiné (P à plat, Q debout, S en travers). « Garder en mémoire » laisse le triangle d'avant en pointillés, pour comparer. La <b>batterie de condensateurs</b> (Récepteurs) fournit la puissance réactive que les moteurs demandent : Q et le courant de ligne baissent, le cos φ remonte ; trop grosse, le courant passe en avance. Exemple « Relever le cos φ », défi 25.</p>
+      <p class="discret"><b>Courts-circuits et sélectivité</b> (Fichier, et trois exercices dans la fenêtre « Défis ») : un transformateur, un TGBT, un tableau. Le <b>courant de court-circuit</b> est calculé à chaque étage (méthode des impédances) et écrit sur le schéma unifilaire ; le <b>pouvoir de coupure</b> de chaque disjoncteur doit être au moins égal à l'Icc là où il est posé ; les <b>courbes de déclenchement</b> des deux disjoncteurs sont dessinées sur le même graphique, avec la limite de sélectivité. Dans un exercice, c'est toi qui calcules, et la méthode s'affiche pas à pas à la fin.</p>
       <p class="discret"><b>Lecture de schéma</b> (fenêtre « Défis », en bas) : une question sur le schéma (« Clique sur le contact d'auto-maintien »…), tu réponds en cliquant sur l'appareil. Deux essais par question ; après deux erreurs, la bonne réponse est entourée en vert. Ta note sur 20 part dans ton suivi si tu es connecté(e).</p>
       <p class="discret"><b>Dépannage</b> (fenêtre « Défis ») : un schéma juste, avec une panne cachée au hasard (un fil coupé, un contact qui ne conduit plus, une bobine, un voyant ou un fusible coupé). Les fils ne sont plus en couleur : on essaie, on mesure pour trouver où la tension s'arrête, puis « Désigner la panne ». La méthode : pointe noire sur le neutre (ou le 0 V), pointe rouge de borne en borne en partant de la phase ; ou bien les deux pointes aux bornes d'un même élément (un contact fermé qui conduit donne 0 V).</p>
       <p class="discret"><b>Mise en service</b> (fenêtre « Défis ») : un coffret neuf à rendre au client. Tu suis la <b>fiche de contrôles</b>, ligne par ligne. Hors tension d'abord : consigner, <b>continuité du conducteur de protection</b> à l'ohmmètre (2 Ω au plus), <b>isolement du moteur</b> au mégohmmètre (1 MΩ au moins), <b>réglage du relais thermique</b> au courant lu sur la plaque du moteur. Puis sous tension : les tensions, le <b>sens de rotation</b>, le <b>courant</b> à la pince, l'arrêt, l'essai du relais thermique. Après chaque mesure, c'est toi qui dis « conforme » ou « non conforme ». Un défaut de premier démarrage est parfois caché (pas toujours) : on le corrige hors tension, puis on recontrôle. À la fin, la fiche remplie s'imprime, avec une note sur 20.</p>
@@ -3256,6 +3349,8 @@
     const h = location.hash.replace(/^#/, ""), m = /^(defi|exemple|depannage|lecture|service)=([\w-]+)$/.exec(h), mp = /^panne=([\w-]+)$/.exec(h), mc = /^complet=([\w-]+)$/.exec(h);
     const mk = /^cables(?:=([\w-]+))?$/.exec(h);
     if (mk) { departSans(); setTimeout(() => ouvrirDimLien(mk[1]), 60); return; }
+    const mi = /^icc(?:=([\w-]+))?$/.exec(h);
+    if (mi && PT) { departSans(); setTimeout(() => ouvrirIcc(mi[1]), 60); return; }
     if (mp) { ouvrirCodeProf(mp[1], true).then((ok) => { if (!ok) departSans(); }); return; }
     if (mc) { ouvrirCodeCplt(mc[1], true).then((ok) => { if (!ok) departSans(); }); return; }
     if (h === "ouvrir" && ouvrirRecu()) return;
@@ -3277,7 +3372,7 @@
     let s = null; const sv = lire(CLE.libre); if (sv) { try { s = M.valider(sv); } catch (e) { s = null; } }
     doc = { type: "libre" }; chargerSchema(s || M.nouveau());
   }
-  window.addEventListener("hashchange", () => { const mk = /^#cables(?:=([\w-]+))?$/.exec(location.hash); if (mk) { ouvrirDimLien(mk[1]); return; } const mp = /^#panne=([\w-]+)$/.exec(location.hash); if (mp) { if (!depProf || depProf.code !== mp[1]) ouvrirCodeProf(mp[1]); return; } const mc = /^#complet=([\w-]+)$/.exec(location.hash); if (mc) { if (!cpltProf || cpltProf.code !== mc[1]) ouvrirCodeCplt(mc[1]); return; } const m = /^#(defi|exemple|depannage|lecture|service)=([\w-]+)$/.exec(location.hash); if (m) { if (m[1] === "defi") ouvrirDefi(m[2]); else if (m[1] === "service") { if (doc.type !== "service" || doc.service !== m[2]) ouvrirService(m[2]); } else if (m[1] === "depannage") ouvrirDepannage(m[2]); else if (m[1] === "lecture") { if (doc.type !== "lecture" || doc.lecture !== m[2]) ouvrirLecture(m[2]); } else ouvrirExemple(m[2]); } });
+  window.addEventListener("hashchange", () => { const mi = /^#icc(?:=([\w-]+))?$/.exec(location.hash); if (mi) { if (!$("d-icc").open) ouvrirIcc(mi[1]); return; } const mk = /^#cables(?:=([\w-]+))?$/.exec(location.hash); if (mk) { ouvrirDimLien(mk[1]); return; } const mp = /^#panne=([\w-]+)$/.exec(location.hash); if (mp) { if (!depProf || depProf.code !== mp[1]) ouvrirCodeProf(mp[1]); return; } const mc = /^#complet=([\w-]+)$/.exec(location.hash); if (mc) { if (!cpltProf || cpltProf.code !== mc[1]) ouvrirCodeCplt(mc[1]); return; } const m = /^#(defi|exemple|depannage|lecture|service)=([\w-]+)$/.exec(location.hash); if (m) { if (m[1] === "defi") ouvrirDefi(m[2]); else if (m[1] === "service") { if (doc.type !== "service" || doc.service !== m[2]) ouvrirService(m[2]); } else if (m[1] === "depannage") ouvrirDepannage(m[2]); else if (m[1] === "lecture") { if (doc.type !== "lecture" || doc.lecture !== m[2]) ouvrirLecture(m[2]); } else ouvrirExemple(m[2]); } });
   window.addEventListener("beforeunload", () => { if (!sim) sauver(); });
   if (session) setTimeout(envoyerDefis, 2500);   // défis réussis avant de se connecter, ou hors ligne : ils partent maintenant
   depart();
@@ -3291,6 +3386,7 @@
     charger: (s) => chargerSchema(M.valider(s)), ouvrirExemple, ouvrirDefi, verifierDefi, simuler: basculerSim, dessiner, svgExport,
     analyseur: () => (watt ? { piece: watt.piece, lu: lireWatt(true), memoire: wattMemo ? wattMemo.r : null } : null),
     serviceForcer: (kW, defaut) => { if (doc.type !== "service" || !SV) return; svEtat = SV.nouveau(doc.service); svEtat.kW = kW; svEtat.defaut = defaut; svEtat.ir = SV.MOTEURS.find((m) => m.kW === kW).plage[0]; garderSv(); chargerSchema(SV.schema(svEtat)); relancerSim(); },
+    ouvrirIcc, icc: () => (iccEtat ? JSON.parse(JSON.stringify({ exo: iccEtat.exo ? iccEtat.exo.id : null, inst: iccEtat.inst, rep: iccEtat.rep || {}, essais: iccEtat.essais || {}, pts: iccEtat.pts || {}, ok: iccEtat.ok || {}, fin: iccEtat.fin || 0, note: iccEtat.exo ? PT.note(iccEtat) : null })) : null),
     ouvrirService, service: () => (svEtat ? JSON.parse(JSON.stringify(SV.garder(svEtat))) : null), megohm: () => megohm,
     ouvrirDepannage, ouvrirCodeProf, ouvrirLecture, lecture: () => (lecEtat ? JSON.parse(JSON.stringify(lecEtat)) : null), preparation: () => (prep ? JSON.parse(JSON.stringify(prep)) : null), lienPreparation: () => (prep && prep.panne ? lienPrep() : null),
     preparationC: () => (prepC ? { corrige: !!prepC.corrige, depart: !!prepC.depart, titre: prepC.titre, essai: essaiPrepC() && { etapes: essaiC.etapes.length, commandes: essaiC.commandes, observes: essaiC.observes, okC: essaiC.okC, okD: essaiC.okD } } : null),
