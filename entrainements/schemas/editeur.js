@@ -2111,7 +2111,7 @@
   }
 
   /* ---------- panneau de simulation : les commandes ---------- */
-  const DESCR_CMD = { differentiel: "interrupteur différentiel", bp_no: "bouton à fermeture", bp_nf: "bouton à ouverture", arret_urgence: "arrêt d'urgence", selecteur: "sélecteur", interrupteur: "interrupteur", capteur3: "capteur 3 fils", fdc_no: "fin de course", fdc_nf: "fin de course", capteur: "capteur", thermique: "relais thermique", sectionneur: "sectionneur", disjoncteur: "disjoncteur", disj_moteur: "disjoncteur-moteur", fusible: "fusible" };
+  const DESCR_CMD = { differentiel: "interrupteur différentiel", bp_no: "bouton à fermeture", bp_nf: "bouton à ouverture", arret_urgence: "arrêt d'urgence", selecteur: "sélecteur", interrupteur: "interrupteur", capteur3: "capteur 3 fils", fdc_no: "fin de course", fdc_nf: "fin de course", capteur: "capteur", thermique: "relais thermique", sectionneur: "sectionneur", disjoncteur: "disjoncteur", disj_moteur: "disjoncteur-moteur", fusible: "fusible", irve: "borne de recharge" };
   function commandesSim() {
     const L = [], vus = new Set();
     for (const pc of schema.pieces) {
@@ -2172,6 +2172,7 @@
       case "disj_moteur": return `<button type="button" data-c="ouvrir">Ouvrir</button><button type="button" data-c="surcharge" class="rouge">Surcharge</button><button type="button" data-c="rearmer">Réarmer</button>`;
       case "sectionneur": return `<button type="button" data-c="ouvrir">Ouvrir</button><button type="button" data-c="rearmer" title="Remplacer les fusibles fondus">Fusibles neufs</button>`;
       case "disjoncteur": return `<button type="button" data-c="ouvrir">Ouvrir</button><button type="button" data-c="rearmer">Réarmer</button>`;
+      case "irve": return `<button type="button" data-c="basculer">Débrancher la voiture</button>`;
       case "differentiel": return `<button type="button" data-c="ouvrir">Ouvrir</button><button type="button" data-c="tester" title="Le bouton test fait passer une petite fuite : sous tension, il doit déclencher">Test</button><button type="button" data-c="rearmer">Réarmer</button>`;
       case "fusible": return `<button type="button" data-c="rearmer">Remplacer</button>`;
     }
@@ -2192,6 +2193,7 @@
         case "sectionneur": { const b = row.querySelector('[data-c="ouvrir"]'); if (b) b.textContent = A.ferme ? "Ouvrir" : "Fermer"; const r = row.querySelector('[data-c="rearmer"]'); if (r) r.disabled = !(A.fondus || []).some(Boolean); const nf2 = (A.fondus || []).filter(Boolean).length; txt = (A.ferme ? "fermé" : "ouvert") + (nf2 ? ` · ${nf2} fusible${nf2 > 1 ? "s" : ""} fondu${nf2 > 1 ? "s" : ""}` : ""); ok = A.ferme && !nf2; break; }
         case "disjoncteur": case "disj_moteur": { const b = row.querySelector('[data-c="ouvrir"]'); if (b) { b.textContent = A.ferme ? "Ouvrir" : "Fermer"; b.disabled = !!A.declenche; } const r = row.querySelector('[data-c="rearmer"]'); if (r) r.disabled = !A.declenche; const s = row.querySelector('[data-c="surcharge"]'); if (s) s.disabled = !A.ferme; txt = A.declenche ? "déclenché" : A.ferme ? "fermé" : "ouvert"; ok = A.ferme; break; }
         case "fusible": { const r = row.querySelector('[data-c="rearmer"]'); if (r) r.disabled = !A.fondu; txt = A.fondu ? "fondu" : "bon"; ok = !A.fondu; break; }
+        case "irve": { const b = row.querySelector('[data-c="basculer"]'); if (b) b.textContent = A.branche ? "Débrancher la voiture" : "Brancher la voiture"; txt = A.charge ? "en charge" : !A.branche ? "voiture débranchée" : "pas alimentée"; ok = !!A.charge || !A.branche; break; }
         case "differentiel": { const b = row.querySelector('[data-c="ouvrir"]'); if (b) { b.textContent = A.ferme ? "Ouvrir" : "Fermer"; b.disabled = !!A.declenche; } const r = row.querySelector('[data-c="rearmer"]'); if (r) r.disabled = !A.declenche; const t2 = row.querySelector('[data-c="tester"]'); if (t2) t2.disabled = !A.ferme; txt = A.declenche ? "déclenché" : A.ferme ? "fermé" : "ouvert"; ok = !A.declenche; break; }
       }
       et.textContent = txt; et.className = "etat " + (ok ? "ok" : "ko");

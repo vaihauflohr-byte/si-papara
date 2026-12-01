@@ -281,7 +281,7 @@
         for (const b of M.bornesLocales(pc)) { h += P(`M${b.x * 10} -40V-30`, c[b.id]); tx.push(T(b.x * 10, -23, b.n, "middle", "num")); }
         h += R(cx - 9, -11, 16, 30, "fin2", ` rx="2.5"`) + P(`M${cx - 5.5} -7h9v6h-9z`, null, "fin2") + P(`M${cx + 7} -3h4q4 0 4 4v8q0 4 -4 4M${cx + 11} 13v5M${cx + 9} 18h4`, null, "fin2");
         const amp = Math.round(mono ? (Number(p.kw) * 1000) / 230 : (Number(p.kw) * 1000) / (Math.sqrt(3) * 400));
-        cote(x0 - 4, couche ? -2 : -8, "end", [[ref, "ref"], [String(p.kw).replace(".", ",") + " kW", "info"], [amp + " A", "info"], [sim && E.charge ? "en charge" : sim && E.branche === false ? "débranchée" : "", "info"]]);
+        cote(x0 - 9, couche ? -2 : -8, "end", [[ref, "ref"], [String(p.kw).replace(".", ",") + " kW", "info"], [amp + " A", "info"], [sim && E.charge ? "en charge" : sim && E.branche === false ? "débranchée" : "", "info"]]);
         break;
       }
       case "moteur": case "moteur6": {
