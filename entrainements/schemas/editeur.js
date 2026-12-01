@@ -147,8 +147,9 @@
       if (survolBorne && (outil === "fil" || brouillon || (geste && geste.type === "tirer"))) h += `<circle class="cible" cx="${survolBorne.x * G}" cy="${survolBorne.y * G}" r="6"/>`;
       else if (survolBorne && outil === "fleche" && !geste) h += `<circle class="cible" cx="${survolBorne.x * G}" cy="${survolBorne.y * G}" r="4.5"/>`;
       if (outil === "placer" && aPlacer && curseur) {
-        const pc = Object.assign({ id: "fantome", x: curseur[0], y: curseur[1], ref: "" }, nouvellePiece(aPlacer, curseur, true));
-        h += `<g class="fantome">${svgPiece(pc, { borne: {}, fil: {}, points: [] }, null, schema)}</g>`;
+        const am = aimant(aPlacer, curseur), pc = Object.assign({ id: "fantome", x: am.g[0], y: am.g[1], ref: "" }, nouvellePiece(aPlacer, am.g, true));
+        h += `<g class="fantome">${svgPiece(pc, { borne: {}, fil: {}, points: [] }, null, schema)}</g>` + am.liens.map((L) => `<path class="fil-auto" d="M${L[0] * G} ${L[1] * G}L${L[2] * G} ${L[3] * G}"/>`).join("")
+          + (am.coupe ? M.bornesAbs(pc).map((b) => `<circle class="fil-auto" cx="${b.x * G}" cy="${b.y * G}" r="4.5"/>`).join("") : "");
       }
       if (geste && geste.type === "rect") {
         const x0 = Math.min(geste.a[0], geste.b[0]), y0 = Math.min(geste.a[1], geste.b[1]);
@@ -224,8 +225,8 @@
     const b = vide ? [0, 0, 40, 26] : M.bornesDe(elec.length ? Object.assign({}, s, { pieces: elec }) : s);
     const bas = (window.innerWidth <= 980 ? 50 : 0) + mg.bas, W = r.width - mg.droite, H = r.height - bas - mg.haut;   // en bas : le panneau du téléphone, la machine
     const x0 = b[0] * G - 60, y0 = b[1] * G - 40, w = (b[2] - b[0]) * G + 110, h = (b[3] - b[1]) * G + 80;
-    const z = vide ? (r.width < 600 ? 1 : 1.3) : clamp(Math.min(W / w, H / h), 0.3, 2);
-    vue.z = z; vue.x = (W - w * z) / 2 - x0 * z; vue.y = mg.haut + Math.max(4, (H - h * z) / 2) - y0 * z;
+    const z = vide ? (r.width < 600 ? 1.4 : 1.5) : clamp(Math.min(W / w, H / h), 0.3, 2);   // feuille vide : des symboles assez gros pour les viser, surtout au doigt
+    vue.z = z; vue.x = (vide ? Math.max(8, (W - w * z) / 2) : (W - w * z) / 2) - x0 * z; vue.y = mg.haut + Math.max(4, (H - h * z) / 2) - y0 * z;
     appliquerVue();
   }
 
@@ -306,16 +307,84 @@
     }
     return pc;
   }
-  function placer(item, g, encore) {
-    const pc = nouvellePiece(item, g, false);
+  /* ---------- l'aimant : le symbole qu'on pose se range et se relie tout seul ----------
+     - une de ses bornes est juste en face d'une borne libre (même colonne ou même ligne, rien entre les deux, 8 carreaux
+       au plus), ou à 4 carreaux au plus d'un fil : le fil se tire tout seul ;
+     - à un carreau près (deux au doigt), le symbole se range dans l'alignement ;
+     - face à un appareil à plusieurs pôles, c'est tous les pôles ou rien (jamais décalé d'un pôle) ;
+     - posé sur un fil droit (ses deux bornes dessus), il s'insère dans le fil, qui est coupé entre ses bornes.
+     Pendant qu'on vise, les fils qui seront tirés sont dessinés en pointillés verts. Annuler (Ctrl+Z) enlève le tout. */
+  const FACE = { n: "s", s: "n", e: "o", o: "e" }, VERS = { n: [0, -1], s: [0, 1], e: [1, 0], o: [-1, 0] };
+  const surSeg = (x, y, a, b) => (a[0] === b[0] ? x === a[0] && y >= Math.min(a[1], b[1]) && y <= Math.max(a[1], b[1]) : a[1] === b[1] && y === a[1] && x >= Math.min(a[0], b[0]) && x <= Math.max(a[0], b[0]));
+  const surUnFil = (x, y) => schema.fils.some((f) => f.pts.some((q, i) => i + 1 < f.pts.length && surSeg(x, y, q, f.pts[i + 1])));
+  function accroches(pc) {   // pc : la pièce (ou son fantôme), à sa place → { liens : [[x1, y1, x2, y2]], coupe : { f, i } ou null }
+    const T = M.bornesAbs(pc), autres = schema.pieces.filter((q) => q.id !== pc.id), B = [], liens = [];
+    let touche = 0;
+    for (const q of autres) for (const b of M.bornesAbs(q)) B.push({ x: b.x, y: b.y, d: b.d, q });
+    for (const t of T) {
+      const v = VERS[t.d]; if (!v) continue;
+      if (B.some((b) => b.x === t.x && b.y === t.y) || surUnFil(t.x, t.y)) { touche++; continue; }   // déjà reliée, rien qu'en se posant
+      for (let k = 1; k <= 8; k++) {
+        const x = t.x + v[0] * k, y = t.y + v[1] * k, b = B.find((o) => o.x === x && o.y === y);
+        if (b) { if (b.d === FACE[t.d] && !surUnFil(x, y)) liens.push([t.x, t.y, x, y, 1, t.d, b.q]); break; }   // une borne : en face et libre, sinon on s'arrête
+        if (surUnFil(x, y)) { if (k <= 4) liens.push([t.x, t.y, x, y, 0]); break; }                 // un fil tout près : on s'y relie
+        if (T.some((o) => o.x === x && o.y === y) || autres.some((q) => { const c = M.boiteAbs(q); return x > c[0] && x < c[2] && y > c[1] && y < c[3]; })) break;   // un symbole en travers
+      }
+    }
+    // alignement franc seulement : face à un symbole, toutes les bornes libres de ce côté sont prises (les siennes, ou celles de l'autre).
+    // Sinon on relierait de travers, décalé d'un pôle (L1 sur le pôle 2) : dans ce cas, aucun fil.
+    // « decale » : plusieurs pôles reliés, mais pas à partir de la première borne de l'autre (L2, L3, N au lieu de L1, L2, L3) : permis, mais on préfère mieux.
+    const libre = (b) => !surUnFil(b.x, b.y), par = new Map();
+    let decale = false;
+    for (const L of liens) if (L[4]) { const k = L[5] + L[6].id; if (!par.has(k)) par.set(k, []); par.get(k).push(L); }
+    for (const g of par.values()) {
+      const d = g[0][5], miens = T.filter((t) => t.d === d && libre(t) && !B.some((b) => b.x === t.x && b.y === t.y)).length, S = M.bornesAbs(g[0][6]).filter((b) => b.d === FACE[d] && libre(b));
+      if (g.length !== miens && g.length !== S.length) for (const L of g) liens.splice(liens.indexOf(L), 1);
+      else if (g.length >= 2 && g.length < S.length && !g.some((L) => L[2] === S[0].x && L[3] === S[0].y)) decale = true;
+    }
+    let coupe = null;
+    if (T.length === 2 && !liens.length) for (const f of schema.fils) { for (let i = 0; i + 1 < f.pts.length; i++) if (surSeg(T[0].x, T[0].y, f.pts[i], f.pts[i + 1]) && surSeg(T[1].x, T[1].y, f.pts[i], f.pts[i + 1])) { coupe = { f, i }; break; } if (coupe) break; }
+    return { liens, coupe, touche, decale };
+  }
+  function chevauche(pc) {   // sa boîte mord sur celle d'un autre symbole
+    const a = M.boiteAbs(pc);
+    return schema.pieces.some((q) => { if (q.id === pc.id) return false; const c = M.boiteAbs(q); return a[0] < c[2] && a[2] > c[0] && a[1] < c[3] && a[3] > c[1]; });
+  }
+  const pareil = (pts) => pts.every((q, i) => i + 1 >= pts.length || schema.fils.some((f) => f.pts.some((r, j) => j + 1 < f.pts.length && surSeg(q[0], q[1], r, f.pts[j + 1]) && surSeg(pts[i + 1][0], pts[i + 1][1], r, f.pts[j + 1]))));   // ce fil existe déjà, d'un bout à l'autre
+  const PRES = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]], PRES_DOIGT = PRES.concat([[2, 0], [-2, 0]]);   // au doigt on vise moins juste : deux carreaux de côté
+  function aimant(item, g, doigt) {   // où poser : là où on vise, ou à un carreau de là si c'est mieux aligné
+    let mieux = null;
+    for (const d of doigt ? PRES_DOIGT : PRES) {
+      const pc = nouvellePiece(item, [g[0] + d[0], g[1] + d[1]], true), a = accroches(pc), ici = !d[0] && !d[1];
+      if (!ici && chevauche(pc)) continue;   // on ne le pousse pas sur un autre symbole
+      const n = (ici ? a.liens.length : a.liens.filter((L) => L[4]).length) + (a.coupe ? 2 : 0);   // on ne déplace le symbole que pour l'aligner sur des bornes ou sur un fil à couper, pas pour l'approcher d'un fil
+      const note = 4 * n - (a.decale ? 2 : 0) + (ici ? 1 : 0);   // à nombre de fils égal : plutôt sans décalage de pôle, puis plutôt là où on a visé
+      if (n && (!mieux || note > mieux.note)) mieux = { g: [pc.x, pc.y], n, note, liens: a.liens, coupe: a.coupe };
+      if (ici && (n || a.touche) && !a.decale) break;   // déjà relié ou déjà en contact là où il est : on ne le bouge pas
+    }
+    return mieux || { g, n: 0, liens: [], coupe: null };
+  }
+  function placer(item, g, encore, doigt) {
+    const pc = nouvellePiece(item, aimant(item, g, doigt).g, false);
     schema.pieces.push(pc); retenir(pc);
+    const ac = accroches(pc); let relie = "";
+    if (ac.coupe) {   // posé sur un fil : le fil est coupé entre ses deux bornes
+      const f = ac.coupe.f, i = ac.coupe.i, q = f.pts[i], T = M.bornesAbs(pc), d = (t) => Math.abs(t.x - q[0]) + Math.abs(t.y - q[1]), un = d(T[0]) <= d(T[1]) ? T[0] : T[1], deux = un === T[0] ? T[1] : T[0];
+      const w1 = M.nettoyer(f.pts.slice(0, i + 1).concat([[un.x, un.y]])), w2 = M.nettoyer([[deux.x, deux.y]].concat(f.pts.slice(i + 1)));
+      schema.fils = schema.fils.filter((x) => x !== f);
+      for (const w of [w1, w2]) if (w.length >= 2) schema.fils.push({ id: M.nouvelId(schema, "f"), pts: w });
+      relie = " et inséré dans le fil";
+    }
+    for (const L of ac.liens) schema.fils.push({ id: M.nouvelId(schema, "f"), pts: [[L[0], L[1]], [L[2], L[3]]] });
+    if (ac.liens.length) relie = ` et relié tout seul (${ac.liens.length} fil${ac.liens.length > 1 ? "s" : ""})`;
     sel = new Set([pc.id]);
     if (!encore) choisirOutil("fleche");
     commit();
+    if (relie) { bulle(`${esc(pc.ref || M.TYPES[pc.type].court)} posé${relie}. ${ac.coupe ? "«\u00a0Annuler\u00a0» si ce n'est pas ce que tu voulais." : "Un fil en trop\u00a0? Touche-le, puis «\u00a0Supprimer\u00a0»."}`, 5000); return; }
     bulle(M.TYPES[pc.type].lien ? `${pc.ref} posé. Son repère dit à quel appareil il appartient : change-le dans le panneau si besoin.`
       : pc.type === "automate" ? `${pc.ref} posé. Câble son alimentation (+24V, 0V), ses entrées et ses sorties, puis « Programmer » dans le panneau.`
       : pc.type === "variateur" ? `${pc.ref} posé. Réseau sur L1, L2, L3, moteur sur U, V, W ; LI1 (avant) et LI2 (arrière) reçoivent son +24V.`
-      : `${pc.ref || M.TYPES[pc.type].court} posé. Glisse d'une borne à une autre pour tirer les fils.`, 4000);
+      : `${pc.ref || M.TYPES[pc.type].court} posé. Pose le suivant en face d'une de ses bornes : le fil se tire tout seul. Sinon, glisse d'une borne à une autre.`, 4500);
   }
 
   /* ---------- fils ---------- */
@@ -358,7 +427,8 @@
   function finirFil(c) {
     const pts = M.nettoyer(brouillon.pts.concat(routeVers(c.pt, c.d)));
     brouillon = null; curseur = null;
-    if (pts.length >= 2) { schema.fils.push({ id: M.nouvelId(schema, "f"), pts }); commit(); bulle(""); }
+    if (pts.length >= 2 && pareil(pts)) { rendre(); bulle("Ce fil est déjà tiré : ces deux points sont reliés.", 3000); }
+    else if (pts.length >= 2) { schema.fils.push({ id: M.nouvelId(schema, "f"), pts }); commit(); bulle(""); }
     else rendre();
   }
 
@@ -534,7 +604,7 @@
     if (pointeurs.size - appuis.size >= 2) { commencerPinch(); return; }
     if (pointeurs.size - appuis.size > 2) return;
     if (e.button === 1 || e.button === 2 || espace || outil === "main" || sim) { if (e.button === 2 && !sim && brouillon) { brouillon = null; rendre(); return; } commencerPan(e); return; }
-    if (outil === "placer") { if (aPlacer) placer(aPlacer, gp, e.shiftKey); geste = { type: "rien" }; return; }
+    if (outil === "placer") { if (aPlacer) placer(aPlacer, gp, e.shiftKey, tac); geste = { type: "rien" }; return; }
     const r = rayon(tac ? 20 : 9);
     if (brouillon) { clicFil(w, gp, r); geste = { type: "rien" }; return; }
     if (outil === "fil") {
@@ -727,7 +797,7 @@
   document.addEventListener("click", (e) => { clicPrec = clicDernier; clicDernier = { f: svg.contains(e.target), t: performance.now() }; }, true);
   svg.addEventListener("dblclick", (e) => {
     if (sim || !clicPrec || !clicPrec.f || performance.now() - clicPrec.t > 900) return;
-    if (brouillon && brouillon.pts.length >= 2) { const pts = M.nettoyer(brouillon.pts); brouillon = null; if (pts.length >= 2) { schema.fils.push({ id: M.nouvelId(schema, "f"), pts }); commit(); } return; }
+    if (brouillon && brouillon.pts.length >= 2) { const pts = M.nettoyer(brouillon.pts); brouillon = null; if (pts.length >= 2 && !pareil(pts)) { schema.fils.push({ id: M.nouvelId(schema, "f"), pts }); commit(); } else rendre(); return; }
     const pc = pieceA(pointMonde(e), 1);
     if (pc && window.innerWidth <= 980) ouvrirPanneau(true);
   });
@@ -2051,9 +2121,10 @@
       <p class="discret">${schema.pieces.length} symbole${schema.pieces.length > 1 ? "s" : ""} · ${schema.fils.length} fil${schema.fils.length > 1 ? "s" : ""}${nL ? ` · <b style="color:var(--sc-libre)">${nL} borne${nL > 1 ? "s" : ""} ou bout${nL > 1 ? "s" : ""} de fil libre${nL > 1 ? "s" : ""}</b> (ronds orange ou rouges)` : ""}</p>
       <h3>Pour dessiner</h3>
       <p>1 · Choisis un symbole dans la liste, puis clique sur la feuille.</p>
-      <p>2 · Glisse d'une borne à une autre : le fil se trace à angles droits.</p>
-      <p>3 · Clique sur un symbole pour régler son repère (KM1, S2…).</p>
-      <p>4 · Appuie sur <b>Simuler</b> pour l'essayer.</p>
+      <p>2 · Pose le suivant juste en dessous : il se range et <b>le fil se tire tout seul</b>.</p>
+      <p>3 · Pour les autres fils, glisse d'une borne à une autre : le fil se trace à angles droits.</p>
+      <p>4 · Clique sur un symbole pour régler son repère (KM1, S2…).</p>
+      <p>5 · Appuie sur <b>Simuler</b> pour l'essayer.</p>
       <div class="rang"><button class="btn sec" type="button" data-pa="exemples">Exemples</button><button class="btn sec" type="button" data-pa="defis">Défis</button><button class="btn sec" type="button" data-pa="aide">Aide</button></div>`;
   }
   function ouvrirProgramme(pc) {
@@ -2842,7 +2913,10 @@
     const mini = (s) => apercu(s, 130);
     const b1 = X.plan("aide"); b1.p("bp_no", 2, 3, "S1"); b1.p("voyant", 10, 4, "H1"); b1.f([2, 6], [2, 8], [10, 8], [10, 7]);
     const b2 = X.plan("aide"); b2.f([0, 4], [16, 4]); b2.f([8, 0], [8, 10]); b2.f([0, 14], [16, 14]); b2.f([8, 14], [8, 20]);
+    const b0 = X.plan("aide"); b0.p("bp_nf", 6, 3, "S1"); b0.p("bp_no", 6, 12, "S2");
+    const aim = apercu(b0.s, 190).replace("</svg>", '<path class="fil-auto" d="M60 60V90"/><circle class="fil-auto" cx="60" cy="60" r="4"/><circle class="fil-auto" cx="60" cy="90" r="4"/></svg>');
     $("d-aide-c").innerHTML = `<div class="aide-g">
+        <figure>${aim}<figcaption><b>L'aimant.</b> Pose un symbole sous un autre, à peu près en face : il se range dans la colonne et le fil (ici en vert) <b>se tire tout seul</b>. Posé sur un fil, il s'y insère.</figcaption></figure>
         <figure>${mini(b1.s)}<figcaption><b>Tirer un fil.</b> Pose le doigt (ou la souris) sur une borne et glisse jusqu'à une autre borne. Le fil se trace à angles droits. Les ronds orange sont les bornes encore libres.</figcaption></figure>
         <figure>${mini(b2.s)}<figcaption><b>Croiser ou relier ?</b> En haut, deux fils qui se croisent : <b>pas reliés</b>. En bas, un fil qui arrive sur un autre : <b>reliés</b>, avec un point.</figcaption></figure>
         <figure><div style="font-size:.9rem;line-height:1.55"><span style="color:var(--p-l1)">━━</span> L1, L ou +24 V &nbsp; <span style="color:var(--p-l2)">━━</span> L2 &nbsp; <span style="color:var(--p-l3)">━━</span> L3<br><span style="color:var(--p-n)">━━</span> neutre N ou 0 V &nbsp; <span style="color:var(--p-pe)">━━</span> terre PE<br><span>━━</span> pas de tension<br><span style="display:inline-block;width:22px;height:12px;background:var(--sc-bobine);border:1.5px solid var(--ink);vertical-align:-2px"></span> bobine alimentée</div><figcaption><b>Simuler.</b> Appuie sur <b>Simuler</b>, puis sur les boutons du schéma : un bouton poussoir reste enfoncé tant que tu appuies. Double-clic (ou 📌 dans la liste) : il reste appuyé.</figcaption></figure>
@@ -2851,6 +2925,7 @@
       <table class="raccourcis">
         <tr><td><b>Choisir</b> <span class="kbd">V</span></td><td>Clique sur un symbole pour le régler ; glisse-le pour le déplacer (ses fils suivent). Glisse dans le vide pour en choisir plusieurs (au doigt : appui long, puis glisse).</td></tr>
         <tr><td><b>Fil</b> <span class="kbd">F</span></td><td>Clique ou glisse de borne en borne. Un clic dans le vide fait un coin, un double-clic finit le fil là.</td></tr>
+        <tr><td><b>Aimant</b></td><td>Il marche tout seul quand tu poses un symbole : en face d'une borne libre (8 carreaux au plus), le symbole se range et se relie ; tout près d'un fil (4 carreaux), il s'y relie ; posé sur un fil, il s'y insère. Avant de cliquer, les fils qui vont se tirer sont montrés en pointillés verts. Un fil en trop ? Clique dessus, puis <b>Supprimer</b>.</td></tr>
         <tr><td><b>Feuille</b> <span class="kbd">H</span></td><td>Déplace la feuille. Aussi : bouton droit, ou <span class="kbd">Espace</span> + glisser. Au doigt : glisser dans le vide ; deux doigts pour zoomer.</td></tr>
         <tr><td><span class="kbd">R</span></td><td>Tourner d'un quart de tour (aussi avant de poser un symbole).</td></tr>
         <tr><td><span class="kbd">Maj</span> + clic</td><td>Poser plusieurs fois le même symbole ; ajouter à ce qui est déjà choisi.</td></tr>
@@ -2928,7 +3003,7 @@
           document.removeEventListener("pointermove", bougeP); document.removeEventListener("pointerup", fin);
           if (!glisse) return;
           const r = svg.getBoundingClientRect();
-          if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) placer(it, grilleDe(pointMonde(ev)));
+          if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) placer(it, grilleDe(pointMonde(ev)), false, ev.pointerType === "touch");
           b.dataset.glisse = "1"; setTimeout(() => delete b.dataset.glisse, 50);
         };
         document.addEventListener("pointermove", bougeP); document.addEventListener("pointerup", fin);
