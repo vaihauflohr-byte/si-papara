@@ -104,7 +104,8 @@
   const icone = (IC, k) => (IC && IC[k] ? `<svg viewBox="0 0 20 20" aria-hidden="true">${IC[k]}</svg>` : `<span aria-hidden="true">${{ xy: "X·Y", r: "R" }[k] || "•"}</span>`);
   /* e : { n : le défi à faire (0 : les cinq sont faits), vu : la carte ouverte, faits [1..5] : faits dans la pièce, gagnes [1..5] : points acquis,
      bonus, J : { e : étoiles, t : meilleurs temps }, aide, actif : le guidage suit ce défi, pas : l'étape en cours, vol : volume de la pièce (cm³),
-     vide : la pièce n'a encore rien, plaque : la plaque des défis est là, conf : « rejouer ? » attend sa réponse, IC : les icônes de la barre, etroit } */
+     vide : la pièce n'a encore rien, plaque : la plaque des défis est là, conf : « rejouer ? » attend sa réponse, confD : le défi dont « rejouer ce défi ? » attend la réponse,
+     IC : les icônes de la barre, etroit } */
   function rendre(e) {
     const J = e.J || {}, st = (k) => Math.max((J.e || {})[k] || 0, e.gagnes[k] ? 1 : 0), N = [1, 2, 3, 4, 5], tot = N.reduce((s, k) => s + st(k), 0), nbG = N.filter((k) => e.gagnes[k]).length;
     const vu = e.vu || e.n || 5, d = DEFIS[vu], ici = vu === e.n, T = (J.t || {})[vu], arbre = (t) => (e.etroit ? t.replace(/dans l'arbre/g, "dans la liste en haut") : t);
@@ -119,9 +120,12 @@
     const pasLa = vu !== 6 && !e.faits[vu] && !ici ? `<p class="dj-note">${vu > e.n && e.n ? "D'abord le défi " + e.n + " : les défis se font dans l'ordre, sur la même plaque." : ""}</p>` : "";
     const lancer = !(ici && !e.actif && e.aide) ? "" : e.vide || e.plaque ? `<p class="no-print"><button type="button" class="btn" data-o="dj-go">${e.vide ? "Commencer, avec le guide →" : "Reprendre ce défi, avec le guide →"}</button></p>`
       : `<p class="dj-note">Ta pièce d'essai n'est plus la plaque des défis : le guide s'est arrêté. « ↻ Rejouer », en haut, la vide et relance le guide.</p>`;          // une pièce libre : on ne la transforme pas sans le dire
+    const peutRj = vu >= 1 && vu <= 5 && (e.gagnes[vu] || e.faits[vu] || vu === e.n) && !(vu === 1 && e.vide);          // revenir à un défi déjà fait (ou recommencer celui en cours) : la pièce repart de celle du début de ce défi
+    const rjD = !peutRj ? "" : e.confD === vu ? `<p class="dj-conf no-print"><b>Rejouer le défi ${vu} ?</b> Ta pièce d'essai sera remplacée par celle du début de ce défi (Annuler ↶ la fait revenir). Tes points et tes étoiles restent. <button type="button" class="btn" data-o="dj-rjd-oui">Oui, je rejoue ce défi</button> <button type="button" class="btn sec" data-o="dj-rjd-non">Non</button></p>`
+      : `<p class="no-print dj-rjd"><button type="button" class="btn sec" data-o="dj-rj-${vu}">↻ Rejouer ce défi</button> <span class="discret">${vu === 1 ? "Ta pièce d'essai repart de zéro." : "Ta pièce d'essai repart de celle du début du défi " + vu + ", et le guide reprend ici."}</span></p>`;
     const volume = d.vol != null ? `<p class="dj-vol">Volume attendu : <b>${frn(d.vol, 2)} cm³</b>${e.vol > 0 ? " · le tien : <b>" + frn(e.vol, 2) + " cm³</b>" : ""}</p>` : "";
     const carte = `<div class="dj-carte${ici ? " dj-ici" : ""}${vu !== 6 && e.faits[vu] ? " dj-ok" : ""}" data-defi="${vu}"><div class="dj-img">${duo(vu)}</div>
-      <div class="dj-txt"><h4><span class="dj-num">${vu === 6 ? "Bonus" : "Défi " + vu}</span> ${d.titre || d.nom} ${etat}</h4><p class="dj-but">${d.but}</p>${pasLa}${pas}${lancer}${volume}
+      <div class="dj-txt"><h4><span class="dj-num">${vu === 6 ? "Bonus" : "Défi " + vu}</span> ${d.titre || d.nom} ${etat}</h4><p class="dj-but">${d.but}</p>${pasLa}${pas}${lancer}${rjD}${volume}
         <p class="dj-appr"><b>Tu apprends</b> ${d.appr}</p><p class="dj-lien"><b>${vu === 6 ? "À savoir" : "Dans ton planeur"}</b> ${d.planeur}</p>${score}</div></div>`;
     const rejouer = e.conf ? `<span class="dj-conf"><b>Recommencer les cinq défis ?</b> Ta pièce d'essai sera vidée (Annuler ↶ la fait revenir). Tes points et tes étoiles restent. <button type="button" class="btn" data-o="dj-rejouer-oui">Oui, je rejoue</button> <button type="button" class="btn sec" data-o="dj-rejouer-non">Non</button></span>`
       : e.vide ? "" : `<button type="button" class="btn sec dj-rj" data-o="dj-rejouer" title="Vider la pièce d'essai et refaire les cinq défis, pour gagner des étoiles">↻ Rejouer</button>`;
