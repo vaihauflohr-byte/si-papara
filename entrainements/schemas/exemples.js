@@ -836,6 +836,12 @@
     { id: "variateur-pot", titre: "Variateur, inverseur et potentiomètre", niveau: "Variateur",
       resume: "S2 : marche avant (LI1), S3 : marche arrière (LI2), alimentés par le +24V du variateur. Le potentiomètre R1 règle la vitesse sur AI1.",
       construire() { return exempleVariateurPot(); } },
+    { id: "surpresseur", titre: "Surpresseur : régulation PID de la pression", niveau: "Régulation PID",
+      resume: "S1 sur marche : le variateur U1 règle la vitesse de la pompe pour tenir 3 bar (consigne 30 % du transmetteur B1, 0-10 bar, 4-20 mA sur AI3). Ouvre plus ou moins les robinets (carte du surpresseur) : la pompe accélère ou ralentit. Change les gains P, I, D pendant la simulation (carte de U1) et regarde la pression dans le chronogramme : sans I, elle reste loin de 3 bar ; trop de I, elle dépasse ; trop de P, elle oscille.",
+      construire() { return exempleSurpresseur(); } },
+    { id: "niveau", titre: "Cuve : régulation PID du niveau", niveau: "Régulation PID",
+      resume: "S1 sur marche : le variateur U1 règle la vitesse de la pompe pour tenir le niveau de la cuve à 50 % (transmetteur de niveau B1, 4-20 mA sur AI3), pendant que la sortie consomme. Change la consommation (carte de la cuve) : la pompe suit. Sans I, le niveau reste sous la consigne (d'autant plus que la sortie consomme) ; avec trop de I, il dépasse et oscille.",
+      construire() { return exempleNiveau(); } },
     { id: "demarreur", titre: "Démarreur progressif : la pointe de courant limitée", niveau: "Démarrage des moteurs",
       resume: "S1 sur marche : le démarreur U1 démarre M1 (11 kW) en 5 s, le courant limité à 3,5 fois le courant nominal. H1 s'allume quand le démarrage est fini (R2A-R2C). Compare la pointe de courant (journal, chronogramme avec la pince) avec un démarrage direct (environ 6 In), étoile-triangle (2 In) ou par variateur (pas de pointe).",
       construire() { return exempleDemarreur(); } },
@@ -953,6 +959,34 @@
     b.f([40, 32], [46, 32]).f([46, 32], [54, 32]).f([54, 32], [60, 32]).f([46, 38], [40, 38]).f([60, 38], [54, 38]);
     b.f([40, 38], [40, 39]).f([54, 38], [54, 39]).f([40, 45], [40, 46]).f([54, 45], [54, 46]).f([54, 46], [60, 46]);
     b.f([40, 52], [40, 54]).f([54, 52], [54, 54], [40, 54]).f([60, 52], [60, 54], [54, 54]);
+    return b.s;
+  }
+
+  // surpresseur : la pompe M1 sur le variateur U1, en régulation PID (retour : le transmetteur de pression B1, 4-20 mA, 0-10 bar, sur
+  // AI3, alimenté par le +24V du variateur ; consigne 30 % = 3 bar) ; S1 (interrupteur, +24V → LI1) : marche
+  function exempleSurpresseur(o) {
+    o = o || {};
+    const b = plan(o.titre || "Surpresseur : régulation PID de la pression");
+    puissanceVariateur(b, Object.assign({ ref: "pid", rpi: 30, rpg: 1, rig: 0.7, rdg: 0 }, o.reglages || {}));
+    b.p("interrupteur", 20, 30, "S1", { nom: "Marche", num: "13-14" });
+    b.f([12, 32], [16, 32], [16, 25], [20, 25], [20, 27]).f([20, 33], [20, 34], [12, 34]);
+    b.p("transmetteur", 26, 41, "B1", { mesure: "pression", etendue: 10 });
+    if (!o.sansTransmetteur) b.f([20, 25], [26, 25], [26, 38]).f([26, 44], [26, 48], [12, 48]);
+    b.p("surpresseur", 44, 36, "PO1", { moteur: "M1", transmetteur: "B1", pmax: 6, duree: 2, conso: 30 });
+    return b.s;
+  }
+
+  // régulation de niveau : la pompe M1 sur le variateur U1 en PID (retour : le transmetteur de niveau B1, 4-20 mA, sur AI3 ;
+  // consigne 50 %) remplit la cuve ; la sortie consomme (40 %) ; S1 : marche
+  function exempleNiveau(o) {
+    o = o || {};
+    const b = plan(o.titre || "Cuve : régulation PID du niveau");
+    puissanceVariateur(b, Object.assign({ ref: "pid", rpi: 50, rpg: 4, rig: 0.5, rdg: 0 }, o.reglages || {}));
+    b.p("interrupteur", 20, 30, "S1", { nom: "Marche", num: "13-14" });
+    b.f([12, 32], [16, 32], [16, 25], [20, 25], [20, 27]).f([20, 33], [20, 34], [12, 34]);
+    b.p("transmetteur", 26, 41, "B1", { mesure: "niveau" });
+    b.f([20, 25], [26, 25], [26, 38]).f([26, 44], [26, 48], [12, 48]);
+    b.p("cuve", 44, 36, "PO1", { moteur: "M1", bas: "", haut: "", duree: 10, conso: 40, niveau: 20, transmetteur: "B1" });
     return b.s;
   }
 
@@ -1430,6 +1464,30 @@
         { texte: "S2 pendant la grande vitesse : rien ne change (verrouillage)", faire: [["appuyer", "S2"], ["relacher", "S2"]], attendre: 1000, verifier: { KM1: false, M1: "gv" } },
         { texte: "S1 : arrêt, aucun relais thermique n'a déclenché", faire: [["appuyer", "S1"], ["relacher", "S1"]], attendre: 3000, verifier: { KM2: false, KM3: false, M1: "arret", F1: false, F2: false },
           si: "Un moteur mal couplé chauffe : son relais thermique finit par déclencher." }
+      ] },
+    { id: "d30-surpresseur", titre: "Régler le PID du surpresseur", niveau: 3,
+      resume: "Régler les gains P et I d'une régulation de pression sur variateur.",
+      consigne: "<p>Le variateur <b>U1</b> régule la pression du surpresseur <b>PO1</b> : sa consigne est <b>3 bar</b> (30 % du transmetteur B1, 0-10 bar). Il n'a que le gain P : la pression reste loin de la consigne.</p><p>Règle les gains de U1 (P, I, D) pour que :</p><p>1 · au démarrage, la pression arrive à 3 bar en moins de 15 s, <b>sans dépasser 3,3 bar</b>, et ne bouge plus ;<br>2 · quand les robinets s'ouvrent plus (de 30 % à 60 %), elle <b>ne descende pas sous 2,5 bar</b> et revienne à 3 bar en moins de 10 s.</p><p>Essaie en simulation : la carte de U1 permet de changer les gains en marche, le chronogramme montre la pression.</p>",
+      indice: "Sans I, il reste une erreur : la pompe ne tourne vite que si la pression est loin de la consigne. Mets un peu de I (0,5 par exemple). Trop de I : la pression dépasse 3,3 bar ; trop de P : elle oscille.",
+      depart() { return exempleSurpresseur({ titre: "Défi · Régler le PID du surpresseur", reglages: { rig: 0 } }); },
+      exige: { U1: "variateur", M1: "moteur", B1: "transmetteur", PO1: "surpresseur", S1: "interrupteur" },
+      etapes: [
+        { texte: "S1 sur marche : la pression arrive à 3 bar en moins de 15 s, sans dépasser 3,3 bar, et ne bouge plus", faire: [["basculer", "S1"], ["mesurer", "PO1"]], attendre: 15000, verifier: { PO1: 3, "pic:PO1": 3.3, "stable:PO1": 0.15 },
+          si: "Sans gain intégral (I), la pression reste sous la consigne. Si elle dépasse 3,3 bar, baisse I (ou monte un peu P) ; si elle oscille, baisse P et I." },
+        { texte: "Les robinets s'ouvrent plus (60 %) : la pression ne descend pas sous 2,5 bar et revient à 3 bar en moins de 10 s", faire: [["regler", "PO1", 0.6], ["mesurer", "PO1"]], attendre: 10000, verifier: { PO1: 3, "creux:PO1": 2.5, "stable:PO1": 0.15 },
+          si: "Une régulation trop lente laisse tomber la pression : monte un peu P et I." }
+      ] },
+    { id: "d31-niveau", titre: "Le niveau de la cuve", niveau: 3,
+      resume: "Régler une régulation PID de niveau : supprimer l'erreur qui reste avec le seul gain P.",
+      consigne: "<p>Le variateur <b>U1</b> régule le niveau de la cuve <b>PO1</b> : sa consigne est <b>50 %</b> (transmetteur de niveau B1). Avec le seul gain P, le niveau s'arrête en dessous : la pompe ne tourne que s'il y a une erreur.</p><p>Règle les gains de U1 pour que :</p><p>1 · au démarrage, le niveau arrive à 50 % en moins de 30 s, <b>sans dépasser 55 %</b>, et ne bouge plus ;<br>2 · quand la sortie consomme plus (de 40 % à 70 %), il <b>ne descende pas sous 42 %</b> et revienne à 50 % en moins de 30 s.</p>",
+      indice: "Le gain intégral (I) fait disparaître l'erreur qui reste : essaie I = 0,5. Trop de I sans assez de P : le niveau dépasse et oscille ; monte alors P (4 par exemple).",
+      depart() { return exempleNiveau({ titre: "Défi · Le niveau de la cuve", reglages: { rpg: 2, rig: 0 } }); },
+      exige: { U1: "variateur", M1: "moteur", B1: "transmetteur", PO1: "cuve", S1: "interrupteur" },
+      etapes: [
+        { texte: "S1 sur marche : le niveau arrive à 50 % en moins de 30 s, sans dépasser 55 %, puis ne bouge plus", faire: [["basculer", "S1"], ["mesurer", "PO1"]], attendre: 30000, verifier: { PO1: 50, "pic:PO1": 55, "stable:PO1": 2 },
+          si: "Sans I, le niveau reste sous la consigne. S'il dépasse 55 %, baisse I ou monte P ; s'il oscille, monte P." },
+        { texte: "La sortie consomme plus (70 %) : le niveau ne descend pas sous 42 % et revient à 50 % en moins de 30 s", faire: [["regler", "PO1", 0.7], ["mesurer", "PO1"]], attendre: 30000, verifier: { PO1: 50, "creux:PO1": 42, "stable:PO1": 2 },
+          si: "Pour que le niveau ne tombe pas trop, il faut une régulation plus vive : monte P." }
       ] }
   ];
 

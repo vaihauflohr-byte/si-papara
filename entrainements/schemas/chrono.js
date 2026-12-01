@@ -72,7 +72,10 @@
       else if (t === "demarreur") ajouter({ k: "f:" + r, lib: r, sous: "rampe du démarreur (tension de sortie)", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => (v >= 0.999 ? "démarrage fini" : nf(v * 100) + " % de la rampe"), lire: (E) => { const a = A(E, r); return a ? Math.min(1, (a.fs || 0) / 50) : null; } });
       else if (t === "potentiometre") ajouter({ k: "v:" + r, lib: r, sous: "potentiomètre", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => nf(v * 100) + " %", lire: (E) => { const a = A(E, r); return a && a.pos != null ? a.pos : null; } });
       else if (t === "chariot") ajouter({ k: "o:" + r, lib: r, sous: "position du chariot (droite en haut)", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => (v < 0.01 ? "à gauche" : v > 0.99 ? "à droite" : nf(v * 100) + " % de la course"), lire: (E) => { const a = A(E, r); return a && a.pos != null ? a.pos : null; } });
-      else if (t === "cuve") ajouter({ k: "o:" + r, lib: r, sous: "niveau de la cuve", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => nf(v * 100) + " %", lire: (E) => { const a = A(E, r); return a && a.niv != null ? a.niv : null; } });
+      else if (t === "cuve") ajouter({ k: "o:" + r, lib: r, sous: "niveau de la cuve", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => nf(v * 100) + " %", lire: (E) => { const a = A(E, r); return a && a.niv != null ? a.niv : null; },
+        cons: (E) => { const c = consignePID(E, pc, pieces); return c == null ? null : c / 100; } });
+      else if (t === "surpresseur") ajouter({ k: "o:" + r, lib: r, sous: "pression (consigne en pointillés)", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => nf(v, 2) + " bar", lire: (E) => { const a = A(E, r); return a && a.pres != null ? a.pres : null; },
+        cons: (E) => { const c = consignePID(E, pc, pieces), tr = pieces.find((q) => q.type === "transmetteur" && q.ref === ((M && M.parametres(pc)) || {}).transmetteur); return c == null || !tr ? null : (c * (Number(M.parametres(tr).etendue) || 10)) / 100; } });
       else if (t === "tapis" || t === "tri") ajouter({ k: "o:" + r, lib: r, sous: "caisses vues par le capteur", g: "ana", ty: "bus", lire: (E) => { const a = A(E, r); return a && a.vues != null ? String(a.vues) : null; } });
       else if (t === "barriere") ajouter({ k: "o:" + r, lib: r, sous: "lisse (levée en haut)", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => (v < 0.01 ? "baissée" : v > 0.99 ? "levée" : nf(v * 100) + " %"), lire: (E) => { const a = A(E, r); return a && a.pos != null ? a.pos : null; } });
       else if (t === "montecharge") {
@@ -106,6 +109,7 @@
     const t = E.t || 0; P.t = t;
     for (const p of P.L) {
       let v; try { v = p.lire(E); } catch (e) { v = null; }
+      if (p.cons) { let c = null; try { c = p.cons(E); } catch (e) { c = null; } if (c != null && Number.isFinite(c)) { p.consV = c; if (c > p.max) p.max = c; if (c < p.min) p.min = c; } }
       if (v == null) continue;
       if (p.ty === "bin") v = !!v;
       const d = p.vals[p.vals.length - 1];
@@ -203,6 +207,13 @@
     if (h) { r = parseInt(h[1].slice(0, 2), 16); g = parseInt(h[1].slice(2, 4), 16); b = parseInt(h[1].slice(4, 6), 16); } else if (q) { r = +q[1]; g = +q[2]; b = +q[3]; }
     return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   }
+  // la consigne (en %) du variateur en régulation PID qui fait tourner la pompe de cette partie opérative (null : pas de PID)
+  function consignePID(E, pc, pieces) {
+    const mo = ((M && M.parametres(pc)) || {}).moteur, m = mo && E.appareils ? E.appareils[mo] : null;
+    if (!m || !m.variateur) return null;
+    const pv = pieces.find((q) => q.type === "variateur" && q.ref === m.variateur), o = pv && E.pieces ? E.pieces[pv.id] : null;
+    return o && o.pid && o.sp != null ? o.sp : null;
+  }
   function valeurA(p, t) {   // la valeur d'une ligne à l'instant t (la dernière connue avant)
     let v = null; for (const [ti, vi] of p.vals) { if (ti <= t) v = vi; else break; } return v;
   }
@@ -260,6 +271,7 @@
         let d = "";
         for (let k = 0; k < pts.length; k++) { const [t, v] = pts[k]; const x = Math.min(x1, Math.max(x0, X(t))); d += (k ? "L" : "M") + x.toFixed(1) + " " + Y(v).toFixed(1); }
         h += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
+        if (p.consV != null) h += `<line x1="${x0}" y1="${Y(p.consV).toFixed(1)}" x2="${x1}" y2="${Y(p.consV).toFixed(1)}" stroke="${col}" stroke-width="1.4" stroke-dasharray="6 4" opacity=".8"/>`;
       }
     }
     // le repère et le curseur

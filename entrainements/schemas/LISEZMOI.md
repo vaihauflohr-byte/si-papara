@@ -145,6 +145,21 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
      **Station de pompage** (schéma de procédé, comme la cuve) : trois pompes P1 (0,75 kW, débit double), P2 et P3
      (0,37 kW) refoulent dans la bâche ; quatre électrodes de niveau (détection par résistivité, LSLL, LSL, LSH, LSHH
      à 10, 30, 70 et 90 %) ; curseur « Eau consommée ».
+     **Surpresseur** (1er décembre) : une pompe (son moteur, sur variateur) remplit un ballon sous pression, trois
+     robinets consomment (curseur « Robinets ouverts ») ; un manomètre et le transmetteur de pression PT sur la conduite.
+     Avec le variateur en **régulation PID**, la pompe accélère quand on ouvre les robinets, pour tenir la consigne.
+     La **cuve** peut aussi avoir un transmetteur de niveau 4-20 mA (réglage « Transmetteur », facultatif ; dessiné LT à
+     mi-hauteur) : sa pompe sur variateur en PID tient le niveau à la consigne (exemple `niveau`).
+   - **Transmetteur 4-20 mA** (catégorie « Commande », repère B, 1er décembre) : il mesure une pression (PT, de 0 à son
+     étendue, en bar) ou un niveau (LT, 0-100 %) et le donne par un courant : 4 mA en bas, 20 mA en haut. Deux fils :
+     + au +24V du variateur, − sur AI3. La partie opérative le nomme (réglage « Transmetteur » du surpresseur, ou de la
+     cuve). En simulation, il affiche son courant ; branché à l'envers, rien ne passe.
+   - **Régulation PID du variateur** (réglage « Consigne de vitesse » : « régulation PID », 1er décembre) : la mesure
+     arrive sur AI3 ; le variateur compare à sa consigne rPI (en % de l'étendue du transmetteur, les réglages disent
+     aussi en bar) et règle la fréquence ; gains P (rPG), I (rIG, en 1/s), D (rdG, en s), comme sur un ATV. Pendant la
+     simulation, la carte du variateur montre la mesure, l'erreur, la sortie, et les gains se changent en marche (ils
+     restent dans le schéma) ; le chronogramme montre la pression avec la consigne en pointillés. Sans courant sur AI3
+     (transmetteur pas branché, fil coupé, à l'envers) : défaut **LFF**, le moteur s'arrête.
    - **Capteur 3 fils** (catégorie « Commande », PNP ou NPN, sortie NO ou NC, inductif, capacitif ou optique) : BN (marron)
      au +24 V, BU (bleu) au 0 V, BK (noir) : la sortie. En simulation, le losange se colore quand il détecte et le
      contact de sortie se ferme quand la sortie est active. Branché à l'envers : il ne marche pas, et « ce qui se
@@ -429,6 +444,8 @@ Au doigt : glisser dans le vide déplace la feuille, deux doigts zooment, un app
 | `station` | station de pompage (comme la Deltalab SPBE-C du labo) : trois départs moteur (KM1-F1-M1 pour P1, KM2-F2-M2, KM3-F3-M3), les contacts 95-96 en série avec chaque bobine ; S1 (arrêt), S2 (marche), S3 (sélecteur : P3 à la place de P1), électrodes B1 (très bas) à B4 (très haut) sur %I0.0 à %I0.6 ; Ladder : S2 / S1 → %M0 (en service) ; sous B2 → S %M1 (pompe principale) ; sous B1 → S %M2 (P2 en renfort) ; B3 ou hors service → R %M1 et %M2 ; KM1 = M1 · /S3, KM3 = M1 · S3, KM2 = M2 ; H1 (alarme) = B4 + M0 · /B1 |
 | `api-variateur` | automate et variateur : %Q0.0 → LI1 (avant), %Q0.1 → LI2 (arrière), AQ0 → AI1 (5 V : 25 Hz ; 10 V avec S4 : 50 Hz), C0 au +24V du variateur, rampes de 2 s |
 | `variateur-pot` | variateur seul : interrupteurs S2 (LI1) et S3 (LI2) sur son +24V, potentiomètre R1 sur +10V, AI1, COM |
+| `surpresseur` | surpresseur, régulation PID de la pression : Q1, U1 (consigne de vitesse « régulation PID », consigne 30 %, P 1, I 0,7, D 0), M1 (la pompe) ; S1 (interrupteur) entre le +24V et LI1 ; le transmetteur de pression B1 (4-20 mA, 0-10 bar), son + au +24V, son − sur AI3 ; PO1 (pmax 6 bar, ballon 2 s, robinets 30 %). S1 : 3 bar en 5 s environ, la pompe vers 37 Hz ; robinets à 60 % : 41 Hz |
+| `niveau` | cuve, régulation PID du niveau : le même câblage que `surpresseur` ; B1 transmetteur de niveau (LT), U1 consigne 50 %, P 4, I 0,5 ; la cuve (remplie en 10 s à 50 Hz, sortie 40 %, départ 20 %, sans flotteurs). S1 : 50 % en 12 s environ, la pompe vers 20 Hz ; sortie à 70 % : 35 Hz |
 | `demarreur` | démarreur progressif : Q1 (25 A), U1, M1 (11 kW) ; S1 (interrupteur) entre le +24V et RUN ; H1 (vert, « Démarré ») par R2A-R2C, en 230 V (repères L et N). S1 : rampe de 5 s à 3,5 In (85 A), puis H1 |
 | `securite` | arrêt d'urgence sur module de sécurité : Q1 (disjoncteur moteur), KM1 et KM2 en série, M1 ; KA1 (24 V continu, repères +24 et 0V) : S0 (11-12 sur S11-S12, 21-22 sur S21-S22), boucle S33-S34 (S3 « Réarmement », KM1 21-22, KM2 21-22), 13-14 → KM1, 23-24 → KM2, 41-42 → H1 (orange, « AU »). S3 : armé, M1 tourne ; S0 : tout retombe ; « Souder » KM1 puis S0 : KM2 coupe, KA1 refuse de se réarmer |
 | `defaut-tt` | sécurité électrique, schéma TT : Q1, l'interrupteur différentiel Q2 (3 pôles, 300 mA), KM1, F1, M1 (PE relié) ; commande marche-arrêt. Défaut sur M1 : Q2 déclenche (7,7 A) |
@@ -509,6 +526,8 @@ les mesures et les erreurs sont gardées (`schemas:dep:<élève>:<id>`, la panne
 | `d27-securite` | L'arrêt d'urgence sur deux canaux (KA1, S0, S3, KM1, KM2 posés ; les deux canaux et la boucle de retour à câbler) | S3 : KA1 armé, KM1 et KM2, M1 tourne ; S0 : tout retombe ; S0 déverrouillé : rien ne repart ; S3 : repart ; KM1 soudé puis S0 : KM2 coupe ; S0 déverrouillé, S3 : KA1 refuse de se réarmer |
 | `d28-frein` | Le frein du treuil (l'exemple `frein`, sans les fils du frein) | au repos : en bas, frein serré ; S2 : KM1, YB1 alimenté, la cabine monte ; S1 en route : frein serré, la cabine reste où elle est ; S3 : KM2, YB1 alimenté ; arrivée en bas : frein serré ; jamais de glissade ni de moteur qui force contre le frein |
 | `d29-dahlander` | La grande vitesse (l'exemple `dahlander` sans les fils de KM3) | S2 : petite vitesse, sens 1 ; S1 ; S3 : KM2 et KM3, grande vitesse, dans le même sens ; S2 pendant la grande vitesse : rien (verrouillage) ; S1 : arrêt, ni F1 ni F2 n'a déclenché |
+| `d30-surpresseur` | Régler le PID du surpresseur (l'exemple `surpresseur`, sans I) | S1 : 3 bar (à 0,15 près) en 15 s, jamais plus de 3,3 bar, stable (moins de 0,15 bar d'écart sur 3 s) ; robinets à 60 % : jamais sous 2,5 bar, 3 bar en 10 s, stable. Réussissent par exemple : P 1 et I 0,7 ; P 2 et I 1 ; échouent : sans I (0,38 bar), P 1 et I 1 (3,5 bar), P 5 et I 8 (oscille) |
+| `d31-niveau` | Le niveau de la cuve (l'exemple `niveau`, P 2 sans I) | S1 : 50 % (à 4 % près) en 30 s, jamais plus de 55 %, stable (moins de 2 % sur 3 s) ; sortie à 70 % : jamais sous 42 %, 50 % en 30 s, stable. Réussissent : P 4 et I 0,5, P 4 et I 1, P 8 et I 1 ; échouent : sans I (le niveau reste à 1 − sortie / P), P 0,5 et I 0,5 (dépasse, oscille), P 2 et I 0,5 (dépasse) |
 
 Le défi 8 (GRAFCET) garde des fins de course actionnés à la main (sans chariot) : ses essais cliquent sur S3 et S4.
 
@@ -700,6 +719,20 @@ Une étape : `{ n, init, com, actions: [{ t: "n" | "s" | "r" | "inc" | "ana", v,
   à 0) et passe par 0 pour changer de sens ; U, V, W donnent alors trois phases à cette fréquence, deux phases croisées
   en marche arrière. Le moteur branché dessus tourne à `fréquence / 50` de sa vitesse, dans le sens de l'ordre des
   phases. R1A-R1C : fermé quand le variateur est prêt.
+- **Régulation PID** (`ref: "pid"`, 1er décembre) : AI3 lit le courant `mA` d'un transmetteur dont le − est dans le nœud de
+  AI3 et le + au potentiel +24 (`d.tr`) ; sinon 0 mA et, en PID, défaut `LFF` (seulement si le variateur était déjà
+  alimenté au passage d'avant : pas de faux LFF à la mise sous tension). `pid(d, dt)` au début de chaque pas de
+  `integrer` : erreur = rPI − mesure (en %) ; sortie (% de HSP) = rPG × erreur + intégrale (rIG × erreur × dt) − rdG ×
+  dérivée de la mesure (filtrée sur 0,1 s) ; l'intégrale s'arrête quand la sortie est en butée (0 ou 100 %) ; `cible`
+  suit tout de suite. `continu()` : tant qu'une régulation tourne (ou qu'un surpresseur vit), `avancer` va par pas de
+  50 ms. Action `pid` : { k: rpi | rpg | rig | rdg, v } change un réglage en marche.
+- **Surpresseur** (`surpresseur`) : à la vitesse x de la pompe (1 à 50 Hz), pression à débit nul pmax·x², débit
+  x·√(1 − p / (pmax·x²)) (clapet : rien au-dessus) ; robinets : conso·√(p / pmax) ; dp/dt = (pompe − robinets) ×
+  pmax / duree (pas de 20 ms). Le transmetteur voit la pression d'il y a 0,5 s (le temps qu'elle arrive au bout de la
+  conduite) : c'est ce retard qui fait osciller une régulation trop nerveuse. `pic`, `creux` (depuis l'action
+  `mesurer`), `ecart` (sur les 3 dernières secondes). Essais : `PO1: 3` (à 0,15 bar près), `"pic:PO1": 3.3`,
+  `"creux:PO1": 2.5`, `"stable:PO1": 0.15`. La cuve suit aussi son niveau (`suivre`, en %) : `PO1: 50`, `"pic:PO1": 55`,
+  `"creux:PO1": 42`, `"stable:PO1": 2` ; son transmetteur de niveau donne 4 + 16 × niveau mA (calculé dès le départ).
 - **Tensions 0-10 V** : calculées à part, après le point fixe : la sortie AQ0 d'un automate, le +10V d'un variateur
   et le curseur d'un potentiomètre (diviseur entre ses bornes 1 et 3) sont des sources ; AI1 lit la tension de son
   nœud par rapport au 0 V (plus de 10 V : remarque).
@@ -895,6 +928,16 @@ Dans la page, `window.SchemasAtelier` donne accès au schéma et à la simulatio
 ## Essais
 
 Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
+- `t_pid.js` (Node, dans `/tmp/pid`, 25 contrôles) : le transmetteur (type, bornes), la borne AI3 et les réglages PID
+  du variateur, l'exemple aller-retour ; au repos 4 mA, pas de LFF ; S1 : 3 bar, 37 Hz, 8,8 mA ; robinets à 60 % :
+  41 Hz ; consigne changée en marche (4 bar) ; sans I (0,38 bar), trop de gain (oscille) ; transmetteur pas branché ou
+  retourné : LFF, remarque, journal une seule fois ; nomenclature ; le défi 30 (départ, exemple, P 1 I 1, P 2 I 1,
+  P 5 I 8). `e2e_pid.py` (dans `/tmp/pid`, PC et téléphone) : palette, pose, dessin et réglages du transmetteur,
+  réglages PID de U1, l'exemple en simulation (pression, cartes, dessin qui suit, consigne changée en marche et
+  gardée, robinets, chronogramme avec la consigne en pointillés), le défi.
+- `t_niv.js` (Node, dans `/tmp/pid`, 12 contrôles) : la régulation de niveau (exemple aller-retour, 7,2 mA au départ,
+  50 % et 20 Hz, sortie à 70 % : 35 Hz, sans I : 40 %), le défi 31 (départ, exemple, quatre réglages qui réussissent ou
+  non). `e2e_pid.py` fait aussi l'exemple `niveau` (dessin, 50 %, carte) et le défi 31.
 - `t_2v.js` (Node, dans `/tmp/fr3`, 24 contrôles) : le moteur deux vitesses (type, bornes, exemple aller-retour ; S2 :
   petite vitesse, sens 1, mi-vitesse, journal « en petite vitesse », 0,8 In par 1U et rien par 2U ; S3 refusé
   (verrouillage) ; S1 ; S3 : grande vitesse, même sens, le courant de 1U la moitié de celui de 2U, somme nulle ;

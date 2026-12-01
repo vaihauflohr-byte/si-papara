@@ -23,6 +23,13 @@
      L'éditeur s'en sert aussi pour les animer à chaque image, sans tout redessiner. */
   function geoChariot(pos) { const xc = n1(-122 + 244 * c01(pos)); return { xc, a: n1((xc * 11.459) % 360) }; }
   function geoCuve(niv) { const h = n1(113 * c01(niv)); return { y: n1(57 - h), h }; }
+  // surpresseur : l'eau dans le ballon (elle monte avec la pression : fr = pression / pmax) et l'aiguille du manomètre
+  function geoSurpresseur(fr) {
+    fr = c01(fr);
+    const h = n1(8 + 58 * fr), a = ((135 + 270 * fr) * Math.PI) / 180;
+    return { y: n1(2 - h), h, ax: n1(16 + 10 * Math.cos(a)), ay: n1(-56 + 10 * Math.sin(a)) };
+  }
+  const frBar = (v) => String(Math.round((Number(v) || 0) * 10) / 10).replace(".", ",");
   // barrière (vue de dessus) : la lisse part du pied (0, −22) et traverse la voie ; levée, on la voit raccourcie ;
   // une voiture (40 px de long) a son avant à 100·x px (x : sa place sur la voie, la lisse en 0)
   function geoBarriere(pos) { return { y: n1(-22 + 50 * Math.cos(c01(pos) * 85 * Math.PI / 180)) }; }
@@ -364,7 +371,8 @@
         break;
       }
       case "variateur": {
-        h += R(-30, -40, 100, 200, "corps-a" + (sim && E.grille ? " grille" : ""), ` rx="4"`);
+        h += R(-30, -40, 100, 200, "corps-a" + (sim && E.grille ? " grille" : ""), ` rx="4"`) + R(40, 158, 30, 21, "corps-a" + (sim && E.grille ? " grille" : ""), ` rx="3"`);   // le bornier AI3 (4-20 mA)
+        if (p.ref === "pid") tx.push(T(10, 86, "régulation PID", "middle", "info"), T(10, 98, `consigne ${Math.round(Number(p.rpi) || 0)} %`, "middle", "info"), T(10, 110, `retour : AI3`, "middle", "info"));
         for (const b of M.bornesLocales(pc)) {
           const x = b.x * 10, y = b.y * 10;
           if (b.d === "n") { h += P(`M${x} ${y}V-40`, c[b.id]); tx.push(T(x, -33, b.n, "middle", "num")); }
@@ -533,6 +541,43 @@
         tx.push(T(-60, -62, ref, "middle", "ref"), T(-60, -50, (tri ? "tri" : "tapis") + " · moteur " + (p.moteur || "?"), "middle", "info"), T(97, 20, p.moteur || "?", "end", "ref"));
         break;
       }
+      case "transmetteur": {
+        // transmetteur 4-20 mA deux fils : repère d'instrument (cercle ; PT : pression, LT : niveau), + en haut, − en bas
+        const on = sim && !!E.alim, code = p.mesure === "niveau" ? "LT" : "PT";
+        h += P("M0 -30V-12", c.p) + P("M0 30V12", c.m);
+        h += `<circle cx="0" cy="0" r="12" class="instr${on ? " on" : ""}"/>` + texte(0, 0.4, code, "petit");
+        tx.push(T(-16, 1, ref, "end", "ref"), T(5, -21, "+", "start"), T(5, 25, "−", "start"), T(17, -5, "4-20 mA", "start", "info"));
+        if (sim) h += texte(17, 8, on ? frBar(E.mA) + " mA" : E.envers ? "à l'envers" : "0 mA", "info" + (E.envers ? " alerte" : ""), "start", on ? ` data-ma="${esc(pc.id)}"` : "");
+        else tx.push(T(17, 8, p.mesure === "niveau" ? "0-100 %" : `0-${String(p.etendue).replace(".", ",")} bar`, "start", "info"));
+        break;
+      }
+      case "surpresseur": {
+        // schéma de procédé (ISO 10628) : la pompe (cercle, triangle plein) et son moteur M, le refoulement vers le ballon (l'eau y
+        // monte avec la pression), le manomètre, le transmetteur de pression PT sur la conduite, trois robinets
+        const pm = Math.max(1, Number(p.pmax) || 6), pres = sim ? E.pres || 0 : 0, conso = sim ? E.conso || 0 : c01((Number(p.conso) || 0) / 100);
+        const tourne = sim && (E.vit || 0) > 0, plein = pres > 0.05, coule = sim && conso > 0 && plein, g = geoSurpresseur(pres / pm);
+        h += P("M-112 50H-94", null, "tuyau" + (tourne ? " on" : "")) + P("M-84 40V-24H-40", null, "tuyau" + (tourne ? " on" : ""));
+        h += `<circle cx="-84" cy="50" r="10" class="corps-m${tourne ? " tourne" : ""}"/><path d="M-84 40L-89 48.7H-79Z" class="plein"/>`;
+        h += P("M-74 48.6H-66M-74 51.4H-66") + `<circle cx="-58" cy="50" r="8" class="corps-m${tourne ? " tourne" : ""}"/>` + texte(-58, 50.6, "M", "moyen");
+        // le ballon
+        h += R(-37, g.y, 26, g.h, "eau", ` data-ballon="${esc(pc.id)}"`) + P("M-40 -56A16 16 0 0 1 -8 -56V-8A16 16 0 0 1 -40 -8Z", null, "paroi");
+        // la conduite vers les robinets, le manomètre, le transmetteur
+        h += P("M-8 -24H110", null, "tuyau" + (plein ? " on" : "")) + P("M16 -24V-43M50 -24V-45", null, "fin2");
+        h += `<circle cx="16" cy="-56" r="13" class="instr"/>` + P("M8.9 -48.9L10.4 -50.4M23.1 -48.9L21.6 -50.4", null, "fin2")
+          + `<path d="M16 -56L${g.ax} ${g.ay}" class="act" data-aiguille="${esc(pc.id)}"/><circle cx="16" cy="-56" r="1.8" class="plein"/>`;
+        h += texte(16, -36, frBar(pres) + " bar", "moyen", "middle", ` data-prest="${esc(pc.id)}"`);
+        h += `<circle cx="50" cy="-56" r="11" class="instr"/>` + texte(50, -55.6, "PT", "petit");
+        if (String(p.transmetteur || "").trim()) tx.push(T(64, -57, p.transmetteur, "start", "ref"));
+        // les robinets
+        for (const x of [70, 90, 110]) {
+          h += P(`M${x} -24V-2`, null, "tuyau" + (plein ? " on" : "")) + P(`M${x - 5} 0H${x + 5}L${x - 5} 10H${x + 5}Z`, null, "vanne") + P(`M${x} 10V16`, null, "tuyau" + (coule ? " on" : ""));
+          if (coule) h += P(`M${x} 18V28`, null, "jet");
+        }
+        tx.push(T(90, 40, `robinets ${Math.round(conso * 100)} %`, "middle", "info"), T(-24, 20, "ballon", "middle", "info"));
+        tx.push(T(-58, 66, p.moteur || "?", "middle", "ref"), T(-84, 66, "pompe", "middle", "info"), T(-112, -74, ref, "start", "ref"), T(-112, -62, "surpresseur", "start", "info"));
+        if (sim && E.envers) tx.push(T(-112, 80, "la pompe tourne à l'envers", "start", "alerte"));
+        break;
+      }
       case "frein": {
         // frein à manque de courant : sa bobine (organe de commande, 07-15-01), reliée aux mâchoires qui serrent le tambour du moteur ;
         // bobine alimentée : les mâchoires s'écartent (desserré) ; sans courant, le ressort les serre
@@ -568,6 +613,10 @@
         };
         instr(p.haut, -33.4, sim && !!E.ch, "LSH", "niveau haut");
         instr(p.bas, 34.4, sim && !!E.cb, "LSL", "niveau bas");
+        if (String(p.transmetteur || "").trim()) {   // transmetteur de niveau 4-20 mA (LT), à mi-hauteur
+          h += P("M38 0H45", null, "fin") + `<circle cx="55" cy="0" r="10" class="instr"/>` + texte(55, 0.4, "LT", "petit");
+          tx.push(T(68, -1, p.transmetteur, "start", "ref"), T(68, 10, "niveau 4-20 mA", "start", "info"));
+        }
         h += P("M-100 40H-94", null, "tuyau" + (pompe ? " on" : "")) + P("M-84 30V-70H-22V-58", null, "tuyau" + (pompe ? " on" : ""));
         h += `<circle cx="-84" cy="40" r="10" class="corps-m${pompe ? " tourne" : ""}"/><path d="M-84 30L-89 38.7H-79Z" class="plein"/>`;
         h += P("M-74 38.6H-66M-74 41.4H-66") + `<circle cx="-58" cy="40" r="8" class="corps-m${pompe ? " tourne" : ""}"/>` + texte(-58, 40.6, "M", "moyen");
@@ -763,6 +812,6 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0} ${y0} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}"><style>${CSS_FEUILLE}</style><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#fff"/>${P.join("")}</svg>`;
   }
 
-  const API = { dessiner, icone, geoChariot, geoCuve, geoTapis, geoTri, geoBarriere, geoVoiture, geoCabine, COUL_POT, COUL_VOYANT, NOM_POT, CSS_FEUILLE, schemaSvg };
+  const API = { dessiner, icone, geoChariot, geoCuve, geoSurpresseur, frBar, geoTapis, geoTri, geoBarriere, geoVoiture, geoCabine, COUL_POT, COUL_VOYANT, NOM_POT, CSS_FEUILLE, schemaSvg };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasSymboles = API;
 })(typeof window !== "undefined" ? window : globalThis);

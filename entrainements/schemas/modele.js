@@ -83,6 +83,10 @@
   // capteur 3 fils : BN (marron, +) et BU (bleu, −) en haut, BK (noir, sortie) en bas
   def("capteur3", { nom: "Capteur 3 fils (PNP ou NPN)", court: "Capteur 3 fils", cat: "cmd", pref: "B", p: { type: "PNP", sortie: "NO", detection: "inductif" }, boite: [-4.4, -3, 2.6, 3.4],
     bornes: () => [{ id: "BN", x: -1, y: -3, d: "n", n: "BN" }, { id: "BU", x: 1, y: -3, d: "n", n: "BU" }, { id: "BK", x: 0, y: 3, d: "s", n: "BK" }] });
+  // transmetteur 4-20 mA deux fils (pression ou niveau) : + au +24 V, − sur une entrée courant (AI3 d'un variateur) ; 4 mA en bas de
+  // son étendue, 20 mA en haut. Une partie opérative (surpresseur, cuve) lui donne sa mesure, par son repère.
+  def("transmetteur", { nom: "Transmetteur 4-20 mA (pression, niveau)", court: "Transmetteur 4-20 mA", cat: "cmd", pref: "B", p: { mesure: "pression", etendue: 10 }, boite: [-2.8, -3, 4.2, 3],
+    bornes: () => [{ id: "p", x: 0, y: -3, d: "n", n: "+" }, { id: "m", x: 0, y: 3, d: "s", n: "−" }] });
 
   // Contacteurs et relais
   def("bobine", { nom: "Bobine de contacteur", court: "Bobine KM", cat: "rel", pref: "KM", p: { nom: "", tension: "230~" }, boite: [-1.4, -3, 1.4, 3], bornes: () => deux("A1", "A2") });
@@ -178,9 +182,12 @@
     { id: "U", x: -2, y: 17, d: "s", n: "U" }, { id: "V", x: 0, y: 17, d: "s", n: "V" }, { id: "W", x: 2, y: 17, d: "s", n: "W" }, { id: "PE2", x: 4, y: 17, d: "s", n: "PE" },
     { id: "R1A", x: 8, y: -3, d: "e", n: "R1A" }, { id: "R1C", x: 8, y: -1, d: "e", n: "R1C" }, { id: "P24", x: 8, y: 1, d: "e", n: "+24V" },
     { id: "LI1", x: 8, y: 3, d: "e", n: "LI1" }, { id: "LI2", x: 8, y: 5, d: "e", n: "LI2" }, { id: "LI3", x: 8, y: 7, d: "e", n: "LI3" }, { id: "LI4", x: 8, y: 9, d: "e", n: "LI4" },
-    { id: "P10", x: 8, y: 11, d: "e", n: "+10V" }, { id: "AI1", x: 8, y: 13, d: "e", n: "AI1" }, { id: "COM", x: 8, y: 15, d: "e", n: "COM" }];
+    { id: "P10", x: 8, y: 11, d: "e", n: "+10V" }, { id: "AI1", x: 8, y: 13, d: "e", n: "AI1" }, { id: "COM", x: 8, y: 15, d: "e", n: "COM" },
+    { id: "AI3", x: 8, y: 17, d: "e", n: "AI3" }];   // AI3 : entrée 4-20 mA (le retour d'une régulation PID)
   def("variateur", { nom: "Variateur de vitesse (ATV)", court: "Variateur", cat: "api", pref: "U",
-    p: { nom: "", hsp: 50, lsp: 0, acc: 3, dec: 3, sp2: 10, sp3: 25, sp4: 50, ref: "AI1" }, boite: [-3.4, -5, 8, 17],
+    // ref « pid » : la consigne de vitesse vient de sa régulation PID (retour sur AI3, consigne interne rpi en % de l'étendue du
+    // transmetteur ; gains rpg, rig en 1/s, rdg en s, comme rPG, rIG, rdG d'un ATV)
+    p: { nom: "", hsp: 50, lsp: 0, acc: 3, dec: 3, sp2: 10, sp3: 25, sp4: 50, ref: "AI1", rpi: 30, rpg: 1, rig: 1, rdg: 0 }, boite: [-3.4, -5, 8, 17],
     libre: (id) => !/^(L1|L2|L3|U|V|W)$/.test(id), bornes: () => BORNES_VAR });
   // potentiomètre : les trois bornes à gauche (1 en haut, 2 = curseur, 3 en bas), à poser contre +10V, AI1, COM d'un variateur
   // démarreur progressif (ATS) : 1/L1, 3/L2, 5/L3 en haut, 2/T1, 4/T2, 6/T3 en bas ; commande deux fils : RUN reçoit son +24V,
@@ -204,7 +211,7 @@
   def("tapis", { nom: "Tapis roulant et caisses (partie opérative)", court: "Tapis", cat: "po", pref: "PO", sansRot: true, boite: [-16, -7.4, 16.5, 5.4],
     p: { moteur: "M1", sens: "1", capteur: "B1", duree: 6, ecart: 30, caisses: 0 }, bornes: () => [] });
   def("cuve", { nom: "Cuve et pompe (partie opérative)", court: "Cuve", cat: "po", pref: "PO", sansRot: true, boite: [-10, -8.4, 12.5, 8.4],
-    p: { moteur: "M1", bas: "B1", haut: "B2", duree: 10, conso: 40, niveau: 50 }, bornes: () => [] });
+    p: { moteur: "M1", bas: "B1", haut: "B2", duree: 10, conso: 40, niveau: 50, transmetteur: "" }, bornes: () => [] });   // transmetteur : de niveau, 4-20 mA (facultatif)
   // les systèmes du labo : barrière levante (boucles de détection amont et aval), monte-charge à deux niveaux
   // (ralentissements, porte), station de pompage (trois pompes : P1 0,75 kW, P2 et P3 0,37 kW ; quatre électrodes)
   def("barriere", { nom: "Barrière levante et voitures (partie opérative)", court: "Barrière", cat: "po", pref: "PO", sansRot: true, boite: [-16, -7.4, 17, 5.4],
@@ -213,6 +220,11 @@
     p: { moteur: "M1", sens: "1", bas: "B1", haut: "B2", ralbas: "B3", ralhaut: "B4", porte: "S4", duree: 8, depart: "bas", frein: "" }, bornes: () => [] });   // frein : le repère du frein du moteur (facultatif)
   def("station", { nom: "Station de pompage à trois pompes (partie opérative)", court: "Station de pompage", cat: "po", pref: "PO", sansRot: true, boite: [-14, -8.8, 13, 8.4],
     p: { pompe1: "M1", pompe2: "M2", pompe3: "M3", tbas: "B1", bas: "B2", haut: "B3", thaut: "B4", duree: 20, conso: 40, niveau: 50 }, bornes: () => [] });
+  // surpresseur (régulation de pression) : une pompe centrifuge (son moteur, sur variateur) remplit un ballon, les robinets
+  // consomment (conso, en %). pmax : la pression de la pompe à débit nul, à 50 Hz (bar) ; duree : le temps de réaction du ballon
+  // (s) ; transmetteur : le repère du transmetteur de pression 4-20 mA
+  def("surpresseur", { nom: "Surpresseur : pompe, ballon et robinets (partie opérative)", court: "Surpresseur", cat: "po", pref: "PO", sansRot: true, boite: [-12, -8.6, 13, 8.6],
+    p: { moteur: "M1", transmetteur: "B1", pmax: 6, duree: 2, conso: 30 }, bornes: () => [] });
 
   const CATS = [
     { id: "alim", nom: "Alimentation" }, { id: "prot", nom: "Protection" }, { id: "cmd", nom: "Commande" },
