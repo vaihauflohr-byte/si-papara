@@ -1139,8 +1139,13 @@
     S.setAttribute("viewBox", `0 0 ${W} ${n1(Hh)}`); S.innerHTML = h; S.style.display = h ? "" : "none";
   }
   const propre = () => { clearTimeout(net); net = setTimeout(() => peindre(), 150); };       // une fois le geste fini, on recalcule l'image fine
+  /* tourner la vue à la souris, sans butée, comme dans Onshape : en descendant, on passe par-dessus la pièce et on la voit de derrière (30 nov. : la vue s'arrêtait
+     sur « Dessus »). Pas à pas depuis le dernier mouvement ; tête en bas, le glissement de côté s'inverse, pour que la pièce suive toujours la souris. */
+  const tourner = (T, e) => { const ddx = e.clientX - (T.lx != null ? T.lx : T[0]), ddy = e.clientY - (T.ly != null ? T.ly : T[1]); T.lx = e.clientX; T.ly = e.clientY;
+    vue.b += ddy * 0.01; vue.b -= 2 * Math.PI * Math.round(vue.b / (2 * Math.PI)); vue.a += ddx * 0.01 * (Math.cos(vue.b) < 0 ? -1 : 1); };
   function animer(c, ms) {
     cancelAnimationFrame(anim3); const d0 = Object.assign({}, vue), cles = Object.keys(c); if (c.a != null) { let da = c.a - d0.a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; c = Object.assign({}, c, { a: d0.a + da }); }
+    if (c.b != null) { let db = c.b - d0.b; while (db > Math.PI) db -= 2 * Math.PI; while (db < -Math.PI) db += 2 * Math.PI; c = Object.assign({}, c, { b: d0.b + db }); }          // la vue peut être passée par-dessus : on revient par le plus court
     animVers = { a: c.a, b: c.b, fin: performance.now() + ms };          // où la vue est en train d'aller (une esquisse ouverte pendant ce temps s'en souvient)
     if (calme) { Object.assign(vue, c); return peindre(); }
     const t0 = performance.now(), pas = (t) => { const u = Math.min(1, Math.max(0, (t - t0) / ms)), s = u * u * (3 - 2 * u); cles.forEach((kk) => (vue[kk] = d0[kk] + (c[kk] - d0[kk]) * s)); peindre(u < 1); if (u < 1) anim3 = requestAnimationFrame(pas); }; anim3 = requestAnimationFrame(pas);
@@ -1709,7 +1714,7 @@
       if (mode === "piece" && mes && !dial && e.pointerType === "mouse") { const r = cv.getBoundingClientRect(), c = viserM(e.clientX - r.left, e.clientY - r.top), av = mes.sv; if (!memeM(c, av)) { mes.sv = c; cv.style.cursor = c ? "pointer" : ""; if ((c && c.t[c.t.length - 1] === "f") || (av && av.t[av.t.length - 1] === "f")) peindre(); else marques(); } return; }          // Mesurer, à la souris : ce qui sera choisi s'éclaire avant le clic
       if (mode === "piece" && dial && dial.t === "cg3" && dial.m !== "f" && e.pointerType === "mouse") { const r = cv.getBoundingClientRect(), c = viser(e.clientX - r.left, e.clientY - r.top); if (c !== survolA) { survolA = c; cv.style.cursor = c ? "pointer" : ""; marques(); } } return; }          // à la souris, l'arête visée s'éclaire avant le clic
     const dx = e.clientX - tire[0], dy = e.clientY - tire[1];
-    if (tire[6]) { vue.px = tire[4] + dx; vue.py = tire[5] + dy; } else { vue.a = tire[2] + dx * 0.01; vue.b = Math.max(-1.5708, Math.min(1.5708, tire[3] + dy * 0.01)); } peindre(1); });       // Maj ou bouton du milieu : on déplace ; sinon on tourne
+    if (tire[6]) { vue.px = tire[4] + dx; vue.py = tire[5] + dy; } else tourner(tire, e); peindre(1); });       // Maj ou bouton du milieu : on déplace ; sinon on tourne
   const finTire = (e) => { if (poignee) { if (e && e.pointerId !== poignee.id) return; const P = poignee, k = P.k; poignee = null; cv.style.cursor = survolF ? "grab" : ""; if (flRAF) { cancelAnimationFrame(flRAF); flRAF = 0; }
       if (P.bouge || !dial || dial.t !== "cg3") { tire = null; if (dial && P.bouge) dire(`${k === "d" ? "Distance" : k === "ang" ? "Angle" : k === "r" ? (dial.k === "chanf" ? "Distance" : "Rayon") : "Profondeur"} : ${val(Math.abs(+dial[k] || 0))}${UNF[k]}. Tire encore la flèche, ou tape la valeur ; puis valide avec ✓.`); maj(1); return note3maj(); } }          // la flèche lâchée : la valeur reste. Un simple clic sur la flèche d'un congé : c'est l'arête dessous qu'on voulait (on la retire)          // la flèche lâchée : la profondeur reste
     if (!tire) return; const clic = e && e.type === "pointerup" && Math.hypot(e.clientX - tire[0], e.clientY - tire[1]) < (e.pointerType === "touch" ? 10 : 5); tire = null; propre();
@@ -1997,7 +2002,7 @@
     if (sel) { sel = null; esquisse(); } };
   esq.addEventListener("pointerdown", (e) => appui(e, false));
   esq.addEventListener("pointermove", (e) => { if (!$("a3-svg")) return; if (long && Math.hypot(e.clientX - long.x, e.clientY - long.y) > 9) { clearTimeout(long.t); long = null; }
-    if (tour) { vue.a = tour[2] + (e.clientX - tour[0]) * 0.01; vue.b = Math.max(-1.5708, Math.min(1.5708, tour[3] + (e.clientY - tour[1]) * 0.01)); return peindre(1); }
+    if (tour) { tourner(tour, e); return peindre(1); }
     if (edit) { if (edit.flot) { const q = souris(e); if (q) { majFlot(q); esquisse(); } } return; }
     if (arcE || (prise && prise.arcb)) { const z = arcE || prise, k = Km(), ct = k && k.c[z.c], q = souris(e); if (!ct || !q) return; courber(ct, z.i, q); if (prise) prise.bouge = true; return esquisse(); }
     if (prise && prise.fige) { if (Math.hypot(e.movementX, e.movementY) > 0) $("cao-msg").textContent = pourDoigt("Entièrement défini : cela ne peut plus bouger à la souris. Pour changer la forme, double-clique une cote, ou retire-la."); return; }
