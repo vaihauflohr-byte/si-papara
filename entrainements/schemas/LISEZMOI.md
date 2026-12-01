@@ -212,6 +212,32 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    `schemas:cplt:<élève>`). La page « Dépannages et schémas » de l'espace professeur les montre comme les dépannages :
    note, vérifications ratées, indice, durée ; « Juste du premier coup ». L'atelier rouvre le dernier (le code est
    gardé, `schemas:cpltcode:<id>`).
+12 bis. **Mise en service guidée** (fenêtre « Défis », `service.js` ; lien direct `#service=<id>`) — BTS Électrotechnique,
+   compétence C16 (U62) : « appliquer un protocole pour mettre en service ». Un coffret neuf (le schéma d'un dépannage,
+   juste), un moteur tiré au hasard (1,1 · 1,5 · 2,2 · 3 kW ; sa **plaque est dessinée**, avec ses deux courants Δ 230 V
+   et Y 400 V) et, six fois sur sept, **un** défaut de premier démarrage caché : le conducteur de protection mal serré au
+   moteur (le fil du PE ne conduit pas), un défaut d'isolement du moteur (une phase touche la carcasse), deux phases
+   croisées au bornier. Rien ne le montre : pas d'éclair sur le moteur, pas de message sur la terre, les fils ne sont pas
+   en couleur. L'élève suit la **fiche de contrôles** du panneau, ligne par ligne :
+   - *hors tension* : consigner (carte « Consignation » : couper, cadenas, VAT) ; **continuité du PE** à l'ohmmètre
+     (borne PE du réseau, borne PE du moteur ; critère 2 Ω au plus) ; **isolement** au mégohmmètre (le même appareil sur
+     son calibre MΩ, 500 V : « > 999 MΩ » ou « 0,00 MΩ » ; critère 1 MΩ au moins) ; **réglage du relais thermique** : une
+     molette dessinée et son curseur, à régler au courant de la plaque pour le couplage étoile (à 5 % près) ;
+   - *sous tension* : tension du réseau entre deux phases (360 à 440 V), tension de commande entre L et N (207 à 253 V) ;
+   - *essais* : marche et **sens de rotation** (la flèche sous le moteur), **courant** à la pince moteur lancé (au plus
+     le courant de la plaque), arrêt, essai du relais thermique (clic sur F1 moteur en marche, puis réarmement) ; pour le
+     portail, le deuxième sens et le verrouillage électrique.
+   Après chaque mesure, **l'élève dit « conforme » ou « non conforme »** (sur PC dans la fiche, au téléphone aussi dans la
+   bulle). Non conforme : « Corriger (hors tension) » demande la consignation, la simulation repart sans le défaut et
+   reste consignée, et il faut **recontrôler**. Des ronds en pointillés montrent sur le schéma où poser les pointes de la
+   ligne en cours. Fautes de sécurité : ohmmètre sans consigner ou laissé branché à la remise sous tension (règles déjà
+   là), moteur démarré avant la fin des contrôles hors tension. Relais laissé sous le courant du moteur : il déclenche
+   après 4 s de marche. Note sur 20 : 2 points par ligne (1 pour la mesure, 1 pour le bon verdict du premier coup ;
+   réglage : 2, 1 ou 0 selon le nombre d'essais), −2 par faute. À la fin : la **fiche remplie** (fenêtre, bouton
+   « Imprimer »), la note gardée dans le navigateur (`schemas:services:<qui>`) et envoyée au suivi si l'élève est
+   connecté (module `schemas-service-<id>`, hors moyenne, comme les lectures). Le schéma de l'élève n'est jamais remplacé
+   (`sauver()` ne garde pas un schéma de mise en service). Deux installations : `ms1-pompe` (démarrage direct, 10 lignes)
+   et `ms2-portail` (deux sens, 12 lignes).
 13. **Fichier** : **Sur mon compte** (élève connecté au site, `chargerSite()` puis `SIP.api`) : « Garder ce schéma sur mon
    compte » (40 au plus, 200 ko chacun ; un schéma rouvert depuis le compte est remis au même endroit), la liste (date,
    symboles, « envoyé au professeur le… · vu ✓ »), Ouvrir, Supprimer (en deux temps), « Envoyer au professeur… » avec
@@ -444,6 +470,7 @@ rouleaux, magasin, cellule, bacs, volet), pas des symboles.
 | `../schemas.html` | la page : en-tête du site, barre d'outils, palette, feuille, panneau, fenêtres, styles (clair et sombre) |
 | `automate.js` | l'**automate**, sans la page (marche dans Node) : adresses et mnémoniques, lecture sûre d'un programme (`validerProg`), analyse des réceptivités (`parser`), compilation et erreurs (`analyser`), exécution (`creerAutomate` : `demarrer`, `scan`, `prochain`, `etat`) |
 | `programme.js` | l'**éditeur de programme** (fenêtre « Programmer ») : grille Ladder, formulaires et dessin du GRAFCET, table des mnémoniques et propositions d'après le câblage ; la **vue en direct** pendant la simulation |
+| `service.js` | la **mise en service guidée**, logique sans la page (marche dans Node) : installations (`CAS`), moteurs et plages de réglage, lignes de la fiche, tirage du défaut, `options()` et `apres()` pour la simulation, `masquer()`, les mesures (`mesureOhm`, `mesureVolt`, `mesurePince`), `juger`, `corriger`, `validerReglage`, `tic()` (ce que la simulation fait voir), note, et les rendus : `carte()`, `fiche()`, `plaque()`, `molette()`, `cibles()` |
 | `modele.js` | le **modèle**, sans la page (marche dans Node) : catalogue des symboles (bornes, paramètres, préfixe du repère), rotation, liste des liaisons (`netlist`), repères et numéros automatiques, tracé automatique des fils (`router`), lecture sûre d'un `.json` (`valider`) |
 | `symboles.js` | les **dessins** SVG de chaque symbole, au repos ou dans l'état de la simulation (couleur de chaque borne, contact ouvert ou fermé…) ; icônes de la palette |
 | `moteur.js` | le **moteur de simulation**, séparé de l'interface (marche dans Node) ; `scenario()` rejoue les essais des défis |
@@ -705,6 +732,12 @@ Dans la page, `window.SchemasAtelier` donne accès au schéma et à la simulatio
 ## Essais
 
 Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
+- `t_service.js` (Node, dans `/tmp/ms`, 162 contrôles) : la mise en service jouée avec le vrai moteur de simulation,
+  pour les quatre moteurs : fiche sans défaut (20 / 20), PE mal serré, défaut d'isolement, phases croisées, verdict
+  faux, correction refusée sous tension, fautes, relais laissé au minimum, fiche rendue incomplète, le portail,
+  relecture d'un état gardé, tirage des défauts. `e2e_service.py` (dans `/tmp/ms`, 109 contrôles, PC et téléphone) :
+  les mêmes parcours avec de vrais clics (pointes sur les bornes, molette, boutons du schéma), la fiche à imprimer,
+  la page rechargée, « Quitter » qui rend son schéma à l'élève.
 - `t_moteur.js`, `t_moteur2.js` (Node) : chaque exemple simulé, chaque défi (départ refusé, solution acceptée,
   erreurs typiques expliquées), courts-circuits protégés, sans protection, phase-terre, au secondaire d'un
   transformateur, verrouillage, appui simultané, oscillation, temporisations travail et repos à l'horloge fictive,

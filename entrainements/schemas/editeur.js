@@ -7,6 +7,7 @@
 (function () {
   "use strict";
   const CH = window.SchemasChrono || { demarrer() {}, echantillon() {}, tic() {}, arreter() {}, basculer() {}, ouvert: () => false };
+  const SV = window.SchemasService || null;   // la mise en service guidée (service.js)
   const MA = window.SchemasMachine || { demarrer: () => false, maj() {}, arreter() {}, marges: () => ({ bas: 0, droite: 0, haut: 0 }) };   // la machine en grand, à côté du schéma (machine.js)
   const M = window.SchemasModele, SY = window.SchemasSymboles, MO = window.SchemasMoteur, X = window.SchemasExemples, SA = window.SchemasAutomate, PR = window.SchemasProgramme;
   const G = M.G;
@@ -21,7 +22,7 @@
   const session = lire("sip_session");
   const QUI = session && session.nom ? String(session.nom) : "local";
   const FO = window.SchemasFolio || null;   // repérage du folio et nomenclature (folio.js)
-  const CLE = { folio: "schemas:folio", lec: (id) => "schemas:lecture:" + QUI + ":" + id, lecProgres: "schemas:lectures:" + QUI, libre: "schemas:libre", defi: (id) => "schemas:defi:" + QUI + ":" + id, progres: "schemas:progres:" + QUI, dep: (id) => "schemas:dep:" + QUI + ":" + id, depProgres: "schemas:depannage:" + QUI, prep: "schemas:prep:" + QUI, prepC: "schemas:prepc:" + QUI, cplt: "schemas:cplt:" + QUI, cpltCode: (id) => "schemas:cpltcode:" + id, defiStats: "schemas:defistats:" + QUI, envois: "schemas:envois:" + QUI, copies: "schemas:copies", dernier: "schemas:dernier", aide: "schemas:aide-vue",
+  const CLE = { sv: (id) => "schemas:service:" + QUI + ":" + id, svProgres: "schemas:services:" + QUI, folio: "schemas:folio", lec: (id) => "schemas:lecture:" + QUI + ":" + id, lecProgres: "schemas:lectures:" + QUI, libre: "schemas:libre", defi: (id) => "schemas:defi:" + QUI + ":" + id, progres: "schemas:progres:" + QUI, dep: (id) => "schemas:dep:" + QUI + ":" + id, depProgres: "schemas:depannage:" + QUI, prep: "schemas:prep:" + QUI, prepC: "schemas:prepc:" + QUI, cplt: "schemas:cplt:" + QUI, cpltCode: (id) => "schemas:cpltcode:" + id, defiStats: "schemas:defistats:" + QUI, envois: "schemas:envois:" + QUI, copies: "schemas:copies", dernier: "schemas:dernier", aide: "schemas:aide-vue",
     dimEx: (id) => "schemas:dimex:" + QUI + ":" + id, dimProgres: "schemas:dims:" + QUI };
 
   const DOIGT = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);   // écran tactile sans souris
@@ -34,6 +35,7 @@
   let sondes = { a: null, b: null, prochaine: "a" }, depEtat = null, marques = [], lecEtat = null;
   // ohmmètre (ses pointes) ; consignation : le cadenas, la VAT faite, les fautes de sécurité de la simulation en cours
   let sondesO = { a: null, b: null, prochaine: "a" }, consig = { cadenas: false, vat: false, fautes: 0 };
+  let svEtat = null, megohm = false, svCle = "", svSur = 0;   // la mise en service en cours ; l'ohmmètre sur son calibre MΩ (mégohmmètre)
   // dépannage préparé par le professeur : prep (pendant qu'il le prépare), depProf (chez l'élève qui l'a reçu)
   let prep = null, depProf = null;
   // schéma à compléter préparé par le professeur : prepC (pendant qu'il le prépare), cpltProf (chez l'élève qui l'a reçu)
@@ -223,10 +225,11 @@
     // la machine en grand prend un côté ou le bas de la feuille : on cadre le schéma dans ce qui reste (si elle est en bas, sans le petit symbole de la machine, déjà dessinée en grand)
     const mg = MA.marges(), elec = mg.bas > 100 && !vide ? s.pieces.filter((pc) => !PO.test(pc.type)) : [];   // machine en bas : la hauteur manque
     const b = vide ? [0, 0, 40, 26] : M.bornesDe(elec.length ? Object.assign({}, s, { pieces: elec }) : s);
-    const bas = (window.innerWidth <= 980 ? 50 : 0) + mg.bas, W = r.width - mg.droite, H = r.height - bas - mg.haut;   // en bas : le panneau du téléphone, la machine
+    const haut = mg.haut + (doc.type === "service" && window.innerWidth > 980 ? 64 : 0);   // mise en service : le haut du schéma (le réseau, où l'on mesure) reste sous la bulle des messages
+    const bas = (window.innerWidth <= 980 ? 50 : 0) + mg.bas, W = r.width - mg.droite, H = r.height - bas - haut;   // en bas : le panneau du téléphone, la machine
     const x0 = b[0] * G - 60, y0 = b[1] * G - 40, w = (b[2] - b[0]) * G + 110, h = (b[3] - b[1]) * G + 80;
     const z = vide ? (r.width < 600 ? 1.4 : 1.5) : clamp(Math.min(W / w, H / h), 0.3, 2);   // feuille vide : des symboles assez gros pour les viser, surtout au doigt
-    vue.z = z; vue.x = (vide ? Math.max(8, (W - w * z) / 2) : (W - w * z) / 2) - x0 * z; vue.y = mg.haut + Math.max(4, (H - h * z) / 2) - y0 * z;
+    vue.z = z; vue.x = (vide ? Math.max(8, (W - w * z) / 2) : (W - w * z) / 2) - x0 * z; vue.y = haut + Math.max(4, (H - h * z) / 2) - y0 * z;
     appliquerVue();
   }
 
@@ -256,11 +259,12 @@
   function refaire() { if (sim || hpos >= histo.length - 1) return; const dm = schema.dim; hpos++; schema = JSON.parse(histo[hpos]); if (dm) schema.dim = dm; else delete schema.dim; sel.clear(); netEdit = null; sauverBientot(); rendre(); majPanneau(); majBoutons(); }
   let tSauve = 0;
   function sauverBientot() { clearTimeout(tSauve); tSauve = setTimeout(sauver, 250); }
-  function sauver() { clearTimeout(tSauve); if (doc.type !== "depannage" && doc.type !== "lecture") garder(doc.type === "defi" ? CLE.defi(doc.defi) : CLE.libre, schema); garder(CLE.dernier, doc); directMarquer(); }
+  function sauver() { clearTimeout(tSauve); if (doc.type !== "depannage" && doc.type !== "lecture" && doc.type !== "service") garder(doc.type === "defi" ? CLE.defi(doc.defi) : CLE.libre, schema); garder(CLE.dernier, doc); directMarquer(); }
   function quitterDoc() {   // avant d'ouvrir un autre schéma
     if (doc.type === "defi") { sauver(); doc = { type: "libre" }; cpltProf = null; }
     else if (doc.type === "depannage") { depEtat = null; marques = []; depProf = null; doc = { type: "libre" }; }
     else if (doc.type === "lecture") { lecEtat = null; marques = []; doc = { type: "libre" }; }
+    else if (doc.type === "service") { svEtat = null; marques = []; megohm = false; doc = { type: "libre" }; }
     else copieAuto();
   }
 
@@ -579,14 +583,14 @@
     }
     if (sim && e.button !== 1 && outil === "pince") {
       const pc = pieceA(w, tac ? 7 : 2);
-      if (pc && PINCE_APP.test(pc.type)) { e.preventDefault(); pince = { piece: pc.id }; majPince(true); dessiner(); geste = { type: "rien" }; return; }
+      if (pc && PINCE_APP.test(pc.type)) { e.preventDefault(); pince = { piece: pc.id }; majPince(true); svPince(true); dessiner(); geste = { type: "rien" }; return; }
       const fh = filA(w, rayon(tac ? 14 : 7));
       if (fh) {   // le point du fil le plus proche du clic, sur la grille
         e.preventDefault();
         const a = fh.f.pts[fh.i], b = fh.f.pts[fh.i + 1], gx = w[0] / G, gy = w[1] / G;
         const x = a[0] === b[0] ? a[0] : Math.round(Math.max(Math.min(a[0], b[0]), Math.min(Math.max(a[0], b[0]), gx)));
         const y = a[1] === b[1] ? a[1] : Math.round(Math.max(Math.min(a[1], b[1]), Math.min(Math.max(a[1], b[1]), gy)));
-        pince = { fil: fh.f.id, x, y }; majPince(true); dessiner(); geste = { type: "rien" }; return;
+        pince = { fil: fh.f.id, x, y }; majPince(true); svPince(true); dessiner(); geste = { type: "rien" }; return;
       }
     }
     if (sim && e.button !== 1 && (outil === "volt" || outil === "ohm")) {
@@ -837,6 +841,7 @@
   function choisirOutil(o, item) {
     if (sim && !/^(main|fleche|volt|designer|pince|ohm)$/.test(o)) return;
     if (!sim && (o === "volt" || o === "designer" || o === "pince" || o === "ohm")) return;
+    if (o === "ohm") megohm = false;   // le calibre MΩ se choisit dans la fiche de mise en service
     if (o === "ohm" && outil !== "ohm") sondes = { a: null, b: null, prochaine: "a" };   // un seul multimètre : on passe de V à Ω
     if (o === "volt" && outil !== "volt") sondesO = { a: null, b: null, prochaine: "a" };
     if (o === "panne" && (sim || !prep)) return;
@@ -881,12 +886,13 @@
       if (simE && simE.coupe && !consig.vat && r.v === 0) {
         const av = sim.mesurerAvant(sondes.a, sondes.b);
         if (av && av.v) {
-          vat = consig.vat = true; majConsig();
+          vat = consig.vat = true; majConsig(); if (doc.type === "service") setTimeout(() => majSim(true), 0);
           bulle(`<b>VAT faite</b> : 0 V ici, alors qu'il y avait ${esc(av.texte)} avant la coupure. ${consig.cadenas ? "L'installation est consignée : tu peux prendre l'ohmmètre." : "Pose aussi le cadenas."}`, 6000);
         }
       }
       const der = depEtat && depEtat.mesures[depEtat.mesures.length - 1];
       if (!vat && doc.type === "depannage" && depEtat && !(der && der.a === sondes.a.nom && der.b === sondes.b.nom && der.t === r.texte)) { depEtat.mesures.push({ a: sondes.a.nom, b: sondes.b.nom, t: r.texte }); garderDep(); majCarteDep(); }
+      if (!vat && doc.type === "service" && svEtat) svRetour(SV.mesureVolt(svEtat, sondes.a, sondes.b, r, ctxSv()));
     }
     majVoltmetre(); rendre();
   }
@@ -899,6 +905,7 @@
   function faute(txt) {
     consig.fautes++;
     if (doc.type === "depannage" && depEtat && !depEtat.trouve) { depEtat.fautes = (depEtat.fautes || 0) + 1; (depEtat.securite = depEtat.securite || []).push(txt); garderDep(); majCarteDep(); }
+    if (doc.type === "service" && svEtat) { SV.faute(svEtat, txt); garderSv(); majCarteSv(); }
     bulle(`<b class="bulle-ko">⚠ Faute de sécurité.</b> ${esc(txt)}`, 8000); majConsig();
   }
   function poserSondeO(pc, b) {
@@ -914,6 +921,7 @@
         : "Mesure à l'ohmmètre sans avoir vérifié l'absence de tension (VAT) au voltmètre.");
       const der = depEtat && depEtat.mesures[depEtat.mesures.length - 1];
       if (doc.type === "depannage" && depEtat && !(der && der.a === sondesO.a.nom && der.b === sondesO.b.nom && der.t === texte)) { depEtat.mesures.push({ a: sondesO.a.nom, b: sondesO.b.nom, t: texte }); garderDep(); majCarteDep(); }
+      if (doc.type === "service" && svEtat) svRetour(SV.mesureOhm(svEtat, sondesO.a, sondesO.b, r, megohm, ctxSv()));
     }
     majOhmmetre(); rendre();
   }
@@ -922,10 +930,10 @@
     const voir = !!sim && (outil === "ohm" || !!sondesO.a || !!sondesO.b);
     z.hidden = !voir; document.body.classList.toggle("ohm", voir); if (!voir) return;
     const r = sondesO.a && sondesO.b ? sim.resistance(sondesO.a, sondesO.b) : null;
-    const ecran = !r ? "— Ω" : r.sousTension ? "⚠ DANGER" : r.texte;
+    const ecran = !r ? (megohm ? "— MΩ" : "— Ω") : r.sousTension ? "⚠ DANGER" : megohm && SV ? SV.texteMeg(r) : r.texte;
     const etat = !r ? (consigne() ? "hors tension : consigné ✓" : "seulement hors tension (consigne d'abord)")
       : r.sousTension ? "circuit sous tension !" : consigne() ? "hors tension : consigné ✓" : "pas consigné !";
-    const h = `<div class="sv-ecran">${esc(ecran)}</div><div class="sv-p"><i class="r"></i>${sondesO.a ? esc(sondesO.a.nom) : "pointe rouge : touche une borne"}</div><div class="sv-p"><i class="n"></i>${sondesO.b ? esc(sondesO.b.nom) : "pointe noire (COM)"}</div><div class="sv-p so-etat${!r || consigne() ? "" : " ko"}">${esc(etat)}</div>`;
+    const h = `<div class="sv-ecran">${esc(ecran)}</div><div class="sv-p"><i class="r"></i>${sondesO.a ? esc(sondesO.a.nom) : "pointe rouge : touche une borne"}</div><div class="sv-p"><i class="n"></i>${sondesO.b ? esc(sondesO.b.nom) : "pointe noire (COM)"}</div><div class="sv-p so-etat${!r || consigne() ? "" : " ko"}">${esc(etat)}</div>${megohm ? `<div class="sv-p so-meg">mégohmmètre · 500 V</div>` : ""}`;
     z.classList.toggle("danger", !!(r && r.sousTension));
     if (z.dataset.h !== h) { z.dataset.h = h; z.innerHTML = h; }
   }
@@ -1040,6 +1048,7 @@
   function surcouches() {
     let h = "";
     for (const m of marques) h += marqueDe(m);
+    if (doc.type === "service" && svEtat && sim && SV) for (const c of SV.cibles(svEtat, schema)) h += c.boite ? `<rect class="ms-vise" x="${c.boite[0] * G - 6}" y="${c.boite[1] * G - 6}" width="${(c.boite[2] - c.boite[0]) * G + 12}" height="${(c.boite[3] - c.boite[1]) * G + 12}" rx="7"/>` : `<circle class="ms-vise" cx="${c.x * G}" cy="${c.y * G}" r="9"/>`;
     if ((outil === "volt" || outil === "ohm") && survolBorne) h += `<circle class="sonde-vise" cx="${survolBorne.x * G}" cy="${survolBorne.y * G}" r="7"/>`;
     if (sim && consig.cadenas && simE && simE.coupe) for (const pc of schema.pieces) if (pc.type === "reseau" || (pc.type === "alim" && /^(L|L1|L2|L3|\+24)$/.test(M.parametres(pc).pot))) { const b = M.boiteAbs(pc); h += cadenasSvg(b[0] * G - 18, b[1] * G - 2); }
     if (pince && pince.fil) {
@@ -1235,6 +1244,109 @@
     return Math.max(0, Math.round((20 - pen) * 4) / 4);
   }
 
+  /* ---------- la mise en service guidée (service.js) : un coffret neuf, la fiche de contrôles, la note ---------- */
+  const svEnvoi = () => { const E = svEtat && svEtat.envoi; return !svEtat || !svEtat.fin ? "" : E === "envoye" ? "Ta note est dans le suivi du professeur ✓" : E === "file" ? "Note gardée : elle partira dès que le site sera joignable ✓" : E === "en cours" ? "Envoi au professeur…" : session ? "" : "Tu n'es pas connecté(e) au site : la note reste dans ce navigateur."; };
+  const ctxSv = () => ({ schema, consigne: consigne(), coupe: !!(simE && simE.coupe), megohm, outil: outil === "ohm" ? (megohm ? "megohm" : "ohm") : outil, sur: Date.now() - svSur < 4000, t: sim ? sim.temps() : 0, nom: session && session.nom ? session.nom : "", envoi: svEnvoi() });
+  function garderSv() { if (doc.type === "service" && svEtat) garder(CLE.sv(doc.service), SV.garder(svEtat)); }
+  function ouvrirService(id, silencieux, neuve) {
+    if (!SV || !SV.casDe(id)) return;
+    if (sim) arreterSim();
+    if (doc.type === "defi") sauver(); else if (doc.type === "libre") { sauver(); copieAuto(); }
+    depEtat = null; depProf = null; lecEtat = null;
+    doc = { type: "service", service: id };
+    svEtat = (!neuve && SV.relire(lire(CLE.sv(id)))) || SV.nouveau(id);
+    marques = []; megohm = false;
+    garderSv();
+    chargerSchema(SV.schema(svEtat));
+    garder(CLE.dernier, doc);
+    fermerDialogues();
+    if (history.replaceState) history.replaceState(null, "", "#service=" + id);
+    demarrerSim();
+    if (!silencieux) ouvrirPanneau(true);
+  }
+  function quitterService() {
+    if (sim) arreterSim();
+    svEtat = null; marques = []; megohm = false; doc = { type: "libre" };
+    let s = null; const sv = lire(CLE.libre); if (sv) { try { s = M.valider(sv); } catch (e) { s = null; } }
+    chargerSchema(s || M.nouveau());
+    if (history.replaceState) history.replaceState(null, "", location.pathname + location.search);
+    sauver();
+  }
+  function relancerService() {   // après une correction : la simulation repart sans le défaut, et reste consignée
+    const cons = consigne();
+    relancerSim();
+    if (cons && sim) { sim.couper(true); consig.cadenas = true; consig.vat = true; majSim(true); majConsig(); rendre(); }
+  }
+  // ce que la simulation fait voir (appelé avec l'état vrai, avant de le masquer)
+  function svTic(E) {
+    if (!svEtat || svEtat.fin || !sim) return;
+    const r = SV.tic(svEtat, E, { schema, consigne: !!E.coupe && consig.cadenas && consig.vat, t: sim.temps() });
+    for (const a of r.actions) sim.action(a[0], a[1]);
+    for (const f of r.fautes) { consig.fautes++; bulle(`<b class="bulle-ko">⚠ Faute de sécurité.</b> ${esc(f)}`, 8000); }
+    if (r.msgs.length && !r.fautes.length) { const der = r.msgs[r.msgs.length - 1], id = /Conforme ou non conforme/.test(der) ? ["sens", "sens2"].find((k) => svEtat.L[k] && svEtat.L[k].m && !svEtat.L[k].fait && !svEtat.L[k].nc) : null; bulle(der + (id ? boutonsVerdict(id) : ""), id ? 20000 : 7000); }
+    if (r.change || r.msgs.length || r.fautes.length) garderSv();
+  }
+  const boutonsVerdict = (id) => (window.innerWidth > 980 ? "" : `<span class="ms-bv"><button class="btn sec" type="button" data-ms-v="c" data-ms-id="${id}">Conforme</button><button class="btn sec" type="button" data-ms-v="nc" data-ms-id="${id}">Non conforme</button></span>`);   // au téléphone, où la fiche est repliée en bas ; sur PC, les deux boutons sont dans la fiche, à droite
+  function svRetour(q) { if (!q) return; garderSv(); if (q.msg) bulle(q.msg + (q.ligne ? boutonsVerdict(q.ligne) : ""), q.ligne ? 20000 : 6500); majCarteSv(); rendre(); }
+  function svJuger(id, v) { const r = SV.juger(svEtat, id, v); if (r) { garderSv(); bulle(r.msg, 9000); majCarteSv(); rendre(); } }
+  function svPince(clic) {   // la pince est posée (ou l'était déjà quand le moteur a fini de démarrer)
+    if (doc.type !== "service" || !svEtat || svEtat.fin || !pince || !sim || svEtat.L.courant.m) return;
+    const q = SV.mesurePince(svEtat, pince, lirePince(true), sim.etat(), ctxSv());
+    if (q && (clic || q.ligne)) svRetour(q);
+  }
+  const carteService = () => (svEtat && SV ? `<div id="ms-carte">${SV.carte(svEtat, ctxSv())}</div>` : "");
+  function majCarteSv() { const z = $("ms-carte"); if (!z || !svEtat) return; const h = SV.carte(svEtat, ctxSv()); if (z.dataset.h !== h) { z.dataset.h = h; z.innerHTML = h; } }
+  function flashConsig() { ouvrirPanneau(true); const c = $("sm-consig"); if (c) { c.scrollIntoView({ block: "nearest", behavior: "smooth" }); c.classList.add("flash"); setTimeout(() => c.classList.remove("flash"), 900); } }
+  function brancherService() {
+    const z = $("ms-carte"); if (!z || z.dataset.b) return; z.dataset.b = "1"; z.dataset.h = SV.carte(svEtat, ctxSv());
+    z.addEventListener("click", (ev) => {
+      const b = ev.target.closest("button"); if (!b || !svEtat || doc.type !== "service") return;
+      const D = b.dataset;
+      if (D.msOutil) {   // l'appareil de mesure de la ligne : ohmmètre, mégohmmètre (le même, sur son calibre MΩ), voltmètre, pince
+        const o = D.msOutil === "megohm" ? "ohm" : D.msOutil, veutMeg = D.msOutil === "megohm";
+        if (o === "ohm") sondesO = ohmVide(); else if (o === "volt") sondes = { a: null, b: null, prochaine: "a" };   // une mesure neuve
+        choisirOutil(o); megohm = veutMeg;
+        majOhmmetre(); majVoltmetre(); majCarteSv(); rendre(); return;
+      }
+      if (D.msV) { svJuger(D.msId, D.msV); return; }
+      if (D.msCorr) { const r = SV.corriger(svEtat, D.msCorr, ctxSv()); if (!r) return; bulle(r.msg, 8000); if (r.ok) { garderSv(); relancerService(); } else flashConsig(); return; }
+      const k = D.ms;
+      if (k === "consig") flashConsig();
+      else if (k === "regler") { const r = SV.validerReglage(svEtat); if (r) { garderSv(); bulle(r.msg, 9000); majCarteSv(); rendre(); } }
+      else if (k === "rendre" && !(Date.now() - svSur < 4000)) { svSur = Date.now(); majCarteSv(); setTimeout(majCarteSv, 4100); }   // en deux temps
+      else if (k === "conclure" || k === "rendre") {
+        svSur = 0; SV.conclure(svEtat); garderSv();
+        const P = lire(CLE.svProgres) || {}; if (!P[doc.service] || svEtat.note > P[doc.service].note) { P[doc.service] = { note: svEtat.note, t: Date.now() }; garder(CLE.svProgres, P); }
+        choisirOutil("fleche"); construirePanneauSim(); rendre(); envoyerService(); ouvrirFiche();
+      }
+      else if (k === "fiche") ouvrirFiche();
+      else if (k === "nouvelle") { ouvrirService(doc.service, true, true); bulle("Un autre moteur, et peut-être un autre défaut caché. À toi.", 4500); }
+      else if (k === "quitter") quitterService();
+    });
+    z.addEventListener("input", (ev) => {   // la molette du relais thermique : l'aiguille suit le curseur
+      if (ev.target.id !== "ms-ir" || !svEtat) return;
+      const v = SV.regler(svEtat, ev.target.value), o = $("ms-ir-v"), f = $("ms-molette");
+      if (o) o.textContent = nf(v, 1) + " A";
+      if (f) f.innerHTML = SV.molette(svEtat);
+      const C = SV.casDe(svEtat), pc = schema.pieces.find((q) => q.ref === C.prot && (q.type === "thermique" || q.type === "disj_moteur"));
+      if (pc) { pc.p = Object.assign({}, pc.p, { cal: v }); dessiner(); }
+      garderSv(); z.dataset.h = SV.carte(svEtat, ctxSv());
+    });
+  }
+  async function envoyerService() {   // la note part dans le suivi (si l'élève est connecté), comme une lecture de schéma
+    const E = svEtat, C = E && SV.casDe(E); if (!session || !E || !E.fin || E.envoi) return;
+    E.envoi = "en cours"; majCarteSv();
+    const r = await envoyerAuSite({ module: "schemas-service-" + C.id, titre: "Atelier schémas · Mise en service : " + C.titre, type: "externe", score: E.note, score_max: 20,
+      duree_s: Math.round(((E.fin || Date.now()) - (E.debut || Date.now())) / 1000), details: SV.details(E) });
+    E.envoi = r; if (E === svEtat) { garderSv(); majCarteSv(); }
+  }
+  function ouvrirFiche() {
+    if (!svEtat || !SV) return;
+    $("d-fiche-c").innerHTML = SV.fiche(svEtat, ctxSv()) + `<div class="rang"><button class="btn" type="button" id="fi-imprimer">Imprimer la fiche</button></div>`;
+    $("fi-imprimer").onclick = () => { $("sc-impression").innerHTML = SV.fiche(svEtat, ctxSv()); fermerDialogues(); setTimeout(() => window.print(), 80); };
+    ouvrirDialogue("d-fiche");
+  }
+
   /* ---------- le dépannage préparé par le professeur ---------- */
   const b64 = (u) => { let t = ""; for (let i = 0; i < u.length; i += 0x8000) t += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(t).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
   const deb64 = (t) => { const x = atob(t.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((t.length + 3) % 4)), u = new Uint8Array(x.length); for (let i = 0; i < x.length; i++) u[i] = x.charCodeAt(i); return u; };
@@ -1290,6 +1402,7 @@
       else { const k = X.DEFIS.findIndex((d) => d.id === doc.defi); q = k >= 0 ? `Défi ${k + 1} : ${X.DEFIS[k].titre}` : "Défi"; }
     } else if (doc.type === "depannage") { const D = depParId(doc.dep); q = (depProf && depProf.id === doc.dep ? "Dépannage du professeur : " : "Dépannage : ") + (D ? D.titre : ""); }
     else if (doc.type === "lecture") { const L = lectureParId(doc.lecture); q = "Lecture de schéma : " + (L ? L.titre : ""); }
+    else if (doc.type === "service") { const C = SV && SV.casDe(doc.service); q = "Mise en service : " + (C ? C.titre : ""); }
     else q = "Schéma libre : " + (schema.titre || "Mon schéma");
     if (dimEtat && $("d-dim") && $("d-dim").open) q += " · Calcul des câbles" + (dimEtat.exo ? " : " + dimEtat.exo.titre : "");
     return q.slice(0, 160);
@@ -1663,17 +1776,23 @@
   /* =====================================================================
      SIMULATION
      ===================================================================== */
-  function basculerSim() { if (sim) { if (doc.type === "depannage") quitterDepannage(); else if (doc.type === "lecture") quitterLecture(); else arreterSim(); } else demarrerSim(); }
+  function basculerSim() { if (sim) { if (doc.type === "depannage") quitterDepannage(); else if (doc.type === "lecture") quitterLecture(); else if (doc.type === "service") quitterService(); else arreterSim(); } else demarrerSim(); }
   const avecPanne = () => doc.type === "depannage" && depEtat && depEtat.panne && !depEtat.repare;
-  function masquer(E) { if (doc.type === "depannage") { E.noeuds = E.noeuds.map(() => null); E.court = []; } return E; }   // en dépannage, on mesure (pas de tension ni de chemin du court-circuit sur les fils)
+  function masquer(E) {
+    if (doc.type === "depannage") { E.noeuds = E.noeuds.map(() => null); E.court = []; }
+    else if (doc.type === "service" && svEtat && SV) { svTic(E); E.noeuds = E.noeuds.map(() => null); E.court = []; SV.masquer(svEtat, E); }   // comme en vrai : on mesure, et le défaut caché ne se voit pas
+    return E;
+  }   // en dépannage, on mesure (pas de tension ni de chemin du court-circuit sur les fils)
   function demarrerSim() {
     brouillon = null; if (outil === "placer" || outil === "fil") choisirOutil("fleche");
     sel.clear(); geste = null; survolPiece = null;
-    sim = MO.simulation(M.cloner(schema), avecPanne() ? { panne: depEtat.panne } : {}); simE = masquer(sim.etat()); simSig = ""; angles = {}; tPrec = 0;
+    const enService = doc.type === "service" && svEtat && SV;
+    sim = MO.simulation(M.cloner(schema), avecPanne() ? { panne: depEtat.panne } : enService ? SV.options(svEtat, schema) : {}); if (enService) SV.apres(svEtat, sim);
+    simE = masquer(sim.etat()); simSig = ""; angles = {}; tPrec = 0;
     sondesO = ohmVide(); consig = { cadenas: false, vat: false, fautes: 0 };
     CH.demarrer(schema, simE);
-    document.body.classList.add("simu"); document.body.classList.toggle("depannage", doc.type === "depannage");
-    const b = $("sc-simuler"); b.querySelector("span").textContent = doc.type === "depannage" || doc.type === "lecture" ? "Quitter" : "Arrêter"; b.querySelector("svg").innerHTML = '<rect x="6" y="6" width="12" height="12" rx="1.5"/>';
+    document.body.classList.add("simu"); document.body.classList.toggle("depannage", doc.type === "depannage" || doc.type === "service");
+    const b = $("sc-simuler"); b.querySelector("span").textContent = doc.type === "depannage" || doc.type === "lecture" || doc.type === "service" ? "Quitter" : "Arrêter"; b.querySelector("svg").innerHTML = '<rect x="6" y="6" width="12" height="12" rx="1.5"/>';
     fermerPalette();
     majBoutons(); construirePanneauSim(); dessiner();
     // la machine en grand : le schéma se recadre au-dessus (on retrouve sa vue à l'arrêt)
@@ -1683,6 +1802,7 @@
     const api = schema.pieces.find((pc) => pc.type === "automate" && pc.ref);
     majVoltmetre();
     if (doc.type === "lecture") bulle("Lis la question à droite, puis clique sur l'appareil sur le schéma.", 4500);
+    else if (doc.type === "service") { const ou = window.innerWidth <= 980 ? "en bas" : "à droite"; bulle(svEtat && svEtat.fin ? `Mise en service terminée : la fiche est ${ou}.` : `Mise en service : suis la <b>fiche</b>, ${ou}, ligne par ligne. On commence hors tension : consigne l'installation.`, 6500); }
     else if (doc.type === "depannage") bulle(depEtat && depEtat.repare ? "Réparé : essaie le schéma, il marche de nouveau." : "Essaie le schéma : qu'est-ce qui ne marche pas ? Puis prends le <b>Voltmètre</b> pour trouver la panne.", 5500);
     else if (!schema.pieces.some((pc) => actionnable(pc))) bulle("Rien à actionner dans ce schéma : ajoute des boutons ou des interrupteurs.", 4000);
     else if (machine) bulle("La machine et son armoire sont dessinées en grand, à côté du schéma : clique sur les boutons de l'armoire et regarde la machine travailler.", 5000);
@@ -1693,7 +1813,7 @@
   function arreterSim() {
     sim = null; simE = null; cancelAnimationFrame(rafId); appuis.clear(); survolPiece = null; PR.live.fermer(); CH.arreter(); MA.arreter();
     if (vueAvant) { vue.x = vueAvant.x; vue.y = vueAvant.y; vue.z = vueAvant.z; vueAvant = null; appliquerVue(); }
-    sondes = { a: null, b: null, prochaine: "a" }; sondesO = ohmVide(); consig = { cadenas: false, vat: false, fautes: 0 }; survolBorne = null; pince = null; pinceC = null; majPince(); majOhmmetre();
+    sondes = { a: null, b: null, prochaine: "a" }; sondesO = ohmVide(); consig = { cadenas: false, vat: false, fautes: 0 }; megohm = false; survolBorne = null; pince = null; pinceC = null; majPince(); majOhmmetre();
     if (outil === "volt" || outil === "designer" || outil === "pince" || outil === "ohm") { outil = "fleche"; document.querySelectorAll("#sc-barre [data-o]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.o === "fleche"))); }
     document.body.classList.remove("simu", "depannage"); majVoltmetre();
     const b = $("sc-simuler"); b.querySelector("span").textContent = "Simuler"; b.querySelector("svg").innerHTML = '<path d="M7 4.5v15l12-7.5z"/>';
@@ -1726,6 +1846,11 @@
     if (force || sig !== simSig) majOhmmetre();
     if (sig !== simSig) { simSig = sig; dessiner(); majPanneauSim(); PR.live.maj(simE); } else { majRotors(); majSystemes(); }
     MA.maj(simE);
+    if (doc.type === "service" && svEtat) {
+      svPince(false); majCarteSv();
+      const l = SV.courante(svEtat), k = l ? l.id + (svEtat.L[l.id].m ? "m" : "") + (svEtat.L[l.id].nc ? "n" : "") : "fin";
+      if (k !== svCle) { svCle = k; dessiner(); const pg = $("pn-poignee"); if (pg) pg.querySelector("span").textContent = titrePanneau(); }   // la ligne en cours a changé : les ronds qui montrent où mesurer aussi
+    }
   }
   function actionSim(pc, e) {
     const ref = pc.ref, A = simE.appareils[ref]; if (!A) return;
@@ -1783,16 +1908,17 @@
     if (doc.type === "lecture") { pn.innerHTML = h + `<div id="lc-carte">${carteLecture()}</div>`; brancherPoignee(); brancherLecture(); return; }
     if (doc.type === "defi") h += carteDefi();
     if (doc.type === "depannage") h += carteDepannage();
-    h += `<h2>Simulation</h2><p class="discret">${doc.type === "depannage" ? "Les fils ne montrent pas la tension : mesure-la avec le voltmètre. Les bobines collées sont en jaune." : "Les fils sous tension sont en couleur, les bobines alimentées en jaune."} Clique sur les organes de commande du schéma, ou ici :</p>
+    if (doc.type === "service") h += carteService();
+    h += `<h2>Simulation</h2><p class="discret">${doc.type === "depannage" || doc.type === "service" ? "Les fils ne montrent pas la tension : mesure-la avec le voltmètre. Les bobines collées sont en jaune." : "Les fils sous tension sont en couleur, les bobines alimentées en jaune."} Clique sur les organes de commande du schéma, ou ici :</p>
       <div class="rang"><button class="btn sec" type="button" id="sm-raz">Tout remettre à zéro</button><button class="btn" type="button" id="sm-courant" hidden>Remettre le courant</button></div>
       <h3>Commandes</h3><div class="cmd-l" id="sm-cmd">${commandesSim().map((c) => `<div class="cmd" data-ref="${esc(c.ref)}"><div><b>${esc(c.ref)}</b><small>${esc(DESCR_CMD[c.pc.type] || "")}</small><span class="etat"></span></div><div class="bt">${boutonsCmd(c)}</div></div>`).join("") || `<p class="discret">Aucun bouton, interrupteur ni protection à actionner.</p>`}</div>
       ${cartesSim()}
       <h3>Consignation</h3><div class="consig" id="sm-consig"></div>
-      ${carteIso()}
+      ${doc.type === "service" ? "" : carteIso()}
       <h3>Ce qui se passe</h3><ul class="msgs" id="sm-msgs"></ul>
       <h3>Journal</h3><ul class="msgs" id="sm-journal"></ul>`;
     pn.innerHTML = h;
-    brancherPoignee(); brancherDefi(); brancherDep(); brancherCartes();
+    brancherPoignee(); brancherDefi(); brancherDep(); brancherService(); brancherCartes();
     $("sm-raz").onclick = () => { sim.reinitialiser(); angles = {}; pinceC = null; consig.cadenas = false; consig.vat = false; sondesO = ohmVide(); majSim(true); majConsig(); rendre(); };
     $("sm-consig").onclick = (e) => { const b = e.target.closest("button[data-k]"); if (b && !b.disabled) actionConsig(b.dataset.k, b.dataset.ref); };
     { const z = $("sm-iso"); if (z) z.onclick = (e) => { const b = e.target.closest("button[data-iso]"); if (!b || !sim) return; sim.action(b.dataset.iso, "isolement", b.dataset.b); majSim(true); }; }
@@ -2090,6 +2216,7 @@
   function poignee() { return `<button class="pn-poignee" type="button" id="pn-poignee"><span>${esc(titrePanneau())}</span><i>${pnOuvert ? "▼" : "▲"}</i></button>`; }
   function brancherPoignee() { const p = $("pn-poignee"); if (p) p.onclick = () => ouvrirPanneau(); }
   function titrePanneau() {
+    if (sim && doc.type === "service" && svEtat) { const l = SV.courante(svEtat); return l ? "Fiche : " + l.t : "Fiche de contrôles : terminée"; }
     if (sim) return "Simulation";
     const pc = pieceChoisieSeule(); if (pc) return (pc.ref ? pc.ref + " · " : "") + M.TYPES[pc.type].nom;
     if (filChoisiSeul()) return "Un fil";
@@ -2455,6 +2582,12 @@
       $("d-defis-c").insertAdjacentHTML("beforeend", `<h3 style="margin-top:18px">Calcul des câbles : trouve les sections</h3><p class="discret">Un tableau électrique et ses départs : le courant d'emploi, la protection, le coefficient K, la section du câble et la chute de tension. Les tableaux de la norme sont dans l'exercice.</p>
       <div class="cartes">${DI.EXERCICES.map((x, k) => { const d = DI.valider(x.dim); return `<button class="carte-x" type="button" data-cb="${x.id}"><div class="ap">${DI.unifilaire(d, DI.calculer(d), () => false)}</div><span class="etq${PC[x.id] ? " fait" : ""}">${PC[x.id] ? `Note : ${nf(PC[x.id].note)}/20` : "Exercice " + (k + 1)} · ${"●".repeat(x.niveau)}${"○".repeat(3 - x.niveau)}</span><b>${esc(x.titre)}</b><small>${esc(x.resume)}</small></button>`; }).join("")}</div>`);
       for (const b of $("d-defis-c").querySelectorAll("[data-cb]")) b.onclick = () => ouvrirDim(exoDim(b.dataset.cb));
+    }
+    if (SV) {
+      const PS = lire(CLE.svProgres) || {};
+      $("d-defis-c").insertAdjacentHTML("beforeend", `<h3 style="margin-top:18px">Mise en service : contrôle, règle, essaie</h3><p class="discret">Un coffret neuf à rendre au client. Tu suis la <b>fiche de contrôles</b> : continuité du PE, isolement, réglage du relais thermique d'après la plaque du moteur, tensions, sens de rotation, courant. Un défaut de premier démarrage est parfois caché. BTS : compétence C16.</p>
+      <div class="cartes">${SV.CAS.map((c, k) => `<button class="carte-x" type="button" data-sv="${c.id}"><div class="ap">${apercu(SV.schema(SV.nouveau(c.id, () => 0.5)))}</div><span class="etq${PS[c.id] ? " fait" : ""}">${PS[c.id] ? `Meilleure note : ${nf(PS[c.id].note)}/20` : "Mise en service " + (k + 1)} · ${"●".repeat(c.niveau)}${"○".repeat(3 - c.niveau)}</span><b>${esc(c.titre)}</b><small>${esc(c.resume)}</small></button>`).join("")}</div>`);
+      for (const b of $("d-defis-c").querySelectorAll("[data-sv]")) b.onclick = () => ouvrirService(b.dataset.sv);
     }
     for (const b of $("d-defis-c").querySelectorAll("[data-lc]")) b.onclick = () => ouvrirLecture(b.dataset.lc);
     for (const b of $("d-defis-c").querySelectorAll("[data-df]")) b.onclick = () => ouvrirDefi(b.dataset.df);
@@ -2952,6 +3085,7 @@
       <p class="discret"><b>Pince</b> (pendant la simulation, à côté du Voltmètre) : ${DOIGT ? "touche" : "clique sur"} un fil pour lire le courant qui le traverse, ou un appareil (moteur, bobine…) pour le courant de chacune de ses bornes. Les trois phases d'un moteur prises ensemble donnent 0 A : il faut pincer <b>un seul</b> fil. Au démarrage direct, le moteur tire près de 6 fois son courant nominal (In) ; en marche, un peu moins que In. La ligne « Pince » du chronogramme trace la mesure.</p>
       <p class="discret"><b>Lecture de schéma</b> (fenêtre « Défis », en bas) : une question sur le schéma (« Clique sur le contact d'auto-maintien »…), tu réponds en cliquant sur l'appareil. Deux essais par question ; après deux erreurs, la bonne réponse est entourée en vert. Ta note sur 20 part dans ton suivi si tu es connecté(e).</p>
       <p class="discret"><b>Dépannage</b> (fenêtre « Défis ») : un schéma juste, avec une panne cachée au hasard (un fil coupé, un contact qui ne conduit plus, une bobine, un voyant ou un fusible coupé). Les fils ne sont plus en couleur : on essaie, on mesure pour trouver où la tension s'arrête, puis « Désigner la panne ». La méthode : pointe noire sur le neutre (ou le 0 V), pointe rouge de borne en borne en partant de la phase ; ou bien les deux pointes aux bornes d'un même élément (un contact fermé qui conduit donne 0 V).</p>
+      <p class="discret"><b>Mise en service</b> (fenêtre « Défis ») : un coffret neuf à rendre au client. Tu suis la <b>fiche de contrôles</b>, ligne par ligne. Hors tension d'abord : consigner, <b>continuité du conducteur de protection</b> à l'ohmmètre (2 Ω au plus), <b>isolement du moteur</b> au mégohmmètre (1 MΩ au moins), <b>réglage du relais thermique</b> au courant lu sur la plaque du moteur. Puis sous tension : les tensions, le <b>sens de rotation</b>, le <b>courant</b> à la pince, l'arrêt, l'essai du relais thermique. Après chaque mesure, c'est toi qui dis « conforme » ou « non conforme ». Un défaut de premier démarrage est parfois caché (pas toujours) : on le corrige hors tension, puis on recontrôle. À la fin, la fiche remplie s'imprime, avec une note sur 20.</p>
       <p class="discret"><b>Dépannage du professeur</b> : ton professeur peut te donner un lien (ou un fichier, à ouvrir avec Fichier → Ouvrir un fichier). Toute la classe a la même panne, et ta note sur 20 lui est envoyée : connecte-toi au site <b>avant</b> de commencer. Chaque mesure au-delà de celles qui sont gratuites et chaque mauvaise désignation enlèvent des points ; reposer une pointe là où elle est déjà ne compte pas.</p>
       <p class="discret"><b>Ton suivi</b> : si tu es connecté(e) au site (Mon espace), chaque défi réussi et chaque panne trouvée partent dans ton suivi : ton professeur les voit. Un défi réussi du premier coup, sans indice, vaut 20 ; chaque essai raté enlève 2 points, l'indice 3 (jamais moins de 10). Ces notes ne comptent pas dans ta moyenne.</p>
       <p class="discret"><b>Professeur</b> : Fichier → <b>Préparer un dépannage</b> sur le schéma ouvert. Tu choisis l'élément en panne, la consigne et le barème, puis tu copies le lien ; les notes arrivent dans l'espace professeur (l'espace de la classe, page « Dépannages »).</p>
@@ -3040,6 +3174,7 @@
     z.innerHTML = `<div class="sc-bulle">${html}</div>`;
     if (ms) tBulle = setTimeout(() => { z.innerHTML = ""; }, ms);
   }
+  $("sc-bulle").addEventListener("click", (ev) => { const b = ev.target.closest("button[data-ms-v]"); if (b && svEtat && doc.type === "service") svJuger(b.dataset.msId, b.dataset.msV); });
   function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
   function majVide() {
     const v = $("sc-vide"), vide = !schema.pieces.length && !schema.fils.length && !sim && outil !== "placer";
@@ -3056,7 +3191,7 @@
   if (session && session.nom) $("sc-qui").textContent = session.nom;
   new ResizeObserver(() => appliquerVue()).observe(vueEl);
   function depart() {
-    const h = location.hash.replace(/^#/, ""), m = /^(defi|exemple|depannage|lecture)=([\w-]+)$/.exec(h), mp = /^panne=([\w-]+)$/.exec(h), mc = /^complet=([\w-]+)$/.exec(h);
+    const h = location.hash.replace(/^#/, ""), m = /^(defi|exemple|depannage|lecture|service)=([\w-]+)$/.exec(h), mp = /^panne=([\w-]+)$/.exec(h), mc = /^complet=([\w-]+)$/.exec(h);
     const mk = /^cables(?:=([\w-]+))?$/.exec(h);
     if (mk) { departSans(); setTimeout(() => ouvrirDimLien(mk[1]), 60); return; }
     if (mp) { ouvrirCodeProf(mp[1], true).then((ok) => { if (!ok) departSans(); }); return; }
@@ -3064,11 +3199,13 @@
     if (h === "ouvrir" && ouvrirRecu()) return;
     if (m && m[1] === "defi" && defiParId(m[2])) { ouvrirDefi(m[2], true); return; }
     if (m && m[1] === "depannage" && depParId(m[2])) { ouvrirDepannage(m[2], true); return; }
+    if (m && m[1] === "service" && SV && SV.casDe(m[2])) { ouvrirService(m[2], true); return; }
     if (m && m[1] === "lecture" && lectureParId(m[2])) { ouvrirLecture(m[2], true); return; }
     if (m && m[1] === "exemple" && X.EXEMPLES.some((e) => e.id === m[2])) { doc = { type: "libre" }; chargerSchema(X.EXEMPLES.find((e) => e.id === m[2]).construire()); return; }
     const d = lire(CLE.dernier);
     if (d && d.type === "defi" && defiParId(d.defi)) { ouvrirDefi(d.defi, true); return; }
     if (d && d.type === "depannage" && depParId(d.dep)) { ouvrirDepannage(d.dep, true); return; }
+    if (d && d.type === "service" && SV && SV.casDe(d.service)) { ouvrirService(d.service, true); return; }
     if (d && d.type === "lecture" && lectureParId(d.lecture)) { ouvrirLecture(d.lecture, true); return; }
     if (d && d.type === "defi" && /^cplt-/.test(d.defi)) { const c = lire(CLE.cpltCode(d.defi)); if (c) { ouvrirCodeCplt(c, true).then((ok) => { if (!ok) departSans(); }); return; } }
     if (d && d.type === "depannage" && /^prof-/.test(d.dep)) { const r = lire(CLE.dep(d.dep)) || lire("schemas:dep:local:" + d.dep); if (r && r.code) { ouvrirCodeProf(r.code, true).then((ok) => { if (!ok) departSans(); }); return; } }
@@ -3078,7 +3215,7 @@
     let s = null; const sv = lire(CLE.libre); if (sv) { try { s = M.valider(sv); } catch (e) { s = null; } }
     doc = { type: "libre" }; chargerSchema(s || M.nouveau());
   }
-  window.addEventListener("hashchange", () => { const mk = /^#cables(?:=([\w-]+))?$/.exec(location.hash); if (mk) { ouvrirDimLien(mk[1]); return; } const mp = /^#panne=([\w-]+)$/.exec(location.hash); if (mp) { if (!depProf || depProf.code !== mp[1]) ouvrirCodeProf(mp[1]); return; } const mc = /^#complet=([\w-]+)$/.exec(location.hash); if (mc) { if (!cpltProf || cpltProf.code !== mc[1]) ouvrirCodeCplt(mc[1]); return; } const m = /^#(defi|exemple|depannage|lecture)=([\w-]+)$/.exec(location.hash); if (m) { if (m[1] === "defi") ouvrirDefi(m[2]); else if (m[1] === "depannage") ouvrirDepannage(m[2]); else if (m[1] === "lecture") { if (doc.type !== "lecture" || doc.lecture !== m[2]) ouvrirLecture(m[2]); } else ouvrirExemple(m[2]); } });
+  window.addEventListener("hashchange", () => { const mk = /^#cables(?:=([\w-]+))?$/.exec(location.hash); if (mk) { ouvrirDimLien(mk[1]); return; } const mp = /^#panne=([\w-]+)$/.exec(location.hash); if (mp) { if (!depProf || depProf.code !== mp[1]) ouvrirCodeProf(mp[1]); return; } const mc = /^#complet=([\w-]+)$/.exec(location.hash); if (mc) { if (!cpltProf || cpltProf.code !== mc[1]) ouvrirCodeCplt(mc[1]); return; } const m = /^#(defi|exemple|depannage|lecture|service)=([\w-]+)$/.exec(location.hash); if (m) { if (m[1] === "defi") ouvrirDefi(m[2]); else if (m[1] === "service") { if (doc.type !== "service" || doc.service !== m[2]) ouvrirService(m[2]); } else if (m[1] === "depannage") ouvrirDepannage(m[2]); else if (m[1] === "lecture") { if (doc.type !== "lecture" || doc.lecture !== m[2]) ouvrirLecture(m[2]); } else ouvrirExemple(m[2]); } });
   window.addEventListener("beforeunload", () => { if (!sim) sauver(); });
   if (session) setTimeout(envoyerDefis, 2500);   // défis réussis avant de se connecter, ou hors ligne : ils partent maintenant
   depart();
@@ -3090,6 +3227,8 @@
     schema: () => schema, simulation: () => sim, etat: () => simE, vue: () => Object.assign({}, vue), choix: () => [...sel], outil: () => outil, doc: () => Object.assign({}, doc),
     versEcran: (gx, gy) => { const r = svg.getBoundingClientRect(); return [r.left + vue.x + gx * G * vue.z, r.top + vue.y + gy * G * vue.z]; },
     charger: (s) => chargerSchema(M.valider(s)), ouvrirExemple, ouvrirDefi, verifierDefi, simuler: basculerSim, dessiner, svgExport,
+    serviceForcer: (kW, defaut) => { if (doc.type !== "service" || !SV) return; svEtat = SV.nouveau(doc.service); svEtat.kW = kW; svEtat.defaut = defaut; svEtat.ir = SV.MOTEURS.find((m) => m.kW === kW).plage[0]; garderSv(); chargerSchema(SV.schema(svEtat)); relancerSim(); },
+    ouvrirService, service: () => (svEtat ? JSON.parse(JSON.stringify(SV.garder(svEtat))) : null), megohm: () => megohm,
     ouvrirDepannage, ouvrirCodeProf, ouvrirLecture, lecture: () => (lecEtat ? JSON.parse(JSON.stringify(lecEtat)) : null), preparation: () => (prep ? JSON.parse(JSON.stringify(prep)) : null), lienPreparation: () => (prep && prep.panne ? lienPrep() : null),
     preparationC: () => (prepC ? { corrige: !!prepC.corrige, depart: !!prepC.depart, titre: prepC.titre, essai: essaiPrepC() && { etapes: essaiC.etapes.length, commandes: essaiC.commandes, observes: essaiC.observes, okC: essaiC.okC, okD: essaiC.okD } } : null),
     lienCompleter: () => (prepC && prepC.corrige && prepC.depart ? lienPrepC() : null), ouvrirCodeCplt, complet: () => (cpltProf ? cpltEtat(cpltProf.id) : null), depannage: () => (depEtat ? JSON.parse(JSON.stringify(depEtat)) : null), sondes: () => JSON.parse(JSON.stringify(sondes)), outilV: choisirOutil,

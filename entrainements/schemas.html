@@ -636,6 +636,72 @@ dialog.sc-d.sc-dim .d-corps{flex:1 1 auto;min-height:0;overflow:auto}
 .dim-prof{margin-top:14px;border:1px dashed var(--rule);border-radius:8px;padding:6px 10px}
 .dim-prof summary{cursor:pointer;font-weight:600}
 .dim-limites{margin-top:12px}
+/* ---------- mise en service guidée (schemas/service.js) : la fiche de contrôles dans le panneau ---------- */
+.pn-ms .ms-fig{margin:8px 0;padding:0}
+.pn-ms .ms-fig figcaption{font-size:.82rem;color:var(--ink-2);margin-top:3px}
+.ms-plaque{display:block;width:100%;height:auto;max-width:330px}
+.ms-plaque .pl-fond{fill:#d9dee3;stroke:#7b858f;stroke-width:1.5}
+.ms-plaque .pl-vis{fill:#aeb6bf;stroke:#6c757d;stroke-width:1}
+.ms-plaque .pl-l{fill:none;stroke:#6c757d;stroke-width:1}
+.ms-plaque text{font-family:var(--f-mono);fill:#16202a}
+.ms-plaque .pl-t{font-size:10.5px;font-weight:700;letter-spacing:.06em}
+.ms-plaque .pl-e{font-size:8px;fill:#48525c}
+.ms-plaque .pl-v{font-size:12px;font-weight:700}
+.ms-plaque .pl-c{font-size:14px;font-weight:700}
+.ms-molette{display:block;width:170px;max-width:100%;height:auto;margin:0 auto}
+.ms-molette .mo-fond{fill:#eef1f4;stroke:#aab2ba;stroke-width:1.2}
+.ms-molette .mo-g{stroke:#343a40;stroke-width:1.6;stroke-linecap:round}
+.ms-molette .mo-n{font:700 9.5px var(--f-mono);fill:#16202a}
+.ms-molette .mo-roue{fill:#1c7ed6;stroke:#1864ab;stroke-width:2}
+.ms-molette .mo-aig{stroke:#fff;stroke-width:3;stroke-linecap:round}
+.ms-molette .mo-fleche{fill:#fff}
+.ms-molette .mo-axe{fill:#fff;stroke:#1864ab;stroke-width:1.5}
+.ms-molette .mo-t{font:700 9px var(--f-mono);fill:#48525c}
+.pn-ms input[type=range]{width:100%;margin:2px 0 6px;accent-color:var(--accent)}
+.pn-ms output{font-family:var(--f-mono);font-weight:700}
+.ms-avance{margin:8px 0 2px;font-size:.92rem}
+.ms-ph{font-size:.82rem;margin:10px 0 4px;color:var(--accent)}
+.ms-l{list-style:none;margin:0;padding:0}
+.ms-li{display:flex;gap:8px;align-items:flex-start;padding:6px 6px;border-radius:8px;border:1px solid transparent;margin:0 -6px}
+.ms-li+.ms-li{margin-top:2px}
+.ms-li.cur{background:var(--paper);border-color:var(--accent)}
+.ms-li.nc{background:var(--bad-soft);border-color:var(--bad)}
+.ms-n{flex:0 0 22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 .78rem var(--f-mono);background:var(--paper);border:1.5px solid var(--rule);color:var(--ink-2)}
+.ms-li.cur .ms-n{border-color:var(--accent);color:var(--accent)}
+.ms-li.fait .ms-n{background:var(--good);border-color:var(--good);color:#fff}
+.ms-li.nc .ms-n{background:var(--bad);border-color:var(--bad);color:#fff}
+.ms-c{flex:1;min-width:0;font-size:.9rem;line-height:1.35}
+.ms-c>b{display:block}
+.ms-c>small{display:block;color:var(--ink-2)}
+.ms-li.fait .ms-c>b{font-weight:600}
+.ms-c p{margin:4px 0}
+.ms-m b{font-family:var(--f-mono)}
+.ms-m em{font-style:normal;color:var(--good);font-weight:700}
+.ms-msg{border-left:3px solid var(--good);padding-left:7px;font-size:.88rem}
+.ms-msg.ko{border-left-color:var(--bad)}
+.ms-fl{display:flex;align-items:center;gap:6px;font-weight:600}
+.ms-sens{width:54px;height:20px;flex:0 0 auto}
+.ms-sens path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pn-ms .rang{margin-top:5px}
+.pn-ms [aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:1px}
+.pn-ms .btn.ko{background:var(--bad);border-color:var(--bad);color:#fff}
+.ms-vise{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-dasharray:5 4;animation:ms-vise 1.2s ease-in-out infinite}
+@keyframes ms-vise{50%{stroke-opacity:.25}}
+@media (prefers-reduced-motion:reduce){.ms-vise{animation:none}}
+.so-meg{color:var(--accent);font-weight:700}
+.ms-bv{display:flex;gap:6px;margin-top:6px}.sc-bulle .ms-bv button{margin-left:0;flex:1}
+.ms-fiche h1{font-size:1.15rem;margin:0 0 8px}
+.ms-fiche .ms-ent th{width:1%;white-space:nowrap}
+.ms-fiche .ms-tph th{background:var(--accent-soft);color:var(--accent)}
+.ms-fiche .ms-tab td:first-child{width:1%}
+.ms-fiche p{margin:6px 0}
+.ms-fiche .ms-sign{margin-top:22px;color:var(--ink-2)}
+@media print{
+  #sc-impression .ms-fiche{font:10.5pt/1.35 Arial,sans-serif;color:#000}
+  #sc-impression .ms-fiche h1{font:700 15pt Arial,sans-serif;margin:0 0 4mm}
+  #sc-impression .ms-fiche .ms-tph th{background:#ddd;color:#000}
+  #sc-impression .ms-fiche .ms-sign{margin-top:14mm;color:#000}
+}
 /* impression : seulement le schéma, avec son cartouche */
 #sc-impression{display:none}
 @media print{
@@ -968,6 +1034,7 @@ text.ma-alerte{fill:var(--bad)}
 <dialog class="sc-d sc-prog" id="d-prog"><div class="d-tete"><h2 id="d-prog-t">Programmer l'automate</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-prog-c"></div></dialog>
 <dialog class="sc-d" id="d-nomen"><div class="d-tete"><h2>Nomenclature et bornier</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-nomen-c"></div></dialog>
 <dialog class="sc-d sc-dim" id="d-dim"><div class="d-tete"><h2 id="d-dim-t">Calcul des câbles</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-dim-c"></div></dialog>
+<dialog class="sc-d" id="d-fiche"><div class="d-tete"><h2>Fiche de contrôles</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-fiche-c"></div></dialog>
 <dialog class="sc-d" id="d-aide"><div class="d-tete"><h2>Comment ça marche</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-aide-c"></div></dialog>
 <div id="sc-impression"></div>
 <input type="file" id="sc-import" accept=".json,application/json" hidden>
@@ -981,6 +1048,7 @@ text.ma-alerte{fill:var(--bad)}
 <script src="schemas/programme.js"></script>
 <script src="schemas/chrono.js"></script>
 <script src="schemas/machine.js"></script>
+<script src="schemas/service.js"></script>
 <script src="schemas/dimensionnement.js"></script>
 <script src="schemas/editeur.js"></script>
 <script src="../assets/appli.js" onerror="void 0"></script>
