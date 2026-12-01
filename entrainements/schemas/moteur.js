@@ -28,7 +28,7 @@
   const PRINCIPAL = { bobine: "contacteur", relais: "relais", tempo_travail: "travail", tempo_repos: "repos", thermique: "thermique",
     sectionneur: "sectionneur", disjoncteur: "disjoncteur", disj_moteur: "disj_moteur", fusible: "fusible",
     bp_no: "bouton", bp_nf: "bouton", arret_urgence: "au", selecteur: "selecteur", interrupteur: "interrupteur",
-    fdc_no: "fdc", fdc_nf: "fdc", capteur: "capteur", transfo: "transfo", voyant: "voyant", moteur: "moteur", moteur6: "moteur",
+    fdc_no: "fdc", fdc_nf: "fdc", capteur: "capteur", transfo: "transfo", voyant: "voyant", moteur: "moteur", moteur6: "moteur", moteur2v: "moteur",
     automate: "automate", variateur: "variateur", demarreur: "demarreur", potentiometre: "potentiometre", capteur3: "capteur", chariot: "chariot", cuve: "cuve", tapis: "tapis", tri: "tri", electrovanne: "electrovanne",
     barriere: "barriere", montecharge: "montecharge", station: "station", differentiel: "differentiel", cpi: "cpi", condensateurs: "condensateurs", irve: "irve", module: "module", frein: "frein" };
   const MULTI = new Set(["bouton", "au", "selecteur", "interrupteur", "fdc", "capteur"]);   // plusieurs contacts pour un même appareil
@@ -330,7 +330,7 @@
     }
     const inversees = panne && panne.sorte === "phases" ? panne.piece : null;   // deux phases inversées au bornier de ce moteur
     const thBas = panne && panne.sorte === "reglage" ? devDe.get(panne.piece) || null : null;   // relais thermique réglé trop bas
-    const moteurs = pieces.filter((pc) => (pc.type === "moteur" || pc.type === "moteur6") && devDe.get(pc.id)).map((pc) => ({ pc, d: devDe.get(pc.id) }));
+    const moteurs = pieces.filter((pc) => /^moteur(6|2v)?$/.test(pc.type) && devDe.get(pc.id)).map((pc) => ({ pc, d: devDe.get(pc.id) }));
 
     /* ----- schéma de liaison à la terre (SLT) et défauts d'isolement (une phase touche la carcasse d'un moteur) -----
        TT : le neutre et les masses ont chacun leur prise de terre (Rn, Ra) : un défaut fait passer Id = 230 / (Ra + Rn),
@@ -348,7 +348,7 @@
     const isoDef = new Map();   // appareil moteur → les bornes en défaut
     let isoVivants = [], itDouble = false, itPhase = null;
     const differentiels = appareils.filter((d) => d.sorte === "differentiel" && d.principal), cpis = appareils.filter((d) => d.sorte === "cpi" && d.principal);
-    const bornesIso = (pc) => (pc.type === "moteur6" ? ["U1", "V1", "W1"] : ["U", "V", "W"]);
+    const bornesIso = (pc) => (pc.type === "moteur6" ? ["U1", "V1", "W1"] : pc.type === "moteur2v" ? ["1U", "1V", "1W"] : ["U", "V", "W"]);
     for (const { pc, d } of moteurs) bornesIso(pc).forEach((b, k) => {   // TN-S, ou IT au deuxième défaut : la borne en défaut et le PE se touchent
       const n1 = nd(pc, b), n2 = nd(pc, "PE");
       if (n1 >= 0 && n2 >= 0) condValides.push({ pc, i: 20 + k, n1, n2, b1: b, b2: "PE", iso: true, ferme: () => { const S = isoDef.get(d); return !!S && S.has(b) && (SLT === "TN-S" || itDouble); } });
@@ -1054,6 +1054,24 @@
         else if (n === 3) { etatM = "marche"; sens = sensDe(ph); niveau = 1; }
         else if (n === 2) etatM = "2ph";
         if (avecAutre(P) && n > 0) detail = "branchement";
+      } else if (pc.type === "moteur2v") {
+        // Dahlander : petite vitesse (« pv ») : trois phases sur 1U 1V 1W, 2U 2V 2W sans potentiel et pas reliées (triangle) ;
+        // grande vitesse (« gv ») : trois phases sur 2U 2V 2W, 1U 1V 1W reliées entre elles sans potentiel (double étoile) ;
+        // le même ordre des phases donne le même sens (repères IEC 60034-8). Le réseau des deux côtés : mal couplé (« deux »)
+        const B1 = ["1U", "1V", "1W"], B2 = ["2U", "2V", "2W"], h = B1.map(pb), b = B2.map(pb), ph1 = h.map(phaseDe), ph2 = b.map(phaseDe);
+        const n1 = new Set(ph1.filter((x) => x !== null)).size, n2 = new Set(ph2.filter((x) => x !== null)).size;
+        const rac = (x) => uf.find(Math.max(0, nd(pc, x)));
+        const relies = (L) => { const r = L.map(rac); return r[0] === r[1] && r[1] === r[2] && !m.has(r[0]); };   // 1U 1V 1W : un point étoile
+        const distincts = (L) => new Set(L.map(rac)).size === 3;   // 2U 2V 2W : aucune reliée à une autre
+        const toutes = new Set(h.concat(b).map(phaseDe).filter((x) => x !== null)).size;
+        let mal = "";
+        vr = varDe(n2 && !n1 ? b : h);
+        if (n1 && n2) { etatM = toutes >= 2 ? "couplage" : "2ph"; mal = "deux"; }
+        else if (n1 === 3) { if (b.every((x) => !x) && distincts(B2)) { couplage = "pv"; etatM = "marche"; niveau = 0.5; sens = sensDe(ph1); } else { etatM = "couplage"; mal = "pv"; } }
+        else if (n2 === 3) { if (relies(B1)) { couplage = "gv"; etatM = "marche"; niveau = 1; sens = sensDe(ph2); } else { etatM = "couplage"; mal = "gv"; } }
+        else if (n1 === 2 || n2 === 2) etatM = "2ph";
+        d.mal2v = mal;
+        if (avecAutre(h.concat(b)) && toutes > 0) detail = "branchement";
       } else {
         const P = d.principal ? M.parametres(d.principal) : {}, nominal = P.plaque === "230/400" ? 230 : 400;
         const h = ["U1", "V1", "W1"].map(pb), b = ["U2", "V2", "W2"].map(pb), ph1 = h.map(phaseDe);
@@ -1104,8 +1122,8 @@
         if (marche) { const c1 = courantMoteur(pc, d); if (c1) d.pointe = Math.max(d.pointe, c1.I / c1.iN); }
         if (d.dem && marche && !d.bloque && Math.abs(cible) > 0.05 && Math.abs(cible - d.w) < 0.03 && (!d.var || d.var.fs === d.var.cible)) {
           d.dem = false;
-          const mode = d.var ? (d.var.sorte === "demarreur" ? `, par le démarreur progressif ${d.var.ref}` : `, par le variateur ${d.var.ref}`) : d.couplage === "etoile" ? ", en étoile" : ", démarrage direct";
-          log("info", `${d.ref} a démarré en ${nf1((t + dt - d.t0) / 1000)} s${mode} : pointe de courant ${nf1(d.pointe)} In (${Math.round(d.pointe * In(pc))} A).`, { refs: [d.ref], pointe: d.pointe });
+          const mode = d.var ? (d.var.sorte === "demarreur" ? `, par le démarreur progressif ${d.var.ref}` : `, par le variateur ${d.var.ref}`) : d.couplage === "etoile" ? ", en étoile" : d.couplage === "pv" ? ", en petite vitesse" : d.couplage === "gv" ? ", en grande vitesse" : ", démarrage direct";
+          log("info", `${d.ref} a démarré en ${nf1((t + dt - d.t0) / 1000)} s${mode} : pointe de courant ${nf1(d.pointe)} In (${Math.round(d.pointe * In(pc, d))} A).`, { refs: [d.ref], pointe: d.pointe });
         }
         if (chauffant(d)) d.chauffe += dt; else d.chauffe = Math.max(0, d.chauffe - dt / 2);
         if (!chauffant(d) && d.chauffe === 0) d.tente = false;
@@ -1129,7 +1147,7 @@
     }
     function cheminMoteur(mo, c) {
       if (!dernier) return false;
-      const u2 = unir(c), m2 = potentiels(u2), bornes = mo.pc.type === "moteur" ? ["U", "V", "W"] : ["U1", "V1", "W1", "U2", "V2", "W2"];
+      const u2 = unir(c), m2 = potentiels(u2), bornes = mo.pc.type === "moteur" ? ["U", "V", "W"] : mo.pc.type === "moteur2v" ? ["1U", "1V", "1W", "2U", "2V", "2W"] : ["U1", "V1", "W1", "U2", "V2", "W2"];
       return bornes.some((b) => potDe(dernier.uf, dernier.m, nd(mo.pc, b)) !== potDe(u2, m2, nd(mo.pc, b)));
     }
     function traiterChauffe() {
@@ -1329,7 +1347,10 @@
       }
       for (const { d } of moteurs) {
         if (d.etatM === "2ph") L.push({ niveau: "alerte", texte: `${d.ref} marche sur deux phases : ${Math.abs(d.w) > 0.3 ? "il peine" : "il ronfle sans démarrer"} et chauffe.`, refs: [d.ref] });
-        if (d.etatM === "couplage") L.push({ niveau: "alerte", texte: `${d.ref} est mal couplé (ni en étoile, ni en triangle) : il ne démarre pas et chauffe.`, refs: [d.ref] });
+        if (d.etatM === "couplage") L.push({ niveau: "alerte", refs: [d.ref], texte: d.mal2v === "deux" ? `${d.ref} reçoit le réseau à la fois sur 1U 1V 1W et sur 2U 2V 2W : ses enroulements sont sous une tension trop forte, il ne démarre pas et chauffe. Les contacteurs de petite et de grande vitesse ne doivent jamais être fermés ensemble (verrouillage).`
+          : d.mal2v === "gv" ? `${d.ref} reçoit le réseau sur 2U 2V 2W, mais 1U, 1V et 1W ne sont pas reliées entre elles : en grande vitesse, il faut les relier (double étoile). Il ne démarre pas et chauffe.`
+          : d.mal2v === "pv" ? `${d.ref} reçoit le réseau sur 1U 1V 1W, mais 2U, 2V, 2W ne sont pas libres : en petite vitesse, elles restent en l'air (triangle). Il ne démarre pas et chauffe.`
+          : `${d.ref} est mal couplé (ni en étoile, ni en triangle) : il ne démarre pas et chauffe.` });
         if (d.etatM === "surtension") L.push({ niveau: "alerte", texte: `${d.ref} : en triangle sur 400 V, ses enroulements prévus pour 230 V sont en surtension. Couple-le en étoile.`, refs: [d.ref] });
         if (d.detail === "branchement") L.push({ niveau: "alerte", texte: `${d.ref} : une borne du moteur est reliée au neutre, à la terre ou à une autre source. Le moteur ne se branche que sur L1, L2, L3.`, refs: [d.ref] });
         if (d.grille) L.push({ niveau: "erreur", texte: `${d.ref} a grillé. « Tout remettre à zéro » pour recommencer.`, refs: [d.ref] });
@@ -1489,6 +1510,7 @@
     for (const { pc } of moteurs) {
       const b = (id) => nd(pc, id);
       if (pc.type === "moteur") voit.push([b("U"), b("V")], [b("V"), b("W")], [b("W"), b("U")]);
+      else if (pc.type === "moteur2v") voit.push([b("1U"), b("2U")], [b("2U"), b("1V")], [b("1V"), b("2V")], [b("2V"), b("1W")], [b("1W"), b("2W")], [b("2W"), b("1U")]);
       else voit.push([b("U1"), b("U2")], [b("V1"), b("V2")], [b("W1"), b("W2")]);
     }
     for (const pc of pieces) {
@@ -1611,6 +1633,7 @@
         for (const { pc } of moteurs) {
           const Rw = 6.6 / (Number(M.parametres(pc).puissance) || 2.2);
           if (pc.type === "moteur") for (const [x, y] of [["U", "V"], ["V", "W"], ["W", "U"]]) ajoute(nd(pc, x), nd(pc, y), 3 * Rw);   // l'étoile, vue comme un triangle de 3 Rw
+          else if (pc.type === "moteur2v") for (const [x, y] of [["1U", "2U"], ["2U", "1V"], ["1V", "2V"], ["2V", "1W"], ["1W", "2W"], ["2W", "1U"]]) ajoute(nd(pc, x), nd(pc, y), Rw / 2);   // six demi-enroulements en triangle
           else for (const k of ["U", "V", "W"]) ajoute(nd(pc, k + "1"), nd(pc, k + "2"), Rw);
         }
         r = resEquivalente(E, ra, rb);
@@ -1642,13 +1665,14 @@
       return { re: 0, im: 0 };
     }
     const argDiff = (a, b) => { const A = vPh(a), B = vPh(b); if (!A || !B) return null; const re = A.re - B.re, im = A.im - B.im; return Math.hypot(re, im) < 1e-9 ? null : { deg: (Math.atan2(im, re) * 180) / Math.PI, v: Math.hypot(re, im) }; };
-    const In = (pc) => ((Number(M.parametres(pc).puissance) || 2.2) * 1000) / (RAC3 * 400 * 0.8 * 0.82);
+    // le courant nominal ; moteur deux vitesses : celui de la vitesse où il tourne (petite vitesse : sa puissance pv)
+    const In = (pc, d) => ((Number(pc.type === "moteur2v" && !(d && d.couplage === "gv") ? M.parametres(pc).pv : M.parametres(pc).puissance) || 2.2) * 1000) / (RAC3 * 400 * 0.8 * 0.82);
     /* le courant de ligne d'un moteur (A) et son déphasage (°), d'après son état ; null s'il ne consomme rien.
        Démarreur progressif : pendant la rampe, le courant reste à la limite réglée (ILt fois In), puis il retombe à 0,8 In. */
     function courantMoteur(pc, d) {
       const marche = d.etatM === "marche" || d.etatM === "surtension";
       if (!marche && d.etatM !== "2ph") return null;
-      const iN = In(pc), cible = Math.abs(d.niveau || 1) * (d.var ? Math.abs(d.var.fs) / 50 : 1);
+      const iN = In(pc, d), cible = Math.abs(d.niveau || 1) * (d.var ? Math.abs(d.var.fs) / 50 : 1);
       let I, phi;
       if (d.etatM === "2ph" || d.bloque) { I = 6 * iN * (d.etatM === "2ph" ? 0.87 : 1); phi = 72; }
       else if (d.var && d.var.sorte === "demarreur") {
@@ -1719,6 +1743,16 @@
           const B = ["U", "V", "W"], P = B.map((b) => pot(nd(pc, b)));
           if (d.etatM === "2ph") { const i = B.filter((b, k) => P[k] && vPh(P[k]) && Math.hypot(vPh(P[k]).re, vPh(P[k]).im) > 1); if (i.length === 2) dipole(pc, i[0], i[1], I, phi); }
           else B.forEach((b, k) => { const g = argDiff(P[k], "N"); if (g) entre(pc, b, pol(I, g.deg - phi)); });
+        } else if (pc.type === "moteur2v") {
+          // petite vitesse : comme un moteur, par 1U 1V 1W ; grande vitesse : par 2U 2V 2W, chaque courant se partage entre ses deux
+          // demi-enroulements (2U au milieu de 1U-1V, 2V de 1V-1W, 2W de 1W-1U) et ressort par les coins reliés : par 1U, −J(2V)/2…
+          const B1 = ["1U", "1V", "1W"], B2 = ["2U", "2V", "2W"];
+          if (d.etatM === "2ph") { const i = []; for (const x of B1.concat(B2)) { const q = pot(nd(pc, x)); if (q && vPh(q) && Math.hypot(vPh(q).re, vPh(q).im) > 1 && !i.some((y) => pot(nd(pc, y)) === q)) i.push(x); } if (i.length >= 2) dipole(pc, i[0], i[1], I, phi); }
+          else if (d.couplage === "pv") B1.forEach((x) => { const g = argDiff(pot(nd(pc, x)), "N"); if (g) entre(pc, x, pol(I, g.deg - phi)); });
+          else if (d.couplage === "gv") {
+            const J = B2.map((x) => { const g = argDiff(pot(nd(pc, x)), "N"); return g ? pol(I, g.deg - phi) : null; });
+            if (J.every(Boolean)) { B2.forEach((x, k) => entre(pc, x, J[k])); [["1U", 1], ["1V", 2], ["1W", 0]].forEach(([x, k]) => entre(pc, x, { re: J[k].re / 2, im: J[k].im / 2 })); }
+          }
         } else if (d.couplage === "etoile") ["U", "V", "W"].forEach((x) => { const g = argDiff(pot(nd(pc, x + "1")), "N"); if (g) { const J = pol(I, g.deg - phi); entre(pc, x + "1", J); entre(pc, x + "2", neg(J)); } });
         else if (d.couplage === "triangle") ["U", "V", "W"].forEach((x) => dipole(pc, x + "1", x + "2", I / RAC3, phi));
       }
@@ -1759,7 +1793,7 @@
       return {
         segments: segs.map((e) => ({ fil: e.fil, x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, re: e.re, im: e.im, I: Math.hypot(e.re, e.im), ac: ac(e.n) })),
         bornes,   // pièce → borne → phaseur du courant qui entre par cette borne
-        In: Object.fromEntries(moteurs.map(({ pc }) => [pc.id, In(pc)])),
+        In: Object.fromEntries(moteurs.map(({ pc, d }) => [pc.id, In(pc, d)])),
         // pour l'analyseur de réseau : le courant de chaque pôle fermé (de b1 vers b2), et la tension (phaseur, par rapport au neutre) de chaque borne
         poles: liensApp.reduce((o, e) => { (o[e.app] = o[e.app] || []).push({ b1: e.b1, b2: e.b2, re: e.re, im: e.im }); return o; }, {}),
         tensions: pieces.reduce((o, pc) => { const q = {}; for (const b of M.bornesAbs(pc)) { const p = pot(nd(pc, b.id)), v = p ? vPh(p) : null; if (v) q[b.id] = v; } o[pc.id] = q; return o; }, {})
@@ -1767,7 +1801,7 @@
     }
     const api = {
       action, avancer, evaluer: () => { evaluer(); return api; }, etat, reinitialiser, rearmerAlimentation, enChemin, courants,
-      puissances: (ref) => { const pc = pieces.find((q) => (q.ref || "") === ref && /^(sectionneur|disjoncteur|disj_moteur|differentiel|poles|thermique|moteur|moteur6|condensateurs|irve|variateur|demarreur|transfo)$/.test(q.type)) || (ref === "réseau" ? pieces.find((q) => q.type === "reseau") : null); return pc ? puissances(courants(), s, pc) : null; },
+      puissances: (ref) => { const pc = pieces.find((q) => (q.ref || "") === ref && /^(sectionneur|disjoncteur|disj_moteur|differentiel|poles|thermique|moteur|moteur6|moteur2v|condensateurs|irve|variateur|demarreur|transfo)$/.test(q.type)) || (ref === "réseau" ? pieces.find((q) => q.type === "reseau") : null); return pc ? puissances(courants(), s, pc) : null; },
       couper, mesurerAvant, resistance, coupe: () => coupe, pousser: (r, v) => action(r, "pousser", v),
       appuyer: (r) => action(r, "appuyer"), relacher: (r) => action(r, "relacher"), basculer: (r) => action(r, "basculer"),
       surcharge: (r) => action(r, "surcharge"), rearmer: (r) => action(r, "rearmer"),
@@ -1784,7 +1818,8 @@
      Les essais (défis) : on rejoue un scénario sur le schéma de l'élève, en temps fictif.
      étape : { texte, faire: [["appuyer", "S2"], …], attendre: ms, verifier: { KM1: true, H1: false, M1: "sens1", court: false }, si: "explication" }
      ===================================================================== */
-  const ATTENDU_MOTEUR = { arret: "à l'arrêt", marche: "en marche", sens1: "en marche dans le sens 1", sens2: "en marche dans le sens 2", etoile: "en marche, couplé en étoile", triangle: "en marche, couplé en triangle" };
+  const ATTENDU_MOTEUR = { arret: "à l'arrêt", marche: "en marche", sens1: "en marche dans le sens 1", sens2: "en marche dans le sens 2", etoile: "en marche, couplé en étoile", triangle: "en marche, couplé en triangle",
+    pv: "en marche en petite vitesse", gv: "en marche en grande vitesse" };
   function constat(sim, ref, attendu) {
     const E = sim.etat(), a = E.appareils[ref];
     if (ref === "court") {
@@ -1814,7 +1849,8 @@
       if (attendu === "arret") ok = !marche; else if (attendu === "marche") ok = marche;
       else if (attendu === "sens1") ok = marche && a.sens === 1; else if (attendu === "sens2") ok = marche && a.sens === -1;
       else if (attendu === "etoile") ok = marche && a.couplage === "etoile"; else if (attendu === "triangle") ok = marche && a.couplage === "triangle";
-      const dit = a.etatM === "2ph" ? `${ref} ne reçoit que deux phases` : a.etatM === "grille" ? `${ref} a grillé` : marche ? `${ref} tourne dans le sens ${a.sens === 1 ? 1 : 2}${a.couplage ? ", couplé en " + a.couplage : ""}` : `${ref} est à l'arrêt`;
+      else if (attendu === "pv") ok = marche && a.couplage === "pv"; else if (attendu === "gv") ok = marche && a.couplage === "gv";
+      const dit = a.etatM === "2ph" ? `${ref} ne reçoit que deux phases` : a.etatM === "grille" ? `${ref} a grillé` : a.etatM === "couplage" ? `${ref} est mal couplé : il ne démarre pas et chauffe` : marche ? `${ref} tourne dans le sens ${a.sens === 1 ? 1 : 2}${a.couplage === "pv" ? ", en petite vitesse" : a.couplage === "gv" ? ", en grande vitesse" : a.couplage ? ", couplé en " + a.couplage : ""}` : `${ref} est à l'arrêt`;
       return { ok, dit, attendu: `${ref} doit être ${ATTENDU_MOTEUR[attendu] || attendu}` };
     }
     if (a.sorte === "thermique") { const ok = !!a.declenche === !!attendu; return { ok, dit: `${ref} ${a.declenche ? "a déclenché" : "n'a pas déclenché"}` }; }
@@ -1975,7 +2011,7 @@
       else if (t === "poles") for (let i = 0; i < 3; i++) L.push({ piece: pc.id, i, sorte: "soude" });
       if (M.BOBINES.indexOf(t) >= 0 || t === "electrovanne" || t === "frein") L.push({ piece: pc.id, sorte: "court" });
       if (t === "thermique") L.push({ piece: pc.id, sorte: "reglage" });
-      if (t === "moteur" || t === "moteur6") L.push({ piece: pc.id, sorte: "phases" });
+      if (t === "moteur" || t === "moteur6" || t === "moteur2v") L.push({ piece: pc.id, sorte: "phases" });
     }
     return L;
   }
@@ -2003,7 +2039,7 @@
         for (const g of C.segments) { if (g.x1 === b.x && g.y1 === b.y) { I.re += g.re; I.im += g.im; } else if (g.x2 === b.x && g.y2 === b.y) { I.re -= g.re; I.im -= g.im; } }
         L.push([V[b.id], I]);
       }
-    } else if (!/^(sectionneur|disjoncteur|disj_moteur|differentiel|poles|thermique|moteur|moteur6|condensateurs|irve|variateur|demarreur|transfo)$/.test(pc.type)) return null;   // sinon : un appareil ouvert ou à l'arrêt, rien ne passe
+    } else if (!/^(sectionneur|disjoncteur|disj_moteur|differentiel|poles|thermique|moteur|moteur6|moteur2v|condensateurs|irve|variateur|demarreur|transfo)$/.test(pc.type)) return null;   // sinon : un appareil ouvert ou à l'arrêt, rien ne passe
     let P = 0, Q = 0; const I = [], T = [];
     for (const [v, i] of L) { P += v.re * i.re + v.im * i.im; Q += v.im * i.re - v.re * i.im; if (Math.hypot(v.re, v.im) > 1) { I.push(Math.hypot(i.re, i.im)); T.push(v); } }
     if (P < -1e-6) { P = -P; Q = -Q; }   // appareil câblé « tête en bas » : l'énergie le traverse dans l'autre sens

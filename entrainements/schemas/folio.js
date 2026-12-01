@@ -16,7 +16,7 @@
   const W = 10;   // largeur d'une colonne, en pas
   const BOB = new Set(["bobine", "relais", "tempo_travail", "tempo_repos"]);
   const LIES = { contact_no: "no", contact_nf: "nf", contact_tno: "no", contact_tnf: "nf", contact_th_nf: "nf", contact_th_no: "no", poles: "poles" };
-  const TERRAIN = new Set(["moteur", "moteur6", "fdc_no", "fdc_nf", "capteur", "capteur3", "electrovanne", "frein", "panneaux", "irve"]);
+  const TERRAIN = new Set(["moteur", "moteur6", "moteur2v", "fdc_no", "fdc_nf", "capteur", "capteur3", "electrovanne", "frein", "panneaux", "irve"]);
   const PO = new Set(["chariot", "cuve", "tapis", "tri", "barriere", "montecharge", "station"]);
   const esc = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const nb = (x) => String(x).replace(".", ",");
@@ -116,6 +116,7 @@
         case "moteur": d = "Moteur asynchrone triphasé"; c = [`${nb(P.puissance)} kW`]; break;
         case "condensateurs": d = "Batterie de condensateurs"; c = [`${nb(P.q)} kvar`, "400 V"]; break;
         case "moteur6": d = "Moteur asynchrone triphasé (6 bornes)"; c = [`plaque ${P.plaque} V`, `${nb(P.puissance)} kW`]; break;
+        case "moteur2v": d = "Moteur deux vitesses (Dahlander)"; c = ["petite vitesse : 1U 1V 1W", "grande vitesse : 2U 2V 2W, 1U 1V 1W reliées", `${nb(P.pv)} / ${nb(P.puissance)} kW`]; break;
         case "capteur": d = "Détecteur (contact)"; break;
         case "capteur3": d = `Détecteur ${P.detection} 3 fils`; c = [`${P.type}, sortie ${P.sortie}`]; break;
         case "automate": d = "Automate programmable"; c = ["8 entrées 24 V", "8 sorties à relais", tete.prog && tete.prog.lang === "grafcet" ? "GRAFCET" : tete.prog && tete.prog.lang === "ladder" ? "Ladder" : ""]; break;

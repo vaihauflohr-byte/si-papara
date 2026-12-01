@@ -339,7 +339,7 @@
   function departsDuSchema(schema) {
     const L = [];
     for (const pc of (schema && schema.pieces) || []) {
-      if (pc.type !== "moteur" && pc.type !== "moteur6") continue;
+      if (!/^moteur(6|2v)?$/.test(pc.type)) continue;   // moteur deux vitesses : sa grande vitesse (la plus forte puissance)
       const ref = pc.ref || "M";
       if (L.some((d) => d.ref === ref)) continue;
       L.push(depart({ id: "m" + (L.length + 1), nom: ref + " Moteur", ref, recepteur: "moteur", phases: 3, P: (pc.p && pc.p.puissance) || 2.2 }));

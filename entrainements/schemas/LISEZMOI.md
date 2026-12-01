@@ -43,6 +43,12 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    - contacteur, quand le schéma a un module de sécurité (sa carte dans « Commandes ») : « Souder (panne) » soude ses pôles :
      ils restent fermés, et son contact NF reste ouvert (contact miroir) ; « Réparer » les remet en état.
    Le panneau de droite donne les mêmes commandes en gros boutons, « ce qui se passe » (alertes) et un journal daté.
+   **Moteur deux vitesses** (catégorie « Récepteurs », « Moteur 2 vitesses », couplage Dahlander, 1er décembre) : un
+   seul bobinage, six bornes. Petite vitesse : le réseau sur 1U, 1V, 1W, et 2U, 2V, 2W restent libres ; grande vitesse :
+   le réseau sur 2U, 2V, 2W, et 1U, 1V, 1W reliées entre elles (par un troisième contacteur) : il tourne deux fois plus
+   vite, dans le même sens si l'ordre des phases est le même. Les deux à la fois, ou la grande vitesse sans relier 1U
+   1V 1W : il est mal couplé, ne démarre pas et chauffe (« ce qui se passe » dit pourquoi). Deux réglages : la
+   puissance en petite et en grande vitesse (le courant de chacune, pour régler les deux relais thermiques).
    **Module de sécurité** (catégorie « Contacteurs et relais », `module`, repère KA, 1er décembre) : le relais de sécurité
    d'un arrêt d'urgence, alimenté en 24 V continu entre A1 et A2. **Deux canaux**, S11-S12 et S21-S22, chacun fermé par un
    contact de l'arrêt d'urgence ; une **boucle de réarmement** S33-S34 : le bouton de réarmement en série avec les contacts
@@ -409,6 +415,7 @@ Au doigt : glisser dans le vide déplace la feuille, deux doigts zooment, un app
 | `signalisation` | le même, plus H1 (vert, marche) par KM1 43-44 et H2 (orange, défaut) par F1 97-98 |
 | `inversion` | inversion du sens de marche, L1 et L3 croisées par KM2, verrouillage électrique KM1 21-22 / KM2 21-22 |
 | `frein` | treuil de levage (monte-charge PO1) : inversion KM1 (monter) / KM2 (descendre), Q1, F1, M1 ; commande L-N : F2, F1 95-96, S1 (arrêt), S4 (porte), S2 // KM1 13-14, S3 // KM2 13-14, fins de course NF B2 (en haut) et B1 (en bas), verrouillage 21-22 ; le frein YB1 (230 V) par KM1 43-44 // KM2 43-44. La cabine ne bouge que frein desserré, moteur en marche |
+| `dahlander` | moteur deux vitesses (Dahlander, 1,5 / 2,2 kW) : Q1, KM1 (petite vitesse, réseau sur 1U 1V 1W) et F1 (3,5 A) ; KM2 (grande vitesse, réseau sur 2U 2V 2W, pris entre Q1 et KM1, même ordre des phases) et F2 (5 A) ; KM3 relie 1U 1V 1W. Commande L-N : F3, F1 95-96, F2 95-96, S1, S2 // KM1 13-14 → KM2 21-22 → KM1 ; S3 // KM2 13-14 → KM1 21-22 → KM2 et KM3 (passage par l'arrêt) |
 | `etoile-triangle` | démarrage étoile-triangle : KM1 ligne, KM2 étoile, KM3 triangle, KA1 temporisé travail 3 s, verrouillage KM2/KM3, commande en 24 V par le transformateur T1 400/24 V |
 | `api-ladder` | marche-arrêt par automate : S1, S2, F1 95-96 sur %I0.0 à %I0.2, KM1 et H1 sur %Q0.0 et %Q0.1 ; programme en Ladder avec auto-maintien |
 | `api-grafcet` | aller-retour d'un chariot : dcy, a, b sur les entrées, KM1 et KM2 (verrouillage câblé en plus) ; GRAFCET 0 → 1 (KM1) → 2 (pause, `t/X2/3s`) → 3 (KM2) → 0 ; le chariot PO1 (M1, course de 4 s) actionne lui-même S3 (a) et S4 (b) |
@@ -501,6 +508,7 @@ les mesures et les erreurs sont gardées (`schemas:dep:<élève>:<id>`, la panne
 | `d26-groupe` | Démarre la pompe sur le groupe électrogène (20 kVA : 87 A au plus ; M1 de 15 kW, In = 33 A ; U1 posé, sa commande à câbler, ILt à régler) | S1 sur marche, 15 s : le groupe n'a pas calé, la pointe de M1 reste sous 2,62 In, M1 tourne, U1 a fini (la solution : ILt = 2,5 In, ou 2 In) ; S1 sur arrêt : M1 et U1 à l'arrêt |
 | `d27-securite` | L'arrêt d'urgence sur deux canaux (KA1, S0, S3, KM1, KM2 posés ; les deux canaux et la boucle de retour à câbler) | S3 : KA1 armé, KM1 et KM2, M1 tourne ; S0 : tout retombe ; S0 déverrouillé : rien ne repart ; S3 : repart ; KM1 soudé puis S0 : KM2 coupe ; S0 déverrouillé, S3 : KA1 refuse de se réarmer |
 | `d28-frein` | Le frein du treuil (l'exemple `frein`, sans les fils du frein) | au repos : en bas, frein serré ; S2 : KM1, YB1 alimenté, la cabine monte ; S1 en route : frein serré, la cabine reste où elle est ; S3 : KM2, YB1 alimenté ; arrivée en bas : frein serré ; jamais de glissade ni de moteur qui force contre le frein |
+| `d29-dahlander` | La grande vitesse (l'exemple `dahlander` sans les fils de KM3) | S2 : petite vitesse, sens 1 ; S1 ; S3 : KM2 et KM3, grande vitesse, dans le même sens ; S2 pendant la grande vitesse : rien (verrouillage) ; S1 : arrêt, ni F1 ni F2 n'a déclenché |
 
 Le défi 8 (GRAFCET) garde des fins de course actionnés à la main (sans chariot) : ses essais cliquent sur S3 et S4.
 
@@ -562,6 +570,7 @@ la page (« Lire les symboles ») montre chaque symbole avec son numéro.
 | moteur, transformateur, potentiomètre | 06-04-01, 06-09-01 (forme 1), 04-01-07 | |
 | repères de potentiel | IEC 61082 | la désignation du conducteur (L, N, +24 V, 0 V) au bout du fil, sans cadre ; PE : symbole de la terre |
 | module de sécurité | boîte avec ses bornes | A1-A2 (24 V), canaux S11-S12 et S21-S22, boucle S33-S34 ; ses contacts dessinés dedans : 13-14 et 23-24 (fermeture), 41-42 (ouverture) ; en simulation, deux voyants (canal 1, canal 2) et son état |
+| moteur deux vitesses (Dahlander) | 06-04-01 | le moteur 6 bornes, repères 1U 1V 1W (petite vitesse) en haut, 2U 2V 2W (grande vitesse) en bas, « 2 vitesses » ; en simulation, « petite vitesse » ou « grande vitesse » |
 | automate, variateur | boîte avec ses bornes | les voyants de l'automate et l'afficheur du variateur n'apparaissent qu'en simulation ; variateur : symbole du convertisseur (06-14) |
 | cuve (partie opérative) | ISO 10628, ISO 1219 | réservoir à l'air libre, pompe (cercle et triangle plein vers la sortie) et son moteur M, vanne ; interrupteurs de niveau en repère d'instrument (LSL, LSH) |
 
@@ -627,6 +636,16 @@ Une étape : `{ n, init, com, actions: [{ t: "n" | "s" | "r" | "inc" | "ana", v,
   protection, il grille au bout de 9 s. Le moteur 6 bornes reconnaît l'étoile (U2, V2, W2 réunies) et le triangle
   (U1-W2, V1-U2, W1-V2) ; en étoile sur une plaque 400/690 V il tourne à couple réduit ; une plaque 230/400 V couplée
   en triangle sur 400 V est en surtension et chauffe. Carcasse non reliée au PE : remarque.
+- **Moteur deux vitesses** (`moteur2v`, couplage Dahlander, 1er décembre ; `puissance` : en grande vitesse, `pv` : en
+  petite vitesse) : **petite vitesse** (`couplage: "pv"`, vitesse 0,5) quand 1U, 1V, 1W reçoivent trois phases et que
+  2U, 2V, 2W n'ont aucun potentiel et ne sont pas reliées entre elles (triangle) ; **grande vitesse** (`"gv"`, vitesse 1)
+  quand 2U, 2V, 2W reçoivent trois phases et que 1U, 1V, 1W sont reliées entre elles sans potentiel (double étoile). Le
+  sens vient de l'ordre des phases sur 1U 1V 1W (ou 2U 2V 2W) : repères IEC 60034-8, le même ordre donne le même sens.
+  Sinon « mal couplé » (`mal2v` : `deux` le réseau des deux côtés, `gv` 1U 1V 1W pas reliées, `pv` 2U 2V 2W pas libres) :
+  il ne démarre pas et chauffe, avec une remarque qui dit quoi faire. Courant : In de la vitesse où il tourne
+  (`In(pc, d)`) ; en grande vitesse, le courant de 2U se partage entre ses deux demi-enroulements (2U au milieu de
+  1U-1V, 2V de 1V-1W, 2W de 1W-1U) et ressort par les coins reliés (par 1U : la moitié de celui de 2V). Ohmmètre et
+  voltmètre : six demi-enroulements en triangle (6,6 / P / 2 chacun). Essais : `M1: "pv"` ou `"gv"`.
 - Le temps est simulé : `avancer(ms)`. La page avance au rythme de l'écran ; les essais des défis utilisent une
   horloge fictive (instantanés, toujours le même résultat).
 
@@ -876,6 +895,14 @@ Dans la page, `window.SchemasAtelier` donne accès au schéma et à la simulatio
 ## Essais
 
 Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
+- `t_2v.js` (Node, dans `/tmp/fr3`, 24 contrôles) : le moteur deux vitesses (type, bornes, exemple aller-retour ; S2 :
+  petite vitesse, sens 1, mi-vitesse, journal « en petite vitesse », 0,8 In par 1U et rien par 2U ; S3 refusé
+  (verrouillage) ; S1 ; S3 : grande vitesse, même sens, le courant de 1U la moitié de celui de 2U, somme nulle ;
+  nomenclature ; sans KM3 : mal couplé, F2 déclenche ; les deux vitesses ensemble : court-circuit par KM3, ou mal couplé
+  sans KM3 ; 2U-2W reliées en petite vitesse ; phases croisées : sens 2 ; ohmmètre 1,25 Ω et 2 Ω), le défi 29 (départ,
+  solution, phases croisées). `e2e_2v.py` (dans `/tmp/fr3`, 26 contrôles, PC et téléphone) : palette (clés inchangées),
+  pose, bulle, dessin, réglages des deux puissances, l'exemple en simulation (petite vitesse, verrouillage, grande
+  vitesse, dessin, journal), le défi.
 - `t_fr.js` (Node, dans `/tmp/fr3`, 25 contrôles) : le frein (type, bornes, réglage du monte-charge, exemple aller-retour ;
   repos : serré ; S2 : desserré, la cabine monte ; S1 : serré, elle reste ; en haut, en bas ; nomenclature et bornier ;
   frein ponté : glissade, chute, compteurs ; frein pas câblé : le moteur force, F1 déclenche « il force contre le frein

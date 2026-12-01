@@ -48,9 +48,10 @@
       else if (t === "voyant") ajouter({ k: "a:" + r, lib: r, sous: "voyant (1 = allumé)", g: "sor", ty: "bin", lire: (E) => { const a = A(E, r); return a ? !!a.alim : null; } });
       else if (t === "frein") ajouter({ k: "a:" + r, lib: r, sous: "frein (1 = desserré)", g: "sor", ty: "bin", lire: (E) => { const a = A(E, r); return a ? !!a.alim : null; } });
       else if (t === "electrovanne") ajouter({ k: "a:" + r, lib: r, sous: "électrovanne", g: "sor", ty: "bin", lire: (E) => { const a = A(E, r); return a ? !!a.alim : null; } });
-      else if (t === "moteur" || t === "moteur6") {
+      else if (t === "moteur" || t === "moteur6" || t === "moteur2v") {
         ajouter({ k: "m:" + r, lib: r, sous: "vitesse (sens avant en haut)", g: "sor", ty: "ana", min: 0, max: 1, haut: 1, fmt: (v) => (Math.abs(v) < 0.02 ? "arrêté" : `${nf(Math.abs(v) * 100)} % ${v > 0 ? "avant" : "arrière"}`),
           lire: (E) => { const a = A(E, r); return a ? (a.w || 0) : null; } });
+        if (t === "moteur2v") ajouter({ k: "y:" + r, lib: r, sous: "vitesse", g: "sor", ty: "bus", lire: (E) => { const a = A(E, r); return a ? (a.couplage === "pv" ? "petite vitesse" : a.couplage === "gv" ? "grande vitesse" : "") : null; } });
         if (t === "moteur6") ajouter({ k: "y:" + r, lib: r, sous: "couplage", g: "sor", ty: "bus", lire: (E) => { const a = A(E, r); return a ? (a.couplage === "etoile" ? "étoile Y" : a.couplage === "triangle" ? "triangle Δ" : "") : null; } });
       }
       else if (t === "automate") {
@@ -81,7 +82,7 @@
     }
     // la pince ampèremétrique, si on la pose : le courant qu'elle mesure (jusqu'à 6 In du plus gros moteur)
     const In = (pc) => ((Number(((M && M.parametres(pc)) || {}).puissance) || 2.2) * 1000) / (Math.sqrt(3) * 400 * 0.8 * 0.82);
-    const imax = Math.max(1, ...pieces.filter((pc) => pc.type === "moteur" || pc.type === "moteur6").map((pc) => 6 * In(pc)));
+    const imax = Math.max(1, ...pieces.filter((pc) => /^moteur(6|2v)?$/.test(pc.type)).map((pc) => 6 * In(pc)));
     ajouter({ k: "pince", lib: "Pince", sous: "courant mesuré par la pince", g: "ana", ty: "ana", auto: true, min: 0, max: imax, fmt: (v) => (v < 0.0995 ? nf(v * 1000) + " mA" : nf(v, 2) + " A"), lire: (E) => (E.pinceI != null ? E.pinceI : null) });
     const rang = (g) => GROUPES.findIndex((x) => x[0] === g);
     const nat = (a, b) => String(a).localeCompare(String(b), "fr", { numeric: true });

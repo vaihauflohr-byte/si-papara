@@ -174,7 +174,7 @@
     if (cible.piece) bon = !!mot && cible.piece === mot.id;
     else if (cible.fil && mot) {
       const n = M.netlist(s), nets = new Set();
-      for (const pc of s.pieces) if (/^(moteur|moteur6|thermique|poles|sectionneur|disj_moteur|disj3)$/.test(pc.type)) for (const b of M.bornesAbs(pc)) if (!/^PE/.test(b.id)) nets.add(n.borne[pc.id + ":" + b.id]);
+      for (const pc of s.pieces) if (/^(moteur|moteur6|moteur2v|thermique|poles|sectionneur|disj_moteur|disj3)$/.test(pc.type)) for (const b of M.bornesAbs(pc)) if (!/^PE/.test(b.id)) nets.add(n.borne[pc.id + ":" + b.id]);
       bon = nets.has(n.fil[cible.fil]);
     }
     if (!bon) return null;

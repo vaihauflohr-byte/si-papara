@@ -284,10 +284,11 @@
         cote(x0 - 9, couche ? -2 : -8, "end", [[ref, "ref"], [String(p.kw).replace(".", ",") + " kW", "info"], [amp + " A", "info"], [sim && E.charge ? "en charge" : sim && E.branche === false ? "débranchée" : "", "info"]]);
         break;
       }
-      case "moteur": case "moteur6": {
-        const six = t === "moteur6";
-        h += P("M-20 -40V-7.3", c[six ? "U1" : "U"]) + P("M0 -40V-18", c[six ? "V1" : "V"]) + P("M20 -40V-7.3", c[six ? "W1" : "W"]) + P("M40 -40V6H24", c.PE);
-        if (six) h += P("M-20 50V19.3", c.U2) + P("M0 50V30", c.V2) + P("M20 50V19.3", c.W2);
+      case "moteur": case "moteur6": case "moteur2v": {
+        // moteur2v (Dahlander) : dessiné comme le moteur 6 bornes, repères 1U 1V 1W en haut, 2U 2V 2W en bas
+        const six = t !== "moteur", dahl = t === "moteur2v", H = dahl ? ["1U", "1V", "1W"] : six ? ["U1", "V1", "W1"] : ["U", "V", "W"], Bs = dahl ? ["2U", "2V", "2W"] : ["U2", "V2", "W2"];
+        h += P("M-20 -40V-7.3", c[H[0]]) + P("M0 -40V-18", c[H[1]]) + P("M20 -40V-7.3", c[H[2]]) + P("M40 -40V6H24", c.PE);
+        if (six) h += P("M-20 50V19.3", c[Bs[0]]) + P("M0 50V30", c[Bs[1]]) + P("M20 50V19.3", c[Bs[2]]);
         const marche = sim && (E.etatM === "marche" || E.etatM === "surtension");
         h += `<circle cx="0" cy="6" r="24" class="corps-m${marche ? " tourne" : ""}${sim && E.grille ? " grille" : ""}${sim && (E.etatM === "2ph" || E.etatM === "couplage" || E.etatM === "surtension") ? " peine" : ""}"/>`;
         if (sim) h += `<g class="rotor" data-rotor="${pc.id}"><circle cx="0" cy="6" r="21" class="rotor-c"/></g>`;
@@ -303,8 +304,9 @@
         tx.push(T(0, 7, "M", "middle", "gros"), T(0, 21, "3~", "middle", "moyen"), T(six ? -36 : -30, 6, ref, "end", "ref"));
         const sensTxt = sim && Math.abs(E.w || 0) > 0.05 ? (E.w > 0 ? "sens 1" : "sens 2") : "";
         if (six) {
-          tx.push(T(-24, -33, "U1", "end"), T(4, -33, "V1", "start"), T(24, -33, "W1", "start"), T(-24, 45, "U2", "end"), T(4, 45, "V2", "start"), T(24, 45, "W2", "start"), T(44, -33, "PE", "start"));
-          if (sim && E.couplage && marche) tx.push(T(28, 20, E.couplage === "etoile" ? "Y étoile" : "Δ triangle", "start", "info"));
+          tx.push(T(-24, -33, H[0], "end"), T(4, -33, H[1], "start"), T(24, -33, H[2], "start"), T(-24, 45, Bs[0], "end"), T(4, 45, Bs[1], "start"), T(24, 45, Bs[2], "start"), T(44, -33, "PE", "start"));
+          if (dahl) tx.push(T(-36, 18, "2 vitesses", "end", "info"));
+          if (sim && E.couplage && marche) tx.push(T(28, 20, E.couplage === "etoile" ? "Y étoile" : E.couplage === "pv" ? "petite vitesse" : E.couplage === "gv" ? "grande vitesse" : "Δ triangle", "start", "info"));
           if (sensTxt) tx.push(T(28, 30, sensTxt, "start", "info"));
         } else {
           tx.push(T(-24, -33, "U", "end"), T(4, -33, "V", "start"), T(24, -33, "W", "start"), T(44, -33, "PE", "start"));

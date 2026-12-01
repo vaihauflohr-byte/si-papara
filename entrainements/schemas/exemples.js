@@ -752,6 +752,9 @@
     { id: "frein", titre: "Treuil de levage : le frein à manque de courant", niveau: "Deux sens de rotation",
       resume: "Un monte-charge : S2 fait monter (KM1), S3 descendre (KM2), S1 arrête ; B2 et B1 arrêtent la cabine en haut et en bas, S4 (la porte) empêche de partir porte ouverte. Le frein YB1 est serré par un ressort : il ne se desserre que quand sa bobine est alimentée, par KM1 43-44 ou KM2 43-44, donc seulement quand le moteur tourne. S'il manque le courant, il serre tout seul : la cabine ne tombe pas. Essaie de l'alimenter tout le temps (la cabine glisse à l'arrêt), ou de ne pas l'alimenter (le moteur force contre le frein).",
       construire() { return exempleFrein(); } },
+    { id: "dahlander", titre: "Moteur deux vitesses (Dahlander)", niveau: "Deux vitesses",
+      resume: "S2 : petite vitesse, KM1 met le réseau sur 1U, 1V, 1W (triangle). S3 : grande vitesse, KM2 met le réseau sur 2U, 2V, 2W, et KM3 relie 1U, 1V, 1W (double étoile) : le moteur tourne deux fois plus vite, dans le même sens. S1 arrête : on passe d'une vitesse à l'autre par l'arrêt, le verrouillage (KM1 21-22, KM2 21-22) empêche les deux à la fois. Un relais thermique par vitesse (F1 : 3,5 A, F2 : 5 A).",
+      construire() { return exempleDahlander(); } },
     { id: "etoile-triangle", titre: "Démarrage étoile-triangle", niveau: "Démarrage à courant réduit",
       resume: "S2 : KM1 et KM2 (étoile). Après 3 s, KA1 fait passer en triangle (KM3). Commande en 24 V par le transformateur T1.",
       construire() {
@@ -912,6 +915,44 @@
     b.p("frein", 56, 49, "YB1", { tension: "230~" });
     if (!o.sansFrein) b.f([28, 17], [56, 17], [56, 32]).f([56, 32], [62, 32]).f([62, 38], [56, 38]).f([56, 38], [56, 46]).f([56, 52], [56, 60], [42, 60]);
     b.p("montecharge", 84, 44, "PO1", { moteur: "M1", sens: "1", bas: "B1", haut: "B2", ralbas: "", ralhaut: "", porte: "S4", duree: 8, depart: "bas", frein: "YB1" });
+    return b.s;
+  }
+
+  // moteur deux vitesses (Dahlander) : KM1 petite vitesse (réseau sur 1U 1V 1W), KM2 grande vitesse (réseau sur 2U 2V 2W, même
+  // ordre des phases) et KM3 qui relie 1U 1V 1W ; un relais thermique par vitesse (F1, F2) ; commande « passage par l'arrêt » :
+  // S2 petite vitesse, S3 grande vitesse (KM2 et KM3 ensemble), S1 arrêt ; verrouillage KM2 21-22 / KM1 21-22
+  function exempleDahlander(o) {
+    o = o || {};
+    const b = plan(o.titre || "Moteur deux vitesses (Dahlander)");
+    b.p("reseau", 2, 0);
+    b.p("sectionneur", 4, 6, "Q1", { cal: 10 });
+    b.p("poles", 4, 16, "KM1");
+    b.p("thermique", 4, 26, "F1", { cal: 3.5 });
+    b.p("moteur2v", 4, 40, "M1", { puissance: 2.2, pv: 1.5 });
+    b.p("poles", 17, 36, "KM3");
+    b.p("poles", 28, 18, "KM2");
+    b.p("thermique", 28, 26, "F2", { cal: 5 });
+    for (const x of [2, 4, 6]) b.f([x, 2], [x, 3]).f([x, 9], [x, 13]).f([x, 19], [x, 23]).f([x, 29], [x, 36]);
+    b.f([2, 10], [26, 10], [26, 15]).f([4, 11], [28, 11], [28, 15]).f([6, 12], [30, 12], [30, 15]);   // grande vitesse : entre Q1 et KM1
+    for (const x of [26, 28, 30]) b.f([x, 21], [x, 23]);
+    b.f([26, 29], [26, 47], [2, 47], [2, 45]).f([28, 29], [28, 48], [4, 48], [4, 45]).f([30, 29], [30, 49], [6, 49], [6, 45]);   // vers 2U 2V 2W
+    if (!o.sansPont) b.f([2, 30], [15, 30], [15, 33]).f([4, 31], [17, 31], [17, 33]).f([6, 32], [19, 32], [19, 33]).f([15, 39], [15, 40], [19, 40], [19, 39]).f([17, 39], [17, 40]);   // KM3 relie 1U 1V 1W
+    b.f([10, 2], [10, 34], [8, 34], [8, 36]);
+    // commande en 230 V
+    b.p("alim", 40, 1, "", { pot: "L" });
+    b.p("fusible", 40, 7, "F3", { cal: 2 });
+    b.p("contact_th_nf", 40, 14, "F1", { num: "95-96" });
+    b.p("contact_th_nf", 40, 21, "F2", { num: "95-96" });
+    b.p("bp_nf", 40, 28, "S1", { num: "11-12" });
+    b.p("bp_no", 40, 35, "S2", { nom: "Petite vitesse", num: "13-14" }); b.p("contact_no", 46, 35, "KM1", { num: "13-14" });
+    b.p("bp_no", 54, 35, "S3", { nom: "Grande vitesse", num: "13-14" }); b.p("contact_no", 60, 35, "KM2", { num: "13-14" });
+    b.p("contact_nf", 40, 42, "KM2", { num: "21-22" }); b.p("contact_nf", 54, 42, "KM1", { num: "21-22" });
+    b.p("bobine", 40, 49, "KM1", { tension: "230~" }); b.p("bobine", 54, 49, "KM2", { tension: "230~" }); b.p("bobine", 60, 49, "KM3", { tension: "230~" });
+    b.p("alim", 40, 56, "", { pot: "N" });
+    b.f([40, 3], [40, 4]).f([40, 10], [40, 11]).f([40, 17], [40, 18]).f([40, 24], [40, 25]).f([40, 31], [40, 32]);
+    b.f([40, 32], [46, 32]).f([46, 32], [54, 32]).f([54, 32], [60, 32]).f([46, 38], [40, 38]).f([60, 38], [54, 38]);
+    b.f([40, 38], [40, 39]).f([54, 38], [54, 39]).f([40, 45], [40, 46]).f([54, 45], [54, 46]).f([54, 46], [60, 46]);
+    b.f([40, 52], [40, 54]).f([54, 52], [54, 54], [40, 54]).f([60, 52], [60, 54], [54, 54]);
     return b.s;
   }
 
@@ -1371,6 +1412,24 @@
         { texte: "La cabine arrive en bas : B1 arrête la descente, le frein serre", attendre: 3000, verifier: { PO1: "bas", KM2: false, YB1: false } },
         { texte: "Tout du long : jamais de glissade, jamais le moteur contre le frein serré", verifier: { PO1: "frein" },
           si: "Le frein doit être desserré exactement quand le moteur tourne : ni plus (la cabine glisse), ni moins (le moteur force contre le frein et chauffe)." }
+      ] },
+    { id: "d29-dahlander", titre: "La grande vitesse", niveau: 2,
+      resume: "Câbler le contacteur qui relie 1U, 1V, 1W d'un moteur Dahlander.",
+      consigne: "<p>Le moteur deux vitesses <b>M1</b> (couplage Dahlander) tourne en petite vitesse : <b>KM1</b> met le réseau sur 1U, 1V, 1W. En grande vitesse, <b>KM2</b> met le réseau sur 2U, 2V, 2W… mais il manque <b>KM3</b>, déjà posé et commandé avec KM2.</p><p>Câble les pôles de <b>KM3</b> pour qu'en grande vitesse, <b>1U, 1V et 1W soient reliées entre elles</b> (double étoile). Le moteur doit tourner dans le même sens dans les deux vitesses.</p>",
+      indice: "En haut de KM3, un fil vers chacune des bornes 1U, 1V, 1W (sur les fils qui descendent de F1). En bas de KM3, ses trois bornes reliées entre elles : quand KM3 se ferme, 1U, 1V et 1W ne font plus qu'un point.",
+      depart() { return exempleDahlander({ titre: "Défi · La grande vitesse", sansPont: true }); },
+      exige: { KM1: "contacteur", KM2: "contacteur", KM3: "contacteur", M1: "moteur", F1: "thermique", F2: "thermique", S1: "bouton", S2: "bouton", S3: "bouton" },
+      etapes: [
+        { texte: "S2 : petite vitesse (KM1)", faire: [["appuyer", "S2"], ["relacher", "S2"]], attendre: 3000, verifier: { KM1: true, KM2: false, KM3: false, M1: "pv" } },
+        { texte: "… dans le sens 1", verifier: { M1: "sens1" } },
+        { texte: "S1 : arrêt", faire: [["appuyer", "S1"], ["relacher", "S1"]], attendre: 3000, verifier: { KM1: false, M1: "arret" } },
+        { texte: "S3 : grande vitesse (KM2 et KM3)", faire: [["appuyer", "S3"], ["relacher", "S3"]], attendre: 3000, verifier: { KM1: false, KM2: true, KM3: true, M1: "gv" },
+          si: "En grande vitesse, le réseau arrive sur 2U, 2V, 2W, et 1U, 1V, 1W doivent être reliées entre elles par KM3 : ses trois bornes du haut sur 1U, 1V, 1W, ses trois bornes du bas reliées ensemble." },
+        { texte: "… dans le même sens qu'en petite vitesse", verifier: { M1: "sens1" },
+          si: "Le même ordre des phases sur 1U 1V 1W et sur 2U 2V 2W (L1, L2, L3) donne le même sens." },
+        { texte: "S2 pendant la grande vitesse : rien ne change (verrouillage)", faire: [["appuyer", "S2"], ["relacher", "S2"]], attendre: 1000, verifier: { KM1: false, M1: "gv" } },
+        { texte: "S1 : arrêt, aucun relais thermique n'a déclenché", faire: [["appuyer", "S1"], ["relacher", "S1"]], attendre: 3000, verifier: { KM2: false, KM3: false, M1: "arret", F1: false, F2: false },
+          si: "Un moteur mal couplé chauffe : son relais thermique finit par déclencher." }
       ] }
   ];
 

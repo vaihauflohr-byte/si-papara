@@ -121,6 +121,13 @@
     bornes: () => [{ id: "U1", x: -2, y: -4, d: "n", n: "U1" }, { id: "V1", x: 0, y: -4, d: "n", n: "V1" }, { id: "W1", x: 2, y: -4, d: "n", n: "W1" },
       { id: "U2", x: -2, y: 5, d: "s", n: "U2" }, { id: "V2", x: 0, y: 5, d: "s", n: "V2" }, { id: "W2", x: 2, y: 5, d: "s", n: "W2" }, { id: "PE", x: 4, y: -4, d: "n", n: "PE" }] });
 
+  // moteur deux vitesses à couplage Dahlander (un seul bobinage, prise au milieu de chaque enroulement ; repères IEC 60034-8) :
+  // petite vitesse sur 1U 1V 1W (triangle, 2U 2V 2W libres) ; grande vitesse sur 2U 2V 2W avec 1U 1V 1W reliées (double étoile).
+  // puissance : en grande vitesse ; pv : en petite vitesse (kW)
+  def("moteur2v", { nom: "Moteur deux vitesses (Dahlander)", court: "Moteur 2 vitesses", cat: "rec", pref: "M", p: { puissance: 2.2, pv: 1.5 }, boite: [-2.8, -4, 4.4, 5],
+    bornes: () => [{ id: "1U", x: -2, y: -4, d: "n", n: "1U" }, { id: "1V", x: 0, y: -4, d: "n", n: "1V" }, { id: "1W", x: 2, y: -4, d: "n", n: "1W" },
+      { id: "2U", x: -2, y: 5, d: "s", n: "2U" }, { id: "2V", x: 0, y: 5, d: "s", n: "2V" }, { id: "2W", x: 2, y: 5, d: "s", n: "2W" }, { id: "PE", x: 4, y: -4, d: "n", n: "PE" }] });
+
   // Solaire et recharge : des symboles pour DESSINER et câbler le schéma d'un projet (panneaux, coffret continu, onduleur,
   // batterie, borne). Le moteur de simulation ne les connaît pas : rien ne circule du côté continu, et la borne ne
   // consomme rien. Le côté alternatif, lui, se colore comme le reste (tensions, protections).
