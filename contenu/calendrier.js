@@ -17,8 +17,8 @@
 window.SIP_CALENDRIER = {
   // "4" : DS 03 reporté après les vacances (semaine du 9 novembre).
   // "5" : le travail du DS 04 commence le lundi 23 novembre (retard pris sur le DS 03).
-  // "6" : la semaine du DS 05 commence le lundi 7 décembre (DS 05 le jeudi 10) ; la suite reprend après les vacances.
-  recalage: { "4": "2026-11-09", "5": "2026-11-23", "6": "2026-12-07" },
-  // DS 04 un mardi : pas de séance les jeudis 26 novembre et 3 décembre.
-  ds: { "DS 04": "2026-12-01" }
+  // "6" : le DS 05 se fait après les vacances de fin d'année : semaine du lundi 11 janvier, DS 05 le jeudi 14 ; les DS suivants reculent d'une semaine.
+  recalage: { "4": "2026-11-09", "5": "2026-11-23", "6": "2027-01-11" },
+  // DS 04 reporté au mardi 8 décembre (pas commencé le mardi 1er) ; pas de séance les jeudis 26 novembre et 3 décembre.
+  ds: { "DS 04": "2026-12-08" }
 };
