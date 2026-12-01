@@ -327,7 +327,10 @@
       }
       case "reseau": {
         ["L1", "L2", "L3", "N", "PE"].forEach((id, i) => { h += P(`M${20 * i} 8V20`, c[id]); tx.push(T(20 * i, 1, id, "middle", "pot", COUL_POT[id])); });
-        tx.push(T(40, -11, "réseau 3~ 400 V 50 Hz · " + (p.slt || "TT"), "middle", "info"));
+        if (p.source === "groupe") {   // groupe électrogène : il peut caler (simulation)
+          tx.push(T(40, -11, `groupe électrogène ${String(Number(p.kva) || 20).replace(".", ",")} kVA · 400 V · ${p.slt || "TT"}`, "middle", "info"));
+          if (sim && E.cale) tx.push(T(40, -23, "le groupe a calé", "middle", "alerte"));
+        } else tx.push(T(40, -11, "réseau 3~ 400 V 50 Hz · " + (p.slt || "TT"), "middle", "info"));
         break;
       }
       case "automate": {
@@ -381,6 +384,29 @@
         h += R(-22, 22, 40, 40, "fin2") + P("M-22 62L18 22", null, "fin2");
         tx.push(T(-11, 33, "~", "middle", "moyen"), T(8, 51, "~", "middle", "moyen"));
         h += P("M-2 58L16 44M16 44l-5.5 1M16 44l-1.2 5.4", null, "fin2");
+        tx.push(T(-34, 6, ref, "end", "ref"), T(-34, 18, "3~ 400 V", "end", "info"));
+        break;
+      }
+      case "demarreur": {
+        // démarreur progressif : boîtier, puissance en haut (1/L1, 3/L2, 5/L3) et en bas (2/T1, 4/T2, 6/T3), commande à droite ;
+        // dedans, un afficheur et le symbole : un carré avec une rampe (la tension monte, puis reste au maximum)
+        h += R(-30, -40, 100, 140, "corps-a" + (sim && E.grille ? " grille" : ""), ` rx="4"`);
+        for (const b of M.bornesLocales(pc)) {
+          const x = b.x * 10, y = b.y * 10, nm = /^(\d)\/(\w+)$/.exec(b.n);
+          if (b.d === "n") { h += P(`M${x} ${y}V-40`, c[b.id]); tx.push(T(x, -33, nm ? nm[2] : b.n, "middle", "num")); if (nm) tx.push(T(x + 4, -44, nm[1], "start")); }
+          else if (b.d === "s") { h += P(`M${x} ${y}V100`, c[b.id]); tx.push(T(x, 93, nm ? nm[2] : b.n, "middle", "num")); if (nm) tx.push(T(x + 4, 107, nm[1], "start")); }
+          else {
+            h += P(`M80 ${y}H70`, c[b.id]); tx.push(T(66, y, b.n, "end", "num"));
+            if (b.id === "RUN" && sim && E.LI && E.LI[0]) h += `<circle cx="44" cy="${y}" r="2.8" class="led on-e"/>`;
+          }
+        }
+        if (sim) {
+          const ecran = E.grille ? "----" : E.defaut ? E.defaut : !E.alim ? "" : E.fini ? "rUn" : (E.f || 0) > 0.05 ? "dEM" : "rdY";
+          h += R(-22, -24, 44, 20, "ecran", ` rx="2"`) + `<text x="0" y="-13.5" class="ecran-t" text-anchor="middle" dominant-baseline="central">${ecran}</text>`;
+        }
+        h += R(-22, 6, 40, 40, "fin2") + P("M-16 40L2 16H12", null, "fin2");
+        tx.push(T(-2, 56, "démarreur", "middle", "info"));
+        if (sim && E.alim && !E.defaut && !E.grille) tx.push(T(-2, 68, E.fini ? "en marche" : (E.f || 0) > 0.05 ? `rampe ${Math.round((E.prog || 0) * 100)} %` : "prêt", "middle", "info"));
         tx.push(T(-34, 6, ref, "end", "ref"), T(-34, 18, "3~ 400 V", "end", "info"));
         break;
       }

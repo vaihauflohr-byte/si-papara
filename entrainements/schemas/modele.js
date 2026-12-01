@@ -45,7 +45,9 @@
 
   // Alimentations
   // slt : schéma de liaison à la terre (TT, TN-S, IT) ; ra, rn : prises de terre des masses et du neutre, en TT (ohms)
-  def("reseau", { nom: "Réseau triphasé", court: "Réseau 3~", cat: "alim", p: { slt: "TT", ra: 20, rn: 10 }, boite: [-1, -1.6, 9, 2],
+  // source : « reseau » (le réseau de distribution) ou « groupe » (un groupe électrogène de kva kVA, qui cale si on lui demande
+  // plus de 3 fois son courant nominal : un démarrage direct de gros moteur le fait caler)
+  def("reseau", { nom: "Réseau triphasé", court: "Réseau 3~", cat: "alim", p: { slt: "TT", ra: 20, rn: 10, source: "reseau", kva: 20 }, boite: [-1, -1.6, 9, 2],
     bornes: () => ["L1", "L2", "L3", "N", "PE"].map((id, i) => ({ id, x: 2 * i, y: 2, d: "s", n: id })) });
   def("alim", { nom: "Repère de potentiel", court: "Potentiel", cat: "alim", p: { pot: "L" }, boite: (p) => (p.pot === "PE" ? [-1, -1, 3, 2] : p.pot === "+24" ? [-2, -1, 2, 2] : [-1.5, -1, 1.5, 2]),
     bornes: () => [{ id: "a", x: 0, y: 2, d: "s", n: "" }], rotDefaut: (p) => (/^(N|0V|PE)$/.test(p.pot) ? 2 : 0) });
@@ -163,6 +165,16 @@
     p: { nom: "", hsp: 50, lsp: 0, acc: 3, dec: 3, sp2: 10, sp3: 25, sp4: 50, ref: "AI1" }, boite: [-3.4, -5, 8, 17],
     libre: (id) => !/^(L1|L2|L3|U|V|W)$/.test(id), bornes: () => BORNES_VAR });
   // potentiomètre : les trois bornes à gauche (1 en haut, 2 = curseur, 3 en bas), à poser contre +10V, AI1, COM d'un variateur
+  // démarreur progressif (ATS) : 1/L1, 3/L2, 5/L3 en haut, 2/T1, 4/T2, 6/T3 en bas ; commande deux fils : RUN reçoit son +24V,
+  // il démarre le moteur (rampe ACC, courant limité à ILt fois In) ; RUN ouvert, il l'arrête (roue libre si DEC = 0, sinon rampe).
+  // R1A-R1C : fermé quand il est prêt (sous tension, sans défaut) ; R2A-R2C : fermé quand le démarrage est fini.
+  const BORNES_DS = [
+    { id: "L1", x: -2, y: -5, d: "n", n: "1/L1" }, { id: "L2", x: 0, y: -5, d: "n", n: "3/L2" }, { id: "L3", x: 2, y: -5, d: "n", n: "5/L3" }, { id: "PE", x: 4, y: -5, d: "n", n: "PE" },
+    { id: "U", x: -2, y: 11, d: "s", n: "2/T1" }, { id: "V", x: 0, y: 11, d: "s", n: "4/T2" }, { id: "W", x: 2, y: 11, d: "s", n: "6/T3" }, { id: "PE2", x: 4, y: 11, d: "s", n: "PE" },
+    { id: "R1A", x: 8, y: -3, d: "e", n: "R1A" }, { id: "R1C", x: 8, y: -1, d: "e", n: "R1C" }, { id: "R2A", x: 8, y: 1, d: "e", n: "R2A" }, { id: "R2C", x: 8, y: 3, d: "e", n: "R2C" },
+    { id: "P24", x: 8, y: 5, d: "e", n: "+24V" }, { id: "RUN", x: 8, y: 7, d: "e", n: "RUN" }, { id: "COM", x: 8, y: 9, d: "e", n: "COM" }];
+  def("demarreur", { nom: "Démarreur progressif (ATS)", court: "Démarreur", cat: "api", pref: "U", p: { nom: "", acc: 5, ilt: 3.5, dec: 0 }, boite: [-3.4, -5, 8, 11],
+    libre: (id) => !/^(L1|L2|L3|U|V|W)$/.test(id), bornes: () => BORNES_DS });
   def("potentiometre", { nom: "Potentiomètre de consigne", court: "Potentiomètre", cat: "api", pref: "R", p: { pos: 50 }, boite: [-2, -2.8, 2.4, 2.8],
     bornes: () => [{ id: "1", x: -2, y: -2, d: "o", n: "1" }, { id: "2", x: -2, y: 0, d: "o", n: "2" }, { id: "3", x: -2, y: 2, d: "o", n: "3" }] });
 
@@ -186,7 +198,7 @@
 
   const CATS = [
     { id: "alim", nom: "Alimentation" }, { id: "prot", nom: "Protection" }, { id: "cmd", nom: "Commande" },
-    { id: "rel", nom: "Contacteurs et relais" }, { id: "rec", nom: "Récepteurs" }, { id: "api", nom: "Automate et variateur" }, { id: "po", nom: "Partie opérative" }, { id: "sol", nom: "Solaire et recharge" }];
+    { id: "rel", nom: "Contacteurs et relais" }, { id: "rec", nom: "Récepteurs" }, { id: "api", nom: "Automate, variateur, démarreur" }, { id: "po", nom: "Partie opérative" }, { id: "sol", nom: "Solaire et recharge" }];
 
   /* familles utiles au moteur et à l'éditeur */
   const SOLAIRES = ["panneaux", "sect_cc", "parafoudre", "onduleur", "batterie"];   // dessinés et câblés, pas simulés (la borne « irve », elle, charge)

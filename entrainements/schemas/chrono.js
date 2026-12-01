@@ -66,6 +66,7 @@
           lire: (E) => { const o = E.pieces && E.pieces[id]; return o && Array.isArray(o.X) ? o.X.map((n) => "X" + n).join(" ") : null; } });
       }
       else if (t === "variateur") ajouter({ k: "f:" + r, lib: r, sous: "fréquence de sortie", g: "ana", ty: "ana", min: 0, max: 50, fmt: (v) => nf(v, 1) + " Hz", lire: (E) => { const a = A(E, r); return a ? (a.fs || 0) : null; } });
+      else if (t === "demarreur") ajouter({ k: "f:" + r, lib: r, sous: "rampe du démarreur (tension de sortie)", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => (v >= 0.999 ? "démarrage fini" : nf(v * 100) + " % de la rampe"), lire: (E) => { const a = A(E, r); return a ? Math.min(1, (a.fs || 0) / 50) : null; } });
       else if (t === "potentiometre") ajouter({ k: "v:" + r, lib: r, sous: "potentiomètre", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => nf(v * 100) + " %", lire: (E) => { const a = A(E, r); return a && a.pos != null ? a.pos : null; } });
       else if (t === "chariot") ajouter({ k: "o:" + r, lib: r, sous: "position du chariot (droite en haut)", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => (v < 0.01 ? "à gauche" : v > 0.99 ? "à droite" : nf(v * 100) + " % de la course"), lire: (E) => { const a = A(E, r); return a && a.pos != null ? a.pos : null; } });
       else if (t === "cuve") ajouter({ k: "o:" + r, lib: r, sous: "niveau de la cuve", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => nf(v * 100) + " %", lire: (E) => { const a = A(E, r); return a && a.niv != null ? a.niv : null; } });

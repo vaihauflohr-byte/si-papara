@@ -74,6 +74,19 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    reçoivent le +24V du variateur ; vitesse par AI1 (0-10 V : potentiomètre sur +10V, AI1, COM, ou sortie AQ0 d'un
    automate), par sa molette, ou par les vitesses présélectionnées (LI3, LI4) ; rampes ACC et DEC. L'afficheur montre
    `rdY` ou la fréquence ; le panneau donne l'ordre reçu, la consigne et un curseur pour la molette ou le potentiomètre.
+   **Démarreur progressif** (même catégorie, `demarreur`, repère U, 1er décembre) : réseau sur 1/L1, 3/L2, 5/L3, moteur sur
+   2/T1, 4/T2, 6/T3 (les numéros 1 à 6 à côté des fils, L1… et T1… dans le boîtier) ; commande deux fils : RUN reçoit son
+   +24V par un contact, il démarre ; RUN ouvert, il arrête (roue libre si DEC = 0, sinon une rampe). Réglages : rampe ACC
+   (5 s), limite de courant ILt (2 à 5 In, 3,5 par défaut), DEC. Pendant la rampe, le courant reste à la limite ; sous
+   3 In, le démarrage dure plus longtemps (ACC × (3 / ILt)², le moteur a moins de couple). R1A-R1C : prêt ; R2A-R2C :
+   démarrage fini. L'afficheur montre `rdY`, `dEM` (rampe), `rUn` (fini), `PHF` ; la carte de la simulation, le
+   pourcentage de la rampe et les réglages. Ses sorties portent les phases du réseau : les fils sont colorés L1, L2, L3.
+   **La pointe de courant de chaque démarrage** est donnée par le journal (« M1 a démarré en 2,1 s, démarrage direct :
+   pointe de courant 6 In (31 A) ») et par la ligne « Tout va bien » : on compare le démarrage direct (6 In),
+   l'étoile-triangle (2 In, puis un peu plus au passage en triangle), le démarreur (la limite réglée) et le variateur
+   (pas de pointe). **Groupe électrogène** : un réglage du réseau (Source : réseau ou groupe électrogène, kVA) ; le
+   panneau donne son courant nominal et ce qu'il supporte (3 fois) ; si les moteurs lui demandent plus pendant 0,3 s, il
+   **cale** : plus aucune tension (journal, message, « le groupe a calé » sur le dessin) jusqu'à « Tout remettre à zéro ».
 8. **Partie opérative** (catégorie du même nom) : la machine elle-même, à côté du schéma. On la relie par des
    repères (panneau de droite) : le moteur qui l'entraîne et ses capteurs.
    - **Chariot sur rail** : il roule quand son moteur tourne (sens 1 : vers la droite, réglable), en `duree` secondes
@@ -392,6 +405,7 @@ Au doigt : glisser dans le vide déplace la feuille, deux doigts zooment, un app
 | `station` | station de pompage (comme la Deltalab SPBE-C du labo) : trois départs moteur (KM1-F1-M1 pour P1, KM2-F2-M2, KM3-F3-M3), les contacts 95-96 en série avec chaque bobine ; S1 (arrêt), S2 (marche), S3 (sélecteur : P3 à la place de P1), électrodes B1 (très bas) à B4 (très haut) sur %I0.0 à %I0.6 ; Ladder : S2 / S1 → %M0 (en service) ; sous B2 → S %M1 (pompe principale) ; sous B1 → S %M2 (P2 en renfort) ; B3 ou hors service → R %M1 et %M2 ; KM1 = M1 · /S3, KM3 = M1 · S3, KM2 = M2 ; H1 (alarme) = B4 + M0 · /B1 |
 | `api-variateur` | automate et variateur : %Q0.0 → LI1 (avant), %Q0.1 → LI2 (arrière), AQ0 → AI1 (5 V : 25 Hz ; 10 V avec S4 : 50 Hz), C0 au +24V du variateur, rampes de 2 s |
 | `variateur-pot` | variateur seul : interrupteurs S2 (LI1) et S3 (LI2) sur son +24V, potentiomètre R1 sur +10V, AI1, COM |
+| `demarreur` | démarreur progressif : Q1 (25 A), U1, M1 (11 kW) ; S1 (interrupteur) entre le +24V et RUN ; H1 (vert, « Démarré ») par R2A-R2C, en 230 V (repères L et N). S1 : rampe de 5 s à 3,5 In (85 A), puis H1 |
 | `defaut-tt` | sécurité électrique, schéma TT : Q1, l'interrupteur différentiel Q2 (3 pôles, 300 mA), KM1, F1, M1 (PE relié) ; commande marche-arrêt. Défaut sur M1 : Q2 déclenche (7,7 A) |
 | `regime-it` | schéma IT : le démarrage direct, le contrôleur d'isolement CPI1 (entre N et PE), son contact CPI1 11-14 allume H1 (rouge). Premier défaut : H1 ; deuxième, sur une autre phase : Q1 fond |
 
@@ -466,6 +480,7 @@ les mesures et les erreurs sont gardées (`schemas:dep:<élève>:<id>`, la panne
 | `d22-monte-charge` | Le monte-charge ralentit (câblage du labo, GRAFCET vide) | S2 : 40 Hz ; arrivée en haut « douce » (jamais trop vite, jamais en butée) ; S3 : descente douce ; porte ouverte : S2 ne fait rien ; porte ouverte en route : arrêt |
 | `d24-differentiel` | Le différentiel protège les personnes (schéma TT, Q2 posé, pas câblé) | S2 : M1 tourne, Q2 fermé, carcasse à la terre ; défaut d'isolement sur U : Q2 déclenche, M1 s'arrête ; défaut réparé, Q2 réarmé : M1 tourne |
 | `d23-station` | Les pompes en renfort (câblage du labo, Ladder vide) | S2 ; sous B2 : P1 ; à B3 : arrêt ; S3 : P3 principale ; sous B1 : P2 en renfort ; arrêt à B3 ; consommation 100 % : H1 ; S1 : tout s'arrête |
+| `d26-groupe` | Démarre la pompe sur le groupe électrogène (20 kVA : 87 A au plus ; M1 de 15 kW, In = 33 A ; U1 posé, sa commande à câbler, ILt à régler) | S1 sur marche, 15 s : le groupe n'a pas calé, la pointe de M1 reste sous 2,62 In, M1 tourne, U1 a fini (la solution : ILt = 2,5 In, ou 2 In) ; S1 sur arrêt : M1 et U1 à l'arrêt |
 
 Le défi 8 (GRAFCET) garde des fins de course actionnés à la main (sans chariot) : ses essais cliquent sur S3 et S4.
 
@@ -594,6 +609,21 @@ Une étape : `{ n, init, com, actions: [{ t: "n" | "s" | "r" | "inc" | "ana", v,
   horloge fictive (instantanés, toujours le même résultat).
 
 ### Automate et variateur
+
+- **Démarreur progressif** (`demarreur`, 1er décembre) : ses sorties U, V, W sont des sources `V:<clé>:U…` (comme celles
+  du variateur) qui reprennent les phases de ses entrées (`majDemarreur`) ; RUN : 24 V continu par rapport à COM. Sa rampe
+  `fs` (0 à 50) suit `taux()` : ACC × max(1, (3 / ILt)²), DEC = 0 : tout de suite. `finDS(d)` : démarrage fini (relais R2).
+  Le courant du moteur vient de `courantMoteur(pc, d)` (une seule fonction, pour la pince, l'analyseur, la pointe et le
+  groupe) : pendant la rampe, ILt × In (montée en 5 % de la rampe, descente sur les 8 derniers %), puis 0,8 In ; le
+  démarreur fait entrer le même courant par 1/L1, 3/L2, 5/L3. Détruit si le réseau arrive sur 2/T1… ou du 230 V sur sa
+  commande ; PHF s'il manque une phase.
+- **Pointe de courant** : chaque moteur garde `pointe` (fois In) depuis sa mise en marche (arrêté → en marche) jusqu'à
+  l'arrêt suivant ; à la fin du démarrage, une ligne du journal (durée, façon de démarrer, pointe en In et en A). Pendant
+  un démarrage, `avancer` va par pas de 0,1 s au plus (sinon une grande avance sauterait la pointe). Essai : `pointe:M1`
+  (au plus tant de fois In), et `groupe` (false : il ne doit pas caler).
+- **Groupe électrogène** (`reseau.p.source === "groupe"`, `kva`) : `courantGroupe()` additionne le courant de ligne des
+  moteurs (un variateur ne prend que la puissance utile) ; au-delà de 3 × kva × 1000 / (√3 × 400) pendant 0,3 s, `caler()`
+  coupe toutes les sources (`cale`), message et journal, jusqu'à `reinitialiser()`.
 
 - **Automate** (`automate`, repère API1) : alimenté quand il reçoit 24 V continu entre +24V et 0V, dans le bon sens
   (230 V ~ sur l'alimentation : il est détruit). Une entrée %I0.k vaut 1 quand elle reçoit 24 V continu par rapport à
@@ -811,6 +841,13 @@ Dans la page, `window.SchemasAtelier` donne accès au schéma et à la simulatio
 ## Essais
 
 Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
+- `t_ds.js` (Node, dans `/tmp/ds`, 41 contrôles) : le démarreur progressif (bornes, réglages, rampe, pointe à la limite,
+  85 A sur Q1, fin de démarrage, R2 et H1, 0,8 In en marche, roue libre et rampe DEC, durée sous 3 In, PHF, réseau sur
+  les sorties, 230 V sur RUN), les pointes des quatre démarrages (direct 6 In, étoile-triangle 2 In puis 2,3 In, variateur
+  1 In), le groupe électrogène (tient 0,25 s, cale à 0,3 s, repart à la remise à zéro, l'étoile-triangle passe), les
+  phases des sorties, le défi 26 (départ, ILt 3,5 et 3 : cale ; 2,5 et 2 : réussi). `e2e_ds.py` (dans `/tmp/ds`, 44
+  contrôles, PC et téléphone) : palette, pose, réglages et durée, réseau en groupe, l'exemple en simulation (écran, carte,
+  couleurs des sorties, journal, « Tout va bien »), le groupe qui cale et repart, le défi.
 - `t_irve.js` (Node, dans `/tmp/sol`, 25 contrôles) : la borne en simulation (alimentée, en charge, 7 400 W et 32 A sous
   230 V, courant de retour au neutre, voiture débranchée, différentiel déclenché, disjoncteur de 16 A qui déclenche
   après 2 s puis de nouveau une fois réarmé, 32 A qui tient, borne triphasée de 22 kW, phase manquante, neutre oublié).

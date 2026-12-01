@@ -450,6 +450,35 @@
     return b.s;
   }
 
+  /* ---------- démarreur progressif ---------- */
+  // puissance : réseau (ou groupe électrogène de o.groupe kVA), Q1, le démarreur U1, M1 (o.kw kW) ; x = 2, 4, 6
+  function puissanceDemarreur(b, o) {
+    o = o || {};
+    b.p("reseau", 2, 14, "", o.groupe ? { source: "groupe", kva: o.groupe } : null);
+    b.p("disj_moteur", 4, 21, "Q1", { cal: o.cal || 25 });
+    b.p("demarreur", 4, 31, "U1", o.ds || {});
+    b.p("moteur", 4, 50, "M1", { puissance: o.kw || 11 });
+    for (const x of [2, 4, 6]) b.f([x, 16], [x, 18]).f([x, 24], [x, 26]).f([x, 42], [x, 46]);
+    b.f([10, 16], [10, 25], [8, 25], [8, 26]).f([8, 42], [8, 46]);
+  }
+  // commande deux fils : S1 (interrupteur) entre le +24V et RUN du démarreur ; H1 s'allume quand le démarrage est fini (R2A-R2C)
+  function commandeDemarreur(b, o) {
+    o = o || {};
+    b.p("interrupteur", 20, 41, "S1", { nom: "Marche", num: "13-14" });
+    b.p("alim", 22, 28, "", { pot: "L" });
+    b.p("voyant", 28, 37, "H1", { nom: "Démarré", couleur: "vert" });
+    b.p("alim", 28, 44, "", { pot: "N" });
+    if (!o.sansS1) b.f([12, 36], [20, 36], [20, 38]).f([20, 44], [20, 46], [14, 46], [14, 38], [12, 38]);   // +24V → S1 → RUN
+    b.f([22, 30], [22, 32], [12, 32]).f([12, 34], [28, 34]).f([28, 40], [28, 42]);                         // L → R2A ; R2C → H1 → N
+  }
+  function exempleDemarreur(o) {
+    o = o || {};
+    const b = plan(o.titre || "Démarreur progressif : la pointe de courant limitée");
+    puissanceDemarreur(b, o);
+    commandeDemarreur(b, o);
+    return b.s;
+  }
+
   /* ---------- les exemples ---------- */
   /* ---------- les systèmes du labo : barrière, monte-charge, station de pompage ---------- */
   // jusqu'à 8 entrées sans croisement : les appareils en ligne (tous les 6 pas), leurs fils descendent en escalier vers %I0.k
@@ -768,6 +797,9 @@
     { id: "variateur-pot", titre: "Variateur, inverseur et potentiomètre", niveau: "Variateur",
       resume: "S2 : marche avant (LI1), S3 : marche arrière (LI2), alimentés par le +24V du variateur. Le potentiomètre R1 règle la vitesse sur AI1.",
       construire() { return exempleVariateurPot(); } },
+    { id: "demarreur", titre: "Démarreur progressif : la pointe de courant limitée", niveau: "Démarrage des moteurs",
+      resume: "S1 sur marche : le démarreur U1 démarre M1 (11 kW) en 5 s, le courant limité à 3,5 fois le courant nominal. H1 s'allume quand le démarrage est fini (R2A-R2C). Compare la pointe de courant (journal, chronogramme avec la pince) avec un démarrage direct (environ 6 In), étoile-triangle (2 In) ou par variateur (pas de pointe).",
+      construire() { return exempleDemarreur(); } },
     { id: "defaut-tt", titre: "Défaut d'isolement en TT : le différentiel", niveau: "Sécurité électrique",
       resume: "Schéma TT. Un défaut d'isolement sur M1 (carte « Défaut d'isolement », en simulation) fait passer environ 8 A par la terre : trop peu pour les fusibles de Q1, mais le différentiel Q2 (300 mA) coupe. Essaie sans Q2, ou en TN-S (réglage du réseau).",
       construire() { const b = plan("Défaut d'isolement en TT"); puissanceDifferentiel(b); commandeMA(b); return b.s; } },
@@ -1224,6 +1256,17 @@
         { texte: "S1 et S2 : les deux moteurs tournent", faire: [["basculer", "S1"], ["basculer", "S2"]], attendre: 6000, verifier: { M1: "marche", M2: "marche" } },
         { texte: "S3 : la batterie est en service, le cos φ à la tête (Q1) vaut au moins 0,93", faire: [["basculer", "S3"]], attendre: 500, verifier: { KM3: true, "cos:Q1": 0.93 }, si: "Q = P × (tan φ − tan φ') : relève P et Q sur Q1 avec l'analyseur, batterie hors service. La batterie doit fournir au moins ce Q, sans le dépasser de beaucoup." },
         { texte: "La batterie est celle du catalogue juste au-dessus du besoin, pas plus grosse", faire: [], attendre: 100, verifier: { "q:Q1": [3, 5.2] }, si: "Le besoin est d'environ 4,4 kvar : la batterie juste au-dessus fait 5 kvar. Plus grosse, elle coûte plus cher pour rien, et trop grosse elle renvoie de la puissance réactive au réseau." }
+      ] },
+    { id: "d26-groupe", titre: "Démarre la pompe sur le groupe électrogène", niveau: 2,
+      resume: "Câbler la commande d'un démarreur progressif et régler sa limite de courant pour ne pas faire caler un groupe électrogène.",
+      consigne: "<p>Le site est alimenté par un <b>groupe électrogène de 20 kVA</b> : son courant nominal est de 29 A, et il <b>cale</b> si on lui demande plus de <b>87 A</b> (3 fois). La pompe <b>M1</b> fait 15 kW : son courant nominal est de 33 A. En démarrage direct, elle demanderait environ 6 fois plus : le groupe calerait.</p><p>1 · Câble la commande du démarreur <b>U1</b> : son <b>+24V</b> → l'interrupteur <b>S1</b> → <b>RUN</b>.<br>2 · Calcule la limite de courant qu'il faut, puis règle <b>ILt</b> sur U1 (clique dessus).</p><p class=\"discret\">Plus la limite est basse, plus le démarrage est long : sous 3 In, le moteur a moins de couple.</p>",
+      indice: "87 A pour 33 A : le moteur peut demander au plus 2,6 fois son courant nominal. Choisis 2,5 In (ou 2 In). RUN doit recevoir le +24V du démarreur quand S1 est sur marche.",
+      depart() { return exempleDemarreur({ titre: "Défi · Le groupe électrogène", groupe: 20, kw: 15, cal: 40, sansS1: true }); },
+      exige: { U1: "demarreur", M1: "moteur", S1: "interrupteur" },
+      etapes: [
+        { texte: "S1 sur marche : le moteur démarre, et le groupe ne cale pas", faire: [["basculer", "S1"]], attendre: 15000, verifier: { groupe: false, "pointe:M1": 2.62, M1: "marche", U1: true },
+          si: "Le groupe ne fournit pas plus de 87 A : avec ses 33 A, M1 ne doit pas demander plus de 2,6 fois son courant nominal. Règle la limite ILt de U1, et vérifie que RUN reçoit le +24V par S1." },
+        { texte: "S1 sur arrêt : le moteur s'arrête", faire: [["basculer", "S1"]], attendre: 3000, verifier: { M1: "arret", U1: "arret" }, si: "Quand S1 est sur arrêt, RUN ne reçoit plus rien : U1 arrête le moteur." }
       ] }
   ];
 

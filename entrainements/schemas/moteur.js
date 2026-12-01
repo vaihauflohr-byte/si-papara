@@ -29,7 +29,7 @@
     sectionneur: "sectionneur", disjoncteur: "disjoncteur", disj_moteur: "disj_moteur", fusible: "fusible",
     bp_no: "bouton", bp_nf: "bouton", arret_urgence: "au", selecteur: "selecteur", interrupteur: "interrupteur",
     fdc_no: "fdc", fdc_nf: "fdc", capteur: "capteur", transfo: "transfo", voyant: "voyant", moteur: "moteur", moteur6: "moteur",
-    automate: "automate", variateur: "variateur", potentiometre: "potentiometre", capteur3: "capteur", chariot: "chariot", cuve: "cuve", tapis: "tapis", tri: "tri", electrovanne: "electrovanne",
+    automate: "automate", variateur: "variateur", demarreur: "demarreur", potentiometre: "potentiometre", capteur3: "capteur", chariot: "chariot", cuve: "cuve", tapis: "tapis", tri: "tri", electrovanne: "electrovanne",
     barriere: "barriere", montecharge: "montecharge", station: "station", differentiel: "differentiel", cpi: "cpi", condensateurs: "condensateurs", irve: "irve" };
   const MULTI = new Set(["bouton", "au", "selecteur", "interrupteur", "fdc", "capteur"]);   // plusieurs contacts pour un même appareil
   const A_BOBINE = new Set(["contacteur", "relais", "travail", "repos"]);
@@ -38,8 +38,9 @@
     differentiel: "un interrupteur différentiel", cpi: "un contrôleur d'isolement",
     fusible: "le fusible", bouton: "le bouton", au: "l'arrêt d'urgence", selecteur: "le sélecteur", interrupteur: "l'interrupteur",
     fdc: "le fin de course", capteur: "le capteur", transfo: "le transformateur", voyant: "le voyant", moteur: "le moteur",
-    automate: "l'automate", variateur: "le variateur", potentiometre: "le potentiomètre", chariot: "le chariot", cuve: "la cuve", tapis: "le tapis", tri: "le tapis de tri", electrovanne: "l'électrovanne",
+    automate: "l'automate", variateur: "le variateur", demarreur: "le démarreur", potentiometre: "le potentiomètre", chariot: "le chariot", cuve: "la cuve", tapis: "le tapis", tri: "le tapis de tri", electrovanne: "l'électrovanne",
     barriere: "la barrière", montecharge: "le monte-charge", station: "la station de pompage" };
+  const T_DS = { U: "2/T1", V: "4/T2", W: "6/T3" };   // les sorties d'un démarreur progressif
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const nf1 = (x) => String(Math.round(x * 10) / 10).replace(".", ",");
 
@@ -99,7 +100,7 @@
     const nomPot = (p) => (INFO[p] ? INFO[p].nom : p);
 
     let t = 0, sale = true, defaut = null;
-    let coupe = false, avant = null;   // consignation : l'alimentation générale coupée ; avant : les potentiels juste avant la coupure
+    let coupe = false, avant = null, cale = false;   // cale : le groupe électrogène a calé (plus de tension nulle part)   // consignation : l'alimentation générale coupée ; avant : les potentiels juste avant la coupure
     const journal = [], courts = [];
     const dev = {}, devDe = new Map(), remarques = [];
     let vibrentAvant = new Set();
@@ -122,7 +123,7 @@
         case "cpi": Object.assign(d, { alarme: false, actionne: false }); break;
         case "fusible": d.fondu = false; break;
         case "bouton": Object.assign(d, { appuye: false, maintenu: false }); break;
-        case "moteur": Object.assign(d, { w: 0, sens: 0, etatM: "arret", couplage: null, chauffe: 0, tente: false, grille: false, var: null, bloque: false, regleBas: false }); break;
+        case "moteur": Object.assign(d, { w: 0, sens: 0, etatM: "arret", couplage: null, chauffe: 0, tente: false, grille: false, var: null, bloque: false, regleBas: false, pointe: 0, dem: false, tourne: false, t0: 0 }); break;
         case "chariot": Object.assign(d, { pos: P.depart === "droite" ? 1 : P.depart === "milieu" ? 0.5 : 0, vit: 0, butee: 0, butees: 0 }); break;
         case "tapis": Object.assign(d, { pos: 0, vit: 0, vues: 0, bac: 0, entrees: 0 }); break;
         case "tri": Object.assign(d, { pos: 0, vit: 0, vues: 0, bac: 0, entrees: 0, r: 0, bac1: 0, bac2: 0, cote: 0, tombees: 0, coince: false }); break;
@@ -132,6 +133,7 @@
         case "montecharge": Object.assign(d, { pos: P.depart === "haut" ? 1 : 0, vit: 0, butee: 0, butees: 0, porte: true, dangers: 0, danger: false, brusques: 0 }); break;
         case "automate": Object.assign(d, { alim: false, grille: false, run: d.run === false ? false : true, actif: false, entrees: new Array(8).fill(false), sorties: new Array(8).fill(false), aq: 0, ko: new Set(), instable: false, api: SA.creerAutomate(d.principal && d.principal.prog), alimTxt: "" }); break;
         case "variateur": Object.assign(d, { alim: false, grille: false, defaut: null, fs: 0, cible: 0, dir: 1, LI: [false, false, false, false], ai1: 0, ordre: 0, deux: false, fRef: 0, origine: "AI1", molette: d.molette == null ? 0.5 : d.molette, aiTrop: false }); break;
+        case "demarreur": Object.assign(d, { alim: false, grille: false, defaut: null, fs: 0, cible: 0, dir: 1, LI: [false], ordre: 0, fRef: 50 }); break;
         case "potentiometre": d.pos = clamp((Number(P.pos) || 0) / 100, 0, 1); break;
         default: d.actionne = false; if (d.sorte === "capteur") Object.assign(d, { alim: false, grille: false });
       }
@@ -245,6 +247,10 @@
       } else if (T === "variateur" && d) {
         cond.push({ pc, i: 0, n1: nd(pc, "R1A"), n2: nd(pc, "R1C"), b1: "R1A", b2: "R1C", ferme: () => d.alim && !d.grille && !d.defaut });
         cond.push({ pc, i: 1, n1: nd(pc, "PE"), n2: nd(pc, "PE2"), b1: "PE", b2: "PE2", ferme: () => true });   // la borne de terre traverse le variateur
+      } else if (T === "demarreur" && d) {
+        cond.push({ pc, i: 0, n1: nd(pc, "R1A"), n2: nd(pc, "R1C"), b1: "R1A", b2: "R1C", ferme: () => d.alim && !d.grille && !d.defaut });   // prêt
+        cond.push({ pc, i: 1, n1: nd(pc, "R2A"), n2: nd(pc, "R2C"), b1: "R2A", b2: "R2C", ferme: () => finDS(d) });                          // démarrage fini
+        cond.push({ pc, i: 2, n1: nd(pc, "PE"), n2: nd(pc, "PE2"), b1: "PE", b2: "PE2", ferme: () => true });   // la terre traverse le démarreur
       }
     }
     // panne : le contact (ou le pôle) bouge comme d'habitude, mais il ne conduit plus (soudé : il reste fermé)
@@ -257,8 +263,8 @@
     const sources = [], analog = [];   // analog : sources de tension 0-10 V (sortie AQ0, +10 V, curseur d'un potentiomètre)
     for (const pc of pieces) {
       const P = M.parametres(pc);
-      if (pc.type === "alim") sources.push({ n: nd(pc, "a"), pot: POT_ALIM[P.pot] || "L1", actif: () => !coupe, renvoi: true });
-      else if (pc.type === "reseau") for (const id of ["L1", "L2", "L3", "N", "PE"]) sources.push({ n: nd(pc, id), pot: id, actif: () => !coupe, renvoi: true });
+      if (pc.type === "alim") sources.push({ n: nd(pc, "a"), pot: POT_ALIM[P.pot] || "L1", actif: () => !coupe && !cale, renvoi: true });
+      else if (pc.type === "reseau") for (const id of ["L1", "L2", "L3", "N", "PE"]) sources.push({ n: nd(pc, id), pot: id, actif: () => !coupe && !cale, renvoi: true });
       else if (pc.type === "transfo") {
         const d = devDe.get(pc.id), k = "T:" + d.cle, sec = Number(P.sec) || 24;
         INFO[k + "+"] = { chaud: true, net: k, v: sec, nom: `${d.ref} ${sec} V` };
@@ -271,6 +277,11 @@
         d.k = k;
         sources.push({ n: nd(pc, "P24"), pot: "+24", actif: () => d.alim && !d.grille }, { n: nd(pc, "COM"), pot: "0V", actif: () => d.alim && !d.grille });
         analog.push({ n: nd(pc, "P10"), valeur: () => 10, actif: () => d.alim && !d.grille });
+      } else if (pc.type === "demarreur") {   // ses sorties suivent ses entrées (mêmes phases), le temps de la rampe et après
+        const d = devDe.get(pc.id), k = "V:" + d.cle;
+        ["U", "V", "W"].forEach((b, i) => { INFO[k + ":" + b] = { chaud: true, net: k, ph: i, nom: `${d.ref} ${T_DS[b]}`, var: d }; sources.push({ n: nd(pc, b), pot: k + ":" + b, actif: () => sortieVar(d) }); });
+        d.k = k;
+        sources.push({ n: nd(pc, "P24"), pot: "+24", actif: () => d.alim && !d.grille }, { n: nd(pc, "COM"), pot: "0V", actif: () => d.alim && !d.grille });
       } else if (pc.type === "automate") {
         const d = devDe.get(pc.id);
         analog.push({ n: nd(pc, "AQ0"), valeur: () => d.aq, actif: () => d.actif });
@@ -286,6 +297,9 @@
       }
     }
     const sortieVar = (d) => d.alim && !d.grille && !d.defaut && (Math.abs(d.cible) > 0 || Math.abs(d.fs) > 1e-9);
+    // démarreur progressif : démarrage fini (relais R2) ; sa limite de courant ILt, en fois le courant nominal du moteur
+    function finDS(d) { return d.alim && !d.grille && !d.defaut && d.ordre === 1 && d.fs >= 50 - 1e-9; }
+    function limiteDS(d) { return clamp(Number(M.parametres(d.principal).ilt) || 3.5, 1.5, 6); }
 
     /* ----- les récepteurs ----- */
     const charges = [];
@@ -317,6 +331,9 @@
     const pcRes = pieces.find((q) => q.type === "reseau"), PRes = pcRes ? M.parametres(pcRes) : {};
     const SLT = /^(TT|TN-S|IT)$/.test(PRes.slt) ? PRes.slt : "TT", RA = Math.max(0.1, Number(PRes.ra) || 20), RN = Math.max(0.1, Number(PRes.rn) || 10);
     const ID_TT = 230 / (RA + RN), UC_TT = RA * ID_TT;
+    // groupe électrogène : il cale si les moteurs lui demandent plus de 3 fois son courant nominal pendant plus de 0,3 s
+    const GROUPE = PRes.source === "groupe" ? { kva: Math.max(1, Number(PRes.kva) || 20), trop: 0 } : null;
+    if (GROUPE) GROUPE.imax = (3 * GROUPE.kva * 1000) / (Math.sqrt(3) * 400);
     const isoDef = new Map();   // appareil moteur → les bornes en défaut
     let isoVivants = [], itDouble = false, itPhase = null;
     const differentiels = appareils.filter((d) => d.sorte === "differentiel" && d.principal), cpis = appareils.filter((d) => d.sorte === "cpi" && d.principal);
@@ -526,6 +543,7 @@
     /* ----- automates et variateurs : mis à jour après chaque point fixe ----- */
     const automates = appareils.filter((d) => d.sorte === "automate" && d.principal);
     const variateurs = appareils.filter((d) => d.sorte === "variateur" && d.principal);
+    const demarreurs = appareils.filter((d) => d.sorte === "demarreur" && d.principal), convs = variateurs.concat(demarreurs);
     const NOMB = { P24: "+24V", LI1: "LI1", LI2: "LI2", LI3: "LI3", LI4: "LI4", COM: "COM", P10: "+10V", AI1: "AI1" };
     /* tension 0-10 V d'un nœud, par rapport au 0 V (null : en l'air ; NaN : alternatif ou mélange) */
     function vNoeud(uf, m, n, sauf, prof) {
@@ -539,14 +557,16 @@
       let x = "";
       for (const d of automates) { x += (d.actif ? "1" : "0") + (d.grille ? "g" : ""); for (const b of d.sorties) x += b ? "1" : "0"; x += ";"; }
       for (const d of variateurs) x += (d.alim ? "1" : "0") + (d.grille ? "g" : "") + (d.defaut || "") + (sortieVar(d) ? "1" : "0") + ";";
+      for (const d of demarreurs) x += (d.alim ? "1" : "0") + (d.grille ? "g" : "") + (d.defaut || "") + (sortieVar(d) ? "1" : "0") + (finDS(d) ? "f" : "") + ";";
       return x;
     }
     function electronique(uf, m) {
       const iso = isoDef.size || differentiels.length || cpis.length || itDouble || itPhase;
-      if (!automates.length && !variateurs.length && !iso) return null;
+      if (!automates.length && !variateurs.length && !demarreurs.length && !iso) return null;
       const avant = sigElec() + sigIso();
       for (const d of automates) majAutomate(d, uf, m);
       for (const d of variateurs) majVariateur(d, uf, m);
+      for (const d of demarreurs) majDemarreur(d, uf, m);
       if (iso) majIsolement(uf, m);
       const apres = sigElec() + sigIso();
       return apres === avant ? null : apres;
@@ -613,7 +633,40 @@
       d.dir = d.fs !== 0 ? Math.sign(d.fs) : d.cible !== 0 ? Math.sign(d.cible) : d.dir;
       INFO[d.k + ":V"].ph = d.dir > 0 ? 1 : 2; INFO[d.k + ":W"].ph = d.dir > 0 ? 2 : 1;   // marche arrière : deux phases croisées
     }
-    function taux(d) { const P = M.parametres(d.principal); return { acc: 50 / clamp(Number(P.acc) || 3, 0.1, 600) / 1000, dec: 50 / clamp(Number(P.dec) || 3, 0.1, 600) / 1000 }; }   // Hz par ms
+    // démarreur progressif : commande deux fils (RUN reçoit son +24V : marche) ; ses sorties reprennent les phases de ses entrées
+    const NOMD = { P24: "+24V", RUN: "RUN", COM: "COM" };
+    function majDemarreur(d, uf, m) {
+      const pc = d.principal, pb = (b) => potDe(uf, m, nd(pc, b));
+      if (!d.grille) for (const b of ["U", "V", "W"]) {
+        const p = pb(b), i = info(p);
+        if (i && i.chaud && i.net === "R") { detruire(d, `le réseau (${nomPot(p)}) arrive sur sa borne ${T_DS[b]}. 2/T1, 4/T2, 6/T3 vont au moteur : le réseau se branche sur 1/L1, 3/L2, 5/L3`); break; }
+      }
+      if (!d.grille) for (const b of Object.keys(NOMD)) {
+        const p = pb(b), i = info(p);
+        if (i && i.chaud && (i.net === "R" || (i.net.indexOf("T:") === 0 && i.v >= 100))) { detruire(d, `sa borne ${NOMD[b]} reçoit ${nomPot(p)}. Sa commande est en 24 V continu : son +24V → un contact → RUN`); break; }
+      }
+      const ph = ["L1", "L2", "L3"].map((b) => { const i = info(pb(b)); return i && i.chaud && i.net === "R" ? i.ph : null; });
+      const n = new Set(ph.filter((x) => x !== null)).size;
+      const avant = d.alim && !d.defaut && d.fs > 0.05;
+      d.defaut = !d.grille && n > 0 && n < 3 ? "PHF" : null;
+      d.alim = n === 3 && !d.grille;
+      if (!d.alim || d.defaut) { if (avant) log("alerte", `${d.ref} n'est plus alimenté : le moteur s'arrête en roue libre.`, { refs: [d.ref] }); d.fs = 0; }
+      const u = tension(pb("RUN"), pb("COM"));
+      d.LI = [d.alim && !d.defaut && u.v === 24 && !u.ac];
+      d.ordre = d.LI[0] ? 1 : 0;
+      d.cible = d.alim && !d.defaut ? 50 * d.ordre : 0;
+      if (n === 3) ["U", "V", "W"].forEach((b, k) => { INFO[d.k + ":" + b].ph = ph[k]; });   // 1/L1 → 2/T1, 3/L2 → 4/T2, 5/L3 → 6/T3
+    }
+    // les rampes, en Hz par ms. Démarreur : la rampe ACC dure plus longtemps si la limite de courant est basse (sous 3 In, le
+    // couple du moteur baisse comme le carré du courant) ; DEC = 0 : arrêt en roue libre (tout de suite)
+    function taux(d) {
+      const P = M.parametres(d.principal);
+      if (d.sorte === "demarreur") {
+        const k = limiteDS(d), acc = clamp(Number(P.acc) || 5, 0.5, 120) * Math.max(1, (3 / k) * (3 / k)), dec = Number(P.dec) > 0 ? clamp(Number(P.dec), 0.5, 120) : 0.001;
+        return { acc: 50 / acc / 1000, dec: 50 / dec / 1000 };
+      }
+      return { acc: 50 / clamp(Number(P.acc) || 3, 0.1, 600) / 1000, dec: 50 / clamp(Number(P.dec) || 3, 0.1, 600) / 1000 };
+    }
     function rampe(d, dt) {
       if (!d.alim || d.defaut || d.grille) { d.fs = 0; return; }
       const c = d.cible, { acc, dec } = taux(d);
@@ -980,14 +1033,27 @@
     const chauffant = (d) => !d.grille && (d.etatM === "2ph" || d.etatM === "couplage" || d.etatM === "surtension" || (d.etatM === "marche" && (d.bloque || d.regleBas)));
     function integrer(dt) {
       for (const pc of pieces) if (pc.type === "irve") { const d = devDe.get(pc.id); if (d && d.sur) d.chauffe += dt; }
-      for (const d of variateurs) rampe(d, dt);
-      for (const { d } of moteurs) {
+      if (GROUPE && !cale && !coupe) { if (courantGroupe() > GROUPE.imax) { GROUPE.trop += dt; if (GROUPE.trop >= 300 - 1e-6) GROUPE.doitCaler = true; } else GROUPE.trop = 0; }
+      for (const d of convs) rampe(d, dt);
+      for (const { pc, d } of moteurs) {
         let cible = 0;
         const marche = d.etatM === "marche" || d.etatM === "surtension";
+        // la pointe de courant d'un démarrage : de la mise en marche (moteur arrêté) jusqu'à l'arrêt suivant
+        if (marche && !d.tourne && Math.abs(d.w) < 0.05) { d.dem = true; d.t0 = t; d.pointe = 0; }
+        d.tourne = marche;
+        if (!marche) d.dem = false;
+        const c0 = marche ? courantMoteur(pc, d) : null;
+        if (c0) d.pointe = Math.max(d.pointe, c0.I / c0.iN);
         if (marche) cible = d.bloque ? 0 : d.sens * d.niveau * (d.var ? Math.abs(d.var.fs) / 50 : 1);
         else if (d.etatM === "2ph" && Math.abs(d.w) > 0.25) cible = Math.sign(d.w) * 0.8;   // il tournait : il continue en peinant
         d.w += (cible - d.w) * (1 - Math.exp(-dt / (marche && d.var ? 140 : 700)));   // sur variateur, le moteur suit la rampe
         if (Math.abs(d.w) < 1e-4 && cible === 0) d.w = 0;
+        if (marche) { const c1 = courantMoteur(pc, d); if (c1) d.pointe = Math.max(d.pointe, c1.I / c1.iN); }
+        if (d.dem && marche && !d.bloque && Math.abs(cible) > 0.05 && Math.abs(cible - d.w) < 0.03 && (!d.var || d.var.fs === d.var.cible)) {
+          d.dem = false;
+          const mode = d.var ? (d.var.sorte === "demarreur" ? `, par le démarreur progressif ${d.var.ref}` : `, par le variateur ${d.var.ref}`) : d.couplage === "etoile" ? ", en étoile" : ", démarrage direct";
+          log("info", `${d.ref} a démarré en ${nf1((t + dt - d.t0) / 1000)} s${mode} : pointe de courant ${nf1(d.pointe)} In (${Math.round(d.pointe * In(pc))} A).`, { refs: [d.ref], pointe: d.pointe });
+        }
         if (chauffant(d)) d.chauffe += dt; else d.chauffe = Math.max(0, d.chauffe - dt / 2);
         if (!chauffant(d) && d.chauffe === 0) d.tente = false;
       }
@@ -1060,16 +1126,24 @@
       }
       for (const pc of pieces) if (pc.type === "irve") { const d = devDe.get(pc.id); if (d && d.sur && d.chauffe < SEUIL_IRVE - 1e-6) e = Math.min(e, t + (SEUIL_IRVE - d.chauffe)); }
       for (const d of automates) if (d.actif) { const pe = d.api.prochain(); if (pe < Infinity) e = Math.min(e, Math.max(pe, t + 0.001)); }
-      for (const d of variateurs) e = Math.min(e, finRampe(d));
+      for (const d of convs) e = Math.min(e, finRampe(d));
+      for (const { d } of moteurs) if (d.dem && (d.etatM === "marche" || d.etatM === "surtension") && !d.bloque) {   // la fin d'un démarrage (pour le journal)
+        const c = d.sens * d.niveau * (d.var ? Math.abs(d.var.fs) / 50 : 1), ec = Math.abs(c - d.w);
+        if (Math.abs(c) > 0.05 && ec >= 0.03) e = Math.min(e, t + Math.max(1, (d.var ? 140 : 700) * Math.log(ec / 0.0299)));
+      }
+      if (GROUPE && !cale && !coupe && courantGroupe() > GROUPE.imax) e = Math.min(e, t + Math.max(1, 300 - GROUPE.trop));
       for (const s of systemes) e = Math.min(e, prochainSysteme(s));
       return e;
     }
+    // un moteur qui démarre (ou va démarrer) : on avance par pas de 0,1 s au plus, pour suivre sa pointe de courant
+    const demarrage = () => moteurs.some(({ d }) => (d.etatM === "marche" || d.etatM === "surtension") && (d.dem || (!d.tourne && Math.abs(d.w) < 0.05)));
     function avancer(ms) {
       const fin = t + Math.max(0, Number(ms) || 0);
       for (let garde = 0; garde < 100000; garde++) {
-        const e = prochain(), jusqua = Math.min(e, fin);
+        const e = prochain(), jusqua = Math.min(e, fin, demarrage() ? t + 100 : Infinity);
         if (jusqua > t) { integrer(jusqua - t); t = jusqua; }
-        if (e <= fin) { traiterChauffe(); evaluer(); } else break;
+        if (GROUPE && GROUPE.doitCaler) { GROUPE.doitCaler = false; if (!cale) caler(); }
+        if (e <= jusqua) { traiterChauffe(); evaluer(); } else if (jusqua >= fin) break;
       }
       if (sale) evaluer();
       return api;
@@ -1158,11 +1232,22 @@
       evaluer();
       return true;
     }
+    // le courant que les moteurs demandent au groupe électrogène (par phase) ; un variateur ne prend au réseau que la puissance utile
+    function courantGroupe() {
+      let I = 0;
+      for (const { pc, d } of moteurs) { const c = courantMoteur(pc, d); if (c) I += d.var && d.var.sorte === "variateur" ? c.I * Math.abs(d.w) * 0.9 : c.I; }
+      return I;
+    }
+    function caler() {
+      cale = true; sale = true;
+      const I = courantGroupe();
+      log("erreur", `Le groupe électrogène a calé : les moteurs lui demandaient ${Math.round(I)} A, et il ne peut pas fournir plus de ${Math.round(GROUPE.imax)} A (3 fois son courant nominal, ${nf1(GROUPE.kva)} kVA). Plus aucune tension. Limite la pointe de courant au démarrage (étoile-triangle, démarreur progressif, variateur), puis « Tout remettre à zéro ».`, { refs: [], cale: true });
+    }
     function rearmerAlimentation() { if (!defaut) return false; defaut = null; log("info", "Alimentation remise."); evaluer(); return true; }
     function reinitialiser() {
       for (const d of appareils) etatInitial(d);
       appliquerCapteurs();
-      defaut = null; coupe = false; avant = null; isoDef.clear(); isoVivants = []; itDouble = false; itPhase = null; t = 0; journal.length = 0; courts.length = 0; vibrentAvant = new Set(); oscilleAvant = false; evaluer(); return api;
+      defaut = null; coupe = false; cale = false; if (GROUPE) { GROUPE.trop = 0; GROUPE.doitCaler = false; } avant = null; isoDef.clear(); isoVivants = []; itDouble = false; itPhase = null; t = 0; journal.length = 0; courts.length = 0; vibrentAvant = new Set(); oscilleAvant = false; evaluer(); return api;
     }
 
     /* ----- ce que la page (ou un essai) lit ----- */
@@ -1241,6 +1326,11 @@
           if (d.aiTrop) L.push({ niveau: "alerte", texte: `L'entrée AI1 de ${d.ref} reçoit plus de 10 V : c'est une entrée 0-10 V (consigne).`, refs: [d.ref] });
         }
       }
+      for (const d of demarreurs) {
+        if (d.grille) L.push({ niveau: "erreur", texte: `${d.ref} est détruit. Corrige le schéma, puis « Tout remettre à zéro ».`, refs: [d.ref] });
+        else if (d.defaut === "PHF") L.push({ niveau: "alerte", texte: `${d.ref} affiche PHF : il manque une phase sur ses bornes 1/L1, 3/L2, 5/L3.`, refs: [d.ref] });
+      }
+      if (cale) L.push({ niveau: "erreur", texte: "Le groupe électrogène a calé : plus aucune tension. Limite la pointe de courant au démarrage (étoile-triangle, démarreur progressif, variateur), puis « Tout remettre à zéro ».", refs: [] });
       for (const d of appareils) {
         if (d.sorte === "thermique" && d.declenche) L.push({ niveau: "alerte", texte: `${d.ref || "Le relais thermique"} a déclenché : « Réarmer » quand le défaut est réglé.`, refs: [d.ref] });
         if ((d.sorte === "disjoncteur" || d.sorte === "disj_moteur") && d.declenche) L.push({ niveau: "alerte", texte: `${d.ref} a déclenché : « Réarmer » quand le défaut est réglé.`, refs: [d.ref] });
@@ -1276,10 +1366,11 @@
         else if (d.sorte === "disjoncteur" || d.sorte === "disj_moteur" || d.sorte === "differentiel") { o.ouvert = !d.ferme; o.declenche = d.declenche; }
         else if (d.sorte === "cpi") o.alarme = d.alarme;
         else if (d.sorte === "fusible") o.fondu = d.fondu;
-        else if (d.sorte === "moteur") Object.assign(o, { etatM: d.etatM, w: d.w, sens: d.sens, couplage: d.couplage, chauffe: d.chauffe / SEUIL_TH, grille: d.grille, terre: d.terre, defauts: [...(isoDef.get(d) || [])] });
+        else if (d.sorte === "moteur") Object.assign(o, { etatM: d.etatM, w: d.w, sens: d.sens, couplage: d.couplage, chauffe: d.chauffe / SEUIL_TH, grille: d.grille, terre: d.terre, defauts: [...(isoDef.get(d) || [])], pointe: d.pointe, dem: d.dem });
         if (d.sorte === "bouton") { o.appuye = d.appuye; o.maintenu = d.maintenu; }
         if (d.sorte === "automate") Object.assign(o, { alim: d.alim, actif: d.actif, run: d.run, grille: d.grille, entrees: d.entrees.slice(), sorties: d.sorties.slice(), aq: d.aq, ko: [...d.ko], X: d.actif ? d.api.etat().X : [] });
         if (d.sorte === "variateur") Object.assign(o, { alim: d.alim, grille: d.grille, defaut: d.defaut, f: d.fs, cible: d.cible, LI: d.LI.slice(), ordre: d.ordre });
+        if (d.sorte === "demarreur") Object.assign(o, { alim: d.alim, grille: d.grille, defaut: d.defaut, f: d.fs, cible: d.cible, LI: d.LI.slice(), ordre: d.ordre, prog: clamp(d.fs / 50, 0, 1), fini: finDS(d), ilt: limiteDS(d) });
         if (d.sorte === "potentiometre") o.pos = d.pos;
         // partie opérative : sa position (ou son niveau), et l'état des capteurs qu'elle actionne (null : pas relié)
         const ac = (x) => (x ? !!x.actionne : null);
@@ -1303,19 +1394,23 @@
         for (const k of ["alim", "grille", "declenche", "ferme", "fondu", "fondus", "appuye", "maintenu", "actionne", "etatM", "sens", "couplage", "w", "terre", "delai",
           "run", "actif", "entrees", "sorties", "aq", "fs", "cible", "defaut", "LI", "ai1", "ordre", "fRef", "origine", "pos", "molette", "deux",
           "vit", "butee", "butees", "niv", "conso", "deborde", "debords", "vide", "envers", "piloteRef", "bloque", "vues", "bac", "entrees", "r", "bac1", "bac2", "cote", "coince",
-          "passees", "chocs", "surVoiture", "porte", "dangers", "danger", "brusques", "main", "alarme"]) if (d[k] !== undefined) o[k] = Array.isArray(d[k]) ? d[k].slice() : d[k];
+          "passees", "chocs", "surVoiture", "porte", "dangers", "danger", "brusques", "main", "alarme", "pointe", "dem"]) if (d[k] !== undefined) o[k] = Array.isArray(d[k]) ? d[k].slice() : d[k];
         if (d.sorte === "barriere") o.voitures = d.voitures.length;
         if (d.sorte === "station") o.pompes = d.mots.map((m) => pompeSt(m, false) > 0);
         if (A_BOBINE.has(d.sorte)) o.prog = progression(d);
         if (d.sorte === "automate") { o.api = d.api.etat(); o.erreurs = d.api.erreurs.length; o.ko = [...d.ko]; }
-        if (d.sorte === "moteur" && d.var) o.variateur = d.var.ref;
+        if (d.sorte === "moteur" && d.var) { if (d.var.sorte === "demarreur") o.demarreur = d.var.ref; else o.variateur = d.var.ref; }
+        if (d.sorte === "demarreur") { o.fini = finDS(d); o.ilt = limiteDS(d); }
         if (d.sorte === "moteur") o.defauts = [...(isoDef.get(d) || [])];
         if (d.sorte === "irve") { o.branche = d.branche; o.charge = d.alim && d.branche; }
         appareilsEtat[d.ref] = o;
       }
       const recents = new Set();
       for (const c of courts) if (t - c.t < 2500) for (const n of c.noeuds) recents.add(n);
-      return { t, defaut: !!defaut, coupe, slt: SLT, itPhase, noeuds, court: [...recents], pieces: pieceEtat, appareils: appareilsEtat, messages: messages(), journal: journal.slice() };
+      if (pcRes) pieceEtat[pcRes.id] = Object.assign(pieceEtat[pcRes.id] || {}, { cale, groupe: !!GROUPE });
+      const phases = {};   // les sorties d'un démarreur portent les phases du réseau : la page les colore comme elles
+      for (const d of demarreurs) if (d.k && sortieVar(d)) for (const b of ["U", "V", "W"]) phases[d.k + ":" + b] = INFO[d.k + ":" + b].ph;
+      return { t, defaut: !!defaut, coupe, cale, phases, slt: SLT, itPhase, noeuds, court: [...recents], pieces: pieceEtat, appareils: appareilsEtat, messages: messages(), journal: journal.slice() };
     }
     /* ----- le voltmètre (haute impédance) : ce qu'il lit entre deux bornes ----- */
     const voit = [];   // il « voit à travers » les récepteurs, les enroulements des moteurs, les entrées des automates
@@ -1329,6 +1424,7 @@
       if (pc.type === "automate") { for (let k = 0; k < 8; k++) voit.push([nd(pc, "I" + k), nd(pc, "COM")]); voit.push([nd(pc, "p24"), nd(pc, "m0")]); }
       else if (pc.type === "transfo") voit.push([nd(pc, "s1"), nd(pc, "s2")]);
       else if (pc.type === "variateur") for (const li of ["LI1", "LI2", "LI3", "LI4"]) voit.push([nd(pc, li), nd(pc, "COM")]);
+      else if (pc.type === "demarreur") voit.push([nd(pc, "RUN"), nd(pc, "COM")]);
     }
     const voitOk = voit.filter(([x, y]) => x >= 0 && y >= 0);
     function vu(n) {   // le potentiel d'un point, vu par le voltmètre
@@ -1395,7 +1491,8 @@
       if (u.inconnu || !u.v) return zero;
       let v = u.v;
       const iv = info(A.p) && info(A.p).var ? info(A.p).var : info(B.p) && info(B.p).var ? info(B.p).var : null;
-      if (iv) v = Math.round(400 * clamp(Math.abs(iv.fs || 0) / 50, 0, 1));   // sortie d'un variateur : la tension suit la fréquence
+      if (iv && iv.sorte === "demarreur") v = Math.round(v * (iv.fs >= 50 ? 1 : 0.3 + 0.7 * clamp(iv.fs / 50, 0, 1)));   // démarreur : la tension monte avec la rampe (de 30 à 100 %)
+      else if (iv) v = Math.round(400 * clamp(Math.abs(iv.fs || 0) / 50, 0, 1));   // sortie d'un variateur : la tension suit la fréquence
       return { v, ac: true, texte: `${v} V ~` };
     }
     /* ----- consignation : couper l'alimentation générale (réseau et repères), et la remettre -----
@@ -1475,6 +1572,26 @@
     }
     const argDiff = (a, b) => { const A = vPh(a), B = vPh(b); if (!A || !B) return null; const re = A.re - B.re, im = A.im - B.im; return Math.hypot(re, im) < 1e-9 ? null : { deg: (Math.atan2(im, re) * 180) / Math.PI, v: Math.hypot(re, im) }; };
     const In = (pc) => ((Number(M.parametres(pc).puissance) || 2.2) * 1000) / (RAC3 * 400 * 0.8 * 0.82);
+    /* le courant de ligne d'un moteur (A) et son déphasage (°), d'après son état ; null s'il ne consomme rien.
+       Démarreur progressif : pendant la rampe, le courant reste à la limite réglée (ILt fois In), puis il retombe à 0,8 In. */
+    function courantMoteur(pc, d) {
+      const marche = d.etatM === "marche" || d.etatM === "surtension";
+      if (!marche && d.etatM !== "2ph") return null;
+      const iN = In(pc), cible = Math.abs(d.niveau || 1) * (d.var ? Math.abs(d.var.fs) / 50 : 1);
+      let I, phi;
+      if (d.etatM === "2ph" || d.bloque) { I = 6 * iN * (d.etatM === "2ph" ? 0.87 : 1); phi = 72; }
+      else if (d.var && d.var.sorte === "demarreur") {
+        const ds = d.var, r = clamp(Math.abs(ds.fs) / 50, 0, 1), k = limiteDS(ds);
+        if (ds.cible > 0 && r < 1) { I = iN * Math.max(0.8, Math.min(k * Math.min(1, r / 0.05), 0.8 + (k - 0.8) * Math.min(1, (1 - r) / 0.08))); phi = 55; }
+        else if (ds.cible > 0) { I = 0.8 * iN; phi = 37; }
+        else { I = iN * (0.5 + 0.3 * r); phi = 45; }   // arrêt en douceur (rampe DEC)
+        return { I, phi, iN };   // le démarreur limite le courant de ligne, quel que soit le couplage
+      }
+      else if (d.var) { I = iN * (0.4 + 0.4 * Math.abs(d.w)) + (Math.abs(cible - Math.abs(d.w)) > 0.05 ? 0.3 * iN : 0); phi = 37; }
+      else { const lag = Math.max(0, 1 - Math.abs(d.w) / Math.max(0.05, cible)); I = iN * (0.8 + 5.2 * lag); phi = 37 + 35 * lag; }
+      if (d.couplage === "etoile") I /= 3;
+      return { I, phi, iN };
+    }
     function courants() {
       if (!dernier) evaluer();
       const { uf, m } = dernier, pot = (n) => potDe(uf, m, n);
@@ -1503,7 +1620,7 @@
         if (pc.type === "alim") ajSrc(pc, "a", POT_ALIM[P.pot] || "L1");
         else if (pc.type === "reseau") for (const id of ["L1", "L2", "L3", "N", "PE"]) ajSrc(pc, id, id);
         else if (pc.type === "transfo" && d && d.pots) { ajSrc(pc, "s2", d.pots[0]); ajSrc(pc, "s1", d.pots[1]); }
-        else if (pc.type === "variateur" && d && d.k) { ["U", "V", "W"].forEach((b) => ajSrc(pc, b, d.k + ":" + b)); ajSrc(pc, "P24", "+24"); ajSrc(pc, "COM", "0V"); }
+        else if ((pc.type === "variateur" || pc.type === "demarreur") && d && d.k) { ["U", "V", "W"].forEach((b) => ajSrc(pc, b, d.k + ":" + b)); ajSrc(pc, "P24", "+24"); ajSrc(pc, "COM", "0V"); }
       }
       // ce que chaque borne fait entrer (phaseurs)
       const inj = [], bornes = {};
@@ -1521,17 +1638,12 @@
       }
       for (const ch of charges) if (ch.sorte === "transfo" && ch.d.alim) { const va = (secondaire.get("T:" + ch.d.cle) || 0) + 3; dipole(ch.pc, "p1", "p2", va / ch.cote.v, 30); }
       // les moteurs
-      const parVar = new Map();
+      const parVar = new Map(), parDS = new Map();
       for (const { pc, d } of moteurs) {
-        const marche = d.etatM === "marche" || d.etatM === "surtension";
-        if (!marche && d.etatM !== "2ph") continue;
-        const iN = In(pc), cible = Math.abs(d.niveau || 1) * (d.var ? Math.abs(d.var.fs) / 50 : 1);
-        let I, phi;
-        if (d.etatM === "2ph" || d.bloque) { I = 6 * iN * (d.etatM === "2ph" ? 0.87 : 1); phi = 72; }
-        else if (d.var) { I = iN * (0.4 + 0.4 * Math.abs(d.w)) + (Math.abs(cible - Math.abs(d.w)) > 0.05 ? 0.3 * iN : 0); phi = 37; }
-        else { const lag = Math.max(0, 1 - Math.abs(d.w) / Math.max(0.05, cible)); I = iN * (0.8 + 5.2 * lag); phi = 37 + 35 * lag; }
-        if (d.couplage === "etoile") I /= 3;
-        if (d.var) parVar.set(d.var, (parVar.get(d.var) || 0) + I * Math.abs(d.w) * 0.9);
+        const c = courantMoteur(pc, d); if (!c) continue;
+        const I = c.I, phi = c.phi;
+        if (d.var && d.var.sorte === "demarreur") { const q = parDS.get(d.var) || { I: 0, IP: 0 }; q.I += I; q.IP += I * phi; parDS.set(d.var, q); }   // le démarreur laisse passer le courant du moteur
+        else if (d.var) parVar.set(d.var, (parVar.get(d.var) || 0) + I * Math.abs(d.w) * 0.9);
         if (pc.type === "moteur") {
           const B = ["U", "V", "W"], P = B.map((b) => pot(nd(pc, b)));
           if (d.etatM === "2ph") { const i = B.filter((b, k) => P[k] && vPh(P[k]) && Math.hypot(vPh(P[k]).re, vPh(P[k]).im) > 1); if (i.length === 2) dipole(pc, i[0], i[1], I, phi); }
@@ -1551,6 +1663,7 @@
         if (irveMono(pc)) dipole(pc, "L", "N", irveI(pc), 0);
         else ["L1", "L2", "L3"].forEach((b) => { const g = argDiff(pot(nd(pc, b)), "N"); if (g) entre(pc, b, pol(irveI(pc), g.deg)); });
       }
+      for (const [v, q] of parDS) { const pc = v.principal; if (pc) { const phi = q.IP / Math.max(1e-9, q.I); ["L1", "L2", "L3"].forEach((b) => { const g = argDiff(pot(nd(pc, b)), "N"); if (g) entre(pc, b, pol(q.I + 0.02, g.deg - phi)); }); } }
       for (const [v, I] of parVar) { const pc = v.principal; if (pc) ["L1", "L2", "L3"].forEach((b) => { const g = argDiff(pot(nd(pc, b)), "N"); if (g) entre(pc, b, pol(I + 0.05, g.deg - 10)); }); }
       // l'automate (son alimentation et ses entrées), les entrées du variateur
       for (const d of automates) {
@@ -1583,7 +1696,7 @@
     }
     const api = {
       action, avancer, evaluer: () => { evaluer(); return api; }, etat, reinitialiser, rearmerAlimentation, enChemin, courants,
-      puissances: (ref) => { const pc = pieces.find((q) => (q.ref || "") === ref && /^(sectionneur|disjoncteur|disj_moteur|differentiel|poles|thermique|moteur|moteur6|condensateurs|irve|variateur|transfo)$/.test(q.type)) || (ref === "réseau" ? pieces.find((q) => q.type === "reseau") : null); return pc ? puissances(courants(), s, pc) : null; },
+      puissances: (ref) => { const pc = pieces.find((q) => (q.ref || "") === ref && /^(sectionneur|disjoncteur|disj_moteur|differentiel|poles|thermique|moteur|moteur6|condensateurs|irve|variateur|demarreur|transfo)$/.test(q.type)) || (ref === "réseau" ? pieces.find((q) => q.type === "reseau") : null); return pc ? puissances(courants(), s, pc) : null; },
       couper, mesurerAvant, resistance, coupe: () => coupe, pousser: (r, v) => action(r, "pousser", v),
       appuyer: (r) => action(r, "appuyer"), relacher: (r) => action(r, "relacher"), basculer: (r) => action(r, "basculer"),
       surcharge: (r) => action(r, "surcharge"), rearmer: (r) => action(r, "rearmer"),
@@ -1615,6 +1728,14 @@
       if (mw[1] === "cos") return { ok: r.cos != null && r.cos >= attendu && r.Q > -50, dit, attendu: `le cos φ à ${mw[2]} doit valoir au moins ${fr(attendu, 2)}, sans que le courant soit en avance` };
       return { ok: r.Q / 1000 >= attendu[0] && r.Q / 1000 <= attendu[1], dit, attendu: `il doit rester entre ${fr(attendu[0], 1)} et ${fr(attendu[1], 1)} kvar à ${mw[2]}` };
     }
+    const mp = /^pointe:(.+)$/.exec(ref);
+    if (mp) {   // « pointe:M1 » : la plus forte pointe de courant de M1 depuis sa mise en marche, en fois son courant nominal, au plus « attendu »
+      const b = E.appareils[mp[1]];
+      if (!b || b.sorte !== "moteur") return { ok: false, dit: `je ne trouve pas le moteur ${mp[1]} dans ton schéma` };
+      const p = b.pointe || 0;
+      return { ok: p > 0 && p <= attendu + 1e-6, dit: p > 0 ? `au démarrage, ${mp[1]} a demandé jusqu'à ${nf1(p)} fois son courant nominal` : `${mp[1]} n'a pas démarré`, attendu: `la pointe de courant de ${mp[1]} doit rester sous ${nf1(attendu)} fois son courant nominal` };
+    }
+    if (ref === "groupe") return { ok: !!E.cale === !!attendu, dit: E.cale ? "le groupe électrogène a calé" : "le groupe électrogène tient", attendu: attendu ? "le groupe électrogène doit caler" : "le groupe électrogène ne doit pas caler" };
     if (!a) return { ok: false, dit: `je ne trouve pas ${ref} dans ton schéma` };
     if (a.sorte === "moteur") {
       const marche = a.etatM === "marche" || a.etatM === "surtension";
@@ -1628,6 +1749,11 @@
     if (a.sorte === "thermique") { const ok = !!a.declenche === !!attendu; return { ok, dit: `${ref} ${a.declenche ? "a déclenché" : "n'a pas déclenché"}` }; }
     if (a.sorte === "differentiel") { const ok = !!a.declenche === !!attendu; return { ok, dit: `${ref} ${a.declenche ? "a déclenché" : "n'a pas déclenché"}`, attendu: `${ref} doit ${attendu ? "déclencher" : "rester fermé"}` }; }
     if (a.sorte === "cpi") { const ok = !!a.alarme === !!attendu; return { ok, dit: `${ref} ${a.alarme ? "signale un défaut" : "ne signale rien"}`, attendu: `${ref} doit ${attendu ? "signaler le défaut" : "ne rien signaler"}` }; }
+    if (a.sorte === "demarreur") {
+      const fs = a.fs || 0, dit = a.grille ? `${ref} est détruit` : !a.alim ? `${ref} n'est pas alimenté` : a.defaut ? `${ref} est en défaut ${a.defaut}` : a.fini ? `${ref} a fini de démarrer le moteur` : fs > 0.05 ? `${ref} démarre le moteur (${Math.round((fs / 50) * 100)} % de la rampe)` : `${ref} est prêt, à l'arrêt`;
+      if (attendu === "arret" || attendu === false) return { ok: fs < 0.05, dit, attendu: `${ref} doit être à l'arrêt` };
+      return { ok: !!a.fini, dit, attendu: `${ref} doit avoir fini de démarrer le moteur` };
+    }
     if (a.sorte === "variateur") {
       const f = a.fs || 0, af = Math.abs(f), dit = a.grille ? `${ref} est détruit` : !a.alim ? `${ref} n'est pas alimenté` : af < 0.05 ? `${ref} est à l'arrêt (0 Hz)` : `${ref} tourne ${f > 0 ? "en avant" : "en arrière"} à ${String(Math.round(af * 10) / 10).replace(".", ",")} Hz`;
       if (attendu === "arret" || attendu === false) return { ok: af < 0.05, dit, attendu: `${ref} doit être à l'arrêt` };
@@ -1803,7 +1929,7 @@
         for (const g of C.segments) { if (g.x1 === b.x && g.y1 === b.y) { I.re += g.re; I.im += g.im; } else if (g.x2 === b.x && g.y2 === b.y) { I.re -= g.re; I.im -= g.im; } }
         L.push([V[b.id], I]);
       }
-    } else if (!/^(sectionneur|disjoncteur|disj_moteur|differentiel|poles|thermique|moteur|moteur6|condensateurs|irve|variateur|transfo)$/.test(pc.type)) return null;   // sinon : un appareil ouvert ou à l'arrêt, rien ne passe
+    } else if (!/^(sectionneur|disjoncteur|disj_moteur|differentiel|poles|thermique|moteur|moteur6|condensateurs|irve|variateur|demarreur|transfo)$/.test(pc.type)) return null;   // sinon : un appareil ouvert ou à l'arrêt, rien ne passe
     let P = 0, Q = 0; const I = [], T = [];
     for (const [v, i] of L) { P += v.re * i.re + v.im * i.im; Q += v.im * i.re - v.re * i.im; if (Math.hypot(v.re, v.im) > 1) { I.push(Math.hypot(i.re, i.im)); T.push(v); } }
     if (P < -1e-6) { P = -P; Q = -Q; }   // appareil câblé « tête en bas » : l'énergie le traverse dans l'autre sens

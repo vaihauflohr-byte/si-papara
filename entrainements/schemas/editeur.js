@@ -63,6 +63,7 @@
     if (p === "L3") return "var(--p-l3)";
     if (p === "N" || p === "0V") return "var(--p-n)";
     if (p === "PE") return "var(--p-pe)";
+    if (/^V:/.test(p)) { const ph = simE && simE.phases ? simE.phases[p] : null; return ph == null ? null : ["var(--p-l1)", "var(--p-l2)", "var(--p-l3)"][ph] || null; }   // sortie d'un démarreur : la phase qu'il laisse passer
     if (/\+$/.test(p)) return "var(--p-plus)";
     if (/-$/.test(p)) return "var(--p-n)";
     return null;
@@ -389,6 +390,7 @@
     bulle(M.TYPES[pc.type].lien ? `${pc.ref} posé. Son repère dit à quel appareil il appartient : change-le dans le panneau si besoin.`
       : pc.type === "automate" ? `${pc.ref} posé. Câble son alimentation (+24V, 0V), ses entrées et ses sorties, puis « Programmer » dans le panneau.`
       : pc.type === "variateur" ? `${pc.ref} posé. Réseau sur L1, L2, L3, moteur sur U, V, W ; LI1 (avant) et LI2 (arrière) reçoivent son +24V.`
+      : pc.type === "demarreur" ? `${pc.ref} posé. Réseau sur 1/L1, 3/L2, 5/L3, moteur sur 2/T1, 4/T2, 6/T3 ; RUN reçoit son +24V (par un contact) pour démarrer.`
       : `${pc.ref || M.TYPES[pc.type].court} posé. Pose le suivant en face d'une de ses bornes : le fil se tire tout seul. Sinon, glisse d'une borne à une autre.`, 4500);
   }
 
@@ -530,8 +532,8 @@
     }
     return best;
   }
-  const ACTIONNABLES = new Set(["irve", "differentiel", "bp_no", "bp_nf", "arret_urgence", "selecteur", "interrupteur", "fdc_no", "fdc_nf", "capteur", "thermique", "contact_th_nf", "contact_th_no", "sectionneur", "disjoncteur", "disj_moteur", "fusible", "automate", "variateur", "potentiometre", "capteur3", "chariot", "cuve", "tapis", "tri"]);
-  const ELEC = /^(automate|variateur|potentiometre)$/, PO = /^(chariot|cuve|tapis|tri|barriere|montecharge|station)$/;
+  const ACTIONNABLES = new Set(["irve", "differentiel", "bp_no", "bp_nf", "arret_urgence", "selecteur", "interrupteur", "fdc_no", "fdc_nf", "capteur", "thermique", "contact_th_nf", "contact_th_no", "sectionneur", "disjoncteur", "disj_moteur", "fusible", "automate", "variateur", "demarreur", "potentiometre", "capteur3", "chariot", "cuve", "tapis", "tri"]);
+  const ELEC = /^(automate|variateur|demarreur|potentiometre)$/, PO = /^(chariot|cuve|tapis|tri|barriere|montecharge|station)$/;
   const actionnable = (pc) => !!pc && ACTIONNABLES.has(pc.type) && !!pc.ref;
 
   function commencerPan(e) { geste = { type: "pan", sx: e.clientX, sy: e.clientY, vx: vue.x, vy: vue.y, bouge: false, pid: e.pointerId }; svg.style.cursor = "grabbing"; }
@@ -996,7 +998,7 @@
   }
   function cadenasSvg(x, y) { return `<g class="cadenas" transform="translate(${x} ${y})"><path d="M3.5 8V5.6a3.5 3.5 0 017 0V8"/><rect x="1" y="8" width="12" height="9" rx="2"/></g>`; }
   /* ---------- pince ampèremétrique : un fil (son courant), ou un appareil (le courant de chaque borne, et tous ensemble) ---------- */
-  const PINCE_APP = /^(moteur|moteur6|condensateurs|irve|bobine|relais|tempo_travail|tempo_repos|voyant|electrovanne|transfo|automate|variateur|capteur3)$/;
+  const PINCE_APP = /^(moteur|moteur6|condensateurs|irve|bobine|relais|tempo_travail|tempo_repos|voyant|electrovanne|transfo|automate|variateur|demarreur|capteur3)$/;
   const KVAR = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 7.5, 10, 12.5, 15, 20, 25, 30, 40, 50];   // les batteries qu'on trouve dans un catalogue
   let pince = null, pinceC = null, pinceT = 0;   // pince : { fil, x, y } (pas de la grille) ou { piece } ; pinceC : les courants
   function courantsSim(force) {
@@ -1022,7 +1024,7 @@
     return { I, texte: nfA(I), lignes, ensemble: Math.hypot(somme.re, somme.im), In: C.In[pc.id] };
   }
   /* ---------- analyseur de réseau : posé sur un appareil, il donne P, Q, S, cos φ, les courants et la tension, et dessine le triangle des puissances ---------- */
-  const WATT_APP = /^(reseau|sectionneur|disjoncteur|disj_moteur|differentiel|poles|thermique|moteur|moteur6|condensateurs|irve|variateur|transfo)$/;
+  const WATT_APP = /^(reseau|sectionneur|disjoncteur|disj_moteur|differentiel|poles|thermique|moteur|moteur6|condensateurs|irve|variateur|demarreur|transfo)$/;
   let watt = null, vueWatt = null, wattMemo = null;   // { piece } ; la vue d'avant l'afficheur ; une mesure gardée en mémoire, pour comparer avant et après
   const nfP = (v, u) => (Math.abs(v) < 0.5 ? "0 " + u : Math.abs(v) < 999.5 ? Math.round(v) + " " + u : (v / 1000).toFixed(2).replace(".", ",") + " k" + u);
   function lireWatt(force) { const pc = watt && pieceParId(watt.piece), C = pc && courantsSim(force); return C ? MO.puissances(C, schema, pc) : null; }
@@ -1052,7 +1054,7 @@
     if (!r) h = `<div class="sv-ecran">cos φ —</div><div class="sv-p wt-aide">${DOIGT ? "touche" : "clique sur"} un appareil : le réseau, un sectionneur, un disjoncteur, un contacteur, un moteur, une batterie</div>`;
     else {
       const m = wattMemo && wattMemo.piece === pc.id ? wattMemo.r : null;
-      const quoi = pc.type === "reseau" ? "ce que le réseau fournit" : (MO.PRINCIPAL[pc.type] === "moteur" || pc.type === "condensateurs" || pc.type === "variateur" || pc.type === "transfo") ? "ce qu'il absorbe" : "ce qui le traverse";
+      const quoi = pc.type === "reseau" ? "ce que le réseau fournit" : (MO.PRINCIPAL[pc.type] === "moteur" || pc.type === "condensateurs" || pc.type === "variateur" || pc.type === "demarreur" || pc.type === "transfo") ? "ce qu'il absorbe" : "ce qui le traverse";
       const nature = r.S < 0.5 ? "" : r.Q < -0.5 ? (r.P < 0.5 ? "capacitif" : "en avance (capacitif)") : r.Q > 0.5 ? "en retard (inductif)" : "";
       h = `<div class="sv-ecran">${r.cos == null ? "cos φ —" : "cos φ " + Math.min(1, r.cos).toFixed(2).replace(".", ",")}</div>
         <div class="sv-p"><b>${esc(pc.type === "reseau" ? "Réseau" : pc.ref || M.TYPES[pc.type].court)}</b>&nbsp;· ${quoi}${nature ? " · " + nature : ""}</div>
@@ -2092,7 +2094,7 @@
       geste = { type: "rien" }; return;
     }
     if (t === "irve") { sim.basculer(ref); const B = sim.etat().appareils[ref] || {}; bulle(B.branche ? `${esc(ref)} : voiture branchée.${B.alim ? " Elle charge." : " La borne n'est pas alimentée."}` : `${esc(ref)} : voiture débranchée, plus de courant.`, 3000); majSim(true); return; }
-    if (t === "variateur" || t === "potentiometre" || PO.test(t)) { ouvrirPanneau(true); const c = pn.querySelector(`#sm-elec [data-ref="${CSS.escape(ref)}"]`); if (c) { c.scrollIntoView({ block: "nearest", behavior: "smooth" }); c.classList.add("flash"); setTimeout(() => c.classList.remove("flash"), 900); } geste = { type: "rien" }; return; }
+    if (t === "variateur" || t === "demarreur" || t === "potentiometre" || PO.test(t)) { ouvrirPanneau(true); const c = pn.querySelector(`#sm-elec [data-ref="${CSS.escape(ref)}"]`); if (c) { c.scrollIntoView({ block: "nearest", behavior: "smooth" }); c.classList.add("flash"); setTimeout(() => c.classList.remove("flash"), 900); } geste = { type: "rien" }; return; }
     if (t === "bp_no" || t === "bp_nf") {
       if (e.button === 2) { sim.action(ref, "maintenir"); majSim(true); return; }
       if (A.maintenu) { sim.action(ref, "maintenir", false); majSim(true); return; }
@@ -2210,8 +2212,9 @@
   function moteursTxt() {
     const L = [];
     for (const [ref, A] of Object.entries(simE.appareils)) if (A.sorte === "moteur" && (A.etatM === "marche" || A.etatM === "surtension")) {
-      const V = A.variateur && simE.appareils[A.variateur];
-      L.push(`${ref} tourne dans le sens ${A.sens === 1 ? 1 : 2}${A.couplage ? " (" + (A.couplage === "etoile" ? "étoile" : "triangle") + ")" : ""}${V ? ` à ${nf(Math.abs(V.fs || 0))} Hz (variateur ${A.variateur})` : ""}.`);
+      const V = A.variateur && simE.appareils[A.variateur], pc = schema.pieces.find((q) => q.ref === ref && MO.PRINCIPAL[q.type] === "moteur");
+      const iN = pc ? ((Number(M.parametres(pc).puissance) || 2.2) * 1000) / (Math.sqrt(3) * 400 * 0.8 * 0.82) : 0;
+      L.push(`${ref} tourne dans le sens ${A.sens === 1 ? 1 : 2}${A.couplage ? " (" + (A.couplage === "etoile" ? "étoile" : "triangle") + ")" : ""}${V ? ` à ${nf(Math.abs(V.fs || 0))} Hz (variateur ${A.variateur})` : A.demarreur ? ` (démarreur ${A.demarreur})` : ""}${A.pointe ? `, pointe de courant au démarrage : ${nf(A.pointe)} In (${Math.round(A.pointe * iN)} A)` : ""}.`);
     }
     return L.join(" ");
   }
@@ -2224,16 +2227,17 @@
     return h;
   }
   function cartesSim() {
-    const ordre = { automate: 0, variateur: 1, potentiometre: 2 };
+    const ordre = { automate: 0, variateur: 1, demarreur: 2, potentiometre: 3 };
     const L = schema.pieces.filter((pc) => ELEC.test(pc.type) && pc.ref).sort((a, b) => ordre[a.type] - ordre[b.type] || a.ref.localeCompare(b.ref, "fr", { numeric: true }));
     if (!L.length) return cartesPO();
-    let h = `<h3>Automates et variateurs</h3><div class="cmd-l" id="sm-elec">`;
+    let h = `<h3>${L.some((pc) => pc.type === "demarreur") ? "Automates, variateurs, démarreurs" : "Automates et variateurs"}</h3><div class="cmd-l" id="sm-elec">`;
     const vus = new Set();
     for (const pc of L) {
       if (vus.has(pc.ref)) continue; vus.add(pc.ref);
       const r = esc(pc.ref);
       if (pc.type === "automate") h += `<div class="cmd crt" data-ref="${r}" data-type="automate"><div><b>${r}</b><small>automate · ${SA.validerProg(pc.prog).lang === "grafcet" ? "GRAFCET" : "Ladder"}</small><span class="etat"></span></div><div class="bt"><button type="button" data-e="run">STOP</button><button type="button" data-e="voir">Programme</button></div><div class="io"><div class="io-l"><span>Entrées</span>${leds(pc, "e")}</div><div class="io-l s"><span>Sorties</span>${leds(pc, "s")}</div><p class="io-x"></p></div></div>`;
       else if (pc.type === "variateur") h += `<div class="cmd crt" data-ref="${r}" data-type="variateur"><div><b>${r}</b><small>variateur</small><span class="etat"></span></div><div class="bt"><span class="ecran-v">rdY</span></div><p class="io-x"></p>${M.parametres(pc).ref === "molette" ? `<label class="curseur">Molette du variateur <input type="range" min="0" max="100" step="1" data-e="molette"><output></output></label>` : ""}</div>`;
+      else if (pc.type === "demarreur") h += `<div class="cmd crt" data-ref="${r}" data-type="demarreur"><div><b>${r}</b><small>démarreur progressif</small><span class="etat"></span></div><div class="bt"><span class="ecran-v">rdY</span></div><p class="io-x"></p></div>`;
       else h += `<div class="cmd crt" data-ref="${r}" data-type="potentiometre"><div><b>${r}</b><small>potentiomètre</small><span class="etat"></span></div><label class="curseur">Position du curseur <input type="range" min="0" max="100" step="1" data-e="pos"><output></output></label></div>`;
     }
     return h + `</div>` + cartesPO();
@@ -2379,6 +2383,12 @@
         const cons = A.origine === "AI1" ? `AI1 = ${nf(A.ai1 || 0)} V` : A.origine === "molette" ? "molette" : `vitesse présélectionnée ${A.origine}`;
         x.textContent = A.alim ? `Ordre : ${ord} · consigne : ${cons} → ${nf(A.fRef || 0)} Hz` : "";
         const i = row.querySelector('input[data-e="molette"]'); if (i && document.activeElement !== i) { i.value = Math.round((A.molette || 0) * 100); i.parentElement.querySelector("output").textContent = i.value + " %"; }
+      } else if (row.dataset.type === "demarreur") {
+        const pcD = schema.pieces.find((q) => q.ref === row.dataset.ref && q.type === "demarreur"), PD = pcD ? M.parametres(pcD) : {}, r = Math.round(Math.min(1, (A.fs || 0) / 50) * 100);
+        row.querySelector(".ecran-v").textContent = A.grille ? "----" : A.defaut ? A.defaut : !A.alim ? "·" : A.fini ? "rUn" : (A.fs || 0) > 0.05 ? "dEM" : "rdY";
+        et.textContent = A.grille ? "détruit" : A.defaut ? "défaut " + A.defaut : !A.alim ? "pas alimenté" : A.fini ? "démarrage fini" : (A.fs || 0) > 0.05 ? (A.ordre ? `démarrage : ${r} %` : `arrêt : ${r} %`) : "prêt, à l'arrêt";
+        et.className = "etat " + (A.alim && !A.defaut && !A.grille ? "ok" : "ko");
+        x.textContent = A.alim ? `RUN : ${A.ordre ? "marche" : "arrêt"} · rampe ACC ${nf(Number(PD.acc) || 5)} s · limite ILt ${nf(A.ilt || 3.5)} In · arrêt ${Number(PD.dec) > 0 ? "en " + nf(Number(PD.dec)) + " s" : "en roue libre"}` : "";
       } else {
         et.textContent = Math.round((A.pos || 0) * 100) + " %"; et.className = "etat ok";
         const i = row.querySelector('input[data-e="pos"]'); if (i && document.activeElement !== i) { i.value = Math.round((A.pos || 0) * 100); i.parentElement.querySelector("output").textContent = i.value + " %"; }
@@ -2436,6 +2446,7 @@
     automate: "Il s'alimente en 24 V continu (+24V, 0V). Une entrée vaut 1 quand elle reçoit 24 V par rapport à COM. Une sortie à relais ferme le contact entre son commun (C0 ou C1) et %Q0.x. Son programme (Ladder ou GRAFCET) décide des sorties.",
     variateur: "Il reçoit le réseau sur L1, L2, L3 et alimente le moteur sur U, V, W, à la fréquence qu'il faut (rampes ACC, DEC). LI1 : marche avant, LI2 : marche arrière, quand elles reçoivent son +24V. La vitesse vient de AI1 (0-10 V), de sa molette, ou des vitesses présélectionnées (LI3, LI4).",
     potentiometre: "Un diviseur de tension : le curseur (2) donne une tension entre celle de la borne 1 et celle de la borne 3. Sur un variateur : 1 au +10V, 2 à AI1, 3 au COM.",
+    demarreur: "Il reçoit le réseau sur 1/L1, 3/L2, 5/L3 et démarre le moteur branché sur 2/T1, 4/T2, 6/T3 en faisant monter la tension peu à peu (rampe ACC) : le courant de démarrage reste à la limite réglée (ILt, en fois le courant nominal), au lieu d'environ 6 fois en démarrage direct. Commande deux fils : RUN reçoit son +24V par un contact, il démarre ; RUN ouvert, il arrête (roue libre, ou rampe DEC). R1A-R1C : prêt ; R2A-R2C : démarrage fini. La vitesse, elle, ne se règle pas : pour ça, il faut un variateur.",
     panneaux: "Une chaîne de panneaux branchés en série : leurs tensions s'ajoutent (environ 37,5 V à vide par panneau). Elle fournit du courant continu, par ses bornes + et −. " + SOL_DIT,
     sect_cc: "Il sépare les panneaux de l'onduleur, pour travailler en sécurité : il coupe le + et le − en même temps, même en charge. On le place dans le coffret continu, près de l'onduleur. " + SOL_DIT,
     parafoudre: "Il envoie à la terre la surtension d'un coup de foudre, avant qu'elle n'abîme l'onduleur. Un pôle par conducteur protégé, le pied à la terre (PE). On en met un du côté continu et un du côté alternatif. " + SOL_DIT,
@@ -2509,6 +2520,8 @@
     if (P.tension !== undefined) h += `<label class="ch" for="pc-tension">Tension ${pc.type === "voyant" ? "du voyant" : "de la bobine"}</label><select id="pc-tension" data-ch="tension">${M.TENSIONS.map((t) => option(t.id, t.nom, P.tension)).join("")}</select>`;
     if (P.delai !== undefined) h += `<label class="ch" for="pc-delai">Retard (en secondes)</label><input type="number" id="pc-delai" data-ch="delai" value="${esc(P.delai)}" min="0.1" max="600" step="0.5" inputmode="decimal">`;
     if (P.couleur !== undefined) h += `<label class="ch" for="pc-couleur">Couleur</label><select id="pc-couleur" data-ch="couleur">${M.COULEURS.map((c) => option(c.id, `${c.nom} (${c.code})`, P.couleur)).join("")}</select>`;
+    if (pc.type === "reseau") h += `<label class="ch" for="pc-source">Source</label><select id="pc-source" data-ch="source">${option("reseau", "le réseau de distribution", P.source)}${option("groupe", "un groupe électrogène", P.source)}</select>`
+      + (P.source === "groupe" ? `<label class="ch" for="pc-kva">Puissance du groupe (kVA)</label><input type="number" id="pc-kva" data-ch="kva" value="${esc(P.kva)}" min="1" max="2000" step="1" inputmode="decimal"><p class="discret">Courant nominal : ${nf(((+P.kva || 20) * 1000) / (Math.sqrt(3) * 400), 1)} A. Il cale si les moteurs lui demandent plus de 3 fois : <b>${Math.round((3 * (+P.kva || 20) * 1000) / (Math.sqrt(3) * 400))} A</b>.</p>` : "");
     if (pc.type === "reseau") h += `<label class="ch" for="pc-slt">Schéma de liaison à la terre</label><select id="pc-slt" data-ch="slt">${option("TT", "TT : neutre à la terre, masses à leur propre terre (différentiel obligatoire)", P.slt)}${option("TN-S", "TN-S : masses reliées au neutre par le PE (un défaut = un court-circuit)", P.slt)}${option("IT", "IT : neutre isolé (premier défaut sans coupure, contrôleur d'isolement)", P.slt)}</select>`
       + (P.slt === "TT" ? `<div class="deux"><div><label class="ch" for="pc-ra">Terre des masses Ra (Ω)</label><input type="number" id="pc-ra" data-ch="ra" value="${esc(P.ra)}" min="0.1" max="1000" step="1" inputmode="decimal"></div><div><label class="ch" for="pc-rn">Terre du neutre Rn (Ω)</label><input type="number" id="pc-rn" data-ch="rn" value="${esc(P.rn)}" min="0.1" max="1000" step="1" inputmode="decimal"></div></div><p class="discret">Défaut d'isolement : Id = 230 / (Ra + Rn) = ${nf(230 / ((+P.ra || 20) + (+P.rn || 10)), 1)} A ; la carcasse monte à Ra × Id = ${nf((230 * (+P.ra || 20)) / ((+P.ra || 20) + (+P.rn || 10)), 0)} V.</p>` : "");
     if (pc.type === "differentiel") h += `<label class="ch" for="pc-poles">Nombre de pôles</label><select id="pc-poles" data-ch="poles">${option(2, "2 pôles (phase et neutre)", P.poles)}${option(3, "3 pôles (trois phases)", P.poles)}${option(4, "4 pôles (trois phases et neutre)", P.poles)}</select>
@@ -2534,6 +2547,13 @@
       const r = PR.resume(pc.prog);
       h += `<div class="pn-carte"><div class="eyebrow">Programme</div><p><b>${esc(r.texte)}</b>${r.vide ? " · vide" : ""}</p>${r.erreurs ? `<p style="color:var(--bad);font-size:.85rem">${r.erreurs} erreur${r.erreurs > 1 ? "s" : ""} à corriger.</p>` : r.alertes ? `<p style="color:var(--warn);font-size:.85rem">${r.alertes} remarque${r.alertes > 1 ? "s" : ""}.</p>` : ""}<div class="rang"><button class="btn" type="button" data-pa="programmer">Programmer ${esc(pc.ref || "l'automate")}</button></div></div>
         <p class="discret">+24V et 0V : alimentation. COM : commun des entrées (au 0 V). C0 : commun des sorties %Q0.0 à %Q0.3 ; C1 : de %Q0.4 à %Q0.7. AQ0 : sortie 0-10 V (%QW0).</p>`;
+    }
+    if (pc.type === "demarreur") {
+      const nbD = (k, lib, min, max, pas) => `<label class="ch" for="pc-${k}">${lib}</label><input type="number" id="pc-${k}" data-ch="${k}" value="${esc(P[k])}" min="${min}" max="${max}" step="${pas}" inputmode="decimal">`;
+      const k = Number(P.ilt) || 3.5, duree = (Number(P.acc) || 5) * Math.max(1, (3 / k) * (3 / k));
+      h += `<div class="deux"><div>${nbD("acc", "Rampe de démarrage ACC (s)", 0.5, 120, 0.5)}</div><div>${nbD("dec", "Arrêt DEC (s, 0 = roue libre)", 0, 120, 0.5)}</div></div>
+        <label class="ch" for="pc-ilt">Limite de courant ILt</label><select id="pc-ilt" data-ch="ilt">${[2, 2.5, 3, 3.5, 4, 5].map((v) => option(v, `${nf(v)} In (${Math.round(v * 100)} % du courant nominal)`, P.ilt)).join("")}</select>
+        <p class="discret">Au démarrage, le courant reste à <b>${nf(k)} In</b> ; le démarrage dure ${nf(duree, 1)} s${k < 3 ? " : sous 3 In, le moteur a moins de couple, il met plus longtemps" : ""}. R1A-R1C : fermé quand le démarreur est prêt ; R2A-R2C : fermé quand le démarrage est fini. Le +24V et le COM alimentent RUN.</p>`;
     }
     if (pc.type === "variateur") {
       const nb = (k, lib, min, max, pas, aide) => `<label class="ch" for="pc-${k}">${lib}</label><input type="number" id="pc-${k}" data-ch="${k}" value="${esc(P[k])}" min="${min}" max="${max}" step="${pas}" inputmode="decimal"${aide ? ` title="${esc(aide)}"` : ""}>`;
@@ -2631,6 +2651,12 @@
       const [a, b] = k === "duree" ? (pc.type === "cuve" || pc.type === "station" ? [1, 600] : pc.type === "tapis" || pc.type === "tri" || pc.type === "montecharge" ? [1, 120] : pc.type === "barriere" ? [0.5, 60] : [0.5, 120]) : k === "ecart" ? [12, 100] : k === "caisses" ? [0, 999] : k === "course" ? [0.1, 10] : [0, 100];
       pc.p[k] = clamp(k === "caisses" ? Math.round(x) : Math.round(x * 10) / 10, a, b);
     }
+    else if (pc.type === "demarreur" && /^(acc|dec|ilt)$/.test(k)) {
+      const x = Number(String(v).replace(",", "."));
+      if (!Number.isFinite(x)) { majPanneau(); return; }
+      pc.p[k] = k === "ilt" ? clamp(x, 1.5, 6) : k === "dec" ? (x <= 0 ? 0 : clamp(Math.round(x * 10) / 10, 0.5, 120)) : clamp(Math.round(x * 10) / 10, 0.5, 120);
+    }
+    else if (pc.type === "reseau" && k === "kva") { const x = Number(String(v).replace(",", ".")); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p.kva = clamp(Math.round(x), 1, 2000); }
     else if (/^(hsp|lsp|acc|dec|sp2|sp3|sp4|pos)$/.test(k)) {
       const x = Number(String(v).replace(",", "."));
       if (!Number.isFinite(x)) { majPanneau(); return; }
@@ -3334,9 +3360,11 @@
         <tr><td>Molette, <span class="kbd">+</span> <span class="kbd">−</span> <span class="kbd">0</span></td><td>Zoomer, dézoomer, tout voir.</td></tr>
         <tr><td><span class="kbd">Échap</span></td><td>Arrêter le fil en cours ou l'outil, ne plus rien choisir.</td></tr>
       </table>
-      <h3 style="margin-top:14px">L'automate et le variateur</h3>
+      <h3 style="margin-top:14px">L'automate, le variateur et le démarreur</h3>
       <p class="discret"><b>L'automate (API)</b> s'alimente en 24 V continu. Une entrée (%I0.0…) vaut 1 quand elle reçoit le +24 V (le COM des entrées va au 0 V). Ses sorties à relais (%Q0.0…) ferment un contact entre leur commun (C0, C1) et la sortie : on y branche les bobines, les voyants, ou les entrées d'un variateur. Clique sur l'automate, puis <b>Programmer</b> : en <b>Ladder</b> (des contacts et des bobines) ou en <b>GRAFCET</b> (des étapes et des transitions). En simulation, clique sur l'automate pour voir son programme en direct. Le bit système <b>%S6</b> est une horloge (1 pendant une demi-seconde, 0 pendant la suivante) : « H2 si %S6 » fait clignoter un voyant.</p>
       <p class="discret"><b>Le variateur</b> reçoit le réseau sur L1, L2, L3 et fait tourner le moteur branché sur U, V, W. LI1 (marche avant) et LI2 (marche arrière) s'activent avec son +24V ; la vitesse vient de AI1 (0-10 V : potentiomètre ou sortie AQ0 d'un automate), de sa molette, ou des vitesses présélectionnées (LI3, LI4). Il accélère et ralentit suivant ses rampes (ACC, DEC).</p>
+      <p class="discret"><b>Le démarreur progressif</b> (même catégorie) reçoit le réseau sur 1/L1, 3/L2, 5/L3 et démarre le moteur branché sur 2/T1, 4/T2, 6/T3 : pendant la rampe ACC, le courant reste à la limite réglée (ILt, en fois le courant nominal). RUN reçoit son +24V par un contact : il démarre ; RUN ouvert : il arrête. Pendant la simulation, le journal donne la <b>pointe de courant</b> de chaque démarrage : compare le démarrage direct (environ 6 In), l'étoile-triangle (2 In), le démarreur et le variateur (pas de pointe).</p>
+      <p class="discret"><b>Groupe électrogène</b> : un réglage du réseau (Source). Il cale si les moteurs lui demandent plus de 3 fois son courant nominal : plus aucune tension, jusqu'à « Tout remettre à zéro ».</p>
       <h3 style="margin-top:14px">La partie opérative et les capteurs 3 fils</h3>
       <p class="discret"><b>La machine et son armoire, en grand</b> : pendant la simulation, la machine du schéma est dessinée en grand et en couleur à côté de la feuille (à droite sur un ordinateur, en bas sur un téléphone). On la voit travailler : la lisse de la barrière qui se lève, le chariot qui roule, l'eau qui monte, les caisses qui avancent, la cabine qui monte ; ses capteurs s'allument en vert et une phrase dit ce qui se passe. Dessous, <b>l'armoire</b> : sur sa porte, les voyants et les boutons du schéma (appuie dessus pour commander la machine) ; par sa vitre, l'automate avec ses entrées et ses sorties qui s'allument, le variateur et les contacteurs. <b>Clique sur une étiquette</b> pour écrire le nom de l'élément (« Marche », « Arrêt », « Feu vert »…) : il est gardé avec le schéma (on le règle aussi dans les propriétés de l'élément, « Nom sur l'armoire »). Pour la barrière : « Une voiture arrive », puis clique sur la borne du badge. « Réduire » range le tout en bas.</p>
       <p class="discret"><b>Le chariot</b>, <b>la cuve</b> et <b>le tapis</b> (catégorie « Partie opérative ») montrent la machine elle-même. On choisit le moteur qui l'entraîne et les repères de ses capteurs : en simulation, le chariot roule et actionne tout seul ses fins de course ; l'eau monte, descend et fait basculer les interrupteurs de niveau (LSL : niveau bas, LSH : niveau haut) ; les caisses du tapis passent devant la cellule, qui les voit une par une : pour les compter, il faut un compteur dans l'automate. <b>Le tapis de tri</b> a en plus un aiguillage : un volet manœuvré par un vérin (dessiné selon l'ISO 1219, avec son distributeur 4/2). Quand la bobine de l'électrovanne (YV) est alimentée, la tige sort et le volet envoie la caisse dans le bac 2 ; sinon, elle tombe dans le bac 1. Pendant la simulation, « Bloquer la tige » (carte du tapis) simule une panne du vérin. Si rien n'arrête le moteur, le chariot force contre la butée (le moteur chauffe) ou la cuve déborde.</p>
@@ -3378,7 +3406,7 @@
     { cat: "cmd", items: [{ type: "bp_no", nom: "BP marche" }, { type: "bp_nf", nom: "BP arrêt" }, { type: "arret_urgence", nom: "Arrêt d'urgence" }, { type: "selecteur", nom: "Sélecteur" }, { type: "interrupteur", nom: "Interrupteur" }, { type: "fdc_no", nom: "Fin de course NO" }, { type: "fdc_nf", nom: "Fin de course NF" }, { type: "capteur", nom: "Capteur" }, { type: "capteur3", p: { type: "PNP" }, nom: "Capteur 3 fils PNP" }, { type: "capteur3", p: { type: "NPN" }, nom: "Capteur 3 fils NPN" }] },
     { cat: "rel", items: [{ type: "bobine", nom: "Bobine KM" }, { type: "poles", nom: "Pôles KM" }, { type: "contact_no", nom: "Contact NO" }, { type: "contact_nf", nom: "Contact NF" }, { type: "relais", nom: "Relais KA" }, { type: "tempo_travail", nom: "Tempo. travail" }, { type: "tempo_repos", nom: "Tempo. repos" }, { type: "contact_tno", nom: "Contact tempo. NO" }, { type: "contact_tnf", nom: "Contact tempo. NF" }, { type: "contact_th_nf", nom: "Thermique 95-96" }, { type: "contact_th_no", nom: "Thermique 97-98" }] },
     { cat: "rec", items: [{ type: "voyant", p: { couleur: "vert" }, nom: "Voyant" }, { type: "electrovanne", nom: "Électrovanne" }, { type: "moteur", nom: "Moteur 3~" }, { type: "moteur6", nom: "Moteur 6 bornes" }, { type: "condensateurs", nom: "Condensateurs" }] },
-    { cat: "api", items: [{ type: "automate", nom: "Automate (API)" }, { type: "variateur", nom: "Variateur" }, { type: "potentiometre", nom: "Potentiomètre" }] },
+    { cat: "api", items: [{ type: "automate", nom: "Automate (API)" }, { type: "variateur", nom: "Variateur" }, { type: "potentiometre", nom: "Potentiomètre" }, { type: "demarreur", nom: "Démarreur" }] },
     { cat: "po", items: [{ type: "chariot", nom: "Chariot sur rail" }, { type: "cuve", nom: "Cuve et pompe" }, { type: "tapis", nom: "Tapis et caisses" }, { type: "tri", nom: "Tapis de tri (vérin)" },
       { type: "barriere", nom: "Barrière levante" }, { type: "montecharge", nom: "Monte-charge" }, { type: "station", nom: "Station de pompage" }] },
     { cat: "sol", items: [{ type: "panneaux", nom: "Panneaux" }, { type: "sect_cc", nom: "Sectionneur continu" }, { type: "parafoudre", p: { poles: 2 }, nom: "Parafoudre" }, { type: "onduleur", nom: "Onduleur" },
