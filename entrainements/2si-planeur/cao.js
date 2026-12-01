@@ -1824,13 +1824,17 @@
     if (off != null) { ct.o = Object.assign({}, ct.o); ct.o[i] = Math.round(off * 100) / 100; }
     dire("Cote posée : " + val(v) + " mm."); return true;
   }
+  function suivreCentre(k, ct, av) {          // cercles concentriques (un bossage et son trou) : ceux qui avaient le même centre suivent, avec les mêmes cotes de position, comme une coïncidence des centres dans Onshape (30 nov. : la cote centre-origine ne déplaçait qu'un des deux cercles)
+    if (!k || !ct || ct.k !== "cercle" || !av) return; const cle = (z) => [z.a, z.b, z.k, (z.r || []).join(":")].join("|"), cp = (L) => JSON.parse(JSON.stringify(L || []));
+    (k.c || []).forEach((c2) => { if (c2 === ct || c2.k !== "cercle" || Math.abs(c2.c[0] - av[0]) > 0.01 || Math.abs(c2.c[1] - av[1]) > 0.01) return;
+      const M = new Map(); cp(c2.q).forEach((z) => M.set(cle(z), z)); cp(ct.q).forEach((z) => M.set(cle(z), z)); const Q = [...M.values()]; ct.q = cp(Q); c2.q = cp(Q); c2.c = ct.c.slice(); }); }
   function poserPosition(ct, ed, v) {          // distance horizontale ou verticale d'un point à l'origine, ou à un autre point du même contour
     const P = ct.k === "cercle" ? [ct.c] : ct.p, A = P[ed.a], B = ed.b === -2 ? ed.x : ed.b < 0 ? [0, 0] : P[ed.b], x = (A[ed.k] - B[ed.k] < -1e-9 ? -1 : 1) * Math.round(v * 100) / 100, avq = ct.q || [];
     const meme = (c) => c.k === ed.k && ((c.a === ed.a && c.b === ed.b && (ed.b !== -2 || (c.r || []).join(":") === (ed.r || []).join(":"))) || (c.a === ed.b && c.b === ed.a)), autre = ed.b < 0 ? avq.find((c) => c.a === ed.a && c.b < 0 && c.k === ed.k && !meme(c)) : null;
     if (autre && autre.co) { dire("Cette cote est impossible : ce point est attaché (à l'origine ou à la pièce). Retire d'abord la coïncidence : son symbole, près du point, puis Supprimer."); return false; }
     const q = avq.filter((c) => !meme(c) && c !== autre).concat([Object.assign({ a: ed.a, b: ed.b, k: ed.k, v: x, o: ed.o == null ? null : Math.round(ed.o * 100) / 100 }, ed.b === -2 ? Object.assign({ r: ed.r.slice(), x: ed.x.slice() }, ed.kf != null ? { kf: 1 } : {}) : {})]);          // une autre cote du même point dans le même sens, vers un autre point fixe, est remplacée
     if (autre) dire("Cote posée : " + val(v) + " mm. L'ancienne cote de ce point dans le même sens a été retirée.");
-    if (ct.k === "cercle") { ct.q = q; ct.c[ed.k] = B[ed.k] + x; if (!autre) dire("Cote posée : " + val(v) + " mm."); return true; }
+    if (ct.k === "cercle") { const av = ct.c.slice(); ct.q = q; ct.c[ed.k] = B[ed.k] + x; suivreCentre(Km(), ct, av); if (!autre) dire("Cote posée : " + val(v) + " mm."); return true; }
     const av = copie(ct.p); ct.q = q;
     if (!resoudre(ct, ed.b < 0 ? -1 : ed.b)) { ct.p = copie(av); if (!resoudre(ct, -1)) { ct.p = av; ct.q = avq; dire("Cette cote est impossible : elle contredit une autre cote ou une contrainte."); return false; } }
     dire("Cote posée : " + val(v) + " mm."); return true;
@@ -2004,7 +2008,7 @@
       const bon = (pose(false) || (Math.abs(dy) >= Math.abs(dx) ? pose(false, 1) || pose(false, 0) : pose(false, 0) || pose(false, 1))) && (!seCroise(ct) || avant(ct, prise.av)) && ct.p.every((x) => x[0] >= Lm[0][0] - 0.01 && x[0] <= Lm[0][1] + 0.01 && x[1] >= (C().demi ? 0 : Lm[1][0]) - 0.01 && x[1] <= Lm[1][1] + 0.01); if (!bon) ct.p = copie(prise.av);
       $("cao-msg").textContent = bon ? "" : "Déplacement bloqué : ce trait est tenu par des cotes ou des contraintes, ou il sortirait du plan."; prise.bouge = true; return esquisse(); }
     if (prise) { const k = Km(), ct = k && k.c[prise.c], q = souris(e); if (!ct || !q) return; const p = accroche(q, e, { seulOrigine: true }).p.slice();
-      if (ct.k === "cercle") { if (prise.i === 0) { const pin = {}; (ct.q || []).forEach((c) => (pin[c.k] = c.v)); ct.c = [pin[0] != null ? pin[0] : p[0], pin[1] != null ? pin[1] : p[1]]; }
+      if (ct.k === "cercle") { if (prise.i === 0) { const pin = {}, av = ct.c.slice(); (ct.q || []).forEach((c) => (pin[c.k] = c.v)); ct.c = [pin[0] != null ? pin[0] : p[0], pin[1] != null ? pin[1] : p[1]]; suivreCentre(k, ct, av); }
         else if (ct.dd) $("cao-msg").textContent = pourDoigt("Le diamètre est tenu par sa cote : double-clique la cote pour le changer."); else ct.r = Math.max(0.5, Math.round(Math.hypot(p[0] - ct.c[0], p[1] - ct.c[1]) * 2) / 2); }
       else { const av = copie(ct.p), essai = (mou, axe) => { ct.p = copie(av); ct.p[prise.i] = p.slice(); return resoudre(ct, prise.i, mou, axe); }, bon = (essai(false) || essai(false, 1) || essai(false, 0)) && (!seCroise(ct) || avant(ct, av));          // d'abord : le point suit exactement la souris ; si une cote l'en empêche, il la suit en hauteur seulement, ou en largeur seulement
         if (!bon) ct.p = av; else if (C().demi) ct.p.forEach((x) => { if (x[1] < 0) x[1] = 0; }); $("cao-msg").textContent = bon ? "" : "Déplacement bloqué : ce point est tenu par des cotes ou des contraintes, ou le contour se croiserait."; }
@@ -2027,7 +2031,7 @@
     if (t.dataset.cote != null) { const i = +t.dataset.cote, v = Math.round(num() * 100) / 100, ip = ct.k === "cercle" ? 0 : sel.i, pin = (ct.q || []).find((c) => c.a === ip && c.b < 0 && c.k === i), avv = pin && pin.v;
       if (pin && pin.co) { dire(pin.b === -2 ? "Ce point est attaché à un point de la pièce. Pour le déplacer, retire d'abord la coïncidence : clique son symbole, près du point, puis Supprimer." : "Ce point est attaché à l'origine. Pour le déplacer, retire d'abord la coïncidence : clique son symbole, près du point, puis Supprimer."); return complet(); }
       if (pin) pin.v = pin.b === -2 ? Math.round((v - (pin.x || [0, 0])[i]) * 100) / 100 : v;
-      if (ct.k === "cercle") { ct.c[i] = v; if (C().demi) ct.c[1] = Math.max(0, ct.c[1]); }
+      if (ct.k === "cercle") { const av = ct.c.slice(); ct.c[i] = v; if (C().demi) ct.c[1] = Math.max(0, ct.c[1]); suivreCentre(k, ct, av); }
       else { const av = copie(ct.p); ct.p[sel.i][i] = v; if (C().demi) ct.p[sel.i][1] = Math.max(0, ct.p[sel.i][1]); if (!resoudre(ct, sel.i) || (seCroise(ct) && !avant(ct, av))) { ct.p = av; if (pin) pin.v = avv; dire("Cette position est impossible : une cote ou une contrainte la bloque, ou le contour se croiserait."); } } return complet(); }
     if (t.dataset.diam != null) { ct.r = Math.max(0.25, Math.round(num() * 50) / 100); ct.dd = 1; return complet(); }
     if (t.dataset.long != null && sel.t === "s") { poserCote(ct, sel.i, num()); return complet(); } });
