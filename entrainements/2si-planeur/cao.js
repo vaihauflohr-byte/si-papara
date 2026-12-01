@@ -852,7 +852,8 @@
       return [["face", [[u0[0], u0[1], z], [u1[0], u0[1], z], [u1[0], u1[1], z], [u0[0], u1[1], z]]], ["dessus", [[u0[0], 0, u0[2] + z], [u1[0], 0, u0[2] + z], [u1[0], 0, u1[2] + z], [u0[0], 0, u1[2] + z]]], ["droite", [[0, u0[1], u0[2] + z], [0, u1[1], u0[2] + z], [0, u1[1], u1[2] + z], [0, u0[1], u1[2] + z]]]].concat(dec); }
     return [[dm ? "dessus" : "face", [[L[0][0], L[1][0], 0], [L[0][1], L[1][0], 0], [L[0][1], L[1][1], 0], [L[0][0], L[1][1], 0]].map(pt)], [dm ? "face" : "dessus", [[L[0][0], 0, -h], [L[0][1], 0, -h], [L[0][1], 0, h], [L[0][0], 0, h]].map(pt)], ["droite", [[0, L[1][0], -h], [0, L[1][1], -h], [0, L[1][1], h], [0, L[1][0], h]].map(pt)]].concat(dec);
   }
-  const ratio = () => { const w = cv.clientWidth || 760; if (plein) return Math.max(140, racine.querySelector(".cao-scene").clientHeight) / w; return racine.offsetWidth > 760 ? Math.max(330, Math.min(0.78 * w, window.innerHeight - 314)) / w : 0.85; };      // hauteur de la vue : elle tient dans la fenêtre, et ne dépend pas de ce qui est écrit autour (sinon le dessin glisserait sous la souris)
+  const mmH = () => { const H = document.documentElement; if (!H.classList.contains("avec-mm")) return 0; const v = parseFloat(getComputedStyle(H).getPropertyValue("--mm-h")); return v > 0 ? v + 10 : 0; };          // la barre de mission, en bas de l'écran : l'atelier s'arrête au-dessus, sinon elle cachait la consigne du défi et les onglets des pièces (30 nov.)
+  const ratio = () => { const w = cv.clientWidth || 760; if (plein) return Math.max(140, racine.querySelector(".cao-scene").clientHeight) / w; return racine.offsetWidth > 760 ? Math.max(330, Math.min(0.78 * w, window.innerHeight - 314 - mmH())) / w : 0.85; };      // hauteur de la vue : elle tient dans la fenêtre, et ne dépend pas de ce qui est écrit autour (sinon le dessin glisserait sous la souris)
   const rot = (v, a, b) => { const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), x1 = v[0] * ca + v[2] * sa, z1 = -v[0] * sa + v[2] * ca; return [x1, v[1] * cb - z1 * sb, v[1] * sb + z1 * cb]; };
   function zoneEsq() {                         // sur téléphone, l'esquisse se cadre sur ce qui est déjà dessiné (et l'origine), comme « Tout voir » dans Onshape ; sinon sur tout le plan
     const L = limE(); if ((cv.clientWidth || 760) >= 700) return L; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
@@ -1227,7 +1228,7 @@
     if (mode === "piece") return !e1 ? (choixPlan ? ["plan-face", D + "choisis le plan de l'esquisse : clique « Face » dans l'arbre, à gauche."] : ["esquisse", D + (planSel ? "un plan est sélectionné : clique sur Esquisse." : "commence par cliquer sur Esquisse.")]) : !bon ? ["f:" + e1.id, D + "rouvre « Esquisse 1 » dans l'arbre, à gauche, pour la terminer."] : !ext ? ["extruder", D + "l'esquisse est prête : clique sur Extruder."] : ["f:" + F.find((f) => f.t === "ext").id, D + "clique sur « Extrusion 1 » dans l'arbre et mets 5 mm de profondeur."];
     if (!ct) return outil === "rect" ? ["", D + (pt0 ? "clique maintenant le coin opposé, plus haut et plus à droite." : "clique le premier coin sur l'origine (le petit rond), puis le coin opposé.")] : ["rect", D + "choisis l'outil Rectangle."];
     if (!bon && edit && edit.auto) return ["", D + "tape la largeur : 60, puis Entrée. Ensuite la hauteur : 20, Entrée."];
-    if (!bon) return outil === "cote" ? ["", D + (edit ? "tape la valeur, puis appuie sur Entrée." : "clique le trait du bas, tape 60, Entrée. Puis clique un trait de côté, tape 20, Entrée.")] : ["cote", D + "le rectangle est tracé. Choisis l'outil Cote pour fixer ses dimensions."];
+    if (!bon) return outil === "cote" ? ["", D + (edit ? "tape la valeur, puis appuie sur Entrée." : "clique le trait du bas, tape 60, Entrée. Puis clique le trait de droite, tape 20, Entrée.")] : ["cote", D + "le rectangle est tracé. Choisis l'outil Cote pour fixer ses dimensions."];
     return ["valider", D + "60 × 20 mm : c'est bon. Clique sur Valider l'esquisse."];
   }
   /* ---------- les cinq défis : où en est la pièce, le guidage pas à pas, les étoiles et le chrono (les dessins : defis3d.js) ----------
@@ -1251,15 +1252,22 @@
     const bb = c1 ? [Math.min(...c1.p.map((q) => q[0])), Math.min(...c1.p.map((q) => q[1])), Math.max(...c1.p.map((q) => q[0])), Math.max(...c1.p.map((q) => q[1]))] : null;
     const enE = mode === "esquisse" ? esqId : 0, vu = (k) => !!(J.f && J.f[k]);          // une esquisse ouverte : son défi ne compte qu'une fois l'esquisse validée (ensuite, la rouvrir ne le défait pas)
     const g1 = (!!bb && pres(bb[2] - bb[0], 60) && pres(bb[3] - bb[1], 20) && !!x1 && x1.op !== "cut" && !x1.tout && pres(+x1.prof, 5)) || (!!c1 && djPlaque);
-    const g2 = g1 && pres(Math.abs(aire(c1.p).a), 1152, 0.5) && (enE !== e1.id || vu(2));
+    /* la pièce doit être celle du dessin, pas seulement avoir le bon volume (30 nov. : un biseau à droite, un congé en bas et un trou dans un coin passaient pour justes).
+       En millimètres, depuis le coin en bas à gauche de la plaque : le coin en haut à gauche coupé (12 sur le trait du haut, 8 sur le côté gauche), le trou de 4 au milieu (30 ; 10),
+       le coin en haut à droite arrondi de 5. */
+    const rel = (q) => [q[0] - bb[0], q[1] - bb[1]], memes = (P, Q) => P.length === Q.length && Q.every((q) => P.some((p) => pres(p[0], q[0], 0.05) && pres(p[1], q[1], 0.05)));
+    const biseau = !!c1 && memes(c1.p.map(rel), [[0, 0], [60, 0], [60, 20], [12, 20], [0, 12]]);
+    const g2 = g1 && biseau && (enE !== e1.id || vu(2));
     let e2 = null, c2 = null; Es.forEach((f) => { if (c2) return; const c = (f.c || []).find((ct) => ct.k === "cercle" && valable(ct)); if (c) { e2 = f; c2 = c; } });
-    const x2 = e2 ? F.find((f) => f.t === "ext" && f.e === e2.id) || null : null, dedans = dansPlaque(c2, c1);
-    const g3 = g1 && !!c2 && pres(c2.r, 2) && dedans && !!x2 && (e2 === e1 || (x2.op === "cut" && !!x2.tout)) && (enE !== e2.id || vu(3));
-    const g4 = g1 && ((Object.keys(c1.a || {}).length > 0 && (enE !== e1.id || vu(4))) || F.some((f) => f.t === "cg3" && f.k !== "chanf" && f.r > 0 && ((f.a || []).length || (f.e3 || []).length || (f.fa || []).length)));
+    const x2 = e2 ? F.find((f) => f.t === "ext" && f.e === e2.id) || null : null, dedans = dansPlaque(c2, c1), cR = c2 && bb ? rel(c2.c) : null;
+    const milieu = !!cR && Math.abs(cR[0] - 30) <= 6 && Math.abs(cR[1] - 10) <= 4, centre = !!cR && pres(cR[0], 30, 0.05) && pres(cR[1], 10, 0.05);          // défi 3 : « au milieu » ; défi 5 : coté à 30 et 10, comme sur le dessin
+    const g3 = g1 && !!c2 && pres(c2.r, 2) && dedans && milieu && !!x2 && (e2 === e1 || (x2.op === "cut" && !!x2.tout)) && (enE !== e2.id || vu(3));
+    const A1 = c1 ? c1.a || {} : {}, kA = Object.keys(A1).filter((k) => +A1[k] > 0), iHD = c1 ? c1.p.findIndex((q) => pres(q[0], bb[2]) && pres(q[1], bb[3])) : -1, conge = kA.length === 1 && +kA[0] === iHD && pres(+A1[iHD], 5, 0.05);
+    const g4 = g1 && conge && (enE !== e1.id || vu(4));
     const Ev = F.filter((f) => f.t === "esq" && (f.c || []).some(valable)), noir = Ev.length > 0 && Ev.every((f) => f.c.filter(valable).every((ct) => definis(ct).tout));
-    const g5 = g2 && g3 && noir && (!enE || vu(5)), g = [false, g1, g2, g3, g4, g5], n = [1, 2, 3, 4, 5].find((k) => !g[k]) || 0;
+    const g5 = g2 && g3 && g4 && centre && noir && (!enE || vu(5)), g = [false, g1, g2, g3, g4, g5], n = [1, 2, 3, 4, 5].find((k) => !g[k]) || 0;
     const tousG = [1, 2, 3, 4, 5].every((k) => o["d" + k]), suivi = J.jeu === 1 || (!tousG && (!o.d1 || g1 || !F.length));          // le parcours des défis est en cours : « Rejouer », ou il reste des défis à gagner (première fois, plaque en place, pièce vide) ; les cinq gagnés, une pièce qu'on modifie librement n'est plus guidée
-    return { o, F, Es, e1, c1, ci1, x1, bb, e2, c2, x2, dedans, g, n, suivi, actif: suivi && !J.sans };
+    return { o, F, Es, e1, c1, ci1, x1, bb, e2, c2, x2, dedans, biseau, milieu, centre, conge, iHD, g, n, suivi, actif: suivi && !J.sans };
   }
   function guide2(S) {                          // le nez en biseau : un point ajouté sur un trait, puis deux points placés par leurs cotes X et Y
     const D = "Défi 2 · ", e1 = S.e1, c1 = S.c1, ci = S.ci1, P = c1.p, n = P.length, bb = S.bb, pres = (a, b) => Math.abs(a - b) < 0.02, un = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; };
@@ -1268,21 +1276,24 @@
     const coin = [[bb[0], bb[1]], [bb[2], bb[1]], [bb[2], bb[3]], [bb[0], bb[3]]], iC = coin.map((c) => P.findIndex((q) => pres(q[0], c[0]) && pres(q[1], c[1]))), la = iC.filter((i) => i >= 0).length, autres = P.map((_, i) => i).filter((i) => iC.indexOf(i) < 0);
     const placer = (i, cible, quoi, k) => { const q = P[i]; if (!(sel && sel.c === ci && sel.t === "p" && sel.i === i)) return djP(k, outil === "sel" ? ["pt:" + ci + ":" + i, D + "clique " + quoi + " (il clignote) : ses deux cotes, " + C().ch[0] + " et " + C().ch[1] + ", s'affichent sous le dessin."] : ["sel", D + "prends l'outil Sélection (la flèche)."]);
       const kx = !pres(q[0], cible[0]) ? 0 : 1; return djP(k, ['q:#a3-cotes [data-cote="' + kx + '"]', D + "sous le dessin, dans la case « " + C().ch[kx] + " », tape " + val(cible[kx]) + ", puis Entrée."]); };
-    if (pres(Math.abs(aire(P).a), 1152)) return djP(4, ["valider", D + "le coin est coupé : 12 mm d'un côté, 8 mm de l'autre. Valide l'esquisse."]);
-    if (n === 4 && la === 4) { const iT = P.findIndex((q, i) => pres(q[1], bb[3]) && pres(P[(i + 1) % n][1], bb[3])); return djP(1, outil !== "sel" ? ["sel", D + "prends l'outil Sélection (la flèche)."] : ["sg:" + ci + ":" + iT, D + "double-clique le trait du haut (il clignote) : un point s'y ajoute."]); }
-    if (n === 5 && la === 4) {                  // un point vient d'être ajouté sur un bord : lui à 12 mm d'un coin, puis ce coin reculé de 8 mm
-      const N = autres[0], tenu = (K) => { const Ko = (K - 1 + n) % n === N ? (K + 1) % n : (K - 1 + n) % n, sg = Ko === (K + 1) % n ? K : Ko; return (c1.d || {})[sg] != null || (c1.q || []).some((z) => z.a === K && (z.co || z.fx)); };
-      const A = (N - 1 + n) % n, B = (N + 1) % n, libres = [B, A].filter((K) => !tenu(K)); if (!libres.length) return djP(1, ["", D + "ce point est entre deux coins qui ne peuvent pas bouger. Annule (↶), puis double-clique plutôt le trait du haut."]);
-      const K = libres.find((x) => pres(P[x][0], bb[0]) && pres(P[x][1], bb[3])) != null ? libres.find((x) => pres(P[x][0], bb[0]) && pres(P[x][1], bb[3])) : libres[0], Ko = (K - 1 + n) % n === N ? (K + 1) % n : (K - 1 + n) % n;
-      const dN = Math.hypot(P[N][0] - P[K][0], P[N][1] - P[K][1]), u = un(P[K], P[N]), v = un(P[K], P[Ko]), tK = pres(dN, 8) ? 12 : 8;
-      if (!pres(dN, 12) && !pres(dN, 8)) return placer(N, [P[K][0] + 12 * u[0], P[K][1] + 12 * u[1]], "le nouveau point", 2);
-      return placer(K, [P[K][0] + tK * v[0], P[K][1] + tK * v[1]], pres(P[K][0], bb[0]) && pres(P[K][1], bb[3]) ? "le coin en haut à gauche" : "le coin d'à côté", 3); }
-    if (n === 5 && la === 3) {                  // le coin est coupé, mais pas encore de 12 et de 8
-      const Cm = coin[iC.indexOf(-1)], H = Math.abs(P[autres[0]][1] - Cm[1]) <= Math.abs(P[autres[1]][1] - Cm[1]) ? autres[0] : autres[1], V = H === autres[0] ? autres[1] : autres[0];
-      const sx = pres(Cm[0], bb[0]) ? 1 : -1, sy = pres(Cm[1], bb[1]) ? 1 : -1, dH = Math.abs(P[H][0] - Cm[0]), dV = Math.abs(P[V][1] - Cm[1]), surH = pres(P[H][1], Cm[1]), surV = pres(P[V][0], Cm[0]);
-      const tH = surV && pres(dV, 12) ? 8 : surH && pres(dH, 8) && !pres(dV, 8) ? 8 : 12, tV = tH === 12 ? 8 : 12;
-      if (!surH || !pres(dH, tH)) return placer(H, [Cm[0] + sx * tH, Cm[1]], "ce point", 2);
-      return placer(V, [Cm[0], Cm[1] + sy * tV], "ce point", 3); }
+    if (S.biseau) return djP(4, ["valider", D + "le coin en haut à gauche est coupé : 12 mm sur le trait du haut, 8 mm sur le côté gauche, comme sur le dessin. Valide l'esquisse."]);
+    const REFAIRE = " Annule (↶) jusqu'à retrouver le rectangle de 60 × 20 mm, ou clique « Vider la pièce » (à gauche) pour rejouer les défis.";
+    const sgG = P.findIndex((q, i) => pres(q[0], bb[0]) && pres(P[(i + 1) % n][0], bb[0]) && Math.abs(P[(i + 1) % n][1] - q[1]) > 1), coteG = sgG >= 0 && (c1.d || {})[sgG] != null;          // le côté gauche : une cote de longueur l'empêche de raccourcir
+    const oteCoteG = () => djP(1, sel && sel.c === ci && sel.t === "d" && sel.i === sgG ? ["suppr", D + "clique sur Supprimer : la cote du côté gauche est retirée, le coin en haut à gauche pourra descendre."]
+      : outil !== "sel" ? ["sel", D + "prends l'outil Sélection (la flèche)."] : ['q:#a3-svg [data-dim="d"][data-dc="' + ci + '"][data-di="' + sgG + '"]', D + "la cote du côté gauche bloque le coin en haut à gauche, celui qu'on va couper : clique-la (elle clignote), puis Supprimer. La hauteur de 20 mm se cotera sur le côté droit."]);
+    if (n === 4 && la === 4) { if (coteG) return oteCoteG(); const iT = P.findIndex((q, i) => pres(q[1], bb[3]) && pres(P[(i + 1) % n][1], bb[3])); return djP(1, outil !== "sel" ? ["sel", D + "prends l'outil Sélection (la flèche)."] : ["sg:" + ci + ":" + iT, D + "double-clique le trait du haut (il clignote) : un point s'y ajoute."]); }
+    if (n === 5 && la === 4) {                  // un point vient d'être ajouté : il doit être sur le trait du haut ; lui à 12 mm du coin en haut à gauche, puis ce coin descendu de 8 mm
+      const N = autres[0]; if (!pres(P[N][1], bb[3])) return djP(1, ["annuler", D + "ce point n'est pas sur le trait du haut. Annule (↶), puis double-clique le trait du haut."]);
+      const K = [(N - 1 + n) % n, (N + 1) % n].find((x) => pres(P[x][0], bb[0]) && pres(P[x][1], bb[3])); if (K == null) return djP(1, ["annuler", D + "le point doit être entre les deux coins du haut. Annule (↶), puis double-clique le trait du haut."]);
+      if (coteG) return oteCoteG(); if ((c1.q || []).some((z) => z.a === K && (z.co || z.fx))) return djP(1, ["annuler", D + "le coin en haut à gauche est fixé : il ne peut pas descendre." + REFAIRE]);
+      const Ko = (K - 1 + n) % n === N ? (K + 1) % n : (K - 1 + n) % n, dN = Math.hypot(P[N][0] - P[K][0], P[N][1] - P[K][1]), u = un(P[K], P[N]), v = un(P[K], P[Ko]);
+      if (!pres(dN, 12)) return placer(N, [P[K][0] + 12 * u[0], P[K][1] + 12 * u[1]], "le nouveau point", 2);
+      return placer(K, [P[K][0] + 8 * v[0], P[K][1] + 8 * v[1]], "le coin en haut à gauche", 3); }
+    if (n === 5 && la === 3) {                  // un coin est coupé : celui en haut à gauche, avec 12 sur le trait du haut et 8 sur le côté gauche
+      const Cm = coin[iC.indexOf(-1)]; if (!(pres(Cm[0], bb[0]) && pres(Cm[1], bb[3]))) return djP(1, ["annuler", D + "sur le dessin, c'est le coin en haut à gauche qui est coupé, pas celui-ci." + REFAIRE]);
+      const H = Math.abs(P[autres[0]][1] - Cm[1]) <= Math.abs(P[autres[1]][1] - Cm[1]) ? autres[0] : autres[1], V = H === autres[0] ? autres[1] : autres[0], surH = pres(P[H][1], Cm[1]), dH = Math.abs(P[H][0] - Cm[0]);
+      if (!surH || !pres(dH, 12)) return placer(H, [Cm[0] + 12, Cm[1]], "ce point", 2);
+      return placer(V, [Cm[0], Cm[1] - 8], "ce point", 3); }
     if (la === 4 && autres.length >= 2) { const x = autres[autres.length - 1]; return djP(1, sel && sel.c === ci && sel.t === "p" && sel.i === x ? ["suppr", D + "ce point est en trop : clique sur Supprimer."] : ["pt:" + ci + ":" + x, D + "un seul point suffit. Clique le point en trop (il clignote), puis Supprimer."]); }
     return djP(1, ["", D + "le contour doit rester un rectangle de 60 × 20 mm, avec un seul coin coupé. Annule (↶) pour revenir en arrière."]);
   }
@@ -1294,7 +1305,7 @@
       if (!e2) { const vide = S.Es.find((f) => f !== S.e1 && !(f.c || []).some(valable)); if (vide) return djP(1, ["f:" + vide.id, D + "rouvre « " + nomF(F, vide) + " » dans l'arbre : il lui manque le cercle."]);
         const iF = Math.max(0, FP.findIndex((f) => (f.pl || "z") === "z"));
         return djP(0, choixPlan ? (FP.length ? ["face-" + iF, D + "clique la face avant de la pièce, en bleu, dans l'arbre ou dans la vue : le trou se dessine dessus."] : ["plan-face", D + "clique le plan « Face », dans l'arbre."]) : ["esquisse", D + "clique sur Esquisse : une nouvelle esquisse, pour le trou."]); }
-      if (!pres(c2.r, 2) || !S.dedans) return djP(2, ["f:" + e2.id, D + "rouvre « " + nomF(F, e2) + " » dans l'arbre : " + (!pres(c2.r, 2) ? "le cercle doit faire 4 mm de diamètre." : "le cercle doit être tout entier dans la plaque.")]);
+      if (!pres(c2.r, 2) || !S.dedans || !S.milieu) return djP(2, ["f:" + e2.id, D + "rouvre « " + nomF(F, e2) + " » dans l'arbre : " + (!pres(c2.r, 2) ? "le cercle doit faire 4 mm de diamètre." : !S.dedans ? "le cercle doit être tout entier dans la plaque." : "le trou doit être au milieu de la plaque, comme sur le dessin.")]);
       if (!x2) return djP(4, ["extruder", D + "clique sur Extruder : cette fois, on enlève de la matière."]);
       return djP(4, ["f:" + x2.id, D + "clique « " + nomF(F, x2) + " » dans l'arbre : choisis Supprimer et « À travers tout »."]); }
     const k = K(); if (!k) return null;
@@ -1305,6 +1316,7 @@
     if (edit) return djP(2, ["", D + (edit.t === "o" ? "tape le diamètre : 4, puis Entrée." : "tape la valeur, puis Entrée.")]);
     if (!pres(c.r, 2)) return djP(2, outil === "cote" ? ["ce:" + ci, D + "clique le cercle (il clignote), tape 4, puis Entrée."] : ["cote", D + "choisis Cote : le trou doit faire 4 mm de diamètre."]);
     if (!dansPlaque(c, S.c1)) return djP(2, outil === "sel" ? ["pt:" + ci + ":0", D + "le cercle dépasse de la plaque : fais glisser son centre (il clignote) vers le milieu."] : ["sel", D + "le cercle dépasse de la plaque. Prends Sélection, pour le déplacer."]);
+    const cr = [c.c[0] - S.bb[0], c.c[1] - S.bb[1]]; if (Math.abs(cr[0] - 30) > 6 || Math.abs(cr[1] - 10) > 4) return djP(2, outil === "sel" ? ["pt:" + ci + ":0", D + "sur le dessin, le trou est au milieu de la plaque : fais glisser son centre (il clignote) vers le milieu. S'il ne bouge pas, double-clique ses cotes : 30 et 10."] : ["sel", D + "sur le dessin, le trou est au milieu de la plaque. Prends Sélection, pour le déplacer."]);
     return djP(3, ["valider", D + "un trou de 4 mm, dans la plaque : valide l'esquisse."]);
   }
   function guide4(S) {                          // le coin arrondi : l'outil Congé de l'esquisse, sur le coin en haut à droite
@@ -1313,25 +1325,32 @@
     if (mode === "piece") return djP(0, ["f:" + e1.id, D + "rouvre « Esquisse 1 » dans l'arbre : on va arrondir un coin de la plaque."]);
     if (esqId !== e1.id) return djP(0, ["valider", D + "ce n'est pas la bonne esquisse. Valide celle-ci, puis rouvre « Esquisse 1 » dans l'arbre."]);
     if (edit && edit.t === "a") return djP(2, ["", D + "tape le rayon : 5, puis Entrée."]);
-    if (Object.keys(c1.a || {}).length) return djP(3, ["valider", D + "le coin est arrondi. Valide l'esquisse, et regarde le volume : il a un peu baissé."]);
+    const kA = Object.keys(c1.a || {}).filter((k) => +c1.a[k] > 0);
+    if (kA.length) { if (S.conge) return djP(3, ["valider", D + "le coin en haut à droite est arrondi, rayon 5 mm, comme sur le dessin. Valide l'esquisse, et regarde le volume : il a un peu baissé."]);
+      return djP(1, ["annuler", D + (kA.length > 1 ? "un seul coin est arrondi sur le dessin" : +kA[0] !== S.iHD ? "ce n'est pas le bon coin" : "le rayon n'est pas le bon") + " : c'est le coin en haut à droite, rayon 5 mm. Annule (↶), puis refais le congé."]); }
     if (outil !== "conge") return djP(1, ["conge", D + "choisis l'outil Congé : il arrondit un coin."]);
-    const droit = (i) => { const a = P[(i - 1 + n) % n], q = P[i], b = P[(i + 1) % n], u = [a[0] - q[0], a[1] - q[1]], v = [b[0] - q[0], b[1] - q[1]]; return Math.abs(u[0] * v[0] + u[1] * v[1]) < 1e-6 && Math.hypot(u[0], u[1]) >= 8 && Math.hypot(v[0], v[1]) >= 8; };
-    let iC = P.findIndex((q, i) => pres(q[0], bb[2]) && pres(q[1], bb[3]) && droit(i)); const haut = iC >= 0; if (iC < 0) iC = P.findIndex((q, i) => droit(i) && !(c1.q || []).some((z) => z.a === i && z.co));
-    return djP(1, [iC >= 0 ? "pt:" + ci + ":" + iC : "", D + (haut ? "clique le coin en haut à droite de la plaque (il clignote), puis tape 5." : "clique un coin de la plaque" + (iC >= 0 ? " (celui qui clignote)" : "") + ", puis tape 5.")]);
+    const iC = P.findIndex((q) => pres(q[0], bb[2]) && pres(q[1], bb[3]));          // sur le dessin : le coin en haut à droite, et lui seul
+    return djP(1, [iC >= 0 ? "pt:" + ci + ":" + iC : "", D + "clique le coin en haut à droite de la plaque" + (iC >= 0 ? " (il clignote)" : "") + ", puis tape 5."]);
   }
   function guide5(S) {                          // tout en noir : pour chaque point encore bleu, la contrainte ou la cote qui le fixe
     const D = "Défi 5 · ", F = S.F, bleue = (f) => (f.c || []).filter(valable).some((ct) => !definis(ct).tout), cible = F.filter((f) => f.t === "esq" && (f.c || []).some(valable)).find(bleue), pres = (a, b) => Math.abs(a - b) < 0.02;
     if (dial) return null;
-    if (mode === "piece") return cible ? djP(cible === S.e1 ? 0 : 3, ["f:" + cible.id, D + "rouvre « " + nomF(F, cible) + " » dans l'arbre : elle a encore des traits bleus."]) : null;
-    const k = K(); if (!k) return null; const e2 = k !== S.e1;
-    if (!bleue(k)) return djP(e2 ? 5 : 2, ["valider", D + "ici, tout est noir. Valide l'esquisse" + (cible ? " : il reste « " + nomF(F, cible) + " »." : ".")]);
+    const TROU = " Sur le dessin, le centre du trou est à 30 mm de l'origine en largeur, et à 10 mm en hauteur.";
+    if (mode === "piece") return cible ? djP(cible === S.e1 ? 0 : 3, ["f:" + cible.id, D + "rouvre « " + nomF(F, cible) + " » dans l'arbre : elle a encore des traits bleus."])
+      : S.e2 && !S.centre ? djP(3, ["f:" + S.e2.id, D + "rouvre « " + nomF(F, S.e2) + " » dans l'arbre : le trou n'est pas à la bonne place." + TROU]) : null;
+    const k = K(); if (!k) return null; const e2 = k !== S.e1, iCe = (k.c || []).findIndex((ct) => ct.k === "cercle" && valable(ct)), cC = iCe >= 0 ? k.c[iCe] : null;
+    const bienPlace = !cC || (Math.abs(cC.c[0] - S.bb[0] - 30) < 0.05 && Math.abs(cC.c[1] - S.bb[1] - 10) < 0.05);
+    if (edit && edit.t === "q" && cC && edit.c === iCe) { const v = Math.abs(edit.k === 0 ? S.bb[0] + 30 : S.bb[1] + 10);          // la position du trou : la valeur du dessin, pas celle où le cercle a été posé
+      return djP(4, ["", D + "tape " + val(v) + ", puis Entrée : c'est la distance " + (edit.k === 0 ? "en largeur" : "en hauteur") + " du centre du trou à l'origine, comme sur le dessin."]); }
+    if (!bleue(k)) return djP(e2 ? 5 : 2, bienPlace ? ["valider", D + "ici, tout est noir. Valide l'esquisse" + (cible ? " : il reste « " + nomF(F, cible) + " »." : ".")]
+      : ["", D + "tout est noir, mais le trou n'est pas à la bonne place : double-clique ses cotes de position pour les changer." + TROU]);
     if (edit) return djP(e2 ? 4 : 2, ["", D + "la valeur proposée est la bonne : appuie sur Entrée."]);
     const ci = k.c.findIndex((ct) => valable(ct) && !definis(ct).tout), ct = k.c[ci];
     if (ct.k === "cercle") {
       if (!ct.dd) return djP(4, outil === "cote" ? ["ce:" + ci, D + "clique le cercle (il clignote), puis Entrée : son diamètre est fixé."] : ["cote", D + "choisis Cote : le diamètre du trou n'est pas encore fixé."]);
       if (outil !== "cote") return djP(4, ["cote", D + "choisis Cote : il faut dire où est le centre du trou."]);
       if (cot1 && cot1.c === ci && !cot1.x) return djP(4, ["or", D + "clique maintenant l'origine (le petit rond, au coin de la plaque), puis Entrée."]);
-      return djP(4, ["pt:" + ci + ":0", D + ((ct.q || []).some((z) => z.a === 0) ? "une distance est fixée. Recommence pour l'autre : clique le centre du trou, puis l'origine, puis Entrée." : "clique le centre du trou (il clignote), puis l'origine : la cote dit à quelle distance il est. Il en faut deux.")]); }
+      return djP(4, ["pt:" + ci + ":0", D + ((ct.q || []).some((z) => z.a === 0) ? "une distance est fixée. Recommence pour l'autre : clique le centre du trou, puis l'origine." : "clique le centre du trou (il clignote), puis l'origine : la cote dit à quelle distance il est. Il en faut deux : 30 en largeur, 10 en hauteur.")]); }
     const P = ct.p, n = P.length, Df = definis(ct).pts, G = ct.g || {}, Dm = ct.d || {}; let ch = null;          // ch : [quoi faire, le trait, le point]
     for (let i = 0; i < n && !ch; i++) { if (Df[i]) continue; const V = [[(i - 1 + n) % n, (i - 1 + n) % n], [(i + 1) % n, i]].filter((x) => Df[x[0]]);          // ses voisins déjà noirs, et le trait qui y mène
       V.forEach((x) => { if (!ch && G[x[1]] != null && Dm[x[1]] == null) ch = ["cote", x[1], i]; });          // un trait déjà horizontal ou vertical : il lui manque sa longueur
@@ -1626,9 +1645,7 @@
           : `<p class="no-print"><button type="button" class="btn" data-o="tu-rend">Rendre ma pièce</button> <button type="button" class="btn sec" data-o="tu-raz">Recommencer cette pièce</button> <span class="discret">Pendant le travail, tu ne vois que ta note. Le détail s'affiche quand tu as rendu ta pièce.</span></p>`}`; if (tactile) D.innerHTML = auDoigt(D.innerHTML); return; }
     const o = lib(), M = moteur(o.f), pr = props(M), b = boite(M), l = pr.v ? b.b[0] - b.a[0] : 0, h = pr.v ? b.b[1] - b.a[1] : 0, pres = (x, y, t) => Math.abs(x - y) < t, plaque = pr.v > 0 && pres(l, 60, 0.02) && pres(h, 20, 0.02) && pres(M.zmax, 5, 0.01) && M.zs.length === 1;
     const avant = [0, 1, 2, 3, 4, 5].map((k) => !!o["d" + k]);
-    if (mode === "piece") { if (plaque && pres(b.s, 1200, 0.5)) o.d1 = true; if (plaque && pres(b.s, 1152, 0.5)) o.d2 = true; if (plaque && (pres(b.s, 1200 - 12.52, 0.6) || pres(b.s, 1152 - 12.52, 0.6))) o.d3 = true; if (pr.v > 0 && (o.f.some((f) => (f.c || []).some((ct) => ct.k === "poly" && (ct.p.length >= 7 || Object.keys(ct.a || {}).length || Object.keys(ct.b || {}).length))))) o.d4 = o.d4 || o.f.some((f) => f.conge); if (pr.v > 0 && o.f.some((f) => f.t === "cg3" && f.k !== "chanf" && f.r > 0 && (f.a || []).length)) o.d4 = true;
-      const esqs = o.f.filter((f) => f.t === "esq" && (f.c || []).some(valable)); if (o.d2 && o.d3 && pr.v > 0 && esqs.length && esqs.every((f) => f.c.filter(valable).every((ct) => definis(ct).tout))) o.d5 = true;          // défi 5 : après le biseau et le trou, toutes les esquisses en noir
-    }
+    if (mode === "piece" && plaque && pres(b.s, 1200, 0.5)) o.d1 = true;          // la plaque ; les défis 2 à 5 se jugent sur la forme de la pièce (etatD), plus sur son volume : un biseau ou un congé au mauvais coin a le même volume (30 nov.)
     djPlaque = plaque; const S = etatD(); for (let k = 1; k <= 5; k++) if (S.g[k]) o["d" + k] = true;          // ce que les fonctions de la pièce montrent compte aussi (un trou percé après le congé, par exemple)
     djSuivre(S, avant); djN = S.n; djSuivi = S.suivi; if (S.actif) guide(); else djPas = null;          // l'étape en cours, pour la carte
     const bonus = o.f.some((f) => f.t === "cg3" && (f.a || []).length) && o.f.some((f) => f.t === "rep" && f.n >= 2 && (f.ids || []).length);
