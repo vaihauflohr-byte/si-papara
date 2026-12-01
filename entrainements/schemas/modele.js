@@ -107,6 +107,8 @@
   def("contact_th_no", { nom: "Contact du relais thermique 97-98", court: "Thermique 97-98", cat: "rel", pref: "F", lien: true, p: { num: "97-98" }, boite: [-3, -3, 1, 3], bornes: (p) => deuxNum(p, "97", "98") });
 
   // Récepteurs
+  // frein à manque de courant d'un moteur de levage : serré au repos (par ressort), desserré quand sa bobine est alimentée
+  def("frein", { nom: "Frein à manque de courant (moteur de levage)", court: "Frein", cat: "rec", pref: "YB", p: { nom: "", tension: "230~" }, boite: [-1.6, -3, 4.6, 3], bornes: () => deux("A1", "A2") });
   def("electrovanne", { nom: "Électrovanne (bobine de distributeur)", court: "Électrovanne", cat: "rec", pref: "YV", p: { tension: "230~" }, boite: [-1.6, -3, 4.2, 3], bornes: () => deux("A1", "A2") });
   def("voyant", { nom: "Voyant", court: "Voyant", cat: "rec", pref: "H", p: { nom: "", couleur: "vert", tension: "230~" }, boite: [-1.2, -3, 1.6, 3], bornes: () => deux("X1", "X2") });
   // puissance : la puissance utile (kW), pour le courant que mesure la pince (In ≈ P / (√3 · 400 V · 0,8 · 0,82))
@@ -201,7 +203,7 @@
   def("barriere", { nom: "Barrière levante et voitures (partie opérative)", court: "Barrière", cat: "po", pref: "PO", sansRot: true, boite: [-16, -7.4, 17, 5.4],
     p: { moteur: "M1", sens: "1", haut: "S3", bas: "S4", amont: "B1", aval: "B2", duree: 3, badge: "", vert: "", rouge: "" }, bornes: () => [] });   // badge, vert, rouge : facultatifs, montrés sur la machine en grand (machine.js)
   def("montecharge", { nom: "Monte-charge à deux niveaux (partie opérative)", court: "Monte-charge", cat: "po", pref: "PO", sansRot: true, boite: [-12, -11, 14, 10],
-    p: { moteur: "M1", sens: "1", bas: "B1", haut: "B2", ralbas: "B3", ralhaut: "B4", porte: "S4", duree: 8, depart: "bas" }, bornes: () => [] });
+    p: { moteur: "M1", sens: "1", bas: "B1", haut: "B2", ralbas: "B3", ralhaut: "B4", porte: "S4", duree: 8, depart: "bas", frein: "" }, bornes: () => [] });   // frein : le repère du frein du moteur (facultatif)
   def("station", { nom: "Station de pompage à trois pompes (partie opérative)", court: "Station de pompage", cat: "po", pref: "PO", sansRot: true, boite: [-14, -8.8, 13, 8.4],
     p: { pompe1: "M1", pompe2: "M2", pompe3: "M3", tbas: "B1", bas: "B2", haut: "B3", thaut: "B4", duree: 20, conso: 40, niveau: 50 }, bornes: () => [] });
 

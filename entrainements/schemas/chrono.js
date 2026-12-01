@@ -46,6 +46,7 @@
       else if (t === "disjoncteur" || t === "sectionneur" || t === "differentiel") ajouter({ k: "p:" + r, lib: r, sous: "ouvert", g: "pro", ty: "bin", auto: true, lire: (E) => { const a = A(E, r); return a ? a.ferme === false : null; } });
       else if (t === "fusible") ajouter({ k: "p:" + r, lib: r, sous: "fondu", g: "pro", ty: "bin", auto: true, lire: (E) => { const a = A(E, r); return a ? !!a.fondu : null; } });
       else if (t === "voyant") ajouter({ k: "a:" + r, lib: r, sous: "voyant (1 = allumé)", g: "sor", ty: "bin", lire: (E) => { const a = A(E, r); return a ? !!a.alim : null; } });
+      else if (t === "frein") ajouter({ k: "a:" + r, lib: r, sous: "frein (1 = desserré)", g: "sor", ty: "bin", lire: (E) => { const a = A(E, r); return a ? !!a.alim : null; } });
       else if (t === "electrovanne") ajouter({ k: "a:" + r, lib: r, sous: "électrovanne", g: "sor", ty: "bin", lire: (E) => { const a = A(E, r); return a ? !!a.alim : null; } });
       else if (t === "moteur" || t === "moteur6") {
         ajouter({ k: "m:" + r, lib: r, sous: "vitesse (sens avant en haut)", g: "sor", ty: "ana", min: 0, max: 1, haut: 1, fmt: (v) => (Math.abs(v) < 0.02 ? "arrêté" : `${nf(Math.abs(v) * 100)} % ${v > 0 ? "avant" : "arrière"}`),

@@ -30,7 +30,7 @@
     bp_no: "bouton", bp_nf: "bouton", arret_urgence: "au", selecteur: "selecteur", interrupteur: "interrupteur",
     fdc_no: "fdc", fdc_nf: "fdc", capteur: "capteur", transfo: "transfo", voyant: "voyant", moteur: "moteur", moteur6: "moteur",
     automate: "automate", variateur: "variateur", demarreur: "demarreur", potentiometre: "potentiometre", capteur3: "capteur", chariot: "chariot", cuve: "cuve", tapis: "tapis", tri: "tri", electrovanne: "electrovanne",
-    barriere: "barriere", montecharge: "montecharge", station: "station", differentiel: "differentiel", cpi: "cpi", condensateurs: "condensateurs", irve: "irve", module: "module" };
+    barriere: "barriere", montecharge: "montecharge", station: "station", differentiel: "differentiel", cpi: "cpi", condensateurs: "condensateurs", irve: "irve", module: "module", frein: "frein" };
   const MULTI = new Set(["bouton", "au", "selecteur", "interrupteur", "fdc", "capteur"]);   // plusieurs contacts pour un même appareil
   const A_BOBINE = new Set(["contacteur", "relais", "travail", "repos"]);
   const NOM_SORTE = { contacteur: "le contacteur", relais: "le relais", travail: "le relais temporisé", repos: "le relais temporisé",
@@ -39,7 +39,7 @@
     fusible: "le fusible", bouton: "le bouton", au: "l'arrêt d'urgence", selecteur: "le sélecteur", interrupteur: "l'interrupteur",
     fdc: "le fin de course", capteur: "le capteur", transfo: "le transformateur", voyant: "le voyant", moteur: "le moteur",
     automate: "l'automate", variateur: "le variateur", demarreur: "le démarreur", potentiometre: "le potentiomètre", chariot: "le chariot", cuve: "la cuve", tapis: "le tapis", tri: "le tapis de tri", electrovanne: "l'électrovanne",
-    barriere: "la barrière", montecharge: "le monte-charge", station: "la station de pompage", module: "le module de sécurité" };
+    barriere: "la barrière", montecharge: "le monte-charge", station: "la station de pompage", module: "le module de sécurité", frein: "le frein" };
   const T_DS = { U: "2/T1", V: "4/T2", W: "6/T3" };   // les sorties d'un démarreur progressif
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const nf1 = (x) => String(Math.round(x * 10) / 10).replace(".", ",");
@@ -116,7 +116,7 @@
         // rPrec : la boucle S33-S34 était fermée au dernier passage (il s'arme sur un front montant ; vrai au départ : pas
         // de réarmement tout seul à la mise sous tension)
         case "module": Object.assign(d, { alim: false, grille: false, sorties: false, discord: false, rPrec: true, c1: false, c2: false, r: false }); break;
-        case "voyant": case "electrovanne": Object.assign(d, { alim: false, grille: false }); break;
+        case "voyant": case "electrovanne": case "frein": Object.assign(d, { alim: false, grille: false }); break;
         case "condensateurs": d.alim = false; break;   // batterie de condensateurs : alimentée quand ses trois bornes voient les trois phases
         // borne de recharge : alimentée quand la phase et le neutre (ou les trois phases) arrivent ; elle charge si une voiture est
         // branchée ; « sur » = la protection juste en amont, quand son calibre est trop petit (elle déclenche après SEUIL_IRVE)
@@ -134,7 +134,7 @@
         case "cuve": Object.assign(d, { niv: clamp((Number(P.niveau) || 0) / 100, 0, 1), conso: clamp((Number(P.conso) || 0) / 100, 0, 1), deborde: false, debords: 0, vide: false, envers: false }); break;
         case "station": Object.assign(d, { niv: clamp((Number(P.niveau) || 0) / 100, 0, 1), conso: clamp((Number(P.conso) || 0) / 100, 0, 1), deborde: false, debords: 0, vide: false, envers: false }); break;
         case "barriere": Object.assign(d, { pos: 0, vit: 0, butee: 0, butees: 0, voitures: [], passees: 0, chocs: 0, surVoiture: false }); break;
-        case "montecharge": Object.assign(d, { pos: P.depart === "haut" ? 1 : 0, vit: 0, butee: 0, butees: 0, porte: true, dangers: 0, danger: false, brusques: 0 }); break;
+        case "montecharge": Object.assign(d, { pos: P.depart === "haut" ? 1 : 0, vit: 0, butee: 0, butees: 0, porte: true, dangers: 0, danger: false, brusques: 0, glisse: false, glissades: 0, contreFrein: false, forcages: 0, chutes: 0 }); break;
         case "automate": Object.assign(d, { alim: false, grille: false, run: d.run === false ? false : true, actif: false, entrees: new Array(8).fill(false), sorties: new Array(8).fill(false), aq: 0, ko: new Set(), instable: false, api: SA.creerAutomate(d.principal && d.principal.prog), alimTxt: "" }); break;
         case "variateur": Object.assign(d, { alim: false, grille: false, defaut: null, fs: 0, cible: 0, dir: 1, LI: [false, false, false, false], ai1: 0, ordre: 0, deux: false, fRef: 0, origine: "AI1", molette: d.molette == null ? 0.5 : d.molette, aiTrop: false }); break;
         case "demarreur": Object.assign(d, { alim: false, grille: false, defaut: null, fs: 0, cible: 0, dir: 1, LI: [false], ordre: 0, fRef: 50 }); break;
@@ -318,6 +318,7 @@
       if (M.BOBINES.indexOf(pc.type) >= 0) charges.push({ pc, d, n1: nd(pc, "a"), n2: nd(pc, "b"), b1: "a", b2: "b", cote: lireTension(P.tension), sorte: "bobine" });
       else if (pc.type === "voyant") charges.push({ pc, d, n1: nd(pc, "a"), n2: nd(pc, "b"), b1: "a", b2: "b", cote: lireTension(P.tension), sorte: "voyant" });
       else if (pc.type === "electrovanne") charges.push({ pc, d, n1: nd(pc, "a"), n2: nd(pc, "b"), b1: "a", b2: "b", cote: lireTension(P.tension), sorte: "ev" });
+      else if (pc.type === "frein") charges.push({ pc, d, n1: nd(pc, "a"), n2: nd(pc, "b"), b1: "a", b2: "b", cote: lireTension(P.tension), sorte: "frein" });
       else if (pc.type === "transfo") charges.push({ pc, d, n1: nd(pc, "p1"), n2: nd(pc, "p2"), b1: "p1", b2: "p2", cote: { v: Number(P.prim) || 400, ac: true }, sorte: "transfo" });
       else if (pc.type === "capteur3") charges.push({ pc, d, n1: nd(pc, "BN"), n2: nd(pc, "BU"), b1: "BN", b2: "BU", cote: { v: 24, ac: false }, sorte: "capteur3" });
       else if (pc.type === "module") charges.push({ pc, d, n1: nd(pc, "A1"), n2: nd(pc, "A2"), b1: "A1", b2: "A2", cote: lireTension(P.tension), sorte: "module" });
@@ -482,7 +483,7 @@
         if (cf.length) { traiterCourt(cf[0], uf); continue; }
         const off = [], on = [];
         for (const ch of charges) {
-          if (ch.sorte === "voyant" || ch.sorte === "ev") continue;
+          if (ch.sorte === "voyant" || ch.sorte === "ev" || ch.sorte === "frein") continue;
           const d = ch.d; if (bloques.has(d)) continue;
           const j = ch.coupee ? { on: false, etat: "" } : jugerCharge(ch, uf, m);
           if (j.grille && !d.grille) {
@@ -524,11 +525,11 @@
       }
       if (oscille && !oscilleAvant) log("alerte", "L'automate et le câblage s'entretiennent : une sortie change, ce qui change une entrée, qui rechange la sortie… (le schéma oscille).", {});
       oscilleAvant = oscille;
-      // voyants et électrovannes
+      // voyants, électrovannes, freins
       for (const ch of charges) {
-        if (ch.sorte !== "voyant" && ch.sorte !== "ev") continue;
+        if (ch.sorte !== "voyant" && ch.sorte !== "ev" && ch.sorte !== "frein") continue;
         const j = ch.coupee ? { on: false, etat: "" } : juger(ch, tensionCharge(ch, uf, m));
-        if (j.grille && !ch.d.grille) { ch.d.grille = true; log("erreur", `${ch.sorte === "ev" ? "La bobine de l'électrovanne" : "Le voyant"} ${ch.d.ref} (${txtTension(ch.cote)}) reçoit ${txtTension(j.u)} : ${ch.sorte === "ev" ? "elle grille" : "il grille"} !`, { refs: [ch.d.ref] }); }
+        if (j.grille && !ch.d.grille) { ch.d.grille = true; log("erreur", `${ch.sorte === "ev" ? "La bobine de l'électrovanne" : ch.sorte === "frein" ? "La bobine du frein" : "Le voyant"} ${ch.d.ref} (${txtTension(ch.cote)}) reçoit ${txtTension(j.u)} : ${ch.sorte === "ev" ? "elle grille" : "il grille"} !`, { refs: [ch.d.ref] }); }
         ch.d.alim = j.on && !ch.d.grille;
       }
       // oscillations
@@ -796,6 +797,9 @@
       else if (s.sorte === "montecharge") {
         s.cB = capt(P.bas, "cabine en bas"); s.cH = capt(P.haut, "cabine en haut"); s.cRB = capt(P.ralbas, "ralentissement en bas"); s.cRH = capt(P.ralhaut, "ralentissement en haut");
         s.cP = capt(P.porte, "porte fermée");
+        const fr = lien(P.frein, "son frein");
+        s.frein = fr && fr.sorte === "frein" ? fr : null;
+        if (fr && !s.frein) remarques.push({ niveau: "alerte", texte: `${nom} : ${fr.ref} n'est pas un frein.`, refs: [s.ref] });
       } else if (s.sorte === "station") {
         s.mots = [P.pompe1, P.pompe2, P.pompe3].map((r, k) => {
           const d = lien(r, `la pompe P${k + 1}`); if (!d) return null;
@@ -854,9 +858,14 @@
     }
     const tourne = (m) => !!m && !m.grille && (m.etatM === "marche" || m.etatM === "surtension");
     const facteurVit = (m, maxi) => m.niveau * (m.var ? (maxi ? Math.max(Math.abs(m.var.fs), Math.abs(m.var.cible)) : Math.abs(m.var.fs)) / 50 : 1);
+    const freinSerre = (s) => !!s.frein && !(s.frein.alim && !s.frein.grille);   // monte-charge : frein serré (pas alimenté)
     function vitCible(s, maxi) {   // chariot : fraction de la course par ms (+ : vers la droite)
-      const m = s.mot; if (!tourne(m)) return 0;
-      const P = M.parametres(s.principal), D = clamp(Number(P.duree) || 4, 0.5, 120) * 1000;
+      const m = s.mot, P = M.parametres(s.principal), D = clamp(Number(P.duree) || 4, 0.5, 120) * 1000;
+      if (s.sorte === "montecharge" && s.frein) {   // frein serré : la cabine ne bouge pas ; desserré sans moteur : elle glisse vers le bas
+        if (freinSerre(s)) return 0;
+        if (!tourne(m)) return s.pos > 1e-9 ? -1.5 / D : 0;
+      }
+      if (!tourne(m)) return 0;
       return (String(P.sens) === "2" ? -1 : 1) * (m.sens || 1) * facteurVit(m, maxi) / D;
     }
     const dureeCuve = (s) => clamp(Number(M.parametres(s.principal).duree) || 10, 1, 600) * 1000;
@@ -869,7 +878,7 @@
     const debitStation = (s, maxi) => s.mots.reduce((a, m, k) => a + POIDS_ST[k] * pompeSt(m, maxi), 0) / dureeSt(s);
     const consoSt = (s) => (4 * s.conso) / dureeSt(s);
     function integrerSystemes(dt) {
-      for (const s of systemes) if (s.mot) s.mot.bloque = false;   // bloqué si au moins un chariot force contre une butée
+      for (const s of systemes) if (s.mot) { s.mot.bloque = false; s.mot.parFrein = false; }   // bloqué si au moins un chariot force contre une butée (ou un treuil contre son frein)
       for (const s of systemes) {
         if (bande(s)) {   // comme le chariot, sans butée : le tapis (moteur-frein) suit son moteur en 0,12 s
           const vt = vitCible(s, false), e = Math.exp(-dt / TAU_CH);
@@ -923,8 +932,19 @@
           s.vit = vt + (s.vit - vt) * e;
           if (p <= 0) { p = 0; if (s.vit < 0) s.vit = 0; }
           if (p >= 1) { p = 1; if (s.vit > 0) s.vit = 0; }
+          if (s.frein) {   // le frein du moteur de levage
+            const m = s.mot, serre = freinSerre(s);
+            if (serre && tourne(m)) {
+              m.bloque = true; m.parFrein = true;
+              if (!s.contreFrein) { s.contreFrein = true; s.forcages++; log("erreur", `${m.ref} tourne, mais le frein ${s.frein.ref} est serré (pas alimenté) : le moteur force contre le frein et chauffe. Le frein doit être alimenté (desserré) pendant que le moteur tourne.`, { refs: [m.ref, s.frein.ref] }); }
+            } else s.contreFrein = false;
+            const glisse = !serre && !tourne(m) && s.pos > 1e-9;
+            if (glisse && !s.glisse) { s.glissades++; log("erreur", `Danger : la cabine du monte-charge ${s.ref} glisse vers le bas ! Le frein ${s.frein.ref} est desserré (alimenté) alors que le moteur ne la retient pas. Il ne doit être alimenté que pendant que le moteur tourne.`, { refs: [s.ref, s.frein.ref] }); }
+            if (s.glisse && p <= 1e-9 && s.pos > 1e-9) { s.chutes++; log("erreur", `La cabine du monte-charge ${s.ref} est retombée jusqu'en bas.`, { refs: [s.ref] }); }
+            s.glisse = glisse && p > 1e-9;
+          }
           s.pos = p;
-          const pousse = p <= 1e-9 && vt < -1e-12 ? -1 : p >= 1 - 1e-9 && vt > 1e-12 ? 1 : 0;
+          const pousse = !tourne(s.mot) ? 0 : p <= 1e-9 && vt < -1e-12 ? -1 : p >= 1 - 1e-9 && vt > 1e-12 ? 1 : 0;   // une cabine qui glisse (moteur arrêté) ne force pas
           if (pousse && !s.butee) { s.butees++; log("alerte", `La cabine du monte-charge ${s.ref} arrive en butée ${pousse > 0 ? "en haut" : "en bas"} et ${s.mot.ref} force : il est bloqué et chauffe.`, { refs: [s.ref, s.mot.ref] }); }
           s.butee = pousse;
           if (s.mot && pousse) s.mot.bloque = true;
@@ -1130,7 +1150,7 @@
           }
           continue;
         }
-        const pourquoi = d.bloque && d.etatM === "marche" ? "est bloqué (le chariot force contre la butée)" : d.etatM === "2ph" ? "marche sur deux phases" : d.etatM === "surtension" ? "a ses enroulements sous une tension trop forte" : "est mal couplé";
+        const pourquoi = d.bloque && d.etatM === "marche" ? (d.parFrein ? "est bloqué (il force contre le frein serré)" : "est bloqué (le chariot force contre la butée)") : d.etatM === "2ph" ? "marche sur deux phases" : d.etatM === "surtension" ? "a ses enroulements sous une tension trop forte" : "est mal couplé";
         if (d.chauffe >= SEUIL_TH - 1e-6 && !d.tente) {
           d.tente = true;
           const c = condValides.find((x) => x.therm && x.ferme() && !(x.therm.sorte === "thermique" && x.therm.declenche) && cheminMoteur(mo, x));
@@ -1295,7 +1315,7 @@
       const { uf, m } = dernier;
       if (defaut) L.push({ niveau: "erreur", texte: "Court-circuit : l'alimentation est coupée. Corrige le schéma, puis « Remettre le courant ».", refs: [] });
       for (const ch of charges) {
-        const d = ch.d, quoi = ch.sorte === "voyant" ? "Le voyant" : ch.sorte === "transfo" ? "Le primaire du transformateur" : ch.sorte === "capteur3" ? "Le capteur" : ch.sorte === "ev" ? "La bobine de l'électrovanne" : ch.sorte === "module" ? "Le module de sécurité" : "La bobine";
+        const d = ch.d, quoi = ch.sorte === "voyant" ? "Le voyant" : ch.sorte === "transfo" ? "Le primaire du transformateur" : ch.sorte === "capteur3" ? "Le capteur" : ch.sorte === "ev" ? "La bobine de l'électrovanne" : ch.sorte === "frein" ? "La bobine du frein" : ch.sorte === "module" ? "Le module de sécurité" : "La bobine";
         if (ch.coupee) continue;
         if (d.grille) { L.push({ niveau: "erreur", texte: ch.sorte === "capteur3" ? `Le capteur ${d.ref} est détruit (mauvaise tension).` : `${quoi} ${d.ref} a grillé (mauvaise tension).`, refs: [d.ref] }); continue; }
         const j = jugerCharge(ch, uf, m);
@@ -1343,6 +1363,8 @@
           L.push({ niveau: "alerte", texte: `${ba ? "La lisse de la barrière" : "La cabine du monte-charge"} ${s.ref} force contre la butée ${s.butee > 0 ? "du haut" : "du bas"} : ${s.mot.ref} est bloqué et chauffe. Il doit s'arrêter quand ${c ? c.ref + " est actionné" : "le capteur est actionné"}.`, refs: [s.ref] });
         }
         if (s.sorte === "barriere" && s.surVoiture) L.push({ niveau: "erreur", texte: `La lisse de la barrière ${s.ref} est posée sur une voiture : ${s.mot ? s.mot.ref : "le moteur"} force pour la descendre.`, refs: [s.ref] });
+        if (s.sorte === "montecharge" && s.glisse) L.push({ niveau: "erreur", texte: `Danger : la cabine du monte-charge ${s.ref} glisse vers le bas (frein ${s.frein.ref} desserré, moteur arrêté).`, refs: [s.ref] });
+        if (s.sorte === "montecharge" && s.contreFrein) L.push({ niveau: "alerte", texte: `${s.mot.ref} force contre le frein ${s.frein.ref} serré : le frein doit être alimenté pendant que le moteur tourne.`, refs: [s.ref] });
         if (s.sorte === "montecharge" && !s.porte) L.push({ niveau: "info", texte: `La porte du monte-charge ${s.ref} est ouverte${s.cP ? ` (${s.cP.ref} au repos)` : ""} : la cabine ne doit pas bouger.`, refs: [s.ref] });
         if (s.sorte === "station") {
           if (s.deborde) L.push({ niveau: "erreur", texte: `La bâche de la station ${s.ref} déborde ! Les pompes doivent s'arrêter quand l'eau atteint ${s.cN[2] ? s.cN[2].ref + " (électrode haut)" : "le niveau haut"}.`, refs: [s.ref] });
@@ -1406,7 +1428,7 @@
         o.actionne = actionne(d);
         if (A_BOBINE.has(d.sorte) && M.BOBINES.indexOf(pc.type) >= 0) { o.alim = d.alim; o.grille = d.grille; o.prog = progression(d); o.vibre = vibrentAvant.has(d.cle); o.tempo = d.sorte === "travail" || d.sorte === "repos"; o.soude = !!d.soude; }
         else if (d.sorte === "module") Object.assign(o, { alim: d.alim, grille: d.grille, sorties: d.sorties, c1: d.c1, c2: d.c2, r: d.r, discord: d.discord });
-        else if (d.sorte === "voyant" || d.sorte === "transfo" || d.sorte === "electrovanne") { o.alim = d.alim; o.grille = d.grille; }
+        else if (d.sorte === "voyant" || d.sorte === "transfo" || d.sorte === "electrovanne" || d.sorte === "frein") { o.alim = d.alim; o.grille = d.grille; }
         else if (d.sorte === "condensateurs") o.alim = d.alim;
         else if (d.sorte === "irve") { o.alim = d.alim; o.branche = d.branche; o.charge = d.alim && d.branche; }
         else if (d.sorte === "thermique") o.declenche = d.declenche;
@@ -1430,6 +1452,7 @@
         if (d.sorte === "barriere") Object.assign(o, { po: 1, pos: d.pos, vit: d.vit, butee: d.butee, ch: ac(d.cH), cb: ac(d.cB), ca: ac(d.cA), cv: ac(d.cV), voitures: d.voitures.map((v) => v.x), chocV: d.voitures.map((v) => !!v.choc),
           nv: d.voitures.length, passees: d.passees, chocs: d.chocs, surVoiture: d.surVoiture, mot: d.mot ? d.mot.ref : null });
         if (d.sorte === "montecharge") Object.assign(o, { po: 1, pos: d.pos, vit: d.vit, butee: d.butee, cb: ac(d.cB), ch: ac(d.cH), crb: ac(d.cRB), crh: ac(d.cRH), cp: ac(d.cP), porte: d.porte,
+          frein: d.frein ? (freinSerre(d) ? "serre" : "desserre") : null, glisse: d.glisse, contreFrein: d.contreFrein,
           danger: d.danger, mot: d.mot ? d.mot.ref : null });
         if (pc.type === "capteur3") Object.assign(o, { alim: d.alim, grille: d.grille });
         if (d.pilote) o.pilote = d.piloteRef;
@@ -1442,7 +1465,7 @@
         for (const k of ["alim", "grille", "declenche", "ferme", "fondu", "fondus", "appuye", "maintenu", "actionne", "etatM", "sens", "couplage", "w", "terre", "delai",
           "run", "actif", "entrees", "sorties", "aq", "fs", "cible", "defaut", "LI", "ai1", "ordre", "fRef", "origine", "pos", "molette", "deux",
           "vit", "butee", "butees", "niv", "conso", "deborde", "debords", "vide", "envers", "piloteRef", "bloque", "vues", "bac", "entrees", "r", "bac1", "bac2", "cote", "coince",
-          "passees", "chocs", "surVoiture", "porte", "dangers", "danger", "brusques", "main", "alarme", "pointe", "dem", "sorties", "discord", "soude", "c1", "c2"]) if (d[k] !== undefined) o[k] = Array.isArray(d[k]) ? d[k].slice() : d[k];
+          "passees", "chocs", "surVoiture", "porte", "dangers", "danger", "brusques", "main", "alarme", "pointe", "dem", "sorties", "discord", "soude", "c1", "c2", "glisse", "glissades", "contreFrein", "forcages", "chutes"]) if (d[k] !== undefined) o[k] = Array.isArray(d[k]) ? d[k].slice() : d[k];
         if (d.sorte === "barriere") o.voitures = d.voitures.length;
         if (d.sorte === "station") o.pompes = d.mots.map((m) => pompeSt(m, false) > 0);
         if (A_BOBINE.has(d.sorte)) o.prog = progression(d);
@@ -1675,7 +1698,7 @@
       const entre = (pc, b, I) => { const o = pts.get(pc.id); if (!o || !o[b] || !I) return; inj.push([o[b], I, pot(nd(pc, b))]); const x = (bornes[pc.id] = bornes[pc.id] || {}); const q = x[b] || { re: 0, im: 0 }; x[b] = { re: q.re + I.re, im: q.im + I.im }; };
       const neg = (I) => ({ re: -I.re, im: -I.im });
       const dipole = (pc, b1, b2, A, phi) => { const g = argDiff(pot(nd(pc, b1)), pot(nd(pc, b2))); if (!g) return; const I = pol(A, g.deg - phi); entre(pc, b1, I); entre(pc, b2, neg(I)); };
-      const VA = { bobine: (pc) => (pc.type === "bobine" ? 8 : 3), voyant: () => 1.5, ev: () => 5, capteur3: () => 0.36, module: () => 3 };
+      const VA = { bobine: (pc) => (pc.type === "bobine" ? 8 : 3), voyant: () => 1.5, ev: () => 5, capteur3: () => 0.36, module: () => 3, frein: () => 40 };
       const secondaire = new Map();   // transformateur : la puissance de ce qu'il alimente
       for (const ch of charges) {
         if (!ch.d.alim || ch.sorte === "transfo") continue;
@@ -1839,11 +1862,12 @@
     }
     if (a.sorte === "montecharge") {
       const ou = a.pos >= 0.95 ? "en haut" : a.pos <= 0.05 ? "en bas" : `entre les deux (${Math.round((a.pos || 0) * 100)} %)`;
-      const dit = `la cabine ${ref} est ${ou}${a.dangers ? ", elle a bougé porte ouverte" : ""}${a.brusques ? `, elle est arrivée trop vite ${a.brusques > 1 ? a.brusques + " fois" : "une fois"}` : ""}${a.butees ? ", elle a forcé contre une butée" : ""}`;
+      const dit = `la cabine ${ref} est ${ou}${a.dangers ? ", elle a bougé porte ouverte" : ""}${a.brusques ? `, elle est arrivée trop vite ${a.brusques > 1 ? a.brusques + " fois" : "une fois"}` : ""}${a.butees ? ", elle a forcé contre une butée" : ""}${a.glissades ? `, elle a glissé ${a.glissades > 1 ? a.glissades + " fois" : "une fois"} (frein desserré, moteur arrêté)` : ""}${a.forcages ? ", le moteur a forcé contre le frein serré" : ""}`;
       if (attendu === "haut") return { ok: a.pos >= 0.95, dit, attendu: `la cabine ${ref} doit être en haut` };
       if (attendu === "bas") return { ok: a.pos <= 0.05, dit, attendu: `la cabine ${ref} doit être en bas` };
       if (attendu === "en-route") return { ok: a.pos > 0.05 && a.pos < 0.95, dit, attendu: `la cabine ${ref} doit être en route` };
       if (attendu === "douce") return { ok: !a.brusques && !a.butees && !a.dangers, dit, attendu: `la cabine ${ref} doit arriver en petite vitesse, sans butée, et jamais bouger porte ouverte` };
+      if (attendu === "frein") return { ok: !a.glissades && !a.forcages, dit, attendu: `la cabine ${ref} ne doit jamais glisser, et le moteur ne doit jamais forcer contre le frein serré` };
       return { ok: !a.dangers && !a.butees, dit, attendu: `la cabine ${ref} ne doit jamais bouger porte ouverte ni forcer contre une butée` };
     }
     if (a.sorte === "station") {
@@ -1863,6 +1887,7 @@
       if (m) { const X = (a.api && a.api.X) || [], ok = !!a.actif && X.indexOf(+m[1]) >= 0; return { ok, dit: a.actif ? `étapes actives de ${ref} : ${X.map((n) => "X" + n).join(", ") || "aucune"}` : `${ref} n'est pas en marche`, attendu: `l'étape ${m[1]} de ${ref} doit être active` }; }
       return { ok: !!a.actif === !!attendu, dit: a.actif ? `${ref} est en marche (RUN)` : `${ref} n'est pas en marche`, attendu: `${ref} doit être ${attendu ? "en marche" : "arrêté"}` };
     }
+    if (a.sorte === "frein") return { ok: !!a.alim === !!attendu, dit: `${ref} ${a.alim ? "est alimenté (frein desserré)" : "n'est pas alimenté (frein serré)"}`, attendu: `${ref} doit ${attendu ? "être alimenté (frein desserré)" : "ne pas être alimenté (frein serré)"}` };
     if (a.sorte === "bouton" || a.sorte === "au" || a.sorte === "fdc") return { ok: !!a.actionne === !!attendu, dit: `${ref} ${a.actionne ? "est actionné" : "n'est pas actionné"}` };
     if (a.sorte === "capteur" && a.piloteRef) return { ok: !!a.actionne === !!attendu, dit: `${ref} ${a.actionne ? "détecte" : "ne détecte rien"}`, attendu: `${ref} doit ${attendu ? "détecter" : "ne rien détecter"}` };
     const quoi = a.sorte === "voyant" ? (a.alim ? "est allumé" : "est éteint") : (a.alim ? "est alimenté" : "n'est pas alimenté");
@@ -1907,7 +1932,7 @@
   function essaiAuto(schema) {
     const sim = simulation(schema), A = sim.etat().appareils;
     const refs = Object.keys(A).filter((r) => r && r[0] !== "?").sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
-    const OBS = new Set(["contacteur", "relais", "travail", "repos", "voyant", "electrovanne", "moteur", "thermique", "differentiel", "cpi"]);
+    const OBS = new Set(["contacteur", "relais", "travail", "repos", "voyant", "electrovanne", "frein", "moteur", "thermique", "differentiel", "cpi"]);
     const CMD = new Set(["bouton", "au", "selecteur", "interrupteur", "fdc", "capteur", "thermique"]);
     const observes = refs.filter((r) => OBS.has(A[r].sorte)), commandes = refs.filter((r) => CMD.has(A[r].sorte) && !A[r].piloteRef);
     let tmax = 0;
@@ -1942,13 +1967,13 @@
     for (const f of schema.fils || []) L.push({ fil: f.id });
     for (const pc of schema.pieces || []) {
       const t = pc.type;
-      if (M.nature(pc) || t === "fusible" || M.BOBINES.indexOf(t) >= 0 || t === "voyant" || t === "electrovanne") L.push({ piece: pc.id });
+      if (M.nature(pc) || t === "fusible" || M.BOBINES.indexOf(t) >= 0 || t === "voyant" || t === "electrovanne" || t === "frein") L.push({ piece: pc.id });
       else if (t === "poles" || t === "sectionneur" || t === "thermique" || t === "disj_moteur") for (let i = 0; i < 3; i++) L.push({ piece: pc.id, i });
       else if (t === "disjoncteur") { const n = clamp(M.parametres(pc).poles | 0, 1, 3); for (let i = 0; i < n; i++) L.push({ piece: pc.id, i }); }
       else if (t === "differentiel") { const n = clamp(M.parametres(pc).poles | 0, 2, 4); for (let i = 0; i < n; i++) L.push({ piece: pc.id, i }); }
       if (M.nature(pc)) L.push({ piece: pc.id, sorte: "soude" });
       else if (t === "poles") for (let i = 0; i < 3; i++) L.push({ piece: pc.id, i, sorte: "soude" });
-      if (M.BOBINES.indexOf(t) >= 0 || t === "electrovanne") L.push({ piece: pc.id, sorte: "court" });
+      if (M.BOBINES.indexOf(t) >= 0 || t === "electrovanne" || t === "frein") L.push({ piece: pc.id, sorte: "court" });
       if (t === "thermique") L.push({ piece: pc.id, sorte: "reglage" });
       if (t === "moteur" || t === "moteur6") L.push({ piece: pc.id, sorte: "phases" });
     }

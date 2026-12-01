@@ -749,6 +749,9 @@
     { id: "inversion", titre: "Inversion du sens de marche", niveau: "Deux sens de rotation",
       resume: "KM1 : sens 1, KM2 : sens 2 (deux phases croisées). Le verrouillage électrique empêche KM1 et KM2 d'être fermés ensemble.",
       construire() { return inversion(true); } },
+    { id: "frein", titre: "Treuil de levage : le frein à manque de courant", niveau: "Deux sens de rotation",
+      resume: "Un monte-charge : S2 fait monter (KM1), S3 descendre (KM2), S1 arrête ; B2 et B1 arrêtent la cabine en haut et en bas, S4 (la porte) empêche de partir porte ouverte. Le frein YB1 est serré par un ressort : il ne se desserre que quand sa bobine est alimentée, par KM1 43-44 ou KM2 43-44, donc seulement quand le moteur tourne. S'il manque le courant, il serre tout seul : la cabine ne tombe pas. Essaie de l'alimenter tout le temps (la cabine glisse à l'arrêt), ou de ne pas l'alimenter (le moteur force contre le frein).",
+      construire() { return exempleFrein(); } },
     { id: "etoile-triangle", titre: "Démarrage étoile-triangle", niveau: "Démarrage à courant réduit",
       resume: "S2 : KM1 et KM2 (étoile). Après 3 s, KA1 fait passer en triangle (KM3). Commande en 24 V par le transformateur T1.",
       construire() {
@@ -880,6 +883,35 @@
     if (verrou) b.f([28, 31], [28, 32]).f([28, 38], [28, 39]).f([42, 31], [42, 32]).f([42, 38], [42, 39]);
     else b.f([28, 31], [28, 39]).f([42, 31], [42, 39]);
     b.f([28, 45], [28, 46]).f([42, 45], [42, 46], [28, 46]);
+    return b.s;
+  }
+
+  // treuil de levage (monte-charge) : inversion KM1 (monter) / KM2 (descendre), fins de course B2 (en haut) et B1 (en bas),
+  // contact de porte S4 ; le frein à manque de courant YB1, alimenté par KM1 43-44 ou KM2 43-44 : desserré seulement quand le moteur tourne
+  function exempleFrein(o) {
+    o = o || {};
+    const b = plan(o.titre || "Treuil de levage : le frein à manque de courant");
+    puissanceInversion(b);
+    b.p("alim", 28, 1, "", { pot: "L" });
+    b.p("fusible", 28, 7, "F2", { cal: 2 });
+    b.p("contact_th_nf", 28, 14, "F1", { num: "95-96" });
+    b.p("bp_nf", 28, 21, "S1", { num: "11-12" });
+    b.p("fdc_no", 28, 28, "S4", { num: "13-14" });
+    b.p("bp_no", 28, 35, "S2", { num: "13-14" }); b.p("contact_no", 34, 35, "KM1", { num: "13-14" });
+    b.p("bp_no", 42, 35, "S3", { num: "13-14" }); b.p("contact_no", 48, 35, "KM2", { num: "13-14" });
+    b.p("fdc_nf", 28, 42, "B2", { num: "11-12" }); b.p("fdc_nf", 42, 42, "B1", { num: "11-12" });
+    b.p("contact_nf", 28, 49, "KM2", { num: "21-22" }); b.p("contact_nf", 42, 49, "KM1", { num: "21-22" });
+    b.p("bobine", 28, 56, "KM1", { tension: "230~" }); b.p("bobine", 42, 56, "KM2", { tension: "230~" });
+    b.p("alim", 28, 62, "", { pot: "N" });
+    b.f([28, 3], [28, 4]).f([28, 10], [28, 11]).f([28, 17], [28, 18]).f([28, 24], [28, 25]).f([28, 31], [28, 32]);
+    b.f([28, 32], [34, 32]).f([34, 38], [28, 38]).f([34, 32], [42, 32]).f([42, 32], [48, 32]).f([48, 38], [42, 38]);
+    for (const x of [28, 42]) b.f([x, 38], [x, 39]).f([x, 45], [x, 46]).f([x, 52], [x, 53]);
+    b.f([28, 59], [28, 60]).f([42, 59], [42, 60], [28, 60]);
+    // le frein : KM1 43-44 // KM2 43-44, puis YB1
+    b.p("contact_no", 56, 35, "KM1", { num: "43-44" }); b.p("contact_no", 62, 35, "KM2", { num: "43-44" });
+    b.p("frein", 56, 49, "YB1", { tension: "230~" });
+    if (!o.sansFrein) b.f([28, 17], [56, 17], [56, 32]).f([56, 32], [62, 32]).f([62, 38], [56, 38]).f([56, 38], [56, 46]).f([56, 52], [56, 60], [42, 60]);
+    b.p("montecharge", 84, 44, "PO1", { moteur: "M1", sens: "1", bas: "B1", haut: "B2", ralbas: "", ralhaut: "", porte: "S4", duree: 8, depart: "bas", frein: "YB1" });
     return b.s;
   }
 
@@ -1321,6 +1353,24 @@
           si: "KM1 et KM2 sont en série dans la puissance, chacun commandé par une sortie de KA1 : si l'un est soudé, l'autre coupe." },
         { texte: "S0 déverrouillé, S3 : KA1 refuse de se réarmer (KM1 est soudé)", faire: [["basculer", "S0"], ["appuyer", "S3"], ["relacher", "S3"]], attendre: 1000, verifier: { KA1: false, KM2: false, M1: "arret" },
           si: "La boucle de retour : les contacts NF 21-22 de KM1 et de KM2, en série avec S3 entre S33 et S34. KM1 soudé, son contact NF reste ouvert : KA1 ne doit pas pouvoir se réarmer." }
+      ] },
+    { id: "d28-frein", titre: "Le frein du treuil", niveau: 2,
+      resume: "Alimenter le frein d'un moteur de levage seulement quand le moteur tourne.",
+      consigne: "<p>Le monte-charge <b>PO1</b> est levé par le treuil <b>M1</b> : <b>S2</b> fait monter (KM1), <b>S3</b> descendre (KM2), <b>S1</b> arrête. Son frein <b>YB1</b> est un frein à manque de courant : un ressort le serre, il ne se desserre que si sa bobine est alimentée.</p><p>Câble la bobine de <b>YB1</b> pour que le frein soit desserré <b>pendant que le moteur tourne</b>, en montée comme en descente, et serré dès qu'il s'arrête. Les contacts <b>KM1 43-44</b> et <b>KM2 43-44</b> sont déjà posés.</p>",
+      indice: "Pars du fil après F1 (95-96) : les deux contacts 43-44, de KM1 et de KM2, en parallèle (un pour la montée, un pour la descente), puis la bobine A1-A2 de YB1, jusqu'au N.",
+      depart() { return exempleFrein({ titre: "Défi · Le frein du treuil", sansFrein: true }); },
+      exige: { KM1: "contacteur", KM2: "contacteur", M1: "moteur", YB1: "frein", S1: "bouton", S2: "bouton", S3: "bouton", PO1: "montecharge" },
+      etapes: [
+        { texte: "Au repos : la cabine est en bas, le frein est serré", verifier: { PO1: "bas", YB1: false, M1: "arret" } },
+        { texte: "S2 (monter) : KM1 colle, le frein se desserre, la cabine monte", faire: [["appuyer", "S2"], ["relacher", "S2"]], attendre: 2000, verifier: { KM1: true, YB1: true, PO1: "en-route" },
+          si: "Pendant que le moteur tourne, la bobine de YB1 doit être alimentée : sinon le frein reste serré et le moteur force contre lui. Mets le contact 43-44 de KM1 en série avec la bobine." },
+        { texte: "S1 (arrêt) en route : le frein serre, la cabine reste où elle est", faire: [["appuyer", "S1"], ["relacher", "S1"]], attendre: 3000, verifier: { KM1: false, YB1: false, PO1: "en-route" },
+          si: "Moteur arrêté, YB1 ne doit plus être alimenté : sinon le frein reste desserré et la cabine glisse vers le bas. Passe par les contacts 43-44, pas directement par la phase." },
+        { texte: "S3 (descendre) : KM2 colle, le frein se desserre", faire: [["appuyer", "S3"], ["relacher", "S3"]], attendre: 1000, verifier: { KM2: true, YB1: true, M1: "marche" },
+          si: "En descente aussi, le moteur tourne : le contact 43-44 de KM2, en parallèle avec celui de KM1, doit alimenter YB1." },
+        { texte: "La cabine arrive en bas : B1 arrête la descente, le frein serre", attendre: 3000, verifier: { PO1: "bas", KM2: false, YB1: false } },
+        { texte: "Tout du long : jamais de glissade, jamais le moteur contre le frein serré", verifier: { PO1: "frein" },
+          si: "Le frein doit être desserré exactement quand le moteur tourne : ni plus (la cabine glisse), ni moins (le moteur force contre le frein et chauffe)." }
       ] }
   ];
 

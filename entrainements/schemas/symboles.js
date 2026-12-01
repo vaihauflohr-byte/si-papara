@@ -531,6 +531,17 @@
         tx.push(T(-60, -62, ref, "middle", "ref"), T(-60, -50, (tri ? "tri" : "tapis") + " · moteur " + (p.moteur || "?"), "middle", "info"), T(97, 20, p.moteur || "?", "end", "ref"));
         break;
       }
+      case "frein": {
+        // frein à manque de courant : sa bobine (organe de commande, 07-15-01), reliée aux mâchoires qui serrent le tambour du moteur ;
+        // bobine alimentée : les mâchoires s'écartent (desserré) ; sans courant, le ressort les serre
+        const desserre = sim && E.alim && !E.grille;
+        h += P("M0 -30V-8", c.a) + P("M0 30V8", c.b);
+        h += R(-12, -8, 24, 16, "corps-b" + (sim && E.alim ? " alim" : "") + (sim && E.grille ? " grille" : ""));
+        h += P("M12 0H20", null, "lien") + `<circle cx="31" cy="0" r="6" class="act"/>` + P(desserre ? "M20.5 -8V8M41.5 -8V8" : "M24 -8V8M38 -8V8", null, "act");
+        if (sim && E.grille) h += P("M-9 -6L9 6M-9 6L9 -6", null, "barre");
+        tx.push(T(-16, 1, ref, "end", "ref"), T(4, -21, "A1", "start"), T(4, 25, "A2", "start"), T(31, 16, sim ? (desserre ? "desserré" : "serré") : "frein", "middle", "info"));
+        break;
+      }
       case "electrovanne": {
         // bobine d'électrovanne : organe de commande (07-15-01) barré, relié à la vanne qu'il manœuvre
         h += P("M0 -30V-8", c.a) + P("M0 30V8", c.b);
@@ -611,6 +622,8 @@
         tx.push(T(-110, 80, "niveau 0", "start", "info"), T(-110, -20, "niveau 1", "start", "info"));
         // treuil
         h += P("M-18 -92H18", null, "fin2") + `<circle cx="0" cy="-100" r="8" class="corps-m${mv ? " tourne" : ""}"/>` + texte(0, -99.6, "M", "petit");
+        const fr = String(p.frein || "").trim();   // le frein du treuil : deux mâchoires, serrées sur le moteur (ou écartées, desserré)
+        if (fr) { const ds = sim && E.frein === "desserre"; h += P(ds ? "M-13 -107V-93M13 -107V-93" : "M-9.5 -107V-93M9.5 -107V-93", null, "act"); tx.push(T(-16, -100, fr, "end", "ref")); }
         h += `<path d="${gc.cable}" class="cable" data-cable="${esc(pc.id)}"/>`;
         // cabine (dessinée en bas, déplacée)
         h += `<g data-cabine="${esc(pc.id)}" transform="${gc.t}">` + R(-26, 44, 52, 44, "corps-po" + (mv ? " roule" : ""), ` rx="2"`) + R(-6, 66, 18, 16, "caisse", ` rx="1.5"`)
@@ -619,9 +632,11 @@
         const capt = (y, r, on, nom) => { if (!String(r || "").trim()) return; h += R(33, y - 4, 10, 8, "po-fdc" + (on ? " on" : ""), ` rx="2"`); tx.push(T(46, y, r, "start", "ref"), T(62, y, nom, "start", "info")); };
         capt(-8, p.haut, sim && !!E.ch, "en haut"); capt(4, p.ralhaut, sim && !!E.crh, "ralentir"); capt(72, p.ralbas, sim && !!E.crb, "ralentir"); capt(84, p.bas, sim && !!E.cb, "en bas");
         if (mv) h += P(mv > 0 ? "M-40 -60V-76M-40 -76l-4 5M-40 -76l4 5" : "M-40 -76V-60M-40 -60l-4 -5M-40 -60l4 -5", null, "sens");
-        tx.push(T(-110, -100, ref, "start", "ref"), T(-110, -88, "monte-charge", "start", "info"), T(12, -100, p.moteur || "?", "start", "ref"));
+        tx.push(T(-110, -100, ref, "start", "ref"), T(-110, -88, "monte-charge", "start", "info"), T(String(p.frein || "").trim() ? 17 : 12, -100, p.moteur || "?", "start", "ref"));
         tx.push(T(-110, 36, `porte ${p.porte ? p.porte + " " : ""}${ferme ? "fermée" : "ouverte"}`, "start", ferme ? "info" : "alerte"));
         if (sim && E.danger) tx.push(T(-110, 48, "porte ouverte en marche !", "start", "alerte"));
+        if (sim && E.glisse) tx.push(T(-110, 60, "la cabine glisse !", "start", "alerte"));
+        else if (sim && E.contreFrein) tx.push(T(-110, 60, "le treuil force contre le frein !", "start", "alerte"));
         if (sim && E.butee) tx.push(T(40, E.butee > 0 ? -60 : 98, "en butée !", "start", "alerte"));
         break;
       }

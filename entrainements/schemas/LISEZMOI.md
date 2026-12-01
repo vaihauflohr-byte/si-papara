@@ -131,7 +131,11 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
      **Monte-charge** (vue de face : la gaine, les deux paliers, le treuil et son câble, la cabine et sa porte) : un
      capteur par niveau, un capteur de ralentissement avant chaque niveau, un contact de porte ; bouton « Ouvrir la
      porte » sur sa carte. Bouger porte ouverte est un danger ; avec un variateur, arriver à un niveau à plus de 15 Hz
-     est « trop vite ».
+     est « trop vite ». **Frein du treuil** (réglage facultatif « Frein du treuil », 1er décembre) : le repère d'un frein
+     à manque de courant (« Frein (levage) », catégorie « Récepteurs », repère YB) : un ressort le serre, il se desserre
+     quand sa bobine est alimentée. Frein serré, la cabine ne bouge pas, et si le moteur tourne il force contre le frein
+     (il chauffe, le relais thermique finit par déclencher) ; frein desserré moteur arrêté, la cabine **glisse** vers le
+     bas (danger) jusqu'en bas. Le dessin, la carte et la machine en grand disent « frein serré » ou « desserré ».
      **Station de pompage** (schéma de procédé, comme la cuve) : trois pompes P1 (0,75 kW, débit double), P2 et P3
      (0,37 kW) refoulent dans la bâche ; quatre électrodes de niveau (détection par résistivité, LSLL, LSL, LSH, LSHH
      à 10, 30, 70 et 90 %) ; curseur « Eau consommée ».
@@ -404,6 +408,7 @@ Au doigt : glisser dans le vide déplace la feuille, deux doigts zooment, un app
 | `marche-arret` | démarrage direct : Q1, KM1, F1, M1 ; commande L → F2 → F1 95-96 → S1 → S2 // KM1 13-14 → KM1 → N |
 | `signalisation` | le même, plus H1 (vert, marche) par KM1 43-44 et H2 (orange, défaut) par F1 97-98 |
 | `inversion` | inversion du sens de marche, L1 et L3 croisées par KM2, verrouillage électrique KM1 21-22 / KM2 21-22 |
+| `frein` | treuil de levage (monte-charge PO1) : inversion KM1 (monter) / KM2 (descendre), Q1, F1, M1 ; commande L-N : F2, F1 95-96, S1 (arrêt), S4 (porte), S2 // KM1 13-14, S3 // KM2 13-14, fins de course NF B2 (en haut) et B1 (en bas), verrouillage 21-22 ; le frein YB1 (230 V) par KM1 43-44 // KM2 43-44. La cabine ne bouge que frein desserré, moteur en marche |
 | `etoile-triangle` | démarrage étoile-triangle : KM1 ligne, KM2 étoile, KM3 triangle, KA1 temporisé travail 3 s, verrouillage KM2/KM3, commande en 24 V par le transformateur T1 400/24 V |
 | `api-ladder` | marche-arrêt par automate : S1, S2, F1 95-96 sur %I0.0 à %I0.2, KM1 et H1 sur %Q0.0 et %Q0.1 ; programme en Ladder avec auto-maintien |
 | `api-grafcet` | aller-retour d'un chariot : dcy, a, b sur les entrées, KM1 et KM2 (verrouillage câblé en plus) ; GRAFCET 0 → 1 (KM1) → 2 (pause, `t/X2/3s`) → 3 (KM2) → 0 ; le chariot PO1 (M1, course de 4 s) actionne lui-même S3 (a) et S4 (b) |
@@ -495,6 +500,7 @@ les mesures et les erreurs sont gardées (`schemas:dep:<élève>:<id>`, la panne
 | `d23-station` | Les pompes en renfort (câblage du labo, Ladder vide) | S2 ; sous B2 : P1 ; à B3 : arrêt ; S3 : P3 principale ; sous B1 : P2 en renfort ; arrêt à B3 ; consommation 100 % : H1 ; S1 : tout s'arrête |
 | `d26-groupe` | Démarre la pompe sur le groupe électrogène (20 kVA : 87 A au plus ; M1 de 15 kW, In = 33 A ; U1 posé, sa commande à câbler, ILt à régler) | S1 sur marche, 15 s : le groupe n'a pas calé, la pointe de M1 reste sous 2,62 In, M1 tourne, U1 a fini (la solution : ILt = 2,5 In, ou 2 In) ; S1 sur arrêt : M1 et U1 à l'arrêt |
 | `d27-securite` | L'arrêt d'urgence sur deux canaux (KA1, S0, S3, KM1, KM2 posés ; les deux canaux et la boucle de retour à câbler) | S3 : KA1 armé, KM1 et KM2, M1 tourne ; S0 : tout retombe ; S0 déverrouillé : rien ne repart ; S3 : repart ; KM1 soudé puis S0 : KM2 coupe ; S0 déverrouillé, S3 : KA1 refuse de se réarmer |
+| `d28-frein` | Le frein du treuil (l'exemple `frein`, sans les fils du frein) | au repos : en bas, frein serré ; S2 : KM1, YB1 alimenté, la cabine monte ; S1 en route : frein serré, la cabine reste où elle est ; S3 : KM2, YB1 alimenté ; arrivée en bas : frein serré ; jamais de glissade ni de moteur qui force contre le frein |
 
 Le défi 8 (GRAFCET) garde des fins de course actionnés à la main (sans chariot) : ses essais cliquent sur S3 et S4.
 
@@ -551,6 +557,7 @@ la page (« Lire les symboles ») montre chaque symbole avec son numéro.
 | sectionneur porte-fusibles | 07-21-08, 07-13-06 | fusible sur la lame, trait de sectionnement |
 | disjoncteurs | 07-13-05 | croix au bout du contact fixe ; déclencheurs thermique (02-13-25) et magnétique (I>) |
 | relais thermique, fusible, voyant | 07-15-21, 07-21-01, 08-10-01 | |
+| frein à manque de courant | 07-15-01 et mâchoires | bobine (organe de commande) reliée par la liaison mécanique aux deux mâchoires qui serrent le tambour du moteur ; en simulation, les mâchoires s'écartent quand la bobine est alimentée (« desserré ») |
 | électrovanne | 07-15-01 et vanne | bobine (organe de commande) barrée en diagonale, reliée à la vanne qu'elle manœuvre (deux triangles pointe contre pointe) |
 | moteur, transformateur, potentiomètre | 06-04-01, 06-09-01 (forme 1), 04-01-07 | |
 | repères de potentiel | IEC 61082 | la désignation du conducteur (L, N, +24 V, 0 V) au bout du fil, sans cadre ; PE : symbole de la terre |
@@ -726,7 +733,13 @@ Une étape : `{ n, init, com, actions: [{ t: "n" | "s" | "r" | "inc" | "ana", v,
   porte fermée. `action("PO1", "ouvrir" | "fermer" | "porte")` manœuvre la porte. **Danger** (erreur) : le moteur
   reçoit l'ordre de tourner (contacteur fermé, ou ordre LI1/LI2 au variateur : la rampe de décélération après l'ordre
   d'arrêt n'en est pas un) porte ouverte. **Arrivée trop vite** (alerte, `brusques`) : avec un variateur, la cabine
-  atteint le capteur d'un niveau à plus de 15 Hz.
+  atteint le capteur d'un niveau à plus de 15 Hz. **Frein** (`frein` : le repère d'un appareil `frein`, une charge comme
+  l'électrovanne) : `freinSerre(s)` tant que sa bobine n'est pas alimentée. Frein serré : vitesse visée nulle ; si le
+  moteur tourne, il est bloqué (`bloque`, `parFrein` : « il force contre le frein serré », il chauffe), erreur au
+  journal, `contreFrein`, `forcages`. Frein desserré moteur arrêté : la cabine descend à `1,5 / duree` (`glisse`,
+  `glissades`, erreur « glisse vers le bas ») ; arrivée en bas en glissant : `chutes`, et pas de « butée » (le moteur
+  ne force pas). Essai : `PO1: "frein"` (jamais de glissade, jamais de moteur contre le frein serré) ; `YB1: true`
+  (alimenté, desserré) ou `false`.
 - **Station de pompage** (`station`) : comme la cuve, avec trois pompes (`pompe1` débite 2, `pompe2` et `pompe3` 1 ;
   une pompe ne débite qu'en sens 1) ; `duree` : temps pour remplir la bâche vide avec une petite pompe ; `conso` en %
   du débit des trois pompes ensemble (4). Électrodes `tbas`, `bas`, `haut`, `thaut` à 10, 30, 70 et 90 % : dans l'eau
@@ -863,6 +876,12 @@ Dans la page, `window.SchemasAtelier` donne accès au schéma et à la simulatio
 ## Essais
 
 Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
+- `t_fr.js` (Node, dans `/tmp/fr3`, 25 contrôles) : le frein (type, bornes, réglage du monte-charge, exemple aller-retour ;
+  repos : serré ; S2 : desserré, la cabine monte ; S1 : serré, elle reste ; en haut, en bas ; nomenclature et bornier ;
+  frein ponté : glissade, chute, compteurs ; frein pas câblé : le moteur force, F1 déclenche « il force contre le frein
+  serré »), le défi 28 (départ, solution, frein toujours alimenté, frein seulement en montée). `e2e_fr.py` (dans
+  `/tmp/fr3`, 32 contrôles, PC et téléphone) : palette, pose, bulle, dessin, réglages, le réglage « Frein du treuil »,
+  l'exemple en simulation (dessin, carte, machine en grand, arrêt en route, glissade et journal), le défi.
 - `t_ms.js` (Node, dans `/tmp/ms2`, 25 contrôles) : le module de sécurité (type, bornes, exemple aller-retour ; au repos
   prêt mais pas armé ; S3 : armé ; S0 : tout retombe, S3 sans effet ; S0 déverrouillé : ne repart pas seul ; KM1 soudé :
   KM2 coupe, KA1 refuse de se réarmer ; réparé : repart ; un canal ponté : « un seul canal », refus ; sans boucle de

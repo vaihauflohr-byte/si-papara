@@ -339,7 +339,7 @@
       // les capteurs, sur le montant de droite
       const capt = (y, k, r, nom) => (r ? `<g data-f="${k}" class="ma-fdc"><rect x="34" y="${y - 4.5}" width="12" height="9" rx="2.5"/>${etq(50, y, r, nom, "g")}</g>` : "");
       h += capt(-8, "h", net(p.haut), "en haut") + capt(5, "rh", net(p.ralhaut), "ralentir") + capt(71, "rb", net(p.ralbas), "ralentir") + capt(84, "b", net(p.bas), "en bas");
-      return h + `<text data-n="porte" x="-108" y="34" class="ma-tg ma-nom"></text>` + fleche("m");
+      return h + `<text data-n="porte" x="-108" y="34" class="ma-tg ma-nom"></text>` + (net(p.frein) ? `<text data-n="frein" x="-108" y="-112" class="ma-tg ma-nom"></text>` : "") + fleche("m");
     },
     maj(g, pc, e) {
       const P = M.parametres(pc), c = SY.geoCabine(e.pos), mv = bouge(e), dy = +(/translate\(0 (-?[\d.]+)\)/.exec(c.t) || [0, 0])[1], ferme = !!e.porte;
@@ -348,8 +348,11 @@
       g.querySelector("[data-porte]").setAttribute("d", ferme ? `M${q(-26, 46, 4).replace(",", " ")}V${r1(86 + PY * 4)}` : `M${q(-26, 46, 4).replace(",", " ")}l-16 -6`);
       pose(g, "[data-porte]", !ferme, "ouverte"); pose(g, '[data-f="p"]', e.cp); pose(g, '[data-f="h"]', e.ch); pose(g, '[data-f="rh"]', e.crh); pose(g, '[data-f="rb"]', e.crb); pose(g, '[data-f="b"]', e.cb); pose(g, "[data-mot]", mv);
       ecrire(g, '[data-n="porte"]', `porte ${net(P.porte) ? net(P.porte) + " " : ""}${ferme ? "fermée" : "ouverte"}`); pose(g, '[data-n="porte"]', !ferme, "ma-alerte");
+      if (e.frein) { ecrire(g, '[data-n="frein"]', `frein ${net(P.frein)} ${e.frein === "serre" ? "serré" : "desserré"}`); pose(g, '[data-n="frein"]', !!(e.glisse || e.contreFrein), "ma-alerte"); }
       sens(g, "m", -44, mv > 0 ? -58 : -78, mv > 0 ? "h" : mv < 0 ? "b" : "");
       const p = c01(e.pos);
+      if (e.glisse) return { txt: "La cabine glisse vers le bas : le frein est desserré et le moteur ne la retient pas !", ko: true };
+      if (e.contreFrein) return { txt: "Le treuil tourne contre le frein serré : il force et chauffe.", ko: true };
       return e.danger ? { txt: "La cabine bouge avec la porte ouverte !", ko: true } : e.butee ? { txt: `La cabine est en butée ${e.butee > 0 ? "en haut" : "en bas"} et le treuil force.`, ko: true }
         : { txt: mv > 0 ? "La cabine monte." : mv < 0 ? "La cabine descend." : p <= 0.05 ? "La cabine est en bas, au niveau 0." : p >= 0.95 ? "La cabine est en haut, au niveau 1." : "La cabine est arrêtée entre les deux niveaux." };
     }

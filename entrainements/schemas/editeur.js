@@ -391,6 +391,7 @@
       : pc.type === "automate" ? `${pc.ref} posé. Câble son alimentation (+24V, 0V), ses entrées et ses sorties, puis « Programmer » dans le panneau.`
       : pc.type === "variateur" ? `${pc.ref} posé. Réseau sur L1, L2, L3, moteur sur U, V, W ; LI1 (avant) et LI2 (arrière) reçoivent son +24V.`
       : pc.type === "module" ? `${pc.ref} posé. A1-A2 : son alimentation ; S11-S12 et S21-S22 : un contact de l'arrêt d'urgence chacun ; S33-S34 : le bouton de réarmement et les contacts NF des contacteurs.`
+      : pc.type === "frein" ? `${pc.ref} posé. Sa bobine (A1-A2) desserre le frein : alimente-la en même temps que le moteur, par un contact 43-44 de chaque contacteur du moteur. Sur le monte-charge : réglage « Frein du treuil ».`
       : pc.type === "demarreur" ? `${pc.ref} posé. Réseau sur 1/L1, 3/L2, 5/L3, moteur sur 2/T1, 4/T2, 6/T3 ; RUN reçoit son +24V (par un contact) pour démarrer.`
       : `${pc.ref || M.TYPES[pc.type].court} posé. Pose le suivant en face d'une de ses bornes : le fil se tire tout seul. Sinon, glisse d'une borne à une autre.`, 4500);
   }
@@ -999,7 +1000,7 @@
   }
   function cadenasSvg(x, y) { return `<g class="cadenas" transform="translate(${x} ${y})"><path d="M3.5 8V5.6a3.5 3.5 0 017 0V8"/><rect x="1" y="8" width="12" height="9" rx="2"/></g>`; }
   /* ---------- pince ampèremétrique : un fil (son courant), ou un appareil (le courant de chaque borne, et tous ensemble) ---------- */
-  const PINCE_APP = /^(moteur|moteur6|condensateurs|irve|bobine|relais|tempo_travail|tempo_repos|voyant|electrovanne|transfo|automate|variateur|demarreur|capteur3)$/;
+  const PINCE_APP = /^(moteur|moteur6|condensateurs|irve|bobine|relais|tempo_travail|tempo_repos|voyant|electrovanne|frein|transfo|automate|variateur|demarreur|capteur3)$/;
   const KVAR = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 7.5, 10, 12.5, 15, 20, 25, 30, 40, 50];   // les batteries qu'on trouve dans un catalogue
   let pince = null, pinceC = null, pinceT = 0;   // pince : { fil, x, y } (pas de la grille) ou { piece } ; pinceC : les courants
   function courantsSim(force) {
@@ -1185,6 +1186,7 @@
     if (M.BOBINES.indexOf(t) >= 0) return `la bobine de ${r}`;
     if (t === "voyant") return `le voyant ${r}`;
     if (t === "electrovanne") return `la bobine de l'électrovanne ${r}`;
+    if (t === "frein") return `la bobine du frein ${r}`;
     if (t === "moteur" || t === "moteur6") return `le moteur ${r}`;
     if (t === "alim" || t === "reseau") return "l'alimentation";
     if (t === "automate") return `l'automate ${r}`;
@@ -1203,7 +1205,7 @@
     const pc = pieceParId(p.piece); if (!pc) return "";
     const r = pc.ref || "", t = pc.type, pole = p.i != null ? `${2 * p.i + 1}-${2 * p.i + 2}` : "";
     if (p.sorte === "soude") return `${t === "poles" ? `le pôle ${pole} de ${r}` : nomPiece(pc)} ${etait} soudé (${present ? "il reste" : "il restait"} fermé)`;
-    if (p.sorte === "court") return `${t === "electrovanne" ? `la bobine de l'électrovanne ${r}` : `la bobine de ${r}`} ${etait} en court-circuit`;
+    if (p.sorte === "court") return `${t === "electrovanne" ? `la bobine de l'électrovanne ${r}` : t === "frein" ? `la bobine du frein ${r}` : `la bobine de ${r}`} ${etait} en court-circuit`;
     if (p.sorte === "reglage") return `le relais thermique ${r} ${etait} réglé trop bas (il déclenche alors que le moteur tire son courant normal)`;
     if (p.sorte === "phases") return `deux phases ${present ? "sont" : "étaient"} inversées au bornier du moteur ${r}`;
     if (t === "poles" || t === "disjoncteur" || t === "disj_moteur" || t === "differentiel") return `le pôle ${pole} de ${r} ${cond}`;
@@ -1213,6 +1215,7 @@
     if (M.BOBINES.indexOf(t) >= 0) return `la bobine de ${r} ${etait} coupée`;
     if (t === "voyant") return `le voyant ${r} ${etait} grillé`;
     if (t === "electrovanne") return `la bobine de l'électrovanne ${r} ${etait} coupée`;
+    if (t === "frein") return `la bobine du frein ${r} ${etait} coupée`;
     return `${nomPiece(pc)} ${M.nature(pc) === "nf" ? cond : ferm}`;
   }
   function memePanneFil(a, b) {   // deux fils sont la même panne si les couper sépare les mêmes bornes
@@ -1904,7 +1907,7 @@
     if (x === "court") return "En court-circuit";
     if (x === "reglage") return "Réglé trop bas";
     if (x === "phases") return "Phases inversées";
-    return t === "fusible" ? "Fondu" : t === "voyant" ? "Grillé" : M.BOBINES.indexOf(t) >= 0 || t === "electrovanne" ? "Coupée" : t === "thermique" ? "Élément coupé" : t === "sectionneur" ? "Fusible fondu" : "Ne conduit plus";
+    return t === "fusible" ? "Fondu" : t === "voyant" ? "Grillé" : M.BOBINES.indexOf(t) >= 0 || t === "electrovanne" || t === "frein" ? "Coupée" : t === "thermique" ? "Élément coupé" : t === "sectionneur" ? "Fusible fondu" : "Ne conduit plus";
   }
   function choisirPannePrep(c) {
     if (c.fil) prep.panne = { fil: c.fil.id };
@@ -2303,12 +2306,13 @@
       if (A.sorte === "montecharge") {
         const pc = schema.pieces.find((q) => q.ref === row.dataset.ref && q.type === "montecharge"), P = M.parametres(pc), e = simE.pieces[pc.id] || {}, p = A.pos || 0;
         const mot = simE.appareils[P.moteur], va = mot && mot.variateur ? simE.appareils[mot.variateur] : null;
-        et.textContent = A.danger ? "bouge porte ouverte !" : A.butee ? `en butée ${A.butee > 0 ? "en haut" : "en bas"} !` : p >= 0.95 ? "en haut (niveau 1)" : p <= 0.05 ? "en bas (niveau 0)" : `entre les deux (${Math.round(p * 100)} %)`;
-        et.className = "etat " + (A.danger || A.butee ? "ko" : "ok");
+        et.textContent = A.danger ? "bouge porte ouverte !" : A.glisse ? "glisse vers le bas !" : A.contreFrein ? "le treuil force contre le frein !" : A.butee ? `en butée ${A.butee > 0 ? "en haut" : "en bas"} !` : p >= 0.95 ? "en haut (niveau 1)" : p <= 0.05 ? "en bas (niveau 0)" : `entre les deux (${Math.round(p * 100)} %)`;
+        et.className = "etat " + (A.danger || A.butee || A.glisse || A.contreFrein ? "ko" : "ok");
         if (j) j.style.left = (p * 100).toFixed(1) + "%";
         const bp = row.querySelector('[data-e="porte"]'); if (bp) { bp.textContent = A.porte ? "Ouvrir la porte" : "Fermer la porte"; bp.classList.toggle("rouge", !A.porte); }
         x.textContent = [A.porte ? "porte fermée" : "porte ouverte", capt(P.porte, e.cp, "porte fermée"), capt(P.bas, e.cb, "en bas"), capt(P.ralbas, e.crb, "ralentir en bas"), capt(P.ralhaut, e.crh, "ralentir en haut"), capt(P.haut, e.ch, "en haut"),
-          va && Math.abs(va.fs || 0) > 0.05 ? `${nf(Math.round(Math.abs(va.fs) * 10) / 10)} Hz` : "", A.brusques ? `arrivées trop vite : ${A.brusques}` : ""].filter(Boolean).join(" · ");
+          va && Math.abs(va.fs || 0) > 0.05 ? `${nf(Math.round(Math.abs(va.fs) * 10) / 10)} Hz` : "", A.brusques ? `arrivées trop vite : ${A.brusques}` : "",
+          e.frein ? `frein ${e.frein === "serre" ? "serré" : "desserré"}` : "", A.glissades ? `glissades : ${A.glissades}` : ""].filter(Boolean).join(" · ");
         continue;
       }
       if (A.sorte === "station") {
@@ -2451,6 +2455,7 @@
     automate: "Il s'alimente en 24 V continu (+24V, 0V). Une entrée vaut 1 quand elle reçoit 24 V par rapport à COM. Une sortie à relais ferme le contact entre son commun (C0 ou C1) et %Q0.x. Son programme (Ladder ou GRAFCET) décide des sorties.",
     variateur: "Il reçoit le réseau sur L1, L2, L3 et alimente le moteur sur U, V, W, à la fréquence qu'il faut (rampes ACC, DEC). LI1 : marche avant, LI2 : marche arrière, quand elles reçoivent son +24V. La vitesse vient de AI1 (0-10 V), de sa molette, ou des vitesses présélectionnées (LI3, LI4).",
     potentiometre: "Un diviseur de tension : le curseur (2) donne une tension entre celle de la borne 1 et celle de la borne 3. Sur un variateur : 1 au +10V, 2 à AI1, 3 au COM.",
+    frein: "Le frein d'un moteur de levage (treuil, monte-charge) : un ressort le serre au repos ; quand sa bobine est alimentée, il se desserre. On l'alimente en même temps que le moteur : si le courant manque, il serre tout seul (frein à manque de courant). Sur le monte-charge, réglage « Frein du treuil » : frein serré, la cabine ne bouge pas (et le moteur force s'il tourne) ; desserré moteur arrêté, elle glisse vers le bas.",
     module: "Un relais de sécurité pour l'arrêt d'urgence. Il s'alimente par A1-A2. Ses deux canaux (S11-S12, S21-S22) passent chacun par un contact de l'arrêt d'urgence : un seul contact soudé ne suffit pas à empêcher l'arrêt. Il s'arme quand on appuie sur le réarmement (boucle S33-S34), si les deux canaux sont fermés ; la boucle de retour (contacts NF des contacteurs, en série avec le bouton) vérifie que les contacteurs sont retombés. Ses sorties 13-14 et 23-24 commandent les contacteurs ; 41-42 signale l'arrêt.",
     demarreur: "Il reçoit le réseau sur 1/L1, 3/L2, 5/L3 et démarre le moteur branché sur 2/T1, 4/T2, 6/T3 en faisant monter la tension peu à peu (rampe ACC) : le courant de démarrage reste à la limite réglée (ILt, en fois le courant nominal), au lieu d'environ 6 fois en démarrage direct. Commande deux fils : RUN reçoit son +24V par un contact, il démarre ; RUN ouvert, il arrête (roue libre, ou rampe DEC). R1A-R1C : prêt ; R2A-R2C : démarrage fini. La vitesse, elle, ne se règle pas : pour ça, il faut un variateur.",
     panneaux: "Une chaîne de panneaux branchés en série : leurs tensions s'ajoutent (environ 37,5 V à vide par panneau). Elle fournit du courant continu, par ses bornes + et −. " + SOL_DIT,
@@ -2599,6 +2604,7 @@
       else if (pc.type === "montecharge") h += champRef("moteur", "Moteur du treuil", motL) + `<label class="ch" for="pc-sens">Quand le moteur tourne dans le sens 1, la cabine</label><select id="pc-sens" data-ch="sens">${option("1", "monte", P.sens)}${option("2", "descend", P.sens)}</select>`
         + champRef("bas", "Capteur : cabine en bas (niveau 0)", capL) + champRef("haut", "Capteur : cabine en haut (niveau 1)", capL)
         + champRef("ralbas", "Capteur de ralentissement, en bas", capL) + champRef("ralhaut", "Capteur de ralentissement, en haut", capL) + champRef("porte", "Contact de porte (actionné porte fermée)", capL)
+        + champRef("frein", "Frein du treuil (facultatif)", refs((q) => q.type === "frein"))
         + nb("duree", "Durée d'une montée à 50 Hz (s)", 1, 120, 0.5) + `<label class="ch" for="pc-depart">Au départ, la cabine est</label><select id="pc-depart" data-ch="depart">${option("bas", "en bas", P.depart)}${option("haut", "en haut", P.depart)}</select>`;
       else if (pc.type === "station") h += champRef("pompe1", "Moteur de la pompe P1 (0,75 kW, débit double)", motL) + champRef("pompe2", "Moteur de la pompe P2 (0,37 kW)", motL) + champRef("pompe3", "Moteur de la pompe P3 (0,37 kW)", motL)
         + champRef("tbas", "Électrode très bas (10 %)", capL) + champRef("bas", "Électrode bas (30 %)", capL) + champRef("haut", "Électrode haut (70 %)", capL) + champRef("thaut", "Électrode très haut (90 %)", capL)
@@ -2650,7 +2656,7 @@
     else if (/^(nb|wc|kva|phases|kwh|u|kw)$/.test(k)) { const x = Number(String(v).replace(",", ".")); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p[k] = k === "nb" ? clamp(Math.round(x), 1, 30) : x; }
     else if (k === "ra" || k === "rn") { const x = Number(String(v).replace(",", ".")); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p[k] = clamp(Math.round(x * 10) / 10, 0.1, 1000); }
     else if (k === "puissance") { const x = Number(String(v).replace(",", ".")); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p.puissance = clamp(Math.round(x * 100) / 100, 0.06, 400); }
-    else if (T.cat === "po" && /^(moteur|gauche|droite|bas|haut|capteur|verin|rentre|sorti|amont|aval|ralbas|ralhaut|porte|pompe1|pompe2|pompe3|tbas|thaut|badge|vert|rouge)$/.test(k)) pc.p[k] = String(v).trim().toUpperCase().replace(/[^A-Z0-9_.\-]/g, "").slice(0, 12);
+    else if (T.cat === "po" && /^(moteur|gauche|droite|bas|haut|capteur|verin|rentre|sorti|amont|aval|ralbas|ralhaut|porte|frein|pompe1|pompe2|pompe3|tbas|thaut|badge|vert|rouge)$/.test(k)) pc.p[k] = String(v).trim().toUpperCase().replace(/[^A-Z0-9_.\-]/g, "").slice(0, 12);
     else if (T.cat === "po" && /^(duree|conso|niveau|ecart|caisses|course)$/.test(k)) {
       const x = Number(String(v).replace(",", "."));
       if (!Number.isFinite(x)) { majPanneau(); return; }
@@ -3372,6 +3378,7 @@
       <p class="discret"><b>Le démarreur progressif</b> (même catégorie) reçoit le réseau sur 1/L1, 3/L2, 5/L3 et démarre le moteur branché sur 2/T1, 4/T2, 6/T3 : pendant la rampe ACC, le courant reste à la limite réglée (ILt, en fois le courant nominal). RUN reçoit son +24V par un contact : il démarre ; RUN ouvert : il arrête. Pendant la simulation, le journal donne la <b>pointe de courant</b> de chaque démarrage : compare le démarrage direct (environ 6 In), l'étoile-triangle (2 In), le démarreur et le variateur (pas de pointe).</p>
       <p class="discret"><b>Groupe électrogène</b> : un réglage du réseau (Source). Il cale si les moteurs lui demandent plus de 3 fois son courant nominal : plus aucune tension, jusqu'à « Tout remettre à zéro ».</p>
       <p class="discret"><b>Le module de sécurité</b> (catégorie « Contacteurs et relais ») : l'arrêt d'urgence ouvre ses deux canaux (S11-S12, S21-S22), ses sorties 13-14 et 23-24 s'ouvrent, les contacteurs retombent. Il ne repart qu'avec le bouton de réarmement (boucle S33-S34), si les deux canaux sont fermés et si la boucle de retour (contacts NF des contacteurs) est fermée. Si un seul canal s'est ouvert, il attend que les deux s'ouvrent. En simulation, chaque contacteur a un bouton « Souder (panne) » quand le schéma a un module : essaie.</p>
+      <p class="discret"><b>Le frein du treuil</b> (catégorie « Récepteurs », « Frein (levage) ») : un frein à manque de courant, serré par un ressort, desserré quand sa bobine est alimentée. Sur le monte-charge, réglage « Frein du treuil » : frein serré, la cabine ne bouge pas, et le moteur force s'il tourne ; frein desserré moteur arrêté, la cabine glisse vers le bas. On l'alimente donc en même temps que le moteur, dans les deux sens.</p>
       <h3 style="margin-top:14px">La partie opérative et les capteurs 3 fils</h3>
       <p class="discret"><b>La machine et son armoire, en grand</b> : pendant la simulation, la machine du schéma est dessinée en grand et en couleur à côté de la feuille (à droite sur un ordinateur, en bas sur un téléphone). On la voit travailler : la lisse de la barrière qui se lève, le chariot qui roule, l'eau qui monte, les caisses qui avancent, la cabine qui monte ; ses capteurs s'allument en vert et une phrase dit ce qui se passe. Dessous, <b>l'armoire</b> : sur sa porte, les voyants et les boutons du schéma (appuie dessus pour commander la machine) ; par sa vitre, l'automate avec ses entrées et ses sorties qui s'allument, le variateur et les contacteurs. <b>Clique sur une étiquette</b> pour écrire le nom de l'élément (« Marche », « Arrêt », « Feu vert »…) : il est gardé avec le schéma (on le règle aussi dans les propriétés de l'élément, « Nom sur l'armoire »). Pour la barrière : « Une voiture arrive », puis clique sur la borne du badge. « Réduire » range le tout en bas.</p>
       <p class="discret"><b>Le chariot</b>, <b>la cuve</b> et <b>le tapis</b> (catégorie « Partie opérative ») montrent la machine elle-même. On choisit le moteur qui l'entraîne et les repères de ses capteurs : en simulation, le chariot roule et actionne tout seul ses fins de course ; l'eau monte, descend et fait basculer les interrupteurs de niveau (LSL : niveau bas, LSH : niveau haut) ; les caisses du tapis passent devant la cellule, qui les voit une par une : pour les compter, il faut un compteur dans l'automate. <b>Le tapis de tri</b> a en plus un aiguillage : un volet manœuvré par un vérin (dessiné selon l'ISO 1219, avec son distributeur 4/2). Quand la bobine de l'électrovanne (YV) est alimentée, la tige sort et le volet envoie la caisse dans le bac 2 ; sinon, elle tombe dans le bac 1. Pendant la simulation, « Bloquer la tige » (carte du tapis) simule une panne du vérin. Si rien n'arrête le moteur, le chariot force contre la butée (le moteur chauffe) ou la cuve déborde.</p>
@@ -3412,7 +3419,7 @@
     { cat: "prot", items: [{ type: "fusible", nom: "Fusible" }, { type: "sectionneur", nom: "Sectionneur" }, { type: "disjoncteur", p: { poles: 2 }, nom: "Disjoncteur 2P" }, { type: "disjoncteur", p: { poles: 3 }, nom: "Disjoncteur 3P" }, { type: "disj_moteur", nom: "Disj. moteur" }, { type: "thermique", nom: "Relais thermique" }, { type: "differentiel", p: { poles: 4 }, nom: "Différentiel" }, { type: "cpi", nom: "Contrôleur d'isolement" }] },
     { cat: "cmd", items: [{ type: "bp_no", nom: "BP marche" }, { type: "bp_nf", nom: "BP arrêt" }, { type: "arret_urgence", nom: "Arrêt d'urgence" }, { type: "selecteur", nom: "Sélecteur" }, { type: "interrupteur", nom: "Interrupteur" }, { type: "fdc_no", nom: "Fin de course NO" }, { type: "fdc_nf", nom: "Fin de course NF" }, { type: "capteur", nom: "Capteur" }, { type: "capteur3", p: { type: "PNP" }, nom: "Capteur 3 fils PNP" }, { type: "capteur3", p: { type: "NPN" }, nom: "Capteur 3 fils NPN" }] },
     { cat: "rel", items: [{ type: "bobine", nom: "Bobine KM" }, { type: "poles", nom: "Pôles KM" }, { type: "contact_no", nom: "Contact NO" }, { type: "contact_nf", nom: "Contact NF" }, { type: "relais", nom: "Relais KA" }, { type: "tempo_travail", nom: "Tempo. travail" }, { type: "tempo_repos", nom: "Tempo. repos" }, { type: "contact_tno", nom: "Contact tempo. NO" }, { type: "contact_tnf", nom: "Contact tempo. NF" }, { type: "contact_th_nf", nom: "Thermique 95-96" }, { type: "contact_th_no", nom: "Thermique 97-98" }, { type: "module", nom: "Module de sécurité" }] },
-    { cat: "rec", items: [{ type: "voyant", p: { couleur: "vert" }, nom: "Voyant" }, { type: "electrovanne", nom: "Électrovanne" }, { type: "moteur", nom: "Moteur 3~" }, { type: "moteur6", nom: "Moteur 6 bornes" }, { type: "condensateurs", nom: "Condensateurs" }] },
+    { cat: "rec", items: [{ type: "voyant", p: { couleur: "vert" }, nom: "Voyant" }, { type: "electrovanne", nom: "Électrovanne" }, { type: "moteur", nom: "Moteur 3~" }, { type: "moteur6", nom: "Moteur 6 bornes" }, { type: "condensateurs", nom: "Condensateurs" }, { type: "frein", nom: "Frein (levage)" }] },
     { cat: "api", items: [{ type: "automate", nom: "Automate (API)" }, { type: "variateur", nom: "Variateur" }, { type: "potentiometre", nom: "Potentiomètre" }, { type: "demarreur", nom: "Démarreur" }] },
     { cat: "po", items: [{ type: "chariot", nom: "Chariot sur rail" }, { type: "cuve", nom: "Cuve et pompe" }, { type: "tapis", nom: "Tapis et caisses" }, { type: "tri", nom: "Tapis de tri (vérin)" },
       { type: "barriere", nom: "Barrière levante" }, { type: "montecharge", nom: "Monte-charge" }, { type: "station", nom: "Station de pompage" }] },
