@@ -314,6 +314,7 @@ pre.code .kw{color:var(--accent);font-weight:600} pre.code .str{color:var(--c-au
 /* figures */
 .v-ink{stroke:var(--ink);stroke-width:1.6;fill:none}
 .v-thin{stroke:var(--ink);stroke-width:1.1;fill:none}
+.fn-b rect{fill:var(--ink);fill-opacity:.055;stroke:none}   /* la bande des données de l'énoncé, au bas d'une figure */
 .v-hatch{stroke:var(--ink-3);stroke-width:1}
 .v-block{fill:var(--paper-2);fill-opacity:.9;stroke:var(--ink);stroke-width:1.5}
 .v-body{fill:var(--paper-2);stroke:var(--ink);stroke-width:1.5}
@@ -633,20 +634,193 @@ const table=(head,rows)=>`<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join(
 
 /* ===== primitives SVG ===== */
 const svg=(h,body,label)=>`<svg viewBox="0 0 400 ${h}" role="img" aria-label="${esc(label||"Figure")}">${body}</svg>`;
-/* Les nombres de l'énoncé écrits sur une figure qui n'en portait aucun : une bande « m = 120 kg · v = 1,2 m/s » ajoutée au bas du
-   dessin (le cadre s'agrandit, rien n'est recouvert). Les lettres sont celles du dessin : il montre où, la bande dit combien. */
-function fN(fig,D){ D=(D||[]).filter(Boolean); const m=/viewBox="0 0 (\d+) ([\d.]+)"/.exec(fig||""); if(!m||!D.length) return fig;
-  const W=+m[1], H=+m[2], lig=[]; let cur="";
-  for(const d of D){ const t=cur?cur+"  ·  "+d:d; if(cur&&t.length>Math.round(W/8.6)){ lig.push(cur); cur=d; } else cur=t; } lig.push(cur);
-  return fig.replace(m[0],`viewBox="0 0 ${W} ${H+14+18*lig.length}"`).replace(/<\/svg>\s*$/,`<line x1="24" y1="${H+2}" x2="${W-24}" y2="${H+2}" class="v-thin" style="opacity:.3"/>`+lig.map((d,i)=>`<text x="${W/2}" y="${H+20+18*i}" class="v-lab s" text-anchor="middle">${d}</text>`).join("")+"</svg>"); }
+/* ---------- Les nombres de l'énoncé, sur la figure ----------
+   fAuto(question), appelé par genGroup pour chaque question tirée, lit l'énoncé (fnDonnees) et écrit sur la figure les nombres
+   qui n'y sont pas encore, avec fN(figure, données). Chaque donnée « α = 22° » va À SA PLACE :
+   1. sur la lettre que le dessin porte déjà (son « α » devient « α = 22° ») : au même endroit, de l'autre côté de son point,
+      en plus petit, ou une ligne plus haut ou plus bas ;
+   2. sinon sur une place réservée par la fonction de dessin : anc(x, y, "m|M|masse", classe, ancre, rayon), invisible tant que
+      l'énoncé ne donne pas cette grandeur (gSym réserve d'office la masse autour de G) ;
+   3. sinon dans un cartouche au bas du dessin : le cadre s'agrandit, rien n'est recouvert.
+   Une étiquette n'est posée que si elle tient dans le cadre, ne recouvre aucun texte et ne coupe aucun trait. Une place que deux
+   données se disputent n'est donnée à aucune ; un nom de point (pt) ou une lettre tournée avec son groupe ne reçoit pas de valeur.
+   Les générateurs peuvent aussi appeler fN eux-mêmes avec leur liste : fN(sVoiture(), [`v = ${v} km/h`, `f = ${f}`]). */
+const fnNorm=s=>String(s).replace(/<[^>]*>/g,"").replace(/[\s  _‖|]/g,"");
+const fnLen=s=>String(s).replace(/<[^>]*>/g,"").replace(/&[a-z#0-9]+;/g,"x").length;
+const fnStyle=c=>/v-cap/.test(c)?{fs:12,cw:6.4}:/v-numt/.test(c)?{fs:13,cw:7.85}:/v-lab/.test(c)?(/(^|\s)s(\s|$)/.test(c)?{fs:12.5,cw:7.55}:{fs:15,cw:9.05}):{fs:13,cw:7.6};
+const fnAttr=(s,k)=>{ const r=new RegExp('(?:^|\\s)'+k+'="([^"]*)"').exec(s); return r?r[1]:null; };
+/* la boîte (estimée) d'un texte : [gauche, haut, droite, bas] ; la police des étiquettes est à chasse fixe */
+function fnBoite(t,str,a,x,y){ const w=fnLen(str==null?t.str:str)*t.cw, X=x==null?t.x:x, Y=y==null?t.y:y; if(t.tourne&&str==null){ const r=Math.max(w,t.fs)/2+2; return [t.x-r,t.y-r,t.x+r,t.y+r]; }   // un texte tourné : un carré autour de son point
+  a=a||t.a; const x0=a==="middle"?X-w/2:a==="end"?X-w:X; return [x0,Y-t.fs*0.86,x0+w,Y+t.fs*0.3]; }
+const fnCroise=(a,b)=>a[0]<b[2]+1&&b[0]<a[2]+1&&a[1]<b[3]&&b[1]<a[3];
+function fnCoupe(b,s){ const x0=b[0]+1,y0=b[1]+2,x1=b[2]-1,y1=b[3]-1,ax=s[0],ay=s[1],bx=s[2],by=s[3];
+  if(Math.max(ax,bx)<x0||Math.min(ax,bx)>x1||Math.max(ay,by)<y0||Math.min(ay,by)>y1) return false;
+  const dans=(x,y)=>x>=x0&&x<=x1&&y>=y0&&y<=y1; if(dans(ax,ay)||dans(bx,by)) return true;
+  const cr=(px,py,qx,qy,rx,ry)=>(qx-px)*(ry-py)-(qy-py)*(rx-px);
+  const X=(cx,cy,dx,dy)=>cr(ax,ay,bx,by,cx,cy)*cr(ax,ay,bx,by,dx,dy)<0&&cr(cx,cy,dx,dy,ax,ay)*cr(cx,cy,dx,dy,bx,by)<0;
+  return X(x0,y0,x1,y0)||X(x1,y0,x1,y1)||X(x1,y1,x0,y1)||X(x0,y1,x0,y0); }
+/* la longueur d'un trait qui passe dans une boîte (0 s'il n'y passe pas) */
+function fnDans(b,s){ const x0=b[0],y0=b[1]+1,x1=b[2],y1=b[3]+1,dx=s[2]-s[0],dy=s[3]-s[1],P=[-dx,dx,-dy,dy],Q=[s[0]-x0,x1-s[0],s[1]-y0,y1-s[1]]; let t0=0,t1=1;
+  for(let i=0;i<4;i++){ if(P[i]===0){ if(Q[i]<0) return 0; } else { const r=Q[i]/P[i]; if(P[i]<0){ if(r>t1) return 0; if(r>t0) t0=r; } else { if(r<t0) return 0; if(r<t1) t1=r; } } }
+  return t1>t0?(t1-t0)*Math.hypot(dx,dy):0; }
+/* les traits d'un chemin SVG, pris de point en point (un arc ou une courbe compte pour sa corde) */
+function fnChemin(d){ const out=[], tk=String(d).match(/[a-zA-Z]|-?\d*\.?\d+(?:e-?\d+)?/g)||[]; let i=0,c="",x=0,y=0,sx=0,sy=0,g=0;
+  const n=()=>parseFloat(tk[i++]);
+  while(i<tk.length&&g++<400){ if(/[a-zA-Z]/.test(tk[i])) c=tk[i++]; const C=c.toUpperCase(), r=c!==C; let nx=x,ny=y;
+    if(C==="Z"){ out.push([x,y,sx,sy]); x=sx; y=sy; continue; }
+    if(C==="H") nx=(r?x:0)+n(); else if(C==="V") ny=(r?y:0)+n();
+    else { if(C==="C") i+=4; else if(C==="S"||C==="Q") i+=2; else if(C==="A") i+=5; else if(C!=="M"&&C!=="L"&&C!=="T") break; nx=(r?x:0)+n(); ny=(r?y:0)+n(); }
+    if(!isFinite(nx)||!isFinite(ny)) break;
+    if(C==="M"){ sx=nx; sy=ny; c=r?"l":"L"; } else out.push([x,y,nx,ny]);
+    x=nx; y=ny; }
+  return out; }
+/* la matrice [a,b,c,d,e,f] d'un attribut transform (translate, rotate, scale, matrix) ; un point passé par cette matrice */
+const fnMul=(A,B)=>[A[0]*B[0]+A[2]*B[1],A[1]*B[0]+A[3]*B[1],A[0]*B[2]+A[2]*B[3],A[1]*B[2]+A[3]*B[3],A[0]*B[4]+A[2]*B[5]+A[4],A[1]*B[4]+A[3]*B[5]+A[5]];
+function fnMat(tr){ let M=[1,0,0,1,0,0]; String(tr||"").replace(/(translate|rotate|scale|matrix)\(([^)]*)\)/g,(s,k,p)=>{ const v=(p.match(/-?\d*\.?\d+(?:e-?\d+)?/g)||[]).map(Number); let T=[1,0,0,1,0,0];
+    if(k==="translate") T=[1,0,0,1,v[0]||0,v[1]||0]; else if(k==="scale") T=[v[0]||1,0,0,v.length>1?v[1]:(v[0]||1),0,0]; else if(k==="matrix"&&v.length===6) T=v;
+    else if(k==="rotate"){ const a=(v[0]||0)*Math.PI/180,c=Math.cos(a),s2=Math.sin(a),cx=v[1]||0,cy=v[2]||0; T=[c,s2,-s2,c,cx-c*cx+s2*cy,cy-s2*cx-c*cy]; }
+    M=fnMul(M,T); return s; }); return M; }
+const fnPt=(M,x,y)=>[M[0]*x+M[2]*y+M[4],M[1]*x+M[3]*y+M[5]];
+/* ce qu'une figure contient : ses textes (avec leur place dans la chaîne) et ses traits ; un groupe tourné ou déplacé est remis à sa vraie place */
+function fnLire(fig){ const T=[], S=[], I=[1,0,0,1,0,0], G=[], reT=/<text\b([^>]*)>([\s\S]*?)<\/text>/g, reG=/<g\b[^>]*?\stransform="([^"]*)"[^>]*>([\s\S]*?)<\/g>/g; let m;
+  const num=s=>(String(s).match(/-?\d*\.?\d+(?:e-?\d+)?/g)||[]).map(Number), f=(s,k)=>parseFloat(fnAttr(s,k));
+  const formes=(str,M0)=>{ const seg=(s,a,b,c,d)=>{ if(![a,b,c,d].every(isFinite)||(a===c&&b===d)) return; const tr=fnAttr(s,"transform"), M=tr?fnMul(M0,fnMat(tr)):M0, p=fnPt(M,a,b), q=fnPt(M,c,d); S.push([p[0],p[1],q[0],q[1],fnAttr(s,"class")||""]); };
+    str.replace(/<line\b[^>]*>/g,s=>{ seg(s,f(s,"x1"),f(s,"y1"),f(s,"x2"),f(s,"y2")); return s; });
+    str.replace(/<(polyline|polygon)\b[^>]*?\spoints="([^"]*)"[^>]*>/g,(s,k,p)=>{ const v=num(p); for(let i=0;i+3<v.length;i+=2) seg(s,v[i],v[i+1],v[i+2],v[i+3]); if(k==="polygon"&&v.length>=6) seg(s,v[v.length-2],v[v.length-1],v[0],v[1]); return s; });
+    str.replace(/<rect\b[^>]*>/g,s=>{ const x=f(s,"x")||0,y=f(s,"y")||0,w=f(s,"width"),h=f(s,"height"); if(w>0&&h>0){ seg(s,x,y,x+w,y); seg(s,x+w,y,x+w,y+h); seg(s,x+w,y+h,x,y+h); seg(s,x,y+h,x,y); } return s; });
+    str.replace(/<(circle|ellipse)\b[^>]*>/g,(s,k)=>{ const cx=f(s,"cx")||0,cy=f(s,"cy")||0,rx=k==="circle"?f(s,"r"):f(s,"rx"),ry=k==="circle"?f(s,"r"):f(s,"ry"); if(rx>0&&ry>0) for(let i=0;i<12;i++){ const a=i*Math.PI/6,b=(i+1)*Math.PI/6; seg(s,cx+rx*Math.cos(a),cy+ry*Math.sin(a),cx+rx*Math.cos(b),cy+ry*Math.sin(b)); } return s; });
+    str.replace(/<path\b[^>]*?\sd="([^"]*)"[^>]*>/g,(s,d)=>{ fnChemin(d).forEach(q=>seg(s,q[0],q[1],q[2],q[3])); return s; }); };
+  let plat=fig; while((m=reG.exec(fig))){ G.push([m.index,m.index+m[0].length,fnMat(m[1])]); formes(m[2],fnMat(m[1])); }
+  G.forEach(g=>{ plat=plat.slice(0,g[0])+" ".repeat(g[1]-g[0])+plat.slice(g[1]); }); formes(plat,I);
+  while((m=reT.exec(fig))){ const at=m[1]; let x=f(at,"x"), y=f(at,"y"); if(!isFinite(x)||!isFinite(y)) continue;
+    const cls=fnAttr(at,"class")||"", st=fnStyle(cls), g=G.find(q=>m.index>=q[0]&&m.index<q[1]), tr=fnAttr(at,"transform"), tourne=!!g||!!tr||/rotate=|writing-mode/.test(at);
+    if(g||tr){ const p=fnPt(tr?fnMul(g?g[2]:I,fnMat(tr)):g[2],x,y); x=p[0]; y=p[1]; }
+    T.push({i:m.index,n:m[0].length,point:/class="v-pt"\/>$/.test(fig.slice(Math.max(0,m.index-80),m.index)),x,y,cls,a:fnAttr(at,"text-anchor")||"start",str:m[2],dn:fnAttr(at,"data-n"),r:parseFloat(fnAttr(at,"data-r"))||0,faible:fnAttr(at,"data-g")!=null,sty:fnAttr(at,"style"),halo:/paint-order/.test(fnAttr(at,"style")||""),
+      simple:!tourne&&!/</.test(m[2])&&at.replace(/\s(?:x|y|class|text-anchor|data-n|data-r|data-g)="[^"]*"/g,"").replace(/\sstyle="paint-order:stroke[^"]*"/,"").trim()==="",tourne,fs:st.fs,cw:st.cw}); }
+  return {T,S}; }
+/* les places possibles d'une donnée sur un dessin : l, la lettre déjà écrite (hors nom de point) ; a, les places réservées (anc),
+   celles posées à la main sur le dessin passant avant celle que gSym ajoute d'office à côté de G */
+function fnCands(F,sym){ const K=(Array.isArray(sym)?sym:[sym]).map(fnNorm), libre=F.T.filter(t=>!t.pris);
+  const l=libre.filter(t=>t.dn==null&&t.simple&&!t.point&&fnNorm(t.str)!==""&&K.indexOf(fnNorm(t.str))>=0);
+  let a=libre.filter(t=>t.dn!=null&&!t.tourne&&t.dn.split("|").some(n=>K.indexOf(fnNorm(n))>=0)); if(a.some(t=>!t.faible)) a=a.filter(t=>!t.faible);
+  return {l,a}; }
+/* cherche une place pour « lettre = valeur » : à la place de la lettre, de l'autre côté de son point, en plus petit, puis une ligne
+   plus haut ou plus bas. p = [lettre ou liste de lettres possibles, valeur, début éventuel (« route mouillée : »)]. */
+function fnPoser(F,cand,p,W,H,o){ if(!cand.length||(o.auto&&cand.length!==1)) return null;
+  const sym=p[0], val=p[1], fin=/v-dash|v-cote|v-thin/;
+  for(const t of cand){ const vide=t.dn!=null, neuf=(vide?(p[2]||"")+(Array.isArray(sym)?t.dn.split("|")[0]:sym):t.str)+" = "+val, b0=vide?null:fnBoite(t), w0=b0?b0[2]-b0[0]:0; let ess=[[t.a,t.x,t.y]];
+    if(vide&&t.r){ ess=[]; [4,16,-8,28,-20].forEach(d=>ess.push(["start",t.x+t.r,t.y+d],["end",t.x-t.r,t.y+d]));   // une place autour d'un point : à droite, à gauche, puis un peu plus bas, un peu plus haut
+      [t.r+11,-t.r-3,t.r+25,-t.r-17,-t.r-31].forEach(d=>ess.push(["middle",t.x,t.y+d])); }                    // dessous, dessus
+    else { if(t.a==="start") ess.push(["end",t.x+w0,t.y]); else if(t.a==="end") ess.push(["start",t.x-w0,t.y]); else ess.push(["start",t.x-w0/2,t.y],["end",t.x+w0/2,t.y]);
+      if(!vide) ess.slice().forEach(e=>ess.push([e[0],e[1],t.y-t.fs-2],[e[0],e[1],t.y+t.fs+2])); }                     // en dernier : une ligne plus haut ou plus bas, tout contre la place de la lettre
+    const petit=/v-lab/.test(t.cls)&&t.fs>13?Object.assign({},t,{fs:12.5,cw:7.55,cls:t.cls+" s"}):null;
+    for(const st of petit?[t,petit]:[t]) for(const e of ess){ const b=fnBoite(st,neuf,e[0],e[1],e[2]);
+      if(b[0]<2||b[2]>W-2||b[1]<1||b[3]>H-1) continue;
+      if(F.T.some(u=>u!==t&&fnLen(u.str)>0&&fnCroise(b,fnBoite(u)))) continue;
+      if(F.S.some(s=>{ if(t.halo&&fin.test(s[4])) return false; const l=fnDans(b,s); return l>0.5&&l>(b0&&e[2]===t.y?fnDans(b0,s):0)+2; })) continue;   // un trait de plus sous l'étiquette, ou le même trait recouvert plus longuement (un texte à liseré passe sur un trait fin)
+      return {t,a:e[0],x:e[1],y:e[2],neuf,cls:st.cls,fs:st.fs,cw:st.cw}; } }
+  return null; }
+function fN(fig,D,o){ try{ return fnFaire(fig,D,o||{}); }catch(e){ return fig; } }
+function fnFaire(fig,D,o){ D=(D||[]).filter(Boolean).map(d=>typeof d==="string"?{t:d}:d); if(typeof fig!=="string"||!D.length||!/<\/svg>\s*$/.test(fig)) return fig;
+  const mv=/viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(fig); if(!mv) return fig;
+  const W=+mv[1]; let H=+mv[2], reste=[];
+  const mb=/<g class="fn-b" data-h="([\d.]+)" data-d="([^"]*)">[\s\S]*?<\/g>(?=\s*<\/svg>\s*$)/.exec(fig);   // une bande déjà là : on la refait avec les nouvelles données
+  if(mb){ H=+mb[1]; reste=decodeURIComponent(mb[2]).split("¦").filter(Boolean); fig=fig.replace(mb[0],""); }
+  const F=fnLire(fig), graphe=F.T.filter(t=>/^\s*-?\d+(?:[,.]\d+)?\s*$/.test(t.str)).length>=4, poses=[];
+  D=D.filter(dd=>reste.indexOf(dd.t)<0);
+  const P=D.map(dd=>{ if(dd.l) return [dd.l,dd.v,""]; const m1=/^([^=:]{1,24}?)\s*=\s*(\S.*)$/.exec(dd.t), m2=m1?null:/^([^=:]{1,30}:\s*)([^=:,]{1,24}?)\s*=\s*([^=]*\S)$/.exec(dd.t);
+    return m1?[m1[1].trim(),m1[2].trim(),""]:m2?[m2[2].trim(),m2[3].trim(),m2[1]]:null; });
+  const rien={l:[],a:[]}, C=P.map(p=>p&&!(o.auto&&graphe)&&!o.bande?fnCands(F,p[0]):rien), nb=new Map(); C.forEach(c=>c.l.concat(c.a).forEach(t=>nb.set(t,(nb.get(t)||0)+1)));
+  D.forEach((dd,k)=>{ const p=P[k], c=C[k], oo=dd.l?{auto:true}:o, seul=c.l.concat(c.a).every(t=>nb.get(t)===1);   // une place que deux données se disputent n'est donnée à aucune
+    const r=p&&seul?(!p[2]&&fnPoser(F,c.l.filter(t=>!t.pris),p,W,H,oo))||fnPoser(F,c.a.filter(t=>!t.pris),p,W,H,oo):null;   // la lettre d'abord ; s'il n'y a pas la place, la place réservée
+    if(r){ poses.push({i:r.t.i,n:r.t.n,h:`<text x="${r.x.toFixed(1)}" y="${r.y.toFixed(1)}" class="${r.cls}" text-anchor="${r.a}" data-f="${dd.l?2:1}"${r.t.sty?` style="${r.t.sty}"`:""}>${r.neuf}</text>`}); Object.assign(r.t,{pris:true,str:r.neuf,a:r.a,x:r.x,y:r.y,cls:r.cls,fs:r.fs,cw:r.cw,dn:null}); }
+    else reste.push(dd.t); });
+  poses.sort((a,b)=>b.i-a.i).forEach(p=>{ fig=fig.slice(0,p.i)+p.h+fig.slice(p.i+p.n); });
+  const lig=[]; let cur="";
+  for(const d of reste){ const t=cur?cur+"  ·  "+d:d; if(cur&&fnLen(t)>Math.round(W/8.6)){ lig.push(cur); cur=d; } else cur=t; } if(cur) lig.push(cur);
+  const bande=lig.length?`<g class="fn-b" data-h="${H}" data-d="${encodeURIComponent(reste.join("¦"))}"><rect x="6" y="${H+4}" width="${W-12}" height="${9+18*lig.length}" rx="7"/>`+lig.map((d,i)=>`<text x="${W/2}" y="${H+21+18*i}" class="v-lab s" text-anchor="middle">${d}</text>`).join("")+`</g>`:"";
+  return fig.replace(/viewBox="0 0 [\d.]+ [\d.]+"/,`viewBox="0 0 ${W} ${lig.length?H+17+18*lig.length:H}"`).replace(/<\/svg>\s*$/,bande+"</svg>"); }
+
+/* ----- les nombres d'un énoncé : « lettre = valeur », ou un nombre suivi de son unité (nommé par le mot qui le précède) ----- */
+const FN_U="N·m|kN|N(?!\\/kg)|kWh|kW|Wh|W|kJ|MJ|J|V|mA|A|kΩ|Ω|tr\\/min|rad\\/s|m\\/s²|m\\/s|km\\/h|mm|cm|km|m³\\/h|m|kg|g|°C|K|°|%|s|min|h|Hz|L|bar|Pa|kPa|MPa";
+const FN_UX="((?:[²³]|⁻[¹²³])?(?:[·.\\/](?:\\([A-Za-zµΩ°·.⁻¹²³]{1,12}\\)|[A-Za-zµΩ°]{1,3}(?:[²³]|⁻[¹²³])?))*)";   // la suite d'une unité composée : « /(m·K) », « ·kg⁻¹ », « ² »
+const FN_NB="-?(?:\\d{1,3}(?:[ \\u00a0\\u202f\\u2009]\\d{3})+|\\d+)(?:,\\d+)?";   // « 2 300 », « 0,5 », « 12 »
+const FN_SYM="[A-Za-zÀ-ÿΑ-Ωα-ωℓ‖|][^\\s=;:,(){}«»]{0,11}";
+const FN_NOMS=[["masse|charge","kg|g"],["poids|force|effort|norme|charge|traction|poussée","N|kN"],["tension","V"],["courant|intensité","A|mA"],["puissance","W|kW"],["énergie|consommation","J|kJ|MJ|Wh|kWh"],
+  ["vitesse","m/s|km/h|tr/min|rad/s"],["accélération|décélération","m/s²"],["durée|temps|période","s|min|h"],["distance|longueur|hauteur|largeur|épaisseur|profondeur|diamètre|rayon|course|entraxe|dénivelé|portée|altitude|levée|flèche|bras de levier","mm|cm|m|km"],
+  ["angle|inclinaison|pente","°"],["pente|rendement|tolérance|incertitude|dispersion|écart|précision|erreur|charge|rapport cyclique|taux","%"],["couple|moment","N·m"],["fréquence","Hz|tr/min"],["température","°C|K"],["pression","bar|Pa|kPa|MPa"],["débit","m³/h|L"],
+  ["résistance","Ω|kΩ"],["capacité|autonomie","Wh|kWh|h|L|km"],["volume","L"]];
+const FN_DEFAUT={"N·m":"couple","kN":"force","N":"force","kW":"puissance","W":"puissance","kWh":"énergie","Wh":"énergie","kJ":"énergie","MJ":"énergie","J":"énergie","V":"tension","mA":"courant","A":"courant","kΩ":"résistance","Ω":"résistance",
+  "tr/min":"vitesse de rotation","rad/s":"vitesse de rotation","m/s²":"accélération","m/s":"vitesse","km/h":"vitesse","mm":"longueur","cm":"longueur","km":"distance","m³/h":"débit","m":"longueur","kg":"masse","g":"masse","°C":"température","K":"température","°":"angle","%":"",
+  "s":"durée","min":"durée","h":"durée","Hz":"fréquence","L":"volume","bar":"pression","Pa":"pression","kPa":"pression","MPa":"pression",
+  "m²":"surface","cm²":"surface","mm²":"section","m³":"volume","kg/m³":"masse volumique","L/min":"débit","L/h":"débit","L/s":"débit","m³/s":"débit","W/m²":"flux","N/m":"raideur","N/mm":"raideur","kg·m²":"moment d'inertie","rad/s²":"accélération angulaire",
+  "kJ·kg⁻¹":"énergie massique","J·kg⁻¹":"énergie massique","kJ/kg":"énergie massique","J·kg⁻¹·K⁻¹":"capacité thermique massique","W·m⁻¹·K⁻¹":"conductivité","W·m⁻²·K⁻¹":"coefficient d'échange","K/W":"résistance thermique","kg·m⁻³":"masse volumique"};
+/* la lettre que porte d'habitude une grandeur sur un dessin : [noms, unités, lettres] */
+const FN_LETTRES=[["masse|charge","kg|g",["m","M"]],["vitesse","m/s|km/h",["v","V","v0"]],["hauteur|dénivelé","m|cm|mm",["h","H"]],["accélération|décélération","m/s²",["a"]],["durée|temps","s|min|h",["t"]],["rendement","%",["η"]],
+  ["courant|intensité","A|mA",["I"]],["résistance","Ω|kΩ",["R"]],["angle|inclinaison|pente","°",["α","θ","β","φ","γ"]],["force|effort|traction|poussée","N|kN",["F"]],["poids","N|kN",["P"]],["couple","N·m",["C"]],["tension","V",["U"]],
+  ["pression","bar|Pa|kPa|MPa",["p"]],["puissance","W|kW",["P"]],["fréquence","Hz",["f"]],["rayon","mm|cm|m",["r","R"]],["diamètre","mm|cm|m",["d","D"]],["longueur|distance","mm|cm|m|km",["L","d"]]];
+const FN_NOMS2="énergie massique|chaleur latente|coefficient d'échange|conductivité|capacité thermique|chaleur massique|masse volumique|résistance thermique|débit|flux|surface|section|aire|raideur|inertie|rendement|pente|coefficient";
+const fnTexte=h=>String(h||"").replace(/<(svg|table|pre)\b[\s\S]*?<\/\1>/g," ").replace(/<sub>\s*([^<]*?)\s*<\/sub>/g,"_$1").replace(/<sup>\s*2\s*<\/sup>/g,"²").replace(/<sup>\s*3\s*<\/sup>/g,"³").replace(/<br\s*\/?>/g,". ").replace(/<[^>]*>/g,"").replace(/&nbsp;/g," ").replace(/&(?:thinsp|#8239);/g," ").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&").replace(/[ \t\r\n]+/g," ");
+const fnChiffres=s=>String(s).replace(/[\s   ]/g,"");
+const fnEcrit=nb=>String(nb).replace(/[  ]/g," ");
+/* ce nombre est-il déjà écrit quelque part dans ce texte (en entier, pas au milieu d'un autre) ? */
+/* u donné (figure à graduations) : il faut en plus que le nombre y soit suivi de son unité, ou précédé de « = » */
+function fnDeja(txt,nb,u){ const t=fnChiffres(txt), n=fnChiffres(nb), U=u==null?null:fnChiffres(u); let i=-1;
+  while((i=t.indexOf(n,i+1))>=0){ const a=t[i-1]||"", b=t[i+n.length]||""; if(!/[\d,]/.test(a)&&!/\d/.test(b)&&!(b===","&&/\d/.test(t[i+n.length+1]||""))&&(U==null||a==="="||(U&&t.substr(i+n.length,U.length)===U))) return true; }
+  return false; }
+function fnDonnees(enonce,deja,strict){ const txt=fnTexte(enonce), D=[], vus=[], pris=[];
+  const libre=(a,b)=>pris.every(p=>b<=p[0]||a>=p[1]), neuf=(nb,u)=>{ const c=fnChiffres(nb)+"|"+u; if(vus.indexOf(c)>=0||fnDeja(deja,nb,strict?u:null)) return false; vus.push(c); return true; };
+  const unite=(u,x)=>(u||"")+(x||""), colle=u=>u==="°"?"":" ";
+  let m; const reP=new RegExp("(^|[\\s(;:,'’«])("+FN_SYM+")\\s?=\\s?("+FN_NB+")(?:\\s?("+FN_U+")"+FN_UX+"(?![a-zA-Zé\\/]))?","g");
+  while((m=reP.exec(txt))){ let sym=m[2]; const nb=m[3], u=unite(m[4],m[5]), d0=m.index+m[1].length, fin=txt.slice(m.index+m[0].length), av=txt.slice(0,d0).replace(/\s+$/,"");
+    if(!u&&(/^\s?[×x*\/+=^−·-]/.test(fin)||/^(?:\d|,\d|[⁰¹²³⁴-⁹⁻])/.test(fin)||/^\s?sur\s/.test(fin)||/^[A-Za-zÀ-ÿΑ-Ωα-ω(]/.test(fin))) continue;   // un calcul (« N = 16 × … »), pas une donnée
+    pris.push([m.index,m.index+m[0].length]);
+    if(/\d$/.test(av)){ const c=/(\d[\d,]*)$/.exec(av); if(u&&c&&neuf(nb,u)) D.push(c[1]+" "+sym+" = "+fnEcrit(nb)+colle(u)+u); continue; }   // « 1 nœud = 1,852 km/h » : une conversion, gardée entière
+    if(/=$/.test(av)){ const c=new RegExp("("+FN_SYM+")\\s?=$").exec(av); if(c) sym=c[1]; else continue; }   // « ‖X‖ = m·|a| = 828 N » : la donnée est ‖X‖
+    if(/^g$/.test(sym)&&/^9,8/.test(nb)) continue;
+    if(/^[a-zà-ÿ]{3,}$/.test(sym)){ const le=/(?:^|[\s(;:,])([A-Za-zλρηΦ]|[‖|][^\s=]{1,5}[‖|])$/.exec(av); if(le) sym=le[1]+" "+sym; }   // « c solide = 2 000 », « |a| nécessaire = 4 m/s² » : la lettre va avec le mot qui la précise
+    const fx=/(tan|sin|cos|log|ln)$/.exec(av);                                     // « tan α = 0,4 » : la donnée est tan α, pas α
+    if(neuf(nb,u)) D.push((fx?fx[1]+" ":"")+sym+" = "+fnEcrit(nb)+(u?colle(u)+u:"")); }
+  const reU=new RegExp("("+FN_NB+")\\s?("+FN_U+")"+FN_UX+"(?![a-zA-Zé\\/])","g"), groupes={}, ordre=[];
+  while((m=reU.exec(txt))){ if(!libre(m.index,m.index+m[0].length)) continue; const nb=m[1], u0=m[2], u=unite(u0,m[3]), fin=txt.slice(m.index+m[0].length), deb=txt.slice(0,m.index);
+    if(/^9,8/.test(nb)&&/^(m\/s²|N\/kg)$/.test(u)) continue;
+    if(/^\s?=/.test(fin)||/\/\s?$/.test(deb)) continue;                               // « 1 L/min = … » : une conversion
+    if(/=\s?$/.test(deb)){ const eg=/(?:^|[\s;:,«(])((?:[A-Za-zÀ-ÿΑ-Ωα-ωℓ‖|][^\s=;:,«»]{0,14})(?:\s?\([^()=]{1,12}\)|\ssur\s\d{1,3})?)\s?=\s?$/.exec(deb);   // « u(x) = 0,03 V », « c (solide) = 900 J·kg⁻¹·K⁻¹ » : une lettre suivie d'une parenthèse
+      if(eg&&!/[×+−*\/]/.test(eg[1])&&!/\d\s?[×+−*\/]?\s?$/.test(deb.slice(0,deb.length-eg[0].length+1))&&neuf(nb,u)) D.push(eg[1].trim()+" = "+fnEcrit(nb)+colle(u)+u); continue; }
+    if(/^\s?près/.test(fin)) continue;                                                // « à 0,1 % près » : une consigne d'arrondi
+    if(!neuf(nb,u)) continue;
+    const avant=deb.slice(-60).split(/[.;!?]\s/).pop(); let nom="", pos=-1, v=fnEcrit(nb)+colle(u)+u, trouve=false;
+    const cherche=(noms)=>{ const re=new RegExp("(?:^|[^A-Za-zÀ-ÿ])("+noms+")s?(?![A-Za-zÀ-ÿ])","gi"); let q; while((q=re.exec(avant))){ if(q.index>pos){ pos=q.index; nom=q[1].toLowerCase(); } } };
+    if(u===u0) for(const g of FN_NOMS){ if(("|"+g[1]+"|").indexOf("|"+u+"|")>=0) cherche(g[0]); } else cherche(FN_NOMS2);
+    if(u==="%"){ const ap=/^\s(d(?:e la|e l'|u|es|e|')\s?[A-Za-zÀ-ÿ'’-]+(?:\s[A-Za-zÀ-ÿ'’-]{3,}){0,1})/.exec(fin); if(ap&&!nom){ v+=" "+ap[1]; } }   // « 55 % du poids »
+    trouve=!!nom;
+    if(!nom&&/^(mm|cm|m)$/.test(u)){ const par=/([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’-]{2,})\s\($/.exec(avant); if(par) nom=par[1].toLowerCase(); }   // « béton (20 cm) » : le mot devant la parenthèse
+    if(!nom) nom=FN_DEFAUT[u]||"";
+    if(!groupes[nom]){ groupes[nom]=[]; ordre.push(nom); groupes[nom].u=u; groupes[nom].ok=trouve||/^(masse|vitesse|accélération)$/.test(nom); } groupes[nom].push(v); }
+  /* une grandeur donnée sans lettre, seule de sa sorte dans l'énoncé : elle peut aller sur la lettre que le dessin porte pour elle */
+  const seule=fam=>{ const re=new RegExp("("+FN_NB+")\\s?(?:"+fam.replace(/\//g,"\\/")+")(?![a-zA-Zé\\/²³·])","g"), vu=[]; let q; while((q=re.exec(txt))){ const c=fnChiffres(q[1]); if(vu.indexOf(c)<0) vu.push(c); } return vu.length===1; };
+  ordre.forEach(nom=>{ const G=groupes[nom], t=(nom?nom+" : ":"")+G.join(", "), L=G.length===1&&G.ok&&FN_LETTRES.find(x=>("|"+x[0]+"|").indexOf("|"+nom+"|")>=0&&("|"+x[1]+"|").indexOf("|"+G.u+"|")>=0);
+    const l=(L&&seule(L[1])?L[2]:[]).concat(G.length===1&&nom?[nom]:[]); D.push(l.length?{t,l,v:G[0]}:t); });
+  return D; }
+/* complète la figure d'une question avec les nombres de son énoncé qui n'y sont pas (ni sur un tableau ou un listing joint) */
+function fAuto(q){ try{ if(!q||typeof q.fig!=="string"||!/^\s*<svg\b[\s\S]*<\/svg>\s*$/.test(q.fig)) return;
+    const en=[q.ctx0,q.ctx,q.q].filter(Boolean).join(". "), docs=[q.fig,typeof q.data==="string"?q.data:""].concat(en.match(/<(svg|table|pre)\b[\s\S]*?<\/\1>/g)||[]).join(" ");
+    const deja=docs.replace(/<[^>]*>/g,"¦").replace(/&nbsp;/g," ");   // « ¦ » entre deux textes : « 656 » puis « 0 » ne se lisent pas « 6560 »
+    const gradue=(q.fig.match(/<text\b[^>]*>\s*-?\d+(?:[,.]\d+)?\s*<\/text>/g)||[]).length>=4;   // un graphique : un nombre de l'énoncé peut tomber par hasard sur une graduation
+    const D=fnDonnees(en,deja,gradue); if(D.length) q.fig=fN(q.fig,D,{auto:true}); }catch(e){} }
 const L=(x1,y1,x2,y2,c="v-ink",m)=>`<line x1="${(+x1).toFixed(1)}" y1="${(+y1).toFixed(1)}" x2="${(+x2).toFixed(1)}" y2="${(+y2).toFixed(1)}" class="${c}"${m?` marker-end="url(#m-${m})"`:""}/>`;
 const T=(x,y,t,c="v-lab",a="start")=>`<text x="${(+x).toFixed(1)}" y="${(+y).toFixed(1)}" class="${c}" text-anchor="${a}">${t}</text>`;
+/* une place réservée sur un dessin pour une donnée de l'énoncé : rien ne s'y écrit tant que l'énoncé ne donne pas cette grandeur.
+   n : la ou les lettres (ou noms) attendus, la lettre à écrire en premier (« m|M|masse ») ; r : si donné, (x, y) est un point et
+   l'étiquette se range autour, à r pixels ; g : place d'office (gSym), qui s'efface devant une place posée à la main. */
+const anc=(x,y,n,c="v-lab s",a="start",r,g)=>`<text x="${(+x).toFixed(1)}" y="${(+y).toFixed(1)}" class="${c}" text-anchor="${a}" data-n="${n}"${r?` data-r="${r}"`:""}${g?` data-g="1"`:""} style="paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round"></text>`;
+const A_M="m|M|masse", A_F="f";   // les noms sous lesquels un énoncé donne une masse, un coefficient de frottement
 const cote=(x1,x2,y,t)=>`<line x1="${x1.toFixed(1)}" y1="${y}" x2="${x2.toFixed(1)}" y2="${y}" class="v-cote" marker-start="url(#m-d)" marker-end="url(#m-d)"/>`+T((x1+x2)/2,y-5,t,"v-cap","middle");
 function ground(x1,x2,y){ let s=L(x1,y,x2,y,"v-ink"); for(let x=x1+12;x<=x2;x+=14) s+=`<line x1="${x}" y1="${y}" x2="${x-10}" y2="${y+10}" class="v-hatch"/>`; return s; }
 function wall(x,y1,y2){ let s=L(x,y1,x,y2,"v-ink"); for(let y=y1+12;y<=y2;y+=14) s+=`<line x1="${x}" y1="${y}" x2="${x-10}" y2="${y-10}" class="v-hatch"/>`; return s; }
 const pt=(x,y,t,dx=8,dy=16)=>`<circle cx="${(+x).toFixed(1)}" cy="${(+y).toFixed(1)}" r="3" class="v-pt"/>`+(t?T(x+dx,y+dy,t,"v-lab s"):"");
 const numLab=(x,y,n)=>`<circle cx="${(+x).toFixed(1)}" cy="${(+y).toFixed(1)}" r="11" class="v-numc"/>`+T(x,y+4.5,n,"v-numt","middle");
-const gSym=(x,y)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" class="v-wheel" style="stroke-width:1.5"/><path d="M${x} ${y-7}A7 7 0 0 1 ${x+7} ${y}L${x} ${y}Z M${x} ${y+7}A7 7 0 0 1 ${x-7} ${y}L${x} ${y}Z" class="m-k"/>`;
+const gSym=(x,y)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" class="v-wheel" style="stroke-width:1.5"/><path d="M${x} ${y-7}A7 7 0 0 1 ${x+7} ${y}L${x} ${y}Z M${x} ${y+7}A7 7 0 0 1 ${x-7} ${y}L${x} ${y}Z" class="m-k"/>`+anc(x,y,A_M,"v-lab s","start",12,1);   // la masse se range autour de G
 const bar=(x1,y1,x2,y2)=>L(x1,y1,x2,y2,"v-barO")+L(x1,y1,x2,y2,"v-barI");
 const piv=(x,y)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" class="v-piv"/>`;
 const fixe=(x,y)=>`<path d="M${x} ${y} L${x-13} ${y+20} L${x+13} ${y+20} Z" class="v-box"/>`+ground(x-22,x+22,y+20);
@@ -658,7 +832,8 @@ function rbox(x,y,w,h,lines,cls="v-box",tc="v-smb"){ return `<rect x="${x}" y="$
 function sBloc(o){
   const p=o.push||1; let s=ground(30,370,200);
   s+=`<rect x="140" y="105" width="120" height="95" class="v-block"/>`;
-  if(o.mass) s+=T(200,140,o.mass,"v-cap","middle");
+  if(o.mass) s+=T(200,140,o.mass,"v-cap","middle"); else s+=anc(200,128,A_M,"v-lab s","middle");
+  s+=anc(200+p*88,227,A_F,"v-lab s","middle");
   if(p>0){ s+=L(58,152,136,152,"v-f","f")+T(56,140,o.Flab||"F","v-lab","start"); }
   else   { s+=L(342,152,264,152,"v-f","f")+T(344,140,o.Flab||"F","v-lab","end"); }
   const ends={N:[200,92],T:[200-p*88,200],R:[200-p*88,92]};
@@ -680,7 +855,7 @@ function sRoue(o){
   if(o.mode==="motrice") s+=`<path d="M133 68 A95 95 0 0 1 267 68" class="v-n" marker-end="url(#m-a)"/>`+T(200,32,"C moteur","v-lab a","middle");
   else s+=`<path d="M267 68 A95 95 0 0 0 133 68" class="v-n" marker-end="url(#m-a)"/>`+T(200,32,"C freinage","v-lab a","middle");
   s+=T(40,40,o.mode==="motrice"?"Roue arrière motrice":"Roue avant freinée","v-cap");
-  s+=pt(200,212,"I",8,-8)+T(214,200,"?","v-q");
+  s+=pt(200,212,"I",8,-8)+T(214,200,"?","v-q")+anc(288,203,A_F);
   return svg(236,s,o.mode==="motrice"?"Roue motrice roulant vers la droite":"Roue freinée roulant vers la droite");
 }
 function sPente(o){
@@ -704,8 +879,9 @@ function sCone(o){
     s+=`<path d="M200 215 L${xl.toFixed(1)} ${yt.toFixed(1)} A${Lc} ${Lc} 0 0 1 ${xr.toFixed(1)} ${yt.toFixed(1)} Z" class="v-cone"/>`;
     s+=`<path d="M200 165 A50 50 0 0 0 ${(200-50*Math.sin(f)).toFixed(1)} ${(215-50*Math.cos(f)).toFixed(1)}" class="v-cote"/>`;
     s+=T(200-62*Math.sin(f/2)-4,215-62*Math.cos(f/2),"φ","v-lab c","end");
-    s+=T(xl-4,yt-6,"cône d'adhérence","v-cap","end"); }
+    s+=T(xl-4,yt-6,"cône d'adhérence","v-cap","end")+anc(xl-4,yt+10,"φ","v-lab c s","end"); }
   const a=rad(o.alpha), rx=200+150*Math.sin(a), ry=215-150*Math.cos(a);
+  s+=anc(200+104*Math.sin(Math.max(a,o.phi!=null?rad(o.phi):0))+12,219-100*Math.cos(a),"α","v-lab s")+anc(310,239,A_F,"v-lab s","middle");
   s+=L(200,215,rx,ry,"v-r","c")+T(rx+6,ry-4,"R","v-lab c");
   s+=`<path d="M200 140 A75 75 0 0 1 ${(200+75*Math.sin(a)).toFixed(1)} ${(215-75*Math.cos(a)).toFixed(1)}" class="v-cote"/>`;
   s+=T(200+90*Math.sin(a/2),215-88*Math.cos(a/2),"α","v-lab","start");
@@ -721,7 +897,7 @@ function sVelo(o){
   s+=L(Bx,cy,C[0],C[1])+L(C[0],C[1],S[0],S[1])+L(S[0],S[1],Bx,cy)+L(S[0],S[1],H[0],H[1])+L(C[0],C[1],H[0],H[1])+L(H[0],H[1],Ax,cy);
   s+=L(S[0]-12,S[1]-4,S[0]+12,S[1]-4)+L(H[0],H[1],H[0]+3,H[1]-14)+L(H[0]-6,H[1]-14,H[0]+14,H[1]-14);
   s+=gSym(Gx,Gy)+T(Gx+12,Gy-6,"G","v-lab")+L(Gx,Gy+8,Gx,Gy+66,"v-f","f")+T(Gx+8,Gy+62,"P","v-lab");
-  s+=pt(Bx,yg,"B",-4,-8)+pt(Ax,yg,"A",8,-8);
+  s+=pt(Bx,yg,"B",-4,-8)+pt(Ax,yg,"A",8,-8)+anc(106,204,A_F);
   s+=L(Gx,Gy+68,Gx,246,"v-dash")+L(Bx,yg+2,Bx,266,"v-dash")+L(Ax,yg+2,Ax,266,"v-dash");
   s+=cote(Bx,Gx,240,`D1 = ${o.D1} mm`)+cote(Bx,Ax,262,"AB = 1 070 mm");
   s+=L(292,30,366,30,"v-f","f")+T(329,22,"sens de marche","v-cap","middle");
@@ -737,7 +913,7 @@ function sTrott(){
   s+=L(Gx,Gy+8,Gx,Gy+62,"v-f","f")+T(Gx+8,Gy+58,"P","v-lab");
   s+=L(Gx-10,Gy,Gx-66,Gy,"v-t","c")+T(Gx-70,Gy+5,"a","v-lab c","end");
   s+=L(300,24,370,24,"v-f","f")+T(335,16,"v","v-lab","middle");
-  s+=pt(Bx,yg,"B",-22,-4)+pt(Ax,yg,"A",20,-4);
+  s+=pt(Bx,yg,"B",-22,-4)+pt(Ax,yg,"A",20,-4)+anc(199,210,A_F,"v-lab s","end");
   s+=L(Gx,Gy+64,Gx,244,"v-dash")+L(Bx,yg+2,Bx,244,"v-dash")+L(Ax,yg+2,Ax,244,"v-dash");
   s+=cote(Bx,Gx,240,"l2 = 420")+cote(Gx,Ax,240,"l1 = 390");
   s+=`<line x1="330" y1="${yg}" x2="330" y2="${Gy}" class="v-cote" marker-start="url(#m-d)" marker-end="url(#m-d)"/>`+L(Gx+10,Gy,336,Gy,"v-dash")+T(338,(yg+Gy)/2,"h = 900","v-cap");
@@ -749,7 +925,7 @@ function sCapsule(){
   s+=`<circle cx="145" cy="190" r="10" class="v-wheel"/><circle cx="255" cy="190" r="10" class="v-wheel"/>`;
   s+=gSym(200,158)+T(212,154,"G","v-lab");
   s+=pt(145,200,"A",-18,20)+pt(255,200,"B",6,20)+T(145,232,"roue arrière freinée","v-cap","middle");
-  s+=L(292,50,366,50,"v-f","f")+T(329,42,"v","v-lab","middle");
+  s+=L(292,50,366,50,"v-f","f")+T(329,42,"v","v-lab","middle")+anc(329,68,"a","v-lab s","middle")+anc(332,225,A_F,"v-lab s","middle");
   return svg(245,s,"Capsule sur rail, roue arrière A freinée");
 }
 function sVoiture(){
@@ -758,8 +934,8 @@ function sVoiture(){
   s+=`<path d="M160 102 L176 96 L248 96 L272 118 L150 118 Z" class="v-block"/>`;
   s+=`<circle cx="118" cy="190" r="24" class="v-wheel"/><circle cx="292" cy="190" r="24" class="v-wheel"/>`;
   s+=T(205,170,"ABS","v-lab a","middle")+pt(118,214,"R",-20,-6)+pt(292,214,"A",8,-6);
-  s+=L(300,40,370,40,"v-f","f")+T(335,32,"v","v-lab","middle");
-  return svg(240,s,"Voiture en freinage d'urgence avec ABS");
+  s+=L(300,40,370,40,"v-f","f")+T(335,32,"v","v-lab","middle")+anc(335,58,"a","v-lab s","middle")+anc(205,238,A_F,"v-lab s","middle")+anc(205,150,A_M,"v-lab s","middle");
+  return svg(246,s,"Voiture en freinage d'urgence avec ABS");
 }
 
 /* ===== figures : autres notions ===== */
@@ -1436,6 +1612,7 @@ function genGroup(key,l,i){
   arr.forEach((q,j)=>{
     q.lv=l; q.key=key; q.gi=i; q.gj=j; q.gl=arr.length;
     if(j>0){ const b=arr[0], p=arr[j-1]; if(q.fig==null) q.fig=p.fig; if(q.data==null) q.data=p.data; if(b.ctx&&q.ctx!==b.ctx&&!(q.ctx||"").includes(b.ctx)) q.ctx0=b.ctx; }
+    fAuto(q);   // tous les nombres de l'énoncé sur la figure
   });
   return arr;
 }
@@ -3246,14 +3423,15 @@ function fx_adh_plan(o){
   if(o.P){ const [gx,gy]=rot(214,183); s+=gSym(gx,gy)+L(gx,gy+8,gx,gy+40,"v-f","f")+T(gx-8,gy+36,"P","v-lab","end"); }
   if(o.arrows){ const R=92, dirs=[[-sn,-c,R*c],[c,-sn,R*sn],[0,-1,R]];
     dirs.forEach((d,i)=>{ s+=L(ix,iy,ix+d[0]*d[2],iy+d[1]*d[2],"v-vec","k")+numLab(ix+d[0]*(d[2]+17),iy+d[1]*(d[2]+17),o.arrows[i]); }); }
-  s+=pt(ix,iy,"",0,0)+T(ix+8,iy+20,"I","v-lab s");
+  s+=pt(ix,iy,"",0,0)+T(ix+8,iy+20,"I","v-lab s")+anc(ix+28,iy+36,A_F);
   if(o.q) s+=T(ix+24,iy-12,"?","v-q");
   return svg(250,s,"Solide posé sur un plan incliné");
 }
 /* bloc sur sol horizontal, effort F éventuel incliné de beta (degrés) au-dessus de l'horizontale */
 function fx_adh_bloc(o){
   let s=ground(30,370,200)+`<rect x="110" y="110" width="130" height="90" class="v-block"/>`;
-  if(o.mass) s+=T(175,160,o.mass,"v-cap","middle");
+  if(o.mass) s+=T(175,160,o.mass,"v-cap","middle"); else s+=anc(175,160,A_M,"v-lab s","middle");
+  s+=anc(290,227,A_F,"v-lab s","middle");
   if(o.beta!=null){ const b=rad(o.beta), x0=240, y0=138, Lr=112, x1=x0+Lr*Math.cos(b), y1=y0-Lr*Math.sin(b);
     s+=L(x0,y0,x1,y1,"v-f","f")+T((x0+x1)/2-8,(y0+y1)/2-12,o.Flab||"F","v-lab","end");
     s+=L(x0,y0,x0+100,y0,"v-dash");
@@ -3298,7 +3476,7 @@ function fx_adh_pince(){
   s+=T(131,166,"mors","v-cap","end")+T(131,179,"gauche","v-cap","end")+T(269,166,"mors","v-cap")+T(269,179,"droit","v-cap");
   s+=L(88,125,131,125,"v-f","f")+L(312,125,269,125,"v-f","f")+T(88,115,"serrage","v-cap")+T(312,115,"serrage","v-cap","end");
   s+=gSym(200,160)+L(200,168,200,236,"v-f","f")+T(208,232,"P","v-lab");
-  s+=pt(175,125,"I",-16,-10);
+  s+=pt(175,125,"I",-16,-10)+anc(224,232,A_M)+anc(131,196,A_F,"v-lab s","end");
   return svg(245,s,"Pince à deux mors tenant un objet");
 }
 /* chaussure sur une planche ; d = sens de la marche ; roll : planche sur rouleaux */
@@ -3335,7 +3513,8 @@ function fx_adh_echelle(o){
   s+=T(A[0]-56*Math.cos(th/2),A[1]-56*Math.sin(th/2)+5,"θ","v-lab","middle");
   if(o.q==="A") s+=T(A[0]+24,A[1]-14,"?","v-q");
   if(o.q==="B") s+=T(B[0]+24,B[1]+26,"?","v-q");
-  return svg(250,s,"Échelle appuyée contre un mur");
+  s+=anc(A[0]+30,A[1]-8,"θ")+anc(Math.min(A[0]+10,300),A[1]+25,A_F);
+  return svg(262,s,"Échelle appuyée contre un mur");
 }
 /* cône d'adhérence et trois directions candidates pour R (angles signés en degrés, + = vers la droite) */
 function fx_adh_cone3(o){
@@ -3375,7 +3554,7 @@ function fx_adh_disque(){
   let s=`<circle cx="${cx}" cy="${cy}" r="100" class="v-wheel"/><circle cx="${cx}" cy="${cy}" r="30" class="v-box"/>`+piv(cx,cy);
   s+=`<circle cx="${cx}" cy="${cy}" r="72" class="v-dash"/>`;
   s+=`<path d="M${cx-26} ${cy-98} L${cx+26} ${cy-98} L${cx+22} ${cy-48} L${cx-22} ${cy-48} Z" class="v-block"/>`;
-  s+=L(cx+26,cy-86,cx+118,cy-100,"v-thin")+T(cx+122,cy-97,"plaquette","v-cap");
+  s+=L(cx+26,cy-86,cx+118,cy-100,"v-thin")+T(cx+122,cy-97,"plaquette","v-cap")+anc(cx+122,cy-81,A_F)+anc(392,cy-65,"N","v-lab s","end");
   const e=rad(35); s+=`<line x1="${cx}" y1="${cy}" x2="${(cx+72*Math.cos(e)).toFixed(1)}" y2="${(cy+72*Math.sin(e)).toFixed(1)}" class="v-cote" marker-end="url(#m-d)"/>`+T(cx+36*Math.cos(e)+4,cy+36*Math.sin(e)+18,"r","v-lab s");
   s+=`<path d="M${cx+112} ${cy-40} A120 120 0 0 1 ${cx+112} ${cy+40}" class="v-n" marker-end="url(#m-a)"/>`+T(cx+130,cy+5,"ω","v-lab a");
   s+=T(cx,cy+122,"disque (vu de face)","v-cap","middle");
@@ -3694,7 +3873,7 @@ const S1N2=[
     expl:at==="mot"?"La poulie motrice entraîne la courroie : sans adhérence, elle tournerait sous la courroie, qui resterait en arrière. T s'oppose à ce glissement envisagé : elle est dans le sens du déplacement de la courroie. C'est l'effort qui tire la courroie."
       :"La poulie réceptrice résiste, car elle entraîne une machine : sans adhérence, la courroie glisserait vers l'avant sur la poulie. T s'oppose à ce glissement envisagé : elle est en sens inverse du déplacement de la courroie. Par action réciproque, la courroie entraîne la poulie."}; },
 /* 5. pince : direction de T ou N, puis ‖T‖ = m·g/2 */
-()=>{ const k=rnd(["T","N"]), m=rnd([0.4,0.5,0.8,1.2,1.5,2]), Tv=m*g/2, fig=fN(fx_adh_pince(),[`objet : m = ${nf(m)} kg`]);
+()=>{ const k=rnd(["T","N"]), m=rnd([0.4,0.5,0.8,1.2,1.5,2]), Tv=m*g/2, fig=fN(fx_adh_pince(),[`m = ${nf(m)} kg`]);
   const q1={fig,ctx:`La pince tient un objet de ${nf(m)} kg immobile entre deux mors verticaux. On étudie l'action du mors gauche sur l'objet, au point I.`,
     q:`Quelle est la direction et le sens de la composante ${k==="T"?"tangentielle T":"normale N"} de l'action du mors gauche sur l'objet ?`,type:"ch",
     ch:["Verticale, vers le haut","Verticale, vers le bas","Horizontale, vers l'objet","Horizontale, vers le mors"],ok:k==="T"?0:2,
@@ -3774,7 +3953,7 @@ const S1N3=[
 ()=>{ const mat=rnd([{n:"mors en caoutchouc sur un bocal en verre",f:0.5},{n:"mors en acier sur une pièce en acier",f:0.15},{n:"mors en caoutchouc sur une boîte en carton",f:0.6},{n:"mors en plastique sur une pièce en aluminium",f:0.3}]);
   let m,Nmin,Nd;
   do{ m=rnd([0.3,0.5,0.8,1,1.5,2]); Nmin=m*g/(2*mat.f); Nd=rnd([10,15,20,25,30,40,50,60,80,100,120]); }while(!loin(Nd,Nmin,0.08)||Nd>3*Nmin||Nd<Nmin/3);
-  const fig=fN(fx_adh_pince(),[`objet : m = ${nf(m)} kg`,`f = ${nf(mat.f)}`]), ctx=`Une pince à deux mors tient un objet de ${nf(m)} kg (${mat.n}, f = ${nf(mat.f)}). g = 9,81 m/s².`, ok=Nd>=Nmin;
+  const fig=fN(fx_adh_pince(),[`m = ${nf(m)} kg`,`f = ${nf(mat.f)}`]), ctx=`Une pince à deux mors tient un objet de ${nf(m)} kg (${mat.n}, f = ${nf(mat.f)}). g = 9,81 m/s².`, ok=Nd>=Nmin;
   return [{fig,ctx,q:"Quel effort de serrage minimal ‖N‖min chaque mors doit-il exercer pour que l'objet ne glisse pas ?",type:"num",ans:Nmin,tolR:0.02,unit:"N",
       expl:`PFS vertical : 2·‖T‖ = m·g, soit ‖T‖ = ${r3(m*g/2)} N par mors. Adhérence : ‖T‖ ≤ f·‖N‖, donc ${F("‖N‖ ≥ m·g / (2·f)")} = ${nf(m)} × 9,81 / (2 × ${nf(mat.f)}) = ${F(`${r3(Nmin)} N`)}.`},
     {fig,ctx:ctx+` ‖N‖min = ${r3(Nmin)} N.`,q:`L'actionneur serre chaque mors avec ‖N‖ = ${Nd} N. L'objet est-il tenu ?`,type:"ch",ch:["Oui : ‖N‖ ≥ ‖N‖min, l'objet adhère","Non : ‖N‖ < ‖N‖min, l'objet glisse entre les mors"],ok:ok?0:1,
@@ -4113,7 +4292,7 @@ function fx_adh34_veh(o,Bx,Ax,yg){
 function fx_adh34_axles(o){
   const Bx=90, Ax=300, yg=196, V=fx_adh34_veh(o,Bx,Ax,yg), X=u=>Bx+u*V.Lp;
   let s=ground(20,380,yg)+V.s, Lx=null, Ly=null;
-  if(o.load){ Lx=X(o.load.fr); Ly=V.yc-41; s+=`<rect x="${(Lx-30).toFixed(1)}" y="${V.yc-66}" width="60" height="50" rx="3" class="v-block"/>`+gSym(Lx,Ly)+TH(Lx+10,Ly-10,"G2","v-lab s"); }
+  if(o.load){ Lx=X(o.load.fr); Ly=V.yc-41; s+=`<rect x="${(Lx-30).toFixed(1)}" y="${V.yc-66}" width="60" height="50" rx="3" class="v-block"/>`+gSym(Lx,Ly)+TH(Lx+10,Ly-10,"G2","v-lab s")+anc(Lx,Ly-52,"m2|m_2","v-lab s","middle")+anc(V.Gx,V.Gy,"m1|m_1","v-lab s","start",12); }
   s+=gSym(V.Gx,V.Gy)+TH(V.Gx+10,V.Gy-9,o.load?"G1":"G","v-lab");
   s+=pt(Bx,yg,"",0,0)+TH(Bx-V.r-6,yg-5,"B","v-lab s","end")+pt(Ax,yg,"",0,0)+TH(Ax+V.r+6,yg-5,"A","v-lab s");
   (o.cotes||[]).forEach(([u1,u2,row,t])=>{ const yr=yg+8+row*22;
@@ -4123,6 +4302,7 @@ function fx_adh34_axles(o){
   if(o.acc==="frein") s+=L(V.Gx-12,V.Gy,V.Gx-62,V.Gy,"v-t","c")+TH(V.Gx-66,V.Gy+5,"a","v-lab c","end");
   if(o.acc==="accel") s+=L(V.Gx+12,V.Gy+4,V.Gx+58,V.Gy+4,"v-t","c")+TH(V.Gx+46,V.Gy-6,"a","v-lab c");
   if(o.arrow!==false) s+=L(300,22,370,22,"v-f","f")+T(335,14,"sens de marche","v-cap","middle");
+  s+=anc(22,yg+25,A_F);
   return svg(yg+64,s,o.lab||"Véhicule à deux essieux : contact arrière B, contact avant A, centre de gravité G");
 }
 /* robot sur une rampe (propulsion arrière) */
@@ -4152,6 +4332,7 @@ function fx_adh34_pince(o){
   s+=L(106,136,162,136,"v-n","a")+T(110,128,"N","v-lab a")+L(294,136,238,136,"v-n","a")+T(290,128,"N","v-lab a","end");
   s+=L(172,176,172,104,"v-t","c")+T(160,110,"T","v-lab c","end")+L(228,176,228,104,"v-t","c")+T(240,110,"T","v-lab c");
   if(o.d) s+=L(144,40,86,40,"v-dash")+L(106,136,86,136,"v-dash")+vcote(92,40,136)+TH(86,92,"d","v-lab s","end");
+  s+=anc(150,212,A_F,"v-lab s","middle")+anc(224,213,A_M)+anc(106,25,"C","v-lab s","end");
   return svg(224,s,"Objet serré entre deux mâchoires, chacune actionnée par son servomoteur");
 }
 /* frein à sabot ; o.treuil : tambour de câble + charge ; o.levier : sabot porté par un levier articulé en O */
@@ -4160,7 +4341,7 @@ function fx_adh34_sabot(o){
   s+=`<circle cx="${cx}" cy="${cy}" r="${R}" class="v-wheel"/>`;
   if(o.treuil){
     s+=`<circle cx="${cx}" cy="${cy}" r="36" class="v-wheel"/>`+L(cx-36,cy,cx-36,200,"v-ink");
-    s+=`<rect x="${cx-62}" y="200" width="52" height="38" rx="3" class="v-block"/>`+T(cx-36,224,"m","v-lab","middle");
+    s+=`<rect x="${cx-62}" y="200" width="52" height="38" rx="3" class="v-block"/>`+T(cx-36,224,"m","v-lab","middle")+anc(cx-2,224,A_M+"|charge");
     s+=L(cx,cy,cx-36*Math.cos(rad(60)),cy-36*Math.sin(rad(60)),"v-cote","d")+TH(cx-24,cy-34,"R_t","v-lab s","end");
     s+=L(cx,cy,cx+R*Math.cos(rad(235)),cy-R*Math.sin(rad(235)),"v-cote","d")+TH(cx-50,cy+44,"r_f","v-lab s","end");
   } else {
@@ -4171,12 +4352,12 @@ function fx_adh34_sabot(o){
   s+=`<rect x="${cx+R+1}" y="${cy-32}" width="16" height="64" rx="2" class="v-body"/>`+(o.levier?T(cx+R+36,cy-44,"sabot","v-cap"):T(cx+R+22,cy+4,"sabot","v-cap"));
   s+=L(cx+R-2,cy,cx+R-56,cy,"v-n","a")+TH(cx+R-36,cy+22*(dir>0?-1:1)+4,"N","v-lab a","middle");
   s+=L(cx+R-7,cy,cx+R-7,cy+dir*56,"v-t","c")+TH(cx+R-12,cy+dir*50+4,"T","v-lab c","end");
-  s+=pt(cx+R,cy,"",0,0);
+  s+=pt(cx+R,cy,"",0,0)+anc(cx+R-18,o.treuil?cy-36:cy+44,A_F,"v-lab s","end");
   if(o.levier){
     const xl=cx+R+25;
     s+=bar(xl,214,xl,34)+piv(xl,214)+fixe(xl,220)+T(xl+12,212,"O","v-lab s");
     s+=L(xl+72,34,xl+6,34,"v-f","f")+T(xl+74,30,"F","v-lab");
-    s+=vcote(xl+30,cy,214)+T(xl+36,170,"a","v-lab s")+vcote(xl+54,34,214)+T(xl+60,110,"b","v-lab s");
+    s+=vcote(xl+30,cy,214)+TH(xl+36,170,"a","v-lab s")+vcote(xl+54,34,214)+TH(xl+60,110,"b","v-lab s");
     s+=L(xl+4,cy,xl+34,cy,"v-dash");
   }
   return svg(o.treuil||o.levier?248:212,s,o.treuil?"Treuil retenu par un frein à sabot":"Frein à sabot sur un tambour");
@@ -4221,7 +4402,7 @@ function fx_adh34_sumo(o){
     s+=robot(48,1,58)+robot(352,-1,58)+T(100,y-68,"Robot 1","v-smb","middle")+T(300,y-68,"Robot 2","v-smb","middle");
     s+=L(120,y-90,176,y-90,"v-f","f")+L(280,y-90,224,y-90,"v-f","f")+T(200,y-104,"chacun pousse l'autre","v-cap","middle");
   } else {
-    s+=T(330,y+28,"plateau en acier","v-cap","middle");
+    s+=T(330,y+28,"plateau en acier","v-cap","middle")+anc(330,y+44,A_F,"v-lab s","middle");
     s+=robot(30,1,104)+`<rect x="64" y="${y-15}" width="70" height="10" class="v-block"/>`+T(99,y-22,"aimants","v-sm","middle");
     s+=gSym(80,y-78)+T(92,y-82,"G","v-lab s")+L(80,y-70,80,y-36,"v-f","f")+T(74,y-42,"P","v-lab","end");
     s+=L(118,y-4,118,y+40,"v-f","f")+T(124,y+38,"F_aimant","v-lab s");
@@ -4252,7 +4433,8 @@ function fx_adh34_stop(o){
   s+=T(x0+4,y-50,"danger perçu","v-cap","end")+T(x1+4,y-50,"début du freinage","v-cap")+T(x2,y-66,"arrêt","v-cap","middle");
   s+=ct(x0,x1,y+28,o.dr||"d_r")+ct(x1,x2,y+28,o.df||"d_f");
   if(o.obst) s+=`<rect x="336" y="${y-40}" width="24" height="40" class="v-boxq"/>`+T(348,y-48,"obstacle","v-cap","middle")+L(336,y+2,336,y+60,"v-dash")+ct(x0,336,y+56,o.D||"D");
-  return svg(y+(o.obst?72:48),s,"Distance d'arrêt : distance de réaction puis distance de freinage");
+  s+=anc(12,y+25,A_F)+anc((x0+x1)/2,y+45,"t_r|tr","v-cap","middle");
+  return svg(y+(o.obst?72:54),s,"Distance d'arrêt : distance de réaction puis distance de freinage");
 }
 
 /* ===================================================================
@@ -6732,6 +6914,7 @@ function fx_emeca_pente(o){
   const rot=`transform="rotate(${al.toFixed(2)} ${P[0].toFixed(1)} ${P[1].toFixed(1)})"`;
   s+=ch?`<g ${rot}><rect x="${(P[0]-22).toFixed(1)}" y="${(P[1]-30).toFixed(1)}" width="44" height="20" rx="4" class="v-block"/><circle cx="${(P[0]-12).toFixed(1)}" cy="${(P[1]-6).toFixed(1)}" r="6" class="v-wheel"/><circle cx="${(P[0]+12).toFixed(1)}" cy="${(P[1]-6).toFixed(1)}" r="6" class="v-wheel"/></g>`
     :`<g ${rot}><rect x="${(P[0]-20).toFixed(1)}" y="${(P[1]-24).toFixed(1)}" width="40" height="24" rx="3" class="v-block"/></g>`;
+  s+=anc(Cm[0],Cm[1],A_M,"v-lab s","start",22)+(o.flat?anc(B[0]+8,yB-8,"vB|v_B"):"");
   if(o.Llab){ const M=add(at(Lp*(o.lpos||(o.T?0.82:pos>0.45?0.25:0.66))),n,10); s+=rotT(M[0],M[1],o.Llab,al,"v-cap","middle"); }
   if(o.fr){ const t0=add(Cm,u,-24), t1=add(t0,u,-42), lp=add(t1,n,12); s+=vec(t0,t1,"v-t","c")+T(lp[0],lp[1]+4,o.fr,"v-lab c","middle"); }
   if(o.v){ const b=add(Cm,n,hc+16), t0=add(b,u,-16), t1=add(b,u,34), lp=add(t1,n,10); s+=vec(t0,t1,"v-n","a")+T(lp[0]+4,lp[1]+2,o.v,"v-lab a","start"); }
@@ -6769,7 +6952,7 @@ function fx_emeca_force(o){
   s+=L(P0[0],P0[1],P0[0]+66,P0[1],"v-dash")+vec(P0,P1,"v-t","c")+T(P1[0]+6,P1[1]-2,o.Flab||"F","v-lab c");
   const q=pol(P0,54,al/2); s+=arcP(P0,38,0,al)+T(q[0],q[1]+5,"α","v-lab s","middle");
   if(o.fr){ const y=k==="luge"?yG-8:yG-12; s+=vec([xA-32,y],[xA-78,y],"v-t","c")+T(xA-66,y-9,o.fr,"v-lab c","middle"); }
-  s+=pt(xA,yG,"",0,0)+pt(xB,yG,"",0,0)+T(xA,yG+26,"A","v-lab","middle")+T(xB,yG+26,"B","v-lab","middle");
+  s+=pt(xA,yG,"",0,0)+pt(xB,yG,"",0,0)+T(xA,yG+26,"A","v-lab","middle")+T(xB,yG+26,"B","v-lab","middle")+anc(xA-14,yG+26,A_M,"v-lab s","end")+(o.fr?anc(16,yG-50,o.fr,"v-lab c s"):"");
   s+=L(xA,yG+30,xA,yG+50,"v-dash")+L(xB,yG+30,xB,yG+50,"v-dash")+cote(xA,xB,yG+46,o.dlab||"AB");
   return svg(yG+56,s,"Solide tiré par une force F inclinée d'un angle alpha sur l'horizontale, déplacé de A à B");
 }
@@ -6780,7 +6963,7 @@ function fx_emeca_route(o){
     +`<circle cx="${x+24}" cy="${yG-12}" r="12" class="${g?"v-dash":"v-wheel"}"/><circle cx="${x+80}" cy="${yG-12}" r="12" class="${g?"v-dash":"v-wheel"}"/>`;
   s+=car(262,1)+car(62,0);
   s+=vec([76,yG-80],[152,yG-80],"v-n","a")+T(114,yG-88,"v0","v-lab a","middle")+T(314,yG-74,"arrêt : v = 0","v-cap","middle");
-  s+=vec([72,yG-4],[26,yG-4],"v-t","c")+T(40,yG-12,"F","v-lab c","middle");
+  s+=vec([72,yG-4],[26,yG-4],"v-t","c")+T(40,yG-12,"F","v-lab c","middle")+anc(60,yG+25,A_M);
   s+=L(166,yG+4,166,yG+34,"v-dash")+L(366,yG+4,366,yG+34,"v-dash")+cote(166,366,yG+30,o.dlab||"d");
   return svg(yG+40,s,"Véhicule qui freine sur une route horizontale jusqu'à l'arrêt, sur la distance d");
 }
@@ -7815,6 +7998,7 @@ function fx_emeca_pente(o){
   const rot=`transform="rotate(${al.toFixed(2)} ${P[0].toFixed(1)} ${P[1].toFixed(1)})"`;
   s+=ch?`<g ${rot}><rect x="${(P[0]-22).toFixed(1)}" y="${(P[1]-30).toFixed(1)}" width="44" height="20" rx="4" class="v-block"/><circle cx="${(P[0]-12).toFixed(1)}" cy="${(P[1]-6).toFixed(1)}" r="6" class="v-wheel"/><circle cx="${(P[0]+12).toFixed(1)}" cy="${(P[1]-6).toFixed(1)}" r="6" class="v-wheel"/></g>`
     :`<g ${rot}><rect x="${(P[0]-20).toFixed(1)}" y="${(P[1]-24).toFixed(1)}" width="40" height="24" rx="3" class="v-block"/></g>`;
+  s+=anc(Cm[0],Cm[1],A_M,"v-lab s","start",22)+(o.flat?anc(B[0]+8,yB-8,"vB|v_B"):"");
   if(o.Llab){ const M=add(at(Lp*(o.lpos||(o.T?0.82:pos>0.45?0.25:0.66))),n,10); s+=rotT(M[0],M[1],o.Llab,al,"v-cap","middle"); }
   if(o.fr){ const t0=add(Cm,u,-24), t1=add(t0,u,-42), lp=add(t1,n,12); s+=vec(t0,t1,"v-t","c")+T(lp[0],lp[1]+4,o.fr,"v-lab c","middle"); }
   if(o.v){ const b=add(Cm,n,hc+16), t0=add(b,u,-16), t1=add(b,u,34), lp=add(t1,n,10); s+=vec(t0,t1,"v-n","a")+T(lp[0]+4,lp[1]+2,o.v,"v-lab a","start"); }
@@ -7852,7 +8036,7 @@ function fx_emeca_force(o){
   s+=L(P0[0],P0[1],P0[0]+66,P0[1],"v-dash")+vec(P0,P1,"v-t","c")+T(P1[0]+6,P1[1]-2,o.Flab||"F","v-lab c");
   const q=pol(P0,54,al/2); s+=arcP(P0,38,0,al)+T(q[0],q[1]+5,"α","v-lab s","middle");
   if(o.fr){ const y=k==="luge"?yG-8:yG-12; s+=vec([xA-32,y],[xA-78,y],"v-t","c")+T(xA-66,y-9,o.fr,"v-lab c","middle"); }
-  s+=pt(xA,yG,"",0,0)+pt(xB,yG,"",0,0)+T(xA,yG+26,"A","v-lab","middle")+T(xB,yG+26,"B","v-lab","middle");
+  s+=pt(xA,yG,"",0,0)+pt(xB,yG,"",0,0)+T(xA,yG+26,"A","v-lab","middle")+T(xB,yG+26,"B","v-lab","middle")+anc(xA-14,yG+26,A_M,"v-lab s","end")+(o.fr?anc(16,yG-50,o.fr,"v-lab c s"):"");
   s+=L(xA,yG+30,xA,yG+50,"v-dash")+L(xB,yG+30,xB,yG+50,"v-dash")+cote(xA,xB,yG+46,o.dlab||"AB");
   return svg(yG+56,s,"Solide tiré par une force F inclinée d'un angle alpha sur l'horizontale, déplacé de A à B");
 }
@@ -7863,7 +8047,7 @@ function fx_emeca_route(o){
     +`<circle cx="${x+24}" cy="${yG-12}" r="12" class="${g?"v-dash":"v-wheel"}"/><circle cx="${x+80}" cy="${yG-12}" r="12" class="${g?"v-dash":"v-wheel"}"/>`;
   s+=car(262,1)+car(62,0);
   s+=vec([76,yG-80],[152,yG-80],"v-n","a")+T(114,yG-88,"v0","v-lab a","middle")+T(314,yG-74,"arrêt : v = 0","v-cap","middle");
-  s+=vec([72,yG-4],[26,yG-4],"v-t","c")+T(40,yG-12,"F","v-lab c","middle");
+  s+=vec([72,yG-4],[26,yG-4],"v-t","c")+T(40,yG-12,"F","v-lab c","middle")+anc(60,yG+25,A_M);
   s+=L(166,yG+4,166,yG+34,"v-dash")+L(366,yG+4,366,yG+34,"v-dash")+cote(166,366,yG+30,o.dlab||"d");
   return svg(yG+40,s,"Véhicule qui freine sur une route horizontale jusqu'à l'arrêt, sur la distance d");
 }
