@@ -60,6 +60,38 @@
     b.f([22, 10], [34, 10], [34, 11]).f([34, 17], [34, 32]).f([22, 39], [34, 39], [34, 38]);
     return b.s;
   }
+  // une installation solaire en autoconsommation, fil par fil (symboles « Solaire et recharge » : dessinés, pas simulés) :
+  // à gauche, de haut en bas, la chaîne PV1, son interrupteur-sectionneur Q1, le parafoudre PF1, l'onduleur hybride OND1
+  // et sa batterie BAT1, le disjoncteur Q2 ; à droite, le réseau, le jeu de barres, et la borne IRVE1 derrière Q3 et Q4
+  function installationSolaire() {
+    const b = plan("Solaire, batterie et borne de recharge"), d = 4;
+    const P = (type, x, y, ref, p) => b.p(type, x + d, y, ref, p), F = (...pts) => b.f(...pts.map((q) => [q[0] + d, q[1]]));
+    P("panneaux", 10, 4, "PV1", { nb: 16, wc: 425 });
+    P("sect_cc", 10, 12, "Q1", { cal: 25 });
+    P("parafoudre", 0, 21, "PF1", { poles: 2 });
+    P("onduleur", 10, 26, "OND1", { kva: 6, phases: 3, hybride: "oui" });
+    P("batterie", 23, 26, "BAT1", { kwh: 10, u: 48 });
+    P("disjoncteur", 8, 37, "Q2", { poles: 3, cal: 16 });
+    P("reseau", 40, 0);
+    P("differentiel", 52, 16, "Q3", { poles: 2, idn: 30 });
+    P("disjoncteur", 52, 24, "Q4", { poles: 2, cal: 40 });
+    P("irve", 52, 34, "IRVE1", { kw: 7.4 });
+    // côté continu : panneaux, sectionneur, onduleur ; le parafoudre pris sur le + et sur le − ; la batterie
+    F([9, 7], [9, 9]); F([11, 7], [11, 9]); F([9, 15], [9, 21]); F([11, 15], [11, 21]);
+    F([9, 17], [1, 17], [1, 18]); F([11, 16], [-1, 16], [-1, 18]);
+    F([16, 25], [19, 25], [19, 22], [23, 22], [23, 23]); F([16, 27], [19, 27], [19, 30], [23, 30], [23, 29]);
+    // côté alternatif : onduleur, Q2, puis le jeu de barres (L1, L2, L3, N) qui remonte vers le réseau
+    for (const x of [6, 8, 10]) F([x, 31], [x, 34]);
+    F([6, 40], [6, 44], [32, 44], [32, 6], [51, 6], [51, 13]); F([40, 2], [40, 6]);
+    F([8, 40], [8, 45], [33, 45], [33, 7], [42, 7], [42, 2]);
+    F([10, 40], [10, 46], [34, 46], [34, 8], [44, 8], [44, 2]);
+    F([12, 31], [12, 47], [35, 47], [35, 9], [53, 9], [53, 13]); F([46, 2], [46, 9]);
+    // la terre : parafoudre, onduleur, réseau, borne
+    F([0, 24], [0, 26], [-3, 26], [-3, 49], [36, 49], [36, 11], [55, 11], [55, 30]); F([14, 31], [14, 49]); F([48, 2], [48, 11]);
+    // la borne : différentiel 30 mA, disjoncteur 40 A
+    for (const x of [51, 53]) { F([x, 19], [x, 21]); F([x, 27], [x, 30]); }
+    return b.s;
+  }
   // un atelier : Q1 en tête, un jeu de barres, deux moteurs (M1 7,5 kW, M2 5,5 kW) et une batterie de condensateurs C1,
   // chacun sur son contacteur ; la commande : trois interrupteurs (S1 → KM1, S2 → KM2, S3 → KM3, la batterie)
   function atelierCompensation(titre, kvar) {
@@ -744,7 +776,11 @@
       construire() { return exempleIT(); } },
     { id: "compensation", titre: "Relever le cos φ : la batterie de condensateurs", niveau: "Diagnostic énergétique",
       resume: "Un atelier : deux moteurs (S1, S2) et une batterie de condensateurs (S3). En simulation, pose l'« Analyseur » sur Q1 : P, Q, S, le cos φ et le courant de ligne, avec le triangle des puissances. Mets la batterie en service et regarde Q et le courant baisser. Essaie une batterie trop grosse (réglage de C1).",
-      construire() { return atelierCompensation("Relever le cos φ", 5); } }
+      construire() { return atelierCompensation("Relever le cos φ", 5); } },
+    { id: "solaire", titre: "Solaire, batterie et borne de recharge", niveau: "Projet solaire",
+      resume: "Une installation en autoconsommation, fil par fil : la chaîne de panneaux PV1, son interrupteur-sectionneur Q1 et son parafoudre PF1, l'onduleur hybride OND1 et sa batterie BAT1, le disjoncteur Q2, puis la borne IRVE1 derrière son différentiel 30 mA (Q3) et son disjoncteur (Q4). Une base à adapter pour ton dossier de projet : les symboles sont dans la palette, « Solaire et recharge ». Ils se dessinent et se câblent ; le côté continu n'est pas simulé.",
+      ouvert: "Exemple ouvert : une base pour ton dossier. Ces symboles se dessinent et se câblent, ils ne sont pas simulés. Ils sont dans la liste des symboles, tout en bas : « Solaire et recharge ».",
+      construire() { return installationSolaire(); } }
   ];
   function inversion(verrou) {
     const b = plan(verrou ? "Inversion du sens de marche" : "Inversion du sens de marche (sans verrouillage)");

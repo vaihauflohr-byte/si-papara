@@ -105,6 +105,10 @@
     const ref = pc.ref || "";
     const nums = (L) => { for (const b of M.bornesLocales(pc)) if (b.n && L.indexOf(b.id) >= 0) tx.push(T(b.x * 10 + 4, b.y < 0 ? b.y * 10 + 7 : b.y * 10 - 3, b.n, "start")); };
     const t = pc.type;
+    // des étiquettes à côté du symbole (le repère, puis ses valeurs) : l'une sous l'autre ; symbole couché (un quart de
+    // tour) : l'une au-delà de l'autre, pour qu'elles ne se recouvrent pas une fois remises à l'endroit
+    const couche = (pc.rot | 0) % 2 === 1;
+    const cote = (x, y, a, L) => { let k = 0; for (const [txt, cls] of L) { if (txt == null || txt === "") continue; tx.push(couche ? T(x + (a === "end" ? -1 : 1) * (k ? 3 + 10 * k : 0), y, txt, a, cls) : T(x, y + (k ? 2 + 10 * k : 0), txt, a, cls)); k++; } };
 
     if (M.AVEC_NUM.indexOf(t) >= 0) {
       let act = ACT[t] || "";
@@ -223,6 +227,61 @@
         h += P("M-20 13H20");
         tx.push(T(-34, 1, ref, "end", "ref"), T(34, 1, String(p.q).replace(".", ",") + " kvar", "start", "info"));
         nums(["L1", "L2", "L3"]);
+        break;
+      }
+      /* ----- solaire et recharge : dessinés et câblés, pas simulés (le côté alternatif prend quand même ses couleurs) ----- */
+      case "panneaux": {   // une chaîne de panneaux : le rectangle du module et sa pointe, deux flèches de lumière
+        h += P("M-10 30V10", c.plus) + P("M10 30V10", c.moins) + R(-22, -22, 44, 32, "corps-b") + P("M-22 -22L-11 -6L-22 10", null, "fin2");
+        h += P("M-25 -36L-18 -27M-18 -27l-0.4 -4.4M-18 -27l-4.4 -1M-14 -36L-7 -27M-7 -27l-0.4 -4.4M-7 -27l-4.4 -1", null, "fin2");
+        const nbp = Math.max(1, Math.round(Number(p.nb) || 1)), kwc = Math.round(nbp * (Number(p.wc) || 0)) / 1000;
+        tx.push(T(-26, -6, ref, "end", "ref")); cote(26, couche ? -6 : -12, "start", [[`${nbp} × ${p.wc} Wc`, "info"], [String(kwc).replace(".", ",") + " kWc", "info"]]);
+        nums(["plus", "moins"]);
+        break;
+      }
+      case "sect_cc": {   // interrupteur-sectionneur à deux pôles (07-13-08) : le rond de l'interrupteur, la barre du sectionneur
+        [-10, 10].forEach((x, k) => {
+          const cA = c[String(2 * k + 1)], cB = c[String(2 * k + 2)];
+          h += P(`M${x} -30V-15.6M${x - 4} -15.6H${x + 4}`, cA) + `<circle cx="${x}" cy="-13" r="2.3"${st(cA)}/>` + P(`M${x} 30V12`, cB) + lamePole(x, false, cB);
+        });
+        h += P("M-27 -0.5H4.5", null, "lien") + P("M-27 -6.5V5.5", null, "act");
+        cote(-31, 1, "end", [[ref, "ref"], [p.cal + " A", "info"]]);
+        nums(["1", "2", "3", "4"]);
+        break;
+      }
+      case "parafoudre": {   // parafoudre (07-22-03) : un rectangle et sa flèche par conducteur protégé, le pied commun à la terre
+        const n = Math.max(1, Math.min(4, p.poles | 0)), xs = [];
+        for (let k = 0; k < n; k++) xs.push(20 * k - 10 * (n - 1));
+        xs.forEach((x, k) => { h += P(`M${x} -30V-16`, c[String(k + 1)]) + R(x - 5, -16, 10, 24, "corps-b") + P(`M${x} -12V1.5M${x - 2.6} -2.6L${x} 2L${x + 2.6} -2.6`, null, "fin2") + P(`M${x} 8V17`, c.PE); });
+        h += (n > 1 ? P(`M${xs[0]} 17H${xs[n - 1]}`, c.PE) : "") + P("M0 17V30", c.PE);
+        tx.push(T(xs[0] - 9, -4, ref, "end", "ref"), T(4, 26, "PE", "start"));
+        break;
+      }
+      case "onduleur": {   // onduleur : le carré barré du convertisseur (06-14-05), continu en haut à gauche, alternatif en bas à droite
+        h += R(-50, -40, 100, 80, "corps-a", ` rx="4"`);
+        for (const b of M.bornesLocales(pc)) {
+          const x = b.x * 10, y = b.y * 10;
+          if (b.d === "n") { h += P(`M${x} ${y}V-40`, c[b.id]); tx.push(T(x, -33, b.id === "pvp" ? "+" : "−", "middle", "num")); }
+          else if (b.d === "s") { h += P(`M${x} ${y}V40`, c[b.id]); tx.push(T(x, 33, b.n, "middle", "num")); }
+          else { h += P(`M${x} ${y}H50`, c[b.id]); tx.push(T(44, y, b.id === "bap" ? "+" : "−", "middle", "num")); }
+        }
+        tx.push(T(0, -33, "PV", "middle", "num"));
+        if (p.hybride !== "non") tx.push(T(38, 0, "BAT", "middle", "num"));
+        h += R(-14, -14, 28, 28, "fin2") + P("M-14 14L14 -14", null, "fin2") + P("M-10 -8.5h8M-10 -5.5h1.8m1.3 0h1.8m1.3 0h1.8", null, "fin2") + P("M1.5 8.5q2.1 -4.6 4.2 0t4.2 0", null, "fin2");
+        cote(-54, 1, "end", [[ref, "ref"], [String(p.kva).replace(".", ",") + " kVA", "info"], [p.hybride !== "non" ? "hybride" : "", "info"]]);
+        break;
+      }
+      case "batterie": {   // batterie d'accumulateurs (06-15-01) : le trait long et fin est le +, le trait court et épais le −
+        h += P("M0 -30V-7M-9 -7H9", c.a) + `<path d="M-5 -3H5M-5 7H5" style="stroke-width:3.2"/>` + P("M0 -3V3", null, "lien") + P("M-9 3H9") + P("M0 7V30", c.b);
+        tx.push(T(-13, 1, ref, "end", "ref"), T(4, -21, "+", "start"), T(4, 25, "−", "start")); cote(13, couche ? 1 : -4, "start", [[String(p.kwh).replace(".", ",") + " kWh", "info"], [p.u + " V", "info"]]);
+        break;
+      }
+      case "irve": {   // borne de recharge (pas de symbole normalisé) : son coffret, et le dessin d'une borne avec son câble
+        const mono = Number(p.kw) <= 7.4, x0 = mono ? -24 : -50, cx = mono ? 10 : 0;
+        h += R(x0, -30, mono ? 68 : 100, 56, "corps-b", ` rx="4"`);
+        for (const b of M.bornesLocales(pc)) { h += P(`M${b.x * 10} -40V-30`, c[b.id]); tx.push(T(b.x * 10, -23, b.n, "middle", "num")); }
+        h += R(cx - 9, -11, 16, 30, "fin2", ` rx="2.5"`) + P(`M${cx - 5.5} -7h9v6h-9z`, null, "fin2") + P(`M${cx + 7} -3h4q4 0 4 4v8q0 4 -4 4M${cx + 11} 13v5M${cx + 9} 18h4`, null, "fin2");
+        const amp = Math.round(mono ? (Number(p.kw) * 1000) / 230 : (Number(p.kw) * 1000) / (Math.sqrt(3) * 400));
+        cote(x0 - 4, couche ? -2 : -8, "end", [[ref, "ref"], [String(p.kw).replace(".", ",") + " kW", "info"], [amp + " A", "info"]]);
         break;
       }
       case "moteur": case "moteur6": {

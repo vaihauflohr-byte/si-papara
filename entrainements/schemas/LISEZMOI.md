@@ -290,6 +290,19 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    à tenir en réglant l'installation (bureaux : combien de panneaux ; deux voitures : à quelle heure recharger ; maison :
    quelle batterie), « Vérifier » dit pour chaque objectif ce qu'on obtient ; note 20, −2 par vérification ratée, jamais
    moins de 10 ; gardée (`schemas:sols:<qui>`) et envoyée au suivi (module `schemas-solaire-<id>`).
+   **Les symboles dans la palette** (catégorie « Solaire et recharge », `M.SOLAIRES`) : `panneaux` (PV, bornes + et − en
+   bas ; `nb`, `wc`), `sect_cc` (Q, interrupteur-sectionneur à deux pôles ; `cal`), `parafoudre` (PF ; `poles` 1 à 4, le
+   pied à la terre), `onduleur` (OND ; `kva`, `phases` 1 ou 3, `hybride` oui ou non : bornes PV+ PV− en haut, BAT+ BAT−
+   à droite, le réseau en bas), `batterie` (BAT, + en haut, − en bas ; `kwh`, `u`), `irve` (IRVE ; `kw` : L, N, PE
+   jusqu'à 7,4 kW, cinq bornes au-delà). **Dessinés et câblés, pas simulés** : absents de `PRINCIPAL` (moteur.js), donc
+   aucun appareil, aucun courant ; leurs bornes prennent quand même la couleur du fil qui y arrive. L'éditeur le dit
+   dans le panneau (`SOL_DIT`) et, une fois par simulation, quand on touche un de ces symboles (`solDit`). Les bornes
+   sont placées pour s'aligner : panneaux, sectionneur et entrée PV de l'onduleur en ±1 ; sortie monophasée (onduleur,
+   borne) en −1, 1, 3, sous un appareil à deux pôles ; sortie triphasée en −4 à 4, L1 à L3 sous un disjoncteur 3 pôles
+   posé deux carreaux à gauche. Étiquettes à côté du symbole : fonction `cote` (l'une sous l'autre ; symbole couché :
+   l'une au-delà de l'autre). Exemple câblé : `solaire` (`installationSolaire`), ouvert aussi par le bouton « Ouvrir le
+   schéma câblé dans l'atelier » de l'outil (hors exercice). Folio : désignations et caractéristiques dans la
+   nomenclature ; panneaux et borne comptent comme appareils du terrain (bornier X1).
 13. **Fichier** : **Sur mon compte** (élève connecté au site, `chargerSite()` puis `SIP.api`) : « Garder ce schéma sur mon
    compte » (40 au plus, 200 ko chacun ; un schéma rouvert depuis le compte est remis au même endroit), la liste (date,
    symboles, « envoyé au professeur le… · vu ✓ »), Ouvrir, Supprimer (en deux temps), « Envoyer au professeur… » avec
@@ -793,6 +806,14 @@ Dans la page, `window.SchemasAtelier` donne accès au schéma et à la simulatio
 ## Essais
 
 Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
+- `t_symb.js` (Node, dans `/tmp/sol`, 99 contrôles) : les six symboles du solaire (bornes sur la grille et au bord de
+  leur boîte dans toutes leurs variantes, repères, dessins dans les quatre rotations, icônes), l'exemple câblé (aucune
+  borne libre, aucun fil à travers un symbole, + avec +, − avec −, continu et alternatif séparés, cinq conducteurs
+  distincts, calibres), la nomenclature et le bornier, la simulation (aucune alerte, 400 V et 230 V aux bornes de
+  l'onduleur et de la borne, rien du côté continu, Q2 et Q4 coupent). `e2e_symb.py` (dans `/tmp/sol`, 68 contrôles, PC
+  et téléphone) : lien `#exemple=solaire`, palette (les autres catégories ne bougent pas), réglages de chaque symbole
+  (bornes qui changent, alerte au-dessus de 1000 V), simulation et message « pas simulé », pose à la palette avec
+  l'aimant, image exportée, rechargement, aide, fenêtre des exemples, bouton de l'outil « Solaire ».
 - `t_sol.js` (Node, dans `/tmp/sol`, 44 contrôles) : 5 kWh par kWc, les deux bilans d'énergie, météo, écrêtage, batterie
   (limites de charge, rendement, puissance), recharge à l'heure choisie et après minuit, chaînes et calibres, les
   dessins, les trois exercices (ce qui réussit, ce qui rate). `e2e_sol.py` (dans `/tmp/sol`, 38 contrôles, PC et

@@ -609,6 +609,7 @@
     if (sim && e.button !== 1) {
       const pc = pieceA(w, tac ? 7 : 2);
       if (pc && actionnable(pc)) { e.preventDefault(); actionSim(pc, e); return; }
+      if (pc && SOLAIRE.has(pc.type) && !solDit) { solDit = true; bulle(`${esc(pc.ref || M.TYPES[pc.type].court)} n'est pas simulé : les symboles du solaire servent à dessiner et à câbler le schéma de ton projet. Pour les chiffres : « Fichier › Solaire, batterie et borne de recharge ».`, 6000); }
     }
     if (pointeurs.size - appuis.size >= 2) { commencerPinch(); return; }
     if (pointeurs.size - appuis.size > 2) return;
@@ -1531,6 +1532,7 @@
       <h3>La journée</h3><div class="dim-uni">${SO.courbes(r)}</div>${SO.legende(r)}
       <div class="dim-uni">${SO.barres(r)}</div>
       <h3>Le schéma de l'installation</h3><div class="dim-uni so-uni-z">${SO.unifilaire(r)}</div>
+      ${exo ? "" : `<p class="so-vers"><button class="btn sec" type="button" data-sa="schema">Ouvrir le schéma câblé dans l'atelier</button> <span class="discret">Les mêmes appareils, fil par fil, à adapter pour ton dossier de projet.</span></p>`}
       ${r.dim.avis.length ? `<ul class="so-avis">${r.dim.avis.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
       <p class="discret">Côté continu : interrupteur-sectionneur et parafoudre avant l'onduleur. Côté alternatif : disjoncteur (au moins 1,25 fois le courant de l'onduleur) et parafoudre. Borne de recharge : un circuit pour elle seule, avec son disjoncteur et son différentiel 30 mA (type A au moins, avec une protection contre les courants continus : type B, ou intégrée à la borne). Modèle simple : pas d'ombres, de température ni de saisons.</p>`;
     $("d-solaire-c").innerHTML = h;
@@ -1544,7 +1546,9 @@
       E.verif = null; garderSol(); const y = $("d-solaire").querySelector(".d-corps").scrollTop; rendreSolaire(); $("d-solaire").querySelector(".d-corps").scrollTop = y;
     });
     z.addEventListener("click", (ev) => {
-      const E = solEtat, b = ev.target.closest("button[data-sa]"); if (!E || !b || !E.exo) return;
+      const E = solEtat, b = ev.target.closest("button[data-sa]"); if (!E || !b) return;
+      if (b.dataset.sa === "schema") { ouvrirExemple("solaire"); return; }
+      if (!E.exo) return;
       if (b.dataset.sa === "raz") { ouvrirSolaire(E.exo.id, true); return; }
       const r = SO.simuler(E.inst); E.verif = E.exo.objectifs.map((o) => SO.objectif(r, o));
       if (SO.reussi(E.exo, r)) { E.fin = Date.now(); const P = lire(CLE_SOLS) || {}, n = SO.note(E.echecs); if (!P[E.exo.id] || n > P[E.exo.id].note) { P[E.exo.id] = { note: n, t: E.fin }; garder(CLE_SOLS, P); } envoyerSolaire(); }
@@ -1999,7 +2003,7 @@
   }   // en dépannage, on mesure (pas de tension ni de chemin du court-circuit sur les fils)
   function demarrerSim() {
     brouillon = null; if (outil === "placer" || outil === "fil") choisirOutil("fleche");
-    sel.clear(); geste = null; survolPiece = null;
+    sel.clear(); geste = null; survolPiece = null; solDit = false;
     const enService = doc.type === "service" && svEtat && SV;
     sim = MO.simulation(M.cloner(schema), avecPanne() ? { panne: depEtat.panne } : enService ? SV.options(svEtat, schema) : {}); if (enService) SV.apres(svEtat, sim);
     simE = masquer(sim.etat()); simSig = ""; angles = {}; tPrec = 0;
@@ -2382,6 +2386,10 @@
   /* =====================================================================
      PANNEAU DE DROITE (dessin)
      ===================================================================== */
+  // solaire et recharge : dessinés et câblés, pas simulés
+  const SOL_L = SO || { WC: [375, 400, 425, 450, 500], ONDULEURS: [3, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50], BATTERIES: [5, 10, 15, 20, 30, 40, 60], BORNES: [3.7, 7.4, 11, 22] };
+  let solDit = false;   // en simulation, le mot « pas simulé » n'est dit qu'une fois
+  const SOLAIRE = new Set(M.SOLAIRES), SOL_DIT = "En simulation, ce symbole ne fait rien : il sert à dessiner et à câbler le schéma de ton projet.";
   const DESCR = {
     reseau: "Le réseau triphasé 400 V : trois phases L1, L2, L3, le neutre N et la terre PE. Son schéma de liaison à la terre (TT, TN-S, IT) décide de ce qui se passe quand une phase touche une carcasse (défaut d'isolement).",
     differentiel: "Il compare le courant qui part par les phases et celui qui revient : s'il en manque (une fuite à la terre, un défaut d'isolement), il coupe. 30 mA : protège les personnes ; 300 mA : les installations. Il ne protège pas contre les courts-circuits. En simulation : Ouvrir, Test, Réarmer.",
@@ -2424,7 +2432,13 @@
     moteur6: "Six bornes. Étoile : U2, V2, W2 reliées. Triangle : U1 avec W2, V1 avec U2, W1 avec V2.",
     automate: "Il s'alimente en 24 V continu (+24V, 0V). Une entrée vaut 1 quand elle reçoit 24 V par rapport à COM. Une sortie à relais ferme le contact entre son commun (C0 ou C1) et %Q0.x. Son programme (Ladder ou GRAFCET) décide des sorties.",
     variateur: "Il reçoit le réseau sur L1, L2, L3 et alimente le moteur sur U, V, W, à la fréquence qu'il faut (rampes ACC, DEC). LI1 : marche avant, LI2 : marche arrière, quand elles reçoivent son +24V. La vitesse vient de AI1 (0-10 V), de sa molette, ou des vitesses présélectionnées (LI3, LI4).",
-    potentiometre: "Un diviseur de tension : le curseur (2) donne une tension entre celle de la borne 1 et celle de la borne 3. Sur un variateur : 1 au +10V, 2 à AI1, 3 au COM."
+    potentiometre: "Un diviseur de tension : le curseur (2) donne une tension entre celle de la borne 1 et celle de la borne 3. Sur un variateur : 1 au +10V, 2 à AI1, 3 au COM.",
+    panneaux: "Une chaîne de panneaux branchés en série : leurs tensions s'ajoutent (environ 37,5 V à vide par panneau). Elle fournit du courant continu, par ses bornes + et −. " + SOL_DIT,
+    sect_cc: "Il sépare les panneaux de l'onduleur, pour travailler en sécurité : il coupe le + et le − en même temps, même en charge. On le place dans le coffret continu, près de l'onduleur. " + SOL_DIT,
+    parafoudre: "Il envoie à la terre la surtension d'un coup de foudre, avant qu'elle n'abîme l'onduleur. Un pôle par conducteur protégé, le pied à la terre (PE). On en met un du côté continu et un du côté alternatif. " + SOL_DIT,
+    onduleur: "Il transforme le courant continu des panneaux (PV+, PV−) en courant alternatif, à la tension du réseau. Hybride : il charge et décharge aussi une batterie (BAT+, BAT−). " + SOL_DIT,
+    batterie: "Elle garde l'énergie du soleil pour le soir. Le trait long est le +, le trait court et épais le −. Elle se branche sur les bornes BAT+ et BAT− d'un onduleur hybride. " + SOL_DIT,
+    irve: "Une borne de recharge de voiture électrique. Jusqu'à 7,4 kW elle est monophasée (L, N, PE) ; au-delà, triphasée. Devant elle : un disjoncteur à son calibre et un différentiel 30 mA rien que pour elle. " + SOL_DIT
   };
   let pnOuvert = false;
   function ouvrirPanneau(v) { pnOuvert = v == null ? !pnOuvert : v; document.body.classList.toggle("pn-ouvert", pnOuvert); const pg = $("pn-poignee"); if (pg) pg.querySelector("i").textContent = pnOuvert ? "▼" : "▲"; }
@@ -2475,6 +2489,8 @@
     fermerDialogues();
     PR.ouvrir(pc, { commit, schema: () => schema, bulle });
   }
+  // une liste de valeurs chiffrées (la valeur du symbole y est ajoutée si elle n'en fait pas partie)
+  const choix = (L, cur, unite) => L.concat(L.indexOf(Number(cur)) < 0 ? [Number(cur)] : []).sort((a, b) => a - b).map((v) => `<option value="${v}"${Number(cur) === v ? " selected" : ""}>${nf(v)}${unite}</option>`).join("");
   function option(v, lib, cur) { return `<option value="${esc(v)}"${String(v) === String(cur) ? " selected" : ""}>${esc(lib)}</option>`; }
   function panneauPiece(pc) {
     const T = M.TYPES[pc.type], P = M.parametres(pc);
@@ -2499,6 +2515,16 @@
     if (pc.type === "alim") h += `<label class="ch" for="pc-pot">Potentiel</label><select id="pc-pot" data-ch="pot">${M.POTENTIELS.map((p) => option(p.id, `${p.nom} · ${p.aide}`, P.pot)).join("")}</select>`;
     if (pc.type === "transfo") h += `<label class="ch" for="pc-prim">Primaire</label><select id="pc-prim" data-ch="prim">${[400, 230].map((v) => option(v, v + " V", P.prim)).join("")}</select><label class="ch" for="pc-sec">Secondaire</label><select id="pc-sec" data-ch="sec">${[24, 48, 230].map((v) => option(v, v + " V", P.sec)).join("")}</select>`;
     if (pc.type === "condensateurs") h += `<label class="ch" for="pc-q">Puissance réactive fournie (kvar)</label><select id="pc-q" data-ch="q">${KVAR.concat(KVAR.indexOf(Number(P.q)) < 0 ? [Number(P.q)] : []).sort((a, b) => a - b).map((v) => `<option value="${v}"${Number(P.q) === v ? " selected" : ""}>${nf(v, v % 1 ? 1 : 0)} kvar</option>`).join("")}</select><p class="discret">Sous 400 V, elle fait passer ${nf(((Number(P.q) || 0) * 1000) / (Math.sqrt(3) * 400), 1)} A par phase. Pour passer de tan φ à tan φ' : Q = P × (tan φ − tan φ').</p>`;
+    if (pc.type === "panneaux") h += `<div class="deux"><div><label class="ch" for="pc-nb">Nombre de panneaux</label><input type="number" id="pc-nb" data-ch="nb" value="${esc(P.nb)}" min="1" max="30" step="1" inputmode="numeric"></div><div><label class="ch" for="pc-wc">Puissance d'un panneau</label><select id="pc-wc" data-ch="wc">${choix(SOL_L.WC, P.wc, " Wc")}</select></div></div>
+      <p class="discret">La chaîne : <b>${nf((P.nb * P.wc) / 1000, 2)} kWc</b>, environ <b>${nf(P.nb * 37.5, 0)} V</b> à vide.${P.nb * 37.5 > 1000 ? ` <span style="color:var(--bad)">Plus que les 1000 V d'un onduleur : fais deux chaînes.</span>` : ""}</p>`;
+    if (pc.type === "parafoudre") h += `<label class="ch" for="pc-poles">Conducteurs protégés</label><select id="pc-poles" data-ch="poles">${option(1, "1 pôle", P.poles)}${option(2, "2 pôles (+ et −, ou phase et neutre)", P.poles)}${option(3, "3 pôles (trois phases)", P.poles)}${option(4, "4 pôles (trois phases et neutre)", P.poles)}</select>`;
+    if (pc.type === "onduleur") h += `<label class="ch" for="pc-kva">Puissance (kVA)</label><select id="pc-kva" data-ch="kva">${choix(SOL_L.ONDULEURS, P.kva, " kVA")}</select>
+      <label class="ch" for="pc-phases">Côté réseau</label><select id="pc-phases" data-ch="phases">${option(3, "triphasé (L1, L2, L3, N, PE)", P.phases)}${option(1, "monophasé (L, N, PE)", P.phases)}</select>
+      <label class="ch" for="pc-hybride">Batterie</label><select id="pc-hybride" data-ch="hybride">${option("oui", "hybride (bornes BAT+ et BAT−)", P.hybride)}${option("non", "sans batterie", P.hybride)}</select>`;
+    if (pc.type === "batterie") h += `<div class="deux"><div><label class="ch" for="pc-kwh">Énergie stockée</label><select id="pc-kwh" data-ch="kwh">${choix(SOL_L.BATTERIES.filter((v) => v > 0), P.kwh, " kWh")}</select></div><div><label class="ch" for="pc-u">Tension</label><select id="pc-u" data-ch="u">${choix([48, 200, 400], P.u, " V")}</select></div></div>`;
+    if (pc.type === "irve") { const mono = Number(P.kw) <= 7.4, amp = Math.round(mono ? (P.kw * 1000) / 230 : (P.kw * 1000) / (Math.sqrt(3) * 400));
+      h += `<label class="ch" for="pc-kw">Puissance de la borne</label><select id="pc-kw" data-ch="kw">${choix(SOL_L.BORNES.filter((v) => v > 0), P.kw, " kW")}</select>
+      <p class="discret">${mono ? "Monophasée" : "Triphasée"} : <b>${amp} A</b> par phase. Disjoncteur de <b>${amp <= 16 ? 20 : 40} A</b>, différentiel <b>30 mA</b>.</p>`; }
     if (pc.type === "moteur" || pc.type === "moteur6") h += `<label class="ch" for="pc-puissance">Puissance utile (kW)</label><input type="number" id="pc-puissance" data-ch="puissance" value="${esc(P.puissance)}" min="0.06" max="400" step="0.01" inputmode="decimal"><p class="discret">Pour la pince ampèremétrique : In ≈ ${nf(((Number(P.puissance) || 2.2) * 1000) / (Math.sqrt(3) * 400 * 0.8 * 0.82), 2)} A sous 400 V.</p>`;
     if (pc.type === "moteur6") h += `<label class="ch" for="pc-plaque">Plaque signalétique</label><select id="pc-plaque" data-ch="plaque">${option("400/690", "400 V / 690 V (étoile-triangle sur 400 V)", P.plaque)}${option("230/400", "230 V / 400 V (étoile sur 400 V)", P.plaque)}</select>`;
     if (pc.type === "automate") {
@@ -2592,6 +2618,7 @@
       pc.p[k] = k === "delai" ? clamp(Math.round(x * 10) / 10, 0.1, 600) : clamp(x, 0.1, 1000);
     } else if (k === "q") { const x = Number(v); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p.q = clamp(x, 0.1, 500);
     } else if (k === "poles" || k === "prim" || k === "sec" || k === "idn") pc.p[k] = Number(v);
+    else if (/^(nb|wc|kva|phases|kwh|u|kw)$/.test(k)) { const x = Number(String(v).replace(",", ".")); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p[k] = k === "nb" ? clamp(Math.round(x), 1, 30) : x; }
     else if (k === "ra" || k === "rn") { const x = Number(String(v).replace(",", ".")); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p[k] = clamp(Math.round(x * 10) / 10, 0.1, 1000); }
     else if (k === "puissance") { const x = Number(String(v).replace(",", ".")); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p.puissance = clamp(Math.round(x * 100) / 100, 0.06, 400); }
     else if (T.cat === "po" && /^(moteur|gauche|droite|bas|haut|capteur|verin|rentre|sorti|amont|aval|ralbas|ralhaut|porte|pompe1|pompe2|pompe3|tbas|thaut|badge|vert|rouge)$/.test(k)) pc.p[k] = String(v).trim().toUpperCase().replace(/[^A-Z0-9_.\-]/g, "").slice(0, 12);
@@ -2777,7 +2804,7 @@
     quitterDoc();
     chargerSchema(E.construire()); fermerDialogues();
     if (history.replaceState) history.replaceState(null, "", location.pathname + location.search);
-    bulle(`Exemple « ${esc(E.titre)} » ouvert. Appuie sur <b>Simuler</b> pour l'essayer.`, 4500);
+    bulle(E.ouvert ? esc(E.ouvert) : `Exemple « ${esc(E.titre)} » ouvert. Appuie sur <b>Simuler</b> pour l'essayer.`, E.ouvert ? 8000 : 4500);
   }
   function ouvrirExemples() {
     $("d-exemples-c").innerHTML = `<p class="discret">Des schémas justes, à simuler ou à modifier. Ton schéma actuel est gardé dans « Fichier › Mes schémas ».</p><div class="cartes">${X.EXEMPLES.map((e) => `<button class="carte-x" type="button" data-ex="${e.id}"><div class="ap">${apercu(e.construire())}</div><span class="etq">${esc(e.niveau)}</span><b>${esc(e.titre)}</b><span>${esc(e.resume)}</span></button>`).join("")}</div>`;
@@ -3273,7 +3300,9 @@
     ["tempo_repos", {}, "Bobine de relais temporisé repos", "07-15-07"], ["poles", {}, "Contacts principaux d'un contacteur", "07-13-02"],
     ["sectionneur", {}, "Sectionneur porte-fusibles", "07-21-08, 07-13-06"], ["disj_moteur", {}, "Disjoncteur moteur (magnétique et thermique)", "07-13-05"],
     ["thermique", {}, "Relais thermique", "07-15-21"], ["fusible", {}, "Fusible", "07-21-01"], ["voyant", {}, "Voyant", "08-10-01"], ["condensateurs", {}, "Batterie de condensateurs (trois condensateurs)", "04-02-01"],
-    ["electrovanne", {}, "Bobine d'électrovanne (distributeur)", "07-15-01"], ["moteur", {}, "Moteur triphasé", "06-04-01"], ["transfo", {}, "Transformateur", "06-09-01"], ["potentiometre", {}, "Potentiomètre", "04-01-07"]
+    ["electrovanne", {}, "Bobine d'électrovanne (distributeur)", "07-15-01"], ["moteur", {}, "Moteur triphasé", "06-04-01"], ["transfo", {}, "Transformateur", "06-09-01"], ["potentiometre", {}, "Potentiomètre", "04-01-07"],
+    ["panneaux", {}, "Panneaux photovoltaïques (une chaîne)", "usage courant"], ["sect_cc", {}, "Interrupteur-sectionneur (côté continu)", "07-13-08"], ["parafoudre", { poles: 1 }, "Parafoudre", "07-22-03"],
+    ["onduleur", { hybride: "non", phases: 1 }, "Onduleur (continu vers alternatif)", "06-14-05"], ["batterie", {}, "Batterie", "06-15-01"], ["irve", {}, "Borne de recharge", "pas de symbole normalisé"]
   ];
   function ouvrirAide() {
     const mini = (s) => apercu(s, 130);
@@ -3318,7 +3347,7 @@
       <p class="discret"><b>Pince</b> (pendant la simulation, à côté du Voltmètre) : ${DOIGT ? "touche" : "clique sur"} un fil pour lire le courant qui le traverse, ou un appareil (moteur, bobine…) pour le courant de chacune de ses bornes. Les trois phases d'un moteur prises ensemble donnent 0 A : il faut pincer <b>un seul</b> fil. Au démarrage direct, le moteur tire près de 6 fois son courant nominal (In) ; en marche, un peu moins que In. La ligne « Pince » du chronogramme trace la mesure.</p>
       <p class="discret"><b>Analyseur de réseau</b> (pendant la simulation, à côté de la Pince) : ${DOIGT ? "touche" : "clique sur"} un appareil et lis ce qui passe à cet endroit : la puissance active <b>P</b> (kW), la puissance réactive <b>Q</b> (kvar), la puissance apparente <b>S</b> (kVA), le <b>cos φ</b>, le courant de chaque phase et la tension. Sur un sectionneur, un disjoncteur ou un contacteur : ce qui le traverse ; sur un moteur ou une batterie : ce qu'il absorbe ; sur le réseau : ce qu'il fournit. Le <b>triangle des puissances</b> est dessiné (P à plat, Q debout, S en travers). « Garder en mémoire » laisse le triangle d'avant en pointillés, pour comparer. La <b>batterie de condensateurs</b> (Récepteurs) fournit la puissance réactive que les moteurs demandent : Q et le courant de ligne baissent, le cos φ remonte ; trop grosse, le courant passe en avance. Exemple « Relever le cos φ », défi 25.</p>
       <p class="discret"><b>Courts-circuits et sélectivité</b> (Fichier, et trois exercices dans la fenêtre « Défis ») : un transformateur, un TGBT, un tableau. Le <b>courant de court-circuit</b> est calculé à chaque étage (méthode des impédances) et écrit sur le schéma unifilaire ; le <b>pouvoir de coupure</b> de chaque disjoncteur doit être au moins égal à l'Icc là où il est posé ; les <b>courbes de déclenchement</b> des deux disjoncteurs sont dessinées sur le même graphique, avec la limite de sélectivité. Dans un exercice, c'est toi qui calcules, et la méthode s'affiche pas à pas à la fin.</p>
-      <p class="discret"><b>Solaire, batterie et borne de recharge</b> (Fichier, et trois exercices dans la fenêtre « Défis ») : une journée d'autoconsommation à Tahiti. Tu règles les panneaux, l'onduleur, la batterie, la consommation du bâtiment et l'heure de recharge des voitures ; les <b>courbes de la journée</b>, les deux barres (où va la production, d'où vient la consommation) et le <b>schéma de l'installation</b> avec ses protections suivent. Deux chiffres à regarder : la part de la production utilisée sur place, et la part de la consommation couverte par le solaire.</p>
+      <p class="discret"><b>Solaire, batterie et borne de recharge</b> (Fichier, et trois exercices dans la fenêtre « Défis ») : une journée d'autoconsommation à Tahiti. Tu règles les panneaux, l'onduleur, la batterie, la consommation du bâtiment et l'heure de recharge des voitures ; les <b>courbes de la journée</b>, les deux barres (où va la production, d'où vient la consommation) et le <b>schéma de l'installation</b> avec ses protections suivent. Deux chiffres à regarder : la part de la production utilisée sur place, et la part de la consommation couverte par le solaire. Pour <b>dessiner le schéma</b> de ton projet : les symboles « Solaire et recharge » sont tout en bas de la liste des symboles (panneaux, sectionneur continu, parafoudre, onduleur, batterie, borne), et l'exemple « Solaire, batterie et borne de recharge » en donne un tout câblé. Ces symboles se posent et se câblent ; ils ne sont pas simulés.</p>
       <p class="discret"><b>Lecture de schéma</b> (fenêtre « Défis », en bas) : une question sur le schéma (« Clique sur le contact d'auto-maintien »…), tu réponds en cliquant sur l'appareil. Deux essais par question ; après deux erreurs, la bonne réponse est entourée en vert. Ta note sur 20 part dans ton suivi si tu es connecté(e).</p>
       <p class="discret"><b>Dépannage</b> (fenêtre « Défis ») : un schéma juste, avec une panne cachée au hasard (un fil coupé, un contact qui ne conduit plus, une bobine, un voyant ou un fusible coupé). Les fils ne sont plus en couleur : on essaie, on mesure pour trouver où la tension s'arrête, puis « Désigner la panne ». La méthode : pointe noire sur le neutre (ou le 0 V), pointe rouge de borne en borne en partant de la phase ; ou bien les deux pointes aux bornes d'un même élément (un contact fermé qui conduit donne 0 V).</p>
       <p class="discret"><b>Mise en service</b> (fenêtre « Défis ») : un coffret neuf à rendre au client. Tu suis la <b>fiche de contrôles</b>, ligne par ligne. Hors tension d'abord : consigner, <b>continuité du conducteur de protection</b> à l'ohmmètre (2 Ω au plus), <b>isolement du moteur</b> au mégohmmètre (1 MΩ au moins), <b>réglage du relais thermique</b> au courant lu sur la plaque du moteur. Puis sous tension : les tensions, le <b>sens de rotation</b>, le <b>courant</b> à la pince, l'arrêt, l'essai du relais thermique. Après chaque mesure, c'est toi qui dis « conforme » ou « non conforme ». Un défaut de premier démarrage est parfois caché (pas toujours) : on le corrige hors tension, puis on recontrôle. À la fin, la fiche remplie s'imprime, avec une note sur 20.</p>
@@ -3348,7 +3377,9 @@
     { cat: "rec", items: [{ type: "voyant", p: { couleur: "vert" }, nom: "Voyant" }, { type: "electrovanne", nom: "Électrovanne" }, { type: "moteur", nom: "Moteur 3~" }, { type: "moteur6", nom: "Moteur 6 bornes" }, { type: "condensateurs", nom: "Condensateurs" }] },
     { cat: "api", items: [{ type: "automate", nom: "Automate (API)" }, { type: "variateur", nom: "Variateur" }, { type: "potentiometre", nom: "Potentiomètre" }] },
     { cat: "po", items: [{ type: "chariot", nom: "Chariot sur rail" }, { type: "cuve", nom: "Cuve et pompe" }, { type: "tapis", nom: "Tapis et caisses" }, { type: "tri", nom: "Tapis de tri (vérin)" },
-      { type: "barriere", nom: "Barrière levante" }, { type: "montecharge", nom: "Monte-charge" }, { type: "station", nom: "Station de pompage" }] }
+      { type: "barriere", nom: "Barrière levante" }, { type: "montecharge", nom: "Monte-charge" }, { type: "station", nom: "Station de pompage" }] },
+    { cat: "sol", items: [{ type: "panneaux", nom: "Panneaux" }, { type: "sect_cc", nom: "Sectionneur continu" }, { type: "parafoudre", p: { poles: 2 }, nom: "Parafoudre" }, { type: "onduleur", nom: "Onduleur" },
+      { type: "batterie", nom: "Batterie" }, { type: "irve", nom: "Borne de recharge" }] }
   ];
   const ITEMS = {};
   function construirePalette() {
@@ -3408,14 +3439,16 @@
   function bulle(html, ms) {
     const z = $("sc-bulle"); clearTimeout(tBulle);
     if (!html) { z.innerHTML = ""; return; }
-    z.innerHTML = `<div class="sc-bulle">${html}</div>`;
+    z.innerHTML = `<div class="sc-bulle">${html}</div>`; z.dataset.passe = ms ? "1" : "";
     if (ms) tBulle = setTimeout(() => { z.innerHTML = ""; }, ms);
   }
   $("sc-watt").addEventListener("click", (ev) => {   // garder une mesure en mémoire (le triangle en pointillés), pour comparer avant et après
     const b = ev.target.closest("button[data-wt]"); if (!b || !watt) return;
     wattMemo = b.dataset.wt === "garder" ? { piece: watt.piece, r: lireWatt(true) } : null; majWatt(true);
   });
-  $("sc-bulle").addEventListener("click", (ev) => { const b = ev.target.closest("button[data-ms-v]"); if (b && svEtat && doc.type === "service") svJuger(b.dataset.msId, b.dataset.msV); });
+  $("sc-bulle").addEventListener("click", (ev) => { const b = ev.target.closest("button[data-ms-v]"); if (b && svEtat && doc.type === "service") svJuger(b.dataset.msId, b.dataset.msV);
+    else if (!ev.target.closest("button, a") && $("sc-bulle").dataset.passe) bulle("");   // un message de passage se ferme d'un clic (il ne reste pas devant le schéma)
+  });
   function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
   function majVide() {
     const v = $("sc-vide"), vide = !schema.pieces.length && !schema.fils.length && !sim && outil !== "placer";
@@ -3446,7 +3479,7 @@
     if (m && m[1] === "depannage" && depParId(m[2])) { ouvrirDepannage(m[2], true); return; }
     if (m && m[1] === "service" && SV && SV.casDe(m[2])) { ouvrirService(m[2], true); return; }
     if (m && m[1] === "lecture" && lectureParId(m[2])) { ouvrirLecture(m[2], true); return; }
-    if (m && m[1] === "exemple" && X.EXEMPLES.some((e) => e.id === m[2])) { doc = { type: "libre" }; chargerSchema(X.EXEMPLES.find((e) => e.id === m[2]).construire()); return; }
+    if (m && m[1] === "exemple" && X.EXEMPLES.some((e) => e.id === m[2])) { const ex = X.EXEMPLES.find((e) => e.id === m[2]); doc = { type: "libre" }; chargerSchema(ex.construire()); if (ex.ouvert) setTimeout(() => bulle(esc(ex.ouvert), 8000), 300); return; }
     const d = lire(CLE.dernier);
     if (d && d.type === "defi" && defiParId(d.defi)) { ouvrirDefi(d.defi, true); return; }
     if (d && d.type === "depannage" && depParId(d.dep)) { ouvrirDepannage(d.dep, true); return; }

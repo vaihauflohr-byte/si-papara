@@ -108,6 +108,37 @@
     bornes: () => [{ id: "U1", x: -2, y: -4, d: "n", n: "U1" }, { id: "V1", x: 0, y: -4, d: "n", n: "V1" }, { id: "W1", x: 2, y: -4, d: "n", n: "W1" },
       { id: "U2", x: -2, y: 5, d: "s", n: "U2" }, { id: "V2", x: 0, y: 5, d: "s", n: "V2" }, { id: "W2", x: 2, y: 5, d: "s", n: "W2" }, { id: "PE", x: 4, y: -4, d: "n", n: "PE" }] });
 
+  // Solaire et recharge : des symboles pour DESSINER et câbler le schéma d'un projet (panneaux, coffret continu, onduleur,
+  // batterie, borne). Le moteur de simulation ne les connaît pas : rien ne circule du côté continu, et la borne ne
+  // consomme rien. Le côté alternatif, lui, se colore comme le reste (tensions, protections).
+  // nb, wc : le nombre de panneaux de la chaîne et leur puissance crête (Wc)
+  def("panneaux", { nom: "Panneaux photovoltaïques (une chaîne)", court: "Panneaux", cat: "sol", pref: "PV", p: { nb: 10, wc: 425 }, boite: [-2.6, -3.7, 2.6, 3],
+    bornes: () => [{ id: "plus", x: -1, y: 3, d: "s", n: "+" }, { id: "moins", x: 1, y: 3, d: "s", n: "−" }] });
+  // interrupteur-sectionneur à deux pôles, entre les panneaux et l'onduleur (pôle + à gauche, pôle − à droite)
+  def("sect_cc", { nom: "Interrupteur-sectionneur du côté continu", court: "Sectionneur continu", cat: "sol", pref: "Q", p: { cal: 25 }, boite: [-3.4, -3, 2, 3],
+    bornes: () => [{ id: "1", x: -1, y: -3, d: "n", n: "+" }, { id: "2", x: -1, y: 3, d: "s", n: "+" }, { id: "3", x: 1, y: -3, d: "n", n: "−" }, { id: "4", x: 1, y: 3, d: "s", n: "−" }] });
+  // parafoudre : un pôle par conducteur protégé (1 à 4), le pied commun à la terre
+  const nPf = (p) => Math.max(1, Math.min(4, p.poles | 0));
+  def("parafoudre", { nom: "Parafoudre", court: "Parafoudre", cat: "sol", pref: "PF", p: { poles: 2 }, boite: (p) => [-(nPf(p) - 1) - 1.4, -3, (nPf(p) - 1) + 1.4, 3],
+    bornes: (p) => { const n = nPf(p), L = []; for (let k = 0; k < n; k++) L.push({ id: String(k + 1), x: 2 * k - (n - 1), y: -3, d: "n", n: "" }); L.push({ id: "PE", x: 0, y: 3, d: "s", n: "PE" }); return L; } });
+  // kva : puissance (kVA) ; phases : 1 (L, N) ou 3 (L1, L2, L3, N) ; hybride « oui » : deux bornes de plus, à droite, pour la batterie
+  const triOnd = (p) => Number(p.phases) !== 1, hybride = (p) => p.hybride !== "non";
+  def("onduleur", { nom: "Onduleur solaire", court: "Onduleur", cat: "sol", pref: "OND", p: { kva: 6, phases: 3, hybride: "oui" }, boite: (p) => [-5.4, -5, hybride(p) ? 6 : 5.4, 5],
+    libre: (id) => id === "N",
+    bornes: (p) => {
+      const L = [{ id: "pvp", x: -1, y: -5, d: "n", n: "PV+" }, { id: "pvm", x: 1, y: -5, d: "n", n: "PV−" }];
+      if (hybride(p)) L.push({ id: "bap", x: 6, y: -1, d: "e", n: "BAT+" }, { id: "bam", x: 6, y: 1, d: "e", n: "BAT−" });
+      if (triOnd(p)) ["L1", "L2", "L3", "N", "PE"].forEach((id, k) => L.push({ id, x: 2 * k - 4, y: 5, d: "s", n: id }));
+      else L.push({ id: "L", x: -1, y: 5, d: "s", n: "L" }, { id: "N", x: 1, y: 5, d: "s", n: "N" }, { id: "PE", x: 3, y: 5, d: "s", n: "PE" });
+      return L;
+    } });
+  // kwh : énergie stockée ; u : tension (V). Borne + en haut, borne − en bas
+  def("batterie", { nom: "Batterie de stockage", court: "Batterie", cat: "sol", pref: "BAT", p: { kwh: 10, u: 48 }, boite: [-1.6, -3, 1.6, 3], bornes: () => deux("+", "−") });
+  // kw : puissance de la borne ; jusqu'à 7,4 kW elle est monophasée (L, N, PE), au-delà triphasée (L1, L2, L3, N, PE)
+  const monoIrve = (p) => Number(p.kw) <= 7.4;
+  def("irve", { nom: "Borne de recharge de véhicule électrique (IRVE)", court: "Borne de recharge", cat: "sol", pref: "IRVE", p: { kw: 7.4 }, boite: (p) => (monoIrve(p) ? [-2.4, -4, 4.4, 2.6] : [-5, -4, 5, 2.6]),
+    bornes: (p) => (monoIrve(p) ? [["L", -1], ["N", 1], ["PE", 3]] : [["L1", -4], ["L2", -2], ["L3", 0], ["N", 2], ["PE", 4]]).map(([id, x]) => ({ id, x, y: -4, d: "n", n: id })) });
+
   // Automate et variateur
   // libre(id) : cette borne peut rester sans fil (pas de rond orange, pas de remarque)
   const BORNES_API = (() => {
@@ -155,9 +186,10 @@
 
   const CATS = [
     { id: "alim", nom: "Alimentation" }, { id: "prot", nom: "Protection" }, { id: "cmd", nom: "Commande" },
-    { id: "rel", nom: "Contacteurs et relais" }, { id: "rec", nom: "Récepteurs" }, { id: "api", nom: "Automate et variateur" }, { id: "po", nom: "Partie opérative" }];
+    { id: "rel", nom: "Contacteurs et relais" }, { id: "rec", nom: "Récepteurs" }, { id: "api", nom: "Automate et variateur" }, { id: "po", nom: "Partie opérative" }, { id: "sol", nom: "Solaire et recharge" }];
 
   /* familles utiles au moteur et à l'éditeur */
+  const SOLAIRES = ["panneaux", "sect_cc", "parafoudre", "onduleur", "batterie", "irve"];   // dessinés et câblés, pas simulés
   const BOBINES = ["bobine", "relais", "tempo_travail", "tempo_repos"];
   const TEMPOS = ["tempo_travail", "tempo_repos"];
   const ORGANES = ["bp_no", "bp_nf", "arret_urgence", "selecteur", "interrupteur", "fdc_no", "fdc_nf", "capteur"];   // organe = son propre contact
@@ -418,7 +450,7 @@
     return Number.isFinite(x0) ? [x0, y0, x1, y1] : [0, 0, 40, 30];
   }
 
-  const API = { G, TYPES, CATS, BOBINES, TEMPOS, ORGANES, CONTACTS_LIES, AVEC_NUM, POTENTIELS, TENSIONS, COULEURS, DIRS,
+  const API = { G, TYPES, CATS, SOLAIRES, BOBINES, TEMPOS, ORGANES, CONTACTS_LIES, AVEC_NUM, POTENTIELS, TENSIONS, COULEURS, DIRS,
     rotP, rotDir, paire, parametres, nature, bornesLocales, bornesAbs, boiteLocale, boiteAbs, surSegment, surFil,
     netlist, nettoyer, router, prochainRef, numeroContact, appareilsPour, nouveau, cloner, nouvelId, valider, bornesDe, libreOk, FORMAT };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasModele = API;

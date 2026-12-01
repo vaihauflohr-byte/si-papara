@@ -16,7 +16,7 @@
   const W = 10;   // largeur d'une colonne, en pas
   const BOB = new Set(["bobine", "relais", "tempo_travail", "tempo_repos"]);
   const LIES = { contact_no: "no", contact_nf: "nf", contact_tno: "no", contact_tnf: "nf", contact_th_nf: "nf", contact_th_no: "no", poles: "poles" };
-  const TERRAIN = new Set(["moteur", "moteur6", "fdc_no", "fdc_nf", "capteur", "capteur3", "electrovanne"]);
+  const TERRAIN = new Set(["moteur", "moteur6", "fdc_no", "fdc_nf", "capteur", "capteur3", "electrovanne", "panneaux", "irve"]);
   const PO = new Set(["chariot", "cuve", "tapis", "tri", "barriere", "montecharge", "station"]);
   const esc = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const nb = (x) => String(x).replace(".", ",");
@@ -120,6 +120,12 @@
         case "automate": d = "Automate programmable"; c = ["8 entrées 24 V", "8 sorties à relais", tete.prog && tete.prog.lang === "grafcet" ? "GRAFCET" : tete.prog && tete.prog.lang === "ladder" ? "Ladder" : ""]; break;
         case "variateur": d = "Variateur de vitesse"; c = [`HSP ${nb(P.hsp)} Hz`, `ACC ${nb(P.acc)} s`, `DEC ${nb(P.dec)} s`]; break;
         case "potentiometre": d = "Potentiomètre de consigne"; break;
+        case "panneaux": d = "Panneaux photovoltaïques (une chaîne)"; c = [`${P.nb} panneaux de ${P.wc} Wc`, `${nb(Math.round(P.nb * P.wc) / 1000)} kWc`]; break;
+        case "sect_cc": d = "Interrupteur-sectionneur (côté continu)"; c = ["2 pôles", `${nb(P.cal)} A`]; break;
+        case "parafoudre": d = "Parafoudre"; c = [`${P.poles} pôle${P.poles > 1 ? "s" : ""}`]; break;
+        case "onduleur": d = P.hybride !== "non" ? "Onduleur solaire hybride" : "Onduleur solaire"; c = [`${nb(P.kva)} kVA`, Number(P.phases) === 1 ? "monophasé 230 V" : "triphasé 400 V"]; break;
+        case "batterie": d = "Batterie de stockage"; c = [`${nb(P.kwh)} kWh`, `${P.u} V`]; break;
+        case "irve": d = "Borne de recharge (IRVE)"; c = [`${nb(P.kw)} kW`, Number(P.kw) <= 7.4 ? "monophasée 230 V" : "triphasée 400 V"]; break;
         default:
       }
       if (/^(bp_no|bp_nf|arret_urgence|selecteur|interrupteur|fdc_no|fdc_nf|capteur)$/.test(tete.type)) contacts.unshift(`${num(tete)} (${M.nature(tete) === "nf" ? "NF" : "NO"})`);
