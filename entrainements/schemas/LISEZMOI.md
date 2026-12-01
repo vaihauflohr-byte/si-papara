@@ -150,6 +150,16 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
      Avec le variateur en **régulation PID**, la pompe accélère quand on ouvre les robinets, pour tenir la consigne.
      La **cuve** peut aussi avoir un transmetteur de niveau 4-20 mA (réglage « Transmetteur », facultatif ; dessiné LT à
      mi-hauteur) : sa pompe sur variateur en PID tient le niveau à la consigne (exemple `niveau`).
+     **Four** (1er décembre) : une étuve chauffée par sa résistance (réglage « Résistance chauffante »), mesurée par sa
+     sonde (réglage « Sonde ») ; l'intérieur rougeoie avec la chaleur, l'afficheur donne la température ; bouton
+     « Ouvrir la porte » sur sa carte (il perd alors sa chaleur trois fois plus vite).
+   - **Régulateur PID** (catégorie « Automate, variateur, démarreur », repère REG, 1er décembre) : alimenté en 230 V
+     (L, N, en haut), il lit sa sonde PT100 (T1, T2, à droite : « ---- » sans sonde) et commande, par sa sortie logique
+     (+, −, à gauche ; 24 V continu), un **relais statique** (« Contacteurs et relais », KS : sortie 1/L1 – 2/T1, entrée A1+ A2− en continu)
+     qui alimente la **résistance chauffante** (« Récepteurs », E). Sa sortie s'allume par impulsions : sur chaque
+     période (2 s), une part égale à la sortie du PID (voyant OUT). Réglages : consigne (°C), bande proportionnelle Xp
+     (°C), Ti et Td (s), la période ; sur sa carte, pendant la simulation, consigne, Xp, Ti et Td se changent en marche.
+     La **sonde PT100** (« Commande », B) se branche sur T1 et T2, dans un sens ou dans l'autre.
    - **Transmetteur 4-20 mA** (catégorie « Commande », repère B, 1er décembre) : il mesure une pression (PT, de 0 à son
      étendue, en bar) ou un niveau (LT, 0-100 %) et le donne par un courant : 4 mA en bas, 20 mA en haut. Deux fils :
      + au +24V du variateur, − sur AI3. La partie opérative le nomme (réglage « Transmetteur » du surpresseur, ou de la
@@ -446,6 +456,7 @@ Au doigt : glisser dans le vide déplace la feuille, deux doigts zooment, un app
 | `variateur-pot` | variateur seul : interrupteurs S2 (LI1) et S3 (LI2) sur son +24V, potentiomètre R1 sur +10V, AI1, COM |
 | `surpresseur` | surpresseur, régulation PID de la pression : Q1, U1 (consigne de vitesse « régulation PID », consigne 30 %, P 1, I 0,7, D 0), M1 (la pompe) ; S1 (interrupteur) entre le +24V et LI1 ; le transmetteur de pression B1 (4-20 mA, 0-10 bar), son + au +24V, son − sur AI3 ; PO1 (pmax 6 bar, ballon 2 s, robinets 30 %). S1 : 3 bar en 5 s environ, la pompe vers 37 Hz ; robinets à 60 % : 41 Hz |
 | `niveau` | cuve, régulation PID du niveau : le même câblage que `surpresseur` ; B1 transmetteur de niveau (LT), U1 consigne 50 %, P 4, I 0,5 ; la cuve (remplie en 10 s à 50 Hz, sortie 40 %, départ 20 %, sans flotteurs). S1 : 50 % en 12 s environ, la pompe vers 20 Hz ; sortie à 70 % : 35 Hz |
+| `four` | four, régulation PID de la température : L et N par Q1 (disjoncteur 2 pôles, N à gauche), le relais statique KS1 (sortie 1/L1 – 2/T1) et la résistance E1 (2 kW, 230 V) ; le régulateur REG1 (230 V après Q1 ; consigne 150 °C, Xp 10 °C, Ti 40 s, Td 5 s, période 2 s) : sortie + sur A1+, − sur A2−, la sonde PT100 B1 sur T1 et T2 ; le four PO1 (300 °C chauffé tout le temps, 60 s, inertie 8 s, 20 °C). 150 °C en 80 s environ, sans dépasser |
 | `demarreur` | démarreur progressif : Q1 (25 A), U1, M1 (11 kW) ; S1 (interrupteur) entre le +24V et RUN ; H1 (vert, « Démarré ») par R2A-R2C, en 230 V (repères L et N). S1 : rampe de 5 s à 3,5 In (85 A), puis H1 |
 | `securite` | arrêt d'urgence sur module de sécurité : Q1 (disjoncteur moteur), KM1 et KM2 en série, M1 ; KA1 (24 V continu, repères +24 et 0V) : S0 (11-12 sur S11-S12, 21-22 sur S21-S22), boucle S33-S34 (S3 « Réarmement », KM1 21-22, KM2 21-22), 13-14 → KM1, 23-24 → KM2, 41-42 → H1 (orange, « AU »). S3 : armé, M1 tourne ; S0 : tout retombe ; « Souder » KM1 puis S0 : KM2 coupe, KA1 refuse de se réarmer |
 | `defaut-tt` | sécurité électrique, schéma TT : Q1, l'interrupteur différentiel Q2 (3 pôles, 300 mA), KM1, F1, M1 (PE relié) ; commande marche-arrêt. Défaut sur M1 : Q2 déclenche (7,7 A) |
@@ -528,6 +539,7 @@ les mesures et les erreurs sont gardées (`schemas:dep:<élève>:<id>`, la panne
 | `d29-dahlander` | La grande vitesse (l'exemple `dahlander` sans les fils de KM3) | S2 : petite vitesse, sens 1 ; S1 ; S3 : KM2 et KM3, grande vitesse, dans le même sens ; S2 pendant la grande vitesse : rien (verrouillage) ; S1 : arrêt, ni F1 ni F2 n'a déclenché |
 | `d30-surpresseur` | Régler le PID du surpresseur (l'exemple `surpresseur`, sans I) | S1 : 3 bar (à 0,15 près) en 15 s, jamais plus de 3,3 bar, stable (moins de 0,15 bar d'écart sur 3 s) ; robinets à 60 % : jamais sous 2,5 bar, 3 bar en 10 s, stable. Réussissent par exemple : P 1 et I 0,7 ; P 2 et I 1 ; échouent : sans I (0,38 bar), P 1 et I 1 (3,5 bar), P 5 et I 8 (oscille) |
 | `d31-niveau` | Le niveau de la cuve (l'exemple `niveau`, P 2 sans I) | S1 : 50 % (à 4 % près) en 30 s, jamais plus de 55 %, stable (moins de 2 % sur 3 s) ; sortie à 70 % : jamais sous 42 %, 50 % en 30 s, stable. Réussissent : P 4 et I 0,5, P 4 et I 1, P 8 et I 1 ; échouent : sans I (le niveau reste à 1 − sortie / P), P 0,5 et I 0,5 (dépasse, oscille), P 2 et I 0,5 (dépasse) |
+| `d32-four` | Régler le régulateur du four (l'exemple `four`, Xp 20 °C, ni Ti ni Td) | 150 °C (à 1 °C près) en 2 minutes, jamais plus de 155 °C, stable (moins de 2 °C sur 10 s) ; porte ouverte 5 s puis fermée : 150 °C en une minute, stable. Réussissent par exemple : Xp 10 Ti 40 Td 5, Xp 20 Ti 40 Td 5, Xp 5 Ti 20 ; échouent : sans Ti (141 °C ; 148 °C avec Xp 5), Xp 40 Ti 120 (trop lent) |
 
 Le défi 8 (GRAFCET) garde des fins de course actionnés à la main (sans chariot) : ses essais cliquent sur S3 et S4.
 
@@ -733,6 +745,17 @@ Une étape : `{ n, init, com, actions: [{ t: "n" | "s" | "r" | "inc" | "ana", v,
   `mesurer`), `ecart` (sur les 3 dernières secondes). Essais : `PO1: 3` (à 0,15 bar près), `"pic:PO1": 3.3`,
   `"creux:PO1": 2.5`, `"stable:PO1": 0.15`. La cuve suit aussi son niveau (`suivre`, en %) : `PO1: 50`, `"pic:PO1": 55`,
   `"creux:PO1": 42`, `"stable:PO1": 2` ; son transmetteur de niveau donne 4 + 16 × niveau mA (calculé dès le départ).
+- **Four et régulateur de température** (`four`, `regulateur`, `ssr`, `chauffage`, `sonde`, 1er décembre) : la chaleur
+  apportée suit l'alimentation de la résistance avec la constante « retard » (l'inertie de la résistance : elle lisse
+  aussi les impulsions du relais statique), puis la température tend vers depart + (tmax − depart) × chaleur en
+  « duree » secondes (porte ouverte : visée et constante divisées par 3). Le régulateur (`majRegulateur`, dans
+  `electronique`) trouve sa sonde (ses deux bornes sur T1 et T2) ; `regPID` (à chaque pas d'`integrer`) : sortie (%)
+  = 100 / Xp × (erreur + intégrale / Ti − Td × dérivée de la mesure, filtrée sur 2 s), intégrale bloquée en butée ;
+  sa sortie logique est une source +24 / 0 V allumée pendant u % de chaque période (`prochain()` donne les fronts, et
+  corrige tout de suite une sortie en retard). Le relais statique est une charge (entrée en 24 V continu : en
+  alternatif, il ne conduit pas, avec une remarque) et un contact 1-2 ; la résistance, une charge comme un voyant
+  (courant P / U, cos φ 1, pour la pince et l'analyseur). Essais : `PO1: 150` (à 1 °C près), `"pic:PO1": 155`,
+  `"stable:PO1": 2` (sur 10 s), action `porte` ; `REG1: true` (sortie allumée).
 - **Tensions 0-10 V** : calculées à part, après le point fixe : la sortie AQ0 d'un automate, le +10V d'un variateur
   et le curseur d'un potentiomètre (diviseur entre ses bornes 1 et 3) sont des sources ; AI1 lit la tension de son
   nœud par rapport au 0 V (plus de 10 V : remarque).
@@ -935,6 +958,13 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
   P 5 I 8). `e2e_pid.py` (dans `/tmp/pid`, PC et téléphone) : palette, pose, dessin et réglages du transmetteur,
   réglages PID de U1, l'exemple en simulation (pression, cartes, dessin qui suit, consigne changée en marche et
   gardée, robinets, chronogramme avec la consigne en pointillés), le défi.
+- `t_four.js` (Node, dans `/tmp/pid`, 20 contrôles) : les types, les bornes du régulateur, l'exemple aller-retour ; au départ
+  20 °C et la sonde ; la sortie s'allume, KS1 conduit, E1 chauffe ; 150 °C en 100 s sans dépasser 152 °C ; impulsions
+  en régime ; porte ouverte et refermée ; consigne 400 °C en marche : 8,7 A dans E1 ; sonde débranchée, sortie pas
+  câblée, 230 V sur l'entrée du relais statique ; nomenclature ; le défi 32 (départ, exemple, trois réglages).
+  `e2e_four.py` (dans `/tmp/pid`, PC et téléphone) : palette (clés inchangées), pose, dessin et réglages du régulateur,
+  l'exemple en simulation (impulsions, cartes, 150 °C, dessin qui suit, consigne changée en marche, porte,
+  chronogramme), le défi.
 - `t_niv.js` (Node, dans `/tmp/pid`, 12 contrôles) : la régulation de niveau (exemple aller-retour, 7,2 mA au départ,
   50 % et 20 Hz, sortie à 70 % : 35 Hz, sans I : 40 %), le défi 31 (départ, exemple, quatre réglages qui réussissent ou
   non). `e2e_pid.py` fait aussi l'exemple `niveau` (dessin, 50 %, carte) et le défi 31.

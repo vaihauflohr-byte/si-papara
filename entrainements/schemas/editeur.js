@@ -186,6 +186,11 @@
     for (const el of monde.querySelectorAll("[data-ballon]")) { const e = o(el, "data-ballon"); if (!e) continue; const g = SY.geoSurpresseur((e.pres || 0) / (e.pm || 6)); el.setAttribute("y", g.y); el.setAttribute("height", g.h); }
     for (const el of monde.querySelectorAll("[data-aiguille]")) { const e = o(el, "data-aiguille"); if (!e) continue; const g = SY.geoSurpresseur((e.pres || 0) / (e.pm || 6)); el.setAttribute("d", `M16 -56L${g.ax} ${g.ay}`); }
     for (const el of monde.querySelectorAll("[data-prest]")) { const e = o(el, "data-prest"); if (e) el.textContent = SY.frBar(e.pres) + " bar"; }
+    for (const el of monde.querySelectorAll("[data-four]")) { const e = o(el, "data-four"); if (e) el.style.fillOpacity = SY.lueurFour(e.temp); }
+    for (const el of monde.querySelectorAll("[data-temp]")) { const e = o(el, "data-temp"); if (e) el.textContent = Math.round(e.temp || 0) + "°"; }
+    for (const el of monde.querySelectorAll("[data-tsonde]")) { const e = o(el, "data-tsonde"); if (e && e.temp != null) el.textContent = Math.round(e.temp) + " °C"; }
+    for (const el of monde.querySelectorAll("[data-pvr]")) { const e = o(el, "data-pvr"); if (e && e.alim && e.sonde) el.textContent = String(Math.round(e.pv == null ? 0 : e.pv)); }
+    for (const el of monde.querySelectorAll("[data-out]")) { const e = o(el, "data-out"); if (e) el.classList.toggle("on-s", !!(e.alim && e.sortie)); }
     for (const el of monde.querySelectorAll("[data-ma]")) { const e = o(el, "data-ma"); if (e && e.alim) el.textContent = SY.frBar(e.mA) + " mA"; }
     for (const el of monde.querySelectorAll("[data-tapis]")) {
       const e = o(el, "data-tapis"); if (!e) continue;
@@ -395,6 +400,9 @@
       : pc.type === "automate" ? `${pc.ref} posé. Câble son alimentation (+24V, 0V), ses entrées et ses sorties, puis « Programmer » dans le panneau.`
       : pc.type === "variateur" ? `${pc.ref} posé. Réseau sur L1, L2, L3, moteur sur U, V, W ; LI1 (avant) et LI2 (arrière) reçoivent son +24V.`
       : pc.type === "module" ? `${pc.ref} posé. A1-A2 : son alimentation ; S11-S12 et S21-S22 : un contact de l'arrêt d'urgence chacun ; S33-S34 : le bouton de réarmement et les contacts NF des contacteurs.`
+      : pc.type === "regulateur" ? `${pc.ref} posé. L, N : 230 V ; sa sortie + et − va sur l'entrée A1+ A2− du relais statique ; T1, T2 : la sonde PT100.`
+      : pc.type === "ssr" ? `${pc.ref} posé. Sa sortie (1/L1, 2/T1) est en série avec la résistance ; son entrée (A1+, A2−) reçoit la sortie du régulateur.`
+      : pc.type === "sonde" ? `${pc.ref} posé. Ses deux fils vont sur T1 et T2 du régulateur ; le four la nomme dans son réglage « Sonde ».`
       : pc.type === "transmetteur" ? `${pc.ref} posé. Son + au +24V du variateur, son − sur AI3 ; la partie opérative le nomme dans son réglage « Transmetteur ».`
       : pc.type === "moteur2v" ? `${pc.ref} posé. Petite vitesse : le réseau sur 1U, 1V, 1W. Grande vitesse : le réseau sur 2U, 2V, 2W, et 1U, 1V, 1W reliées entre elles.`
       : pc.type === "frein" ? `${pc.ref} posé. Sa bobine (A1-A2) desserre le frein : alimente-la en même temps que le moteur, par un contact 43-44 de chaque contacteur du moteur. Sur le monte-charge : réglage « Frein du treuil ».`
@@ -541,7 +549,7 @@
     return best;
   }
   const ACTIONNABLES = new Set(["irve", "differentiel", "bp_no", "bp_nf", "arret_urgence", "selecteur", "interrupteur", "fdc_no", "fdc_nf", "capteur", "thermique", "contact_th_nf", "contact_th_no", "sectionneur", "disjoncteur", "disj_moteur", "fusible", "automate", "variateur", "demarreur", "potentiometre", "capteur3", "chariot", "cuve", "tapis", "tri"]);
-  const ELEC = /^(automate|variateur|demarreur|potentiometre)$/, PO = /^(chariot|cuve|tapis|tri|barriere|montecharge|station|surpresseur)$/;
+  const ELEC = /^(automate|variateur|demarreur|potentiometre|regulateur)$/, PO = /^(chariot|cuve|tapis|tri|barriere|montecharge|station|surpresseur|four)$/;
   const actionnable = (pc) => !!pc && ACTIONNABLES.has(pc.type) && !!pc.ref;
 
   function commencerPan(e) { geste = { type: "pan", sx: e.clientX, sy: e.clientY, vx: vue.x, vy: vue.y, bouge: false, pid: e.pointerId }; svg.style.cursor = "grabbing"; }
@@ -2051,7 +2059,7 @@
   }
   function signature(E) {
     const P = {};
-    for (const [id, o] of Object.entries(E.pieces)) { const c = Object.assign({}, o); if (c.w != null) c.w = Math.round(c.w * 8) / 8; if (c.prog != null) c.prog = Math.round(c.prog * 40) / 40; if (c.chauffe != null) c.chauffe = Math.round(c.chauffe * 4) / 4; if (c.f != null) c.f = Math.round(c.f); delete c.pv; delete c.u; delete c.ai3; delete c.mA; if (c.pres != null) { c.coule = c.pres > 0.05; delete c.pres; } if (c.po) { c.mv = Math.abs(c.vit || 0) * 1000 > 0.02 ? Math.sign(c.vit) : 0; delete c.pos; delete c.niv; delete c.vit; delete c.r; delete c.voitures; } P[id] = c; }
+    for (const [id, o] of Object.entries(E.pieces)) { const c = Object.assign({}, o); if (c.w != null) c.w = Math.round(c.w * 8) / 8; if (c.prog != null) c.prog = Math.round(c.prog * 40) / 40; if (c.chauffe != null) c.chauffe = Math.round(c.chauffe * 4) / 4; if (c.f != null) c.f = Math.round(c.f); delete c.pv; delete c.u; delete c.ai3; delete c.mA; delete c.temp; delete c.tvue; if (c.pres != null) { c.coule = c.pres > 0.05; delete c.pres; } if (c.po) { c.mv = Math.abs(c.vit || 0) * 1000 > 0.02 ? Math.sign(c.vit) : 0; delete c.pos; delete c.niv; delete c.vit; delete c.r; delete c.voitures; } P[id] = c; }
     return JSON.stringify([E.noeuds, E.court, P, E.messages.map((m) => m.texte), E.journal.length, E.defaut]);
   }
   function boucle(ts) {
@@ -2241,10 +2249,10 @@
     return h;
   }
   function cartesSim() {
-    const ordre = { automate: 0, variateur: 1, demarreur: 2, potentiometre: 3 };
+    const ordre = { automate: 0, variateur: 1, demarreur: 2, potentiometre: 3, regulateur: 4 };
     const L = schema.pieces.filter((pc) => ELEC.test(pc.type) && pc.ref).sort((a, b) => ordre[a.type] - ordre[b.type] || a.ref.localeCompare(b.ref, "fr", { numeric: true }));
     if (!L.length) return cartesPO();
-    let h = `<h3>${L.some((pc) => pc.type === "demarreur") ? "Automates, variateurs, démarreurs" : "Automates et variateurs"}</h3><div class="cmd-l" id="sm-elec">`;
+    let h = `<h3>${L.some((pc) => pc.type === "regulateur") ? "Automates, variateurs, régulateurs" : L.some((pc) => pc.type === "demarreur") ? "Automates, variateurs, démarreurs" : "Automates et variateurs"}</h3><div class="cmd-l" id="sm-elec">`;
     const vus = new Set();
     for (const pc of L) {
       if (vus.has(pc.ref)) continue; vus.add(pc.ref);
@@ -2252,9 +2260,15 @@
       if (pc.type === "automate") h += `<div class="cmd crt" data-ref="${r}" data-type="automate"><div><b>${r}</b><small>automate · ${SA.validerProg(pc.prog).lang === "grafcet" ? "GRAFCET" : "Ladder"}</small><span class="etat"></span></div><div class="bt"><button type="button" data-e="run">STOP</button><button type="button" data-e="voir">Programme</button></div><div class="io"><div class="io-l"><span>Entrées</span>${leds(pc, "e")}</div><div class="io-l s"><span>Sorties</span>${leds(pc, "s")}</div><p class="io-x"></p></div></div>`;
       else if (pc.type === "variateur") h += `<div class="cmd crt" data-ref="${r}" data-type="variateur"><div><b>${r}</b><small>variateur</small><span class="etat"></span></div><div class="bt"><span class="ecran-v">rdY</span></div><p class="io-x"></p>${M.parametres(pc).ref === "molette" ? `<label class="curseur">Molette du variateur <input type="range" min="0" max="100" step="1" data-e="molette"><output></output></label>` : ""}${M.parametres(pc).ref === "pid" ? carteePID(pc) : ""}</div>`;
       else if (pc.type === "demarreur") h += `<div class="cmd crt" data-ref="${r}" data-type="demarreur"><div><b>${r}</b><small>démarreur progressif</small><span class="etat"></span></div><div class="bt"><span class="ecran-v">rdY</span></div><p class="io-x"></p></div>`;
+      else if (pc.type === "regulateur") h += `<div class="cmd crt" data-ref="${r}" data-type="regulateur"><div><b>${r}</b><small>régulateur PID</small><span class="etat"></span></div><div class="bt"><span class="ecran-v">·</span></div><p class="io-x"></p>${carteReg(pc)}</div>`;
       else h += `<div class="cmd crt" data-ref="${r}" data-type="potentiometre"><div><b>${r}</b><small>potentiomètre</small><span class="etat"></span></div><label class="curseur">Position du curseur <input type="range" min="0" max="100" step="1" data-e="pos"><output></output></label></div>`;
     }
     return h + `</div>` + cartesPO();
+  }
+  // le régulateur de température : consigne et réglages, changés pendant la simulation (ils restent dans le schéma)
+  function carteReg(pc) {
+    const P = M.parametres(pc), ch = (k, lib, pas) => `<label>${lib}<input type="number" data-pid="${k}" value="${esc(P[k])}" min="0" max="1500" step="${pas}" inputmode="decimal"></label>`;
+    return `<div class="pid-r"><div class="pid-g">${ch("sp", "Consigne (°C)", 1)}${ch("xp", "Xp (°C)", 1)}${ch("ti", "Ti (s)", 1)}${ch("td", "Td (s)", 0.5)}</div></div>`;
   }
   // la régulation PID d'un variateur : consigne et gains, réglables pendant la simulation (ils restent dans le schéma)
   function carteePID(pc) {
@@ -2272,11 +2286,13 @@
       const r = esc(pc.ref), P = M.parametres(pc), ch = pc.type === "chariot", ta = pc.type === "tapis" || pc.type === "tri";
       const ba = pc.type === "barriere", mc = pc.type === "montecharge", st = pc.type === "station", eau = pc.type === "cuve" || st;
       const sous = st ? "station · pompes " + ([P.pompe1, P.pompe2, P.pompe3].filter(Boolean).join(", ") || "?")
+        : pc.type === "four" ? "four · résistance " + (P.chauffage || "?") + " · sonde " + (P.sonde || "?")
         : (ch ? "chariot · moteur " : pc.type === "tri" ? "tri · moteur " : ta ? "tapis · moteur " : ba ? "barrière · moteur " : mc ? "monte-charge · moteur " : pc.type === "surpresseur" ? "surpresseur · pompe " : "cuve · pompe ") + (P.moteur || "?") + (pc.type === "tri" ? " · vérin " + (P.verin || "?") : "");
       h += `<div class="cmd crt" data-ref="${r}" data-type="${pc.type}"><div><b>${r}</b><small>${esc(sous)}</small><span class="etat"></span></div>`
         + (pc.type === "tri" ? `<div class="bt"><button type="button" data-e="coincer" title="Simuler une panne : la tige du vérin reste où elle est">Bloquer la tige</button></div>` : "")
         + (ba ? `<div class="bt"><button type="button" data-e="voiture" title="Une voiture arrive sur la voie, devant la barrière">Une voiture arrive</button></div>` : "")
         + (mc ? `<div class="bt"><button type="button" data-e="porte" title="Ouvrir ou fermer la porte de la cabine">Ouvrir la porte</button></div>` : "")
+        + (pc.type === "four" ? `<div class="bt"><button type="button" data-e="porte" title="Ouvrir ou fermer la porte du four">Ouvrir la porte</button></div>` : "")
         + (ta ? "" : `<div class="po-jauge${ch || mc ? " ch" : ""}"><i></i></div>`) + `<p class="io-x"></p>`
         + (eau ? `<label class="curseur">Eau consommée (sortie) <input type="range" min="0" max="100" step="5" data-e="conso"><output></output></label>` : "")
         + (pc.type === "surpresseur" ? `<label class="curseur">Robinets ouverts <input type="range" min="0" max="100" step="5" data-e="conso"><output></output></label>` : "") + `</div>`;
@@ -2325,6 +2341,14 @@
         x.textContent = [A.porte ? "porte fermée" : "porte ouverte", capt(P.porte, e.cp, "porte fermée"), capt(P.bas, e.cb, "en bas"), capt(P.ralbas, e.crb, "ralentir en bas"), capt(P.ralhaut, e.crh, "ralentir en haut"), capt(P.haut, e.ch, "en haut"),
           va && Math.abs(va.fs || 0) > 0.05 ? `${nf(Math.round(Math.abs(va.fs) * 10) / 10)} Hz` : "", A.brusques ? `arrivées trop vite : ${A.brusques}` : "",
           e.frein ? `frein ${e.frein === "serre" ? "serré" : "desserré"}` : "", A.glissades ? `glissades : ${A.glissades}` : ""].filter(Boolean).join(" · ");
+        continue;
+      }
+      if (A.sorte === "four") {
+        const pc = schema.pieces.find((q) => q.ref === row.dataset.ref && q.type === "four"), P = M.parametres(pc), tm = Math.max(30, Number(P.tmax) || 300), tp = A.temp || 0;
+        et.textContent = `${Math.round(tp)} °C` + (A.porte ? " · porte ouverte" : ""); et.className = "etat " + (A.porte ? "ko" : "ok");
+        if (j) j.style.width = Math.max(0, Math.min(100, (tp / tm) * 100)).toFixed(1) + "%";
+        x.textContent = [A.chauffe ? `${P.chauffage} chauffe` : `${P.chauffage || "la résistance"} ne chauffe pas`, A.pic > tp + 0.5 ? `plus haut : ${Math.round(A.pic)} °C` : ""].filter(Boolean).join(" · ");
+        const bp = row.querySelector('[data-e="porte"]'); if (bp) { bp.textContent = A.porte ? "Fermer la porte" : "Ouvrir la porte"; bp.classList.toggle("rouge", !!A.porte); }
         continue;
       }
       if (A.sorte === "surpresseur") {
@@ -2383,9 +2407,9 @@
       const i = e.target; if (!i.matches("input[data-pid]") || !sim) return;
       const ref = i.closest(".cmd").dataset.ref, k = i.dataset.pid, x = Number(String(i.value).replace(",", "."));
       if (!Number.isFinite(x)) return;
-      const v = clamp(Math.round(x * 100) / 100, 0, 100);
+      const v = clamp(Math.round(x * 100) / 100, 0, k === "sp" ? 1500 : k === "xp" || k === "ti" || k === "td" ? 3600 : 100);
       sim.action(ref, "pid", { k, v });
-      for (const q of schema.pieces) if (q.ref === ref && q.type === "variateur") q.p = Object.assign({}, q.p, { [k]: v });
+      for (const q of schema.pieces) if (q.ref === ref && (q.type === "variateur" || q.type === "regulateur")) q.p = Object.assign({}, q.p, { [k]: v });
       sauver(); majSim(true);
     });
     z.addEventListener("input", (e) => {
@@ -2427,6 +2451,14 @@
         if (pp) pp.textContent = A.origine === "PID" ? `PID · mesure ${nf(Math.round((A.pv || 0) * 10) / 10)} % (AI3 = ${SY.frBar(A.ai3 || 0)} mA) · erreur ${nf(Math.round((A.pidE || 0) * 10) / 10)} % · sortie ${nf(Math.round(A.pidU || 0))} %` : "";
         for (const ip of row.querySelectorAll("input[data-pid]")) if (document.activeElement !== ip) { const pcV = schema.pieces.find((q) => q.ref === row.dataset.ref && q.type === "variateur"); if (pcV) ip.value = M.parametres(pcV)[ip.dataset.pid]; }
         const i = row.querySelector('input[data-e="molette"]'); if (i && document.activeElement !== i) { i.value = Math.round((A.molette || 0) * 100); i.parentElement.querySelector("output").textContent = i.value + " %"; }
+      } else if (row.dataset.type === "regulateur") {
+        const pcR = schema.pieces.find((q) => q.ref === row.dataset.ref && q.type === "regulateur"), PR_ = pcR ? M.parametres(pcR) : {};
+        const ecran = A.grille ? "----" : !A.alim ? "·" : A.sonde ? String(Math.round(A.pv == null ? 0 : A.pv)) : "----";
+        row.querySelector(".ecran-v").textContent = ecran;
+        et.textContent = A.grille ? "détruit" : !A.alim ? "pas alimenté" : !A.sonde ? "pas de sonde !" : A.sortie ? `chauffe (sortie ${Math.round(A.u || 0)} %)` : `sortie ${Math.round(A.u || 0)} %`;
+        et.className = "etat " + (A.alim && A.sonde && !A.grille ? "ok" : "ko");
+        x.textContent = A.alim && A.sonde ? `mesure ${nf(Math.round((A.pv || 0) * 10) / 10)} °C · consigne ${nf(Number(PR_.sp) || 0)} °C · sonde ${A.sonde}` : "";
+        for (const ip of row.querySelectorAll("input[data-pid]")) if (document.activeElement !== ip && pcR) ip.value = M.parametres(pcR)[ip.dataset.pid];
       } else if (row.dataset.type === "demarreur") {
         const pcD = schema.pieces.find((q) => q.ref === row.dataset.ref && q.type === "demarreur"), PD = pcD ? M.parametres(pcD) : {}, r = Math.round(Math.min(1, (A.fs || 0) / 50) * 100);
         row.querySelector(".ecran-v").textContent = A.grille ? "----" : A.defaut ? A.defaut : !A.alim ? "·" : A.fini ? "rUn" : (A.fs || 0) > 0.05 ? "dEM" : "rdY";
@@ -2493,6 +2525,11 @@
     potentiometre: "Un diviseur de tension : le curseur (2) donne une tension entre celle de la borne 1 et celle de la borne 3. Sur un variateur : 1 au +10V, 2 à AI1, 3 au COM.",
     frein: "Le frein d'un moteur de levage (treuil, monte-charge) : un ressort le serre au repos ; quand sa bobine est alimentée, il se desserre. On l'alimente en même temps que le moteur : si le courant manque, il serre tout seul (frein à manque de courant). Sur le monte-charge, réglage « Frein du treuil » : frein serré, la cabine ne bouge pas (et le moteur force s'il tourne) ; desserré moteur arrêté, elle glisse vers le bas.",
     transmetteur: "Un capteur qui donne une mesure (une pression, un niveau) par un courant de 4 à 20 mA : 4 mA en bas de son étendue, 20 mA en haut. Deux fils : son + au +24 V, son − sur l'entrée courant AI3 du variateur. Le fil coupé, il n'y a plus de courant : le variateur le voit (défaut LFF). La partie opérative (surpresseur, cuve) le nomme dans son réglage « Transmetteur ».",
+    sonde: "Une sonde de température PT100 : une résistance de 100 Ω à 0 °C, qui augmente avec la température. Ses deux fils vont sur l'entrée T1, T2 du régulateur. Le four la nomme dans son réglage « Sonde ».",
+    ssr: "Un relais statique : quand son entrée A1+ A2− reçoit une tension continue (3 à 32 V), sa sortie 1/L1 – 2/T1 conduit. Sans pièce mobile, il peut s'allumer et s'éteindre toutes les secondes sans s'user : c'est lui que commande un régulateur de température.",
+    chauffage: "Une résistance chauffante (une phase) : elle chauffe quand elle est sous tension. Le four la nomme dans son réglage « Résistance ».",
+    regulateur: "Un régulateur de température PID : alimenté en 230 V (L, N), il lit sa sonde PT100 (T1, T2) et compare la mesure à sa consigne. Sa sortie logique (+, −) commande un relais statique par impulsions : sur chaque période (cycle), elle reste allumée une part égale à la sortie du PID. Réglages : la bande proportionnelle Xp (°C), le temps d'intégrale Ti et de dérivée Td (s).",
+    four: "Un four (une étuve) : sa résistance le chauffe, sa sonde mesure la température. Il monte lentement (constante de temps) et la chaleur arrive à la sonde avec un peu de retard. Pendant la simulation, on peut ouvrir sa porte : il perd sa chaleur.",
     surpresseur: "Une pompe (sur variateur) remplit un ballon sous pression ; des robinets consomment l'eau. Le transmetteur de pression mesure la pression ; le variateur, en régulation PID, règle la vitesse de la pompe pour tenir la consigne. On ouvre plus ou moins les robinets pendant la simulation.",
     module: "Un relais de sécurité pour l'arrêt d'urgence. Il s'alimente par A1-A2. Ses deux canaux (S11-S12, S21-S22) passent chacun par un contact de l'arrêt d'urgence : un seul contact soudé ne suffit pas à empêcher l'arrêt. Il s'arme quand on appuie sur le réarmement (boucle S33-S34), si les deux canaux sont fermés ; la boucle de retour (contacts NF des contacteurs, en série avec le bouton) vérifie que les contacteurs sont retombés. Ses sorties 13-14 et 23-24 commandent les contacteurs ; 41-42 signale l'arrêt.",
     demarreur: "Il reçoit le réseau sur 1/L1, 3/L2, 5/L3 et démarre le moteur branché sur 2/T1, 4/T2, 6/T3 en faisant monter la tension peu à peu (rampe ACC) : le courant de démarrage reste à la limite réglée (ILt, en fois le courant nominal), au lieu d'environ 6 fois en démarrage direct. Commande deux fils : RUN reçoit son +24V par un contact, il démarre ; RUN ouvert, il arrête (roue libre, ou rampe DEC). R1A-R1C : prêt ; R2A-R2C : démarrage fini. La vitesse, elle, ne se règle pas : pour ça, il faut un variateur.",
@@ -2616,6 +2653,12 @@
         <details class="pn-plus"><summary>Vitesses présélectionnées</summary><div class="deux">${nb("sp2", "SP2 : LI3 (Hz)", 0, 100, 1)}${nb("sp3", "SP3 : LI4 (Hz)", 0, 100, 1)}</div>${nb("sp4", "SP4 : LI3 et LI4 (Hz)", 0, 100, 1)}<p class="discret">Une vitesse présélectionnée remplace la consigne AI1 (ou la molette).</p></details>
         <p class="discret">R1A-R1C : contact fermé quand le variateur est prêt (sous tension, sans défaut). Le +24V et le COM du variateur alimentent ses entrées LI.</p>`;
     }
+    if (pc.type === "regulateur") {
+      const nbR = (k, lib, min, max, pas) => `<label class="ch" for="pc-${k}">${lib}</label><input type="number" id="pc-${k}" data-ch="${k}" value="${esc(P[k])}" min="${min}" max="${max}" step="${pas}" inputmode="decimal">`;
+      h += nbR("sp", "Consigne (°C)", 0, 1500, 1) + `<div class="deux">${nbR("xp", "Bande proportionnelle Xp (°C)", 0.5, 1000, 0.5)}${nbR("ti", "Temps d'intégrale Ti (s, 0 : sans)", 0, 3600, 1)}</div><div class="deux">${nbR("td", "Temps de dérivée Td (s)", 0, 3600, 0.5)}${nbR("cycle", "Période de la sortie (s)", 0.2, 60, 0.1)}</div>
+        <p class="discret">Sortie (%) = 100 / Xp × (erreur + l'erreur accumulée / Ti − Td × la vitesse de la mesure). Plus Xp est petite, plus la régulation est vive ; sans Ti, il reste une erreur ; Td freine avant la consigne. La sortie s'allume, sur chaque période, une part égale à la sortie du PID.</p>`;
+    }
+    if (pc.type === "chauffage") h += `<label class="ch" for="pc-puissance">Puissance (kW)</label><input type="number" id="pc-puissance" data-ch="puissance" value="${esc(P.puissance)}" min="0.06" max="400" step="0.1" inputmode="decimal"><p class="discret">Courant : ${nf(Math.round((((Number(P.puissance) || 2) * 1000) / (parseFloat(P.tension) || 230)) * 10) / 10)} A sous sa tension.</p>`;
     if (pc.type === "transmetteur") h += `<label class="ch" for="pc-tmes">Il mesure</label><select id="pc-tmes" data-ch="mesure">${option("pression", "une pression (PT)", P.mesure)}${option("niveau", "un niveau (LT), de 0 à 100 %", P.mesure)}</select>`
       + (P.mesure === "niveau" ? "" : `<label class="ch" for="pc-etendue">Étendue : de 0 à … bar</label><input type="number" id="pc-etendue" data-ch="etendue" value="${esc(P.etendue)}" min="0.1" max="1000" step="0.1" inputmode="decimal">`)
       + `<p class="discret">4 mA au bas de l'étendue, 20 mA en haut ; entre les deux, le courant est proportionnel à la mesure.</p>`;
@@ -2654,11 +2697,13 @@
       else if (pc.type === "station") h += champRef("pompe1", "Moteur de la pompe P1 (0,75 kW, débit double)", motL) + champRef("pompe2", "Moteur de la pompe P2 (0,37 kW)", motL) + champRef("pompe3", "Moteur de la pompe P3 (0,37 kW)", motL)
         + champRef("tbas", "Électrode très bas (10 %)", capL) + champRef("bas", "Électrode bas (30 %)", capL) + champRef("haut", "Électrode haut (70 %)", capL) + champRef("thaut", "Électrode très haut (90 %)", capL)
         + nb("duree", "Durée pour remplir la bâche vide avec P2 seule (s)", 1, 600, 1) + nb("conso", "Eau consommée au départ (% du débit des trois pompes)", 0, 100, 5) + nb("niveau", "Niveau d'eau au départ (%)", 0, 100, 5);
+      else if (pc.type === "four") h += champRef("chauffage", "Résistance chauffante", refs((q) => q.type === "chauffage")) + champRef("sonde", "Sonde de température", refs((q) => q.type === "sonde"))
+        + nb("tmax", "Température atteinte s'il chauffe tout le temps (°C)", 40, 1500, 10) + nb("duree", "Constante de temps (s)", 5, 3600, 1) + nb("retard", "Inertie de la résistance (s)", 1, 60, 1) + nb("depart", "Température de départ et de la pièce (°C)", -20, 60, 1);
       else if (pc.type === "surpresseur") h += champRef("moteur", "Moteur de la pompe", motL) + champRef("transmetteur", "Transmetteur de pression (4-20 mA)", refs((q) => q.type === "transmetteur"))
         + nb("pmax", "Pression de la pompe à débit nul, à 50 Hz (bar)", 1, 16, 0.5) + nb("duree", "Temps de réaction du ballon (s)", 0.2, 60, 0.1) + nb("conso", "Robinets ouverts au départ (%)", 0, 100, 5);
       else h += champRef("moteur", "Moteur de la pompe", motL) + champRef("bas", "Flotteur du niveau bas (20 %)", capL) + champRef("haut", "Flotteur du niveau haut (80 %)", capL) + champRef("transmetteur", "Transmetteur de niveau 4-20 mA (facultatif)", refs((q) => q.type === "transmetteur"))
         + nb("duree", "Durée pour remplir la cuve vide, sans sortie (s)", 1, 600, 1) + nb("conso", "Eau consommée au départ (% du débit de la pompe)", 0, 100, 5) + nb("niveau", "Niveau d'eau au départ (%)", 0, 100, 5);
-      h += `<p class="discret">Les capteurs se relient par leur repère : ce sont eux que ${pc.type === "chariot" ? "le chariot actionne" : pc.type === "tapis" ? "les caisses actionnent" : pc.type === "tri" ? "les caisses et la tige du vérin actionnent" : pc.type === "barriere" ? "la lisse et les voitures actionnent" : pc.type === "montecharge" ? "la cabine et sa porte actionnent" : pc.type === "surpresseur" ? "la pression fait varier (le transmetteur)" : "l'eau fait basculer"} pendant la simulation.</p>`;
+      h += `<p class="discret">Les capteurs se relient par leur repère : ce sont eux que ${pc.type === "chariot" ? "le chariot actionne" : pc.type === "tapis" ? "les caisses actionnent" : pc.type === "tri" ? "les caisses et la tige du vérin actionnent" : pc.type === "barriere" ? "la lisse et les voitures actionnent" : pc.type === "montecharge" ? "la cabine et sa porte actionnent" : pc.type === "surpresseur" ? "la pression fait varier (le transmetteur)" : pc.type === "four" ? "la chaleur fait varier (la sonde)" : "l'eau fait basculer"} pendant la simulation.</p>`;
     }
     if (pc.type === "potentiometre") h += `<label class="ch" for="pc-pos">Position du curseur au départ (%)</label><input type="number" id="pc-pos" data-ch="pos" value="${esc(P.pos)}" min="0" max="100" step="5" inputmode="numeric">`;
     h += `<div class="rang">${T.sansRot ? "" : `<button class="btn sec" type="button" data-pa="tourner">Tourner</button>`}<button class="btn sec" type="button" data-pa="dupliquer">Dupliquer</button><button class="btn sec" type="button" data-pa="supprimer">Supprimer</button></div>`;
@@ -2703,7 +2748,19 @@
     else if (/^(nb|wc|kva|phases|kwh|u|kw)$/.test(k)) { const x = Number(String(v).replace(",", ".")); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p[k] = k === "nb" ? clamp(Math.round(x), 1, 30) : x; }
     else if (k === "ra" || k === "rn") { const x = Number(String(v).replace(",", ".")); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p[k] = clamp(Math.round(x * 10) / 10, 0.1, 1000); }
     else if (k === "puissance" || k === "pv") { const x = Number(String(v).replace(",", ".")); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p[k] = clamp(Math.round(x * 100) / 100, 0.06, 400); }
-    else if (T.cat === "po" && /^(moteur|gauche|droite|bas|haut|capteur|verin|rentre|sorti|amont|aval|ralbas|ralhaut|porte|frein|pompe1|pompe2|pompe3|tbas|thaut|badge|vert|rouge|transmetteur)$/.test(k)) pc.p[k] = String(v).trim().toUpperCase().replace(/[^A-Z0-9_.\-]/g, "").slice(0, 12);
+    else if (T.cat === "po" && /^(moteur|gauche|droite|bas|haut|capteur|verin|rentre|sorti|amont|aval|ralbas|ralhaut|porte|frein|pompe1|pompe2|pompe3|tbas|thaut|badge|vert|rouge|transmetteur|chauffage|sonde)$/.test(k)) pc.p[k] = String(v).trim().toUpperCase().replace(/[^A-Z0-9_.\-]/g, "").slice(0, 12);
+    else if (pc.type === "regulateur" && /^(sp|xp|ti|td|cycle)$/.test(k)) {
+      const x = Number(String(v).replace(",", "."));
+      if (!Number.isFinite(x)) { majPanneau(); return; }
+      const [a, b] = { sp: [0, 1500], xp: [0.5, 1000], ti: [0, 3600], td: [0, 3600], cycle: [0.2, 60] }[k];
+      pc.p[k] = clamp(Math.round(x * 10) / 10, a, b);
+    }
+    else if (pc.type === "four" && /^(tmax|duree|retard|depart)$/.test(k)) {
+      const x = Number(String(v).replace(",", "."));
+      if (!Number.isFinite(x)) { majPanneau(); return; }
+      const [a, b] = { tmax: [40, 1500], duree: [5, 3600], retard: [1, 60], depart: [-20, 60] }[k];
+      pc.p[k] = clamp(Math.round(x), a, b);
+    }
     else if (pc.type === "surpresseur" && /^(pmax|duree|conso)$/.test(k)) {
       const x = Number(String(v).replace(",", "."));
       if (!Number.isFinite(x)) { majPanneau(); return; }
@@ -3440,6 +3497,7 @@
       <p class="discret"><b>Le frein du treuil</b> (catégorie « Récepteurs », « Frein (levage) ») : un frein à manque de courant, serré par un ressort, desserré quand sa bobine est alimentée. Sur le monte-charge, réglage « Frein du treuil » : frein serré, la cabine ne bouge pas, et le moteur force s'il tourne ; frein desserré moteur arrêté, la cabine glisse vers le bas. On l'alimente donc en même temps que le moteur, dans les deux sens.</p>
       <p class="discret"><b>Le moteur deux vitesses</b> (catégorie « Récepteurs », couplage Dahlander) : petite vitesse, le réseau sur 1U, 1V, 1W (2U, 2V, 2W libres) ; grande vitesse, le réseau sur 2U, 2V, 2W, et 1U, 1V, 1W reliées par un troisième contacteur. Les deux en même temps : il chauffe (verrouillage !). En simulation, le dessin et le chronogramme disent « petite vitesse » ou « grande vitesse ».</p>
       <p class="discret"><b>La régulation PID</b> (réglage « Consigne de vitesse » du variateur : « régulation PID ») : un transmetteur 4-20 mA (catégorie « Commande ») mesure la pression ou le niveau ; son + va au +24V du variateur, son − sur AI3. Le variateur compare la mesure à sa consigne et règle la vitesse de la pompe. Ses gains P, I, D se changent aussi pendant la simulation, sur sa carte ; le chronogramme montre la mesure et la consigne. Fil du transmetteur coupé : le variateur affiche LFF et s'arrête.</p>
+      <p class="discret"><b>Le four</b> (catégorie « Partie opérative ») : sa résistance chauffante (« Récepteurs ») le chauffe, sa sonde PT100 (« Commande ») mesure la température. Le régulateur PID (« Automate, variateur… ») lit la sonde sur T1, T2 et commande la résistance par un relais statique (« Contacteurs et relais ») : sa sortie + et − va sur A1+ et A2−. Sur sa carte, pendant la simulation : la consigne, Xp, Ti, Td ; sur celle du four : ouvrir la porte.</p>
       <h3 style="margin-top:14px">La partie opérative et les capteurs 3 fils</h3>
       <p class="discret"><b>La machine et son armoire, en grand</b> : pendant la simulation, la machine du schéma est dessinée en grand et en couleur à côté de la feuille (à droite sur un ordinateur, en bas sur un téléphone). On la voit travailler : la lisse de la barrière qui se lève, le chariot qui roule, l'eau qui monte, les caisses qui avancent, la cabine qui monte ; ses capteurs s'allument en vert et une phrase dit ce qui se passe. Dessous, <b>l'armoire</b> : sur sa porte, les voyants et les boutons du schéma (appuie dessus pour commander la machine) ; par sa vitre, l'automate avec ses entrées et ses sorties qui s'allument, le variateur et les contacteurs. <b>Clique sur une étiquette</b> pour écrire le nom de l'élément (« Marche », « Arrêt », « Feu vert »…) : il est gardé avec le schéma (on le règle aussi dans les propriétés de l'élément, « Nom sur l'armoire »). Pour la barrière : « Une voiture arrive », puis clique sur la borne du badge. « Réduire » range le tout en bas.</p>
       <p class="discret"><b>Le chariot</b>, <b>la cuve</b> et <b>le tapis</b> (catégorie « Partie opérative ») montrent la machine elle-même. On choisit le moteur qui l'entraîne et les repères de ses capteurs : en simulation, le chariot roule et actionne tout seul ses fins de course ; l'eau monte, descend et fait basculer les interrupteurs de niveau (LSL : niveau bas, LSH : niveau haut) ; les caisses du tapis passent devant la cellule, qui les voit une par une : pour les compter, il faut un compteur dans l'automate. <b>Le tapis de tri</b> a en plus un aiguillage : un volet manœuvré par un vérin (dessiné selon l'ISO 1219, avec son distributeur 4/2). Quand la bobine de l'électrovanne (YV) est alimentée, la tige sort et le volet envoie la caisse dans le bac 2 ; sinon, elle tombe dans le bac 1. Pendant la simulation, « Bloquer la tige » (carte du tapis) simule une panne du vérin. Si rien n'arrête le moteur, le chariot force contre la butée (le moteur chauffe) ou la cuve déborde.</p>
@@ -3478,12 +3536,12 @@
   const PALETTE = [
     { cat: "alim", items: [{ type: "reseau", nom: "Réseau 3~" }, { type: "alim", p: { pot: "L" }, nom: "Phase L" }, { type: "alim", p: { pot: "N" }, nom: "Neutre N" }, { type: "alim", p: { pot: "+24" }, nom: "+24 V" }, { type: "alim", p: { pot: "0V" }, nom: "0 V" }, { type: "alim", p: { pot: "PE" }, nom: "Terre PE" }, { type: "transfo", nom: "Transfo" }] },
     { cat: "prot", items: [{ type: "fusible", nom: "Fusible" }, { type: "sectionneur", nom: "Sectionneur" }, { type: "disjoncteur", p: { poles: 2 }, nom: "Disjoncteur 2P" }, { type: "disjoncteur", p: { poles: 3 }, nom: "Disjoncteur 3P" }, { type: "disj_moteur", nom: "Disj. moteur" }, { type: "thermique", nom: "Relais thermique" }, { type: "differentiel", p: { poles: 4 }, nom: "Différentiel" }, { type: "cpi", nom: "Contrôleur d'isolement" }] },
-    { cat: "cmd", items: [{ type: "bp_no", nom: "BP marche" }, { type: "bp_nf", nom: "BP arrêt" }, { type: "arret_urgence", nom: "Arrêt d'urgence" }, { type: "selecteur", nom: "Sélecteur" }, { type: "interrupteur", nom: "Interrupteur" }, { type: "fdc_no", nom: "Fin de course NO" }, { type: "fdc_nf", nom: "Fin de course NF" }, { type: "capteur", nom: "Capteur" }, { type: "capteur3", p: { type: "PNP" }, nom: "Capteur 3 fils PNP" }, { type: "capteur3", p: { type: "NPN" }, nom: "Capteur 3 fils NPN" }, { type: "transmetteur", nom: "Transmetteur 4-20 mA" }] },
-    { cat: "rel", items: [{ type: "bobine", nom: "Bobine KM" }, { type: "poles", nom: "Pôles KM" }, { type: "contact_no", nom: "Contact NO" }, { type: "contact_nf", nom: "Contact NF" }, { type: "relais", nom: "Relais KA" }, { type: "tempo_travail", nom: "Tempo. travail" }, { type: "tempo_repos", nom: "Tempo. repos" }, { type: "contact_tno", nom: "Contact tempo. NO" }, { type: "contact_tnf", nom: "Contact tempo. NF" }, { type: "contact_th_nf", nom: "Thermique 95-96" }, { type: "contact_th_no", nom: "Thermique 97-98" }, { type: "module", nom: "Module de sécurité" }] },
-    { cat: "rec", items: [{ type: "voyant", p: { couleur: "vert" }, nom: "Voyant" }, { type: "electrovanne", nom: "Électrovanne" }, { type: "moteur", nom: "Moteur 3~" }, { type: "moteur6", nom: "Moteur 6 bornes" }, { type: "condensateurs", nom: "Condensateurs" }, { type: "frein", nom: "Frein (levage)" }, { type: "moteur2v", nom: "Moteur 2 vitesses" }] },
-    { cat: "api", items: [{ type: "automate", nom: "Automate (API)" }, { type: "variateur", nom: "Variateur" }, { type: "potentiometre", nom: "Potentiomètre" }, { type: "demarreur", nom: "Démarreur" }] },
+    { cat: "cmd", items: [{ type: "bp_no", nom: "BP marche" }, { type: "bp_nf", nom: "BP arrêt" }, { type: "arret_urgence", nom: "Arrêt d'urgence" }, { type: "selecteur", nom: "Sélecteur" }, { type: "interrupteur", nom: "Interrupteur" }, { type: "fdc_no", nom: "Fin de course NO" }, { type: "fdc_nf", nom: "Fin de course NF" }, { type: "capteur", nom: "Capteur" }, { type: "capteur3", p: { type: "PNP" }, nom: "Capteur 3 fils PNP" }, { type: "capteur3", p: { type: "NPN" }, nom: "Capteur 3 fils NPN" }, { type: "transmetteur", nom: "Transmetteur 4-20 mA" }, { type: "sonde", nom: "Sonde PT100" }] },
+    { cat: "rel", items: [{ type: "bobine", nom: "Bobine KM" }, { type: "poles", nom: "Pôles KM" }, { type: "contact_no", nom: "Contact NO" }, { type: "contact_nf", nom: "Contact NF" }, { type: "relais", nom: "Relais KA" }, { type: "tempo_travail", nom: "Tempo. travail" }, { type: "tempo_repos", nom: "Tempo. repos" }, { type: "contact_tno", nom: "Contact tempo. NO" }, { type: "contact_tnf", nom: "Contact tempo. NF" }, { type: "contact_th_nf", nom: "Thermique 95-96" }, { type: "contact_th_no", nom: "Thermique 97-98" }, { type: "module", nom: "Module de sécurité" }, { type: "ssr", nom: "Relais statique" }] },
+    { cat: "rec", items: [{ type: "voyant", p: { couleur: "vert" }, nom: "Voyant" }, { type: "electrovanne", nom: "Électrovanne" }, { type: "moteur", nom: "Moteur 3~" }, { type: "moteur6", nom: "Moteur 6 bornes" }, { type: "condensateurs", nom: "Condensateurs" }, { type: "frein", nom: "Frein (levage)" }, { type: "moteur2v", nom: "Moteur 2 vitesses" }, { type: "chauffage", nom: "Résistance chauffante" }] },
+    { cat: "api", items: [{ type: "automate", nom: "Automate (API)" }, { type: "variateur", nom: "Variateur" }, { type: "potentiometre", nom: "Potentiomètre" }, { type: "demarreur", nom: "Démarreur" }, { type: "regulateur", nom: "Régulateur PID" }] },
     { cat: "po", items: [{ type: "chariot", nom: "Chariot sur rail" }, { type: "cuve", nom: "Cuve et pompe" }, { type: "tapis", nom: "Tapis et caisses" }, { type: "tri", nom: "Tapis de tri (vérin)" },
-      { type: "barriere", nom: "Barrière levante" }, { type: "montecharge", nom: "Monte-charge" }, { type: "station", nom: "Station de pompage" }, { type: "surpresseur", nom: "Surpresseur" }] },
+      { type: "barriere", nom: "Barrière levante" }, { type: "montecharge", nom: "Monte-charge" }, { type: "station", nom: "Station de pompage" }, { type: "surpresseur", nom: "Surpresseur" }, { type: "four", nom: "Four" }] },
     { cat: "sol", items: [{ type: "panneaux", nom: "Panneaux" }, { type: "sect_cc", nom: "Sectionneur continu" }, { type: "parafoudre", p: { poles: 2 }, nom: "Parafoudre" }, { type: "onduleur", nom: "Onduleur" },
       { type: "batterie", nom: "Batterie" }, { type: "irve", nom: "Borne de recharge" }] }
   ];

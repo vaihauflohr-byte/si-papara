@@ -30,6 +30,8 @@
     return { y: n1(2 - h), h, ax: n1(16 + 10 * Math.cos(a)), ay: n1(-56 + 10 * Math.sin(a)) };
   }
   const frBar = (v) => String(Math.round((Number(v) || 0) * 10) / 10).replace(".", ",");
+  // four : la lueur de l'intérieur (0 froid, 1 à 300 °C et plus)
+  const lueurFour = (temp) => n1(Math.max(0, Math.min(1, ((Number(temp) || 20) - 40) / 260)) * 0.85);
   // barrière (vue de dessus) : la lisse part du pied (0, −22) et traverse la voie ; levée, on la voit raccourcie ;
   // une voiture (40 px de long) a son avant à 100·x px (x : sa place sur la voie, la lisse en 0)
   function geoBarriere(pos) { return { y: n1(-22 + 50 * Math.cos(c01(pos) * 85 * Math.PI / 180)) }; }
@@ -541,6 +543,66 @@
         tx.push(T(-60, -62, ref, "middle", "ref"), T(-60, -50, (tri ? "tri" : "tapis") + " · moteur " + (p.moteur || "?"), "middle", "info"), T(97, 20, p.moteur || "?", "end", "ref"));
         break;
       }
+      case "sonde": {
+        // sonde PT100 : une résistance qui varie avec la température (rectangle barré, θ)
+        h += P("M0 -30V-12", c.a) + P("M0 30V12", c.b) + R(-6, -12, 12, 24, "corps-b") + P("M-12 14L12 -14M12 -14l-5.5 1.2M12 -14l-1.2 5.5", null, "fin2");
+        tx.push(T(-14, 1, ref, "end", "ref"), T(4, -21, "1", "start"), T(4, 25, "2", "start"), T(16, -14, "θ", "start", "moyen"), T(16, 2, "PT100", "start", "info"));
+        if (sim && E.temp != null) h += texte(16, 14, Math.round(E.temp) + " °C", "info", "start", ` data-tsonde="${esc(pc.id)}"`);
+        break;
+      }
+      case "ssr": {
+        // relais statique : à gauche sa sortie 1/L1 – 2/T1 (un triac), à droite son entrée A1+ A2− (une diode électroluminescente)
+        const on = sim && E.alim && !E.grille;
+        h += R(-32, -18, 64, 36, "corps-a" + (sim && E.grille ? " grille" : ""), ` rx="3"`);
+        h += P("M-20 -30V-18", c["1"]) + P("M-20 18V30", c["2"]) + P("M20 -30V-18", c.A1) + P("M20 18V30", c.A2);
+        h += P("M-20 -18V-9M-20 9V18") + P("M-27 -3H-13L-20 7ZM-27 7H-13L-20 -3Z", null, "fin2") + (on ? P("M-20 -9V9", null, "lien") : "");
+        h += P("M20 -18V-6M20 6V18") + `<path d="M14 -6H26L20 6Z" class="${on ? "corps-b alim" : "corps-b"}"/>` + P("M14 6H26", null, "fin2") + P("M27 -4l5 -4M30 -1l5 -4", null, "fin2");
+        tx.push(T(-36, 1, ref, "end", "ref"), T(0, -24, "SSR", "middle", "info"), T(-16, -24, "1", "start"), T(-16, 26, "2", "start"), T(24, -24, "A1+", "start"), T(24, 24, "A2−", "start"));
+        break;
+      }
+      case "chauffage": {
+        // résistance chauffante (élément chauffant : rectangle hachuré)
+        const on = sim && E.alim && !E.grille;
+        h += P("M0 -30V-14", c.a) + P("M0 30V14", c.b) + R(-8, -14, 16, 28, "corps-b" + (on ? " alim" : "") + (sim && E.grille ? " grille" : ""));
+        h += P("M-8 -4L8 -12M-8 4L8 -4M-8 12L8 4", null, "fin2");
+        tx.push(T(-12, 1, ref, "end", "ref"), T(4, -21, "1", "start"), T(4, 25, "2", "start"), T(12, -3, `${String(p.puissance).replace(".", ",")} kW`, "start", "info"), T(12, 9, on ? "chauffe" : (M.TENSIONS.find((x) => x.id === p.tension) || {}).nom || p.tension, "start", "info"));
+        break;
+      }
+      case "regulateur": {
+        // régulateur de température : afficheur de la mesure (rouge) et de la consigne (vert), voyant de la sortie ; L, N en haut ;
+        // à gauche la sortie logique (+, −, vers le relais statique), à droite l'entrée de la sonde PT100 (T1, T2)
+        const on = sim && E.alim && !E.grille;
+        h += R(-30, -32, 80, 80, "corps-a" + (sim && E.grille ? " grille" : ""), ` rx="4"`);
+        for (const b of M.bornesLocales(pc)) {
+          const x = b.x * 10, y = b.y * 10;
+          if (b.d === "n") { h += P(`M${x} ${y}V-32`, c[b.id]); tx.push(T(x, -24, b.n, "middle", "num")); }
+          else if (b.d === "o") { h += P(`M${x} ${y}H-30`, c[b.id]); tx.push(T(-26, y, b.n, "start", "num")); }
+          else { h += P(`M${x} ${y}H50`, c[b.id]); tx.push(T(46, y, b.n, "end", "num")); }
+        }
+        h += R(-14, -14, 44, 18, "ecran", ` rx="2"`) + R(-14, 8, 44, 12, "ecran", ` rx="2"`);
+        const pv = !on ? "" : E.sonde ? String(Math.round(E.pv == null ? 0 : E.pv)) : "----";
+        h += `<text x="8" y="-4.5" class="ecran-t" text-anchor="middle" dominant-baseline="central" style="fill:#ff6b6b" data-pvr="${esc(pc.id)}">${pv}</text>`;
+        h += `<text x="8" y="14.5" class="ecran-t" text-anchor="middle" dominant-baseline="central">${on ? Math.round(Number(p.sp) || 0) : ""}</text>`;
+        h += `<circle cx="-6" cy="33" r="3.2" class="led${on && E.sortie ? " on-s" : ""}" data-out="${esc(pc.id)}"/>`;
+        tx.push(T(0, 33, "OUT", "start", "num"), T(-34, 6, ref, "end", "ref"), T(-34, 18, "régulateur PID", "end", "info"));
+        if (!sim) tx.push(T(-30, 58, `consigne ${Math.round(Number(p.sp) || 0)} °C`, "start", "info"));
+        break;
+      }
+      case "four": {
+        // four (étuve) : la caisse, l'intérieur qui rougeoie avec la chaleur, la résistance en bas, la sonde en haut, la porte à gauche
+        const temp = sim ? E.temp : Number(p.depart) || 20, ouvert = sim && !!E.porte, chauffe = sim && !!E.chauffe;
+        h += R(-100, -70, 200, 140, "corps-a", ` rx="8"`) + R(-84, -54, 150, 108, "paroi-four", ` rx="3" style="fill:#e8590c;fill-opacity:${lueurFour(temp)}" data-four="${esc(pc.id)}"`);
+        h += R(-84, -54, 150, 108, "", ` rx="3" fill="none" stroke="currentColor" stroke-width="1.6"`);
+        h += P("M-74 40l8 -8l8 8l8 -8l8 8l8 -8l8 8l8 -8l8 8l8 -8l8 8l8 -8l8 8l8 -8l8 8l8 -8l8 8", null, chauffe ? "chauffe-r" : "fin2");
+        h += P("M40 -54V-24", null, "fin2") + `<circle cx="40" cy="-20" r="4" class="plein"/>`;
+        h += ouvert ? P("M-84 -54L-112 -70V60L-84 54", null, "fin2") : P("M-84 -54V54", null, "paroi");
+        h += R(74, -44, 22, 40, "ecran", ` rx="2"`) + `<text x="85" y="-24" class="ecran-t" text-anchor="middle" dominant-baseline="central" style="fill:#ff6b6b;font-size:9px" data-temp="${esc(pc.id)}">${Math.round(temp)}°</text>`;
+        if (String(p.sonde || "").trim()) tx.push(T(34, -34, p.sonde, "end", "ref"), T(34, -22, "sonde", "end", "info"));
+        if (String(p.chauffage || "").trim()) tx.push(T(-60, 22, p.chauffage, "start", "ref"), T(-40, 22, chauffe ? "chauffe" : "résistance", "start", "info"));
+        tx.push(T(-100, -78, ref, "start", "ref"), T(-60, -78, "four", "start", "info"));
+        if (ouvert) tx.push(T(-100, 84, "porte ouverte : il perd sa chaleur", "start", "alerte"));
+        break;
+      }
       case "transmetteur": {
         // transmetteur 4-20 mA deux fils : repère d'instrument (cercle ; PT : pression, LT : niveau), + en haut, − en bas
         const on = sim && !!E.alim, code = p.mesure === "niveau" ? "LT" : "PT";
@@ -812,6 +874,6 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0} ${y0} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}"><style>${CSS_FEUILLE}</style><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#fff"/>${P.join("")}</svg>`;
   }
 
-  const API = { dessiner, icone, geoChariot, geoCuve, geoSurpresseur, frBar, geoTapis, geoTri, geoBarriere, geoVoiture, geoCabine, COUL_POT, COUL_VOYANT, NOM_POT, CSS_FEUILLE, schemaSvg };
+  const API = { dessiner, icone, geoChariot, geoCuve, geoSurpresseur, frBar, lueurFour, geoTapis, geoTri, geoBarriere, geoVoiture, geoCabine, COUL_POT, COUL_VOYANT, NOM_POT, CSS_FEUILLE, schemaSvg };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasSymboles = API;
 })(typeof window !== "undefined" ? window : globalThis);

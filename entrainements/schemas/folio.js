@@ -16,8 +16,8 @@
   const W = 10;   // largeur d'une colonne, en pas
   const BOB = new Set(["bobine", "relais", "tempo_travail", "tempo_repos"]);
   const LIES = { contact_no: "no", contact_nf: "nf", contact_tno: "no", contact_tnf: "nf", contact_th_nf: "nf", contact_th_no: "no", poles: "poles" };
-  const TERRAIN = new Set(["moteur", "moteur6", "moteur2v", "fdc_no", "fdc_nf", "capteur", "capteur3", "transmetteur", "electrovanne", "frein", "panneaux", "irve"]);
-  const PO = new Set(["chariot", "cuve", "tapis", "tri", "barriere", "montecharge", "station", "surpresseur"]);
+  const TERRAIN = new Set(["moteur", "moteur6", "moteur2v", "fdc_no", "fdc_nf", "capteur", "capteur3", "transmetteur", "sonde", "electrovanne", "frein", "chauffage", "panneaux", "irve"]);
+  const PO = new Set(["chariot", "cuve", "tapis", "tri", "barriere", "montecharge", "station", "surpresseur", "four"]);
   const esc = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const nb = (x) => String(x).replace(".", ",");
   const tens = (id) => { const t = (M.TENSIONS || []).find((q) => q.id === id); return t ? t.nom : id || ""; };
@@ -28,6 +28,7 @@
     chariot: { moteur: "moteur du chariot", gauche: "fin de course gauche", droite: "fin de course droite" },
     cuve: { moteur: "moteur de la pompe", bas: "niveau bas de la cuve", haut: "niveau haut de la cuve", transmetteur: "niveau de la cuve (4-20 mA)" },
     surpresseur: { moteur: "moteur de la pompe du surpresseur", transmetteur: "pression du surpresseur (4-20 mA)" },
+    four: { chauffage: "résistance du four", sonde: "température du four" },
     tapis: { moteur: "moteur du tapis", capteur: "cellule : voit passer les caisses" },
     tri: { moteur: "moteur du tapis", capteur: "cellule au bout du tapis", verin: "électrovanne du vérin", rentre: "vérin rentré", sorti: "vérin sorti" },
     barriere: { moteur: "moteur de la lisse", haut: "barrière levée", bas: "barrière baissée", amont: "boucle de détection amont", aval: "boucle de détection aval", badge: "badge", vert: "feu vert", rouge: "feu rouge" },
@@ -113,6 +114,10 @@
         case "transfo": d = "Transformateur de commande"; c = [`${P.prim} V / ${P.sec} V`]; break;
         case "voyant": d = "Voyant"; c = [P.couleur, tens(P.tension)]; break;
         case "electrovanne": d = "Électrovanne (bobine de distributeur)"; c = [tens(P.tension)]; break;
+        case "sonde": d = "Sonde de température PT100"; c = ["2 fils"]; break;
+        case "ssr": d = "Relais statique"; c = ["entrée 3-32 V continu", "sortie une phase, 230 V"]; break;
+        case "chauffage": d = "Résistance chauffante"; c = [`${nb(P.puissance)} kW`, tens(P.tension)]; break;
+        case "regulateur": d = "Régulateur de température PID"; c = [`consigne ${nb(P.sp)} °C`, `Xp ${nb(P.xp)} °C, Ti ${nb(P.ti)} s, Td ${nb(P.td)} s`, "230 V"]; break;
         case "transmetteur": d = P.mesure === "niveau" ? "Transmetteur de niveau 4-20 mA" : "Transmetteur de pression 4-20 mA"; c = [P.mesure === "niveau" ? "0-100 %" : `0-${nb(P.etendue)} bar`, "2 fils, 24 V continu"]; break;
         case "frein": d = "Frein à manque de courant (moteur de levage)"; c = [tens(P.tension)]; break;
         case "moteur": d = "Moteur asynchrone triphasé"; c = [`${nb(P.puissance)} kW`]; break;

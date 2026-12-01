@@ -30,7 +30,8 @@
     bp_no: "bouton", bp_nf: "bouton", arret_urgence: "au", selecteur: "selecteur", interrupteur: "interrupteur",
     fdc_no: "fdc", fdc_nf: "fdc", capteur: "capteur", transfo: "transfo", voyant: "voyant", moteur: "moteur", moteur6: "moteur", moteur2v: "moteur",
     automate: "automate", variateur: "variateur", demarreur: "demarreur", potentiometre: "potentiometre", capteur3: "capteur", chariot: "chariot", cuve: "cuve", tapis: "tapis", tri: "tri", electrovanne: "electrovanne",
-    barriere: "barriere", montecharge: "montecharge", station: "station", differentiel: "differentiel", cpi: "cpi", condensateurs: "condensateurs", irve: "irve", module: "module", frein: "frein", transmetteur: "transmetteur", surpresseur: "surpresseur" };
+    barriere: "barriere", montecharge: "montecharge", station: "station", differentiel: "differentiel", cpi: "cpi", condensateurs: "condensateurs", irve: "irve", module: "module", frein: "frein", transmetteur: "transmetteur", surpresseur: "surpresseur",
+    sonde: "sonde", ssr: "ssr", chauffage: "chauffage", regulateur: "regulateur", four: "four" };
   const MULTI = new Set(["bouton", "au", "selecteur", "interrupteur", "fdc", "capteur"]);   // plusieurs contacts pour un même appareil
   const A_BOBINE = new Set(["contacteur", "relais", "travail", "repos"]);
   const NOM_SORTE = { contacteur: "le contacteur", relais: "le relais", travail: "le relais temporisé", repos: "le relais temporisé",
@@ -39,7 +40,8 @@
     fusible: "le fusible", bouton: "le bouton", au: "l'arrêt d'urgence", selecteur: "le sélecteur", interrupteur: "l'interrupteur",
     fdc: "le fin de course", capteur: "le capteur", transfo: "le transformateur", voyant: "le voyant", moteur: "le moteur",
     automate: "l'automate", variateur: "le variateur", demarreur: "le démarreur", potentiometre: "le potentiomètre", chariot: "le chariot", cuve: "la cuve", tapis: "le tapis", tri: "le tapis de tri", electrovanne: "l'électrovanne",
-    barriere: "la barrière", montecharge: "le monte-charge", station: "la station de pompage", module: "le module de sécurité", frein: "le frein", transmetteur: "le transmetteur", surpresseur: "le surpresseur" };
+    barriere: "la barrière", montecharge: "le monte-charge", station: "la station de pompage", module: "le module de sécurité", frein: "le frein", transmetteur: "le transmetteur", surpresseur: "le surpresseur",
+    sonde: "la sonde", ssr: "le relais statique", chauffage: "la résistance chauffante", regulateur: "le régulateur", four: "le four" };
   const T_DS = { U: "2/T1", V: "4/T2", W: "6/T3" };   // les sorties d'un démarreur progressif
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const nf1 = (x) => String(Math.round(x * 10) / 10).replace(".", ",");
@@ -116,7 +118,10 @@
         // rPrec : la boucle S33-S34 était fermée au dernier passage (il s'arme sur un front montant ; vrai au départ : pas
         // de réarmement tout seul à la mise sous tension)
         case "module": Object.assign(d, { alim: false, grille: false, sorties: false, discord: false, rPrec: true, c1: false, c2: false, r: false }); break;
-        case "voyant": case "electrovanne": case "frein": Object.assign(d, { alim: false, grille: false }); break;
+        case "voyant": case "electrovanne": case "frein": case "ssr": case "chauffage": Object.assign(d, { alim: false, grille: false }); break;
+        case "regulateur": Object.assign(d, { alim: false, grille: false, sortie: false, u: 0, I: 0, pvPrec: null, derF: 0, pv: null, sonde: null }); break;
+        case "sonde": Object.assign(d, { temp: 20 }); break;
+        case "four": { const t0 = clamp(Number(P.depart) || 20, -20, 60); Object.assign(d, { temp: t0, tvue: t0, porte: false, hf: 0, pic: t0, creux: t0, ecart: 0, hist: [], chauffe: false }); break; }
         case "condensateurs": d.alim = false; break;   // batterie de condensateurs : alimentée quand ses trois bornes voient les trois phases
         // borne de recharge : alimentée quand la phase et le neutre (ou les trois phases) arrivent ; elle charge si une voiture est
         // branchée ; « sur » = la protection juste en amont, quand son calibre est trop petit (elle déclenche après SEUIL_IRVE)
@@ -256,6 +261,8 @@
       } else if (T === "variateur" && d) {
         cond.push({ pc, i: 0, n1: nd(pc, "R1A"), n2: nd(pc, "R1C"), b1: "R1A", b2: "R1C", ferme: () => d.alim && !d.grille && !d.defaut });
         cond.push({ pc, i: 1, n1: nd(pc, "PE"), n2: nd(pc, "PE2"), b1: "PE", b2: "PE2", ferme: () => true });   // la borne de terre traverse le variateur
+      } else if (T === "ssr" && d) {
+        cond.push({ pc, i: 0, n1: nd(pc, "1"), n2: nd(pc, "2"), b1: "1", b2: "2", ferme: () => d.alim && !d.grille });
       } else if (T === "module" && d) {
         cond.push({ pc, i: 0, n1: nd(pc, "13"), n2: nd(pc, "14"), b1: "13", b2: "14", ferme: () => d.sorties });
         cond.push({ pc, i: 1, n1: nd(pc, "23"), n2: nd(pc, "24"), b1: "23", b2: "24", ferme: () => d.sorties });
@@ -290,6 +297,9 @@
         d.k = k;
         sources.push({ n: nd(pc, "P24"), pot: "+24", actif: () => d.alim && !d.grille }, { n: nd(pc, "COM"), pot: "0V", actif: () => d.alim && !d.grille });
         analog.push({ n: nd(pc, "P10"), valeur: () => 10, actif: () => d.alim && !d.grille });
+      } else if (pc.type === "regulateur") {
+        const d = devDe.get(pc.id);
+        sources.push({ n: nd(pc, "OP"), pot: "+24", actif: () => d.alim && !d.grille && d.sortie }, { n: nd(pc, "OM"), pot: "0V", actif: () => d.alim && !d.grille });
       } else if (pc.type === "demarreur") {   // ses sorties suivent ses entrées (mêmes phases), le temps de la rampe et après
         const d = devDe.get(pc.id), k = "V:" + d.cle;
         ["U", "V", "W"].forEach((b, i) => { INFO[k + ":" + b] = { chaud: true, net: k, ph: i, nom: `${d.ref} ${T_DS[b]}`, var: d }; sources.push({ n: nd(pc, b), pot: k + ":" + b, actif: () => sortieVar(d) }); });
@@ -322,6 +332,9 @@
       if (M.BOBINES.indexOf(pc.type) >= 0) charges.push({ pc, d, n1: nd(pc, "a"), n2: nd(pc, "b"), b1: "a", b2: "b", cote: lireTension(P.tension), sorte: "bobine" });
       else if (pc.type === "voyant") charges.push({ pc, d, n1: nd(pc, "a"), n2: nd(pc, "b"), b1: "a", b2: "b", cote: lireTension(P.tension), sorte: "voyant" });
       else if (pc.type === "electrovanne") charges.push({ pc, d, n1: nd(pc, "a"), n2: nd(pc, "b"), b1: "a", b2: "b", cote: lireTension(P.tension), sorte: "ev" });
+      else if (pc.type === "chauffage") charges.push({ pc, d, n1: nd(pc, "a"), n2: nd(pc, "b"), b1: "a", b2: "b", cote: lireTension(P.tension), sorte: "chauffage" });
+      else if (pc.type === "ssr") charges.push({ pc, d, n1: nd(pc, "A1"), n2: nd(pc, "A2"), b1: "A1", b2: "A2", cote: lireTension("24="), sorte: "ssr" });
+      else if (pc.type === "regulateur") charges.push({ pc, d, n1: nd(pc, "L"), n2: nd(pc, "N"), b1: "L", b2: "N", cote: lireTension("230~"), sorte: "regulateur" });
       else if (pc.type === "frein") charges.push({ pc, d, n1: nd(pc, "a"), n2: nd(pc, "b"), b1: "a", b2: "b", cote: lireTension(P.tension), sorte: "frein" });
       else if (pc.type === "transfo") charges.push({ pc, d, n1: nd(pc, "p1"), n2: nd(pc, "p2"), b1: "p1", b2: "p2", cote: { v: Number(P.prim) || 400, ac: true }, sorte: "transfo" });
       else if (pc.type === "capteur3") charges.push({ pc, d, n1: nd(pc, "BN"), n2: nd(pc, "BU"), b1: "BN", b2: "BU", cote: { v: 24, ac: false }, sorte: "capteur3" });
@@ -473,7 +486,7 @@
       }
     }
     // tout ce que le point fixe peut mettre sous tension : bobines, transformateurs, capteurs 3 fils
-    const sousTension = [...new Set(bobines.concat(charges.filter((ch) => ch.sorte === "capteur3" || ch.sorte === "module").map((ch) => ch.d)))];
+    const sousTension = [...new Set(bobines.concat(charges.filter((ch) => ch.sorte === "capteur3" || ch.sorte === "module" || ch.sorte === "ssr" || ch.sorte === "regulateur").map((ch) => ch.d)))];
     const signature = () => sousTension.map((d) => (d.alim ? "1" : "0")).join("");
 
     let dernier = null, vibrent = new Set();
@@ -487,12 +500,12 @@
         if (cf.length) { traiterCourt(cf[0], uf); continue; }
         const off = [], on = [];
         for (const ch of charges) {
-          if (ch.sorte === "voyant" || ch.sorte === "ev" || ch.sorte === "frein") continue;
+          if (ch.sorte === "voyant" || ch.sorte === "ev" || ch.sorte === "frein" || ch.sorte === "chauffage") continue;
           const d = ch.d; if (bloques.has(d)) continue;
           const j = ch.coupee ? { on: false, etat: "" } : jugerCharge(ch, uf, m);
           if (j.grille && !d.grille) {
             d.grille = true;
-            log("erreur", `${ch.sorte === "transfo" ? "Le transformateur" : ch.sorte === "capteur3" ? "Le capteur" : ch.sorte === "module" ? "Le module de sécurité" : "La bobine"} ${d.ref} (${txtTension(ch.cote)}) reçoit ${txtTension(j.u)} : ${ch.sorte === "transfo" ? "il grille" : ch.sorte === "capteur3" ? "il est détruit" : "elle grille"} !`, { refs: [d.ref] });
+            log("erreur", `${ch.sorte === "transfo" ? "Le transformateur" : ch.sorte === "capteur3" ? "Le capteur" : ch.sorte === "module" ? "Le module de sécurité" : ch.sorte === "ssr" ? "L'entrée du relais statique" : ch.sorte === "regulateur" ? "Le régulateur" : "La bobine"} ${d.ref} (${txtTension(ch.cote)}) reçoit ${txtTension(j.u)} : ${ch.sorte === "transfo" ? "il grille" : ch.sorte === "capteur3" ? "il est détruit" : "elle grille"} !`, { refs: [d.ref] });
           }
           const veut = j.on && !d.grille;
           if (veut !== d.alim) (veut ? on : off).push(d);
@@ -531,9 +544,9 @@
       oscilleAvant = oscille;
       // voyants, électrovannes, freins
       for (const ch of charges) {
-        if (ch.sorte !== "voyant" && ch.sorte !== "ev" && ch.sorte !== "frein") continue;
+        if (ch.sorte !== "voyant" && ch.sorte !== "ev" && ch.sorte !== "frein" && ch.sorte !== "chauffage") continue;
         const j = ch.coupee ? { on: false, etat: "" } : juger(ch, tensionCharge(ch, uf, m));
-        if (j.grille && !ch.d.grille) { ch.d.grille = true; log("erreur", `${ch.sorte === "ev" ? "La bobine de l'électrovanne" : ch.sorte === "frein" ? "La bobine du frein" : "Le voyant"} ${ch.d.ref} (${txtTension(ch.cote)}) reçoit ${txtTension(j.u)} : ${ch.sorte === "ev" ? "elle grille" : "il grille"} !`, { refs: [ch.d.ref] }); }
+        if (j.grille && !ch.d.grille) { ch.d.grille = true; log("erreur", `${ch.sorte === "ev" ? "La bobine de l'électrovanne" : ch.sorte === "frein" ? "La bobine du frein" : ch.sorte === "chauffage" ? "La résistance chauffante" : "Le voyant"} ${ch.d.ref} (${txtTension(ch.cote)}) reçoit ${txtTension(j.u)} : ${ch.sorte === "ev" ? "elle grille" : "il grille"} !`, { refs: [ch.d.ref] }); }
         ch.d.alim = j.on && !ch.d.grille;
       }
       // oscillations
@@ -561,6 +574,7 @@
     const demarreurs = appareils.filter((d) => d.sorte === "demarreur" && d.principal), convs = variateurs.concat(demarreurs);
     const modules = appareils.filter((d) => d.sorte === "module" && d.principal);
     const transmetteurs = appareils.filter((d) => d.sorte === "transmetteur" && d.principal);
+    const regulateurs = appareils.filter((d) => d.sorte === "regulateur" && d.principal), sondes = appareils.filter((d) => d.sorte === "sonde" && d.principal);
     const NOMB = { P24: "+24V", LI1: "LI1", LI2: "LI2", LI3: "LI3", LI4: "LI4", COM: "COM", P10: "+10V", AI1: "AI1" };
     /* tension 0-10 V d'un nœud, par rapport au 0 V (null : en l'air ; NaN : alternatif ou mélange) */
     function vNoeud(uf, m, n, sauf, prof) {
@@ -576,17 +590,19 @@
       for (const d of variateurs) x += (d.alim ? "1" : "0") + (d.grille ? "g" : "") + (d.defaut || "") + (sortieVar(d) ? "1" : "0") + ";";
       for (const d of demarreurs) x += (d.alim ? "1" : "0") + (d.grille ? "g" : "") + (d.defaut || "") + (sortieVar(d) ? "1" : "0") + (finDS(d) ? "f" : "") + ";";
       for (const d of modules) x += (d.sorties ? "1" : "0") + (d.discord ? "d" : "") + ";";
+      for (const d of regulateurs) x += (d.sortie ? "1" : "0") + (d.sonde ? "s" : "") + ";";
       return x;
     }
     function electronique(uf, m) {
       const iso = isoDef.size || differentiels.length || cpis.length || itDouble || itPhase;
-      if (!automates.length && !variateurs.length && !demarreurs.length && !modules.length && !iso) { for (const tr of transmetteurs) { tr.alim = false; tr.envers = false; } return null; }
+      if (!automates.length && !variateurs.length && !demarreurs.length && !modules.length && !regulateurs.length && !iso) { for (const tr of transmetteurs) { tr.alim = false; tr.envers = false; } return null; }
       const avant = sigElec() + sigIso();
       for (const tr of transmetteurs) { tr.alim = false; tr.envers = false; }
       for (const d of automates) majAutomate(d, uf, m);
       for (const d of variateurs) majVariateur(d, uf, m);
       for (const d of demarreurs) majDemarreur(d, uf, m);
       for (const d of modules) majModule(d, uf);
+      for (const d of regulateurs) majRegulateur(d, uf);
       if (iso) majIsolement(uf, m);
       const apres = sigElec() + sigIso();
       return apres === avant ? null : apres;
@@ -666,6 +682,20 @@
       d.dir = d.fs !== 0 ? Math.sign(d.fs) : d.cible !== 0 ? Math.sign(d.cible) : d.dir;
       INFO[d.k + ":V"].ph = d.dir > 0 ? 1 : 2; INFO[d.k + ":W"].ph = d.dir > 0 ? 2 : 1;   // marche arrière : deux phases croisées
     }
+    /* régulateur : sa sonde est branchée quand ses deux bornes sont sur T1 et T2 (dans un sens ou dans l'autre) ; sa sortie logique
+       est allumée pendant u % de chaque période « cycle » (u : la sortie du PID, de 0 à 100 %) */
+    function majRegulateur(d, uf) {
+      const pc = d.principal, n1 = nd(pc, "T1"), n2 = nd(pc, "T2"), r = (n) => (n >= 0 ? uf.find(n) : -1);
+      d.sonde = null;
+      if (n1 >= 0 && n2 >= 0) for (const s of sondes) {
+        const a = r(nd(s.principal, "a")), b = r(nd(s.principal, "b"));
+        if (a >= 0 && b >= 0 && a !== b && ((a === r(n1) && b === r(n2)) || (a === r(n2) && b === r(n1)))) { d.sonde = s; break; }
+      }
+      const fo = d.sonde && d.sonde.pilote && d.sonde.pilote.sorte === "four" ? d.sonde.pilote : null;
+      d.pv = d.sonde ? (fo ? fo.tvue : 20) : null;
+      const Tc = clamp(Number(M.parametres(pc).cycle) || 2, 0.2, 60) * 1000, ph = ((t % Tc) + Tc) % Tc;
+      d.sortie = !!(d.alim && !d.grille && d.sonde && d.u > 0 && (d.u >= 100 || ph + 1e-6 < (d.u / 100) * Tc));
+    }
     /* module de sécurité : un canal est fermé quand ses deux bornes sont reliées (le contact de l'arrêt d'urgence fermé) ;
        il s'arme au front montant de la boucle S33-S34 (réarmement et boucle de retour), les deux canaux fermés ; il désarme dès
        qu'un canal s'ouvre. Si un seul canal s'est ouvert (l'autre ponté, ou un contact soudé), il attend que les deux s'ouvrent. */
@@ -740,8 +770,8 @@
 
     /* ----- partie opérative animée : chariot sur rail, cuve et pompe, tapis et caisses ----- */
     // Elle lit l'état d'un moteur (sens, vitesse) et actionne des fins de course ou des capteurs, par leurs repères.
-    const systemes = appareils.filter((d) => /^(chariot|cuve|tapis|tri|barriere|montecharge|station|surpresseur)$/.test(d.sorte) && d.principal);
-    const NOM_PO = { chariot: "Le chariot", cuve: "La cuve", tapis: "Le tapis", tri: "Le tapis de tri", barriere: "La barrière", montecharge: "Le monte-charge", station: "La station de pompage", surpresseur: "Le surpresseur" };
+    const systemes = appareils.filter((d) => /^(chariot|cuve|tapis|tri|barriere|montecharge|station|surpresseur|four)$/.test(d.sorte) && d.principal);
+    const NOM_PO = { chariot: "Le chariot", cuve: "La cuve", tapis: "Le tapis", tri: "Le tapis de tri", barriere: "La barrière", montecharge: "Le monte-charge", station: "La station de pompage", surpresseur: "Le surpresseur", four: "Le four" };
     // barrière : la lisse va de 0 (fermée) à 1 (levée) en « duree » secondes. Les voitures roulent sur une voie (x : de −1 à 1,6 ;
     // la lisse en 0 ; x est l'avant de la voiture, longue de 0,4). Une voiture attend au pied de la lisse (avant en −0,06) tant que
     // la lisse n'est pas levée à 90 % ; une fois engagée, elle passe. Sous la lisse (de −0,02 à 0,02), elle l'empêche de descendre
@@ -800,7 +830,7 @@
         if (!d) remarques.push({ niveau: "alerte", texte: `${nom} : aucun appareil ne porte le repère ${r} (${quoi}).`, refs: [s.ref] });
         return d || null;
       };
-      const m = lien(P.moteur, cu || s.sorte === "surpresseur" ? "sa pompe" : "son moteur");
+      const m = s.sorte === "four" ? null : lien(P.moteur, cu || s.sorte === "surpresseur" ? "sa pompe" : "son moteur");
       s.mot = m && m.sorte === "moteur" ? m : null;
       if (m && !s.mot) remarques.push({ niveau: "alerte", texte: `${nom} : ${m.ref} n'est pas un moteur.`, refs: [s.ref] });
       const capt = (r, quoi) => {
@@ -820,6 +850,15 @@
       if (ch) { s.cG = capt(P.gauche, "fin de course gauche"); s.cD = capt(P.droite, "fin de course droite"); }
       else if (cu) { s.cB = capt(P.bas, "niveau bas"); s.cH = capt(P.haut, "niveau haut"); s.tr = trans(P.transmetteur, "transmetteur de niveau"); }
       else if (s.sorte === "surpresseur") s.tr = trans(P.transmetteur, "transmetteur de pression");
+      else if (s.sorte === "four") {
+        const c = lien(P.chauffage, "sa résistance chauffante");
+        s.chauf = c && c.sorte === "chauffage" ? c : null;
+        if (c && !s.chauf) remarques.push({ niveau: "alerte", texte: `${nom} : ${c.ref} n'est pas une résistance chauffante.`, refs: [s.ref] });
+        const so = lien(P.sonde, "sa sonde de température");
+        s.so = so && so.sorte === "sonde" ? so : null;
+        if (so && !s.so) remarques.push({ niveau: "alerte", texte: `${nom} : ${so.ref} n'est pas une sonde PT100.`, refs: [s.ref] });
+        if (s.so) { if (s.so.pilote && s.so.pilote !== s) remarques.push({ niveau: "alerte", texte: `${s.so.ref} est dans deux fours.`, refs: [s.so.ref] }); s.so.pilote = s; s.so.piloteRef = s.ref; }
+      }
       else if (s.sorte === "barriere") { s.cH = capt(P.haut, "barrière ouverte"); s.cB = capt(P.bas, "barrière fermée"); s.cA = capt(P.amont, "boucle amont"); s.cV = capt(P.aval, "boucle aval"); }
       else if (s.sorte === "montecharge") {
         s.cB = capt(P.bas, "cabine en bas"); s.cH = capt(P.haut, "cabine en haut"); s.cRB = capt(P.ralbas, "ralentissement en bas"); s.cRH = capt(P.ralhaut, "ralentissement en haut");
@@ -980,6 +1019,20 @@
           const va = s.mot && s.mot.var, commande = !!s.mot && (va ? va.alim && va.ordre !== 0 : tourne(s.mot));
           if (commande && !s.porte && !s.danger) { s.danger = true; s.dangers++; log("erreur", `Danger : la cabine du monte-charge ${s.ref} bouge alors que la porte est ouverte ! Elle ne doit partir que porte fermée${s.cP ? " (" + s.cP.ref + " actionné)" : ""}.`, { refs: [s.ref] }); }
           if (!commande || s.porte) s.danger = false;
+        } else if (s.sorte === "four") {
+          // premier ordre : il tend vers depart + (tmax − depart) quand il chauffe (vers depart sinon), en duree secondes ; porte
+          // ouverte : il perd trois fois plus vite (la température visée et la constante de temps divisées par 3). La chaleur arrive
+          // à la sonde avec un retard (tvue).
+          const P = M.parametres(s.principal), ta = clamp(Number(P.depart) || 20, -20, 60), tm = clamp(Number(P.tmax) || 300, ta + 10, 1500);
+          const tau = clamp(Number(P.duree) || 60, 5, 3600) * 1000, ret = clamp(Number(P.retard) || 0, 0, 60) * 1000;
+          s.chauffe = !!(s.chauf && s.chauf.alim && !s.chauf.grille);
+          // la résistance et les parois ne chauffent l'air (et la sonde) qu'avec retard : la chaleur apportée suit l'alimentation de
+          // la résistance avec la constante de temps « retard » (elle lisse aussi les impulsions du relais statique)
+          s.hf += ((s.chauffe ? 1 : 0) - s.hf) * (1 - Math.exp(-dt / Math.max(1, ret)));
+          const k = s.porte ? 3 : 1, cible = ta + ((tm - ta) * s.hf) / k;
+          s.temp = cible + (s.temp - cible) * Math.exp((-dt * k) / tau);
+          s.tvue = s.temp;
+          suivre(s, s.temp, t + dt);
         } else if (s.sorte === "surpresseur") {
           // pompe centrifuge : à la vitesse x (1 à 50 Hz), pression à débit nul pmax·x², débit x·√(1 − p / (pmax·x²)) (clapet
           // anti-retour : rien au-dessus) ; robinets : conso·√(p / pmax) ; le ballon : dp/dt = (débit pompe − robinets)·pmax / duree
@@ -1021,12 +1074,13 @@
     // son écart sur les 3 dernières secondes (stable ou non)
     function suivre(s, v, tf) {
       s.pic = Math.max(s.pic, v); s.creux = Math.min(s.creux, v);
-      s.hist.push([tf, s.sorte === "surpresseur" ? v : v / 100]); while (s.hist.length > 2 && s.hist[0][0] < tf - 3000) s.hist.shift();
+      const cu = s.sorte === "cuve", fen = s.sorte === "four" ? 10000 : 3000;   // le four : sur 10 s (il est lent)
+      s.hist.push([tf, cu ? v / 100 : v]); while (s.hist.length > 2 && s.hist[0][0] < tf - fen) s.hist.shift();
       let a = Infinity, b = -Infinity; for (const q of s.hist) { if (q[1] < a) a = q[1]; if (q[1] > b) b = q[1]; }
-      s.ecart = s.hist.length ? (b - a) * (s.sorte === "surpresseur" ? 1 : 100) : 0;
+      s.ecart = s.hist.length ? (b - a) * (cu ? 100 : 1) : 0;
     }
     function prochainSysteme(s) {
-      if (s.sorte === "surpresseur") return Infinity;   // continu : avancer() va par petits pas (continu())
+      if (s.sorte === "surpresseur" || s.sorte === "four") return Infinity;   // continu : avancer() va par petits pas (continu())
       if (bande(s)) {   // le prochain bord de caisse devant le capteur, dans un sens ou dans l'autre ; et la course du vérin
         let te = Infinity;
         const vt = vitCible(s, true), vm = Math.max(Math.abs(s.vit), Math.abs(vt));
@@ -1182,6 +1236,21 @@
       for (let k = H.length - 1; k >= 0; k--) if (H[k][0] <= tv) { const a = H[k], b = H[k + 1]; return !b ? a[1] : a[1] + ((b[1] - a[1]) * (tv - a[0])) / Math.max(1e-9, b[0] - a[0]); }
       return s.pres;
     }
+    // régulateur de température : sortie (en %) = 100 / Xp × (erreur + intégrale de l'erreur / Ti − Td × vitesse de la mesure) ; erreur
+    // = consigne − mesure (°C) ; l'intégrale ne grossit plus quand la sortie est en butée ; Ti = 0 : pas d'intégrale
+    function regPID(d, dt) {
+      const P = M.parametres(d.principal), s = dt / 1000, so = d.sonde, f = so && so.pilote && so.pilote.sorte === "four" ? so.pilote : null;
+      d.pv = so ? (f ? f.tvue : 20) : null;
+      if (!(d.alim && !d.grille && so)) { d.u = 0; d.I = 0; d.pvPrec = null; d.derF = 0; return; }
+      const sp = Number(P.sp) || 0, xp = clamp(Number(P.xp) || 20, 0.1, 1000), ti = Math.max(0, Number(P.ti) || 0), td = Math.max(0, Number(P.td) || 0), e = sp - d.pv;
+      if (d.pvPrec != null && s > 0) { const a = Math.min(1, s / 2); d.derF += a * ((d.pv - d.pvPrec) / Math.max(s, 1e-6) - d.derF); }   // dérivée filtrée sur 2 s
+      d.pvPrec = d.pv;
+      let I = ti > 0 ? d.I + (e * s) / ti : 0;
+      const u0 = (100 / xp) * (e + I - td * d.derF);
+      if ((u0 > 100 && e > 0) || (u0 < 0 && e < 0)) I = d.I;
+      d.I = clamp(I, -2 * xp, 2 * xp);
+      d.u = clamp((100 / xp) * (e + d.I - td * d.derF), 0, 100);
+    }
     function majTransmetteurs() {   // la mesure de chaque transmetteur : 4 mA en bas de son étendue, 20 mA en haut
       for (const d of transmetteurs) {
         const s = d.pilote, P = M.parametres(d.principal);
@@ -1192,9 +1261,10 @@
       }
     }
     // une régulation qui tourne, ou un surpresseur qui vit : avancer() va par pas de 50 ms au plus
-    const continu = () => variateurs.some((d) => d.origine === "PID" && d.alim && !d.defaut && d.ordre !== 0) || systemes.some((s) => s.sorte === "surpresseur" && (s.vitP > 0 || tourne(s.mot) || (s.pres > 1e-3 && s.conso > 0)));
+    const continu = () => regulateurs.some((d) => d.alim && !d.grille) || systemes.some((s) => s.sorte === "four" && (s.chauffe || Math.abs(s.temp - (Number(M.parametres(s.principal).depart) || 20)) > 0.05)) || variateurs.some((d) => d.origine === "PID" && d.alim && !d.defaut && d.ordre !== 0) || systemes.some((s) => s.sorte === "surpresseur" && (s.vitP > 0 || tourne(s.mot) || (s.pres > 1e-3 && s.conso > 0)));
     function integrer(dt) {
       for (const d of variateurs) { if (d.tr && d.alim) d.ai3 = d.tr.mA; pid(d, dt); }
+      for (const d of regulateurs) regPID(d, dt);
       for (const pc of pieces) if (pc.type === "irve") { const d = devDe.get(pc.id); if (d && d.sur) d.chauffe += dt; }
       if (GROUPE && !cale && !coupe) { if (courantGroupe() > GROUPE.imax) { GROUPE.trop += dt; if (GROUPE.trop >= 300 - 1e-6) GROUPE.doitCaler = true; } else GROUPE.trop = 0; }
       for (const d of convs) rampe(d, dt);
@@ -1297,6 +1367,12 @@
       }
       if (GROUPE && !cale && !coupe && courantGroupe() > GROUPE.imax) e = Math.min(e, t + Math.max(1, 300 - GROUPE.trop));
       for (const s of systemes) e = Math.min(e, prochainSysteme(s));
+      for (const d of regulateurs) if (d.alim && !d.grille && d.sonde) {   // le prochain front de la sortie (tout de suite si elle est en retard)
+        const Tc = clamp(Number(M.parametres(d.principal).cycle) || 2, 0.2, 60) * 1000, deb = Math.floor(t / Tc) * Tc, fin = deb + (d.u / 100) * Tc;
+        const veut = d.u > 0 && (d.u >= 100 || t - deb + 1e-6 < fin - deb);
+        if (veut !== d.sortie) e = Math.min(e, t + 1);
+        else if (d.u > 0 && d.u < 100) e = Math.min(e, d.sortie ? Math.max(fin, t + 1) : deb + Tc);
+      }
       return e;
     }
     // un moteur qui démarre (ou va démarrer) : on avance par pas de 0,1 s au plus, pour suivre sa pointe de courant
@@ -1323,6 +1399,10 @@
         const der = d.voitures[d.voitures.length - 1];
         d.voitures.push({ x: der ? Math.min(VOIE.entree, der.x - VOIE.long - VOIE.ecart) : VOIE.entree, choc: false });
         appliquerCapteurs(); evaluer(); return true;
+      }
+      if (S === "four" && quoi === "porte") {   // la porte du four
+        d.porte = valeur == null ? !d.porte : !!valeur; log("info", `Porte du four ${d.ref} ${d.porte ? "ouverte" : "fermée"}.`, { refs: [d.ref] });
+        evaluer(); return true;
       }
       if (S === "montecharge" && (quoi === "ouvrir" || quoi === "fermer" || quoi === "porte")) {   // la porte palière
         const v = quoi === "porte" ? (valeur == null ? !d.porte : !!valeur) : quoi === "fermer";
@@ -1363,12 +1443,13 @@
       }
       else if (quoi === "pid") {   // régler la consigne ou un gain de la régulation, en marche : { k: "rpi" | "rpg" | "rig" | "rdg", v }
         const o = valeur || {}, x = Number(o.v);
-        if (S !== "variateur" || !/^(rpi|rpg|rig|rdg)$/.test(o.k) || !Number.isFinite(x)) return false;
-        d.principal.p = Object.assign({}, d.principal.p, { [o.k]: clamp(x, 0, 100) });
+        if (S === "regulateur" && /^(sp|xp|ti|td)$/.test(o.k) && Number.isFinite(x)) { d.principal.p = Object.assign({}, d.principal.p, { [o.k]: clamp(x, 0, o.k === "sp" ? 1500 : 3600) }); }
+        else if (S !== "variateur" || !/^(rpi|rpg|rig|rdg)$/.test(o.k) || !Number.isFinite(x)) return false;
+        else d.principal.p = Object.assign({}, d.principal.p, { [o.k]: clamp(x, 0, 100) });
       }
       else if (quoi === "mesurer") {   // surpresseur : on repart de la pression actuelle pour noter le plus haut et le plus bas
-        if (S !== "surpresseur" && S !== "cuve") return false;
-        const v = S === "cuve" ? d.niv * 100 : d.pres; d.pic = v; d.creux = v;
+        if (S !== "surpresseur" && S !== "cuve" && S !== "four") return false;
+        const v = S === "cuve" ? d.niv * 100 : S === "four" ? d.temp : d.pres; d.pic = v; d.creux = v;
       }
       else if (quoi === "souder") {   // panne : les pôles d'un contacteur se soudent ; ses contacts suivent (le NF reste ouvert : contact miroir)
         if (S !== "contacteur") return false;
@@ -1435,7 +1516,7 @@
       const { uf, m } = dernier;
       if (defaut) L.push({ niveau: "erreur", texte: "Court-circuit : l'alimentation est coupée. Corrige le schéma, puis « Remettre le courant ».", refs: [] });
       for (const ch of charges) {
-        const d = ch.d, quoi = ch.sorte === "voyant" ? "Le voyant" : ch.sorte === "transfo" ? "Le primaire du transformateur" : ch.sorte === "capteur3" ? "Le capteur" : ch.sorte === "ev" ? "La bobine de l'électrovanne" : ch.sorte === "frein" ? "La bobine du frein" : ch.sorte === "module" ? "Le module de sécurité" : "La bobine";
+        const d = ch.d, quoi = ch.sorte === "voyant" ? "Le voyant" : ch.sorte === "transfo" ? "Le primaire du transformateur" : ch.sorte === "capteur3" ? "Le capteur" : ch.sorte === "ev" ? "La bobine de l'électrovanne" : ch.sorte === "frein" ? "La bobine du frein" : ch.sorte === "module" ? "Le module de sécurité" : ch.sorte === "chauffage" ? "La résistance chauffante" : ch.sorte === "ssr" ? "L'entrée du relais statique" : ch.sorte === "regulateur" ? "Le régulateur" : "La bobine";
         if (ch.coupee) continue;
         if (d.grille) { L.push({ niveau: "erreur", texte: ch.sorte === "capteur3" ? `Le capteur ${d.ref} est détruit (mauvaise tension).` : `${quoi} ${d.ref} a grillé (mauvaise tension).`, refs: [d.ref] }); continue; }
         const j = jugerCharge(ch, uf, m);
@@ -1501,6 +1582,8 @@
           if (s.envers) L.push({ niveau: "alerte", texte: `La pompe ${s.mot.ref} tourne dans le sens 2 : elle ne pompe pas. Croise deux phases.`, refs: [s.ref] });
         }
       }
+      for (const d of regulateurs) if (d.alim && !d.grille && !d.sonde) L.push({ niveau: "alerte", texte: `${d.ref} n'a pas de sonde : il affiche « ---- » et ne chauffe pas. Les deux fils de la sonde PT100 vont sur T1 et T2.`, refs: [d.ref] });
+      for (const s of systemes) if (s.sorte === "four" && s.porte) L.push({ niveau: "info", texte: `La porte du four ${s.ref} est ouverte : il perd sa chaleur.`, refs: [s.ref] });
       for (const tr of transmetteurs) if (tr.envers) L.push({ niveau: "alerte", texte: `${tr.ref} est branché à l'envers : rien ne passe. Son + va au +24 V, son − sur l'entrée AI3.`, refs: [tr.ref] });
       for (const d of variateurs) {
         if (d.defaut === "LFF") L.push({ niveau: "erreur", texte: `${d.ref} affiche LFF : son entrée 4-20 mA (AI3) ne reçoit rien. Le transmetteur se branche + sur le +24V, − sur AI3, et sa partie opérative le nomme (réglage « Transmetteur »).`, refs: [d.ref] });
@@ -1554,7 +1637,7 @@
         o.actionne = actionne(d);
         if (A_BOBINE.has(d.sorte) && M.BOBINES.indexOf(pc.type) >= 0) { o.alim = d.alim; o.grille = d.grille; o.prog = progression(d); o.vibre = vibrentAvant.has(d.cle); o.tempo = d.sorte === "travail" || d.sorte === "repos"; o.soude = !!d.soude; }
         else if (d.sorte === "module") Object.assign(o, { alim: d.alim, grille: d.grille, sorties: d.sorties, c1: d.c1, c2: d.c2, r: d.r, discord: d.discord });
-        else if (d.sorte === "voyant" || d.sorte === "transfo" || d.sorte === "electrovanne" || d.sorte === "frein") { o.alim = d.alim; o.grille = d.grille; }
+        else if (d.sorte === "voyant" || d.sorte === "transfo" || d.sorte === "electrovanne" || d.sorte === "frein" || d.sorte === "ssr" || d.sorte === "chauffage") { o.alim = d.alim; o.grille = d.grille; }
         else if (d.sorte === "condensateurs") o.alim = d.alim;
         else if (d.sorte === "irve") { o.alim = d.alim; o.branche = d.branche; o.charge = d.alim && d.branche; }
         else if (d.sorte === "thermique") o.declenche = d.declenche;
@@ -1568,6 +1651,7 @@
         if (d.sorte === "variateur") Object.assign(o, { alim: d.alim, grille: d.grille, defaut: d.defaut, f: d.fs, cible: d.cible, LI: d.LI.slice(), ordre: d.ordre,
           pid: d.origine === "PID", pv: d.pv, u: d.pidU, ai3: d.ai3, sp: clamp(Number(M.parametres(d.principal).rpi) || 0, 0, 100) });
         if (d.sorte === "transmetteur") Object.assign(o, { alim: d.alim, mA: d.mA, envers: d.envers, x: d.x });
+        if (d.sorte === "sonde") Object.assign(o, { temp: d.pilote && d.pilote.sorte === "four" ? d.pilote.temp : null });
         if (d.sorte === "demarreur") Object.assign(o, { alim: d.alim, grille: d.grille, defaut: d.defaut, f: d.fs, cible: d.cible, LI: d.LI.slice(), ordre: d.ordre, prog: clamp(d.fs / 50, 0, 1), fini: finDS(d), ilt: limiteDS(d) });
         if (d.sorte === "potentiometre") o.pos = d.pos;
         // partie opérative : sa position (ou son niveau), et l'état des capteurs qu'elle actionne (null : pas relié)
@@ -1575,6 +1659,8 @@
         if (d.sorte === "chariot") Object.assign(o, { po: 1, pos: d.pos, vit: d.vit, butee: d.butee, cg: ac(d.cG), cd: ac(d.cD), mot: d.mot ? d.mot.ref : null });
         if (d.sorte === "tapis" || d.sorte === "tri") Object.assign(o, { po: 1, pos: d.pos, vit: d.vit, vues: d.vues, bac: d.bac, reste: geoT(d).N ? geoT(d).N - d.entrees : -1, cc: ac(d.cC), mot: d.mot ? d.mot.ref : null });
         if (d.sorte === "tri") Object.assign(o, { r: d.r, bac1: d.bac1, bac2: d.bac2, cote: d.cote, cr: ac(d.cR), cs: ac(d.cS), ev: d.ev ? !!d.ev.alim : null, coince: !!d.coince });
+        if (d.sorte === "four") Object.assign(o, { po: 1, temp: d.temp, tvue: d.tvue, porte: d.porte, chauffe: d.chauffe, tmax: clamp(Number(M.parametres(d.principal).tmax) || 300, 30, 1500), chauf: d.chauf ? d.chauf.ref : null, so: d.so ? d.so.ref : null });
+        if (d.sorte === "regulateur") Object.assign(o, { alim: d.alim, grille: d.grille, sortie: d.sortie, pv: d.pv, u: d.u, sonde: d.sonde ? d.sonde.ref : null, sp: Number(M.parametres(d.principal).sp) || 0 });
         if (d.sorte === "surpresseur") Object.assign(o, { po: 1, pres: d.pres, pm: clamp(Number(M.parametres(d.principal).pmax) || 6, 1, 16), conso: d.conso, vit: d.vitP, envers: d.envers, mot: d.mot ? d.mot.ref : null, tr: d.tr ? d.tr.ref : null });
         if (d.sorte === "cuve") Object.assign(o, { po: 1, niv: d.niv, deborde: d.deborde, vide: d.vide, pompe: debitCuve(d, false) > 0, conso: d.conso, cb: ac(d.cB), ch: ac(d.cH), mot: d.mot ? d.mot.ref : null });
         if (d.sorte === "station") Object.assign(o, { po: 1, niv: d.niv, deborde: d.deborde, vide: d.vide, conso: d.conso, pompes: d.mots.map((m) => pompeSt(m, false) > 0), cn: d.cN.map(ac), mots: d.mots.map((m) => (m ? m.ref : null)) });
@@ -1595,13 +1681,14 @@
           "run", "actif", "entrees", "sorties", "aq", "fs", "cible", "defaut", "LI", "ai1", "ordre", "fRef", "origine", "pos", "molette", "deux",
           "vit", "butee", "butees", "niv", "conso", "deborde", "debords", "vide", "envers", "piloteRef", "bloque", "vues", "bac", "entrees", "r", "bac1", "bac2", "cote", "coince",
           "passees", "chocs", "surVoiture", "porte", "dangers", "danger", "brusques", "main", "alarme", "pointe", "dem", "sorties", "discord", "soude", "c1", "c2", "glisse", "glissades", "contreFrein", "forcages", "chutes",
-          "pres", "vitP", "pic", "creux", "ecart", "mA", "x", "ai3", "pv", "pidU", "pidE", "pidI"]) if (d[k] !== undefined) o[k] = Array.isArray(d[k]) ? d[k].slice() : d[k];
+          "pres", "vitP", "pic", "creux", "ecart", "mA", "x", "ai3", "pv", "pidU", "pidE", "pidI", "temp", "tvue", "chauffe", "sortie", "u"]) if (d[k] !== undefined) o[k] = Array.isArray(d[k]) ? d[k].slice() : d[k];
         if (d.sorte === "barriere") o.voitures = d.voitures.length;
         if (d.sorte === "station") o.pompes = d.mots.map((m) => pompeSt(m, false) > 0);
         if (A_BOBINE.has(d.sorte)) o.prog = progression(d);
         if (d.sorte === "automate") { o.api = d.api.etat(); o.erreurs = d.api.erreurs.length; o.ko = [...d.ko]; }
         if (d.sorte === "moteur" && d.var) { if (d.var.sorte === "demarreur") o.demarreur = d.var.ref; else o.variateur = d.var.ref; }
         if (d.sorte === "demarreur") { o.fini = finDS(d); o.ilt = limiteDS(d); }
+        if (d.sorte === "regulateur") o.sonde = d.sonde ? d.sonde.ref : null;
         if (d.sorte === "moteur") o.defauts = [...(isoDef.get(d) || [])];
         if (d.sorte === "irve") { o.branche = d.branche; o.charge = d.alim && d.branche; }
         appareilsEtat[d.ref] = o;
@@ -1831,11 +1918,11 @@
       const entre = (pc, b, I) => { const o = pts.get(pc.id); if (!o || !o[b] || !I) return; inj.push([o[b], I, pot(nd(pc, b))]); const x = (bornes[pc.id] = bornes[pc.id] || {}); const q = x[b] || { re: 0, im: 0 }; x[b] = { re: q.re + I.re, im: q.im + I.im }; };
       const neg = (I) => ({ re: -I.re, im: -I.im });
       const dipole = (pc, b1, b2, A, phi) => { const g = argDiff(pot(nd(pc, b1)), pot(nd(pc, b2))); if (!g) return; const I = pol(A, g.deg - phi); entre(pc, b1, I); entre(pc, b2, neg(I)); };
-      const VA = { bobine: (pc) => (pc.type === "bobine" ? 8 : 3), voyant: () => 1.5, ev: () => 5, capteur3: () => 0.36, module: () => 3, frein: () => 40 };
+      const VA = { bobine: (pc) => (pc.type === "bobine" ? 8 : 3), voyant: () => 1.5, ev: () => 5, capteur3: () => 0.36, module: () => 3, frein: () => 40, ssr: () => 0.3, regulateur: () => 5, chauffage: (pc) => (Number(M.parametres(pc).puissance) || 2) * 1000 };
       const secondaire = new Map();   // transformateur : la puissance de ce qu'il alimente
       for (const ch of charges) {
         if (!ch.d.alim || ch.sorte === "transfo") continue;
-        const va = VA[ch.sorte](ch.pc), phi = ch.sorte === "voyant" || !ch.cote.ac ? 0 : 60;
+        const va = VA[ch.sorte](ch.pc), phi = ch.sorte === "voyant" || ch.sorte === "chauffage" || !ch.cote.ac ? 0 : 60;
         dipole(ch.pc, ch.b1, ch.b2, va / ch.cote.v, phi);
         const p1 = pot(ch.n1) || "", p2 = pot(ch.n2) || "", k = [p1, p2].find((x) => x.indexOf("T:") === 0);
         if (k) secondaire.set(k.replace(/[+-]$/, ""), (secondaire.get(k.replace(/[+-]$/, "")) || 0) + va);
@@ -1920,6 +2007,7 @@
       prochainEvenement: prochain, aDefaut: () => !!defaut
     };
     majTransmetteurs();   // la mesure de départ (le niveau de départ de la cuve)
+    for (const s of systemes) if (s.sorte === "four") s.tvue = s.temp;
     evaluer();
     return api;
   }
@@ -1955,11 +2043,13 @@
     if (mpr) {   // surpresseur : « pic:PO1 » la pression la plus haute depuis « mesurer » (au plus) ; « creux:PO1 » la plus basse (au moins) ;
       // « stable:PO1 » : sur les 3 dernières secondes, la pression a bougé de moins de… (bar)
       const b = E.appareils[mpr[2]];
-      if (!b || (b.sorte !== "surpresseur" && b.sorte !== "cuve")) return { ok: false, dit: `je ne trouve pas le surpresseur ou la cuve ${mpr[2]} dans ton schéma` };
-      const cu = b.sorte === "cuve", g = cu ? "le niveau" : "la pression", u = cu ? " %" : " bar", fb = (v) => (cu ? String(Math.round(v)) : String(Math.round(v * 100) / 100).replace(".", ",")) + u;
+      if (!b || (b.sorte !== "surpresseur" && b.sorte !== "cuve" && b.sorte !== "four")) return { ok: false, dit: `je ne trouve pas le surpresseur, la cuve ou le four ${mpr[2]} dans ton schéma` };
+      const cu = b.sorte === "cuve", fo = b.sorte === "four", g = cu ? "le niveau" : fo ? "la température" : "la pression", u = cu ? " %" : fo ? " °C" : " bar";
+      const fb = (v) => (cu || fo ? String(Math.round(v)) : String(Math.round(v * 100) / 100).replace(".", ",")) + u;
       if (mpr[1] === "pic") return { ok: b.pic <= attendu + 1e-6, dit: `${g} est ${cu ? "monté" : "montée"} jusqu'à ${fb(b.pic)}`, attendu: `${g} ne doit pas dépasser ${fb(attendu)}` };
       if (mpr[1] === "creux") return { ok: b.creux >= attendu - 1e-6, dit: `${g} est ${cu ? "descendu" : "descendue"} jusqu'à ${fb(b.creux)}`, attendu: `${g} ne doit pas descendre sous ${fb(attendu)}` };
-      return { ok: b.ecart <= attendu + 1e-6, dit: b.ecart > attendu ? `${g} oscille encore (${fb(b.ecart)} d'écart sur 3 s)` : `${g} est stable`, attendu: `${g} doit être stable (moins de ${fb(attendu)} d'écart sur 3 s)` };
+      const sur = fo ? "10 s" : "3 s";
+      return { ok: b.ecart <= attendu + 1e-6, dit: b.ecart > attendu ? `${g} oscille encore (${fb(b.ecart)} d'écart sur ${sur})` : `${g} est stable`, attendu: `${g} doit être stable (moins de ${fb(attendu)} d'écart sur ${sur})` };
     }
     if (ref === "groupe") return { ok: !!E.cale === !!attendu, dit: E.cale ? "le groupe électrogène a calé" : "le groupe électrogène tient", attendu: attendu ? "le groupe électrogène doit caler" : "le groupe électrogène ne doit pas caler" };
     if (!a) return { ok: false, dit: `je ne trouve pas ${ref} dans ton schéma` };
@@ -2026,6 +2116,11 @@
       if (attendu === "frein") return { ok: !a.glissades && !a.forcages, dit, attendu: `la cabine ${ref} ne doit jamais glisser, et le moteur ne doit jamais forcer contre le frein serré` };
       return { ok: !a.dangers && !a.butees, dit, attendu: `la cabine ${ref} ne doit jamais bouger porte ouverte ni forcer contre une butée` };
     }
+    if (a.sorte === "four") {
+      const dit = `la température du four ${ref} est de ${Math.round(a.temp || 0)} °C`;
+      return { ok: Math.abs((a.temp || 0) - attendu) <= 1, dit, attendu: `la température doit être de ${attendu} °C (à 1 °C près)` };
+    }
+    if (a.sorte === "regulateur") return { ok: !!a.sortie === !!attendu, dit: `la sortie de ${ref} est ${a.sortie ? "allumée" : "éteinte"}` };
     if (a.sorte === "surpresseur") {
       const fb = (v) => String(Math.round(v * 100) / 100).replace(".", ","), dit = `la pression de ${ref} est de ${fb(a.pres || 0)} bar`;
       return { ok: Math.abs((a.pres || 0) - attendu) <= 0.15, dit, attendu: `la pression doit être de ${fb(attendu)} bar (à 0,15 bar près)` };

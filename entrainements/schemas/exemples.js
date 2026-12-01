@@ -842,6 +842,9 @@
     { id: "niveau", titre: "Cuve : régulation PID du niveau", niveau: "Régulation PID",
       resume: "S1 sur marche : le variateur U1 règle la vitesse de la pompe pour tenir le niveau de la cuve à 50 % (transmetteur de niveau B1, 4-20 mA sur AI3), pendant que la sortie consomme. Change la consommation (carte de la cuve) : la pompe suit. Sans I, le niveau reste sous la consigne (d'autant plus que la sortie consomme) ; avec trop de I, il dépasse et oscille.",
       construire() { return exempleNiveau(); } },
+    { id: "four", titre: "Four : régulation PID de la température", niveau: "Régulation PID",
+      resume: "Le régulateur REG1 lit la température du four par sa sonde PT100 B1 et commande la résistance E1 par le relais statique KS1 : sa sortie s'allume par impulsions, plus ou moins longues (période de 2 s). Consigne 150 °C, bande proportionnelle Xp 10 °C, Ti 40 s, Td 5 s. Ouvre la porte du four (carte du four) : il perd sa chaleur, le régulateur chauffe plus. Change les réglages en marche (carte de REG1) et regarde la température dans le chronogramme : sans Ti, elle reste sous la consigne ; une bande trop étroite la fait osciller.",
+      construire() { return exempleFour(); } },
     { id: "demarreur", titre: "Démarreur progressif : la pointe de courant limitée", niveau: "Démarrage des moteurs",
       resume: "S1 sur marche : le démarreur U1 démarre M1 (11 kW) en 5 s, le courant limité à 3,5 fois le courant nominal. H1 s'allume quand le démarrage est fini (R2A-R2C). Compare la pointe de courant (journal, chronogramme avec la pince) avec un démarrage direct (environ 6 In), étoile-triangle (2 In) ou par variateur (pas de pointe).",
       construire() { return exempleDemarreur(); } },
@@ -987,6 +990,25 @@
     b.p("transmetteur", 26, 41, "B1", { mesure: "niveau" });
     b.f([20, 25], [26, 25], [26, 38]).f([26, 44], [26, 48], [12, 48]);
     b.p("cuve", 44, 36, "PO1", { moteur: "M1", bas: "", haut: "", duree: 10, conso: 40, niveau: 20, transmetteur: "B1" });
+    return b.s;
+  }
+
+  // four à résistance : Q1 (disjoncteur 2 pôles, N à gauche), le relais statique KS1 et la résistance E1 (2 kW, 230 V) ; le
+  // régulateur REG1 (230 V par Q1) lit la sonde PT100 B1 (T1, T2) et commande KS1 par sa sortie logique (+ sur A1, − sur A2)
+  function exempleFour(o) {
+    o = o || {};
+    const b = plan(o.titre || "Four : régulation PID de la température");
+    b.p("alim", 6, 1, "", { pot: "N" }, 0); b.p("alim", 8, 1, "", { pot: "L" }, 0);
+    b.p("disjoncteur", 7, 7, "Q1", { poles: 2, cal: 16 });
+    b.p("ssr", 10, 17, "KS1", {});
+    b.p("chauffage", 8, 26, "E1", { puissance: 2, tension: "230~" });
+    b.f([6, 3], [6, 4]).f([8, 3], [8, 4]).f([8, 10], [8, 14]).f([8, 20], [8, 23]).f([8, 29], [8, 32], [6, 32]).f([6, 10], [6, 32]);
+    b.p("regulateur", 26, 16, "REG1", Object.assign({ sp: 150, xp: 10, ti: 40, td: 5, cycle: 2 }, o.reglages || {}));
+    b.f([8, 12], [26, 12]).f([6, 11], [28, 11], [28, 12]);   // le régulateur : L et N après Q1
+    if (!o.sansCommande) b.f([22, 14], [12, 14]).f([22, 20], [12, 20]);   // sa sortie : + → A1+, − → A2−
+    b.p("sonde", 44, 21, "B1", {});
+    b.f([32, 18], [44, 18]).f([32, 20], [40, 20], [40, 24], [44, 24]);   // la sonde sur T1, T2
+    b.p("four", 62, 20, "PO1", { chauffage: "E1", sonde: "B1", tmax: 300, duree: 60, retard: 8, depart: 20 });
     return b.s;
   }
 
@@ -1488,6 +1510,19 @@
           si: "Sans I, le niveau reste sous la consigne. S'il dépasse 55 %, baisse I ou monte P ; s'il oscille, monte P." },
         { texte: "La sortie consomme plus (70 %) : le niveau ne descend pas sous 42 % et revient à 50 % en moins de 30 s", faire: [["regler", "PO1", 0.7], ["mesurer", "PO1"]], attendre: 30000, verifier: { PO1: 50, "creux:PO1": 42, "stable:PO1": 2 },
           si: "Pour que le niveau ne tombe pas trop, il faut une régulation plus vive : monte P." }
+      ] },
+    { id: "d32-four", titre: "Régler le régulateur du four", niveau: 3,
+      resume: "Régler la bande proportionnelle, le temps d'intégrale et de dérivée d'un régulateur de température.",
+      consigne: "<p>Le régulateur <b>REG1</b> tient le four <b>PO1</b> à <b>150 °C</b> : il lit la sonde B1 et commande la résistance E1 par le relais statique KS1. Il n'a qu'une action proportionnelle (bande Xp de 20 °C) : la température s'arrête en dessous de la consigne.</p><p>Règle REG1 (Xp, Ti, Td) pour que :</p><p>1 · le four arrive à 150 °C (à 1 °C près) en moins de 2 minutes, <b>sans dépasser 155 °C</b>, puis ne bouge plus ;<br>2 · après une ouverture de la porte de 5 s, il revienne à 150 °C en moins d'une minute.</p>",
+      indice: "Sans intégrale (Ti = 0), il reste une erreur : mets Ti à 40 s environ. Une bande Xp plus étroite (10 °C) rend la régulation plus vive ; trop étroite, la température oscille. Td (5 s) freine avant d'arriver.",
+      depart() { return exempleFour({ titre: "Défi · Régler le régulateur du four", reglages: { xp: 20, ti: 0, td: 0 } }); },
+      exige: { REG1: "regulateur", KS1: "ssr", E1: "chauffage", B1: "sonde", PO1: "four" },
+      etapes: [
+        { texte: "Le four arrive à 150 °C en moins de 2 minutes, sans dépasser 155 °C, puis ne bouge plus", faire: [["mesurer", "PO1"]], attendre: 120000, verifier: { PO1: 150, "pic:PO1": 155, "stable:PO1": 2 },
+          si: "Sans intégrale (Ti = 0), la température reste sous la consigne : donne un temps d'intégrale (Ti). Si elle dépasse 155 °C, allonge Ti ou ajoute un peu de Td." },
+        { texte: "On ouvre la porte 5 secondes", faire: [["porte", "PO1"]], attendre: 5000 },
+        { texte: "Porte fermée : le four revient à 150 °C en moins d'une minute", faire: [["porte", "PO1"]], attendre: 60000, verifier: { PO1: 150, "stable:PO1": 2 },
+          si: "Pour rattraper vite la chaleur perdue, la régulation doit être assez vive : resserre un peu la bande Xp." }
       ] }
   ];
 

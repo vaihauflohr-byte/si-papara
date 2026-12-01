@@ -85,6 +85,8 @@
     bornes: () => [{ id: "BN", x: -1, y: -3, d: "n", n: "BN" }, { id: "BU", x: 1, y: -3, d: "n", n: "BU" }, { id: "BK", x: 0, y: 3, d: "s", n: "BK" }] });
   // transmetteur 4-20 mA deux fils (pression ou niveau) : + au +24 V, − sur une entrée courant (AI3 d'un variateur) ; 4 mA en bas de
   // son étendue, 20 mA en haut. Une partie opérative (surpresseur, cuve) lui donne sa mesure, par son repère.
+  // sonde de température PT100 (deux fils, sans polarité) : elle se branche sur l'entrée PT100 d'un régulateur ; le four la nomme
+  def("sonde", { nom: "Sonde de température PT100", court: "Sonde PT100", cat: "cmd", pref: "B", p: {}, boite: [-2.8, -3, 4.2, 3], bornes: () => deux("1", "2") });
   def("transmetteur", { nom: "Transmetteur 4-20 mA (pression, niveau)", court: "Transmetteur 4-20 mA", cat: "cmd", pref: "B", p: { mesure: "pression", etendue: 10 }, boite: [-2.8, -3, 4.2, 3],
     bornes: () => [{ id: "p", x: 0, y: -3, d: "n", n: "+" }, { id: "m", x: 0, y: 3, d: "s", n: "−" }] });
 
@@ -100,6 +102,10 @@
   // si un seul canal s'est ouvert, il attend que les deux s'ouvrent avant de pouvoir être réarmé.
   const BORNES_MS = [["A1", -12], ["S11", -9], ["S12", -7], ["S21", -3], ["S22", -1], ["13", 3], ["23", 7], ["41", 11]].map(([id, x]) => ({ id, x, y: -4, d: "n", n: id }))
     .concat([["A2", -12], ["S33", -9], ["S34", -7], ["14", 3], ["24", 7], ["42", 11]].map(([id, x]) => ({ id, x, y: 4, d: "s", n: id })));
+  // relais statique (une phase) : son entrée A1+ A2− (3 à 32 V continu) commande sa sortie 1/L1 – 2/T1, sans pièce mobile (il
+  // peut commuter toutes les secondes, sans s'user)
+  def("ssr", { nom: "Relais statique", court: "Relais statique", cat: "rel", pref: "KS", p: {}, boite: [-3.4, -3, 3.4, 3],
+    bornes: () => [{ id: "1", x: -2, y: -3, d: "n", n: "1/L1" }, { id: "2", x: -2, y: 3, d: "s", n: "2/T1" }, { id: "A1", x: 2, y: -3, d: "n", n: "A1+" }, { id: "A2", x: 2, y: 3, d: "s", n: "A2−" }] });
   def("module", { nom: "Module de sécurité (arrêt d'urgence)", court: "Module de sécurité", cat: "rel", pref: "KA", p: { tension: "24=" }, boite: [-13.4, -4, 12.4, 4],
     libre: (id) => /^(41|42)$/.test(id), bornes: () => BORNES_MS });
   def("poles", { nom: "Pôles de puissance d'un contacteur", court: "Pôles KM", cat: "rel", pref: "KM", lien: true, boite: [-3.4, -3, 2.6, 3], bornes: () => poles(3) });
@@ -113,6 +119,8 @@
   // Récepteurs
   // frein à manque de courant d'un moteur de levage : serré au repos (par ressort), desserré quand sa bobine est alimentée
   def("frein", { nom: "Frein à manque de courant (moteur de levage)", court: "Frein", cat: "rec", pref: "YB", p: { nom: "", tension: "230~" }, boite: [-1.6, -3, 4.6, 3], bornes: () => deux("A1", "A2") });
+  // résistance chauffante (une phase) : puissance en kW sous sa tension
+  def("chauffage", { nom: "Résistance chauffante", court: "Résistance chauffante", cat: "rec", pref: "E", p: { puissance: 2, tension: "230~" }, boite: [-1.6, -3, 4.2, 3], bornes: () => deux("1", "2") });
   def("electrovanne", { nom: "Électrovanne (bobine de distributeur)", court: "Électrovanne", cat: "rec", pref: "YV", p: { tension: "230~" }, boite: [-1.6, -3, 4.2, 3], bornes: () => deux("A1", "A2") });
   def("voyant", { nom: "Voyant", court: "Voyant", cat: "rec", pref: "H", p: { nom: "", couleur: "vert", tension: "230~" }, boite: [-1.2, -3, 1.6, 3], bornes: () => deux("X1", "X2") });
   // puissance : la puissance utile (kW), pour le courant que mesure la pince (In ≈ P / (√3 · 400 V · 0,8 · 0,82))
@@ -200,6 +208,14 @@
     { id: "P24", x: 8, y: 5, d: "e", n: "+24V" }, { id: "RUN", x: 8, y: 7, d: "e", n: "RUN" }, { id: "COM", x: 8, y: 9, d: "e", n: "COM" }];
   def("demarreur", { nom: "Démarreur progressif (ATS)", court: "Démarreur", cat: "api", pref: "U", p: { nom: "", acc: 5, ilt: 3.5, dec: 0 }, boite: [-3.4, -5, 8, 11],
     libre: (id) => !/^(L1|L2|L3|U|V|W)$/.test(id), bornes: () => BORNES_DS });
+  // régulateur de température PID : alimenté en 230 V entre L et N ; il lit sa sonde PT100 (bornes T1, T2) ; sa sortie logique (+ et −,
+  // 24 V continu) commande un relais statique, par trains d'impulsions (sur chaque période « cycle », allumée une part égale à sa sortie).
+  // sp : consigne (°C) ; xp : bande proportionnelle (°C) ; ti : temps d'intégrale (s, 0 : sans) ; td : temps de dérivée (s)
+  const BORNES_REG = [
+    { id: "L", x: 0, y: -4, d: "n", n: "L" }, { id: "N", x: 2, y: -4, d: "n", n: "N" },
+    { id: "OP", x: -4, y: -2, d: "o", n: "+" }, { id: "OM", x: -4, y: 4, d: "o", n: "−" }, { id: "T1", x: 6, y: 2, d: "e", n: "T1" }, { id: "T2", x: 6, y: 4, d: "e", n: "T2" }];
+  def("regulateur", { nom: "Régulateur de température PID", court: "Régulateur PID", cat: "api", pref: "REG", p: { sp: 150, xp: 20, ti: 60, td: 10, cycle: 2 }, boite: [-4, -4, 6, 4.8],
+    libre: (id) => id !== "L" && id !== "N", bornes: () => BORNES_REG });
   def("potentiometre", { nom: "Potentiomètre de consigne", court: "Potentiomètre", cat: "api", pref: "R", p: { pos: 50 }, boite: [-2, -2.8, 2.4, 2.8],
     bornes: () => [{ id: "1", x: -2, y: -2, d: "o", n: "1" }, { id: "2", x: -2, y: 0, d: "o", n: "2" }, { id: "3", x: -2, y: 2, d: "o", n: "3" }] });
 
@@ -223,6 +239,12 @@
   // surpresseur (régulation de pression) : une pompe centrifuge (son moteur, sur variateur) remplit un ballon, les robinets
   // consomment (conso, en %). pmax : la pression de la pompe à débit nul, à 50 Hz (bar) ; duree : le temps de réaction du ballon
   // (s) ; transmetteur : le repère du transmetteur de pression 4-20 mA
+  // four (étuve) : chauffé par sa résistance (repère chauffage), mesuré par sa sonde (repère sonde) ; tmax : la température qu'il
+  // atteindrait chauffé tout le temps (°C) ; duree : sa constante de temps (s) ; retard : l'inertie de la résistance, le temps que sa
+  // chaleur arrive à l'air et à la sonde (s) ;
+  // depart : la température de départ, celle de la pièce (°C)
+  def("four", { nom: "Four (étuve) à résistance (partie opérative)", court: "Four", cat: "po", pref: "PO", sansRot: true, boite: [-11, -8.6, 12, 8.6],
+    p: { chauffage: "E1", sonde: "B1", tmax: 300, duree: 60, retard: 8, depart: 20 }, bornes: () => [] });
   def("surpresseur", { nom: "Surpresseur : pompe, ballon et robinets (partie opérative)", court: "Surpresseur", cat: "po", pref: "PO", sansRot: true, boite: [-12, -8.6, 13, 8.6],
     p: { moteur: "M1", transmetteur: "B1", pmax: 6, duree: 2, conso: 30 }, bornes: () => [] });
 
