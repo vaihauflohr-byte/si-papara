@@ -60,7 +60,7 @@
     b.f([22, 10], [34, 10], [34, 11]).f([34, 17], [34, 32]).f([22, 39], [34, 39], [34, 38]);
     return b.s;
   }
-  // une installation solaire en autoconsommation, fil par fil (symboles « Solaire et recharge » : dessinés, pas simulés) :
+  // une installation solaire en autoconsommation, fil par fil (symboles « Solaire et recharge » : dessinés, pas simulés, sauf la borne) :
   // à gauche, de haut en bas, la chaîne PV1, son interrupteur-sectionneur Q1, le parafoudre PF1, l'onduleur hybride OND1
   // et sa batterie BAT1, le disjoncteur Q2 ; à droite, le réseau, le jeu de barres, et la borne IRVE1 derrière Q3 et Q4
   function installationSolaire() {
@@ -778,8 +778,8 @@
       resume: "Un atelier : deux moteurs (S1, S2) et une batterie de condensateurs (S3). En simulation, pose l'« Analyseur » sur Q1 : P, Q, S, le cos φ et le courant de ligne, avec le triangle des puissances. Mets la batterie en service et regarde Q et le courant baisser. Essaie une batterie trop grosse (réglage de C1).",
       construire() { return atelierCompensation("Relever le cos φ", 5); } },
     { id: "solaire", titre: "Solaire, batterie et borne de recharge", niveau: "Projet solaire",
-      resume: "Une installation en autoconsommation, fil par fil : la chaîne de panneaux PV1, son interrupteur-sectionneur Q1 et son parafoudre PF1, l'onduleur hybride OND1 et sa batterie BAT1, le disjoncteur Q2, puis la borne IRVE1 derrière son différentiel 30 mA (Q3) et son disjoncteur (Q4). Une base à adapter pour ton dossier de projet : les symboles sont dans la palette, « Solaire et recharge ». Ils se dessinent et se câblent ; le côté continu n'est pas simulé.",
-      ouvert: "Exemple ouvert : une base pour ton dossier. Ces symboles se dessinent et se câblent, ils ne sont pas simulés. Ils sont dans la liste des symboles, tout en bas : « Solaire et recharge ».",
+      resume: "Une installation en autoconsommation, fil par fil : la chaîne de panneaux PV1, son interrupteur-sectionneur Q1 et son parafoudre PF1, l'onduleur hybride OND1 et sa batterie BAT1, le disjoncteur Q2, puis la borne IRVE1 derrière son différentiel 30 mA (Q3) et son disjoncteur (Q4). Une base à adapter pour ton dossier de projet : les symboles sont dans la palette, « Solaire et recharge ». Ils se dessinent et se câblent ; le côté continu n'est pas simulé. La borne, elle, charge en simulation : 32 A à la pince.",
+      ouvert: "Exemple ouvert : une base pour ton dossier. Ces symboles se dessinent et se câblent ; seule la borne est simulée (elle charge). Ils sont dans la liste des symboles, tout en bas : « Solaire et recharge ».",
       construire() { return installationSolaire(); } }
   ];
   function inversion(verrou) {

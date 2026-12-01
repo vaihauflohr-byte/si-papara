@@ -30,7 +30,7 @@
     bp_no: "bouton", bp_nf: "bouton", arret_urgence: "au", selecteur: "selecteur", interrupteur: "interrupteur",
     fdc_no: "fdc", fdc_nf: "fdc", capteur: "capteur", transfo: "transfo", voyant: "voyant", moteur: "moteur", moteur6: "moteur",
     automate: "automate", variateur: "variateur", potentiometre: "potentiometre", capteur3: "capteur", chariot: "chariot", cuve: "cuve", tapis: "tapis", tri: "tri", electrovanne: "electrovanne",
-    barriere: "barriere", montecharge: "montecharge", station: "station", differentiel: "differentiel", cpi: "cpi", condensateurs: "condensateurs" };
+    barriere: "barriere", montecharge: "montecharge", station: "station", differentiel: "differentiel", cpi: "cpi", condensateurs: "condensateurs", irve: "irve" };
   const MULTI = new Set(["bouton", "au", "selecteur", "interrupteur", "fdc", "capteur"]);   // plusieurs contacts pour un même appareil
   const A_BOBINE = new Set(["contacteur", "relais", "travail", "repos"]);
   const NOM_SORTE = { contacteur: "le contacteur", relais: "le relais", travail: "le relais temporisé", repos: "le relais temporisé",
@@ -113,6 +113,9 @@
         case "transfo": Object.assign(d, { alim: false, grille: false }); break;
         case "voyant": case "electrovanne": Object.assign(d, { alim: false, grille: false }); break;
         case "condensateurs": d.alim = false; break;   // batterie de condensateurs : alimentée quand ses trois bornes voient les trois phases
+        // borne de recharge : alimentée quand la phase et le neutre (ou les trois phases) arrivent ; elle charge si une voiture est
+        // branchée ; « sur » = la protection juste en amont, quand son calibre est trop petit (elle déclenche après SEUIL_IRVE)
+        case "irve": Object.assign(d, { alim: false, branche: true, sur: null, chauffe: 0 }); break;
         case "thermique": d.declenche = false; break;
         case "sectionneur": Object.assign(d, { ferme: true, fondus: [false, false, false] }); break;
         case "disjoncteur": case "disj_moteur": case "differentiel": Object.assign(d, { ferme: true, declenche: false }); break;
@@ -508,6 +511,14 @@
       // moteurs
       for (const mo of moteurs) analyserMoteur(mo, uf, m);
       for (const pc of pieces) if (pc.type === "condensateurs") { const d = devDe.get(pc.id); if (d) d.alim = new Set(["L1", "L2", "L3"].map((b) => phaseDe(potDe(uf, m, nd(pc, b)))).filter((x) => x !== null)).size === 3; }
+      for (const pc of pieces) if (pc.type === "irve") {
+        const d = devDe.get(pc.id); if (!d) continue;
+        const mono = irveMono(pc), P = (b) => potDe(uf, m, nd(pc, b));
+        d.alim = mono ? phaseDe(P("L")) !== null && P("N") === "N" : new Set(["L1", "L2", "L3"].map((b) => phaseDe(P(b))).filter((x) => x !== null)).size === 3;
+        const c = d.alim && d.branche ? protAmont(nd(pc, mono ? "L" : "L1")) : null;
+        d.sur = c && c.prot.cal < 0.95 * irveI(pc) ? c : null;
+        if (!d.sur) d.chauffe = 0;
+      }
       dernier = { uf, m };
       if (thBas) for (const mo of moteurs) mo.d.regleBas = mo.d.etatM === "marche" && !mo.d.bloque && condValides.some((c) => c.therm === thBas && c.ferme() && cheminMoteur(mo, c));
     }
@@ -968,6 +979,7 @@
     }
     const chauffant = (d) => !d.grille && (d.etatM === "2ph" || d.etatM === "couplage" || d.etatM === "surtension" || (d.etatM === "marche" && (d.bloque || d.regleBas)));
     function integrer(dt) {
+      for (const pc of pieces) if (pc.type === "irve") { const d = devDe.get(pc.id); if (d && d.sur) d.chauffe += dt; }
       for (const d of variateurs) rampe(d, dt);
       for (const { d } of moteurs) {
         let cible = 0;
@@ -981,13 +993,33 @@
       }
       integrerSystemes(dt);
     }
-    const SEUIL_TH = 4000, SEUIL_GRILLE = 9000;
+    const SEUIL_TH = 4000, SEUIL_GRILLE = 9000, SEUIL_IRVE = 2000;
+    // borne de recharge : monophasée jusqu'à 7,4 kW ; son courant par phase (cos φ = 1)
+    const irveMono = (pc) => Number(M.parametres(pc).kw) <= 7.4;
+    const irveI = (pc) => { const kw = Math.max(0, Number(M.parametres(pc).kw) || 0); return (kw * 1000) / ((irveMono(pc) ? 1 : 3) * 230); };
+    // la première protection (disjoncteur, fusible) en amont d'un point, en remontant un par un les pôles fermés qui s'y suivent
+    function protAmont(n0) {
+      let n = n0, vu = null;
+      for (let k = 0; k < 8 && n >= 0; k++) {
+        const L = condValides.filter((c) => c !== vu && c.b1 != null && c.b2 != null && c.ferme() && (c.n1 === n || c.n2 === n));
+        if (L.length !== 1) return null;
+        if (L[0].prot) return L[0];
+        vu = L[0]; n = vu.n1 === n ? vu.n2 : vu.n1;
+      }
+      return null;
+    }
     function cheminMoteur(mo, c) {
       if (!dernier) return false;
       const u2 = unir(c), m2 = potentiels(u2), bornes = mo.pc.type === "moteur" ? ["U", "V", "W"] : ["U1", "V1", "W1", "U2", "V2", "W2"];
       return bornes.some((b) => potDe(dernier.uf, dernier.m, nd(mo.pc, b)) !== potDe(u2, m2, nd(mo.pc, b)));
     }
     function traiterChauffe() {
+      for (const pc of pieces) if (pc.type === "irve") {   // une protection trop petite devant une borne en charge
+        const d = devDe.get(pc.id); if (!d || !d.sur || d.chauffe < SEUIL_IRVE - 1e-6) continue;
+        const c = d.sur, fus = c.prot.sorte === "fusible", pr = declencher(c);
+        log("erreur", `${d.ref} demande ${Math.round(irveI(pc))} A : ${pr.ref} (${c.prot.cal} A) ${fus ? "a fondu" : "a déclenché"}. Il faut une protection d'un calibre au moins égal au courant de la borne.`, { refs: [pr.ref, d.ref], surcharge: true });
+        d.sur = null; d.chauffe = 0; sale = true;
+      }
       for (const mo of moteurs) {
         const d = mo.d;
         if (!chauffant(d)) continue;
@@ -1026,6 +1058,7 @@
         const seuil = d.tente ? SEUIL_GRILLE : SEUIL_TH;
         if (d.chauffe < seuil - 1e-6) e = Math.min(e, t + (seuil - d.chauffe));
       }
+      for (const pc of pieces) if (pc.type === "irve") { const d = devDe.get(pc.id); if (d && d.sur && d.chauffe < SEUIL_IRVE - 1e-6) e = Math.min(e, t + (SEUIL_IRVE - d.chauffe)); }
       for (const d of automates) if (d.actif) { const pe = d.api.prochain(); if (pe < Infinity) e = Math.min(e, Math.max(pe, t + 0.001)); }
       for (const d of variateurs) e = Math.min(e, finRampe(d));
       for (const s of systemes) e = Math.min(e, prochainSysteme(s));
@@ -1101,6 +1134,7 @@
         else if (MULTI.has(S)) d.actionne = !d.actionne;
         else if (S === "sectionneur" || S === "disjoncteur" || S === "disj_moteur" || S === "differentiel") { if (d.ferme) d.ferme = false; else { d.ferme = true; d.declenche = false; } }
         else if (S === "thermique") d.declenche = !d.declenche;
+        else if (S === "irve") { d.branche = !d.branche; log("info", `${d.ref} : voiture ${d.branche ? "branchée" : "débranchée"}.`, { refs: [d.ref] }); }
         else return false;
       } else if (quoi === "ouvrir") { if (d.ferme === undefined) return false; d.ferme = false; }
       else if (quoi === "fermer") { if (d.ferme === undefined) return false; d.ferme = true; d.declenche = false; }
@@ -1236,6 +1270,7 @@
         if (A_BOBINE.has(d.sorte) && M.BOBINES.indexOf(pc.type) >= 0) { o.alim = d.alim; o.grille = d.grille; o.prog = progression(d); o.vibre = vibrentAvant.has(d.cle); o.tempo = d.sorte === "travail" || d.sorte === "repos"; }
         else if (d.sorte === "voyant" || d.sorte === "transfo" || d.sorte === "electrovanne") { o.alim = d.alim; o.grille = d.grille; }
         else if (d.sorte === "condensateurs") o.alim = d.alim;
+        else if (d.sorte === "irve") { o.alim = d.alim; o.branche = d.branche; o.charge = d.alim && d.branche; }
         else if (d.sorte === "thermique") o.declenche = d.declenche;
         else if (d.sorte === "sectionneur") { o.ouvert = !d.ferme; o.fondus = d.fondus.slice(); }
         else if (d.sorte === "disjoncteur" || d.sorte === "disj_moteur" || d.sorte === "differentiel") { o.ouvert = !d.ferme; o.declenche = d.declenche; }
@@ -1275,6 +1310,7 @@
         if (d.sorte === "automate") { o.api = d.api.etat(); o.erreurs = d.api.erreurs.length; o.ko = [...d.ko]; }
         if (d.sorte === "moteur" && d.var) o.variateur = d.var.ref;
         if (d.sorte === "moteur") o.defauts = [...(isoDef.get(d) || [])];
+        if (d.sorte === "irve") { o.branche = d.branche; o.charge = d.alim && d.branche; }
         appareilsEtat[d.ref] = o;
       }
       const recents = new Set();
@@ -1509,6 +1545,12 @@
         const I = (Math.max(0, Number(M.parametres(pc).q) || 0) * 1000) / (RAC3 * 400);
         ["L1", "L2", "L3"].forEach((b) => { const g = argDiff(pot(nd(pc, b)), "N"); if (g) entre(pc, b, pol(I, g.deg + 90)); });
       }
+      // les bornes de recharge en charge : leur puissance sous 230 V (une phase) ou 400 V (trois phases), cos φ = 1
+      for (const pc of pieces) if (pc.type === "irve") {
+        const d = devDe.get(pc.id); if (!d || !d.alim || !d.branche) continue;
+        if (irveMono(pc)) dipole(pc, "L", "N", irveI(pc), 0);
+        else ["L1", "L2", "L3"].forEach((b) => { const g = argDiff(pot(nd(pc, b)), "N"); if (g) entre(pc, b, pol(irveI(pc), g.deg)); });
+      }
       for (const [v, I] of parVar) { const pc = v.principal; if (pc) ["L1", "L2", "L3"].forEach((b) => { const g = argDiff(pot(nd(pc, b)), "N"); if (g) entre(pc, b, pol(I + 0.05, g.deg - 10)); }); }
       // l'automate (son alimentation et ses entrées), les entrées du variateur
       for (const d of automates) {
@@ -1541,7 +1583,7 @@
     }
     const api = {
       action, avancer, evaluer: () => { evaluer(); return api; }, etat, reinitialiser, rearmerAlimentation, enChemin, courants,
-      puissances: (ref) => { const pc = pieces.find((q) => (q.ref || "") === ref && /^(sectionneur|disjoncteur|disj_moteur|differentiel|poles|thermique|moteur|moteur6|condensateurs|variateur|transfo)$/.test(q.type)) || (ref === "réseau" ? pieces.find((q) => q.type === "reseau") : null); return pc ? puissances(courants(), s, pc) : null; },
+      puissances: (ref) => { const pc = pieces.find((q) => (q.ref || "") === ref && /^(sectionneur|disjoncteur|disj_moteur|differentiel|poles|thermique|moteur|moteur6|condensateurs|irve|variateur|transfo)$/.test(q.type)) || (ref === "réseau" ? pieces.find((q) => q.type === "reseau") : null); return pc ? puissances(courants(), s, pc) : null; },
       couper, mesurerAvant, resistance, coupe: () => coupe, pousser: (r, v) => action(r, "pousser", v),
       appuyer: (r) => action(r, "appuyer"), relacher: (r) => action(r, "relacher"), basculer: (r) => action(r, "basculer"),
       surcharge: (r) => action(r, "surcharge"), rearmer: (r) => action(r, "rearmer"),
@@ -1761,7 +1803,7 @@
         for (const g of C.segments) { if (g.x1 === b.x && g.y1 === b.y) { I.re += g.re; I.im += g.im; } else if (g.x2 === b.x && g.y2 === b.y) { I.re -= g.re; I.im -= g.im; } }
         L.push([V[b.id], I]);
       }
-    } else if (!/^(sectionneur|disjoncteur|disj_moteur|differentiel|poles|thermique|moteur|moteur6|condensateurs|variateur|transfo)$/.test(pc.type)) return null;   // sinon : un appareil ouvert ou à l'arrêt, rien ne passe
+    } else if (!/^(sectionneur|disjoncteur|disj_moteur|differentiel|poles|thermique|moteur|moteur6|condensateurs|irve|variateur|transfo)$/.test(pc.type)) return null;   // sinon : un appareil ouvert ou à l'arrêt, rien ne passe
     let P = 0, Q = 0; const I = [], T = [];
     for (const [v, i] of L) { P += v.re * i.re + v.im * i.im; Q += v.im * i.re - v.re * i.im; if (Math.hypot(v.re, v.im) > 1) { I.push(Math.hypot(i.re, i.im)); T.push(v); } }
     if (P < -1e-6) { P = -P; Q = -Q; }   // appareil câblé « tête en bas » : l'énergie le traverse dans l'autre sens

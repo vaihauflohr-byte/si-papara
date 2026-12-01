@@ -275,13 +275,13 @@
         tx.push(T(-13, 1, ref, "end", "ref"), T(4, -21, "+", "start"), T(4, 25, "−", "start")); cote(13, couche ? 1 : -4, "start", [[String(p.kwh).replace(".", ",") + " kWh", "info"], [p.u + " V", "info"]]);
         break;
       }
-      case "irve": {   // borne de recharge (pas de symbole normalisé) : son coffret, et le dessin d'une borne avec son câble
+      case "irve": {   // borne de recharge (pas de symbole normalisé) : son coffret, et le dessin d'une borne avec son câble ; en simulation elle charge
         const mono = Number(p.kw) <= 7.4, x0 = mono ? -24 : -50, cx = mono ? 10 : 0;
-        h += R(x0, -30, mono ? 68 : 100, 56, "corps-b", ` rx="4"`);
+        h += R(x0, -30, mono ? 68 : 100, 56, "corps-b" + (sim && E.charge ? " alim" : ""), ` rx="4"`);
         for (const b of M.bornesLocales(pc)) { h += P(`M${b.x * 10} -40V-30`, c[b.id]); tx.push(T(b.x * 10, -23, b.n, "middle", "num")); }
         h += R(cx - 9, -11, 16, 30, "fin2", ` rx="2.5"`) + P(`M${cx - 5.5} -7h9v6h-9z`, null, "fin2") + P(`M${cx + 7} -3h4q4 0 4 4v8q0 4 -4 4M${cx + 11} 13v5M${cx + 9} 18h4`, null, "fin2");
         const amp = Math.round(mono ? (Number(p.kw) * 1000) / 230 : (Number(p.kw) * 1000) / (Math.sqrt(3) * 400));
-        cote(x0 - 4, couche ? -2 : -8, "end", [[ref, "ref"], [String(p.kw).replace(".", ",") + " kW", "info"], [amp + " A", "info"]]);
+        cote(x0 - 4, couche ? -2 : -8, "end", [[ref, "ref"], [String(p.kw).replace(".", ",") + " kW", "info"], [amp + " A", "info"], [sim && E.charge ? "en charge" : sim && E.branche === false ? "débranchée" : "", "info"]]);
         break;
       }
       case "moteur": case "moteur6": {

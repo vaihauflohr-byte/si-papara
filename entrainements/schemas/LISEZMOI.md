@@ -294,8 +294,13 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    bas ; `nb`, `wc`), `sect_cc` (Q, interrupteur-sectionneur à deux pôles ; `cal`), `parafoudre` (PF ; `poles` 1 à 4, le
    pied à la terre), `onduleur` (OND ; `kva`, `phases` 1 ou 3, `hybride` oui ou non : bornes PV+ PV− en haut, BAT+ BAT−
    à droite, le réseau en bas), `batterie` (BAT, + en haut, − en bas ; `kwh`, `u`), `irve` (IRVE ; `kw` : L, N, PE
-   jusqu'à 7,4 kW, cinq bornes au-delà). **Dessinés et câblés, pas simulés** : absents de `PRINCIPAL` (moteur.js), donc
-   aucun appareil, aucun courant ; leurs bornes prennent quand même la couleur du fil qui y arrive. L'éditeur le dit
+   jusqu'à 7,4 kW, cinq bornes au-delà). **Dessinés et câblés, pas simulés, sauf la borne** : les cinq premiers sont absents de
+   `PRINCIPAL` (moteur.js), donc aucun appareil, aucun courant ; leurs bornes prennent quand même la couleur du fil qui y
+   arrive. **La borne `irve` est un récepteur** (1er décembre) : `d.alim` (phase + neutre, ou trois phases), `d.branche`
+   (voiture branchée, action « basculer »), `charge` = les deux ; courant `irveI` = P / 230 (une phase) ou P / (3 × 230),
+   cos φ = 1, injecté dans `courants()` ; `puissances` la connaît. Surcharge : `protAmont(nœud)` remonte les pôles fermés
+   en série jusqu'à la première protection ; si son calibre est sous 95 % du courant, `d.sur` la désigne, `d.chauffe`
+   compte le temps (`integrer`, `prochain`) et `traiterChauffe` la fait déclencher après `SEUIL_IRVE` (2 s). L'éditeur le dit
    dans le panneau (`SOL_DIT`) et, une fois par simulation, quand on touche un de ces symboles (`solDit`). Les bornes
    sont placées pour s'aligner : panneaux, sectionneur et entrée PV de l'onduleur en ±1 ; sortie monophasée (onduleur,
    borne) en −1, 1, 3, sous un appareil à deux pôles ; sortie triphasée en −4 à 4, L1 à L3 sous un disjoncteur 3 pôles
@@ -806,11 +811,14 @@ Dans la page, `window.SchemasAtelier` donne accès au schéma et à la simulatio
 ## Essais
 
 Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
+- `t_irve.js` (Node, dans `/tmp/sol`, 25 contrôles) : la borne en simulation (alimentée, en charge, 7 400 W et 32 A sous
+  230 V, courant de retour au neutre, voiture débranchée, différentiel déclenché, disjoncteur de 16 A qui déclenche
+  après 2 s puis de nouveau une fois réarmé, 32 A qui tient, borne triphasée de 22 kW, phase manquante, neutre oublié).
 - `t_symb.js` (Node, dans `/tmp/sol`, 99 contrôles) : les six symboles du solaire (bornes sur la grille et au bord de
   leur boîte dans toutes leurs variantes, repères, dessins dans les quatre rotations, icônes), l'exemple câblé (aucune
   borne libre, aucun fil à travers un symbole, + avec +, − avec −, continu et alternatif séparés, cinq conducteurs
   distincts, calibres), la nomenclature et le bornier, la simulation (aucune alerte, 400 V et 230 V aux bornes de
-  l'onduleur et de la borne, rien du côté continu, Q2 et Q4 coupent). `e2e_symb.py` (dans `/tmp/sol`, 68 contrôles, PC
+  l'onduleur et de la borne, rien du côté continu, Q2 et Q4 coupent). `e2e_symb.py` (dans `/tmp/sol`, 80 contrôles, PC
   et téléphone) : lien `#exemple=solaire`, palette (les autres catégories ne bougent pas), réglages de chaque symbole
   (bornes qui changent, alerte au-dessus de 1000 V), simulation et message « pas simulé », pose à la palette avec
   l'aimant, image exportée, rechargement, aide, fenêtre des exemples, bouton de l'outil « Solaire ».

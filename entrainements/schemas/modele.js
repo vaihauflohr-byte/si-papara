@@ -189,7 +189,7 @@
     { id: "rel", nom: "Contacteurs et relais" }, { id: "rec", nom: "Récepteurs" }, { id: "api", nom: "Automate et variateur" }, { id: "po", nom: "Partie opérative" }, { id: "sol", nom: "Solaire et recharge" }];
 
   /* familles utiles au moteur et à l'éditeur */
-  const SOLAIRES = ["panneaux", "sect_cc", "parafoudre", "onduleur", "batterie", "irve"];   // dessinés et câblés, pas simulés
+  const SOLAIRES = ["panneaux", "sect_cc", "parafoudre", "onduleur", "batterie"];   // dessinés et câblés, pas simulés (la borne « irve », elle, charge)
   const BOBINES = ["bobine", "relais", "tempo_travail", "tempo_repos"];
   const TEMPOS = ["tempo_travail", "tempo_repos"];
   const ORGANES = ["bp_no", "bp_nf", "arret_urgence", "selecteur", "interrupteur", "fdc_no", "fdc_nf", "capteur"];   // organe = son propre contact
