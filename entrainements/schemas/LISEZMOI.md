@@ -39,8 +39,20 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    - sélecteur, interrupteur, fin de course, capteur : un clic change leur état (sauf ceux qu'une partie opérative
      actionne : une bulle dit que c'est le chariot ou l'eau qui le fait) ;
    - relais thermique (le symbole de puissance ou ses contacts 95-96 / 97-98) : un clic = **surcharge**, un autre = réarmement ;
-   - sectionneur, disjoncteurs : un clic ouvre ou ferme, ou réarme après un déclenchement ; fusible fondu : un clic le remplace.
+   - sectionneur, disjoncteurs : un clic ouvre ou ferme, ou réarme après un déclenchement ; fusible fondu : un clic le remplace ;
+   - contacteur, quand le schéma a un module de sécurité (sa carte dans « Commandes ») : « Souder (panne) » soude ses pôles :
+     ils restent fermés, et son contact NF reste ouvert (contact miroir) ; « Réparer » les remet en état.
    Le panneau de droite donne les mêmes commandes en gros boutons, « ce qui se passe » (alertes) et un journal daté.
+   **Module de sécurité** (catégorie « Contacteurs et relais », `module`, repère KA, 1er décembre) : le relais de sécurité
+   d'un arrêt d'urgence, alimenté en 24 V continu entre A1 et A2. **Deux canaux**, S11-S12 et S21-S22, chacun fermé par un
+   contact de l'arrêt d'urgence ; une **boucle de réarmement** S33-S34 : le bouton de réarmement en série avec les contacts
+   NF des contacteurs commandés (la **boucle de retour**). Sorties de sécurité 13-14 et 23-24 (fermées quand il est armé),
+   sortie de signalisation 41-42 (NF : fermée quand il ne l'est pas). Il s'arme quand la boucle S33-S34 se ferme (on appuie
+   sur le réarmement), les deux canaux fermés : jamais tout seul, même à la mise sous tension. Il retombe dès qu'un canal
+   s'ouvre ; si **un seul canal** s'est ouvert (l'autre ponté, ou un contact soudé), il refuse de se réarmer tant que les
+   deux ne se sont pas ouverts ensemble. Contacteur soudé : son contact NF reste ouvert, la boucle de retour aussi, il ne
+   se réarme pas, et « ce qui se passe » le dit. Sur le dessin : deux voyants (canal 1, canal 2) et son état (« armé »,
+   « pas armé », « un seul canal »).
 5. **Défis** : un schéma à compléter ; « Vérifier » rejoue des essais sur le schéma de l'élève (appuyer sur S2,
    lâcher, surcharge…) et dit, étape par étape, ce qui marche et ce qui ne marche pas, avec un conseil. « Un indice »
    donne une phrase et un petit schéma d'aide. Si l'élève est connecté au site, chaque défi réussi part dans son suivi :
@@ -406,6 +418,7 @@ Au doigt : glisser dans le vide déplace la feuille, deux doigts zooment, un app
 | `api-variateur` | automate et variateur : %Q0.0 → LI1 (avant), %Q0.1 → LI2 (arrière), AQ0 → AI1 (5 V : 25 Hz ; 10 V avec S4 : 50 Hz), C0 au +24V du variateur, rampes de 2 s |
 | `variateur-pot` | variateur seul : interrupteurs S2 (LI1) et S3 (LI2) sur son +24V, potentiomètre R1 sur +10V, AI1, COM |
 | `demarreur` | démarreur progressif : Q1 (25 A), U1, M1 (11 kW) ; S1 (interrupteur) entre le +24V et RUN ; H1 (vert, « Démarré ») par R2A-R2C, en 230 V (repères L et N). S1 : rampe de 5 s à 3,5 In (85 A), puis H1 |
+| `securite` | arrêt d'urgence sur module de sécurité : Q1 (disjoncteur moteur), KM1 et KM2 en série, M1 ; KA1 (24 V continu, repères +24 et 0V) : S0 (11-12 sur S11-S12, 21-22 sur S21-S22), boucle S33-S34 (S3 « Réarmement », KM1 21-22, KM2 21-22), 13-14 → KM1, 23-24 → KM2, 41-42 → H1 (orange, « AU »). S3 : armé, M1 tourne ; S0 : tout retombe ; « Souder » KM1 puis S0 : KM2 coupe, KA1 refuse de se réarmer |
 | `defaut-tt` | sécurité électrique, schéma TT : Q1, l'interrupteur différentiel Q2 (3 pôles, 300 mA), KM1, F1, M1 (PE relié) ; commande marche-arrêt. Défaut sur M1 : Q2 déclenche (7,7 A) |
 | `regime-it` | schéma IT : le démarrage direct, le contrôleur d'isolement CPI1 (entre N et PE), son contact CPI1 11-14 allume H1 (rouge). Premier défaut : H1 ; deuxième, sur une autre phase : Q1 fond |
 
@@ -481,6 +494,7 @@ les mesures et les erreurs sont gardées (`schemas:dep:<élève>:<id>`, la panne
 | `d24-differentiel` | Le différentiel protège les personnes (schéma TT, Q2 posé, pas câblé) | S2 : M1 tourne, Q2 fermé, carcasse à la terre ; défaut d'isolement sur U : Q2 déclenche, M1 s'arrête ; défaut réparé, Q2 réarmé : M1 tourne |
 | `d23-station` | Les pompes en renfort (câblage du labo, Ladder vide) | S2 ; sous B2 : P1 ; à B3 : arrêt ; S3 : P3 principale ; sous B1 : P2 en renfort ; arrêt à B3 ; consommation 100 % : H1 ; S1 : tout s'arrête |
 | `d26-groupe` | Démarre la pompe sur le groupe électrogène (20 kVA : 87 A au plus ; M1 de 15 kW, In = 33 A ; U1 posé, sa commande à câbler, ILt à régler) | S1 sur marche, 15 s : le groupe n'a pas calé, la pointe de M1 reste sous 2,62 In, M1 tourne, U1 a fini (la solution : ILt = 2,5 In, ou 2 In) ; S1 sur arrêt : M1 et U1 à l'arrêt |
+| `d27-securite` | L'arrêt d'urgence sur deux canaux (KA1, S0, S3, KM1, KM2 posés ; les deux canaux et la boucle de retour à câbler) | S3 : KA1 armé, KM1 et KM2, M1 tourne ; S0 : tout retombe ; S0 déverrouillé : rien ne repart ; S3 : repart ; KM1 soudé puis S0 : KM2 coupe ; S0 déverrouillé, S3 : KA1 refuse de se réarmer |
 
 Le défi 8 (GRAFCET) garde des fins de course actionnés à la main (sans chariot) : ses essais cliquent sur S3 et S4.
 
@@ -540,6 +554,7 @@ la page (« Lire les symboles ») montre chaque symbole avec son numéro.
 | électrovanne | 07-15-01 et vanne | bobine (organe de commande) barrée en diagonale, reliée à la vanne qu'elle manœuvre (deux triangles pointe contre pointe) |
 | moteur, transformateur, potentiomètre | 06-04-01, 06-09-01 (forme 1), 04-01-07 | |
 | repères de potentiel | IEC 61082 | la désignation du conducteur (L, N, +24 V, 0 V) au bout du fil, sans cadre ; PE : symbole de la terre |
+| module de sécurité | boîte avec ses bornes | A1-A2 (24 V), canaux S11-S12 et S21-S22, boucle S33-S34 ; ses contacts dessinés dedans : 13-14 et 23-24 (fermeture), 41-42 (ouverture) ; en simulation, deux voyants (canal 1, canal 2) et son état |
 | automate, variateur | boîte avec ses bornes | les voyants de l'automate et l'afficheur du variateur n'apparaissent qu'en simulation ; variateur : symbole du convertisseur (06-14) |
 | cuve (partie opérative) | ISO 10628, ISO 1219 | réservoir à l'air libre, pompe (cercle et triangle plein vers la sortie) et son moteur M, vanne ; interrupteurs de niveau en repère d'instrument (LSL, LSH) |
 
@@ -624,6 +639,13 @@ Une étape : `{ n, init, com, actions: [{ t: "n" | "s" | "r" | "inc" | "ana", v,
 - **Groupe électrogène** (`reseau.p.source === "groupe"`, `kva`) : `courantGroupe()` additionne le courant de ligne des
   moteurs (un variateur ne prend que la puissance utile) ; au-delà de 3 × kva × 1000 / (√3 × 400) pendant 0,3 s, `caler()`
   coupe toutes les sources (`cale`), message et journal, jusqu'à `reinitialiser()`.
+- **Module de sécurité** (`module`, 1er décembre) : `majModule(d, uf)`, dans `electronique` ; un canal (S11-S12, S21-S22)
+  ou la boucle (S33-S34) est fermé quand ses deux bornes sont dans le même nœud de `uf` (comme à l'ohmmètre). Alimenté
+  (24 V continu entre A1 et A2, `charges`, sorte `module`) : il s'arme sur le **front montant** de la boucle (`rPrec`), les
+  deux canaux fermés et pas de `discord` ; il retombe dès qu'un canal s'ouvre ; un seul des deux : `discord`, effacé
+  quand les deux sont ouverts. Contacts : 13-14 et 23-24 suivent `sorties`, 41-42 son contraire. Contacteur soudé : action
+  `souder` (`d.soude`, `actionne()` reste vrai : pôles et contacts restent « collés »). Essai : `KA1: true` (armé) ou
+  `false`.
 
 - **Automate** (`automate`, repère API1) : alimenté quand il reçoit 24 V continu entre +24V et 0V, dans le bon sens
   (230 V ~ sur l'alimentation : il est détruit). Une entrée %I0.k vaut 1 quand elle reçoit 24 V continu par rapport à
@@ -841,6 +863,12 @@ Dans la page, `window.SchemasAtelier` donne accès au schéma et à la simulatio
 ## Essais
 
 Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
+- `t_ms.js` (Node, dans `/tmp/ms2`, 25 contrôles) : le module de sécurité (type, bornes, exemple aller-retour ; au repos
+  prêt mais pas armé ; S3 : armé ; S0 : tout retombe, S3 sans effet ; S0 déverrouillé : ne repart pas seul ; KM1 soudé :
+  KM2 coupe, KA1 refuse de se réarmer ; réparé : repart ; un canal ponté : « un seul canal », refus ; sans boucle de
+  retour : il se réarme avec KM1 soudé ; 230 V sur un module 24 V ; nomenclature), le défi 27 (départ, solution, un seul
+  canal, sans boucle). `e2e_ms.py` (dans `/tmp/ms2`, 30 contrôles, PC et téléphone) : palette (clés des autres symboles
+  inchangées), pose, dessin, réglages, l'exemple en simulation (« Souder (panne) », refus, réparation, journal), le défi.
 - `t_ds.js` (Node, dans `/tmp/ds`, 41 contrôles) : le démarreur progressif (bornes, réglages, rampe, pointe à la limite,
   85 A sur Q1, fin de démarrage, R2 et H1, 0,8 In en marche, roue libre et rampe DEC, durée sous 3 In, PHF, réseau sur
   les sorties, 230 V sur RUN), les pointes des quatre démarrages (direct 6 In, étoile-triangle 2 In puis 2,3 In, variateur

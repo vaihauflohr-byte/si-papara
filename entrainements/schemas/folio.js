@@ -119,6 +119,7 @@
         case "capteur3": d = `Détecteur ${P.detection} 3 fils`; c = [`${P.type}, sortie ${P.sortie}`]; break;
         case "automate": d = "Automate programmable"; c = ["8 entrées 24 V", "8 sorties à relais", tete.prog && tete.prog.lang === "grafcet" ? "GRAFCET" : tete.prog && tete.prog.lang === "ladder" ? "Ladder" : ""]; break;
         case "variateur": d = "Variateur de vitesse"; c = [`HSP ${nb(P.hsp)} Hz`, `ACC ${nb(P.acc)} s`, `DEC ${nb(P.dec)} s`]; break;
+        case "module": d = "Module de sécurité (arrêt d'urgence)"; c = ["deux canaux", "réarmement manuel, boucle de retour", tens(P.tension)]; break;
         case "demarreur": d = "Démarreur progressif"; c = [`ACC ${nb(P.acc)} s`, `ILt ${nb(P.ilt)} In`, Number(P.dec) > 0 ? `DEC ${nb(P.dec)} s` : "arrêt en roue libre"]; break;
         case "potentiometre": d = "Potentiomètre de consigne"; break;
         case "panneaux": d = "Panneaux photovoltaïques (une chaîne)"; c = [`${P.nb} panneaux de ${P.wc} Wc`, `${nb(Math.round(P.nb * P.wc) / 1000)} kWc`]; break;

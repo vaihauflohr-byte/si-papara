@@ -89,6 +89,15 @@
   def("relais", { nom: "Bobine de relais auxiliaire", court: "Relais KA", cat: "rel", pref: "KA", p: { tension: "230~" }, boite: [-1.4, -3, 1.4, 3], bornes: () => deux("A1", "A2") });
   def("tempo_travail", { nom: "Relais temporisé travail (retard à l'enclenchement)", court: "Tempo. travail", cat: "rel", pref: "KA", p: { tension: "230~", delai: 3 }, boite: [-2.4, -3, 2.6, 3], bornes: () => deux("A1", "A2") });
   def("tempo_repos", { nom: "Relais temporisé repos (retard au déclenchement)", court: "Tempo. repos", cat: "rel", pref: "KA", p: { tension: "230~", delai: 3 }, boite: [-2.4, -3, 2.6, 3], bornes: () => deux("A1", "A2") });
+  // module de sécurité (relais de sécurité) : alimentation A1-A2 ; deux canaux d'entrée (S11-S12, S21-S22 : les deux contacts
+  // de l'arrêt d'urgence) ; boucle de réarmement S33-S34 (le bouton de réarmement et les contacts NF des contacteurs commandés :
+  // la boucle de retour) ; sorties de sécurité 13-14, 23-24 (fermées quand il est armé), sortie de signalisation 41-42 (fermée
+  // quand il ne l'est pas). Il s'arme au front montant de S33-S34, les deux canaux fermés ; il désarme dès qu'un canal s'ouvre ;
+  // si un seul canal s'est ouvert, il attend que les deux s'ouvrent avant de pouvoir être réarmé.
+  const BORNES_MS = [["A1", -12], ["S11", -9], ["S12", -7], ["S21", -3], ["S22", -1], ["13", 3], ["23", 7], ["41", 11]].map(([id, x]) => ({ id, x, y: -4, d: "n", n: id }))
+    .concat([["A2", -12], ["S33", -9], ["S34", -7], ["14", 3], ["24", 7], ["42", 11]].map(([id, x]) => ({ id, x, y: 4, d: "s", n: id })));
+  def("module", { nom: "Module de sécurité (arrêt d'urgence)", court: "Module de sécurité", cat: "rel", pref: "KA", p: { tension: "24=" }, boite: [-13.4, -4, 12.4, 4],
+    libre: (id) => /^(41|42)$/.test(id), bornes: () => BORNES_MS });
   def("poles", { nom: "Pôles de puissance d'un contacteur", court: "Pôles KM", cat: "rel", pref: "KM", lien: true, boite: [-3.4, -3, 2.6, 3], bornes: () => poles(3) });
   def("contact_no", { nom: "Contact à fermeture (NO)", court: "Contact NO", cat: "rel", pref: "KM", lien: true, p: { num: "13-14" }, boite: [-1.4, -3, 1, 3], bornes: (p) => deuxNum(p, "13", "14") });
   def("contact_nf", { nom: "Contact à ouverture (NF)", court: "Contact NF", cat: "rel", pref: "KM", lien: true, p: { num: "21-22" }, boite: [-1.2, -3, 1.6, 3], bornes: (p) => deuxNum(p, "21", "22") });

@@ -387,6 +387,21 @@
         tx.push(T(-34, 6, ref, "end", "ref"), T(-34, 18, "3~ 400 V", "end", "info"));
         break;
       }
+      case "module": {
+        // module de sécurité : boîtier ; en haut A1, les deux canaux (S11-S12, S21-S22), les sorties 13, 23, 41 ; en bas A2, la
+        // boucle de réarmement S33-S34, les sorties 14, 24, 42. Dedans : les deux canaux (fermés : vert) et les trois sorties,
+        // dessinées comme des contacts (13-14 et 23-24 à fermeture, fermés quand il est armé ; 41-42 à ouverture)
+        h += R(-134, -30, 258, 60, "corps-a" + (sim && E.grille ? " grille" : ""), ` rx="4"`);
+        for (const b of M.bornesLocales(pc)) { const x = b.x * 10, haut = b.y < 0; h += P(haut ? `M${x} -40V-30` : `M${x} 40V30`, c[b.id]); tx.push(T(x > 100 ? x - 4 : x + 4, haut ? -23 : 22, b.n, x > 100 ? "end" : "start", "num")); }
+        const arme = sim ? !!E.sorties : false;
+        [[30, "13", "14", "no", arme], [70, "23", "24", "no", arme], [110, "41", "42", "nf", !arme]].forEach(([x, a, z, nat, f]) => { h += `<g transform="translate(${x} 0)">${contact({ nat, ferme: f, ca: c[a], cb: c[z] })}</g>`; });
+        const canal = (x, ok, n) => { h += `<circle cx="${x}" cy="-11" r="3" class="led${sim && E.alim && ok ? " on-e" : ""}"/>`; tx.push(T(x, 1, n, "middle", "info")); };
+        canal(-80, E.c1, "canal 1"); canal(-20, E.c2, "canal 2");
+        tx.push(T(-120, 0, "24 V", "middle", "info"));
+        if (sim && E.alim) tx.push(T(-50, 11, E.sorties ? "armé" : E.discord ? "un seul canal" : "pas armé", "middle", E.sorties ? "info" : "alerte"));
+        tx.push(T(-138, 0, ref, "end", "ref"), T(-138, 12, "sécurité", "end", "info"));
+        break;
+      }
       case "demarreur": {
         // démarreur progressif : boîtier, puissance en haut (1/L1, 3/L2, 5/L3) et en bas (2/T1, 4/T2, 6/T3), commande à droite ;
         // dedans, un afficheur et le symbole : un carré avec une rampe (la tension monte, puis reste au maximum)

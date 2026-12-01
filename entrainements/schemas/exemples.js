@@ -479,6 +479,39 @@
     return b.s;
   }
 
+  /* ---------- arrêt d'urgence sur module de sécurité ---------- */
+  // puissance : réseau, Q1 (disjoncteur-moteur), KM1 et KM2 en série (redondance), M1 ; commande en 24 V continu par le module
+  // de sécurité KA1 : canaux S11-S12 et S21-S22 par les deux contacts de l'arrêt d'urgence S0 ; boucle S33-S34 : le bouton de
+  // réarmement S3 et les contacts NF de KM1 et KM2 (boucle de retour) ; sorties 13-14 → KM1, 23-24 → KM2, 41-42 → H1
+  function exempleSecurite(o) {
+    o = o || {};
+    const b = plan(o.titre || "Arrêt d'urgence sur module de sécurité");
+    b.p("reseau", 2, 0);
+    b.p("disj_moteur", 4, 7, "Q1", { cal: 6 });
+    b.p("poles", 4, 15, "KM1");
+    b.p("poles", 4, 23, "KM2");
+    b.p("moteur", 4, 32, "M1");
+    for (const x of [2, 4, 6]) b.f([x, 2], [x, 4]).f([x, 10], [x, 12]).f([x, 18], [x, 20]).f([x, 26], [x, 28]);
+    b.f([10, 2], [10, 27], [8, 27], [8, 28]);
+    b.p("module", 30, 24, "KA1", { tension: "24=" });
+    b.p("arret_urgence", 21, 12, "S0", { num: "11-12" });
+    b.p("arret_urgence", 27, 12, "S0", { num: "21-22" });
+    b.p("bp_no", 21, 32, "S3", { nom: "Réarmement", num: "13-14" });
+    b.p("contact_nf", 21, 39, "KM1", { num: "21-22" });
+    b.p("contact_nf", 21, 46, "KM2", { num: "21-22" });
+    b.p("bobine", 33, 33, "KM1", { tension: "24=" });
+    b.p("bobine", 37, 33, "KM2", { tension: "24=" });
+    b.p("voyant", 41, 33, "H1", { nom: "AU", couleur: "orange", tension: "24=" });
+    b.p("alim", 18, 17, "", { pot: "+24" }); b.p("alim", 37, 15, "", { pot: "+24" });
+    b.p("alim", 15, 32, "", { pot: "0V" }); for (const x of [33, 37, 41]) b.p("alim", x, 39, "", { pot: "0V" });
+    b.f([18, 19], [18, 20]).f([18, 28], [18, 30], [15, 30]);                                   // A1 au +24 V, A2 au 0 V
+    b.f([33, 17], [41, 17]).f([33, 17], [33, 20]).f([37, 17], [37, 20]).f([41, 17], [41, 20]);  // le +24 V des sorties
+    for (const x of [33, 37, 41]) b.f([x, 28], [x, 30]).f([x, 36], [x, 37]);                    // 14 → KM1, 24 → KM2, 42 → H1
+    if (!o.sansCanaux) b.f([21, 20], [21, 15]).f([21, 9], [21, 7], [23, 7], [23, 20]).f([27, 20], [27, 15]).f([27, 9], [27, 7], [29, 7], [29, 20]);
+    if (!o.sansBoucle) b.f([21, 28], [21, 29]).f([21, 35], [21, 36]).f([21, 42], [21, 43]).f([21, 49], [21, 50], [23, 50], [23, 28]);
+    return b.s;
+  }
+
   /* ---------- les exemples ---------- */
   /* ---------- les systèmes du labo : barrière, monte-charge, station de pompage ---------- */
   // jusqu'à 8 entrées sans croisement : les appareils en ligne (tous les 6 pas), leurs fils descendent en escalier vers %I0.k
@@ -800,6 +833,9 @@
     { id: "demarreur", titre: "Démarreur progressif : la pointe de courant limitée", niveau: "Démarrage des moteurs",
       resume: "S1 sur marche : le démarreur U1 démarre M1 (11 kW) en 5 s, le courant limité à 3,5 fois le courant nominal. H1 s'allume quand le démarrage est fini (R2A-R2C). Compare la pointe de courant (journal, chronogramme avec la pince) avec un démarrage direct (environ 6 In), étoile-triangle (2 In) ou par variateur (pas de pointe).",
       construire() { return exempleDemarreur(); } },
+    { id: "securite", titre: "Arrêt d'urgence sur module de sécurité", niveau: "Sécurité des machines",
+      resume: "S3 (réarmement) : le module KA1 ferme ses sorties 13-14 et 23-24, KM1 et KM2 collent, M1 tourne. S0, l'arrêt d'urgence, ouvre ses deux canaux : les sorties s'ouvrent, KM1 et KM2 retombent. Pour repartir : déverrouiller S0, puis S3. La boucle de retour (les contacts NF de KM1 et KM2, avec S3) vérifie que les deux contacteurs sont bien retombés. En simulation, « Souder » KM1 (une panne : ses pôles restent fermés) : à l'arrêt d'urgence, KM2 coupe quand même le moteur, et KA1 refuse de se réarmer.",
+      construire() { return exempleSecurite(); } },
     { id: "defaut-tt", titre: "Défaut d'isolement en TT : le différentiel", niveau: "Sécurité électrique",
       resume: "Schéma TT. Un défaut d'isolement sur M1 (carte « Défaut d'isolement », en simulation) fait passer environ 8 A par la terre : trop peu pour les fusibles de Q1, mais le différentiel Q2 (300 mA) coupe. Essaie sans Q2, ou en TN-S (réglage du réseau).",
       construire() { const b = plan("Défaut d'isolement en TT"); puissanceDifferentiel(b); commandeMA(b); return b.s; } },
@@ -1267,6 +1303,24 @@
         { texte: "S1 sur marche : le moteur démarre, et le groupe ne cale pas", faire: [["basculer", "S1"]], attendre: 15000, verifier: { groupe: false, "pointe:M1": 2.62, M1: "marche", U1: true },
           si: "Le groupe ne fournit pas plus de 87 A : avec ses 33 A, M1 ne doit pas demander plus de 2,6 fois son courant nominal. Règle la limite ILt de U1, et vérifie que RUN reçoit le +24V par S1." },
         { texte: "S1 sur arrêt : le moteur s'arrête", faire: [["basculer", "S1"]], attendre: 3000, verifier: { M1: "arret", U1: "arret" }, si: "Quand S1 est sur arrêt, RUN ne reçoit plus rien : U1 arrête le moteur." }
+      ] },
+    { id: "d27-securite", titre: "L'arrêt d'urgence sur deux canaux", niveau: 3,
+      resume: "Câbler les deux canaux d'un module de sécurité et sa boucle de retour.",
+      consigne: "<p>Le module de sécurité <b>KA1</b> commande les deux contacteurs <b>KM1</b> et <b>KM2</b>, en série dans la puissance. Câble :</p><p>1 · les <b>deux canaux</b> : le contact 11-12 de l'arrêt d'urgence <b>S0</b> entre S11 et S12, son contact 21-22 entre S21 et S22 ;<br>2 · la <b>boucle de réarmement</b> entre S33 et S34 : le bouton <b>S3</b> en série avec les contacts NF 21-22 de <b>KM1</b> et de <b>KM2</b> (la boucle de retour).</p><p class=\"discret\">L'essai soude les pôles de KM1 (une panne) : KM2 doit encore couper le moteur, et KA1 ne doit pas se réarmer tant que KM1 est soudé.</p>",
+      indice: "Un canal, c'est une boucle : S11 → contact 11-12 de S0 → S12. Pareil pour S21 → 21-22 → S22. La boucle S33-S34 : S33 → S3 (13-14) → KM1 (21-22) → KM2 (21-22) → S34.",
+      depart() { return exempleSecurite({ titre: "Défi · L'arrêt d'urgence sur deux canaux", sansCanaux: true, sansBoucle: true }); },
+      exige: { KA1: "module", S0: "au", S3: "bouton", KM1: "contacteur", KM2: "contacteur", M1: "moteur" },
+      etapes: [
+        { texte: "S3 (réarmement) : KA1 s'arme, KM1 et KM2 collent, M1 tourne", faire: [["appuyer", "S3"], ["relacher", "S3"]], attendre: 3000, verifier: { KA1: true, KM1: true, KM2: true, M1: "marche" },
+          si: "KA1 ne s'arme que si ses deux canaux sont fermés (S11-S12 et S21-S22, chacun par un contact de S0) et si sa boucle S33-S34 se ferme quand on appuie sur S3 (S3 en série avec les contacts NF de KM1 et KM2)." },
+        { texte: "S0 (arrêt d'urgence) : les sorties s'ouvrent, KM1 et KM2 retombent", faire: [["appuyer", "S0"]], attendre: 2000, verifier: { KA1: false, KM1: false, KM2: false, M1: "arret" }, si: "Chaque contact de S0 doit ouvrir un canal : 11-12 entre S11 et S12, 21-22 entre S21 et S22." },
+        { texte: "S0 déverrouillé : rien ne repart tout seul", faire: [["basculer", "S0"]], attendre: 1000, verifier: { KA1: false, KM1: false, M1: "arret" } },
+        { texte: "S3 : ça repart", faire: [["appuyer", "S3"], ["relacher", "S3"]], attendre: 3000, verifier: { KA1: true, M1: "marche" },
+          si: "KA1 refuse de se réarmer quand un seul canal s'est ouvert à l'arrêt d'urgence : les deux canaux doivent passer par S0, aucun ne doit être ponté." },
+        { texte: "Les pôles de KM1 se soudent (panne), puis S0 : KM2 coupe quand même le moteur", faire: [["souder", "KM1"], ["appuyer", "S0"]], attendre: 3000, verifier: { KM2: false, M1: "arret" },
+          si: "KM1 et KM2 sont en série dans la puissance, chacun commandé par une sortie de KA1 : si l'un est soudé, l'autre coupe." },
+        { texte: "S0 déverrouillé, S3 : KA1 refuse de se réarmer (KM1 est soudé)", faire: [["basculer", "S0"], ["appuyer", "S3"], ["relacher", "S3"]], attendre: 1000, verifier: { KA1: false, KM2: false, M1: "arret" },
+          si: "La boucle de retour : les contacts NF 21-22 de KM1 et de KM2, en série avec S3 entre S33 et S34. KM1 soudé, son contact NF reste ouvert : KA1 ne doit pas pouvoir se réarmer." }
       ] }
   ];
 
