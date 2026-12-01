@@ -196,6 +196,23 @@ table.pl th.pl-pg{background:var(--accent);color:var(--accent-ink);text-align:le
 .pl-sec .cao-scene #a3-esq svg{width:100%;height:100%;display:block;margin:0}
 .cao.dessin #a3-cv{opacity:.72;cursor:default}.a3-mini{position:absolute;right:10px;bottom:10px;width:min(250px,34%);background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:2px 6px;pointer-events:none;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.12);display:flex;flex-direction:column;max-height:calc(100% - 175px);box-sizing:border-box}.a3-mini[hidden]{display:none}.a3-mini>*{min-height:0;flex:0 1 auto}.a3-mini .dj-mini{grid-template-rows:auto minmax(0,1fr) auto}.a3-mini .dj-svg{height:100%;min-height:0}.a3-mini.serre .dj-mini small{display:none}.a3-mini.serre .dj-mini{grid-template-rows:auto minmax(0,1fr)}@supports (overflow:clip){@media (min-width:761px){.cao:not(.plein){overflow:clip}.cao:not(.plein) .cao-outils{position:sticky;top:var(--nav-h,0px);z-index:4}}}.cao-sync{border:0;cursor:pointer;min-height:0;line-height:1.3;align-self:center;font-size:.76rem;font-weight:600;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;white-space:nowrap;margin-left:10px;font-family:system-ui,sans-serif;letter-spacing:0;text-transform:none}.cao-sync.av{background:#f5c044;color:#2a2000}.a3-choix{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.a3-choix button{font:inherit;font-weight:600;padding:7px 12px;border:1px solid var(--rule);border-radius:var(--r);background:var(--paper);color:var(--ink);cursor:pointer}.a3-choix button.on{background:var(--ink);color:var(--paper)}.a3-choix button{text-align:left}.a3-choix button small{display:block;font-weight:500;font-size:.8em;opacity:.8;margin-top:2px}.a3-planb{display:none;position:absolute;right:8px;bottom:8px;z-index:3;font:inherit;font-size:.85rem;font-weight:600;line-height:1.2;padding:8px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--paper);color:var(--ink)}@media (max-width:600px){.a3-mini{display:none}.a3-mini.voir:not([hidden]){display:flex;width:min(310px,84%);bottom:52px;pointer-events:auto}.a3-planb.la{display:block}}.a3-tuto{display:grid;grid-template-columns:minmax(240px,380px) minmax(0,1fr);gap:18px;align-items:start}@media (max-width:760px){.a3-tuto{grid-template-columns:1fr}}.a3-note{font-size:1.3rem;font-weight:700;margin:10px 0 6px}.a3-autre{fill:none;stroke:#55637a;stroke-width:1.4;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;pointer-events:none}.cao-alerte{color:#b42318}
 .a3-fus{fill:currentColor;fill-opacity:.1;pointer-events:none}.a3-g,.a3-g2{pointer-events:none}
+/* « Fabriquer ton planeur » (cao.js, 1er déc.) : sur les pièces du planeur, la carte des six missions dans un coin de la vue ; sur téléphone, une barre en bas de la vue, la mission du moment et son bouton */
+.a3-mini.fab{pointer-events:auto;width:min(272px,40%);padding:8px 10px 9px;gap:6px;font-size:.84rem;line-height:1.3}
+.a3-mini.fab .fab-t{flex:none;display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.74rem;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2)}
+.a3-mini.fab .fab-t b{color:var(--ink);font-weight:700}.a3-mini.fab .fab-t span{font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+.a3-mini.fab .fab-l{list-style:none;margin:0;padding:0;overflow:auto}
+.a3-mini.fab .fab-l li{display:flex;gap:6px;align-items:baseline;padding:1px 0;color:var(--ink-3)}
+.a3-mini.fab .fab-l li i{flex:none;width:1.1em;text-align:center;font-style:normal;font-weight:700}
+.a3-mini.fab .fab-l li.ok{color:var(--ink-2)}.a3-mini.fab .fab-l li.ok i{color:var(--good)}
+.a3-mini.fab .fab-l li.la{color:var(--ink);font-weight:700}.a3-mini.fab .fab-l li.la:not(.ok) i{color:#f08c00}
+.a3-mini.fab .fab-a{flex:none;display:flex;flex-wrap:wrap;gap:6px}
+.a3-mini.fab .fab-a button{font:inherit;font-size:.86rem;font-weight:700;line-height:1.2;min-height:36px;padding:7px 12px;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.a3-mini.fab .fab-a button.sec{background:var(--paper);color:var(--ink);border-color:var(--rule);font-weight:600}
+.a3-mini.fab .fab-p{display:block;flex:none;color:var(--bad);font-size:.8rem;font-weight:600;line-height:1.25}.a3-mini.fab .fab-m{display:block;flex:none;color:var(--ink-2);font-size:.76rem}.a3-mini.fab .fab-w{display:block;flex:none;color:var(--bad);font-size:.76rem;font-weight:600}
+.a3-mini.fab.serre .fab-m{display:none}
+@media (max-width:600px){.a3-mini.fab:not([hidden]){display:flex;flex-flow:row wrap;align-items:center;gap:3px 8px;left:6px;right:6px;bottom:6px;width:auto;padding:5px 8px 6px;max-height:none!important}
+.a3-mini.fab .fab-t{flex:1 0 100%}.a3-mini.fab .fab-l{flex:1 1 9em;min-width:9em;overflow:visible}.a3-mini.fab .fab-l li:not(.la){display:none}.a3-mini.fab .fab-l li span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a3-mini.fab .fab-a button{min-height:40px;padding:7px 10px}.a3-mini.fab .fab-m{display:none}.a3-mini.fab .fab-w,.a3-mini.fab .fab-p{flex:1 0 100%}.a3-mini.fab .fab-p{order:3}.a3-mini.fab .fab-a{order:2}.a3-mini.fab .fab-w{order:4}}
 #a3-svg text{pointer-events:none;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
 .a3-dl{stroke:var(--ink-2);stroke-width:1;pointer-events:none}.a3-fl{fill:var(--ink-2);pointer-events:none}.a3-dh{stroke:transparent;stroke-width:14;fill:none}#a3-svg .a3-dim.flot,#a3-svg .a3-dim.flot *{pointer-events:none}.a3-dim{cursor:pointer}#a3-svg .a3-dim text{pointer-events:auto;fill:var(--ink);font-weight:600}
 .a3-dim:hover .a3-dl,.a3-dim.on .a3-dl{stroke:#f08c00}.a3-dim:hover .a3-fl,.a3-dim.on .a3-fl{fill:#f08c00}.a3-dim.on .a3-dl{stroke-width:1.7}#a3-svg .a3-dim.on text,#a3-svg .a3-dim:hover text{fill:#c46a00}
@@ -1205,13 +1222,13 @@ const ETAPES = [
     C("5n", "Avant de modifier, lis les notions 4 à 7 de l'onglet « Comprendre » : charge alaire, stabilité, calage, forme de l'aile."),
     C("5i", "Dans l'onglet « Créer », dessine trois idées vraiment différentes. Compare-les, choisis-en une et écris pourquoi."),
     C("5j", "Donne un nom à ton planeur, et choisis ses couleurs."),
-    C("a7", "Dans l'« Atelier 3D », dessine le fuselage de ton idée, retouche l'aile si tu veux, choisis les épaisseurs. Change une chose à la fois et regarde la masse. Si l'aile change, replace sa fente."),
+    C("a7", "Dans l'« Atelier 3D », suis la carte « Fabriquer ton planeur » (dans la vue 3D), une mission à la fois : redessine le fuselage de ton idée, puis vérifie ton aile et ton stabilisateur, et leur épaisseur. Change une chose à la fois et regarde la masse."),
     C("5s", "Entre les valeurs de ta version 1 dans l'onglet « Simulateur », règle le point d'équilibre, puis note la distance prévue dans ton carnet."),
     C("5k", "Avec la masse de tes pièces, calcule ce que coûte ton planeur (onglet « Le défi », « Ce que coûte ton planeur »)."),
     C("4c", "Relève dans l'atelier 3D les dimensions et le volume de chaque pièce, puis remplis la fiche ci-dessous."),
     B("fiche"),
     C("4d", "Toutes les lignes de la fiche sont vertes."),
-    C("4e", "Dans l'atelier 3D, le contrôle avant impression est tout vert : télécharge tes trois fichiers STL et envoie-les au professeur.") ] },
+    C("4e", "Dans l'atelier 3D, termine « Fabriquer ton planeur » : les fentes, le contrôle avant impression tout vert, puis « Rendre ma version 1 ». Ton professeur reçoit tes trois pièces, prêtes à imprimer : aucun fichier à envoyer.") ] },
   { t: "Essayer et mesurer", img: "mesure", but: "Savoir ce que vaut ta version 1, et décider quoi changer.", items: [
     C("5a", "Fais la série « Planeur 3 · Essayer, mesurer, améliorer »."),
     C("5p", "Écris ton protocole d'essai dans « Mes essais », avant le premier lancer."),
@@ -1226,7 +1243,7 @@ const ETAPES = [
     C("6s", "Teste d'abord ta modification dans le « Simulateur », en gardant la version 1 en gris. Note la distance prévue pour la version 2."),
     C("6a", "Modifie ton planeur dans l'« Atelier 3D » en changeant une seule cote (pas en redessinant tout)."),
     C("6b", "Vérifie de nouveau la fiche de conformité (étape 5) avec les nouvelles valeurs."),
-    C("6c", "Télécharge les fichiers STL de la version 2 et envoie-les au professeur."),
+    C("6c", "Rends ta version 2 : dans l'atelier 3D, la carte « Fabriquer ton planeur » te guide jusqu'à « Rendre ma version 2 »."),
     C("6d", "Trois lancers avec la version 2, même lanceur, même geste. Note-les dans « Mes essais »."),
     C("6e", "Lis l'écart calculé par le site : la version 2 est-elle vraiment meilleure ?") ] },
   { t: "Le concours", img: "hero", but: "Trois lancers devant tout le monde, puis deux minutes pour expliquer.", items: [
@@ -1306,11 +1323,14 @@ function depuisDonnees() {          // ce que la page voit déjà rempli se coch
   const plein = (x) => String(x == null ? "" : x).trim() !== "", nb = (x) => plein(x) && isFinite(parseFloat(pt(x))), E = D.essais || {}, e = (i) => E[i] || {}, trois = (i) => ["d1", "d2", "d3"].every((k) => nb(e(i)[k]));
   let A = null; try { A = JSON.parse(localStorage.getItem("sip_2si_planeur_atelier")); } catch (x) { A = null; }
   const ch = A && Array.isArray(A.idees) && A.choisi != null ? A.idees[A.choisi] : null;
+  const cf = ch || (A && Array.isArray(A.idees) ? A.idees[A.n || 0] : null), P3 = window.Planeur3D, RV = (A && Array.isArray(A.rendus) ? A.rendus : []).filter((x) => x && x.v > 0 && x.s);          // l'atelier 3D : « Fabriquer ton planeur », ses trois premières missions et les versions rendues
+  let fab = null; try { fab = cf && P3 && P3.fabrication ? P3.fabrication(cf, RV) : null; } catch (x) { fab = null; }
   const V = ["vf", "va", "vs"].map(nv), env = nv("env"), ep = nv("ep"), lon = nv("lon"), m = V.every((x) => x != null) ? V.reduce((t, x) => t + x, 0) * LIMITES.pla + (nv("lest") || 0) : null, n = ep == null ? NaN : ep / LIMITES.couche;
   const faits = { "1o": ["A", "B", "C"].every((x) => plein(D.f["obs" + x]) && nb(D.f["eq" + x])), "2e": plein(D.f.eqNom) && plein(D.f.eqMb),
     "4d": env != null && env <= LIMITES.envergure && ep > 0 && Math.abs(n - Math.round(n)) < 1e-6 && lon != null && lon <= LIMITES.longueur && m != null && m <= LIMITES.masse && !!D.c.plat,
     "5i": !!ch && String(A.pourquoi || "").trim().length >= 10, "5j": !!ch && plein(ch.nom), "5p": ["p1", "p2", "p3", "p4"].every((k) => plein(D[k])),
     "5s": nb(e(0).prev), "5d": nb(e(0).m), "5e": trois(0), "5g": ["modif", "pourquoi", "attendu"].every((k) => plein(D[k])),
+    "a7": !!fab && fab.M.slice(0, 3).every((x) => x.fait), "4e": RV.some((x) => x.v >= 1), "6c": RV.some((x) => x.v >= 2),
     "6s": nb(e(1).prev), "6d": trois(1), "7b": trois(2), "7o": ["o1", "o2", "o3"].every((k) => plein(D.f[k])) };
   Object.keys(faits).forEach((id) => { if (faits[id] && !D.c[id]) { D.c[id] = true; const c = document.querySelector(`[data-c="${id}"]`); if (c) c.checked = true; garder(); } });
 }
@@ -1342,20 +1362,21 @@ document.querySelectorAll("#s-onshape .eyebrow").forEach((e) => { const m = /^Mi
 function prochaine() { for (let i = 0; i < ETAPES.length; i++) for (const x of ETAPES[i].items) if (x.k === "c" && !D.c[x.id]) return { i, x }; return null; }
 window.PLANEUR_RESUME = () => { const tous = [].concat(...ETAPES.map((e) => e.items.filter((x) => x.k === "c"))), p = prochaine(), m = (i) => { const x = moyenne(i); return x == null ? null : Math.round(x * 100) / 100; };
   return { faits: tous.filter((x) => D.c[x.id]).length, total: tous.length, etape: p ? p.i + 1 : ETAPES.length + 1, titre: p ? ETAPES[p.i].t : "Terminé", equipe: D.equipe || (D.f || {}).equipe || "", moy: [m(0), m(1), m(2)] }; };
-const AUTO = new Set(["a2", "a3", "a8", "a9", "a13", "a10", "a11", "a12", "1o", "2e", "4d", "5i", "5j", "5p", "5d", "5e", "5s", "5g", "6s", "6d", "7b", "7o"]);          // ce que le site vérifie lui-même : le cadre bleu attend que ce soit vraiment fait (la case de la liste reste cochable à la main)
+const AUTO = new Set(["a2", "a3", "a8", "a9", "a13", "a10", "a11", "a12", "a7", "4e", "6c", "1o", "2e", "4d", "5i", "5j", "5p", "5d", "5e", "5s", "5g", "6s", "6d", "7b", "7o"]);          // ce que le site vérifie lui-même : le cadre bleu attend que ce soit vraiment fait (la case de la liste reste cochable à la main)
 /* ---------- Le jeu (2si-planeur/points.js) : en haut de chaque onglet, le niveau, LA mission du moment (la prochaine ligne des étapes)
    et un défi bonus. Ici, ce que la page fournit au jeu : la mission, la cocher, y aller en faisant clignoter ce qu'il faut toucher. ---------- */
 const $q = (sel) => document.querySelector(sel);
 const vide = (...S) => () => { const L = S.map($q).filter(Boolean); return L.find((e) => (e.type === "checkbox" ? !e.checked : !String(e.value || "").trim())) || L[0] || null; };          // le premier encore vide
 const champsF = (...K) => K.map((k) => `#etapes [data-f="${k}"]`), lancersV = (v) => ["d1", "d2", "d3"].map((k) => `#t-essais [data-v="${v}"][data-k="${k}"]`);
 const ficheT = () => { const i = $q('#etapes [data-f="env"]'); return i && i.closest("table"); };
+const fabV = () => $q("#a3-mini.fab .fab-a button") || $q("#a3-mini.fab:not([hidden])") || $q(".cao-onglets");          // la carte « Fabriquer ton planeur » : son bouton du moment
 // ce qui clignote quand l'élève clique « J'y vais » : la case à remplir, le bouton à toucher (rien : l'atelier 3D guide lui-même, ou l'endroit de l'onglet)
 const VISE = { "0a": "#regle", "1o": vide(...champsF("obsA", "eqA", "obsB", "eqB", "obsC", "eqC", "concl")), "1d": "#n1", "2e": vide(...champsF("eqNom", "eqMb")), "2d": "#vocab",
   a1: '#cao-outils [data-o="esq"]', a11: "#a3-planb", a12: "#a3-planb", a4: ".cao-arbre", a5: "#a3-tab", a6: ".cao-arbre", "5n": "#n4", "5i": ".at-onglets",
-  "5j": () => { const n = $q("#at-nom"); return n && !n.value.trim() ? n : $q("#at-cf") || n; }, a7: ".cao-arbre", "5s": "#sim-entrees", "5k": "#cout",
-  "4c": vide(...champsF("env", "corde", "ep", "lon", "vf", "va", "vs", "lest")), "4d": () => { const x = $q("#etapes .etiquette.alerte"); return (x && x.closest("tr")) || ficheT(); }, "4e": "#a3-stl",
+  "5j": () => { const n = $q("#at-nom"); return n && !n.value.trim() ? n : $q("#at-cf") || n; }, a7: fabV, "5s": "#sim-entrees", "5k": "#cout",
+  "4c": vide(...champsF("env", "corde", "ep", "lon", "vf", "va", "vs", "lest")), "4d": () => { const x = $q("#etapes .etiquette.alerte"); return (x && x.closest("tr")) || ficheT(); }, "4e": fabV,
   "5p": vide("#p1", "#p2", "#p3", "#p4"), "5c": "#n3", "5d": '#t-essais [data-v="0"][data-k="m"]', "5e": vide(...lancersV(0)), "5f": "#diag", "5q": "#g-essais", "5g": vide("#modif", "#pourquoi", "#attendu"),
-  "6s": "#sim-ref", "6a": ".cao-arbre", "6b": ficheT, "6c": "#a3-stl", "6d": vide(...lancersV(1)), "6e": "#bilan", "7b": vide(...lancersV(2)), "7o": vide(...champsF("o1", "o2", "o3")), "7c": "#impr-carnet" };
+  "6s": "#sim-ref", "6a": ".cao-arbre", "6b": ficheT, "6c": fabV, "6d": vide(...lancersV(1)), "6e": "#bilan", "7b": vide(...lancersV(2)), "7o": vide(...champsF("o1", "o2", "o3")), "7c": "#impr-carnet" };
 function viser(el) {          // ça clignote jusqu'à ce que l'élève y touche (ou dix secondes)
   document.querySelectorAll(".vise").forEach((x) => x.classList.remove("vise"));
   if (!el) return; el.classList.add("vise"); const fin = () => el.classList.remove("vise");
