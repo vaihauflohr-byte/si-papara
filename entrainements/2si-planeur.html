@@ -252,7 +252,7 @@ html.cao-fige,html.cao-fige body{overflow:hidden}
 .cao-onglets{display:flex;flex-wrap:wrap;background:var(--cao-barre);border-top:1px solid var(--cao-bord)}
 .cao-onglets button{font:inherit;font-size:.9rem;padding:8px 16px;border:0;border-right:1px solid var(--cao-bord);border-top:3px solid transparent;background:transparent;color:var(--ink);cursor:pointer;border-radius:0;min-height:0}
 .cao-onglets button[aria-selected="true"]{background:var(--paper);border-top-color:#1b5fbf;font-weight:600}
-@media (max-width:760px){.cao-corps{grid-template-columns:1fr}.cao-arbre{border-right:0;border-bottom:1px solid var(--cao-bord);display:flex;flex-wrap:wrap;align-items:center}.cao-arbre h4{width:100%}.cao-f{width:auto}.cao-f.gris{display:none}.cao-outils button{min-width:50px}}
+@media (max-width:760px){.cao-corps{grid-template-columns:1fr}.cao-arbre{border-right:0;border-bottom:1px solid var(--cao-bord);display:flex;flex-wrap:wrap;align-items:center}.cao-arbre h4{width:100%}.cao-f{width:auto}.cao-f.gris{display:none}.cao-outils button{min-width:50px}.cao:not(.plein) .cao-arbre{max-height:150px;overflow-y:auto;overscroll-behavior:contain}.cao:not(.plein) .cao-titre{flex-wrap:wrap;row-gap:6px}}
 /* ----- simulateur ----- */
 #s-sim{--sim-ciel:#e6f1fb;--sim-ciel2:#f6fafe;--sim-sol:#dfe9d3;--sim-herbe:#7fa861;--sim-aile:#f08c00;--sim-aile-b:#b56a00;--sim-grille:rgba(29,63,122,.10)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #s-sim{--sim-ciel:#14222f;--sim-ciel2:#101a24;--sim-sol:#1b2a1d;--sim-herbe:#4f7a45;--sim-aile:#f5a033;--sim-aile-b:#f5a033;--sim-grille:rgba(143,176,238,.14)}}
