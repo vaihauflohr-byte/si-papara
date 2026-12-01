@@ -118,7 +118,7 @@
     <div class="carte"><h2 style="margin-top:0">Compare tes trois idées, puis choisis</h2><div class="pl-scroll"><table class="pl" id="at-comp"></table></div>
       <p><label>Pourquoi je choisis cette idée :<br><input type="text" id="at-pourquoi" style="width:100%" placeholder="exemple : elle va presque aussi loin que l'idée A, et son aile ne se pliera pas"></label></p>
       <p class="no-print"><button type="button" class="btn" id="at-sim">Tester l'idée en cours dans le simulateur →</button> <button type="button" class="btn sec" id="at-impr">Imprimer la fiche de mon planeur</button></p>
-      <p class="astuce"><b>Et après ?</b> Passe à l'onglet « Atelier 3D » : tu y retrouves cette idée, tu dessines son fuselage, tu peux retoucher l'esquisse de l'aile point par point, et tu télécharges les fichiers à imprimer. Le nom se marque au feutre après l'impression.</p></div>`;
+      <p class="astuce"><b>Et après ?</b> Passe à l'onglet « Atelier 3D » : tu y retrouves cette idée, et la carte « Fabriquer ton planeur » te guide, une mission à la fois : son fuselage, son aile, son stabilisateur, jusqu'à « Rendre ma version 1 ». Ton professeur imprime alors tes trois pièces. Le nom se marque au feutre après l'impression.</p></div>`;
 
   const $ = (id) => document.getElementById(id);
   $("at-curs").innerHTML = CURS.map((g) => `<div class="carte at-bloc"><h3>${g[0]}</h3>${g[1].map((p) => `<label class="at-l"><span>${p[1]}<b data-o="${p[0]}"></b></span><input type="range" min="${p[3]}" max="${p[4]}" step="${p[5]}" data-k="${p[0]}" aria-label="${g[0]} : ${p[1]}"></label>`).join("")}</div>`).join("");
@@ -142,7 +142,9 @@
     garder(); if (pret) window.dispatchEvent(new Event("planeur-idee"));
   }
   if (!A.essai || !Array.isArray(A.essai.f)) A.essai = { f: [] };   // pièce d'essai de l'atelier 3D : vide au départ
-  window.PlaneurAtelier = { idee: () => A.idees[A.n], titre: () => "l'idée " + "ABC"[A.n] + (A.idees[A.n].nom ? " « " + A.idees[A.n].nom + " »" : ""), lettre: () => "ABC"[A.n], libre: () => A.essai, garder, rafraichir: () => maj(true) };
+  if (!Array.isArray(A.rendus)) A.rendus = [];   // les versions rendues au professeur (atelier 3D, « Fabriquer ton planeur ») : une copie figée de chacune, il en tire les STL
+  window.PlaneurAtelier = { idee: () => A.idees[A.n], titre: () => "l'idée " + "ABC"[A.n] + (A.idees[A.n].nom ? " « " + A.idees[A.n].nom + " »" : ""), lettre: () => "ABC"[A.n], libre: () => A.essai, garder, rafraichir: () => maj(true),
+    n: () => A.n, choisi: () => A.choisi, aller: (i) => { if (A.idees[i]) { A.n = i; maj(true); } }, rendus: () => (Array.isArray(A.rendus) ? A.rendus : (A.rendus = [])) };
 
   racine.addEventListener("input", (ev) => { const t = ev.target, d = A.idees[A.n];
     if (t.dataset.k) { d[t.dataset.k] = parseFloat(t.value); if (d.cao) delete d.cao[t.dataset.k[0] === "s" ? "stab" : "aile"]; maj(); }

@@ -667,7 +667,49 @@
     if (plus.length) corps = g(corps.add(plus.length > 1 ? g(W.Manifold.union(plus)) : plus[0]));
     return { corps, b: [ok, (f.e3 || []).length, red] };
   }
-  window.Planeur3D = { etude, maillages, stl, telecharger, vues, moteur, maillage, props, deplier, demiF, M3, charger3, definition, noteTuto, noteEval, notesEssai, suivreRefs, systeme, definis, mesureT: { topo, geomM, proche, coupe3, etendue }, congeT: { analyse3, code3, trouve3, outil3, coin2 } };          // mesureT : pour les essais automatiques de l'outil Mesurer
+  /* ---------- fabriquer son planeur : six missions, de l'idée aux pièces rendues au professeur (1er déc.) ----------
+     Ce qui est fait se lit sur le planeur lui-même. Deux gestes seulement se notent : « C'est mon aile » (l'élève a regardé sa pièce :
+     d.fab garde l'empreinte de la pièce acceptée, elle redevient à revoir si elle change) et « Rendre ma version » (une copie figée du
+     planeur, rangée avec l'atelier : a.rendus = [{ v, t, i, h, s, c }], dont le professeur tire les trois STL, sans que l'élève les envoie). */
+  function empreinte(x) { const s = typeof x === "string" ? x : JSON.stringify(x === undefined ? null : x); let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); }
+  const GEOM = ["cao", "b", "c0", "k", "fl", "rond", "sb", "sc", "sk", "nez", "der", "ea", "es"];
+  const geomDe = (d) => { const g = {}; GEOM.forEach((k) => { if (d && d[k] !== undefined) g[k] = d[k]; }); return g; };
+  const empreinteP = (d) => empreinte(geomDe(d));          // la forme du planeur, sans son nom ni ses couleurs : a-t-il changé depuis qu'il a été rendu ?
+  const instantane = (d) => JSON.parse(JSON.stringify(Object.assign(geomDe(d), { nom: (d && d.nom) || "", cf: d && d.cf, ca: d && d.ca })));          // une version rendue : de quoi refaire ses trois STL plus tard
+  const sigPiece = (d, k) => { const c = (d.cao || {})[k];          // ce qui fait la pièce : ses fonctions si elle a été retouchée dans l'atelier, sinon les réglages de l'onglet « Créer »
+    return empreinte(Array.isArray(c) ? (k === "fus" ? c.filter((f) => !f.auto) : c) : k === "fus" ? [d.nez, d.der] : k === "aile" ? [d.b, d.c0, d.k, d.fl, d.rond, d.ea] : [d.sb, d.sc, d.sk, d.es]); };
+  function corpsRedessine(d) {                 // le fuselage n'est plus celui que donne l'idée : son corps ou sa dérive a été retouché dans l'atelier
+    const F = d && d.cao && d.cao.fus; if (!Array.isArray(F)) return false; const E1 = F.filter((f) => f.t === "esq" && !f.auto), ref = [corps(d), derive(d)];
+    return E1.length !== 2 || E1.some((f, i) => { const c = (f.c || []).filter(valable); if (c.length !== 1 || c[0].k !== "poly") return true; const P = c[0].p, R = ref[i]; return P.length !== R.length || P.some((q, j) => Math.abs(q[0] - R[j][0]) > 0.011 || Math.abs(q[1] - R[j][1]) > 0.011); });
+  }
+  const classeL = (t) => (/fente de l'aile|fente du stabilisateur|trou du lest/.test(t) && !/matière autour/.test(t) ? "fentes" : /épaisseur multiple/.test(t) ? "ep" : /^L'aile|Envergure|corde/i.test(t) ? "aile" : /^Le stabilisateur/.test(t) ? "stab" : /fuselage|Longueur|matière autour/.test(t) ? "fus" : "masse");          // à quelle mission revient une ligne rouge du contrôle
+  const couche = (x) => x >= 0.39 && x <= 1.61 && Math.abs(x / 0.2 - Math.round(x / 0.2)) < 0.01;          // une épaisseur qui s'imprime : des couches de 0,2 mm
+  const rendusDe = (rendus) => (Array.isArray(rendus) ? rendus : []).filter((x) => x && x.v > 0 && x.s && typeof x.s === "object");
+  function fabrication(d, rendus) {
+    const E0 = etude(d), F0 = (d && d.fab) || {}, ko = (c) => E0.L.filter((x) => x[0] === "ko" && classeL(x[1]) === c).map((x) => x[1]);
+    const epA = couche(E0.P.aile.ep) ? [] : [`L'aile fait ${fr(E0.P.aile.ep, 1)} mm d'épaisseur : il faut un multiple de 0,2 mm, entre 0,4 et 1,6 mm.`], epS = couche(E0.P.stab.ep) ? [] : [`Le stabilisateur fait ${fr(E0.P.stab.ep, 1)} mm d'épaisseur : il faut un multiple de 0,2 mm, entre 0,4 et 1,6 mm.`];
+    const R = rendusDe(rendus), der = R.length ? R.reduce((a, b) => (b.v > a.v ? b : a)) : null, h = empreinteP(d), red = corpsRedessine(d), rendu = !!der && der.h === h;
+    const M = [{ k: "fus", nom: "Le fuselage de ton idée", ko: ko("fus"), red }, { k: "aile", nom: "L'aile", ko: ko("aile").concat(epA) }, { k: "stab", nom: "Le stabilisateur", ko: ko("stab").concat(epS) },
+      { k: "fentes", nom: "Les fentes et le lest", ko: ko("fentes") }, { k: "ctrl", nom: "Le contrôle avant impression", ko: E0.L.filter((x) => x[0] === "ko").map((x) => x[1]) },
+      { k: "rendu", nom: rendu ? `Version ${der.v} rendue` : `Rendre ta version ${der ? der.v + 1 : 1}` }];
+    M.forEach((m) => { m.fait = m.k === "rendu" ? rendu : m.k === "fentes" || m.k === "ctrl" ? !m.ko.length : !m.ko.length && (m.k !== "fus" || red) && F0[m.k] === sigPiece(d, m.k); });
+    return { E: E0, M, i: M.findIndex((m) => !m.fait), R, der, h, rendu };
+  }
+  /* ---------- les trois STL d'une version dans un seul fichier ZIP (sans compression, écrit ici) : pour le professeur, qui imprime ---------- */
+  let TCRC = null;
+  const crc32 = (u) => { if (!TCRC) { TCRC = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; TCRC[n] = c >>> 0; } } let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = TCRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zip(F) {                            // F : [{ nom, data (Uint8Array) }]
+    const enc = new TextEncoder(), P = [], C = [], j = new Date(), heure = (j.getHours() << 11) | (j.getMinutes() << 5) | (j.getSeconds() >> 1), date = ((j.getFullYear() - 1980) << 9) | ((j.getMonth() + 1) << 5) | j.getDate(); let pos = 0;
+    F.forEach((f) => { const nom = enc.encode(f.nom), crc = crc32(f.data), n = f.data.length, a = new DataView(new ArrayBuffer(30)), c = new DataView(new ArrayBuffer(46));
+      a.setUint32(0, 0x04034b50, true); a.setUint16(4, 20, true); a.setUint16(6, 0x0800, true); a.setUint16(10, heure, true); a.setUint16(12, date, true); a.setUint32(14, crc, true); a.setUint32(18, n, true); a.setUint32(22, n, true); a.setUint16(26, nom.length, true);
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(12, heure, true); c.setUint16(14, date, true); c.setUint32(16, crc, true); c.setUint32(20, n, true); c.setUint32(24, n, true); c.setUint16(28, nom.length, true); c.setUint32(42, pos, true);
+      P.push(a.buffer, nom, f.data); C.push(c.buffer, nom); pos += 30 + nom.length + n; });
+    const tc = C.reduce((s0, x) => s0 + x.byteLength, 0), fin = new DataView(new ArrayBuffer(22)); fin.setUint32(0, 0x06054b50, true); fin.setUint16(8, F.length, true); fin.setUint16(10, F.length, true); fin.setUint32(12, tc, true); fin.setUint32(16, pos, true);
+    return new Blob(P.concat(C, [fin.buffer]), { type: "application/zip" });
+  }
+  const propreN = (s0) => String(s0 || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w\-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60);
+  function zipSTL(d, base) { const M = maillages(d), b = propreN(base) || "planeur"; return zip(Object.keys(M).map((k) => ({ nom: `${b}_${k}.stl`, data: new Uint8Array(stl(M[k])) }))); }
+  window.Planeur3D = { etude, maillages, stl, telecharger, vues, moteur, maillage, props, deplier, demiF, M3, charger3, definition, noteTuto, noteEval, notesEssai, suivreRefs, systeme, definis, fabrication, empreinteP, rendusDe, zipSTL, mesureT: { topo, geomM, proche, coupe3, etendue }, congeT: { analyse3, code3, trouve3, outil3, coin2 } };          // mesureT : pour les essais automatiques de l'outil Mesurer
 
   /* ============================== L'ÉCRAN ============================== */
   document.addEventListener("DOMContentLoaded", () => {
@@ -734,7 +776,7 @@
     <div class="carte" id="a3-bilan"><h3 style="margin-top:0">Assemblage : les trois pièces du planeur</h3><div class="pl-scroll"><table class="pl" id="a3-tab"></table></div><div class="at-tuiles" id="a3-tuiles"></div><p id="a3-def" style="margin:.6em 0 0"></p>
       <h3>Contrôle avant impression</h3><ul class="at-cons" id="a3-cons"></ul>
       <p class="no-print" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><button type="button" class="btn" id="a3-stl">Exporter mes trois fichiers STL</button> <button type="button" class="btn sec" data-o="fentes">Replacer les fentes et le trou du lest</button> <span class="discret" id="a3-msg"></span></p>
-      <p class="discret">Fichiers en millimètres, chaque pièce posée à plat : prêts pour l'imprimante. Si tu changes l'aile ou le stabilisateur, leurs fentes doivent suivre : le contrôle te donne leurs coordonnées, ou le bouton les replace pour toi.</p>
+      <p class="discret">Fichiers en millimètres, chaque pièce posée à plat : prêts pour l'imprimante. Si tu changes l'aile ou le stabilisateur, leurs fentes doivent suivre : le contrôle te donne leurs coordonnées, ou le bouton les replace pour toi. <b>Pour ton professeur, rien à envoyer</b> : rends ta version avec la carte « Fabriquer ton planeur », dans la vue 3D d'une pièce du planeur ; il imprime ce que tu as rendu.</p>
       <details class="a3-plan"><summary><b>Plan coté du planeur de départ</b>, pour le reconstruire toi-même, fonction par fonction</summary><div id="a3-plan"></div></details></div>`;
   const cv = $("a3-cv"), cx = cv.getContext("2d", { willReadFrequently: true }), esq = $("a3-esq");
   const ISO_B = Math.asin(1 / Math.sqrt(3));          // la vue isométrique, comme celle d'Onshape : les trois faces du cube de vue se voient pareil
@@ -874,8 +916,10 @@
     const s = sc.getBoundingClientRect(), v = vb.getBoundingClientRect(); if (!s.height) return; const hM = Math.max(110, Math.round(s.bottom - 10 - v.bottom - 8)); mi.style.maxHeight = hM + "px"; mi.classList.toggle("serre", hM < 215); }          // carte serrée : sans la petite ligne du bas, le dessin garde sa place
   function reserveMini() {                     // la carte du défi ou du plan, en bas à droite de la vue : la largeur qu'elle prend, pour cadrer la pièce à côté d'elle et non dessous
     const mi = $("a3-mini"); if (!mi || mi.hidden) return 0; const r = mi.getBoundingClientRect(), s = cv.getBoundingClientRect(); if (!r.width || !s.width || r.left < s.left + s.width * 0.45) return 0; return Math.max(0, s.right - r.left + 6); }
+  function basMini() {                         // sur téléphone, la barre « Fabriquer ton planeur » prend le bas de la vue : la pièce se cadre au-dessus
+    const mi = $("a3-mini"); if (!mi || mi.hidden || !mi.classList.contains("fab")) return 0; const r = mi.getBoundingClientRect(), s = cv.getBoundingClientRect(); if (!r.height || !s.height || r.left > s.left + s.width * 0.45) return 0; return Math.max(0, Math.min(s.height * 0.4, s.bottom - r.top + 6)); }
   function cadre(a, b) {                       // l'échelle qui fait tenir toute la pièce dans la vue, sous cet angle
-    const w0 = cv.clientWidth || 760, w = w0 - reserveMini(), h = w0 * ratio(); let mx = 1, my = 1;
+    const w0 = cv.clientWidth || 760, w = w0 - reserveMini(), h = w0 * ratio() - basMini(); let mx = 1, my = 1;
     if (mode === "esquisse" || !TR.length) { const L = mode === "esquisse" ? zoneE || limE() : C().lim; [[L[0][0], L[1][0]], [L[0][1], L[1][0]], [L[0][1], L[1][1]], [L[0][0], L[1][1]]].forEach((p) => { const m = monde(p), r = rot([m[0] - ctr[0], m[1] - ctr[1], m[2] - ctr[2]], a, b); mx = Math.max(mx, Math.abs(r[0])); my = Math.max(my, Math.abs(r[1])); }); return Math.min((w < 500 ? 0.46 : 0.40) * w / mx, 0.36 * h / my, 16); }      // on dessine (sur téléphone en portrait, le plan prend presque toute la largeur) : c'est le plan d'esquisse qu'on cadre, avec de la marge autour pour les cotes
     TR.forEach((t) => t.p.forEach((v) => { const r = rot([v[0] - ctr[0], v[1] - ctr[1] + DEC[t.g] * vue.e, v[2] - ctr[2]], a, b); mx = Math.max(mx, Math.abs(r[0])); my = Math.max(my, Math.abs(r[1])); }));
     return Math.min(0.43 * w / mx, 0.4 * h / my, 16);
@@ -1155,7 +1199,7 @@
     if (calme) { Object.assign(vue, c); return peindre(); }
     const t0 = performance.now(), pas = (t) => { const u = Math.min(1, Math.max(0, (t - t0) / ms)), s = u * u * (3 - 2 * u); cles.forEach((kk) => (vue[kk] = d0[kk] + (c[kk] - d0[kk]) * s)); peindre(u < 1); if (u < 1) anim3 = requestAnimationFrame(pas); }; anim3 = requestAnimationFrame(pas);
   }
-  const voir = (a, b) => animer({ a, b, px: -reserveMini() / 2, py: 0, z: 1, k0: cadre(a, b) }, 320);
+  const voir = (a, b) => animer({ a, b, px: -reserveMini() / 2, py: -basMini() / 2, z: 1, k0: cadre(a, b) }, 320);
   const glisse = (c0, cible) => { const d = rot(g3.m(ctr, c0), vue.a, vue.b), k = (vue.k0 || 3) * vue.z; vue.px += d[0] * k; vue.py -= d[1] * k; animer(cible, 380); };          // le centre de la vue a changé : on part d'une image identique à la précédente, puis tout glisse
   const affInv = (f) => { const o = f([0, 0, 0]), A = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((e) => g3.m(f(e), o)), det = g3.s(A[0], g3.x(A[1], A[2])); return Math.abs(det) > 1e-12 ? { o, R: [g3.x(A[1], A[2]), g3.x(A[2], A[0]), g3.x(A[0], A[1])].map((r) => g3.k(r, 1 / det)) } : null; };          // la mise en place d'une pièce, à l'envers : R[k] · (p' − o) redonne la coordonnée k dans la pièce
   const normAff = (I, N) => g3.u(g3.p(g3.p(g3.k(I.R[0], N[0]), g3.k(I.R[1], N[1])), g3.k(I.R[2], N[2])));          // une normale de la pièce, dans la vue
@@ -1176,7 +1220,7 @@
     const f = dial && lireF().find((x) => x.id === dial.e), T = TF[piece], I = T && affInv(T); if (!f || !I) return null; const n = normAff(I, PL3[plDe(f)][2]), v = [-Math.sin(vue.a) * Math.cos(vue.b), Math.sin(vue.b), Math.cos(vue.a) * Math.cos(vue.b)];
     if (Math.abs(g3.s(v, n)) < 0.643) return null; const u = v.map((x) => (x < 0 ? -1 : 1) / Math.sqrt(3)); return [Math.atan2(-u[0], u[2]), Math.asin(u[1])];
   }
-  function eclater() { const e0 = vue.e, e1 = e0 > 0.5 ? 0 : 1; vue.e = e1; const k = cadre(vue.a, vue.b); vue.e = e0; animer({ e: e1, k0: k, px: -reserveMini() / 2, py: 0, z: 1 }, 450); }
+  function eclater() { const e0 = vue.e, e1 = e0 > 0.5 ? 0 : 1; vue.e = e1; const k = cadre(vue.a, vue.b); vue.e = e0; animer({ e: e1, k0: k, px: -reserveMini() / 2, py: -basMini() / 2, z: 1 }, 450); }
   /* ---------- le premier défi est guidé bouton par bouton ---------- */
   const PLAN_T = `<svg viewBox="0 0 350 232" role="img" aria-label="Plan de l'équerre percée : 50 par 30 millimètres, épaisseur 4, congé de 6 au coin en haut à droite, trou de 8 à 15 et 15 millimètres de l'origine" style="width:100%;height:auto;color:var(--ink)"><path d="M50 180H300V60A30 30 0 0 0 270 30H50Z" fill="rgba(240,140,0,.2)" stroke="currentColor" stroke-width="2"/><circle cx="125" cy="105" r="20" fill="var(--paper)" stroke="currentColor" stroke-width="2"/>
           <g stroke="currentColor" stroke-width="1" fill="none"><path d="M50 196V212M300 196V212M50 204H300M316 180H332M316 30H332M324 180V30" /><path d="M125 105V180M125 105H50" stroke-dasharray="4 3"/><path d="M139 91L158 72M279 39L262 56"/></g><circle cx="50" cy="180" r="4" fill="var(--paper)" stroke="currentColor"/>
@@ -1226,6 +1270,75 @@
       return ["valider", T + "le trou est à sa place : valide l'esquisse."]; }
     return null;
   }
+  /* ---------- « Fabriquer ton planeur » (1er déc.) : sur les vraies pièces, six missions l'une après l'autre, comme les défis de la pièce
+     d'essai. Une carte dans un coin de la vue (sur téléphone : une barre, la mission du moment et son bouton), le bouton du prochain
+     geste qui clignote, la consigne dans la ligne du bas, et une mission réussie se fête. Rien n'est bloqué : l'élève peut toujours
+     dessiner ce qu'il veut ; la carte dit seulement où il en est. Le modèle (ce qui est fait) : fabrication(), plus haut. */
+  const ctrlQ = (t) => (/nez|avant/.test(t) ? "fus" : /arrière/.test(t) ? "stab" : "aile"), phrase1 = (t) => String(t || "").split(". ")[0].replace(/\.?$/, ".");          // la pièce où corriger une ligne rouge du contrôle ; la première phrase d'une ligne
+  const NOMP = { fus: "fuselage", aile: "aile", stab: "stabilisateur" }, VERS = { fus: "au fuselage", aile: "à l'aile", stab: "au stabilisateur" };
+  const rendusAT = () => (AT.rendus ? AT.rendus() : []), fabNow = () => fabrication(idee(), rendusAT()), minus = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+  const autreIdee = () => { const ch = AT.choisi ? AT.choisi() : null, n = AT.n ? AT.n() : "ABC".indexOf(AT.lettre()); return ch != null && ch >= 0 && ch <= 2 && ch !== n ? ch : null; };          // l'idée choisie dans « Créer » n'est pas celle qu'on fabrique
+  let fabAvant = null;                         // { l : l'idée, i : la mission en cours } : une mission qui vient d'être réussie se fête
+  function guideF() {
+    if (piece === "fus" && mode === "esquisse" && !dial && outil === "sel" && !sel && !edit && !trace && !pt0 && autreIdee() == null) { const Fb = fabNow(), m = Fb.i >= 0 ? Fb.M[Fb.i] : null;          // mission 1, dans l'esquisse du fuselage : quoi faire du contour
+      if (m && m.k === "fus") return m.red ? ["valider", "Fabrication 1/6 · ton fuselage a changé de forme. Continue à tirer ses points, ou clique « Valider » pour le voir en 3D."] : ["", "Fabrication 1/6 · tire un point du contour pour donner à ton fuselage la forme de ton idée : le bout du nez, le haut du dos, la queue. Puis clique « Valider »."]; }
+    if (piece === "essai" || dial || choixPlan || mode !== "piece" || mes) return null;          // une boîte ouverte, un plan à choisir, une mesure : leur propre consigne d'abord
+    const Fb = fabNow(), i = Fb.i, N = Fb.M.length, ai = autreIdee(), T = "Fabrication " + (i < 0 ? N : i + 1) + "/" + N + " · ";
+    if (ai != null) return ['q:#a3-mini [data-o="fab-idee"]', `${T}tu as choisi l'idée ${"ABC"[ai]} dans l'onglet « Créer », mais tu es sur l'idée ${AT.lettre()}. Clique « Fabriquer l'idée ${"ABC"[ai]} ».`];
+    if (i < 0) return null;
+    const m = Fb.M[i], k = m.k, v = Fb.der ? Fb.der.v : 0;
+    if (NOMP[k]) {
+      if (piece !== k) return [`q:#a3-mini [data-piece="${k}"]`, T + (k === "fus" ? "on commence par le fuselage : clique « Aller au fuselage »." : `maintenant ${k === "aile" ? "l'aile" : "le stabilisateur"} : clique « Aller ${VERS[k]} ».`)];
+      const F = lireF(), e1 = F.find((f) => f.t === "esq" && !f.auto && (f.c || []).some(valable)), x1 = e1 && F.find((f) => f.t === "ext" && f.e === e1.id && f.op !== "cut"), n1 = e1 ? nomF(F, e1) : "Esquisse 1", nx = x1 ? nomF(F, x1) : "Extrusion 1";
+      if (m.ko.length) { const ep = /épaisseur|épais/.test(m.ko[0]) && x1; return [ep ? "f:" + x1.id : e1 ? "f:" + e1.id : "", T + m.ko[0] + (ep ? ` Clique « ${nx} » dans l'arbre et change sa profondeur.` : e1 ? ` Clique « ${n1} » dans l'arbre pour corriger le dessin.` : "")]; }
+      if (k === "fus" && !m.red) return [e1 ? "f:" + e1.id : "", T + `ton fuselage est encore celui du modèle : donne-lui la forme de ton idée. Clique « ${n1} » dans l'arbre (le corps), tire ses points (le nez, le dos, la queue), puis valide l'esquisse.`];
+      return ['q:#a3-mini [data-o="fab-ok"]', T + (k === "fus" ? "ton fuselage a sa forme, et le contrôle le trouve bon. Fais-le tourner pour bien le regarder, puis clique « C'est mon fuselage ✓ »."
+        : `regarde ${k === "aile" ? "ton aile" : "ton stabilisateur"} tourner. Tu peux ${k === "aile" ? "la" : "le"} retoucher (« ${n1} ») ou changer son épaisseur (« ${nx} », ${k === "aile" ? "0,8" : "0,6"} mm conseillé). Quand ${k === "aile" ? "elle" : "il"} te va, clique « C'est mon ${NOMP[k]} ✓ ».`)];
+    }
+    if (k === "fentes") return ['q:#a3-mini [data-o="fentes"]', T + phrase1(m.ko[0]) + " Clique « Replacer les fentes » : elles suivent ton aile et ton stabilisateur."];
+    if (k === "ctrl") { const t = m.ko[0] || "", q = ctrlQ(t), c = { fus: "Le nez se corrige dans le fuselage.", stab: "L'arrière s'allège dans le stabilisateur (ou la queue du fuselage).", aile: "Le plus simple : une aile moins longue ou plus fine." }[q];          // ce qui reste rouge : la masse et le lest
+      return [piece !== q ? `q:#a3-mini [data-piece="${q}"]` : "", T + t + " " + c + (piece !== q ? ` Clique « Aller ${VERS[q]} ».` : "")]; }
+    return ['q:#a3-mini [data-o="fab-rendre"]', T + (v ? `tu as changé ton planeur depuis ta version ${v}, et tout est vert. Clique « Rendre ma version ${v + 1} » : ton professeur pourra l'imprimer. Si on t'a seulement demandé une correction, clique plutôt « Corriger ma version ${v} ».`
+      : "tout est vert ! Clique « Rendre ma version 1 » : ton professeur pourra imprimer tes trois pièces, sans que tu lui envoies de fichier.")];
+  }
+  function fabCarte(Fb) {                      // la carte : le titre, les six missions (✓ faite, ▶ en cours), le bouton du moment, la masse
+    const i = Fb.i, N = Fb.M.length, ai = autreIdee(), m = i < 0 ? null : Fb.M[i], v = Fb.der ? Fb.der.v : 0, E0 = Fb.E, sy = window.PLANEUR_SYNC_ETAT;
+    const b = (o, t, cl) => `<button type="button" data-o="${o}"${cl ? ` class="${cl}"` : ""}>${t}</button>`;
+    const act = ai != null ? b("fab-idee", `Fabriquer l'idée ${"ABC"[ai]}`) : !m ? "" : NOMP[m.k] ? (piece !== m.k ? `<button type="button" data-piece="${m.k}">Aller ${VERS[m.k]}</button>` : !m.ko.length && (m.k !== "fus" || m.red) ? b("fab-ok", `C'est mon ${NOMP[m.k]} ✓`) : "")
+      : m.k === "fentes" ? b("fentes", "Replacer les fentes") : m.k === "ctrl" ? (piece !== ctrlQ(m.ko[0]) ? `<button type="button" data-piece="${ctrlQ(m.ko[0])}">Aller ${VERS[ctrlQ(m.ko[0])]}</button>` : "") : m.k === "rendu" ? b("fab-rendre", `Rendre ma version ${v + 1}`) + (v ? b("fab-corr", `Corriger ma version ${v}`, "sec") : "") : "";
+    const cl = (j) => (i < 0 || j < i ? "ok" : "") + (j === i || (i < 0 && j === N - 1) ? " la" : "");
+    const pb = !m || ai != null ? "" : NOMP[m.k] ? (piece !== m.k ? "" : m.ko.length ? phrase1(m.ko[0]) : m.k === "fus" && !m.red ? "Encore le fuselage du modèle : redessine-le." : "") : m.k === "fentes" ? phrase1(m.ko[0]) : m.k === "ctrl" ? String(m.ko[0] || "") : "";          // ce qui ne va pas, sous la mission du moment (les lignes de masse et de lest sont courtes : en entier)
+    const hors = sy === "hors" ? "Tu n'es pas connecté : ton professeur ne verra pas ta version. Connecte-toi depuis la page d'accueil du site." : sy === "prof" || sy === "apercu" ? "Aperçu professeur : rien n'est transmis." : "";
+    const fin = i < 0 && Fb.der ? `Ta version ${Fb.der.v} est rendue : ton professeur peut l'imprimer. Si tu changes ton planeur, tu pourras rendre une nouvelle version.` : "";
+    return `<div class="fab-t"><b>Fabriquer ton planeur</b><span>${i < 0 ? "✓ " : ""}${i < 0 ? N : i + 1}/${N}</span></div>`
+      + `<ol class="fab-l">${Fb.M.map((x, j) => `<li class="${cl(j).trim()}"><i aria-hidden="true">${i < 0 || j < i ? "✓" : j === i ? "▶" : "·"}</i><span>${x.nom}</span></li>`).join("")}</ol>`
+      + (pb ? `<small class="fab-p">${pb}</small>` : "") + (act ? `<div class="fab-a">${act}</div>` : "") + (fin ? `<small class="fab-m">${fin}</small>` : "")
+      + `<small class="fab-m">Masse ${fr(E0.m, 1)} g${E0.lest > 0.05 ? ` + lest ${fr(E0.lest, 1)} g` : ""} · 30 g au plus</small>` + (hors && (!m || m.k === "rendu" || v) ? `<small class="fab-w">${hors}</small>` : "");
+  }
+  function fabFeter(titre, suite) {            // comme un défi réussi : la bannière en haut de la vue, quelques secondes
+    const el = $("dj-fete"); if (!el) return; const conf = Array.from({ length: 14 }, (_, k) => `<i style="--x:${(k * 37) % 100}%;--d:${(k % 5) * 0.07}s;--c:${["#f6c445", "#1d6fd1", "#2e9e5b", "#f08c00", "#d14a6a"][k % 5]}"></i>`).join("");
+    el.innerHTML = `<div class="dj-conf-z" aria-hidden="true">${conf}</div><div class="dj-fete-in"><span class="dj-fete-c" aria-hidden="true">✓</span><div><b>${titre}</b>${suite ? `<small>${suite}</small>` : ""}</div></div>`;
+    el.hidden = false; el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; clearTimeout(djFeteT); djFeteT = setTimeout(() => { el.hidden = true; }, 5000); }
+  function fabSuivre(Fb) {                     // la mission en cours a avancé (même idée, hors esquisse) : on fête celle qui vient d'être réussie
+    const l = AT.lettre(), N = Fb.M.length, i = Fb.i < 0 ? N : Fb.i, a = fabAvant; fabAvant = { l, i }; if (!a || a.l !== l || i <= a.i) return; const x = Fb.M[a.i]; if (!x) return;
+    if (x.k === "rendu") return fabFeter(`Version ${Fb.der ? Fb.der.v : 1} ${Fb.der && Fb.der.c && Date.now() - Fb.der.t < 9000 ? "corrigée" : "rendue"} !`, "Ton professeur peut imprimer tes trois pièces : rien à lui envoyer.");
+    fabFeter(`Mission ${a.i + 1} réussie : ${minus(x.nom)}`, i < N ? `La suite : ${minus(Fb.M[i].nom)}.` : "");
+  }
+  function majFab() {                          // avant de cadrer la vue : elle se range à côté de la carte
+    const mi = $("a3-mini"); if (!mi || piece === "essai") return; let Fb = null; try { Fb = fabNow(); } catch (x) { Fb = null; }
+    if (Fb && mode === "piece" && !dial && !choixPlan) fabSuivre(Fb); const h = Fb && mode === "piece" && !dial && !choixPlan ? fabCarte(Fb) : "", cle = h ? "f" + empreinte(h) : "0";
+    if (mi.dataset.m !== cle) { mi.dataset.m = cle; mi.hidden = !h; mi.innerHTML = h; } mi.classList.toggle("fab", !!h); mi.classList.remove("voir");
+  }
+  function fabGeste(o) {                       // les boutons de la carte
+    if (!AT.rendus) { infoFort = true; dire("Recharge la page : l'atelier vient d'être mis à jour."); return maj(); }
+    const d = idee(), Fb = fabrication(d, rendusAT()), m = Fb.i < 0 ? null : Fb.M[Fb.i];
+    if (o === "fab-idee") { const ai = autreIdee(); if (ai == null || !AT.aller) return maj(); AT.aller(ai); infoFort = true; dire(`Tu fabriques maintenant l'idée ${"ABC"[ai]}, celle que tu as choisie dans l'onglet « Créer ».`); return maj(); }
+    if (o === "fab-ok") { if (!m || !NOMP[m.k] || m.k !== piece || m.ko.length || (m.k === "fus" && !m.red)) return maj(); d.fab = Object.assign({}, d.fab && typeof d.fab === "object" ? d.fab : {}, { [m.k]: sigPiece(d, m.k) }); }
+    else { if (!m || m.k !== "rendu" || !Fb.E.bon) return maj(); const R = AT.rendus(), v = Fb.der ? Fb.der.v : 0, corr = o === "fab-corr" && v, x = { v: corr ? v : v + 1, t: Date.now(), i: "ABC".indexOf(AT.lettre()), h: Fb.h, s: instantane(d) };
+      if (corr) { x.c = (+Fb.der.c || 0) + 1; x.t0 = Fb.der.t0 || Fb.der.t; R.splice(R.indexOf(Fb.der), 1, x); } else { R.push(x); while (R.length > 8) R.shift(); }
+      const sy = window.PLANEUR_SYNC_ETAT; infoFort = true; dire(`Version ${x.v} ${corr ? "corrigée" : "rendue"}. ` + (sy === "hors" ? "Mais tu n'es pas connecté : ton professeur ne la voit pas. Connecte-toi depuis la page d'accueil du site, puis reviens ici : elle partira toute seule." : sy === "prof" || sy === "apercu" ? "Aperçu professeur : rien n'est transmis." : "Elle part sur ton compte : ton professeur peut l'imprimer, sans que tu lui envoies de fichier.")); }
+    muet = true; AT.rafraichir(); muet = false; return maj();          // gardé (et envoyé sur le compte) ; les cases des étapes suivent
+  }
   function guide() {                            // au doigt, les défis ne parlent pas de la touche Entrée : la boîte de valeur a son bouton ✓, les cases sous le dessin se valident au clavier du téléphone
     const r = guide0(); if (r && r[1] && tactile && piece === "essai" && !lib().tu) r[1] = String(r[0] || "").indexOf("q:#a3-cotes") === 0 ? r[1].replace(/puis Entrée/g, "puis valide sur le clavier") : r[1].replace(/appuie sur Entrée/g, "touche le bouton ✓").replace(/Entrée/g, "le bouton ✓");
     return r;
@@ -1233,7 +1346,7 @@
   function guide0() {
     if (dial && dial.t && dial.t !== "ext") return null;          // une boîte de fonction 3D ouverte : pas de consigne de défi par-dessus
     if (piece === "essai" && lib().tu) { const gT = modeE() === 1 ? guideT() : null; if (gT && tactile) gT[1] = gT[1].replace(/Appuie sur Échap/g, "Touche ✕ dans la boîte").replace(/ \(Souris[^)]*\)/, "").replace(/Déplace la souris[^:]*: la cote mesure alors l'autre distance\. Puis tape/, "Annule (✕) et recommence : la cote proposera l'autre distance. Tape").replace(/Entrée/g, "le bouton ✓"); return gT; }          // les évaluations se font sans guidage ; au doigt, on valide avec le bouton ✓ de la boîte
-    djPas = null; if (piece !== "essai" || !DJ) return null; const Sd = etatD(); if (!Sd.actif || !Sd.n) return null; if (Sd.n > 1) return [null, null, guide2, guide3, guide4, guide5][Sd.n](Sd);          // les défis 2 à 5 : plus bas
+    djPas = null; if (piece !== "essai") return guideF(); if (!DJ) return null; const Sd = etatD(); if (!Sd.actif || !Sd.n) return null; if (Sd.n > 1) return [null, null, guide2, guide3, guide4, guide5][Sd.n](Sd);          // les défis 2 à 5 : plus bas ; sur les pièces du planeur : la fabrication, une mission à la fois (guideF)
     const F = lib().f, e1 = F.find((f) => f.t === "esq"), ct = e1 && (e1.c || []).find(valable), ext = F.some((f) => f.t === "ext"), D = "Défi 1 · ";
     const bon = ct && ct.k === "poly" && ct.p.length === 4 && (() => { const xs = ct.p.map((p) => p[0]), ys = ct.p.map((p) => p[1]); return Math.abs(Math.max(...xs) - Math.min(...xs) - 60) < 0.02 && Math.abs(Math.max(...ys) - Math.min(...ys) - 20) < 0.02; })();
     djPas = dial ? 4 : mode === "piece" ? (!e1 ? 0 : !bon ? 2 : 4) : !ct ? 1 : !bon ? 2 : 3;          // l'étape en cours, pour la carte du défi
@@ -1430,7 +1543,7 @@
     ["par", "per", "eg"].forEach((x) => (A[x] = NOMR[x][0] + (cs1 ? " : clique maintenant le deuxième trait, dans le même contour." : " : clique un premier trait, puis un deuxième, dans le même contour.")));
     if (!info && M && M.attente3) info = "Le moteur 3D se charge (la première fois seulement)…"; else if (!info && M && M.erreur3) info = M.erreur3 === "calcul" ? "Le calcul en 3D de cette pièce n'a pas abouti : annule (↶) la dernière fonction, ou change sa valeur." : "Le moteur 3D n'a pas pu se charger : la révolution et le tour des faces ne s'affichent pas. Vérifie le réseau, puis recharge la page.";
     const g = guide(), ici = iciT; djTxt = g ? g[1] : null;
-    $("cao-msg").textContent = ici(g && !infoFort && !/impossible|bloqu|valable|refus|annul|Pas ce plan/.test(info) ? g[1] : info || A[mode === "piece" ? "piece" : outil]); info = ""; infoFort = false;
+    $("cao-msg").textContent = ici(g && !infoFort && !(piece !== "essai" && info) && !/impossible|bloqu|valable|refus|annul|Pas ce plan/.test(info) ? g[1] : info || A[mode === "piece" ? "piece" : outil]); info = ""; infoFort = false;          // sur les pièces du planeur, ce que le dernier geste a donné passe avant la mission, une fois
   }
   function arbre() {
     const c = C(), F = lireF(), M = matiere(), pr = M ? props(M) : { v: 0, m: 0 };
@@ -1688,15 +1801,17 @@
     const c0 = ctr.slice(); let retour = null; if (modeAvant === "esquisse" && !des) { aCadrer = true; zoneE = null; if (vueAvant) retour = vueAvant.slice(); } if (modeAvant !== "esquisse" && des) { aNormal = true; vueAvant = animVers && performance.now() < animVers.fin && animVers.a != null && animVers.b != null ? [animVers.a, animVers.b] : [vue.a, vue.b]; } modeAvant = mode;          // l'esquisse fermée, on retrouve la vue 3D d'avant
     try { charger(); } catch (x) { TR = []; AR = []; RG = []; console.error("vue 3D", x); }
     if (mes && (mode !== "piece" || dial || choixPlan)) { mes = null; cv.style.cursor = ""; } else if (mes && mes.M !== (MG[piece] || null)) { mes.M = MG[piece] || null; mes.s = []; mes.sv = null; mes.res = null; }          // Mesurer se ferme quand on dessine ou qu'une fonction s'ouvre ; la pièce a changé : la mesure repart de zéro
-    let cible = null; if (des) { vue.e = 0; if (aNormal || !vue.k0 || !zoneE) zoneE = zoneEsq(); const L = zoneE; ctr = monde([(L[0][0] + L[0][1]) / 2, (L[1][0] + L[1][1]) / 2]); if (aNormal || !vue.k0) { const n = normale(); cible = { a: n[0], b: n[1], px: -reserveMini() / 2, py: 0, z: 1, k0: cadre(n[0], n[1]) }; aNormal = false; } }      // on dessine : la vue se place en face de l'esquisse
-    else { const o = retour || (aExt ? isoExt() : null); aExt = false; if (o || aCadrer || !vue.k0 || !avant !== !TR.length) { const a = o ? o[0] : vue.a, b = o ? o[1] : vue.b; cible = { a, b, px: -reserveMini() / 2, py: 0, z: 1, k0: cadre(a, b) }; aCadrer = false; } }
+    if (!leger) majFab();                       // la carte « Fabriquer ton planeur » d'abord : la vue se cadre à côté d'elle
+    let cible = null; if (des) { vue.e = 0; if (aNormal || !vue.k0 || !zoneE) zoneE = zoneEsq(); const L = zoneE; ctr = monde([(L[0][0] + L[0][1]) / 2, (L[1][0] + L[1][1]) / 2]); if (aNormal || !vue.k0) { const n = normale(); cible = { a: n[0], b: n[1], px: -reserveMini() / 2, py: -basMini() / 2, z: 1, k0: cadre(n[0], n[1]) }; aNormal = false; } }      // on dessine : la vue se place en face de l'esquisse
+    else { const o = retour || (aExt ? isoExt() : null); aExt = false; if (o || aCadrer || !vue.k0 || !avant !== !TR.length) { const a = o ? o[0] : vue.a, b = o ? o[1] : vue.b; cible = { a, b, px: -reserveMini() / 2, py: -basMini() / 2, z: 1, k0: cadre(a, b) }; aCadrer = false; } }
     barreCoupe(); if (cible) { if (vue.k0 && !calme && !leger && !des) glisse(c0, cible); else { cancelAnimationFrame(anim3); Object.assign(vue, cible); } }          // comme dans Onshape : la vue glisse jusqu'à sa nouvelle place (esquisse fermée, extrusion), au lieu de sauter ; en entrant dans une esquisse, elle se met tout de suite en face : on peut dessiner aussitôt
     peindre();
     if (leger) return;
     defis(); outils(); dialogue(); djHist = false; $("a3-qui").textContent = AT.titre();          // les défis d'abord : la consigne dit tout de suite la suite
     if (!dial) { dialVu = null; plie = false; } else if (dial !== dialVu) { dialVu = dial; plie = false; dialogue(); const pf = $("cao-prof") || racine.querySelector("#cao-dialogue [data-focus]"); if (pf && !tactile) { pf.focus(); pf.select(); } }          // la boîte d'extrusion s'ouvre avec le curseur dans la profondeur : on tape la valeur, puis Entrée
     clignoter(); { const mi = $("a3-mini"), mm = piece === "essai" ? +lib().tu || (lib().tu === true ? 1 : 0) : 0, dn = !mm && piece === "essai" && DJ && djSuivi ? djN : 0, cle = mm ? String(mm) : dn ? "d" + dn + (djAide() ? "g" : "s") : "0";          // dans un coin de la vue : le plan de l'évaluation, ou le dessin du défi en cours
-      if (mi.dataset.m !== cle) { mi.dataset.m = cle; mi.hidden = !mm && !dn; mi.innerHTML = mm ? PLANS[mm] : dn ? DJ.mini(dn, djAide()) : ""; } mi.classList.toggle("voir", miniVu); const pb = $("a3-planb"); pb.classList.toggle("la", !!mm || !!dn); pb.textContent = miniVu ? (mm ? "Fermer le plan" : "Fermer le défi") : mm ? "Voir le plan" : "Voir le défi"; djChrono(); placerMini(); }
+      if (piece === "essai") { mi.classList.remove("fab"); if (mi.dataset.m !== cle) { mi.dataset.m = cle; mi.hidden = !mm && !dn; mi.innerHTML = mm ? PLANS[mm] : dn ? DJ.mini(dn, djAide()) : ""; } mi.classList.toggle("voir", miniVu); }          // sur les pièces du planeur, la carte est celle de la fabrication (majFab)
+      const pb = $("a3-planb"); pb.classList.toggle("la", !!mm || !!dn); pb.textContent = miniVu ? (mm ? "Fermer le plan" : "Fermer le défi") : mm ? "Voir le plan" : "Voir le défi"; djChrono(); placerMini(); }
     if (!E) return;
     $("a3-tab").innerHTML = `<tr><th>Pièce</th><th class="n">Épaisseur</th><th class="n">Volume</th><th class="n">Masse</th></tr>` + Object.values(E.P).map((p) => `<tr><td>${p.nom}</td><td class="n">${fr(p.ep, 1)} mm</td><td class="n">${fr(p.v, 1)} cm³</td><td class="n">${fr(p.m, 1)} g</td></tr>`).join("") + `<tr><td><b>Total sans lest</b></td><td></td><td class="n"><b>${fr(E.P.fus.v + E.P.aile.v + E.P.stab.v, 1)} cm³</b></td><td class="n"><b>${fr(E.m, 1)} g</b></td></tr>`;
     $("a3-tuiles").innerHTML = [["Équilibre sans lest", fr(E.xg, 0) + " mm du nez"], ["Équilibre visé", fr(E.cible, 0) + " mm du nez"], ["Lest à ajouter", E.lest < -0.5 ? "impossible" : fr(Math.max(0, E.lest), 1) + " g"], ["Masse prête à voler", fr(E.m + Math.max(0, E.lest), 1) + " g"]].map((x) => `<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join("");
@@ -2092,7 +2207,7 @@
       parti.forEach((x) => F.splice(F.indexOf(x), 1));
       F.forEach((x) => { if (x.t === "rep" || x.t === "sym") x.ids = (x.ids || []).filter((i) => !ids.includes(i)); if (x.t === "cg3") x.a = (x.a || []).filter((a) => !ids.includes(a[0]) && !cop.test(String(a[0]))); if (x.t === "rep" && Array.isArray(x.cr) && ids.includes(x.cr[0])) delete x.cr; if (f.t === "plan" && x.t === "esq" && x.hp === id) { x.h = Math.max(0, +f.d || 0); delete x.hp; } });          // ce qui visait la fonction supprimée la lâche ; une esquisse posée sur un plan supprimé reste à sa hauteur
       mode = "piece"; quitter(); dial = null; dire("Fonction supprimée. Annuler (↶) la fait revenir."); return complet(); }
-    const ff = t.closest("[data-f]"); if (ff) { const f = lireF().find((x) => x.id === +ff.dataset.f); if (!f) return; if (f.t === "plan" && choixPlan) return choisirPlan("pdec-" + f.id); quitter(); vueMasse = false; if (f.t === "esq") { esqAvant = etatP(); esqId = f.id; mode = "esquisse"; dial = null; aNormal = true; } else { mode = "piece"; dial = ouvrirF(f); } return maj(); }
+    const ff = t.closest("[data-f]"); if (ff) { const f = lireF().find((x) => x.id === +ff.dataset.f); if (!f) return; if (f.t === "plan" && choixPlan) return choisirPlan("pdec-" + f.id); quitter(); vueMasse = false; if (f.t === "esq") { esqAvant = etatP(); esqId = f.id; mode = "esquisse"; dial = null; aNormal = true; if (!plein && pleinAuto && (window.innerWidth < 700 || (tactile && window.innerHeight < 900))) { pleinEcran(true); aCadrer = true; } } else { mode = "piece"; dial = ouvrirF(f); } return maj(); }          // une esquisse rouverte depuis l'arbre, sur téléphone : plein écran, comme avec les outils (hors plein écran, glisser le doigt fait défiler la page au lieu de tirer le point)
     const d3 = t.closest("#cao-dialogue [data-rk], #cao-dialogue [data-ax], #cao-dialogue [data-cg], #cao-dialogue [data-cm], #cao-dialogue [data-pref]"); if (d3 && dial) { lireDial(); if (d3.dataset.rk) dial.k = d3.dataset.rk; if (d3.dataset.ax) dial.ax = d3.dataset.ax; if (d3.dataset.cg) dial.k = d3.dataset.cg; if (d3.dataset.cm) { dial.m = d3.dataset.cm; if (dial.m === "f") charger3(); } if (d3.dataset.pref) { dial.ref = d3.dataset.pref; if (dial.ref !== "z") charger3(); } return maj(); }
     const op = t.closest("[data-op]"); if (op && dial) { lireDial(); dial.op = op.dataset.op; if (dial.op !== "cut") dial.tout = 0; dialogue(); clignoter(); return maj(1); }
     const b = t.closest("[data-o]"); if (!b) return; const o = b.dataset.o, kc = () => { const k = Km(); return sel && k && k.c[sel.c]; }; if (o === "aide") { const Ah = $("cao-aidep"); Ah.hidden = !Ah.hidden; if (!Ah.hidden) Ah.scrollTop = 0; return; } if (o === "val-ok") return edit ? appliquer() : undefined; if (edit) { edit = null; $("a3-boite").hidden = true; }
@@ -2101,6 +2216,7 @@
       if (k === "hors" && window.confirm("Tu n'es pas connecté : ton travail reste sur cet appareil, et ton professeur ne le voit pas.\n\nAller te connecter maintenant ? Ton travail est gardé : il partira sur ton compte quand tu reviendras sur cette page.")) { location.href = "../index.html"; return; }
       dire({ ok: "Enregistré : ton travail est sur ton compte. Tu le retrouves sur un autre appareil, et ton professeur le voit.", attente: "Enregistrement en cours, quelques secondes.", erreur: "Pas enregistré : la connexion avec le site ne passe pas. Ton travail reste sur cet appareil ; il partira tout seul dès que le réseau revient (garde la page ouverte, ou reviens-y plus tard).", hors: "Non connecté : ton travail reste sur cet appareil. Connecte-toi depuis la page d'accueil du site.", prof: "Connecté en professeur : ce travail n'est enregistré que sur cet appareil. Pour tester l'enregistrement, connecte-toi avec un compte d'élève de Seconde SI.", apercu: "Aperçu professeur : rien n'est transmis." }[k] || "État de l'enregistrement inconnu."); return maj(); }
     if (o === "mini") { miniVu = !miniVu; return maj(); }
+    if (o === "fab-ok" || o === "fab-rendre" || o === "fab-corr" || o === "fab-idee") return fabGeste(o);          // la carte « Fabriquer ton planeur »
     if (o.indexOf("dj-") === 0 && DJ) { const J = djJ(), haut = () => $("cao").scrollIntoView({ block: "start", behavior: calme ? "auto" : "smooth" });          // les cartes des cinq défis
       if (o.indexOf("dj-v-") === 0) { djVu = +o.slice(5); djConf = false; djConfD = 0; return maj(); }
       if (o.indexOf("dj-rj-") === 0) { const k = +o.slice(6); if (DEPART_DJ[k]) { djConfD = k; djConf = false; } return maj(); }
@@ -2199,7 +2315,7 @@
     if (o === "fixe") { const k = K(), ct = sel && k && k.c[sel.c]; trace = null; pt0 = null; curseur = null; cot1 = null; if (ct && sel.t === "p") return fixer(sel.c, [ct.k === "cercle" ? 0 : sel.i]); if (ct && ct.k === "poly" && sel.t === "s") return fixer(sel.c, [sel.i, (sel.i + 1) % ct.p.length]); outil = outil === o ? "sel" : o; sel = null; return maj(); }
     if (o === "horiz" || o === "vert") { const k = K(), ct = sel && k && k.c[sel.c]; if (ct && ct.k === "poly" && sel.t === "s") return contraindre(o); outil = outil === o ? "sel" : o; trace = null; pt0 = null; curseur = null; cot1 = null; sel = null; return maj(); }      // un trait est déjà choisi : la contrainte se pose ; sinon l'outil attend qu'on clique un trait
     if (o === "origine" || o === "vider") { if (piece === "essai") { const l = lib(); l.f = []; } else if (o === "vider") { d.cao = d.cao || {}; d.cao[piece] = []; } else if (d.cao) delete d.cao[piece]; mode = "piece"; quitter(); dial = null; dire(o === "vider" || piece === "essai" ? "Pièce vide. Annuler (↶) la fait revenir." : "Pièce remise à son état de départ."); return complet(); }
-    if (o === "fentes" && E) { d.cao = d.cao || {}; const F = (Array.isArray(d.cao.fus) ? d.cao.fus : JSON.parse(JSON.stringify(fonctions(d, "fus", E.G)))).filter((f) => !f.auto); d.cao.fus = F.concat(fentes(E.G, suivant(F))); if (piece === "fus") { mode = "piece"; quitter(); } $("a3-msg").textContent = "Fentes et trou du lest replacés."; return complet(); } });
+    if (o === "fentes" && E) { d.cao = d.cao || {}; const F = (Array.isArray(d.cao.fus) ? d.cao.fus : JSON.parse(JSON.stringify(fonctions(d, "fus", E.G)))).filter((f) => !f.auto); d.cao.fus = F.concat(fentes(E.G, suivant(F))); if (piece === "fus") { mode = "piece"; quitter(); } $("a3-msg").textContent = "Fentes et trou du lest replacés."; dire("Fentes et trou du lest replacés : ils suivent ton aile et ton stabilisateur."); return complet(); } });
   window.addEventListener("planeur-idee", () => { if (muet) return; quitter(); dial = null; hist = []; futur = []; if (piece !== "essai") mode = "piece"; maj(); courant = photo(); });
   racine.addEventListener("pointerdown", djTic, true); racine.addEventListener("keydown", djTic, true);          // le chrono des défis avance à chaque geste dans l'atelier
   setInterval(() => { if (!document.hidden && djN) djChrono(); }, 1000);
