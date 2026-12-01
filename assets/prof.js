@@ -380,6 +380,31 @@
     if (!DIR.pts[id] || DIR.pts[id].cle !== cle) DIR.pts[id] = { cle, R: PP.calculer({ d: x.etat.d || {}, a: x.etat.a, P3: window.Planeur3D || null, series: PP.seriesDe(E), valides: v }) };
     return DIR.pts[id].R;
   }
+  // Les versions rendues par l'élève (atelier 3D, « Fabriquer ton planeur », 1er déc.) : une copie figée de son planeur à chaque
+  // « Rendre ma version », rangée avec son atelier (a.rendus). Les STL se fabriquent ici, sans que l'élève les envoie.
+  const quandDirect = (t) => new Date(+t).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  function rendusDirect(id) {
+    const P3 = window.Planeur3D, x = DIR.etats[id], a = x && x.etat && x.etat.a; if (!a || !Array.isArray(a.rendus)) return [];
+    const R = P3 && P3.rendusDe ? P3.rendusDe(a.rendus) : a.rendus.filter((r) => r && r.v > 0 && r.s && typeof r.s === "object");
+    return R.slice().sort((p, q) => p.v - q.v);
+  }
+  function ideeDirect(id) { const x = DIR.etats[id], a = x && x.etat && x.etat.a; if (!a || !Array.isArray(a.idees) || !a.idees.length) return null; const i = Math.max(0, Math.min(a.idees.length - 1, Math.round(+(a.choisi != null ? a.choisi : a.n) || 0))); return a.idees[i] && typeof a.idees[i] === "object" ? a.idees[i] : null; }
+  function fabProf(e) {   // ses pièces à imprimer : chaque version rendue (un ZIP de trois STL), et où il en est maintenant
+    const P3 = window.Planeur3D, R = rendusDirect(e.id), d = ideeDirect(e.id); if (!P3 || !P3.zipSTL || (!d && !R.length)) return "";
+    let F = null; try { F = d && P3.fabrication ? P3.fabrication(d, R) : null; } catch (er) { F = null; }
+    const min = (t) => String(t || "").charAt(0).toLowerCase() + String(t || "").slice(1), m = F && F.i >= 0 ? F.M[F.i] : null;
+    const lignes = R.map((r) => `<li style="margin:.25em 0"><b>Version ${+r.v}</b> rendue le ${esc(quandDirect(r.t0 || r.t))}${+r.c ? `, corrigée${+r.c > 1 ? " " + +r.c + " fois" : ""} (le ${esc(quandDirect(r.t))})` : ""}${r.s && r.s.nom ? ` · « ${esc(String(r.s.nom).slice(0, 30))} »` : ""} <button type="button" class="btn sec" data-stlv="${+r.v}">Ses 3 STL (ZIP)</button></li>`).join("");
+    const ou = !F ? "" : F.rendu ? `Rien de changé depuis sa version ${+F.der.v}.` : F.der ? `Il a modifié son planeur depuis sa version ${+F.der.v}, pas encore rendu${m ? ` (mission ${F.i + 1} sur 6 : ${esc(min(m.nom))})` : ""}.` : `Rien de rendu pour l'instant${m ? ` : mission ${F.i + 1} sur 6, ${esc(min(m.nom))}` : ""}.`;
+    const ctl = F ? (F.E.bon ? "contrôle avant impression tout vert" : `contrôle avant impression : ${F.E.L.filter((y) => y[0] === "ko").length} ligne(s) à corriger`) : "";
+    return `<h3 style="margin-bottom:.2em">Ses pièces à imprimer</h3>${R.length ? `<ul style="margin:.3em 0;padding-left:1.2em">${lignes}</ul>` : ""}<p class="discret" style="margin:.3em 0">${ou}${ctl ? ` État du moment : ${ctl}.` : ""}${d ? ` <button type="button" class="btn-lien" data-stlv="0">Les STL de l'état du moment</button>` : ""}</p>`;
+  }
+  function stlDirect(id, v) {   // un ZIP : les trois STL de la version v (0 : l'état du moment), au nom de l'élève
+    const P3 = window.Planeur3D, e = (D.parEleve[id] || {}).e, r = v ? rendusDirect(id).find((y) => +y.v === v) : null, d = r ? r.s : ideeDirect(id); if (!P3 || !P3.zipSTL || !d) { alert("Rien à télécharger pour cet élève."); return; }
+    const propre = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w\-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40), nom = (propre(e && e.nom) || "eleve") + "_" + (propre(d.nom) || "planeur") + (r ? "_v" + r.v : "_en_cours");
+    try { if (!r) { const E = P3.etude(d); if (!E.bon && !confirm("Le contrôle avant impression de cet état n'est pas tout vert :\n" + E.L.filter((y) => y[0] === "ko").map((y) => "- " + y[1]).join("\n") + "\nTélécharger quand même ?")) return; }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(P3.zipSTL(d, nom)); a.download = nom + "_STL.zip"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+    catch (er) { alert("Fichiers impossibles à fabriquer : " + (er && er.message ? er.message : er)); }
+  }
   function pointsCarte(e) {
     const PP = window.PlaneurPoints, R = pointsDe(e.id); if (!PP) return "";
     if (!R) return `<p class="discret">Ses points s'afficheront quand son projet sera arrivé ici.</p>`;
@@ -387,7 +412,9 @@
     // les lancers notés par l'élève dans son carnet (0 : version 1, 1 : version 2, 2 : concours), pour les comparer à ce qu'on a vu
     const lancers = (i) => { const c = et[i] || {}; return [c.d1, c.d2, c.d3].map((x) => parseFloat(String(x == null ? "" : x).replace(",", "."))).filter((x) => isFinite(x)); };
     const txt = (i, nom) => { const L = lancers(i); return L.length ? `${nom} ${L.map((x) => PP.fr(x, 2)).join(" · ")} m${L.length === 3 ? ` (moyenne ${PP.fr((L[0] + L[1] + L[2]) / 3, 2)} m)` : ""}` : ""; };
-    const quoi = { concours: txt(2, "") || "pas encore de lancers notés", carnet: [txt(0, "version 1 :"), txt(1, "version 2 :"), txt(2, "concours :")].filter(Boolean).join(" ; ") || "pas encore de lancers notés" };
+    const rv = rendusDirect(e.id), v1 = rv.find((r) => +r.v === 1);
+    const quoi = { concours: txt(2, "") || "pas encore de lancers notés", carnet: [txt(0, "version 1 :"), txt(1, "version 2 :"), txt(2, "concours :")].filter(Boolean).join(" ; ") || "pas encore de lancers notés",
+      stl: v1 ? `version 1 rendue le ${quandDirect(v1.t0 || v1.t)}, ses STL plus bas` : "pas encore rendue dans l'atelier 3D" };
     // validé, puis l'élève a changé ses lancers : les points restent ceux de ce que tu as vu ; un clic pour retirer, un autre pour valider les nouveaux
     const change = (k) => PP.change(v, k, dd);
     // ce que la case rapporte : un défi validé par le professeur, ou les défis faits par l'élève qui attendent qu'il ait vu (concours, carnet)
@@ -447,8 +474,8 @@
   function etatDirect(e) {   // une ligne : en ligne ou pas, ce qu'il fait
     const r = DIR.rows[e.id];
     if (!r) return `<span class="discret">Pas encore venu (connecté) ${DIR.atelier === "planeur" ? "sur la page du projet" : "dans l'atelier"}</span>`;
-    const i = r.info || {}, on = enLigne(r), P = DIR.atelier === "planeur" ? pointsDe(e.id) : null;
-    return `<span class="dir-pres${on ? " on" : ""}">${on ? "En ligne" : "Vu " + esc(ilYa(r.vu_le))}</span>${P ? ` · <b class="dir-note">${window.PlaneurPoints.fr(P.note)} / 20</b>` : ""}${i.equipe ? ` · ${esc(String(i.equipe).slice(0, 60))}` : ""}${i.quoi ? ` · ${esc(String(i.quoi).slice(0, 160))}` : ""}${i.sim ? ` <span class="etiquette ok">▶ simule</span>` : ""}`;
+    const i = r.info || {}, on = enLigne(r), P = DIR.atelier === "planeur" ? pointsDe(e.id) : null, rv = DIR.atelier === "planeur" ? rendusDirect(e.id) : [], vR = rv.length ? rv[rv.length - 1] : null;
+    return `<span class="dir-pres${on ? " on" : ""}">${on ? "En ligne" : "Vu " + esc(ilYa(r.vu_le))}</span>${P ? ` · <b class="dir-note">${window.PlaneurPoints.fr(P.note)} / 20</b>` : ""}${vR ? ` <span class="etiquette ok" title="Version rendue dans l'atelier 3D : ses STL dans sa page">v${+vR.v} rendue</span>` : ""}${i.equipe ? ` · ${esc(String(i.equipe).slice(0, 60))}` : ""}${i.quoi ? ` · ${esc(String(i.quoi).slice(0, 160))}` : ""}${i.sim ? ` <span class="etiquette ok">▶ simule</span>` : ""}`;
   }
   function vignetteDirect(e) {
     const r = DIR.rows[e.id], im = DIR.img[e.id];
@@ -481,7 +508,7 @@
       <div class="carte dir-grand"><h2>${esc(e.nom)}</h2><p id="dir-et-${esc(e.id)}">${etatDirect(e)}</p>
       <div class="rang"><button class="btn sec" type="button" id="dir-moins" aria-label="Plus petit">−</button><button class="btn sec" type="button" id="dir-plus" aria-label="Plus grand">+</button><button class="btn sec" type="button" id="dir-ajuster">Ajuster</button>${DIR.atelier === "planeur" ? `<a class="btn" href="entrainements/2si-planeur-notes.html">Les points de la classe et les fichiers STL</a>` : `<button class="btn" type="button" id="dir-ouvrir">Ouvrir une copie dans l'atelier</button>`}</div>
       <div class="dir-zone"><span class="dir-ap" id="dir-ap-${esc(e.id)}">${vignetteDirect(e)}</span></div>
-      ${DIR.atelier === "planeur" ? `<div class="dir-pts" id="dir-pts">${pointsCarte(e)}</div>` : ""}
+      ${DIR.atelier === "planeur" ? `<div class="dir-pts" id="dir-pts">${pointsCarte(e)}</div><div class="dir-pts" id="dir-fab">${fabProf(e)}</div>` : ""}
       <p class="discret" id="dir-resume" aria-live="polite"></p>
       <p class="discret">Mis à jour tout seul toutes les 4 secondes.${DIR.atelier === "planeur" ? " L'avion de l'idée choisie (ou de l'idée en cours), vu de dessus et de côté." : " « Ouvrir une copie dans l'atelier » : pour simuler son schéma ou le corriger, sans toucher au sien."}</p></div>`;
   }
@@ -502,6 +529,8 @@
       try { await validerDirect(DIR.eleve, b.dataset.val, on); } catch (x) { alert("Pas enregistré : " + (x && x.message ? x.message : x)); }
       b.disabled = false; pz.dataset.h = ""; majDirect();
     };
+    const fz = document.getElementById("dir-fab");
+    if (fz) fz.onclick = (ev) => { const b = ev.target.closest("[data-stlv]"); if (b) stlDirect(DIR.eleve, +b.dataset.stlv); };
     q("dir-ouvrir", () => {
       const x = DIR.etats[DIR.eleve], e = D.parEleve[DIR.eleve] && D.parEleve[DIR.eleve].e;
       if (!x || !x.etat || !Array.isArray(x.etat.pieces)) { alert("Pas encore de schéma pour cet élève."); return; }
@@ -522,6 +551,7 @@
     zoomDirect();
     const pz = document.getElementById("dir-pts"), ee = DIR.eleve && E.find((e) => e.id === DIR.eleve);
     if (pz && ee) { const h = pointsCarte(ee); if (pz.dataset.h !== h) { pz.innerHTML = h; pz.dataset.h = h; } }
+    const fz = document.getElementById("dir-fab"); if (fz && ee) { const h = fabProf(ee); if (fz.dataset.h !== h) { fz.innerHTML = h; fz.dataset.h = h; } }
     const z = document.getElementById("dir-resume");
     if (z) {
       const n = E.filter((e) => enLigne(DIR.rows[e.id])).length;
