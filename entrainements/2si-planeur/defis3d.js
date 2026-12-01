@@ -96,7 +96,7 @@
     const k = 3.05, av = n === 6 ? 4 : n - 1;
     return `<svg class="dj-svg" viewBox="0 0 500 212" role="img" aria-label="${ALT[n]}"><g class="dj-av">${scene(av, proj(46, 84, k), false)}</g>${fleche(226, 104)}${scene(n, proj(306, 84, k), true)}${txt([120, 207], "avant", { c: "lg" })}${txt([386, 207], "après", { c: "lg" })}</svg>`;
   }
-  const apres = (n) => (n === 5 ? `<svg class="dj-svg" viewBox="0 0 230 134" role="img" aria-label="À obtenir : l'esquisse toute noire, chaque trait fixé par une cote">${esquisse5(36, 96, 2.6, true)}</svg>` : `<svg class="dj-svg" viewBox="0 0 230 196" role="img" aria-label="À obtenir. ${DEFIS[n].but}">${scene(n, proj(40, 78, 3.05), true)}</svg>`);
+  const apres = (n) => (n === 5 ? `<svg class="dj-svg" viewBox="0 0 230 134" role="img" aria-label="À obtenir : l'esquisse toute noire, chaque trait fixé par une cote">${esquisse5(36, 96, 2.6, true)}</svg>` : `<svg class="dj-svg" viewBox="-6 0 240 206" role="img" aria-label="À obtenir. ${DEFIS[n].but}">${scene(n, proj(40, 78, 3.05), true)}</svg>`);
   const vignette = (n) => (n === 5 ? `<svg class="dj-svg" viewBox="0 0 78 62" aria-hidden="true">${(() => { const p = (x, y) => [n1(7 + x * 1.06), n1(42 - y * 1.06)]; return `<polygon class="dj-e n" points="${pts(R5.map((q) => p(q[0], q[1])))}"/><circle class="dj-e n" cx="${p(30, 10)[0]}" cy="${p(30, 10)[1]}" r="2.3"/>` + BIS.filter((q) => !(q[0] === 60 && q[1] === 20)).map((q) => `<circle class="dj-ep n" cx="${p(q[0], q[1])[0]}" cy="${p(q[0], q[1])[1]}" r="2"/>`).join(""); })()}</svg>`
     : `<svg class="dj-svg" viewBox="0 0 78 62" aria-hidden="true">${scene(n, proj(13, 25, 1.1), false)}</svg>`);
 
