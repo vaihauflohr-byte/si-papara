@@ -73,7 +73,7 @@
   function dimensionner(i, r) {
     const chaines = i.panneaux ? Math.ceil(i.panneaux / 20) : 0, parChaine = chaines ? Math.ceil(i.panneaux / chaines) : 0, uoc = parChaine * 37.5, icc = 13.5;
     const iAc = (i.onduleur * 1000) / (R3 * 400), calAc = CALIBRES.find((c) => c >= 1.25 * iAc) || 125;
-    const mono = i.borne > 0 && i.borne <= 7.4, iB = i.borne ? (mono ? (i.borne * 1000) / 230 : (i.borne * 1000) / (R3 * 400)) : 0, calB = i.borne ? CALIBRES.find((c) => c >= 1.25 * iB) || 125 : 0;
+    const mono = i.borne > 0 && i.borne <= 7.4, iB = i.borne ? (mono ? (i.borne * 1000) / 230 : (i.borne * 1000) / (R3 * 400)) : 0, calB = i.borne ? CALIBRES.find((c) => c >= 1.1 * iB) || 125 : 0;   // borne de 32 A : disjoncteur de 40 A
     const rapport = r.kWc ? i.onduleur / r.kWc : 0;
     const avis = [];
     if (r.kWc && rapport < 0.75) avis.push(`L'onduleur (${fr(i.onduleur)} kVA) est petit pour ${fr(r.kWc)} kWc : il écrête ${fr(r.E.ecrete)} kWh par jour de beau temps. Vise 0,8 à 1 fois la puissance crête.`);
@@ -109,7 +109,7 @@
     const E = r.E, W = 600, x0 = 150, w = W - x0 - 12;
     const barre = (y, titre, total, parts) => {
       let x = x0, s = `<text x="${x0 - 8}" y="${y + 15}" class="so-bt" text-anchor="end">${titre}</text><text x="${x0 - 8}" y="${y + 28}" class="so-ax" text-anchor="end">${fr(total)} kWh</text>`;
-      for (const [v, col, nom] of parts) { const l = total > 1e-9 ? (w * v) / total : 0; if (l > 0.5) { s += `<rect x="${x.toFixed(1)}" y="${y}" width="${l.toFixed(1)}" height="30" fill="${col}" fill-opacity=".75"/>`; if (l > 58) s += `<text x="${(x + l / 2).toFixed(1)}" y="${y + 13}" class="so-bn" text-anchor="middle">${nom}</text><text x="${(x + l / 2).toFixed(1)}" y="${y + 25}" class="so-bv" text-anchor="middle">${fr(v)} kWh · ${fr((100 * v) / total, 0)} %</text>`; } x += l; }
+      for (const [v, col, nom] of parts) { const l = total > 1e-9 ? (w * v) / total : 0; if (l > 0.5) { s += `<rect x="${x.toFixed(1)}" y="${y}" width="${l.toFixed(1)}" height="30" fill="${col}" fill-opacity=".75"/>`; if (l > 104) s += `<text x="${(x + l / 2).toFixed(1)}" y="${y + 13}" class="so-bn" text-anchor="middle">${nom}</text><text x="${(x + l / 2).toFixed(1)}" y="${y + 25}" class="so-bv" text-anchor="middle">${fr(v)} kWh · ${fr((100 * v) / total, 0)} %</text>`; } x += l; }
       return s + `<rect x="${x0}" y="${y}" width="${w}" height="30" class="so-cadre"/>`;
     };
     return `<svg viewBox="0 0 ${W} 92" class="so-barres" role="img" aria-label="Où va la production, d'où vient la consommation">
@@ -124,7 +124,7 @@
     const sect = (x, y) => `<path d="M${x - 12} ${y}H${x - 5}M${x + 5} ${y}H${x + 12}M${x - 5} ${y}L${x + 4} ${y - 7}" class="so-f"/>`;
     const disj = (x, y) => sect(x, y) + `<path d="M${x - 8} ${y - 3}l5 5M${x - 3} ${y - 3}l-5 5" class="so-f"/>`;
     const paraf = (x, y) => `<path d="M${x} ${y}V${y + 9}" class="so-f"/><rect x="${x - 5}" y="${y + 9}" width="10" height="13" class="so-f"/><path d="M${x} ${y + 11}v5M${x - 2.5} ${y + 16}L${x} ${y + 20}L${x + 2.5} ${y + 16}" class="so-f"/><path d="M${x} ${y + 22}v5M${x - 6} ${y + 27}h12M${x - 4} ${y + 30}h8M${x - 2} ${y + 33}h4" class="so-terre"/>`;
-    let s = `<svg viewBox="-36 -8 690 258" class="so-uni" role="img" aria-label="Schéma unifilaire de l'installation solaire">`;
+    let s = `<svg viewBox="-36 -8 716 258" class="so-uni" role="img" aria-label="Schéma unifilaire de l'installation solaire">`;
     // panneaux
     s += `<g class="so-pv"><path d="M14 44l10 -26h52l10 26z"/><path d="M27 31h56M40 18l-8 26M56 18v26M72 18l8 26"/></g>` + T(50, 60, `${i.panneaux} panneaux de ${i.wc} Wc`, "so-t", "middle") + T(50, 72, `${fr(r.kWc)} kWc`, "so-tv", "middle") + T(50, 84, d.chaines ? `${d.chaines} chaîne${d.chaines > 1 ? "s" : ""} de ${d.parChaine} · ${fr(d.uoc, 0)} V à vide` : "", "so-d", "middle");
     s += `<path d="M86 34H128" class="so-cc"/>` + boite(128, 14, 70, 60, "Coffret continu") + sect(150, 34) + paraf(176, 34) + `<path d="M162 34H198M198 34H232" class="so-cc"/>`;
