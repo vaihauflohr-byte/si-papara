@@ -174,6 +174,38 @@
     ["Abri suspendu : le panneau 5 (horizontal", (b) => D("levier", { nom: "Le panneau 5", axe: { x: 0, t: "E (mur)" }, F: [{ x: 0.42, t: b[0] }, { x: 0.92, t: "B_3/5 = ?", s: "haut", c: "#1c7ed6" }], cotes: [{ a: 0, b: 0.42, t: b[2] }, { a: 0, b: 0.92, t: b[3] }], L: ["bielle inclinée", "de " + b[1], "sur le panneau"] }),
       `Moments autour de E : seule la partie verticale de l'effort de la bielle retient le panneau. B × sin(angle) × EB = P × EG5, donc B = ${F("P × EG5", "EB × sin(angle)")}.`]
   ];
+  /* ---------- S7 · Statique : frottement et adhérence (lois de Coulomb) ---------- */
+  const fsub = (s) => String(s).replace(/\bfs\b/, "f_s").replace(/φs/, "φ_s");   // « fs = 0,8 » : le s en indice
+  I["tsi-s7-frottement"] = [
+    ["Effort tangentiel maximal avant glissement", (b, q, x) => D("contact", { N: b[1], T: "T max = ?", L: [b[0], "f_s = " + x[0]] }), "À la limite du glissement : T<sub>max</sub> = f<sub>s</sub> × N."],
+    ["est inclinée de", (b) => { const n = /normal/.test(b[2]); return D("contact", { A: "A_2/1 = " + b[0], phi: b[1], N: n ? "N_2/1 = ?" : "N_2/1", T: n ? "T_2/1" : "T_2/1 = ?" }); },
+      (b) => (/normal/.test(b[2]) ? "N est la partie de A le long de la normale : N = A × cos(angle)." : "T est la partie de A le long du contact : T = A × sin(angle).") + " Calculatrice en degrés."],
+    ["pour la faire démarrer", (b, q, x) => D("contact", { m: b[0], F: "F = ?", L: ["f_s = " + x[1], "g = 9,81 m/s²"] }), "Deux étapes : <b>1.</b> le sol porte le poids : N = m × g. <b>2.</b> elle démarre quand F atteint f<sub>s</sub> × N."],
+    ["au dynamomètre", (b) => D("contact", { m: b[0], F: b[1], L: ["il démarre", "f_s = ?"] }), `Deux étapes : <b>1.</b> N = m × g. <b>2.</b> au démarrage, T = F, donc f<sub>s</sub> = ${F("F", "N")}.`],
+    ["Essais de décollement", null, `Pour chaque essai, f<sub>s</sub> = ${F("T", "N")}. Fais ensuite la moyenne des trois valeurs.`],
+    ["plaquée avec", (b, q, x) => D("contact", { N: b[0], T: b[1], L: ["f_s = " + x[1], "adhérence", "ou glissement ?"] })],
+    ["Frein à disque de VTT", (b) => D("frein", { N: b[0], r: b[2], L: [b[1], "2 plaquettes", "couple = ?"] }), "Trois étapes : <b>1.</b> une plaquette freine avec T = f × N. <b>2.</b> il y en a deux : 2 × T. <b>3.</b> couple = 2 × T × rayon, avec le rayon en mètres."],
+    ["Une caisse glisse vers la droite", () => D("contact", { mvt: "la caisse glisse", L: ["T_sol/caisse :", "quel sens ?"] })],
+    ["Angle de frottement mesuré", (b) => D("contact", { A: "A_2/1", N: "N", T: "T", phi: b[0], L: ["f = ?"] }), "f = tan φ, calculatrice en degrés."],
+    ["Demi-angle au sommet du cône", (b, q, x) => D("contact", { cone: "φ_s = ?", L: [b[0], "f_s = " + x[0]] }), "tan φ<sub>s</sub> = f<sub>s</sub>, donc φ<sub>s</sub> = arctan(f<sub>s</sub>) : touche tan⁻¹, calculatrice en degrés."],
+    ["Pour tenir la pièce en équilibre", (b) => D("contact", { cone: fsub(b[0]), L: ["pour l'équilibre,", "A_2/1 devrait être", "inclinée de " + b[1], "sur la normale"] })],
+    ["Équilibre strict", (b) => D("contact", { N: b[0], T: b[1], A: "A_2/1", phi: "φ_s = ?" }), `Deux étapes : <b>1.</b> tan φ<sub>s</sub> = ${F("T", "N")}. <b>2.</b> φ<sub>s</sub> = arctan de ce nombre : touche tan⁻¹, calculatrice en degrés.`],
+    ["À la limite du glissement", (b, q, x) => D("contact", { N: b[0], T: "T = f_s × N", A: "A_2/1 = ?", L: ["f_s = " + x[1]] }), "Deux étapes : <b>1.</b> T = f<sub>s</sub> × N. <b>2.</b> N et T sont perpendiculaires : A = √(N² + T²)."],
+    ["que l'on incline progressivement", (b, q, x) => D("plan", { a: "α = ?", L: [b[0], "f_s = " + x[0], "elle commence", "à glisser"] }), "Elle commence à glisser quand tan α = f<sub>s</sub>, donc α = arctan(f<sub>s</sub>) : touche tan⁻¹, calculatrice en degrés."],
+    ["On incline une planche", (b) => D("plan", { a: b[0], L: ["le bloc commence", "à glisser", "f_s = ?"] }), "À la limite, f<sub>s</sub> = tan α, calculatrice en degrés."],
+    ["reste immobile sur un plan incliné de", (b, q) => { const tg = /tangentiel/.test(q.enonce); return D("plan", { m: b[0], a: b[1], P: "P", N: tg ? "" : "N = ?", T: tg ? "T = ?" : "" }); },
+      (b, q) => "Deux étapes : <b>1.</b> le poids, P = m × g. <b>2.</b> " + (/tangentiel/.test(q.enonce) ? "le frottement retient la partie du poids qui tire le long du plan : T = P × sin α." : "le plan porte la partie du poids qui appuie dessus : N = P × cos α.") + " Calculatrice en degrés."],
+    ["est posée sur un plan incliné de", (b, q, x) => D("plan", { a: b[1], L: [b[0], "f_s = " + x[0], "immobile,", "ou elle glisse ?"] })],
+    ["Si on double la masse du bloc", () => D("plan", { m: "masse × 2", a: "angle limite = ?" })],
+    ["soumise seulement à son poids", () => D("plan", { P: "P", L: ["A_2/1 : quelle", "direction ?"] })],
+    ["vers le haut d'une rampe", (b) => D("plan", { m: b[0], a: b[2], F: "F = ?", L: [b[3], "vitesse constante"] }), "Vitesse constante : les forces s'équilibrent. Trois étapes, avec P = m × g : <b>1.</b> ce qui tire vers le bas de la rampe : P × sin α. <b>2.</b> le frottement : f × N, avec N = P × cos α. <b>3.</b> la poussée équilibre les deux : F = P × sin α + f × P × cos α."],
+    ["Poussée maximale avant patinage", (b) => D("contact", { roues: true, m: b[0], F: "poussée max = ?", L: [fsub(b[1]), "toutes roues", "motrices"] }), "Deux étapes : <b>1.</b> toutes les roues sont motrices : N = le poids = m × g. <b>2.</b> poussée max = f<sub>s</sub> × N."],
+    ["doit pousser avec", (b, q, x) => D("contact", { roues: true, m: "m = ?", F: "poussée : " + b[0], L: ["f_s = " + x[0], "toutes roues", "motrices"] }), `Deux étapes : <b>1.</b> il faut un appui N = ${F("poussée", "f<sub>s</sub>")}. <b>2.</b> cet appui est le poids du robot : m = ${F("N", "g")}.`],
+    ["VTT + cycliste", (b, q, x) => D("roue", { N: "N", T: "traction max = ?", L: ["VTT + cycliste :", b[0] + ", dont " + b[1], "sur cette roue", "sol : f_s ≈ " + x[2]] }),
+      (b) => `Deux étapes : <b>1.</b> la charge sur la roue arrière : N = ${F(b[1].replace(/\s*%/, ""), "100")} × m × g. <b>2.</b> traction max = f<sub>s</sub> × N.`],
+    ["Roue arrière de VTT", (b, q, x) => D("roue", { d: b[0], N: b[1], T: "T", C: "couple max = ?", L: ["f_s = " + x[2]] }), "Deux étapes : <b>1.</b> l'effort du sol sur le pneu : T = f<sub>s</sub> × N. <b>2.</b> couple = T × rayon, avec le rayon en mètres (la moitié du diamètre)."],
+    ["freinage sur les 4 roues", (b, q, x) => D("vehicule", { m: b[0], F: "F = ? kN", frein: true, L: ["freinage max", "sur les 4 roues", /mouillée/.test(q.enonce) ? "route mouillée" : "route sèche", "f_s = " + x[2]] }), "Deux étapes : <b>1.</b> N = le poids = m × g. <b>2.</b> freinage max = f<sub>s</sub> × N, en newtons ; divise par 1 000 pour des kN."]
+  ];
   // dans les indices, « R_B » s'écrit avec le B en indice (dans les dessins, c'est assets/dessins.js qui le fait)
   I["tsi-s7-statique"].forEach((e) => { if (typeof e[2] === "string") e[2] = e[2].replace(/_([A-Za-z0-9]+)/g, "<sub>$1</sub>"); });
 })();

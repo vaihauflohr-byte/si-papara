@@ -12,7 +12,7 @@
   const B = "#1d3f7a", R = "#b42318", V = "#146c43", O = "#f08c00", GRIS = "#c9d6e8";
   const svg = (w, h, alt, max) => `<svg viewBox="0 0 ${w} ${h}" style="max-width:${max || Math.round(w * 1.2)}px;width:100%;display:block;margin:6px 0" role="img" aria-label="${String(alt).replace(/<[^>]+>/g, "").replace(/_/g, "").replace(/"/g, "&quot;")}">`;
   // texte ; un « ? » le met en rouge et en gras (c'est ce qu'on cherche)
-  const ind = (s) => String(s).replace(/_([A-Za-z0-9Δ]+)/g, '<tspan dy="3" font-size="75%">$1</tspan><tspan dy="-3">\u200b</tspan>');   // « R_A » : le A en indice
+  const ind = (s) => String(s).replace(/_([A-Za-z0-9Δ]+(?:\/[A-Za-z0-9]+)?)/g, '<tspan dy="3" font-size="75%">$1</tspan><tspan dy="-3">\u200b</tspan>');   // « R_A » : le A en indice ; « A_2/1 » : le 2/1 en indice
   const t = (x, y, s, o = {}) => { const q = /\?/.test(String(s)) && !o.c; return `<text x="${x}" y="${y}" font-size="${o.t || 11}" fill="${q ? R : o.c || "currentColor"}" text-anchor="${o.a || "start"}"${o.g || q ? ' font-weight="700"' : ""}>${ind(s)}</text>`; };
   const l = (x1, y1, x2, y2, o = {}) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${o.c || "currentColor"}" stroke-width="${o.w || 1.5}"${o.d ? ` stroke-dasharray="${o.d}"` : ""}${o.o ? ` stroke-opacity="${o.o}"` : ""}/>`;
   const bo = (x, y, w, h, o = {}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.r === undefined ? 4 : o.r}" fill="${o.f || "none"}"${o.fo ? ` fill-opacity="${o.fo}"` : ""} stroke="${o.c || "currentColor"}" stroke-width="${o.w || 1.5}"${o.d ? ` stroke-dasharray="${o.d}"` : ""}/>`;
@@ -344,6 +344,44 @@
   D.troisForces = (o) => svg(400, 128, `Un solide en équilibre sous trois forces non parallèles : leurs supports se coupent en un même point. ${(o.L || []).join(". ")}.`, 450) + che("M70 52q30 -34 78 -18q46 14 34 52q-14 34 -70 28q-58 -6 -42 -62z", { f: GRIS, fo: 0.55 })
     + l(126, 70, 60, 30, { w: 1, d: "3 3" }) + l(126, 70, 206, 42, { w: 1, d: "3 3" }) + l(126, 70, 126, 122, { w: 1, d: "3 3" }) + fl(84, 44.5, 60, 30, { c: R, w: 3, k: 10 }) + fl(172, 54, 206, 42, { c: R, w: 3, k: 10 }) + fl(126, 96, 126, 122, { c: R, w: 3, k: 10 })
     + rond(126, 70, 3.2, { f: "currentColor" }) + t(132, 66, "I", { g: 1 }) + t(52, 24, "F_1", { g: 1, c: R }) + t(210, 38, "F_2", { g: 1, c: R }) + t(134, 120, "F_3", { g: 1, c: R }) + lignes(250, 60, o.L) + `</svg>`;
+
+  /* ---------- Terminale, séquence 7 : frottement et adhérence ---------- */
+  const hachures = (x0, x1, y) => l(x0, y, x1, y, { w: 2 }) + Array.from({ length: Math.floor((x1 - x0 - 8) / 14) }, (_, i) => l(x0 + 8 + i * 14, y, x0 + i * 14, y + 8, { w: 1, o: 0.5 })).join("");
+  // Un solide posé sur son support, et l'action de contact au point où ils se touchent : o.N (la normale) et o.T (le long du support), en bleu ;
+  // o.A (leur somme, en rouge, penchée ; o.droit : le long de la normale) ; o.phi (l'angle entre A et la normale) ; o.cone (le cône en pointillés et son demi-angle) ;
+  // o.F (un effort horizontal sur le solide) ; o.m (sa masse) ; o.mvt (une flèche de mouvement au-dessus) ; o.roues (deux roues : un robot) ; o.L (lignes à droite).
+  D.contact = (o) => { const ax = 130, ay = 100, P = (r, k) => [+(ax + k * r * 0.407).toFixed(1), +(ay - r * 0.914).toFixed(1)], hA = P(78, -1), cg = P(82, -1), cd = P(82, 1), a1 = P(34, -1), c1 = P(62, -1), c2 = P(62, 1);
+    let h = svg(400, 132, `${o.roues ? "Un robot sur sa piste" : "Un solide posé sur son support"}${o.N || o.T || o.A || o.cone ? ", et l'action de contact" : ""}. ${[o.m, o.N, o.T, o.A, o.phi, o.cone, o.F, o.mvt].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + hachures(20, 250, ay);
+    h += o.roues ? bo(66, 46, 128, 36, { f: GRIS, fo: 0.6 }) + rond(92, 88, 12, { f: "#fff", w: 2 }) + rond(168, 88, 12, { f: "#fff", w: 2 }) + rond(92, 88, 2.5, { f: "currentColor" }) + rond(168, 88, 2.5, { f: "currentColor" }) : bo(56, 46, 148, 54, { f: GRIS, fo: 0.6 });
+    if (o.m) h += o.roues ? t(130, 69, o.m, { a: "middle", g: 1 }) : t(198, 92, o.m, { a: "end", g: 1 });
+    if (o.cone) h += l(ax, ay, ax, 16, { w: 1, d: "2 3" }) + l(ax, ay, cg[0], cg[1], { w: 1.3, d: "5 4" }) + l(ax, ay, cd[0], cd[1], { w: 1.3, d: "5 4" }) + che(`M${c1[0]} ${c1[1]} A62 62 0 0 1 ${c2[0]} ${c2[1]}`, { w: 1 }) + t(cd[0] + 6, cd[1] + 14, o.cone, { g: 1 });
+    if (o.N) h += fl(ax, ay, ax, 22, { c: B, w: 3, k: 10 }) + t(ax + 7, 24, o.N, { g: 1, c: rq(o.N, B) });
+    if (o.T) h += fl(ax, ay, 66, ay, { c: B, w: 3, k: 10 }) + t(98, 124, o.T, { a: "middle", g: 1, c: rq(o.T, B) });
+    if (o.A) h += o.droit ? fl(ax, ay, ax, 22, { c: R, w: 3, k: 10 }) + t(ax + 7, 24, o.A, { g: 1, c: rq(o.A, R) }) : fl(ax, ay, hA[0], hA[1], { c: R, w: 3, k: 10 }) + t(hA[0] - 6, hA[1] + 2, o.A, { a: "end", g: 1, c: rq(o.A, R) });
+    if (o.phi) h += (o.N ? "" : l(ax, ay, ax, 40, { w: 1, d: "3 3" })) + che(`M${ax} ${ay - 34} A34 34 0 0 0 ${a1[0]} ${a1[1]}`, { w: 1 }) + l(123, 66.6, 138, 61, { w: 0.8 }) + t(140, 64, o.phi, { g: 1, t: 10.5 });
+    if (o.F) h += o.roues ? fl(194, 62, 244, 62, { c: R, w: 3, k: 11 }) + t(198, 52, o.F, { g: 1, c: rq(o.F, R) }) : fl(204, 70, 250, 70, { c: R, w: 3, k: 11 }) + t(208, 60, o.F, { g: 1, c: rq(o.F, R) });
+    if (o.mvt) h += fl(96, 30, 164, 30, { c: B, w: 2.4 }) + t(130, 22, o.mvt, { a: "middle", g: 1, c: B });
+    return h + lignes(262, o.F ? 90 : 40, o.L) + `</svg>`; };
+  // Un solide sur un plan incliné : o.a (l'angle du plan), o.m (la masse), o.P (le poids), o.N (l'action normale du plan), o.T (le frottement, le long du plan),
+  // o.F (une poussée le long du plan, vers le haut), o.L (lignes à droite).
+  D.plan = (o) => { const th = 19.8, s = 0.339, c = 0.941, cx = 140, cy = 72.4, gx = +(cx - 15 * s).toFixed(1), gy = +(cy - 15 * c).toFixed(1), S = (k, n) => [+(cx + k * c - (n || 0) * s).toFixed(1), +(cy - k * s - (n || 0) * c).toFixed(1)];
+    let h = svg(400, 132, `Un solide posé sur un plan incliné. ${[o.a, o.m, o.P, o.N, o.T, o.F].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + che("M30 112 L230 112 L230 40 Z", { f: GRIS, fo: 0.35, w: 1.2 }) + l(30, 112, 230, 40, { w: 2.4 })
+      + `<g transform="translate(${cx} ${cy}) rotate(${-th})"><rect x="-26" y="-30" width="52" height="30" rx="3" fill="${GRIS}" fill-opacity="0.75" stroke="currentColor" stroke-width="1.5"/></g>`;
+    if (o.a) h += che("M76 112 A46 46 0 0 0 73.3 96.4", { w: 1 }) + t(82, 108, o.a, { g: 1, t: 10.5 });
+    if (o.m) h += t(152, 28, o.m, { g: 1 });
+    if (o.P) h += fl(gx, gy, gx, gy + 44, { c: R, w: 3, k: 10 }) + t(gx + 6, gy + 44, o.P, { g: 1, c: rq(o.P, R) });
+    if (o.N) { const e = S(0, 58); h += fl(cx, cy, e[0], e[1], { c: B, w: 3, k: 10 }) + t(e[0] - 6, e[1] + 4, o.N, { a: "end", g: 1, c: rq(o.N, B) }); }
+    if (o.T) { const a = S(30), e = S(74); h += fl(a[0], a[1], e[0], e[1], { c: B, w: 3, k: 10 }) + t(192, 80, o.T, { a: "middle", g: 1, c: rq(o.T, B) }); }
+    if (o.F) { const a = S(-72, 12), e = S(-30, 12); h += fl(a[0], a[1], e[0], e[1], { c: R, w: 3, k: 10 }) + t(84, 64, o.F, { a: "end", g: 1, c: rq(o.F, R) }); }
+    return h + lignes(262, 38, o.L) + `</svg>`; };
+  // Un frein à disque, vu par la tranche : le disque, son axe, deux plaquettes qui le serrent. o.N (l'effort de chaque plaquette), o.r (le rayon moyen), o.L.
+  D.frein = (o) => svg(400, 132, `Un frein à disque vu par la tranche : deux plaquettes serrent le disque. ${[o.N, o.r].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + bo(175, 14, 10, 98, { r: 2, f: GRIS, fo: 0.8 }) + l(120, 112, 250, 112, { w: 1, d: "9 3 2 3" })
+    + bo(157, 22, 16, 30, { r: 2, f: "#fff", w: 2 }) + bo(187, 22, 16, 30, { r: 2, f: "#fff", w: 2 }) + fl(110, 28, 155, 28, { c: R, w: 3, k: 10 }) + fl(250, 28, 205, 28, { c: R, w: 3, k: 10 }) + (o.N ? t(104, 32, o.N, { a: "end", g: 1, c: rq(o.N, R) }) + t(256, 32, "N", { g: 1, c: R }) : "")
+    + l(203, 37, 232, 37, { w: 1, d: "3 3" }) + cote(228, 37, 228, 112) + (o.r ? t(234, 76, o.r, { g: 1 }) + t(234, 89, "rayon moyen", { t: 9.5 }) : "") + t(126, 107, "axe de la roue", { t: 9.5, a: "middle" }) + t(112, 66, "disque", { t: 9.5, a: "end" }) + l(116, 63, 173, 63, { w: 0.8 }) + lignes(300, 40, o.L) + `</svg>`;
+  // Une roue sur le sol : o.N (la charge, la réaction du sol en bleu), o.T (l'effort du sol sur la roue, le long du sol), o.C (le couple sur la roue), o.d (son diamètre), o.L.
+  D.roue = (o) => svg(400, 140, `Une roue sur le sol. ${[o.d ? "Diamètre : " + o.d : "", o.N, o.T, o.C].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + hachures(20, 250, 112) + rond(130, 68, 44, { f: "#fff", w: 2.6 }) + rond(130, 68, 38, { w: 1 }) + rond(130, 68, 4, { f: "currentColor" })
+    + (o.N ? fl(130, 112, 130, 76, { c: B, w: 3, k: 10 }) + t(80, 104, o.N, { a: "end", g: 1, c: rq(o.N, B) }) : "") + (o.T ? fl(130, 112, 190, 112, { c: R, w: 3, k: 10 }) + t(162, 135, o.T, { a: "middle", g: 1, c: rq(o.T, R) }) : "")
+    + (o.C ? che("M108 47 A30 30 0 0 1 152 47", { c: R, w: 2.6 }) + `<polygon points="154,50 143,47 150,39" fill="${R}"/>` + t(130, 15, o.C, { a: "middle", g: 1, c: rq(o.C, R) }) : "") + (o.d ? cote(204, 24, 204, 112) + t(210, 64, o.d, { g: 1 }) + t(210, 77, "diamètre", { t: 9.5 }) : "") + lignes(282, 40, o.L) + `</svg>`;
 
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();
