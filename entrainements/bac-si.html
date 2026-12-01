@@ -633,6 +633,12 @@ const table=(head,rows)=>`<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join(
 
 /* ===== primitives SVG ===== */
 const svg=(h,body,label)=>`<svg viewBox="0 0 400 ${h}" role="img" aria-label="${esc(label||"Figure")}">${body}</svg>`;
+/* Les nombres de l'énoncé écrits sur une figure qui n'en portait aucun : une bande « m = 120 kg · v = 1,2 m/s » ajoutée au bas du
+   dessin (le cadre s'agrandit, rien n'est recouvert). Les lettres sont celles du dessin : il montre où, la bande dit combien. */
+function fN(fig,D){ D=(D||[]).filter(Boolean); const m=/viewBox="0 0 (\d+) ([\d.]+)"/.exec(fig||""); if(!m||!D.length) return fig;
+  const W=+m[1], H=+m[2], lig=[]; let cur="";
+  for(const d of D){ const t=cur?cur+"  ·  "+d:d; if(cur&&t.length>Math.round(W/8.6)){ lig.push(cur); cur=d; } else cur=t; } lig.push(cur);
+  return fig.replace(m[0],`viewBox="0 0 ${W} ${H+14+18*lig.length}"`).replace(/<\/svg>\s*$/,`<line x1="24" y1="${H+2}" x2="${W-24}" y2="${H+2}" class="v-thin" style="opacity:.3"/>`+lig.map((d,i)=>`<text x="${W/2}" y="${H+20+18*i}" class="v-lab s" text-anchor="middle">${d}</text>`).join("")+"</svg>"); }
 const L=(x1,y1,x2,y2,c="v-ink",m)=>`<line x1="${(+x1).toFixed(1)}" y1="${(+y1).toFixed(1)}" x2="${(+x2).toFixed(1)}" y2="${(+y2).toFixed(1)}" class="${c}"${m?` marker-end="url(#m-${m})"`:""}/>`;
 const T=(x,y,t,c="v-lab",a="start")=>`<text x="${(+x).toFixed(1)}" y="${(+y).toFixed(1)}" class="${c}" text-anchor="${a}">${t}</text>`;
 const cote=(x1,x2,y,t)=>`<line x1="${x1.toFixed(1)}" y1="${y}" x2="${x2.toFixed(1)}" y2="${y}" class="v-cote" marker-start="url(#m-d)" marker-end="url(#m-d)"/>`+T((x1+x2)/2,y-5,t,"v-cap","middle");
@@ -1324,7 +1330,7 @@ function adh2(){
       expl:adh?`${nfd(ratio,2)} < ${nf(f)} : l'inégalité ‖T‖ ≤ f·‖N‖ est vérifiée, le contact adhère.`:`${nfd(ratio,2)} > ${nf(f)} : il faudrait ‖T‖ > f·‖N‖, c'est impossible. Le contact glisse.`}); }
   { let a,f; do{ a=rnd([12,15,18,22,25,28,32]); f=rnd([0.3,0.4,0.5,0.6]); }while(Math.abs(Math.tan(rad(a))-f)<0.04);
     const t=Math.tan(rad(a));
-    qs.push({lv:2,fig:sCone({alpha:a,phi:null}),ctx:`L'action R du sol est inclinée de α = ${a}° par rapport à la normale au contact.`,q:"Calcule tan α.",type:"num",ans:t,tolA:0.006,unit:"",expl:`tan ${a}° = ${F(nfd(t,2))}. C'est aussi le rapport ‖T‖/‖N‖.`});
+    qs.push({lv:2,fig:fN(sCone({alpha:a,phi:null}),[`α = ${a}°`]),ctx:`L'action R du sol est inclinée de α = ${a}° par rapport à la normale au contact.`,q:"Calcule tan α.",type:"num",ans:t,tolA:0.006,unit:"",expl:`tan ${a}° = ${F(nfd(t,2))}. C'est aussi le rapport ‖T‖/‖N‖.`});
     const adh=t<f;
     qs.push({lv:2,fig:sCone({alpha:a,phi:Math.round(deg(Math.atan(f)))}),ctx:`tan α = ${nfd(t,2)} ; coefficient de frottement f = ${nf(f)}.`,q:"Le contact adhère-t-il ?",type:"ch",ch:["Oui : tan α < f, R reste dans le cône","Non : tan α > f, R sortirait du cône"],ok:adh?0:1,
       expl:`f = tan φ, donc comparer tan α à f revient à comparer α à φ ≈ ${Math.round(deg(Math.atan(f)))}°. ${adh?"α < φ : le contact adhère.":"α > φ : le contact glisse."}`}); }
@@ -2521,7 +2527,7 @@ POOLS["meca-actions"]={
       return {fig:fxa_verin({D:`D = ${D} mm`,F:`F = ${nf(Fv,0)} N`,p:"p = ?",q:"p"}),ctx:"1 bar = 10⁵ Pa. Surface du piston : S = π·D²/4.",q:`Un vérin de diamètre ${D} mm doit exercer un effort de ${nf(Fv,0)} N. Quelle pression faut-il dans la chambre ? Donne-la en bar.`,type:"num",ans:pb,tolR:0.02,unit:"bar",
         expl:`S = π × ${nf(D/1000,3)}² / 4 = ${nf(S,6)} m². ${F("p = F / S")} = ${nf(Fv,0)} / ${nf(S,6)} = ${nf(Fv/S,0)} Pa, soit ${U(pb,"bar")}.`}; },
     /* vent sur un panneau : force équivalente puis moment */
-    ()=>{ const a=rnd([1.2,1.5,2,2.5]), b=rnd([0.8,1,1.2]), p=rnd([300,400,500,650]), h=rnd([2,2.5,3,3.5]), Fv=p*a*b, M=Fv*h, fig=fx_act_panneau();
+    ()=>{ const a=rnd([1.2,1.5,2,2.5]), b=rnd([0.8,1,1.2]), p=rnd([300,400,500,650]), h=rnd([2,2.5,3,3.5]), Fv=p*a*b, M=Fv*h, fig=fN(fx_act_panneau(),[`p = ${p} Pa`,`panneau : ${nf(a,1)} m × ${nf(b,1)} m`,`h = ${nf(h,1)} m`]);
       return [{fig,q:`Le vent exerce une pression uniforme de ${p} Pa sur un panneau de ${nf(a,1)} m × ${nf(b,1)} m. Calcule la force équivalente F exercée par le vent.`,type:"num",ans:Fv,tolR:0.02,unit:"N",
           expl:`Action répartie ramenée à une force : ${F("F = p·S")} = ${p} × (${nf(a,1)} × ${nf(b,1)}) = ${p} × ${nf(a*b,2)} = ${U(Fv,"N")}, appliquée au centre du panneau.`},
         {fig,q:`F est horizontale et s'applique au centre du panneau, à h = ${nf(h,1)} m du pied du mât. ${CONV} Calcule le moment de F au pied du mât, avec son signe.`,type:"num",ans:-M,tolR:0.02,unit:"N·m",
@@ -2555,7 +2561,7 @@ POOLS["meca-actions"]={
       return {fig:sBalance({F1,d1,d2,sc:260/(d1+d2)}),q:"Le levier est en équilibre. Quelle force F2 exerce-t-on ?",type:"num",ans:F2,tolR:0.02,unit:"N",
         expl:`Équilibre des moments en O : ${F("F1·d1 = F2·d2")}, donc F2 = ${F1} × ${nf(d1,2)} / ${nf(d2,2)} = ${U(F2,"N")}.`}; },
     /* pédalier incliné, puis tension de chaîne */
-    ()=>{ const Fv=rnd([300,400,500,600]), Lm=rnd([165,170,175]), a=rnd([20,30,40,50]), r=rnd([80,90,100]), C=Fv*Lm/1000*Math.cos(rad(a)), Tc=C/(r/1000), fig=fx_act_pedalier({a});
+    ()=>{ const Fv=rnd([300,400,500,600]), Lm=rnd([165,170,175]), a=rnd([20,30,40,50]), r=rnd([80,90,100]), C=Fv*Lm/1000*Math.cos(rad(a)), Tc=C/(r/1000), fig=fN(fx_act_pedalier({a}),[`L = ${Lm} mm`,`α = ${a}°`,`F = ${Fv} N`,`plateau : r = ${r} mm`]);
       return [{fig,ctx:`Manivelle de longueur L = ${Lm} mm, inclinée de α = ${a}° au-dessus de l'horizontale. Force verticale sur la pédale : F = ${Fv} N.`,q:"Calcule le couple exercé par F sur le pédalier (axe O).",type:"num",ans:C,tolR:0.02,unit:"N·m",
           expl:`F est verticale : le bras de levier est la distance horizontale entre O et la droite d'action de F, d = L·cos α = ${nf(Lm/1000,3)} × cos ${a}° = ${nf(Lm/1000*Math.cos(rad(a)),4)} m. ${F("C = F·L·cos α")} = ${U(C,"N·m")}.`},
         {fig,q:`Le plateau a un rayon de ${r} mm. En régime permanent, quelle est la tension du brin tendu de la chaîne (brin mou non tendu) ?`,type:"num",ans:Tc,tolR:0.02,unit:"N",
@@ -3644,7 +3650,7 @@ const S1N1=[
     expl:`${F(V("R")+" = "+V("N")+" + "+V("T"))} avec ${V("N")} ⟂ ${V("T")} : ‖R‖ = √(‖N‖² + ‖T‖²) = √(${nf(Nv,0)}² + ${nf(Tv,0)}²) = ${F(`${r3(R)} N`)}. Piège : on n'additionne pas les normes (${nf(Nv+Tv,0)} N).`}; },
 /* 9. f = tan φ */
 ()=>{ const phi=rnd([14,17,19,22,24,27,31,35,38]), f=tanD(phi);
-  return {fig:sCone({alpha:phi-10,phi}),ctx:`Le cône d'adhérence d'un contact a un demi-angle au sommet φ = ${phi}°.`,q:"Calcule le coefficient d'adhérence f de ce contact.",type:"num",ans:f,tolA:0.006,unit:"",
+  return {fig:fN(sCone({alpha:phi-10,phi}),[`φ = ${phi}°`]),ctx:`Le cône d'adhérence d'un contact a un demi-angle au sommet φ = ${phi}°.`,q:"Calcule le coefficient d'adhérence f de ce contact.",type:"num",ans:f,tolA:0.006,unit:"",
     expl:`${F("f = tan φ")} = tan ${phi}° = ${F(r3(f))}.`}; },
 /* 10. T max = f·N */
 ()=>{ const c=rnd([{k:"robot",s:"Une roue motrice de robot, en caoutchouc, appuie sur un carrelage sec",sol:"carrelage sec",n:[30,40,45,60,75],f:[0.8]},
@@ -3688,7 +3694,7 @@ const S1N2=[
     expl:at==="mot"?"La poulie motrice entraîne la courroie : sans adhérence, elle tournerait sous la courroie, qui resterait en arrière. T s'oppose à ce glissement envisagé : elle est dans le sens du déplacement de la courroie. C'est l'effort qui tire la courroie."
       :"La poulie réceptrice résiste, car elle entraîne une machine : sans adhérence, la courroie glisserait vers l'avant sur la poulie. T s'oppose à ce glissement envisagé : elle est en sens inverse du déplacement de la courroie. Par action réciproque, la courroie entraîne la poulie."}; },
 /* 5. pince : direction de T ou N, puis ‖T‖ = m·g/2 */
-()=>{ const k=rnd(["T","N"]), m=rnd([0.4,0.5,0.8,1.2,1.5,2]), Tv=m*g/2, fig=fx_adh_pince();
+()=>{ const k=rnd(["T","N"]), m=rnd([0.4,0.5,0.8,1.2,1.5,2]), Tv=m*g/2, fig=fN(fx_adh_pince(),[`objet : m = ${nf(m)} kg`]);
   const q1={fig,ctx:`La pince tient un objet de ${nf(m)} kg immobile entre deux mors verticaux. On étudie l'action du mors gauche sur l'objet, au point I.`,
     q:`Quelle est la direction et le sens de la composante ${k==="T"?"tangentielle T":"normale N"} de l'action du mors gauche sur l'objet ?`,type:"ch",
     ch:["Verticale, vers le haut","Verticale, vers le bas","Horizontale, vers l'objet","Horizontale, vers le mors"],ok:k==="T"?0:2,
@@ -3702,7 +3708,7 @@ const S1N2=[
   const d={TA:{q:"au pied A, dans quel sens est la composante tangentielle T de l'action du sol sur l'échelle ?",ok:0,e:"Si l'échelle glissait, son pied A partirait en s'éloignant du mur. T, dans le plan du sol, s'oppose à ce glissement envisagé : elle est dirigée vers le mur."},
     TB:{q:"en haut B, dans quel sens est la composante tangentielle T de l'action du mur sur l'échelle ?",ok:2,e:"Si l'échelle glissait, son sommet B descendrait le long du mur. T, dans le plan du mur (vertical), s'oppose à ce glissement envisagé : elle est dirigée vers le haut."},
     NB:{q:"en haut B, dans quel sens est la composante normale N de l'action du mur sur l'échelle ?",ok:1,e:"N est perpendiculaire au plan de contact (le mur vertical) : elle est horizontale, dirigée vers le solide isolé. Le mur repousse l'échelle : N s'éloigne du mur."}}[v];
-  return {fig:fx_adh_echelle({th,q:v==="TA"?"A":"B"}),ctx:`Une échelle est appuyée contre un mur, inclinée de θ = ${th}° sur le sol. Elle est immobile ; ni le sol ni le mur ne sont parfaitement lisses.`,
+  return {fig:fN(fx_adh_echelle({th,q:v==="TA"?"A":"B"}),[`θ = ${th}°`]),ctx:`Une échelle est appuyée contre un mur, inclinée de θ = ${th}° sur le sol. Elle est immobile ; ni le sol ni le mur ne sont parfaitement lisses.`,
     q:"Échelle contre un mur : "+d.q,type:"ch",ch:["Vers le mur (←)","En s'éloignant du mur (→)","Vers le haut (↑)","Vers le bas (↓)"],ok:d.ok,expl:d.e}; },
 /* 7. marche : action de la planche sur le pied, puis action réciproque */
 ()=>{ const d=rnd([1,-1]);
@@ -3715,7 +3721,7 @@ const S1N2=[
   return [q1,q2]; },
 /* 8. décomposer R connaissant ‖R‖ et α */
 ()=>{ const R=rnd([400,500,650,800,1200,1500]), a=rnd([12,15,18,21,24,28]), Nv=R*Math.cos(rad(a)), Tv=R*Math.sin(rad(a));
-  const fig=sCone({alpha:a,phi:null}), ctx=`L'action R du sol sur le solide a pour norme ‖R‖ = ${nf(R,0)} N ; elle est inclinée de α = ${a}° par rapport à la normale au contact.`;
+  const fig=fN(sCone({alpha:a,phi:null}),[`‖R‖ = ${nf(R,0)} N`,`α = ${a}°`]), ctx=`L'action R du sol sur le solide a pour norme ‖R‖ = ${nf(R,0)} N ; elle est inclinée de α = ${a}° par rapport à la normale au contact.`;
   return [{fig,ctx,q:"Décompose R : calcule sa composante normale ‖N‖.",type:"num",ans:Nv,tolR:0.02,unit:"N",
       expl:`N est la projection de R sur la normale : ${F("‖N‖ = ‖R‖·cos α")} = ${nf(R,0)} × cos ${a}° = ${F(`${r3(Nv)} N`)}.`},
     {fig,ctx,q:"Calcule sa composante tangentielle ‖T‖.",type:"num",ans:Tv,tolR:0.02,unit:"N",
@@ -3768,7 +3774,7 @@ const S1N3=[
 ()=>{ const mat=rnd([{n:"mors en caoutchouc sur un bocal en verre",f:0.5},{n:"mors en acier sur une pièce en acier",f:0.15},{n:"mors en caoutchouc sur une boîte en carton",f:0.6},{n:"mors en plastique sur une pièce en aluminium",f:0.3}]);
   let m,Nmin,Nd;
   do{ m=rnd([0.3,0.5,0.8,1,1.5,2]); Nmin=m*g/(2*mat.f); Nd=rnd([10,15,20,25,30,40,50,60,80,100,120]); }while(!loin(Nd,Nmin,0.08)||Nd>3*Nmin||Nd<Nmin/3);
-  const fig=fx_adh_pince(), ctx=`Une pince à deux mors tient un objet de ${nf(m)} kg (${mat.n}, f = ${nf(mat.f)}). g = 9,81 m/s².`, ok=Nd>=Nmin;
+  const fig=fN(fx_adh_pince(),[`objet : m = ${nf(m)} kg`,`f = ${nf(mat.f)}`]), ctx=`Une pince à deux mors tient un objet de ${nf(m)} kg (${mat.n}, f = ${nf(mat.f)}). g = 9,81 m/s².`, ok=Nd>=Nmin;
   return [{fig,ctx,q:"Quel effort de serrage minimal ‖N‖min chaque mors doit-il exercer pour que l'objet ne glisse pas ?",type:"num",ans:Nmin,tolR:0.02,unit:"N",
       expl:`PFS vertical : 2·‖T‖ = m·g, soit ‖T‖ = ${r3(m*g/2)} N par mors. Adhérence : ‖T‖ ≤ f·‖N‖, donc ${F("‖N‖ ≥ m·g / (2·f)")} = ${nf(m)} × 9,81 / (2 × ${nf(mat.f)}) = ${F(`${r3(Nmin)} N`)}.`},
     {fig,ctx:ctx+` ‖N‖min = ${r3(Nmin)} N.`,q:`L'actionneur serre chaque mors avec ‖N‖ = ${Nd} N. L'objet est-il tenu ?`,type:"ch",ch:["Oui : ‖N‖ ≥ ‖N‖min, l'objet adhère","Non : ‖N‖ < ‖N‖min, l'objet glisse entre les mors"],ok:ok?0:1,
@@ -3795,7 +3801,7 @@ const S1N3=[
 /* 9. le cône ne dépend pas de N */
 ()=>{ const c=rnd(["On remplit une caisse posée sur le sol : ‖N‖ double.","On leste un robot : la composante normale ‖N‖ sur ses roues double.","Un passager monte dans la capsule : ‖N‖ sur chaque roue augmente de 50 %."]);
   const m=mc("Il ne change pas : φ ne dépend que des matériaux en contact",["Il augmente comme ‖N‖","Il diminue quand ‖N‖ augmente","Il augmente un peu, car R est plus grande"]);
-  return {fig:sCone({alpha:14,phi:30}),ctx:c,q:"Que devient le demi-angle φ du cône d'adhérence ?",type:"ch",...m,
+  return {fig:fN(sCone({alpha:14,phi:30}),[/50 %/.test(c)?"‖N‖ : + 50 %":"‖N‖ × 2"]),ctx:c,q:"Que devient le demi-angle φ du cône d'adhérence ?",type:"ch",...m,
     expl:`${F("tan φ = f")} ne dépend que des matériaux et de l'état des surfaces. Quand ‖N‖ augmente, ‖T‖max = f·‖N‖ augmente dans la même proportion : le rapport ‖T‖max/‖N‖ = f ne change pas, donc le cône non plus. Seule la longueur possible de R change.`}; },
 /* 10. plan incliné et effort F parallèle à la pente : le sens de T dépend de F */
 ()=>{ let m,a,f,Fv,Pt,Pn;
@@ -3860,7 +3866,7 @@ const S2N1=[
 /* 7. comparer α et φ */
 ()=>{ let a,phi; do{ phi=rnd([17,22,27,31,35]); a=rnd([8,12,15,19,24,26,29,33,38,42]); }while(Math.abs(a-phi)<3);
   const adh=a<phi;
-  return {fig:sCone({alpha:a,phi:null}),ctx:`L'action R du sol est inclinée de α = ${a}° sur la normale. Le cône d'adhérence du contact a un demi-angle φ = ${phi}°.`,
+  return {fig:fN(sCone({alpha:a,phi:null}),[`α = ${a}°`,`cône d'adhérence : φ = ${phi}°`]),ctx:`L'action R du sol est inclinée de α = ${a}° sur la normale. Le cône d'adhérence du contact a un demi-angle φ = ${phi}°.`,
     q:"Compare l'inclinaison α de R au demi-angle φ du cône. Le contact adhère-t-il ?",type:"ch",ch:["Oui : α < φ, R est dans le cône","Non : α > φ, R devrait sortir du cône : le solide glisse"],ok:adh?0:1,
     expl:adh?`α = ${a}° < φ = ${phi}° : R est à l'intérieur du cône, ${F("‖T‖ < f·‖N‖")}, le contact adhère.`:`α = ${a}° > φ = ${phi}° : il faudrait ‖T‖ > f·‖N‖. C'est impossible, le solide glisse.`}; },
 /* 8. φ = arctan f */
@@ -3887,7 +3893,7 @@ const S2N2=[
 /* 1. tan α puis conclusion */
 ()=>{ let a,f; do{ a=rnd([12,15,18,22,25,28,32]); f=rnd([0.3,0.4,0.5,0.6]); }while(Math.abs(tanD(a)-f)<0.04);
   const t=tanD(a), adh=t<f, phi=Math.round(atanD(f));
-  return [{fig:sCone({alpha:a,phi:null}),ctx:`L'action R du sol est inclinée de α = ${a}° par rapport à la normale au contact.`,q:"Calcule tan α.",type:"num",ans:t,tolA:0.006,unit:"",expl:`tan ${a}° = ${F(r3(t))}. C'est aussi le rapport ‖T‖/‖N‖.`},
+  return [{fig:fN(sCone({alpha:a,phi:null}),[`α = ${a}°`]),ctx:`L'action R du sol est inclinée de α = ${a}° par rapport à la normale au contact.`,q:"Calcule tan α.",type:"num",ans:t,tolA:0.006,unit:"",expl:`tan ${a}° = ${F(r3(t))}. C'est aussi le rapport ‖T‖/‖N‖.`},
     {fig:sCone({alpha:a,phi}),ctx:`tan α = ${r3(t)} ; coefficient de frottement f = ${nf(f)}.`,q:"Le contact adhère-t-il ?",type:"ch",ch:["Oui : tan α < f, R reste dans le cône","Non : tan α > f, R sortirait du cône"],ok:adh?0:1,
       expl:`f = tan φ, donc comparer tan α à f revient à comparer α à φ ≈ ${phi}°. ${adh?"α < φ : le contact adhère.":"α > φ : le contact glisse."}`}]; },
 /* 2. robot à l'arrêt sur une rampe : T/N = p/100 */
@@ -3937,7 +3943,7 @@ const S2N2=[
     {fig,data,ctx:ctx+` ‖T‖/‖N‖ = ${r3(t)}.`,q:"Quel revêtement choisir : le moins cher qui empêche le carton de glisser ?",type:"ch",ch:REVET.map(r=>r[0]),ok:best,
       expl:`Il faut f ≥ ${r3(t)}. Le premier revêtement du tableau qui convient est « ${REVET[best][0]} » (f = ${nf(REVET[best][1])}).${best>0?` « ${REVET[best-1][0]} » (f = ${nf(REVET[best-1][1])}) est trop glissant.`:""}`}]; },
 /* 8. frein à disque : glissement, T = f·N puis couple */
-()=>{ const Nv=rnd([1500,2000,2500,3000,4000]), f=rnd([0.3,0.35,0.4,0.45]), rm=rnd([90,100,110,120,130]), Tv=f*Nv, C=2*Tv*rm/1000, fig=fx_adh_disque();
+()=>{ const Nv=rnd([1500,2000,2500,3000,4000]), f=rnd([0.3,0.35,0.4,0.45]), rm=rnd([90,100,110,120,130]), Tv=f*Nv, C=2*Tv*rm/1000, fig=fN(fx_adh_disque(),[`‖N‖ = ${nf(Nv,0)} N`,`f = ${nf(f)}`,`r = ${rm} mm`]);
   const ctx=`Frein à disque : deux plaquettes serrent le disque, chacune avec un effort normal ‖N‖ = ${nf(Nv,0)} N. Le disque tourne : il glisse sous les plaquettes. f = ${nf(f)} ; rayon moyen de frottement r = ${rm} mm.`;
   return [{fig,ctx,q:"Calcule l'effort tangentiel ‖T‖ exercé par une plaquette sur le disque.",type:"num",ans:Tv,tolR:0.02,unit:"N",
       expl:`Il y a glissement : ${F("‖T‖ = f·‖N‖")} = ${nf(f)} × ${nf(Nv,0)} = ${F(`${r3(Tv)} N`)}.`},
@@ -3954,7 +3960,7 @@ const S2N2=[
       expl:`tan α = ${nf(p/100)} ${ok2?"<":">"} f = ${nf(f)} : ${ok2?"le fauteuil tient.":"le fauteuil glisse."}`}]; },
 /* 10. pente maximale à partir de φ, puis exigence */
 ()=>{ let phi,preq; do{ phi=rnd([12,15,17,20,22,25]); preq=rnd([15,20,25,30,35,40]); }while(!loin(100*tanD(phi),preq,0.05));
-  const pmax=100*tanD(phi), ok2=preq<pmax, fig=sCone({alpha:phi,phi});
+  const pmax=100*tanD(phi), ok2=preq<pmax, fig=fN(sCone({alpha:phi,phi}),[`φ = ${phi}°`]);
   return [{fig,ctx:`Le cône d'adhérence roues/sol d'un robot freiné a un demi-angle φ = ${phi}°.`,q:"Calcule la pente maximale, en %, sur laquelle le robot freiné peut rester immobile.",type:"num",ans:pmax,tolR:0.02,unit:"%",
       expl:`À la limite, α = φ : ${F("pente max = 100 × tan φ")} = 100 × tan ${phi}° = ${F(`${r3(pmax)} %`)}.`},
     {fig,ctx:`Pente maximale : ${r3(pmax)} %.`,q:`Exigence : « rester immobile, freiné, sur une pente de ${preq} % ». Est-elle satisfaite ?`,type:"ch",ch:["Oui : la pente demandée est inférieure à la pente maximale","Non : la pente demandée dépasse la pente maximale"],ok:ok2?0:1,
@@ -3987,7 +3993,7 @@ const S2N3=[
       expl:`À l'arrêt, ‖T‖/‖N‖ = tan α = ${p}/100 = ${nf(p/100)}. `+(ok2?`${nf(p/100)} < ${nf(fmin)} : le robot tient même sur le sol le plus glissant.`:`${nf(p/100)} > ${nf(fmin)} : le robot glisse sur ${worst}. L'exigence n'est pas satisfaite, même s'il tient sur les sols secs.`)}]; },
 /* 4. échelle contre un mur lisse */
 ()=>{ let th,f,r; do{ th=rnd([55,60,65,70,75]); f=rnd([0.2,0.25,0.3,0.4]); r=1/(2*tanD(th)); }while(!loin(r,f,0.06));
-  const thmin=atanD(1/(2*f)), fig=fx_adh_echelle({th}), ok=r<f;
+  const thmin=atanD(1/(2*f)), fig=fN(fx_adh_echelle({th}),[`θ = ${th}°`]), ok=r<f;
   const ctx=`Échelle homogène posée sur le sol en A et appuyée en B contre un mur lisse (sans frottement). Elle fait l'angle θ = ${th}° avec le sol. Le PFS donne ${F("‖T_A‖/‖N_A‖ = 1 / (2·tan θ)")}.`;
   return [{fig,ctx,q:"Calcule le rapport ‖T_A‖/‖N_A‖ au pied de l'échelle.",type:"num",ans:r,tolA:0.006,unit:"",expl:`‖T_A‖/‖N_A‖ = 1 / (2 × tan ${th}°) = ${F(r3(r))}.`},
     {fig,ctx:ctx+` ‖T_A‖/‖N_A‖ = ${r3(r)}.`,q:`Coefficient d'adhérence échelle/sol : f = ${nf(f)}. L'échelle tient-elle ?`,type:"ch",ch:["Oui : ‖T_A‖/‖N_A‖ < f","Non : ‖T_A‖/‖N_A‖ > f, le pied glisse"],ok:ok?0:1,
@@ -4295,7 +4301,7 @@ const S3_1=[
       expl:`Équilibre de la roue autour de O : C − ‖F‖·R = 0 (N passe par O). ${F(`‖F‖ = C / R = ${nf(C,1)} / ${nf(R/1000,3)} = ${s3(Fm)} N`)}. C'est l'effort moteur que le sol doit pouvoir fournir sans que la roue patine.`}; },
   /* pince : 2·f·N, puis conclusion */
   ()=>{ const v=tirer(()=>({N:rnd([4,5,6,8,10,12]),f:rnd([0.3,0.4,0.5,0.6]),m:rnd([200,300,400,500,600,800,1000])}),o=>gap(o.m/1000*g,2*o.f*o.N)>=0.05);
-    const {N,f,m}=v, Tm=2*f*N, P=m/1000*g, ok=Tm>=P, fig=fx_adh34_pince({});
+    const {N,f,m}=v, Tm=2*f*N, P=m/1000*g, ok=Tm>=P, fig=fN(fx_adh34_pince({}),[`‖N‖ = ${N} N`,`f = ${nf(f)}`]);
     const ctx=`Pince d'un bras robotisé : chaque mâchoire serre l'objet avec ‖N‖ = ${N} N. Coefficient d'adhérence mâchoire/objet : f = ${nf(f)}. g = 9,81 m/s².`;
     return [
       {fig,ctx,q:"Calcule l'effort tangentiel maximal total que les deux mâchoires peuvent exercer vers le haut sur l'objet.",type:"num",ans:Tm,tolR:0.02,unit:"N",
@@ -4370,7 +4376,7 @@ const S3_2=[
   /* pince : effort de serrage minimal */
   ()=>{ const o=rnd([{n:"une canette pleine",m:[350,400]},{n:"un colis léger",m:[500,600,800]},{n:"une pièce usinée",m:[250,300,450]},{n:"une bouteille d'eau",m:[550,1000]}]), m=rnd(o.m), f=rnd([0.3,0.4,0.5,0.6,0.8]);
     const P=m/1000*g, N=P/(2*f);
-    return {fig:fx_adh34_pince({}),ctx:`Le préhenseur d'un robot saisit ${o.n} de masse m = ${m} g entre deux mâchoires verticales. f = ${nf(f)} au contact mâchoire/objet. g = 9,81 m/s².`,
+    return {fig:fN(fx_adh34_pince({}),[`m = ${m} g`,`f = ${nf(f)}`]),ctx:`Le préhenseur d'un robot saisit ${o.n} de masse m = ${m} g entre deux mâchoires verticales. f = ${nf(f)} au contact mâchoire/objet. g = 9,81 m/s².`,
       q:"Calcule l'effort de serrage minimal ‖N_min‖ que chaque mâchoire doit exercer pour que l'objet ne glisse pas.",type:"num",ans:N,tolR:0.02,unit:"N",
       expl:`PFS vertical : ‖T1‖ + ‖T2‖ = m·g = ${nf(P,2)} N. Chaque contact donne au plus f·‖N‖, donc 2·f·‖N‖ ≥ m·g : ${F(`‖N_min‖ = m·g / (2·f) = ${nf(P,2)} / (2 × ${nf(f)}) = ${s3(N)} N`)}.`}; },
   /* frein à disque : couple, puis effort au sol */
@@ -4400,7 +4406,7 @@ const S3_2=[
        expl:`Seules les roues B sont motrices : ${F(`T_lim = f·‖N_B‖ = ${nf(f)} × ${nf(NB,0)} = ${s3(Tl)} N`)}. Placer la charge au-dessus des roues motrices augmente cette limite.`}]; },
   /* robot sumo à aimants : N modifié par un effort vertical */
   ()=>{ const m=rnd([1.5,2,2.5,3]), Fa=rnd([30,40,60,80]), f=rnd([0.8,0.9,1,1.1]), N=m*g+Fa, Tl=f*N;
-    return {fig:fx_adh34_sumo({}),ctx:`Robot sumo de masse m = ${nf(m,1)} kg sur un plateau en acier. Des aimants sous le châssis l'attirent vers le plateau avec un effort vertical F_aimant = ${Fa} N. Pneus en silicone : f = ${nf(f,1)}. Toutes les roues sont motrices (même f) ; l'adversaire n'exerce pas d'effort vertical. Le robot avance à vitesse constante. g = 9,81 m/s².`,
+    return {fig:fN(fx_adh34_sumo({}),[`m = ${nf(m,1)} kg`,`F_aimant = ${Fa} N`,`f = ${nf(f)}`]),ctx:`Robot sumo de masse m = ${nf(m,1)} kg sur un plateau en acier. Des aimants sous le châssis l'attirent vers le plateau avec un effort vertical F_aimant = ${Fa} N. Pneus en silicone : f = ${nf(f,1)}. Toutes les roues sont motrices (même f) ; l'adversaire n'exerce pas d'effort vertical. Le robot avance à vitesse constante. g = 9,81 m/s².`,
       q:"Calcule la poussée horizontale maximale que le robot peut exercer sur un adversaire sans que ses roues patinent.",type:"num",ans:Tl,tolR:0.02,unit:"N",
       expl:`PFS vertical : ‖N‖ = m·g + F_aimant = ${nf(m*g,1)} + ${Fa} = ${nf(N,1)} N. À vitesse constante, la poussée est équilibrée par l'action tangentielle totale du sol. Toutes les roues étant motrices, elle vaut au plus f·(somme des N) = f·‖N‖, quel que soit le report de charge entre les roues : ${F(`poussée max = f·‖N‖ = ${nf(f,1)} × ${nf(N,1)} = ${s3(Tl)} N`)}. Les aimants augmentent N, donc l'adhérence disponible.`}; },
   /* mesure de f au dynamomètre (calcul inverse) */
@@ -4460,7 +4466,7 @@ const S3_3=[
   /* pince pilotée par un servomoteur : N par le moment, puis conclusion */
   ()=>{ const v=tirer(()=>{ const C=rnd([0.3,0.4,0.5,0.6]), d=rnd([25,30,40,50]), f=rnd([0.3,0.4,0.5,0.6]), m=rnd([200,300,500,800,1000,1200,1500,2000]);
       const N=C/(d/1000); return {C,d,f,m,N,Tm:2*f*N,P:m/1000*g}; },o=>gap(o.P,o.Tm)>=0.05);
-    const {C,d,f,m,N,Tm,P}=v, ok=Tm>=P, fig=fx_adh34_pince({d:true});
+    const {C,d,f,m,N,Tm,P}=v, ok=Tm>=P, fig=fN(fx_adh34_pince({d:true}),[`C = ${nf(C)} N·m`,`d = ${d} mm`,`f = ${nf(f)}`]);
     const ctx=`Pince de robot : chaque mâchoire est actionnée par son propre servomoteur, de couple C = ${nf(C,1)} N·m, au bout d'un bras de longueur d = ${d} mm (N perpendiculaire au bras). f = ${nf(f)} au contact mâchoire/objet. g = 9,81 m/s².`;
     return [
       {fig,ctx,q:"Écris le moment sur l'axe du servomoteur et calcule l'effort de serrage ‖N‖ de chaque mâchoire.",type:"num",ans:N,tolR:0.02,unit:"N",
@@ -4478,7 +4484,7 @@ const S3_3=[
        expl:`Disque immobile : il faut 2·f·‖N‖·r ≥ C_f. ${F(`‖N_min‖ = C_f / (2·f·r) = ${nf(C,1)} / (2 × ${nf(f)} × ${nf(r/1000,3)}) = ${s3(N)} N`)}.`}]; },
   /* treuil retenu par un frein à sabot et un levier */
   ()=>{ const m=rnd([50,80,100,120]), Rt=rnd([80,100,120]), rf=rnd([200,250,300]), f=rnd([0.3,0.35,0.4,0.45]), a=rnd([100,120,150]), b=rnd([800,1000,1200]);
-    const N=m*g*Rt/(f*rf), Fh=N*a/b, fig=fx_adh34_sabot({treuil:true,levier:true});
+    const N=m*g*Rt/(f*rf), Fh=N*a/b, fig=fN(fx_adh34_sabot({treuil:true,levier:true}),[`m = ${m} kg`,`R_t = ${Rt} mm`,`r_f = ${rf} mm`,`f = ${nf(f)}`,`a = ${a} mm`,`b = ${nf(b,0)} mm`]);
     const ctx=`Treuil manuel : la charge m = ${m} kg pend au bout d'un câble enroulé sur un tambour de rayon R_t = ${Rt} mm. Un frein à sabot agit sur une jante de rayon r_f = ${rf} mm, f = ${nf(f)}. g = 9,81 m/s².`;
     return [
       {fig,ctx,q:"Écris le moment sur l'axe du treuil et calcule l'effort normal minimal ‖N_min‖ du sabot sur la jante pour retenir la charge.",type:"num",ans:N,tolR:0.02,unit:"N",
@@ -4538,12 +4544,12 @@ const S4_1=[
       expl:`À la limite : ‖T_avant‖ + ‖T_arrière‖ = f·(‖N_avant‖ + ‖N_arrière‖) = f·m·g. Le TRD donne m·|a| = f·m·g, d'où ${F(`|a| = f·g = ${nf(sf.f)} × 9,81 = ${s3(a)} m/s²`)}. La masse se simplifie.`}; },
   /* distance de freinage, décélération donnée */
   ()=>{ const v=rnd([30,50,70,90,110,130]), a=rnd([4,5,6,7,8]), vs=v/3.6, d=vs*vs/(2*a);
-    return {fig:sVoiture(),ctx:`Une voiture roule à ${v} km/h et freine avec une décélération constante |a| = ${a} m/s² jusqu'à l'arrêt.`,
+    return {fig:fN(sVoiture(),[`v = ${v} km/h`,`|a| = ${a} m/s²`]),ctx:`Une voiture roule à ${v} km/h et freine avec une décélération constante |a| = ${a} m/s² jusqu'à l'arrêt.`,
       q:"Convertis la vitesse en m/s, puis calcule la distance de freinage d = v² / (2·|a|).",type:"num",ans:d,tolR:0.02,unit:"m",
       expl:`v = ${v} / 3,6 = ${nf(vs,2)} m/s. ${F(`d = ${nf(vs,2)}² / (2 × ${a}) = ${s3(d)} m`)}.`}; },
   /* distance de réaction */
   ()=>{ const v=rnd([30,50,80,90,110,130]), tr=rnd([0.8,1,1.2,1.5,2]), vs=v/3.6, dr=vs*tr;
-    return {fig:fx_adh34_stop({}),ctx:`Un conducteur roule à ${v} km/h. Entre le moment où il perçoit le danger et le début du freinage, il s'écoule le temps de réaction t_r = ${nf(tr,1)} s.`,
+    return {fig:fN(fx_adh34_stop({}),[`v = ${v} km/h`,`t_r = ${nf(tr,1)} s`]),ctx:`Un conducteur roule à ${v} km/h. Entre le moment où il perçoit le danger et le début du freinage, il s'écoule le temps de réaction t_r = ${nf(tr,1)} s.`,
       q:"Calcule la distance de réaction d_r parcourue à vitesse constante pendant t_r.",type:"num",ans:dr,tolR:0.02,unit:"m",
       expl:`v = ${v} / 3,6 = ${nf(vs,2)} m/s. ${F(`d_r = v·t_r = ${nf(vs,2)} × ${nf(tr,1)} = ${s3(dr)} m`)}. Pendant ce temps, rien ne freine le véhicule.`}; },
   /* question de cours : sens du report de charge */
@@ -4554,7 +4560,7 @@ const S4_1=[
   /* influence de la vitesse */
   ()=>{ const k=rnd([2,3]), v1=k===2?rnd([30,40,50,60]):rnd([30,40]);
     const m=mc(`Multipliée par ${k*k}`,[`Multipliée par ${k}`,`Multipliée par ${k*k*k}`,"Inchangée : |a| = f·g ne dépend pas de v"]);
-    return {fig:sVoiture(),ctx:`Même voiture, même route (|a| = f·g identique). On passe de ${v1} km/h à ${k*v1} km/h.`,
+    return {fig:fN(sVoiture(),[`v : ${v1} km/h → ${k*v1} km/h`]),ctx:`Même voiture, même route (|a| = f·g identique). On passe de ${v1} km/h à ${k*v1} km/h.`,
       q:"Que devient la distance de freinage quand la vitesse augmente ainsi ?",type:"ch",...m,
       expl:`${F("d = v² / (2·|a|)")} : la distance est proportionnelle au carré de la vitesse. Vitesse × ${k} ⇒ distance × ${k}² = ${k*k}.`}; },
   /* influence de f (repris) */
@@ -4565,7 +4571,7 @@ const S4_1=[
   /* décélération à partir de l'effort de freinage */
   ()=>{ const s=rnd([{n:"Un vélo avec son cycliste",M:95,T:[300,380,450,520],f:()=>sVelo({D1:420})},{n:"Une voiture",M:1300,T:[5200,6500,7800,9100],f:()=>sVoiture()},{n:"Un kart avec son pilote",M:160,T:[640,800,960,1120],f:()=>fx_adh34_axles({kind:"kart",fr:0.42,acc:"frein"})}]);
     const T=rnd(s.T), a=T/s.M;
-    return {fig:s.f(),ctx:`${s.n} (M = ${nf(s.M,0)} kg) freine en ligne droite sur route horizontale. Air négligé.`,
+    return {fig:fN(s.f(),[`M = ${nf(s.M,0)} kg`,`‖T‖ = ${nf(T,0)} N`]),ctx:`${s.n} (M = ${nf(s.M,0)} kg) freine en ligne droite sur route horizontale. Air négligé.`,
       q:`Le sol exerce sur l'ensemble un effort de freinage total ‖T‖ = ${nf(T,0)} N. Avec le théorème de la résultante dynamique, calcule la décélération |a|.`,type:"num",ans:a,tolR:0.02,unit:"m/s²",
       expl:`Projection horizontale : M·|a| = ‖T‖, donc ${F(`|a| = ‖T‖ / M = ${nf(T,0)} / ${nf(s.M,0)} = ${s3(a)} m/s²`)}.`}; },
   /* report de charge ΔN (formule donnée) */
@@ -4583,7 +4589,7 @@ const S4_1=[
        expl:glisse?`${nfd(r,3)} > ${nf(f)} : il faudrait ‖T_A‖ > f·‖N_A‖, c'est impossible. La roue se bloque : il faut freiner moins fort.`:`${nfd(r,3)} < ${nf(f)} : ‖T_A‖ ≤ f·‖N_A‖, la roue adhère.`}]; },
   /* durée du freinage */
   ()=>{ const v=rnd([30,50,70,90,110]), a=rnd([3,4,5,6,7,8]), vs=v/3.6, t=vs/a;
-    return {fig:sVoiture(),ctx:`Voiture à ${v} km/h freinant jusqu'à l'arrêt avec une décélération constante |a| = ${a} m/s².`,
+    return {fig:fN(sVoiture(),[`v = ${v} km/h`,`|a| = ${a} m/s²`]),ctx:`Voiture à ${v} km/h freinant jusqu'à l'arrêt avec une décélération constante |a| = ${a} m/s².`,
       q:"Calcule la durée t_f du freinage.",type:"num",ans:t,tolR:0.02,unit:"s",
       expl:`Mouvement uniformément décéléré : v = |a|·t_f. v = ${v} / 3,6 = ${nf(vs,2)} m/s, donc ${F(`t_f = v / |a| = ${nf(vs,2)} / ${a} = ${s3(t)} s`)}.`}; },
   /* TRD vertical : N_B = P − N_A */
@@ -4601,12 +4607,12 @@ const S4_2=[
       expl:`${F(`‖N_A‖ = (${nf(P,1)} × 0,42 + 89,2 × 0,9 × ${nf(a)}) / 0,81 = ${s3(NA)} N`)}. À l'arrêt, ‖N_A‖ = P·l2/(l1 + l2) = ${nf(NA0,0)} N : le freinage reporte ${nf(NA-NA0,0)} N sur la roue avant.`}; },
   /* voiture ABS : distance de freinage minimale (repris) */
   ()=>{ const sf=rnd(SOLS), v=rnd([30,50,70,90]), a=sf.f*g, vs=v/3.6, d=vs*vs/(2*a);
-    return {fig:sVoiture(),ctx:`Voiture freinant avec ABS (roues à la limite du glissement), sur ${sf.s} : f = ${nf(sf.f)}. g = 9,81 m/s².`,
+    return {fig:fN(sVoiture(),[`v = ${v} km/h`,`${sf.s} : f = ${nf(sf.f)}`]),ctx:`Voiture freinant avec ABS (roues à la limite du glissement), sur ${sf.s} : f = ${nf(sf.f)}. g = 9,81 m/s².`,
       q:`La voiture roule à ${v} km/h. Calcule sa distance de freinage minimale.`,type:"num",ans:d,tolR:0.03,unit:"m",
       expl:`1) TRD : |a| = f·g = ${nf(a,2)} m/s². 2) v = ${v} / 3,6 = ${nf(vs,2)} m/s. 3) ${F(`d = v² / (2·|a|) = ${nf(vs,2)}² / (2 × ${nf(a,2)}) = ${s3(d)} m`)}.`}; },
   /* distance d'arrêt totale */
   ()=>{ const sf=rnd(SOLS), v=rnd([50,70,90,110,130]), tr=rnd([1,1.5,2]), vs=v/3.6, dr=vs*tr, df=vs*vs/(2*sf.f*g), d=dr+df;
-    return {fig:fx_adh34_stop({}),ctx:`Voiture à ${v} km/h sur ${sf.s} (f = ${nf(sf.f)}), freinage ABS. Temps de réaction du conducteur : t_r = ${nf(tr,1)} s. g = 9,81 m/s².`,
+    return {fig:fN(fx_adh34_stop({}),[`v = ${v} km/h`,`f = ${nf(sf.f)}`,`t_r = ${nf(tr,1)} s`]),ctx:`Voiture à ${v} km/h sur ${sf.s} (f = ${nf(sf.f)}), freinage ABS. Temps de réaction du conducteur : t_r = ${nf(tr,1)} s. g = 9,81 m/s².`,
       q:"Calcule la distance d'arrêt totale : distance de réaction + distance de freinage.",type:"num",ans:d,tolR:0.02,unit:"m",
       expl:`v = ${nf(vs,2)} m/s. d_r = v·t_r = ${nf(dr,1)} m. d_f = v² / (2·f·g) = ${nf(df,1)} m. ${F(`d = ${nf(dr,1)} + ${nf(df,1)} = ${s3(d)} m`)}.`}; },
   /* lecture d'un graphe v(t) : décélération, puis effort de freinage */
@@ -4620,12 +4626,12 @@ const S4_2=[
   /* influence de f : distance sur route glissante */
   ()=>{ const v=rnd([50,70,90]), f1=rnd([0.8,0.9]), s2=rnd([{f:0.5,s:"route mouillée"},{f:0.4,s:"route très mouillée"},{f:0.3,s:"neige tassée"},{f:0.1,s:"verglas"}]);
     const d1=Math.round(Math.pow(v/3.6,2)/(2*f1*g)), d2=d1*f1/s2.f;
-    return {fig:fx_adh34_stop({df:`d = ?`}),ctx:`Sur route sèche (f = ${nf(f1)}), une voiture lancée à ${v} km/h s'arrête en d1 = ${d1} m (freinage seul, ABS).`,
+    return {fig:fN(fx_adh34_stop({df:`d = ?`}),[`v = ${v} km/h`,`route sèche (f = ${nf(f1)}) : d1 = ${d1} m`,`${s2.s} : f = ${nf(s2.f)}`]),ctx:`Sur route sèche (f = ${nf(f1)}), une voiture lancée à ${v} km/h s'arrête en d1 = ${d1} m (freinage seul, ABS).`,
       q:`Calcule sa distance de freinage sur ${s2.s} (f = ${nf(s2.f)}), à la même vitesse.`,type:"num",ans:d2,tolR:0.02,unit:"m",
       expl:`d = v² / (2·f·g) : à vitesse égale, d est inversement proportionnelle à f. ${F(`d2 = d1 × f1 / f2 = ${d1} × ${nf(f1)} / ${nf(s2.f)} = ${s3(d2)} m`)}.`}; },
   /* influence de v : distance à une autre vitesse */
   ()=>{ const v1=rnd([30,40,50]), v2=v1+rnd([10,20,30,40]), f=rnd([0.7,0.8]), d1=Math.round(Math.pow(v1/3.6,2)/(2*f*g)*10)/10, d2=d1*Math.pow(v2/v1,2);
-    return {fig:sVoiture(),ctx:`Sur une route donnée, une voiture lancée à ${v1} km/h s'arrête en d1 = ${nf(d1,1)} m (freinage seul, même décélération à toute vitesse).`,
+    return {fig:fN(sVoiture(),[`à ${v1} km/h : d1 = ${nf(d1,1)} m`,`à ${v2} km/h : d2 = ?`]),ctx:`Sur une route donnée, une voiture lancée à ${v1} km/h s'arrête en d1 = ${nf(d1,1)} m (freinage seul, même décélération à toute vitesse).`,
       q:`Calcule sa distance de freinage si elle roule à ${v2} km/h sur la même route.`,type:"num",ans:d2,tolR:0.02,unit:"m",
       expl:`d = v² / (2·|a|) avec |a| inchangée : ${F(`d2 = d1 × (v2 / v1)² = ${nf(d1,1)} × (${v2} / ${v1})² = ${s3(d2)} m`)}.`}; },
   /* voiture : délestage de l'essieu arrière */
@@ -4656,7 +4662,7 @@ const S4_2=[
   /* distance de freinage à partir de l'effort de freinage */
   ()=>{ const s=rnd([{n:"Un kart avec son pilote",M:160,T:[800,960,1120],v:[40,50,60],f:()=>fx_adh34_axles({kind:"kart",fr:0.42,acc:"frein"})},{n:"Une voiturette",M:450,T:[1800,2250,2700],v:[30,40,45],f:()=>sVoiture()},{n:"Un vélo avec son cycliste",M:95,T:[380,475,570],v:[20,25,30],f:()=>sVelo({D1:420})}]);
     const T=rnd(s.T), v=rnd(s.v), a=T/s.M, vs=v/3.6, d=vs*vs/(2*a);
-    return {fig:s.f(),ctx:`${s.n} (M = ${s.M} kg) roule à ${v} km/h. Au freinage, le sol exerce un effort de freinage total constant ‖T‖ = ${nf(T,0)} N. Air négligé.`,
+    return {fig:fN(s.f(),[`M = ${s.M} kg`,`v = ${v} km/h`,`‖T‖ = ${nf(T,0)} N`]),ctx:`${s.n} (M = ${s.M} kg) roule à ${v} km/h. Au freinage, le sol exerce un effort de freinage total constant ‖T‖ = ${nf(T,0)} N. Air négligé.`,
       q:"Calcule la distance de freinage jusqu'à l'arrêt.",type:"num",ans:d,tolR:0.02,unit:"m",
       expl:`1) TRD : |a| = ‖T‖ / M = ${nf(T,0)} / ${s.M} = ${nf(a,2)} m/s². 2) v = ${v} / 3,6 = ${nf(vs,2)} m/s. 3) ${F(`d = v² / (2·|a|) = ${s3(d)} m`)}.`}; },
   /* freinage en descente */
@@ -4733,13 +4739,13 @@ const S4_3=[
   /* piège : la masse n'influence pas la distance de freinage */
   ()=>{ const v=rnd([50,70,90]), f=rnd([0.7,0.8]), m1=rnd([3500,7500,12000]), m2=rnd([950,1100,1250]), d=Math.pow(v/3.6,2)/(2*f*g);
     const mm=mc("Ils s'arrêtent sur la même distance : |a| = f·g ne dépend pas de la masse",["Le camion s'arrête plus loin : plus lourd, il freine moins bien","Le camion s'arrête plus court : ‖N‖ est plus grande, donc ‖T‖ aussi","La voiture s'arrête plus loin : elle appuie moins sur la route"]);
-    return {fig:fx_adh34_stop({}),ctx:`Un camion (${nf(m1,0)} kg) et une voiture (${nf(m2,0)} kg) roulent à ${v} km/h sur la même route. Tous deux freinent avec ABS, roues à la limite du glissement. Modèle de Coulomb avec le même f = ${nf(f)} pour les deux.`,
+    return {fig:fN(fx_adh34_stop({}),[`camion : ${nf(m1,0)} kg`,`voiture : ${nf(m2,0)} kg`,`v = ${v} km/h`,`f = ${nf(f)}`]),ctx:`Un camion (${nf(m1,0)} kg) et une voiture (${nf(m2,0)} kg) roulent à ${v} km/h sur la même route. Tous deux freinent avec ABS, roues à la limite du glissement. Modèle de Coulomb avec le même f = ${nf(f)} pour les deux.`,
       q:"Dans ce modèle, lequel s'arrête sur la plus courte distance ?",type:"ch",...mm,
       expl:`‖T‖ = f·m·g est bien plus grand pour le camion, mais sa masse aussi : le TRD donne m·|a| = f·m·g, donc ${F("|a| = f·g")} pour les deux. d = v²/(2·f·g) = ${nf(d,1)} m dans les deux cas.`}; },
   /* le report de charge change-t-il la décélération maximale ? */
   ()=>{ const M=rnd([1100,1300,1500]), f=rnd([0.5,0.7,0.9]), a=f*g;
     const mm=mc("Non : ‖N_avant‖ + ‖N_arrière‖ reste égale à M·g, donc T_max = f·M·g",["Oui : ‖N_avant‖ augmente, donc la décélération maximale augmente","Oui : ‖N_arrière‖ diminue, donc la décélération maximale diminue","Oui : il faut remplacer g par g·h/L"]);
-    return {fig:sVoiture(),ctx:`Voiture de ${nf(M,0)} kg, f = ${nf(f)}. Un répartiteur idéal freine chaque roue exactement à sa limite f·‖N‖.`,
+    return {fig:fN(sVoiture(),[`M = ${nf(M,0)} kg`,`f = ${nf(f)}`]),ctx:`Voiture de ${nf(M,0)} kg, f = ${nf(f)}. Un répartiteur idéal freine chaque roue exactement à sa limite f·‖N‖.`,
       q:"Le report de charge modifie-t-il la décélération maximale de la voiture ?",type:"ch",...mm,
       expl:`Chaque roue donne f·‖N‖ : au total f·(‖N_avant‖ + ‖N_arrière‖) = f·M·g (TRD vertical). Donc ${F(`|a|max = f·g = ${nf(a,2)} m/s²`)}, quel que soit le report. Le report change seulement la répartition : les freins avant doivent fournir plus que les freins arrière.`}; },
   /* frein avant en panne : seule la roue arrière freine */
@@ -4753,7 +4759,7 @@ const S4_3=[
   /* essais de freinage : écart relatif et conclusion */
   ()=>{ const v=tirer(()=>{ const V=rnd([30,40,50]), f=rnd([0.7,0.8]), disp=rnd([5,8,10]), e=rnd([-12,-9,-6,-4,-2,3,5,7,11,14]);
       const dm=Math.pow(V/3.6,2)/(2*f*g), dmes=Math.round(dm*(1+e/100)*10)/10, ec=Math.abs(dmes-dm)/dm*100; return {V,f,disp,dm,dmes,ec}; },o=>Math.abs(o.ec-o.disp)>=Math.max(1,0.03*o.disp));
-    const {V,f,disp,dm,dmes,ec}=v, ok=ec<disp, fig=fx_adh34_stop({});
+    const {V,f,disp,dm,dmes,ec}=v, ok=ec<disp, fig=fN(fx_adh34_stop({}),[`v = ${V} km/h`,`f = ${nf(f)}`,`d_mes = ${nf(dmes,1)} m`,`dispersion : ± ${disp} %`]);
     const ctx=`Essais de freinage d'un véhicule lancé à ${V} km/h, roues à la limite du glissement. Modèle : d = v² / (2·f·g) avec f = ${nf(f)}, g = 9,81 m/s². Moyenne de 5 essais : d_mes = ${nf(dmes,1)} m ; dispersion des essais : ± ${disp} %.`;
     return [
       {fig,ctx,q:"Calcule la distance de freinage d_mod prévue par le modèle.",type:"num",ans:dm,tolR:0.02,unit:"m",
@@ -6558,9 +6564,10 @@ POOLS["info-codage"]={
       {s:"Un capteur de pression",rel:"N = 400 × p (p en bar)",u:"bar",S:[2.5,3,4.5,6,7.5],f:x=>400*x,t:x=>`400 × ${nf(x)}`},
       {s:"Le capteur de température d'une batterie",rel:"N = 16 × (T + 40) (T en °C)",u:"°C",S:[45,50,55,60],f:x=>16*(x+40),t:x=>`16 × (${x} + 40)`}]);
     const Sv=rnd(C.S), N=C.f(Sv), wr=`0x${N}`, rv=parseInt(hx(N,3).split("").reverse().join(""),16);
-    return [{ctx:`${C.s} fournit une mesure brute N sur 12 bits, avec ${C.rel}. Le programme doit déclencher une alarme au-dessus de ${nf(Sv)} ${C.u}.`,q:"Quelle valeur de N correspond au seuil d'alarme ?",type:"num",ans:N,tolA:0,unit:"",
+    const fig=code(pl([`# ${C.rel}`,`# alarme au-dessus de ${nf(Sv)} ${C.u}`,"N = lire_capteur()","if N > ___:","    alarme()"]));
+    return [{fig,ctx:`${C.s} fournit une mesure brute N sur 12 bits, avec ${C.rel}. Le programme doit déclencher une alarme au-dessus de ${nf(Sv)} ${C.u}.`,q:"Quelle valeur de N correspond au seuil d'alarme ?",type:"num",ans:N,tolA:0,unit:"",
         expl:`N = ${C.t(Sv)} = ${F(nf(N))}.`},
-      {fig:code(pl(["N = lire_capteur()","if N > ___:","    alarme()"])),q:"Quelle constante hexadécimale faut-il écrire à la place de ___ ?",type:"ch",...mcx(H(N,3),[wr,H(rv,3),H(N+16,3),H(N-1,3)]),grid:true,
+      {fig,q:"Quelle constante hexadécimale faut-il écrire à la place de ___ ?",type:"ch",...mcx(H(N,3),[wr,H(rv,3),H(N+16,3),H(N-1,3)]),grid:true,
         expl:`${nf(N)} = ${Math.floor(N/256)} × 256 + ${Math.floor(N%256/16)} × 16 + ${N%16}, d'où ${F(H(N,3))}. Écrire ${wr} serait faux : ${wr} = ${nf(parseInt(String(N),16))} en décimal.`}]; },
   /* octet de contrôle (somme modulo 256) */
   ()=>{ const err=Math.random()<0.5, d=retry(()=>[R(1,30),R(0x10,0x40),R(0,255),R(0,255),R(0,255)],d=>d.reduce((s,x)=>s+x,0)>300), ck=d.reduce((s,x)=>s+x,0)&255, rx=d.slice();
@@ -9652,7 +9659,7 @@ POOLS["info-programmation"]={
   /* seuil du CAN pour le mode dégradé */
   ()=>{ const [Um,K]=retry(()=>[rnd([10.5,18,20,36]),rnd([3,4,5,6,8,10,11])],([Um,K])=>{ const u=1.15*Um/K; return u>=2.2&&u<=4.6; });
     const Us=1.15*Um, uc=Us/K, N=uc*1023/5;
-    return {ctx:`Mode dégradé si U_BAT &lt; Us = 1,15 × Umin, avec Umin = ${nf(Um,1)} V. Pont diviseur : U_CAN = U_BAT / ${K}. CAN 10 bits, 5 V : ${F("N = U_CAN × 1 023 / 5")}.`,fig:code(pl(["N = can.read()","if N < ___:","    mode_degrade()"])),q:"Quelle valeur entière faut-il écrire dans le trou ?",type:"num",ans:N,tolA:1,unit:"",
+    return {ctx:`Mode dégradé si U_BAT &lt; Us = 1,15 × Umin, avec Umin = ${nf(Um,1)} V. Pont diviseur : U_CAN = U_BAT / ${K}. CAN 10 bits, 5 V : ${F("N = U_CAN × 1 023 / 5")}.`,fig:code(pl([`# Us = 1,15 × Umin ; Umin = ${nf(Um,1)} V`,`# U_CAN = U_BAT / ${K}`,"# CAN : 10 bits, 5 V","N = can.read()","if N < ___:","    mode_degrade()"])),q:"Quelle valeur entière faut-il écrire dans le trou ?",type:"num",ans:N,tolA:1,unit:"",
       expl:`Us = 1,15 × ${nf(Um,1)} = ${nf(Us,3)} V ; U_CAN = ${nf(Us,3)} / ${K} = ${nf(uc,3)} V ; N = ${nf(uc,3)} × 1 023 / 5 = ${F(s3(N))} (on écrit ${Math.round(N)}).`}; },
   /* rampe de décélération */
   ()=>{ const A=rnd([2000,2600,3000]), dv=retry(()=>rnd([10,15,20,25,30,40]),d=>far(100*d,A)), V0=dv*R(40,120), n=V0/dv, dec=dv/0.01, ok=dec<=A;
@@ -9695,7 +9702,7 @@ POOLS["info-programmation"]={
   /* compléter le test d'un algorigramme */
   ()=>{ const Um=rnd([10.5,18,20,36]), Us=1.15*Um;
     const m=mcx(`Ubat inférieure à ${nf(Us,2)} V ?`,[`Ubat supérieure à ${nf(Us,2)} V ?`,`Ubat inférieure à ${nf(Um,2)} V ?`,`Ubat inférieure à ${nf(Um/1.15,2)} V ?`]);
-    return {ctx:`Le mode dégradé doit s'activer dès que Ubat devient inférieure au seuil Us = 1,15 × Umin, avec Umin = ${nf(Um,1)} V.`,fig:sAlgo({lire:"Lire Ubat",test:"?",oui:"Mode dégradé",non:"Mode normal"}),q:"Quelle condition faut-il écrire dans le losange ?",type:"ch",...m,
+    return {ctx:`Le mode dégradé doit s'activer dès que Ubat devient inférieure au seuil Us = 1,15 × Umin, avec Umin = ${nf(Um,1)} V.`,fig:fN(sAlgo({lire:"Lire Ubat",test:"?",oui:"Mode dégradé",non:"Mode normal"}),[`Umin = ${nf(Um,1)} V`,`Us = 1,15 × Umin`]),q:"Quelle condition faut-il écrire dans le losange ?",type:"ch",...m,
       expl:`Us = 1,15 × ${nf(Um,1)} = ${nf(Us,2)} V. La branche « oui » active le mode dégradé : la condition est ${F(`Ubat &lt; ${nf(Us,2)} V`)}. Pièges : utiliser Umin au lieu de Us, ou diviser par 1,15 au lieu de multiplier.`}; }
  ]
 };
@@ -14398,7 +14405,7 @@ const E2=[
     expl:`Il manque ${100-soc} % de la capacité : Q = ${nf(1-soc/100,1)} × ${Q} = ${nf(Qc,1)} Ah. ${F("t = Q / I")} = ${nf(Qc,1)} / ${nf(I,1)} = ${FR(t,"h")}.`}; },
 /* treuil : P = m·g·v */
 ()=>{ const m=rnd([50,120,300,500]), v=rnd([0.2,0.5,0.8,1.2]), P=m*g*v;
-  return {fig:fx_phy_lift({lab:"charge",top:"treuil"}),q:`Un treuil lève une charge de ${m} kg à la vitesse constante de ${nf(v,1)} m/s. Calcule la puissance mécanique utile fournie à la charge.`,type:"num",ans:P,tolR:0.02,unit:"W",
+  return {fig:fN(fx_phy_lift({lab:"charge",top:"treuil"}),[`m = ${m} kg`,`v = ${nf(v,1)} m/s`]),q:`Un treuil lève une charge de ${m} kg à la vitesse constante de ${nf(v,1)} m/s. Calcule la puissance mécanique utile fournie à la charge.`,type:"num",ans:P,tolR:0.02,unit:"W",
     expl:`Vitesse constante : ΣF = 0, donc la tension du câble vaut le poids, T = m·g = ${nf(m*g,1)} N. ${F("P = F·v")} = ${nf(m*g,1)} × ${nf(v,1)} = ${FR(P,"W")}.`}; },
 /* énergie potentielle en Wh */
 ()=>{ const m=rnd([400,630,900,1200]), h=rnd([9,12,15,24]), Ep=m*g*h, Wh=Ep/3600;
@@ -14453,7 +14460,7 @@ const E3=[
     {fig,ctx,q:"Calcule la puissance correcte.",type:"num",ans:P,tolR:0.02,unit:"W",expl:`ω = 2π × ${nf(N,0)} / 60 = ${nf(w,2)} rad/s ; P = ${nf(C,1)} × ${nf(w,2)} = ${FR(P,"W")}.`}]; },
 /* chaîne de rendements */
 ()=>{ const Fv=rnd([40,60,80]), v=rnd([1.5,2,3]), e1=rnd([0.95,0.97]), e2=rnd([0.8,0.85,0.9]), e3=rnd([0.9,0.92,0.95]), Pr=Fv*v, eg=e1*e2*e3, Pb=Pr/eg;
-  const fig=sChaine({miss:-1,comp:["Batterie","Variateur","Moteur","Réducteur","Roues"]});
+  const fig=fN(sChaine({miss:-1,comp:["Batterie","Variateur","Moteur","Réducteur","Roues"]}),[`η1 = ${nf(e1,2)}`,`η2 = ${nf(e2,2)}`,`η3 = ${nf(e3,2)}`,`aux roues : F = ${Fv} N, v = ${nf(v,1)} m/s`]);
   const ctx=`Chaîne de puissance d'un robot : batterie → variateur (η1 = ${nf(e1,2)}) → moteur (η2 = ${nf(e2,2)}) → réducteur (η3 = ${nf(e3,2)}) → roues. Les roues doivent exercer une force motrice de ${Fv} N à ${nf(v,1)} m/s.`;
   return [{fig,ctx,q:"Calcule la puissance mécanique à fournir aux roues.",type:"num",ans:Pr,tolR:0.02,unit:"W",expl:`${F("P = F·v")} = ${Fv} × ${nf(v,1)} = ${FR(Pr,"W")}.`},
     {fig,ctx,q:"Calcule la puissance que doit fournir la batterie.",type:"num",ans:Pb,tolR:0.02,unit:"W",expl:`Rendement global : ${F("η = η1·η2·η3")} = ${nf(eg,4)}. P_batterie = ${nf(Pr,0)} / ${nf(eg,4)} = ${FR(Pb,"W")}.`}]; },
@@ -17714,7 +17721,7 @@ POOLS["meca-statique"]={
     /* projection d'une force inclinée */
     ()=>{ const T0=rnd([400,600,800,1200,1500,2000]), al=rnd([20,25,30,35,40,50,55,60]), cx=Math.random()<0.5, v=cx?T0*Math.cos(rad(al)):T0*Math.sin(rad(al));
       const sys=rnd(["Un câble de remorquage","Une sangle de levage","Un hauban"]);
-      return {fig:fx_stat_proj({al}),ctx:`${sys} exerce sur un solide une force T d'intensité ${nf(T0,0)} N, inclinée de α = ${al}° au-dessus de l'horizontale.`,
+      return {fig:fN(fx_stat_proj({al}),[`‖T‖ = ${nf(T0,0)} N`,`α = ${al}°`]),ctx:`${sys} exerce sur un solide une force T d'intensité ${nf(T0,0)} N, inclinée de α = ${al}° au-dessus de l'horizontale.`,
         q:`Pour écrire les équations scalaires, calcule la composante ${cx?"horizontale Tx":"verticale Ty"} de T.`,type:"num",ans:v,tolR:0.02,unit:"N",
         expl:`${cx?F("Tx = T·cos α"):F("Ty = T·sin α")} = ${nf(T0,0)} × ${cx?"cos":"sin"} ${al}° = ${U(v,"N")}. Le cosinus donne la composante sur l'axe qui porte l'angle α (ici l'horizontale), le sinus la composante sur l'autre axe.`}; },
     /* choisir la bonne équation de moment */
@@ -17818,7 +17825,7 @@ POOLS["meca-statique"]={
           expl:`Résultante verticale : ${F("N_A + N_B − P = 0")}, N_A = ${nf(P,1)} − ${nf(NB,1)} = ${U(NA,"N")}. ${NB>NA?"G est plus près de B : les pieds arrière sont les plus chargés.":"G est plus près de A : les pieds avant sont les plus chargés."}`}]; },
     /* rampe : tension du câble et action normale */
     ()=>{ const m=rnd([80,120,150,200,250]), al=rnd([10,15,20,25,30]), P=m*g, Tt=P*Math.sin(rad(al)), N=P*Math.cos(rad(al));
-      const fig=fx_stat_rampe({al}), ctx=`Chariot de ${m} kg immobile sur une rampe inclinée de α = ${al}°, retenu par un câble parallèle à la rampe. Roulement sans frottement. g = 9,81 m/s².`;
+      const fig=fN(fx_stat_rampe({al}),[`m = ${m} kg`,`α = ${al}°`]), ctx=`Chariot de ${m} kg immobile sur une rampe inclinée de α = ${al}°, retenu par un câble parallèle à la rampe. Roulement sans frottement. g = 9,81 m/s².`;
       return [{fig,ctx,q:"Projette la résultante statique sur l'axe x (parallèle à la rampe) : quelle est la tension T du câble ?",type:"num",ans:Tt,tolR:0.02,unit:"N",
           expl:`Sur x : ${F("T − P·sin α = 0")}, T = ${m} × 9,81 × sin ${al}° = ${U(Tt,"N")}. Le câble ne retient que la composante du poids parallèle à la rampe.`},
         {fig,ctx,q:"Projette sur l'axe y (perpendiculaire à la rampe) : quelle est l'action N de la rampe sur le chariot ?",type:"num",ans:N,tolR:0.02,unit:"N",
