@@ -77,6 +77,15 @@ body.rb-plein #editeur{display:block}
   <div class="carte" id="aide" hidden></div>
 </div>
 
+<!-- compte de l'élève : ses programmes sont aussi gardés sur le site, et le professeur les voit dans « En direct »
+     (ignoré si la page est ouverte seule : les programmes restent alors dans ce navigateur) -->
+<script src="../config.js" onerror="void 0"></script>
+<script>
+  if (window.SIP_CONFIG && SIP_CONFIG.supabaseUrl && SIP_CONFIG.supabaseAnonKey)
+    document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');
+</script>
+<script src="../assets/backend.js" onerror="void 0"></script>
+<script src="../assets/appli.js" onerror="void 0"></script>
 <script src="../contenu/robots.js"></script>
 <script src="../assets/makecode-embed.js"></script>
 <script src="../assets/robots.js"></script>

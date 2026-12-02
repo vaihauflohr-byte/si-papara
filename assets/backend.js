@@ -71,6 +71,14 @@ window.SIP = window.SIP || {};
   // ---------- Atelier schémas : schémas gardés sur le compte (mêmes limites que supabase/schemas.sql) ----------
   const LIMITES_SCHEMAS = { nombre: 40, taille: 200000 };
   const LIMITE_DIRECT = 300000;   // en direct (supabase/direct.sql) : le travail en cours d'un élève, 300 ko au plus
+  // ---------- Page Robots : un programme MakeCode gardé sur le compte (mêmes limites que supabase/robots.sql) ----------
+  const LIMITE_ROBOT = 500000;
+  function controleRobot(robot, activite, projet) {
+    if (!/^(keyestudio|maqueen)$/.test(robot || "")) throw new Error("ROBOT_INCONNU");
+    if (!/^(sumo|libre)$/.test(activite || "")) throw new Error("ROBOT_ACTIVITE");
+    if (!projet || typeof projet !== "object" || !projet.header || typeof projet.header !== "object" || !projet.text || typeof projet.text !== "object") throw new Error("ROBOT_INVALIDE");
+    if (JSON.stringify(projet).length > LIMITE_ROBOT) throw new Error("ROBOT_TROP_GROS");
+  }
   SIP.LIMITES_SCHEMAS = LIMITES_SCHEMAS;
   const schemaPublic = (r) => ({ id: r.id, nom: r.nom, envoye_le: r.envoye_le || null, message: r.message || null, vu_le: r.vu_le || null, cree_le: r.cree_le, maj_le: r.maj_le,
     symboles: r.schema && Array.isArray(r.schema.pieces) ? r.schema.pieces.length : 0 });
@@ -271,7 +279,7 @@ window.SIP = window.SIP || {};
       // ----- en direct : le travail en cours de l'élève connecté (supabase/direct.sql) -----
       async directPousser(atelier, etat, info) {
         const db = load(); const v = moi(), t = new Date().toISOString();
-        if (!/^(schemas|planeur)$/.test(atelier)) throw new Error("DIRECT_ATELIER");
+        if (!/^(schemas|planeur|robots)$/.test(atelier)) throw new Error("DIRECT_ATELIER");
         if (etat != null && (typeof etat !== "object" || JSON.stringify(etat).length > LIMITE_DIRECT)) throw new Error(typeof etat !== "object" ? "DIRECT_INVALIDE" : "DIRECT_TROP_GROS");
         db.direct = db.direct || [];
         let r = db.direct.find((x) => x.eleve_id === v && x.atelier === atelier);
@@ -282,6 +290,19 @@ window.SIP = window.SIP || {};
       },
       async profDirect(atelier) { const db = load(); return (db.direct || []).filter((x) => x.atelier === atelier).map((x) => ({ eleve_id: x.eleve_id, atelier: x.atelier, info: x.info || {}, maj_le: x.maj_le, vu_le: x.vu_le })); },
       async profDirectEtats(atelier, ids) { const db = load(); return (db.direct || []).filter((x) => x.atelier === atelier && ids.includes(x.eleve_id)).map((x) => ({ eleve_id: x.eleve_id, etat: JSON.parse(JSON.stringify(x.etat || {})), maj_le: x.maj_le })); },
+      // ----- page Robots : les programmes des robots gardés sur le compte (supabase/robots.sql) -----
+      async robotsListe() { const db = load(); const v = moi(); return (db.robots || []).filter((x) => x.eleve_id === v).sort((a, b) => b.maj_le.localeCompare(a.maj_le)).map((x) => ({ robot: x.robot, activite: x.activite, maj_le: x.maj_le })); },
+      async robotLire(robot, activite) { const db = load(); const v = moi(); const r = (db.robots || []).find((x) => x.eleve_id === v && x.robot === robot && x.activite === activite); return r ? { projet: JSON.parse(JSON.stringify(r.projet)), maj_le: r.maj_le } : null; },
+      async robotGarder(robot, activite, projet) {
+        controleRobot(robot, activite, projet);
+        const db = load(); const v = moi(), t = new Date().toISOString();
+        db.robots = db.robots || [];
+        let r = db.robots.find((x) => x.eleve_id === v && x.robot === robot && x.activite === activite);
+        if (!r) { r = { eleve_id: v, robot, activite }; db.robots.push(r); }
+        r.projet = JSON.parse(JSON.stringify(projet)); r.maj_le = t; save(db); return t;
+      },
+      async robotEffacer(robot, activite) { const db = load(); const v = moi(); db.robots = (db.robots || []).filter((x) => !(x.eleve_id === v && x.robot === robot && x.activite === activite)); save(db); },
+      async profRobotLire(eleve_id, robot, activite) { const db = load(); const r = (db.robots || []).find((x) => x.eleve_id === eleve_id && x.robot === robot && x.activite === activite); return r ? { projet: JSON.parse(JSON.stringify(r.projet)), maj_le: r.maj_le } : null; },
       async profDepots() { const db = load(); return (db.depots || []).filter((x) => x.depose_le).map((x) => Object.assign({}, x)); },
       async profDepotUrl(r) { return URL.createObjectURL(blobDemo(r)); },
       async profDepotBlob(r) { return blobDemo(r); },
@@ -430,6 +451,14 @@ window.SIP = window.SIP || {};
         const { data, error } = await sb.from("direct").select("eleve_id, etat, maj_le").eq("atelier", atelier).in("eleve_id", ids);
         if (error) throw new Error(error.message); return data;
       },
+      robotsListe: () => rpc("robots_liste", { p_jeton: jeton() }),
+      robotLire: (robot, activite) => rpc("robot_lire", { p_jeton: jeton(), p_robot: robot, p_activite: activite }),
+      robotGarder: (robot, activite, projet) => { controleRobot(robot, activite, projet); return rpc("robot_garder", { p_jeton: jeton(), p_robot: robot, p_activite: activite, p_projet: projet }); },
+      robotEffacer: (robot, activite) => rpc("robot_effacer", { p_jeton: jeton(), p_robot: robot, p_activite: activite }),
+      async profRobotLire(eleve_id, robot, activite) {
+        const { data, error } = await sb.from("robots_eleves").select("projet, maj_le").eq("eleve_id", eleve_id).eq("robot", robot).eq("activite", activite).maybeSingle();
+        if (error) throw new Error(error.message); return data;
+      },
       async depotEnvoyer(fichier, nom, dossier, doc) {
         const j = jeton();
         const t = await rpc("depot_preparer", { p_jeton: j, p_dossier: dossier, p_doc: doc || null, p_nom: nom, p_type: fichier.type || null, p_taille: fichier.size });
@@ -565,7 +594,7 @@ window.SIP = window.SIP || {};
       "traiterSignalement", "validerSignalement", "profFlashNoter", "creerEleve", "changerPin", "retrouverCode", "basculerActif", "supprimerEleve", "profDeconnexion",
       "projetEtat", "projetEnregistrer", "profProjets", "profProjetMaj", "depotListe", "depotEnvoyer", "depotOuvrir", "depotRetirer",
       "profDepots", "profDepotUrl", "profDepotBlob", "profDepotVu", "profDepotSupprimer", "flashLancer", "flashEtat", "flashMontrer", "flashRallonger",
-      "profRetours", "directPousser", "profDirect", "profDirectEtats"].forEach((f) => (api[f] = ko));
+      "profRetours", "directPousser", "profDirect", "profDirectEtats", "robotsListe", "robotLire", "robotGarder", "robotEffacer", "profRobotLire"].forEach((f) => (api[f] = ko));
     api.profSession = async () => false;
     api.profJeton = async () => null;
     api.profStatut = async () => "inconnu";
@@ -675,6 +704,7 @@ window.SIP = window.SIP || {};
     depotListe: vers("depotListe"), depotEnvoyer: vers("depotEnvoyer"), depotOuvrir: vers("depotOuvrir"), depotRetirer: vers("depotRetirer"),
     schemasListe: vers("schemasListe"), schemaLire: vers("schemaLire"), schemaGarder: vers("schemaGarder"), schemaSupprimer: vers("schemaSupprimer"),
     directPousser: vers("directPousser"),
+    robotsListe: vers("robotsListe"), robotLire: vers("robotLire"), robotGarder: vers("robotGarder"), robotEffacer: vers("robotEffacer"),
     flashEtat: vers("flashEtat"),
     // le prof lance le flash dans la base (Supabase) et, pour l'aperçu dans ce navigateur, dans le signal local
     flashLancer: async (n, f, d) => { const r = await principal.flashLancer(n, f, d); if (principal !== locale) await locale.flashLancer(n, f, d).catch(() => null); return r; },

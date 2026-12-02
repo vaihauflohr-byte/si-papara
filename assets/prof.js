@@ -362,14 +362,21 @@
   // n'est exécuté dans cette page.
   // Le projet planeur des Secondes (entrainements/2si-planeur.html, sync.js) envoie de même l'atelier de l'élève (ses idées
   // dessinées et l'atelier 3D) : on montre l'avion choisi vu de dessus et de côté (Planeur3D.vues, comme la page des notes).
-  const atelierDirect = (n) => (/^BTS/.test(n || "") ? "schemas" : n === "2SI" ? "planeur" : null);
+  // La page Robots (entrainements/robots.html, Terminale, Première et Seconde SI) envoie de même le programme MakeCode de
+  // l'élève et l'étape du tutoriel : on montre le programme comme dans l'onglet JavaScript de MakeCode (une image faite
+  // ici, du texte seulement), et « Ouvrir une copie dans MakeCode » le rouvre dans la page Robots, pour l'envoyer sur un robot.
+  const ateliersDirect = (n) => (/^BTS/.test(n || "") ? ["schemas"] : n === "2SI" ? ["planeur", "robots"] : /^(TSI|1SI)$/.test(n || "") ? ["robots"] : []);
+  const DIR_CHOIX = {};          // la Seconde SI a deux ateliers : celui que le professeur regarde
+  const atelierDirect = (n) => { const L = ateliersDirect(n); return L.length ? (L.includes(DIR_CHOIX[n]) ? DIR_CHOIX[n] : L[0]) : null; };
   const DIRECTS = {
-    schemas: { fichiers: [["entrainements/schemas/modele.js", "SchemasModele"], ["entrainements/schemas/automate.js", "SchemasAutomate"], ["entrainements/schemas/symboles.js", "SchemasSymboles"]],
+    schemas: { titre: "Atelier schémas", fichiers: [["entrainements/schemas/modele.js", "SchemasModele"], ["entrainements/schemas/automate.js", "SchemasAutomate"], ["entrainements/schemas/symboles.js", "SchemasSymboles"]],
       quoi: "schéma", lien: `l'<a href="entrainements/schemas.html">atelier schémas</a>`, fait: "schéma libre, défi, dépannage, lecture, calcul des câbles, simulation", image: (x) => imageSchema(x) },
-    planeur: { fichiers: [["entrainements/2si-planeur/cao.js", "Planeur3D"], ["entrainements/2si-planeur/points.js", "PlaneurPoints"]],
-      quoi: "planeur", lien: `le <a href="entrainements/2si-planeur.html">projet planeur</a> (atelier d'idées et atelier 3D)`, fait: "l'étape du projet, l'idée choisie, les cases cochées", image: (x) => imagePlaneur(x) }
+    planeur: { titre: "Projet planeur", fichiers: [["entrainements/2si-planeur/cao.js", "Planeur3D"], ["entrainements/2si-planeur/points.js", "PlaneurPoints"]],
+      quoi: "planeur", lien: `le <a href="entrainements/2si-planeur.html">projet planeur</a> (atelier d'idées et atelier 3D)`, fait: "l'étape du projet, l'idée choisie, les cases cochées", image: (x) => imagePlaneur(x) },
+    robots: { titre: "Robots", fichiers: [],
+      quoi: "programme", lien: `la page <a href="entrainements/robots.html">Robots</a> (MakeCode dans le site)`, fait: "le robot, l'activité, la mission du tutoriel", image: (x) => imageRobot(x, false), vignette: (x) => imageRobot(x, true) }
   };
-  const DIR = { atelier: null, rows: {}, etats: {}, img: {}, minut: 0, eleve: null, erreur: "", zoom: 0, outils: {}, maj: 0, retours: {}, pts: {} };
+  const DIR = { atelier: null, rows: {}, etats: {}, img: {}, vign: {}, minut: 0, eleve: null, erreur: "", zoom: 0, outils: {}, maj: 0, retours: {}, pts: {} };
   // Seconde SI : les points du projet (entrainements/2si-planeur/points.js), calculés ici à partir de l'avancement et de l'atelier
   // de l'élève (table « direct »), de ses séries notées et de ce que le professeur a validé (projets_eleves.retours.planeur.v)
   // relu à l'ouverture, puis au plus une fois par minute (une case cochée dans la page des notes, dans un autre onglet, arrive ici aussi)
@@ -466,6 +473,36 @@
       return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     } catch (e) { return null; }
   }
+  // le programme d'un élève de la page Robots → une image (adresse data:) : l'en-tête (robot, activité, étape du tutoriel)
+  // puis le programme tel que l'onglet JavaScript de MakeCode le montre ; court : pour la vignette (le début seulement)
+  const ROBOTS_NOMS = { keyestudio: "Robot Keyestudio", maqueen: "Robot Maqueen" }, ROBOTS_ACTS = { sumo: "Tutoriel sumo", libre: "Programmer librement", copie: "Copie" };
+  function imageRobot(etat, court) {
+    if (!etat || typeof etat !== "object") return null;
+    const code = typeof etat.code === "string" ? etat.code : "";
+    const X = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const lignes = code.replace(/\t/g, "    ").replace(/\r/g, "").split("\n");
+    while (lignes.length && !lignes[lignes.length - 1].trim()) lignes.pop();
+    if (!lignes.length) return "";
+    const max = court ? 12 : 400, L = lignes.slice(0, max), reste = lignes.length - L.length, col = court ? 46 : 96;
+    const colorer = (t) => X(t.length > col ? t.slice(0, col - 1) + "…" : t)
+      .replace(/\b(robot\.[A-Za-z]+)/g, '<tspan fill="#c25e00" font-weight="700">$1</tspan>')
+      .replace(/\b(basic|input|pins|music|led|control)\.([A-Za-z]+)/g, '<tspan fill="#1d5fb3">$1.$2</tspan>')
+      .replace(/\b(if|else|for|while|function|let|const|return|true|false)\b/g, '<tspan fill="#7a3db8">$1</tspan>');
+    const fs = court ? 15 : 13, lh = court ? 20 : 17, W = court ? 460 : 820;
+    const e = etat.etape && typeof etat.etape === "object" ? etat.etape : null;
+    const t1 = (ROBOTS_NOMS[etat.robot] || "Robot") + " · " + (ROBOTS_ACTS[etat.act] || "");
+    const t2 = e ? (e.fini ? "Tutoriel terminé" : `Étape ${+e.n + 1} sur ${+e.total}${e.titre ? " : " + String(e.titre).slice(0, 70) : ""}`) : "";
+    let y = 24, h = `<text x="12" y="${y}" font-family="Arial,sans-serif" font-size="${court ? 16 : 15}" font-weight="700" fill="#15202b">${X(t1)}</text>`;
+    if (t2) { y += lh + 2; h += `<text x="12" y="${y}" font-family="Arial,sans-serif" font-size="${court ? 14 : 13}" fill="#44525f">${X(t2)}</text>`; }
+    y += 10;
+    h += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#d5dde5"/>`;
+    L.forEach((t) => { y += lh; h += `<text x="12" y="${y}" font-family="Consolas,Menlo,monospace" font-size="${fs}" fill="#15202b" xml:space="preserve">${colorer(t)}</text>`; });
+    if (reste > 0) { y += lh; h += `<text x="12" y="${y}" font-family="Arial,sans-serif" font-size="${fs - 1}" fill="#77838f">… et ${reste} ligne${reste > 1 ? "s" : ""} de plus</text>`; }
+    const H = y + 14;
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/>${h}</svg>`);
+  }
+  // l'image à montrer : la vignette (programmes des robots, toute la classe) ou l'image entière
+  const imgDe = (id) => (DIR.atelier === "robots" && !DIR.eleve ? DIR.vign[id] : DIR.img[id]);
   const enLigne = (r) => !!r && !!r.vu_le && Date.now() - Date.parse(r.vu_le) < EN_LIGNE;
   function ilYa(t) {
     const s = Math.max(0, Math.round((Date.now() - Date.parse(t)) / 1000));
@@ -473,18 +510,18 @@
   }
   function etatDirect(e) {   // une ligne : en ligne ou pas, ce qu'il fait
     const r = DIR.rows[e.id];
-    if (!r) return `<span class="discret">Pas encore venu (connecté) ${DIR.atelier === "planeur" ? "sur la page du projet" : "dans l'atelier"}</span>`;
+    if (!r) return `<span class="discret">Pas encore venu (connecté) ${DIR.atelier === "planeur" ? "sur la page du projet" : DIR.atelier === "robots" ? "sur la page Robots" : "dans l'atelier"}</span>`;
     const i = r.info || {}, on = enLigne(r), P = DIR.atelier === "planeur" ? pointsDe(e.id) : null, rv = DIR.atelier === "planeur" ? rendusDirect(e.id) : [], vR = rv.length ? rv[rv.length - 1] : null;
     return `<span class="dir-pres${on ? " on" : ""}">${on ? "En ligne" : "Vu " + esc(ilYa(r.vu_le))}</span>${P ? ` · <b class="dir-note">${window.PlaneurPoints.fr(P.note)} / 20</b>` : ""}${vR ? ` <span class="etiquette ok" title="Version rendue dans l'atelier 3D : ses STL dans sa page">v${+vR.v} rendue</span>` : ""}${i.equipe ? ` · ${esc(String(i.equipe).slice(0, 60))}` : ""}${i.quoi ? ` · ${esc(String(i.quoi).slice(0, 160))}` : ""}${i.sim ? ` <span class="etiquette ok">▶ simule</span>` : ""}`;
   }
   function vignetteDirect(e) {
-    const r = DIR.rows[e.id], im = DIR.img[e.id];
+    const r = DIR.rows[e.id], im = imgDe(e.id);
     const Q = DIRECTS[DIR.atelier] || DIRECTS.schemas;
-    return im ? `<img src="${im}" alt="${esc(Q.quoi.charAt(0).toUpperCase() + Q.quoi.slice(1))} de ${esc(e.nom)}">` : `<span class="discret">${!r ? "—" : im === "" ? (DIR.atelier === "planeur" ? "Pas encore d'idée dessinée" : "Feuille vide") : DIR.etats[e.id] ? "Illisible" : "…"}</span>`;
+    return im ? `<img src="${im}" alt="${esc(Q.quoi.charAt(0).toUpperCase() + Q.quoi.slice(1))} de ${esc(e.nom)}">` : `<span class="discret">${!r ? "—" : im === "" ? (DIR.atelier === "planeur" ? "Pas encore d'idée dessinée" : DIR.atelier === "robots" ? "Programme vide" : "Feuille vide") : DIR.etats[e.id] ? "Illisible" : "…"}</span>`;
   }
   function vueDirect() {
     const at = atelierDirect(niveau);
-    if (DIR.atelier !== at) Object.assign(DIR, { atelier: at, rows: {}, etats: {}, img: {}, eleve: null, erreur: "", maj: 0, pret: false, sansDessins: false, retours: {}, pts: {}, retoursLus: false });
+    if (DIR.atelier !== at) Object.assign(DIR, { atelier: at, rows: {}, etats: {}, img: {}, vign: {}, eleve: null, erreur: "", maj: 0, pret: false, sansDessins: false, retours: {}, pts: {}, retoursLus: false });
     if (at === "planeur" && !DIR.retoursLus) { DIR.retoursLus = true; chargerRetours().then(() => { if (onglet === "direct") majDirect(); }); }
     if (!DIR.pret) {
       cadre(`<div class="carte"><p class="discret">Chargement des dessins…</p></div>`);
@@ -498,19 +535,19 @@
     tickDirect();
   }
   function pageClasseDirect(E) {
-    const Q = DIRECTS[DIR.atelier];
-    return `<div class="carte"><p class="discret">Quand un élève connecté travaille dans ${Q.lien}, son ${Q.quoi} arrive ici tout seul (au plus 10 secondes après chaque changement), avec ce qu'il fait : ${Q.fait}. Clique sur un élève pour voir son ${Q.quoi} en grand. Un élève parti garde son dernier ${Q.quoi}.</p>
+    const Q = DIRECTS[DIR.atelier], L = ateliersDirect(niveau);
+    return `${L.length > 1 ? `<div class="rang no-print" style="margin-bottom:10px">${L.map((a) => `<button type="button" class="btn${a === DIR.atelier ? "" : " sec"}" data-dir-at="${a}" aria-pressed="${a === DIR.atelier}">${esc(DIRECTS[a].titre)}</button>`).join("")}</div>` : ""}<div class="carte"><p class="discret">Quand un élève connecté travaille dans ${Q.lien}, son ${Q.quoi} arrive ici tout seul (au plus 10 secondes après chaque changement), avec ce qu'il fait : ${Q.fait}. Clique sur un élève pour voir son ${Q.quoi} en grand. Un élève parti garde son dernier ${Q.quoi}.</p>
       <p class="dir-resume" id="dir-resume" aria-live="polite"></p></div>
       <div class="dir-grille" id="dir-grille">${E.map((e) => `<button type="button" class="dir-c" data-dir="${esc(e.id)}"><span class="dir-ap" id="dir-ap-${esc(e.id)}">${vignetteDirect(e)}</span><b>${esc(e.nom)}</b><small id="dir-et-${esc(e.id)}">${etatDirect(e)}</small></button>`).join("") || `<p class="discret">Aucun élève dans cette classe.</p>`}</div>`;
   }
   function pageEleveDirect(e) {
     return `<p class="no-print"><button class="btn-lien" type="button" id="dir-retour">← Toute la classe</button></p>
       <div class="carte dir-grand"><h2>${esc(e.nom)}</h2><p id="dir-et-${esc(e.id)}">${etatDirect(e)}</p>
-      <div class="rang"><button class="btn sec" type="button" id="dir-moins" aria-label="Plus petit">−</button><button class="btn sec" type="button" id="dir-plus" aria-label="Plus grand">+</button><button class="btn sec" type="button" id="dir-ajuster">Ajuster</button>${DIR.atelier === "planeur" ? `<a class="btn" href="entrainements/2si-planeur-notes.html">Les points de la classe et les fichiers STL</a>` : `<button class="btn" type="button" id="dir-ouvrir">Ouvrir une copie dans l'atelier</button>`}</div>
+      <div class="rang"><button class="btn sec" type="button" id="dir-moins" aria-label="Plus petit">−</button><button class="btn sec" type="button" id="dir-plus" aria-label="Plus grand">+</button><button class="btn sec" type="button" id="dir-ajuster">Ajuster</button>${DIR.atelier === "planeur" ? `<a class="btn" href="entrainements/2si-planeur-notes.html">Les points de la classe et les fichiers STL</a>` : DIR.atelier === "robots" ? `<button class="btn" type="button" id="dir-ouvrir-robot">Ouvrir une copie dans MakeCode</button>` : `<button class="btn" type="button" id="dir-ouvrir">Ouvrir une copie dans l'atelier</button>`}</div>
       <div class="dir-zone"><span class="dir-ap" id="dir-ap-${esc(e.id)}">${vignetteDirect(e)}</span></div>
       ${DIR.atelier === "planeur" ? `<div class="dir-pts" id="dir-pts">${pointsCarte(e)}</div><div class="dir-pts" id="dir-fab">${fabProf(e)}</div>` : ""}
       <p class="discret" id="dir-resume" aria-live="polite"></p>
-      <p class="discret">Mis à jour tout seul toutes les 4 secondes.${DIR.atelier === "planeur" ? " L'avion de l'idée choisie (ou de l'idée en cours), vu de dessus et de côté." : " « Ouvrir une copie dans l'atelier » : pour simuler son schéma ou le corriger, sans toucher au sien."}</p></div>`;
+      <p class="discret">Mis à jour tout seul toutes les 4 secondes.${DIR.atelier === "planeur" ? " L'avion de l'idée choisie (ou de l'idée en cours), vu de dessus et de côté." : DIR.atelier === "robots" ? " Son programme tel que le montre l'onglet JavaScript de MakeCode. « Ouvrir une copie dans MakeCode » : pour l'envoyer sur un robot ou le corriger, sans toucher au sien." : " « Ouvrir une copie dans l'atelier » : pour simuler son schéma ou le corriger, sans toucher au sien."}</p></div>`;
   }
   // zoom 0 : tout le schéma dans la fenêtre ; sinon, la largeur du dessin par rapport à la zone (1 = toute la largeur)
   function zoomDirect() { const im = document.querySelector(".dir-zone img"); if (im) { im.style.width = DIR.zoom ? Math.round(DIR.zoom * 100) + "%" : ""; im.style.maxHeight = DIR.zoom ? "none" : ""; } }
@@ -519,6 +556,21 @@
     document.querySelectorAll("[data-dir]").forEach((b) => (b.onclick = () => { DIR.eleve = b.dataset.dir; DIR.zoom = 0; vueDirect(); window.scrollTo(0, 0); }));
     const q = (id, f) => { const b = document.getElementById(id); if (b) b.onclick = f; };
     q("dir-retour", () => { DIR.eleve = null; vueDirect(); });
+    document.querySelectorAll("[data-dir-at]").forEach((b) => (b.onclick = () => { DIR_CHOIX[niveau] = b.dataset.dirAt; vueDirect(); }));
+    q("dir-ouvrir-robot", async () => {
+      const x = DIR.etats[DIR.eleve], e = D.parEleve[DIR.eleve] && D.parEleve[DIR.eleve].e;
+      if (!x || !x.etat || !x.etat.robot || !x.etat.act || !SIP.api.profRobotLire) { alert("Pas encore de programme pour cet élève."); return; }
+      const f = window.open("about:blank", "_blank");          // ouverte tout de suite (sinon le navigateur bloque la fenêtre)
+      try {
+        const r = await SIP.api.profRobotLire(DIR.eleve, x.etat.robot, x.etat.act);
+        if (!r || !r.projet) { if (f) f.close(); alert("Son programme n'est pas (encore) sur son compte."); return; }
+        localStorage.setItem("robots:a-ouvrir", JSON.stringify({ t: Date.now(), robot: x.etat.robot, act: x.etat.act, de: e ? e.nom : "", projet: r.projet }));
+        if (f) f.location.href = "entrainements/robots.html#copie"; else window.open("entrainements/robots.html#copie", "_blank");
+      } catch (err) {
+        if (f) f.close();
+        alert(/robots_eleves|does not exist|schema cache|PGRST|relation/i.test(String((err && err.message) || err)) ? "La base n'a pas encore la table des programmes : colle supabase/robots.sql dans Supabase (SQL Editor)." : "Pas de réponse du site : réessaie.");
+      }
+    });
     q("dir-plus", () => { DIR.zoom = Math.min(4, (DIR.zoom || largeurDirect()) * 1.4); zoomDirect(); });
     q("dir-moins", () => { DIR.zoom = Math.max(0.3, (DIR.zoom || largeurDirect()) / 1.4); zoomDirect(); });
     q("dir-ajuster", () => { DIR.zoom = 0; zoomDirect(); });
@@ -544,7 +596,7 @@
     const E = elevesFiltres().filter((e) => e.actif !== false);
     for (const e of E) {
       const et = document.getElementById("dir-et-" + e.id); if (et) et.innerHTML = etatDirect(e);
-      const ap = document.getElementById("dir-ap-" + e.id), im = DIR.img[e.id];
+      const ap = document.getElementById("dir-ap-" + e.id), im = imgDe(e.id);
       if (ap) { const vu = ap.querySelector("img"); if (im && vu) { if (vu.getAttribute("src") !== im) vu.setAttribute("src", im); } else ap.innerHTML = vignetteDirect(e); }
       const c = document.querySelector(`[data-dir="${e.id}"]`); if (c) c.classList.toggle("on", enLigne(DIR.rows[e.id]));
     }
@@ -571,11 +623,11 @@
           DIR.rows[r.eleve_id] = r;
           const x = DIR.etats[r.eleve_id]; if (!x || x.maj_le !== r.maj_le) aLire.push(r.eleve_id);
         }
-        if (aLire.length) for (const x of await SIP.api.profDirectEtats(DIR.atelier, aLire)) { DIR.etats[x.eleve_id] = x; DIR.img[x.eleve_id] = imageDirect(x.etat); }
+        if (aLire.length) for (const x of await SIP.api.profDirectEtats(DIR.atelier, aLire)) { DIR.etats[x.eleve_id] = x; DIR.img[x.eleve_id] = imageDirect(x.etat); if (DIRECTS[DIR.atelier].vignette) DIR.vign[x.eleve_id] = DIRECTS[DIR.atelier].vignette(x.etat); }
         if (DIR.atelier === "planeur" && Date.now() - (DIR.tRetours || 0) > 60000) await chargerRetours();
         DIR.erreur = ""; DIR.maj = Date.now();
       } catch (e) {
-        DIR.erreur = /direct|does not exist|schema cache|PGRST|relation/i.test(String((e && e.message) || e)) ? "La base n'a pas encore la table « direct » : colle supabase/direct.sql dans Supabase (SQL Editor)." : "Le site ne répond pas : nouvel essai dans quelques secondes.";
+        DIR.erreur = /direct|does not exist|schema cache|PGRST|relation/i.test(String((e && e.message) || e)) ? `La base n'a pas encore la table « direct »${DIR.atelier === "robots" ? " pour les robots" : ""} : colle supabase/${DIR.atelier === "robots" ? "robots" : "direct"}.sql dans Supabase (SQL Editor).` : "Le site ne répond pas : nouvel essai dans quelques secondes.";
       } finally { DIR.enVol = false; }
       if (onglet !== "direct" || !document.getElementById("dir-page")) return;
       majDirect();

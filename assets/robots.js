@@ -2,9 +2,18 @@
    L'élève choisit son robot (Keyestudio ou Maqueen) puis ce qu'il fait (le tutoriel sumo, ou programmer librement) ;
    MakeCode s'ouvre dans la page (assets/makecode-embed.js, mode « controller »), avec les blocs Robot en français
    déjà là (contenu/robots.js, fait par outils/robots/construire.py).
-   Le programme est gardé dans ce navigateur, à part pour chaque élève connecté (clé sip_robots_v1:<qui>:<robot>:<activité>) :
-   MakeCode le renvoie à chaque changement, la page le garde, et le redonne à MakeCode quand l'élève revient.
-   Adresses : robots.html (le choix), robots.html#keyestudio/sumo, #keyestudio/libre, #maqueen/sumo, #maqueen/libre. */
+
+   Où va le programme :
+   - dans ce navigateur, à part pour chaque élève (clé sip_robots_v1:<qui>:<robot>:<activité>), une seconde après chaque
+     changement : { quand, projet, sale (pas encore sur le compte), serveur (date du compte de la version envoyée) } ;
+   - sur le compte de l'élève connecté (supabase/robots.sql : robots_eleves), 5 s après le dernier changement et en
+     quittant l'éditeur ; sans réseau, il reste ici et part tout seul plus tard (10 s, 20 s, 40 s… 2 min au plus).
+     En ouvrant une activité, la page lit le compte et garde la version la plus récente (celle d'un autre poste, ou celle
+     d'ici si elle n'avait pas encore pu partir) ;
+   - « En direct » (supabase/robots.sql : atelier « robots » de la table direct) : le programme (texte de main.ts) et
+     l'étape du tutoriel, au plus toutes les 10 s, et un signe de vie toutes les 30 s tant que l'éditeur est à l'écran.
+   Le professeur peut rouvrir le programme d'un élève depuis « En direct » : robots.html#copie (rien n'est gardé).
+   Adresses : robots.html (le choix), #keyestudio/sumo, #keyestudio/libre, #maqueen/sumo, #maqueen/libre, #copie. */
 (function () {
   "use strict";
   const MK = window.SIP && SIP.ROBOTS_MK;
@@ -64,17 +73,35 @@
       <text x="197" y="96" font-size="12" text-anchor="middle" fill="currentColor">avant</text></svg>`
   };
 
-  // ---------- À qui est le travail gardé ici ----------
-  function session() { try { return JSON.parse(localStorage.getItem("sip_session")); } catch (e) { return null; } }
+  // ---------- Qui travaille ici ----------
+  function session() {
+    try { return window.SIP && SIP.session ? SIP.session.get() : JSON.parse(localStorage.getItem("sip_session")); } catch (e) { return null; }
+  }
   function qui() {
     const s = session();
     return !s ? "invite" : s.apercu ? "apercu" : "e:" + String(s.eleve_id || s.nom || "?");
   }
+  const api = () => (window.SIP && SIP.api && SIP.api.robotLire ? SIP.api : null);
+  // le compte : un élève connecté (pas l'aperçu du professeur), le site relié à sa base, et la base prête (robots.sql)
+  let baseAbsente = false;
+  function compte() { const s = session(); return !!(s && !s.apercu && api() && !baseAbsente); }
+  const avecDelai = (p, ms) => Promise.race([p, new Promise((ok, ko) => setTimeout(() => ko(new Error("DELAI")), ms))]);
+  const msgErr = (e) => String((e && e.message) || e || "");
+  const memeT = (a, b) => !!a && !!b && (a === b || Date.parse(a) === Date.parse(b));
+  const sansBase = (e) => /robots_liste|robot_lire|robot_garder|robot_effacer|does not exist|schema cache|PGRST202|ROBOT_INCONNU|ROBOT_ACTIVITE/i.test(msgErr(e));
+
+  // ---------- Gardé dans ce navigateur ----------
   const PREFIXE = "sip_robots_v1:";
   const cle = (robot, act) => PREFIXE + qui() + ":" + robot + ":" + act;
-  function lireGarde(robot, act) {
-    try { const d = JSON.parse(localStorage.getItem(cle(robot, act))); return d && d.projet && d.projet.header ? d : null; } catch (e) { return null; }
+  function lireCle(k) {
+    try {
+      const d = JSON.parse(localStorage.getItem(k));
+      if (!d || !d.projet || !d.projet.header || !d.projet.text) return null;
+      if (d.sale === undefined) d.sale = true;          // gardé avant le compte (1re version de la page) : pas encore envoyé
+      return d;
+    } catch (e) { return null; }
   }
+  const lireGarde = (robot, act) => lireCle(cle(robot, act));
   // garde ; si la place manque, enlève les programmes les plus anciens (des autres activités ou des autres élèves)
   function garder(k, valeur) {
     const v = JSON.stringify(valeur);
@@ -97,13 +124,31 @@
   }
   const heure = (t) => new Date(t).toLocaleString("fr-FR", { weekday: "long", hour: "2-digit", minute: "2-digit" });
 
+  // ---------- Sur le compte : la liste (pour le choix) ----------
+  let distants = null;          // "robot:activité" → date du programme sur le compte ; null : pas lue
+  async function lireListeCompte() {
+    if (!compte()) return;
+    const t0 = Date.now();
+    try {
+      const L = await avecDelai(api().robotsListe(), 8000);
+      distants = {};
+      (L || []).forEach((x) => { distants[x.robot + ":" + x.activite] = x.maj_le; });
+      Object.keys(ROBOTS).forEach((r) => Object.keys(ACTIVITES).forEach((a) => {
+        const g = lireGarde(r, a);
+        // (pas un programme gardé il y a moins de 2 min : son envoi au compte a pu croiser la lecture de la liste)
+        if (g && g.serveur && !g.sale && g.quand < t0 - 120000 && !distants[r + ":" + a]) try { localStorage.removeItem(cle(r, a)); } catch (e) { /* rien */ }
+      }));
+    } catch (e) { if (sansBase(e)) baseAbsente = true; }
+    if (!ouvert && !ouverture) afficherChoix();
+  }
+
   // ---------- Le choix ----------
-  let robotChoisi = "keyestudio";
+  let robotChoisi = "keyestudio", avis = "";
   try { const r = localStorage.getItem("sip_robots_robot"); if (ROBOTS[r]) robotChoisi = r; } catch (e) { /* rien */ }
 
   function afficherChoix() {
     document.body.classList.remove("rb-plein");
-    const s = session();
+    const s = session(), cpt = compte();
     $("qui").innerHTML = !s ? "Pas connecté" : s.apercu ? "Aperçu du professeur" : "Connecté : <b>" + esc(s.nom) + "</b>";
     $("robots").innerHTML = Object.keys(ROBOTS).map((r) => `<button type="button" class="rb-carte" data-r="${r}" aria-pressed="${r === robotChoisi}">
         ${DESSINS[r]}<b>${esc(ROBOTS[r].nom)}</b><span class="discret">${esc(ROBOTS[r].desc)}</span></button>`).join("");
@@ -114,21 +159,48 @@
     });
     const R = ROBOTS[robotChoisi];
     $("activites").innerHTML = Object.keys(ACTIVITES).map((a) => {
-      const A = ACTIVITES[a], g = lireGarde(robotChoisi, a);
+      const A = ACTIVITES[a], g = lireGarde(robotChoisi, a), d = distants && distants[robotChoisi + ":" + a];
+      const inv = s && !s.apercu ? lireCle(PREFIXE + "invite:" + robotChoisi + ":" + a) : null;
+      const garde = d ? `✓ Ton programme est sur ton compte (${esc(heure(d))}) : tu le retrouves sur n'importe quel poste.`
+        : g ? `✓ Ton programme est gardé ici (${esc(heure(g.quand))})${cpt && g.sale ? ", il partira sur ton compte à l'ouverture" : ""}.` : "";
       return `<div class="carte"><b>${esc(A.nom)}</b><span class="discret">${esc(A.desc)}</span>
-        ${g ? `<span class="rb-garde">✓ Ton programme est gardé ici (${esc(heure(g.quand))}).</span>` : ""}
-        <span class="rb-btns"><a class="btn" href="#${robotChoisi}/${a}">${g ? "Reprendre" : esc(A.ouvrir)} →</a>
-        ${g ? `<button type="button" class="btn-lien" data-zero="${a}">Recommencer à zéro</button>` : ""}</span></div>`;
+        ${garde ? `<span class="rb-garde">${garde}</span>` : ""}
+        ${inv ? `<span class="discret">Un programme a été fait sur cet appareil sans être connecté (${esc(heure(inv.quand))}). <button type="button" class="btn-lien" data-inv="${a}">C'est le mien : le reprendre</button></span>` : ""}
+        <span class="rb-btns"><a class="btn" href="#${robotChoisi}/${a}">${g || d ? "Reprendre" : esc(A.ouvrir)} →</a>
+        ${g || d ? `<button type="button" class="btn-lien" data-zero="${a}">Recommencer à zéro</button>` : ""}</span></div>`;
     }).join("");
-    $("activites").querySelectorAll("[data-zero]").forEach((b) => b.onclick = () => {
-      if (!confirm("Recommencer à zéro ? Ton programme « " + ACTIVITES[b.dataset.zero].nom + " » pour le " + R.nom + " sera effacé de cet appareil.")) return;
-      try { localStorage.removeItem(cle(robotChoisi, b.dataset.zero)); } catch (e) { /* rien */ }
-      afficherChoix();
-    });
-    $("ou-garde").innerHTML = (s && !s.apercu ? "Tes programmes sont gardés dans ce navigateur, à ton nom." : "Tes programmes sont gardés dans ce navigateur.")
-      + " Sur un autre ordinateur, tu ne les retrouves pas : pour emporter ton programme, clique sur <b>Télécharger</b> dans MakeCode (le fichier .hex garde aussi tes blocs).";
+    $("activites").querySelectorAll("[data-zero]").forEach((b) => b.onclick = () => recommencer(robotChoisi, b.dataset.zero));
+    $("activites").querySelectorAll("[data-inv]").forEach((b) => b.onclick = () => reprendreInvite(robotChoisi, b.dataset.inv));
+    $("ou-garde").innerHTML = (avis ? `<span class="erreur">${esc(avis)}</span> ` : "") + (cpt
+      ? "Tes programmes sont gardés sur ton compte : tu les retrouves sur n'importe quel poste du lycée, en te connectant au site."
+      : s && s.apercu ? "Aperçu du professeur : les programmes restent dans ce navigateur, rien n'est envoyé."
+      : s ? "Tes programmes sont gardés dans ce navigateur, à ton nom."
+      : `Tu n'es pas connecté : tes programmes restent dans ce navigateur. <a href="../index.html">Me connecter</a> pour les retrouver sur n'importe quel poste.`);
     $("savoir").innerHTML = `<details><summary>Envoyer ton programme au robot</summary>${aideEnvoi()}</details>
       <details><summary>À savoir sur le ${esc(R.nom)}</summary><ul>${R.savoir.map((t) => `<li>${t}</li>`).join("")}</ul></details>`;
+  }
+
+  async function recommencer(robot, act) {
+    const A = ACTIVITES[act], R = ROBOTS[robot];
+    if (!confirm("Recommencer à zéro ? Ton programme « " + A.nom + " » pour le " + R.nom + " sera effacé" + (compte() ? ", ici et sur ton compte." : " de cet appareil."))) return;
+    try { localStorage.removeItem(cle(robot, act)); } catch (e) { /* rien */ }
+    avis = "";
+    if (compte()) {
+      try { await avecDelai(api().robotEffacer(robot, act), 10000); if (distants) delete distants[robot + ":" + act]; }
+      catch (e) { avis = "Pas de réseau : ton programme sur le compte n'a pas été effacé. Réessaie tout à l'heure."; }
+    }
+    afficherChoix();
+  }
+
+  // le programme fait ici sans être connecté devient celui de l'élève (ici, et sur son compte à l'ouverture)
+  function reprendreInvite(robot, act) {
+    const ki = PREFIXE + "invite:" + robot + ":" + act, inv = lireCle(ki);
+    if (!inv) { afficherChoix(); return; }
+    const g = lireGarde(robot, act), d = distants && distants[robot + ":" + act];
+    if ((g || d) && !confirm("Reprendre ce programme ? Il remplace ton programme « " + ACTIVITES[act].nom + " » pour le " + ROBOTS[robot].nom + (d ? ", aussi sur ton compte." : "."))) return;
+    if (!garder(cle(robot, act), { quand: Date.now(), robot, act, projet: inv.projet, sale: true, serveur: g ? g.serveur : null })) { alert("Plus de place sur cet appareil."); return; }
+    try { localStorage.removeItem(ki); } catch (e) { /* rien */ }
+    location.hash = "#" + robot + "/" + act;
   }
 
   function aideEnvoi() {
@@ -142,20 +214,119 @@
   }
 
   // ---------- L'éditeur ----------
-  let ouvert = null;          // { robot, act, pilote, iframe, id }
+  let ouvert = null;          // l'activité ouverte : { robot, act, cle, iframe, pilote, id, copie, dernier, courant, envoi… }
+  let ouverture = null;       // une ouverture en cours (lecture du compte) : annulée si l'élève repart ailleurs
 
-  // le dernier projet reçu de MakeCode, gardé tout de suite (en quittant l'éditeur ou la page)
+  function dire(o, quoi, t) {
+    if (ouvert !== o) return;
+    const h = t ? " (" + heure(t) + ")" : "";
+    $("etat").textContent = {
+      ici: "Gardé sur cet appareil" + h,
+      repris: "Repris" + h,
+      compte: "✓ Gardé sur ton compte" + h,
+      envoi: "Gardé sur cet appareil · envoi au compte…",
+      hors: "Pas de réseau : gardé sur cet appareil, il partira tout seul",
+      session: "Connexion expirée : gardé sur cet appareil (reconnecte-toi)",
+      base: "Gardé sur cet appareil (le compte n'est pas prêt : préviens ton professeur)",
+      gros: "Programme trop gros pour ton compte : gardé sur cet appareil",
+      place: "Plus de place ici : utilise Télécharger pour garder ton programme",
+      copie: "Copie : rien n'est gardé, ni envoyé à l'élève"
+    }[quoi] || "";
+  }
+
+  // le dernier projet reçu de MakeCode, gardé tout de suite ici (en quittant l'éditeur ou la page)
   function garderMaintenant(o) {
-    if (!o || !o.dernier) return;
+    if (!o || !o.dernier || o.copie) return;
     clearTimeout(o.attente); o.attente = null;
-    garder(o.cle, { quand: Date.now(), robot: o.robot, act: o.act, projet: o.dernier });
+    const avant = lireCle(o.cle);
+    garder(o.cle, { quand: Date.now(), robot: o.robot, act: o.act, projet: o.dernier, sale: true, serveur: avant ? avant.serveur : null });
     o.dernier = null;
   }
 
+  // ---------- Envoi sur le compte ----------
+  function planifierEnvoi(o, vite) {
+    if (o.copie || !compte() || o.envoi.arret) return;
+    clearTimeout(o.envoi.minut);
+    o.envoi.minut = setTimeout(() => envoyer(o), vite ? 300 : 5000);
+  }
+  async function envoyer(o) {
+    clearTimeout(o.envoi.minut); o.envoi.minut = 0;
+    clearTimeout(o.envoi.relance); o.envoi.relance = 0;
+    if (o.copie || !compte() || o.envoi.arret) return;
+    if (o.envoi.enVol) { o.envoi.encore = true; return; }
+    garderMaintenant(o);
+    const g = lireCle(o.cle);
+    if (!g || !g.sale) return;
+    o.envoi.enVol = true;
+    dire(o, "envoi");
+    try {
+      const t = await avecDelai(api().robotGarder(o.robot, o.act, g.projet), 25000);
+      const g2 = lireCle(o.cle);
+      if (g2) { g2.serveur = t; if (g2.quand === g.quand) g2.sale = false; garder(o.cle, g2); }
+      if (distants) distants[o.robot + ":" + o.act] = t;
+      o.envoi.essais = 0;
+      dire(o, g2 && g2.sale ? "envoi" : "compte", Date.parse(t) || Date.now());
+      if (g2 && g2.sale) o.envoi.encore = true;
+    } catch (e) {
+      const m = msgErr(e);
+      if (/SESSION_EXPIREE/.test(m)) { o.envoi.arret = true; dire(o, "session"); }
+      else if (/ROBOT_TROP_GROS/.test(m)) { o.envoi.arret = true; dire(o, "gros"); }
+      else if (sansBase(e)) { o.envoi.arret = true; baseAbsente = true; dire(o, "base"); }
+      else {          // pas de réseau : nouvel essai 10 s, 20 s, 40 s… puis toutes les 2 min
+        dire(o, "hors");
+        o.envoi.essais++;
+        o.envoi.relance = setTimeout(() => envoyer(o), Math.min(120000, 10000 * 2 ** Math.min(4, o.envoi.essais - 1)));
+      }
+    } finally {
+      o.envoi.enVol = false;
+      if (o.envoi.encore) { o.envoi.encore = false; planifierEnvoi(o, true); }
+    }
+  }
+
+  // ---------- En direct (le professeur voit le programme pendant la séance) ----------
+  const DIRECT = { minut: 0, t: 0, enVol: false, encore: false, arret: false, dernier: "" };
+  function etatDirect(o) {
+    const p = o.courant, h = (p && p.header) || {}, tx = (p && p.text) || {}, tu = h.tutorial;
+    let etape = null;
+    if (tu && Array.isArray(tu.tutorialStepInfo)) {
+      const n = Math.max(0, Math.min(tu.tutorialStepInfo.length - 1, +tu.tutorialStep || 0)), st = tu.tutorialStepInfo[n] || {};
+      etape = { n, total: tu.tutorialStepInfo.length, titre: String(st.title || "").slice(0, 120) };
+    } else if (h.tutorialCompleted) etape = { fini: true };
+    return { robot: o.robot, act: o.act, nom: String(h.name || "").slice(0, 80), code: String(tx["main.ts"] || "").slice(0, 20000), etape };
+  }
+  function infoDirect(o) {
+    const e = etatDirect(o).etape;
+    const q = ROBOTS[o.robot].court + " · " + ACTIVITES[o.act].nom + (e ? (e.fini ? " · tutoriel terminé" : ` · étape ${e.n + 1}/${e.total}${e.titre ? " : " + e.titre : ""}`) : "");
+    return { quoi: q.slice(0, 160), robot: o.robot, act: o.act };
+  }
+  function planifierDirect(o, vite) {
+    if (o.copie || !compte() || DIRECT.arret || DIRECT.minut) return;
+    DIRECT.minut = setTimeout(() => pousserDirect(o), vite ? 300 : Math.max(1500, 10000 - (Date.now() - DIRECT.t)));
+  }
+  async function pousserDirect(o) {
+    clearTimeout(DIRECT.minut); DIRECT.minut = 0;
+    if (!o || o.copie || ouvert !== o || !compte() || DIRECT.arret) return;
+    if (DIRECT.enVol) { DIRECT.encore = true; return; }
+    DIRECT.enVol = true; DIRECT.t = Date.now();
+    const etat = etatDirect(o), j = JSON.stringify(etat), avec = !!o.courant && j !== DIRECT.dernier;
+    try { await SIP.api.directPousser("robots", avec ? etat : null, infoDirect(o)); if (avec) DIRECT.dernier = j; }
+    catch (e) { const m = msgErr(e); if (/DIRECT_TROP_GROS/.test(m)) DIRECT.dernier = j; else if (/SESSION_EXPIREE|direct_pousser|does not exist|schema cache|DIRECT_/i.test(m)) DIRECT.arret = true; }
+    finally { DIRECT.enVol = false; if (DIRECT.encore) { DIRECT.encore = false; planifierDirect(o); } }
+  }
+  setInterval(() => { if (ouvert && !document.hidden) pousserDirect(ouvert); }, 30000);          // signe de vie
+  document.addEventListener("visibilitychange", () => {
+    if (!ouvert) return;
+    if (document.hidden) { garderMaintenant(ouvert); if (compte()) envoyer(ouvert); }          // la page passe derrière : on envoie tout de suite
+    else planifierDirect(ouvert, true);
+  });
+
   function fermerEditeur() {
+    ouverture = null;
     if (!ouvert) return;
     const o = ouvert; ouvert = null;
     garderMaintenant(o);
+    if (!o.copie && compte()) envoyer(o);          // le dernier état part sur le compte (la page reste ouverte : l'envoi se termine)
+    clearTimeout(DIRECT.minut); DIRECT.minut = 0; DIRECT.dernier = "";
     try { o.pilote.dispose(); } catch (e) { /* rien */ }
     $("cadre").innerHTML = "";
     $("aide").hidden = true;
@@ -165,24 +336,58 @@
     return { name: ROBOTS[robot].nom, meta: {}, editor: "blocksprj", target: "microbit", pubId: "", pubCurrent: false };
   }
 
-  function ouvrirEditeur(robot, act) {
-    fermerEditeur();
-    if (!MK || !MK[robot]) { $("cadre").innerHTML = `<div class="rb-charge">Le contenu des robots n'est pas chargé (contenu/robots.js).</div>`; return; }
-    document.body.classList.add("rb-plein");
-    $("titre-ed").textContent = ROBOTS[robot].court + " · " + ACTIVITES[act].nom;
-    const garde = lireGarde(robot, act);
-    const k = cle(robot, act);
-    $("etat").textContent = garde ? "Repris (" + heure(garde.quand) + ")" : "";
-    $("cadre").innerHTML = `<div class="rb-charge" id="charge"><b>MakeCode se charge…</b><span class="discret">Il faut Internet. La première fois, cela peut prendre une minute.</span></div>`;
+  // la copie qu'ouvre le professeur depuis « En direct » (robots:a-ouvrir, posée par assets/prof.js)
+  function lireCopie() {
+    try {
+      const c = JSON.parse(localStorage.getItem("robots:a-ouvrir"));
+      return c && ROBOTS[c.robot] && c.projet && c.projet.header && c.projet.text && Date.now() - c.t < 12 * 3600000 ? c : null;
+    } catch (e) { return null; }
+  }
 
+  async function ouvrirEditeur(robot, act, copie) {
+    fermerEditeur();
+    if (!MK || !MK[robot]) { document.body.classList.add("rb-plein"); $("cadre").innerHTML = `<div class="rb-charge">Le contenu des robots n'est pas chargé (contenu/robots.js).</div>`; return; }
+    document.body.classList.add("rb-plein");
+    $("titre-ed").textContent = copie ? "Copie · programme de " + (copie.de || "l'élève") + " · " + ROBOTS[robot].court : ROBOTS[robot].court + " · " + ACTIVITES[act].nom;
+    $("etat").textContent = "";
+    const k = cle(robot, act), jeton = {};
+    ouverture = jeton;
+    let g = copie ? null : lireGarde(robot, act), source = g ? "ici" : "", aEnvoyer = false;
+
+    // le compte : la version la plus récente (celle d'un autre poste, ou celle d'ici si elle n'avait pas pu partir)
+    if (!copie && compte()) {
+      $("cadre").innerHTML = `<div class="rb-charge"><b>Lecture de ton compte…</b></div>`;
+      let D;
+      try { D = await avecDelai(api().robotLire(robot, act), 8000); } catch (e) { D = undefined; if (sansBase(e)) baseAbsente = true; }
+      if (ouverture !== jeton) return;          // l'élève est reparti ailleurs pendant la lecture
+      if (D && D.projet && D.projet.header && D.projet.text) {
+        const tD = Date.parse(D.maj_le) || 0;
+        const memeVersion = g && memeT(g.serveur, D.maj_le), iciPlusRecent = g && g.sale && g.quand > tD;
+        if (!g || (!memeVersion && !iciPlusRecent)) {
+          g = { quand: tD || Date.now(), robot, act, projet: D.projet, sale: false, serveur: D.maj_le };
+          garder(k, g); source = "compte";
+        }
+        aEnvoyer = !!g.sale;
+      } else if (D === null && g) {          // rien sur le compte : celui d'ici y part, sauf s'il y était déjà (effacé depuis : on repart de zéro)
+        if (g.serveur && !g.sale) { try { localStorage.removeItem(k); } catch (e) { /* rien */ } g = null; source = ""; }
+        else aEnvoyer = true;
+      }
+    }
+    ouverture = null;
+
+    const projetCopie = copie ? JSON.parse(JSON.stringify(copie.projet)) : null;
+    if (projetCopie) { projetCopie.header.id = "copie-" + Date.now(); projetCopie.header.name = "Copie de " + (copie.de || "l'élève"); }
+    $("cadre").innerHTML = `<div class="rb-charge" id="charge"><b>MakeCode se charge…</b><span class="discret">Il faut Internet. La première fois, cela peut prendre une minute.</span></div>`;
     const iframe = document.createElement("iframe");
     iframe.title = "MakeCode";
     iframe.allow = "usb; autoplay; camera; microphone;";
     iframe.src = SIP_MAKECODE.adresse("https://makecode.microbit.org", "fr", 1, {});
-    const o = { robot, act, iframe, cle: k, id: garde ? garde.projet.header.id : null, importe: !!garde, attente: null, dernier: null };
+    const depart = projetCopie || (g && g.projet) || null;
+    const o = { robot, act, iframe, cle: k, copie: !!copie, id: depart ? depart.header.id : null, importe: !!depart, attente: null, dernier: null, courant: depart,
+      envoi: { minut: 0, relance: 0, enVol: false, encore: false, essais: 0, arret: false } };
     const montrer = () => { const c = $("charge"); if (c) c.remove(); };
 
-    // MakeCode envoie le projet à chaque changement : on garde celui de l'activité (une seconde après le dernier changement)
+    // MakeCode envoie le projet à chaque changement : on suit celui de l'activité
     function aGarder(p) {
       const h = p && p.header;
       if (!h || h.isDeleted || !p.text) return false;
@@ -192,21 +397,28 @@
       return bon;
     }
     o.pilote = new SIP_MAKECODE.Pilote({
-      initialProjects: async () => (garde ? [garde.projet] : []),
+      initialProjects: async () => (depart ? [depart] : []),
       onWorkspaceSave: (e) => {
         if (ouvert !== o || !aGarder(e.project)) return;
+        o.courant = e.project;
+        planifierDirect(o);
+        if (o.copie) return;
         clearTimeout(o.attente);
         o.dernier = e.project;
         o.attente = setTimeout(() => {
           const projet = o.dernier; if (!projet) return;
           o.dernier = null; o.attente = null;
-          const ok = garder(k, { quand: Date.now(), robot, act, projet });
-          if (ouvert === o) $("etat").textContent = ok ? "Gardé sur cet appareil (" + heure(Date.now()) + ")" : "Pas de place pour garder ton programme ici : utilise Télécharger.";
+          const avant = lireCle(k);
+          const ok = garder(k, { quand: Date.now(), robot, act, projet, sale: true, serveur: avant ? avant.serveur : null });
+          if (!ok) dire(o, "place");
+          else if (compte() && !o.envoi.arret) { dire(o, "envoi"); planifierEnvoi(o); }
+          else if (!o.envoi.arret) dire(o, "ici", Date.now());
         }, 800);
       },
       onWorkspaceLoaded: () => {
         if (ouvert !== o) return;
         montrer();
+        planifierDirect(o, true);
         if (o.importe) return;
         o.importe = true;
         const R = MK[robot];
@@ -218,8 +430,13 @@
       onEditorContentLoaded: () => { if (ouvert === o) montrer(); }
     }, () => iframe);
     ouvert = o;
+    if (copie) dire(o, "copie");
+    else if (baseAbsente && session() && !session().apercu) dire(o, "base");
+    else if (source === "compte") dire(o, "repris", g.quand);
+    else if (source === "ici") dire(o, compte() && g.sale ? "envoi" : "repris", g.quand);
     o.pilote.initialize();
     $("cadre").appendChild(iframe);
+    if (aEnvoyer) planifierEnvoi(o, true);
     // au bout de 40 s sans réponse : MakeCode n'arrive pas (pas d'Internet, adresse bloquée par le réseau)
     setTimeout(() => {
       const c = $("charge");
@@ -239,17 +456,25 @@
     $("aide-ok").onclick = () => { a.hidden = true; };
   };
 
-  // ---------- Navigation : robots.html#<robot>/<activité> ----------
+  // ---------- Navigation : robots.html#<robot>/<activité>, #copie ----------
   function route() {
+    if (location.hash === "#copie") {
+      if (ouvert && ouvert.copie) return;
+      const c = lireCopie();
+      if (c) { ouvrirEditeur(c.robot, ACTIVITES[c.act] ? c.act : "libre", c); return; }
+      fermerEditeur(); avis = "La copie n'est plus disponible : rouvre-la depuis « En direct », dans ton espace professeur."; afficherChoix(); return;
+    }
     const m = /^#([a-z]+)\/([a-z]+)$/.exec(location.hash);
     if (m && ROBOTS[m[1]] && ACTIVITES[m[2]]) {
-      if (ouvert && ouvert.robot === m[1] && ouvert.act === m[2]) return;
+      if (ouvert && !ouvert.copie && ouvert.robot === m[1] && ouvert.act === m[2]) return;
       robotChoisi = m[1];
       try { localStorage.setItem("sip_robots_robot", robotChoisi); } catch (e) { /* rien */ }
-      ouvrirEditeur(m[1], m[2]);
+      avis = "";
+      ouvrirEditeur(m[1], m[2], null);
     } else {
       fermerEditeur();
       afficherChoix();
+      lireListeCompte();
     }
   }
   $("retour").onclick = (e) => {
@@ -260,5 +485,6 @@
   window.addEventListener("pagehide", () => garderMaintenant(ouvert));
   window.addEventListener("hashchange", route);
   window.addEventListener("popstate", route);
+  window.SIP_ROBOTS = { etat: () => ({ ouvert: ouvert && { robot: ouvert.robot, act: ouvert.act, copie: ouvert.copie, id: ouvert.id }, distants, baseAbsente, direct: { arret: DIRECT.arret, envoye: !!DIRECT.dernier } }) };          // pour les essais
   route();
 })();

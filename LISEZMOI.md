@@ -221,7 +221,7 @@ Limite : la clé publique permet en théorie d'appeler la fonction d'enregistrem
 - **Atelier schémas : défaut d'isolement et schémas de liaison à la terre (27 novembre)** : réglage TT / TN-S / IT du réseau, carte « Défaut d'isolement » en simulation (une phase touche la carcasse d'un moteur), nouveaux symboles interrupteur différentiel (IΔn, bouton Test) et contrôleur permanent d'isolement (CPI, contact d'alarme) ; TT : le différentiel coupe (sinon carcasse à 153 V), TN-S : court-circuit, IT : CPI au premier défaut, court-circuit au deuxième. Deux exemples (TT, IT) et le défi 24 « Le différentiel protège les personnes ».
 - **Atelier schémas : schéma à compléter préparé par le professeur (27 novembre)** : Fichier → « Préparer un schéma à compléter » : le corrigé, puis le départ (ce que l'élève doit faire est enlevé) ; l'atelier tire un essai du corrigé (chaque commande, deux fois) et le rejoue sur le schéma de l'élève. Lien ou fichier pour la classe ; note sur 20 envoyée au professeur (page « Dépannages et schémas »).
 - **Atelier schémas : les schémas sur le compte de l'élève, et l'envoi au professeur (27 novembre)** : Fichier → « Sur mon compte » (élève connecté) : garder le schéma (40 au plus, sur tous ses appareils), le rouvrir, le supprimer, l'« Envoyer au professeur » avec un mot. Le professeur les voit en tête de sa page « Atelier schémas » (« nouveau » tant qu'il ne l'a pas ouvert) ; « Ouvrir » le montre dans l'atelier, dans un onglet (son propre schéma en cours reste dans « Mes schémas »). **À faire une fois** : Supabase → SQL Editor → New query → colle **`supabase/schemas.sql`** → Run (table `schemas_eleves`, lisible par le professeur seulement, et quatre fonctions pour les élèves ; essayé sur une base PostgreSQL de test). Tant que ce n'est pas fait, l'atelier et la page le disent.
-- **En direct (27 novembre)** : onglet « En direct » de la supervision (BTS 1 et BTS 2 : l'atelier schémas ; Seconde SI : le projet planeur), comme une classe Tinkercad : une vignette par élève de la classe, avec son schéma de l'atelier schémas tel qu'il est maintenant, s'il est en ligne (signe de vie toutes les 30 s) et ce qu'il fait (schéma libre, défi, dépannage, lecture, calcul des câbles, simulation) ; la page se relit toute seule toutes les 10 s. Un clic : son schéma en grand (−, +, Ajuster), relu toutes les 4 s ; « Ouvrir une copie dans l'atelier » pour le simuler ou le corriger sans toucher au sien. L'atelier envoie le schéma de l'élève connecté quand il change (au plus toutes les 10 s) ; il est prévenu dans Fichier. Les dessins sont faits dans la page du professeur à partir du schéma relu (`SchemasModele.valider`, `SchemasSymboles.schemaSvg`) et montrés comme des images. **À faire une fois** : Supabase → SQL Editor → New query → colle **`supabase/direct.sql`** → Run (table `direct`, lisible par le professeur seulement, fonction `direct_pousser` pour les élèves ; essayé sur une base PostgreSQL de test). Tant que ce n'est pas fait, la page le dit. **Seconde SI** : la page du projet planeur (`entrainements/2si-planeur/sync.js`) envoie de même l'atelier de l'élève connecté (ses trois idées, l'atelier 3D) quand il change, au plus toutes les 10 s, avec l'étape, l'idée et les cases cochées, et un signe de vie toutes les 30 s ; la page « En direct » de la Seconde SI montre l'avion de l'idée choisie (ou en cours) vu de dessus et de côté (`Planeur3D.vues`, aux couleurs de l'élève), en grand au clic, avec un lien vers « Planeur 2SI : notes et STL ».
+- **En direct (27 novembre)** : onglet « En direct » de la supervision (BTS 1 et BTS 2 : l'atelier schémas ; Seconde SI : le projet planeur), comme une classe Tinkercad : une vignette par élève de la classe, avec son schéma de l'atelier schémas tel qu'il est maintenant, s'il est en ligne (signe de vie toutes les 30 s) et ce qu'il fait (schéma libre, défi, dépannage, lecture, calcul des câbles, simulation) ; la page se relit toute seule toutes les 10 s. Un clic : son schéma en grand (−, +, Ajuster), relu toutes les 4 s ; « Ouvrir une copie dans l'atelier » pour le simuler ou le corriger sans toucher au sien. L'atelier envoie le schéma de l'élève connecté quand il change (au plus toutes les 10 s) ; il est prévenu dans Fichier. Les dessins sont faits dans la page du professeur à partir du schéma relu (`SchemasModele.valider`, `SchemasSymboles.schemaSvg`) et montrés comme des images. **À faire une fois** : Supabase → SQL Editor → New query → colle **`supabase/direct.sql`** → Run (table `direct`, lisible par le professeur seulement, fonction `direct_pousser` pour les élèves ; essayé sur une base PostgreSQL de test). Tant que ce n'est pas fait, la page le dit. **Seconde SI** : la page du projet planeur (`entrainements/2si-planeur/sync.js`) envoie de même l'atelier de l'élève connecté (ses trois idées, l'atelier 3D) quand il change, au plus toutes les 10 s, avec l'étape, l'idée et les cases cochées, et un signe de vie toutes les 30 s ; la page « En direct » de la Seconde SI montre l'avion de l'idée choisie (ou en cours) vu de dessus et de côté (`Planeur3D.vues`, aux couleurs de l'élève), en grand au clic, avec un lien vers « Planeur 2SI : notes et STL ». **Robots (1er décembre)** : atelier Robots en Terminale, Première et Seconde SI (la Seconde a deux boutons, Projet planeur / Robots) : le programme MakeCode de l'élève et la mission du tutoriel, à passer une fois `supabase/robots.sql` (voir « Robots » plus bas).
 - **Atelier schémas : le calcul des câbles (27 novembre)** (`entrainements/schemas/dimensionnement.js`) : Fichier → « Calcul des câbles » : pour chaque départ du tableau, Ib, le calibre In, K = K1 × K2 × K3, I'z, la section (tableau des courants admissibles, cuivre) et la chute de tension, le calcul pas à pas, les tableaux de la norme, un câble d'arrivée facultatif (Boucherot), le schéma unifilaire (imprimer, SVG) ; gardé avec le schéma. Trois exercices dans « Défis » (l'élève calcule, chaque résultat compte à sa première réponse, la note arrive dans la colonne « Câbles » de la page « Atelier schémas ») ; le professeur peut donner son propre calcul en exercice par un lien. Rien à faire dans Supabase.
 
 ## Projet planeur — Seconde SI (9 novembre)
@@ -516,10 +516,29 @@ Première et de la Seconde SI. Adresses directes : `robots.html#keyestudio/sumo`
 - **Où sont gardés les programmes** (`assets/robots.js`) : dans le navigateur, à part pour chaque élève connecté (clé
   `sip_robots_v1:<e:eleve_id | apercu | invite>:<robot>:<activité>`), une seconde après le dernier changement et en quittant
   l'éditeur. « Reprendre » rouvre le programme (le tutoriel à l'étape où il en était), « Recommencer à zéro » l'efface. Si
-  la place manque, les programmes les plus anciens partent. **Pas encore sur le compte de l'élève** : sur un autre
-  ordinateur, il repart de zéro (le bouton Télécharger de MakeCode donne un .hex qui garde aussi les blocs). Étape
-  suivante possible : le programme sur le compte et dans « En direct » (il faudra ajouter `robots` aux ateliers de
-  `supabase/direct.sql`).
+  la place manque, les programmes les plus anciens partent.
+- **Sur le compte de l'élève (1er décembre, suite)** : l'élève connecté retrouve son programme sur n'importe quel poste. Table
+  `robots_eleves` (une ligne par élève, robot et activité : le projet MakeCode, 500 ko au plus) et fonctions `robots_liste`,
+  `robot_lire`, `robot_garder`, `robot_effacer` (jeton de l'élève), dans **`supabase/robots.sql`**. Le programme part sur
+  le compte 5 s après le dernier changement, en quittant l'éditeur et quand la page passe derrière ; sans réseau il reste
+  ici et repart tout seul (10 s, 20 s, 40 s… puis toutes les 2 min). En ouvrant une activité, la page lit le compte et
+  garde la version la plus récente (celle d'un autre poste, ou celle d'ici si elle n'avait pas pu partir). « Recommencer
+  à zéro » efface ici et sur le compte ; une copie d'ici déjà envoyée puis effacée du compte (sur un autre poste, ou par
+  le professeur) disparaît aussi d'ici. Un programme fait sans être connecté reste à part (`invite`) : l'élève qui se
+  connecte se le voit proposer (« C'est le mien : le reprendre »), jamais d'office (sur un poste de la salle, ce pourrait
+  être celui d'un autre). L'aperçu du professeur n'envoie rien. Tant que `robots.sql` n'est pas passé, tout reste dans le
+  navigateur et l'éditeur l'écrit (« le compte n'est pas prêt »).
+- **« En direct » (1er décembre, suite)** : la page Robots envoie le programme de l'élève connecté (le texte de `main.ts`, comme
+  l'onglet JavaScript de MakeCode) avec le robot, l'activité et la mission du tutoriel (`header.tutorial` du projet), au
+  plus toutes les 10 s, et un signe de vie toutes les 30 s (atelier `robots` de la table `direct`). Dans la supervision,
+  onglet « En direct » de la **Terminale et de la Première SI** (atelier Robots) et de la **Seconde SI** (deux boutons :
+  Projet planeur / Robots) : une vignette par élève (le début de son programme), en grand au clic ; l'image est faite
+  dans la page du professeur à partir du texte (rien de ce qu'envoie l'élève n'y est exécuté). « Ouvrir une copie dans
+  MakeCode » lit son programme sur son compte (`robots_eleves`, lisible par le professeur) et l'ouvre dans un nouvel
+  onglet (`robots.html#copie`) : pour l'envoyer sur un robot ou le corriger, sans rien garder ni toucher au sien.
+- **À faire une fois** : Supabase → SQL Editor → New query → colle **`supabase/robots.sql`** → Run (rejouable ; il crée
+  aussi la table `direct` si elle manque, et lui fait accepter l'atelier `robots`). Essayé sur une base PostgreSQL de
+  test (PGlite) : fonctions, refus, droits, rejeu sur une base qui a déjà `direct`.
 - **Les blocs Robot** (`outils/robots/pilote-<robot>.ts`, catégorie orange « Robot ») : les mêmes blocs pour les deux
   robots (avancer, reculer, tourner à gauche/droite, roues gauche % droite %, roue, arrêter ; distance devant (cm),
   obstacle à gauche/droite, sol noir / sol blanc à gauche/droite, luminosité ; phares de couleur), donc le même
@@ -544,7 +563,9 @@ Première et de la Seconde SI. Adresses directes : `robots.html#keyestudio/sumo`
   compilateur de MakeCode (pxt-microbit 9.0.12) : les 16 étapes du tutoriel Keyestudio et les 14 de la Maqueen lues par
   l'analyseur de tutoriels de MakeCode, chaque indice transformé en vrais blocs (aucun bloc gris), le programme final et
   le programme de départ compilés pour chaque robot ; la page testée dans Chrome (garder, reprendre, recommencer,
-  téléphone). Pas encore essayé sur les robots eux-mêmes ni avec le vrai MakeCode chargé dans la page.
+  téléphone). Ensuite, le compte et « En direct » testés dans Chrome en mode démo (47 vérifications : élève pas
+  connecté puis connecté, autre poste, recommencer, aperçu, vignettes et copie côté professeur, Seconde SI, BTS). Pas
+  encore essayé sur les robots eux-mêmes ni avec le vrai MakeCode chargé dans la page.
 - **Il faut Internet**, et que le réseau du lycée laisse passer makecode.microbit.org (au bout de 40 s sans réponse, la
   page le dit).
 
@@ -640,6 +661,7 @@ supabase/signalements.sql   à passer une fois sur une base existante : les sign
 supabase/codes.sql          à passer une fois sur une base existante (rejouable) : les codes des élèves, visibles dans l'espace prof
 supabase/schemas.sql        à passer une fois sur une base existante (rejouable) : les schémas de l'atelier gardés sur le compte de l'élève, et ceux qu'il envoie au professeur
 supabase/direct.sql         à passer une fois sur une base existante (rejouable) : « En direct », le travail en cours des élèves connectés que le professeur regarde
+supabase/robots.sql         à passer une fois (rejouable) : les programmes des robots sur le compte des élèves, et l'atelier « robots » d'« En direct »
 supabase/projets.sql        à passer une fois sur une base existante (rejouable, à repasser après chaque mise à jour) : les projets BTS 2 (attribution, travail des étudiants, validations) et l'espace de dépôt (table depots, stockage privé « depots »)
 ```
 

@@ -2,7 +2,8 @@
 --  SI Papara — « En direct » : le travail en cours des élèves connectés, que le professeur regarde pendant la séance
 --  (page « En direct » de l'espace professeur, comme une classe Tinkercad). L'atelier schémas pousse le schéma de
 --  l'élève quand il change (au plus toutes les 10 s) et un signe de vie toutes les 30 s ; l'atelier 3D du planeur
---  pourra faire de même (atelier « planeur »).
+--  fait de même (atelier « planeur »), et la page Robots aussi : le programme en cours et la mission du tutoriel
+--  (atelier « robots », entrainements/robots.html).
 --  À coller dans Supabase > SQL Editor > New query > Run (après chaque mise à jour de ce fichier).
 --  Rejouable sans risque. Ne touche à rien d'autre dans la base.
 --  (Le même bloc est aussi à la fin de schema.sql, pour une installation neuve.)
@@ -12,7 +13,7 @@
 -- { quoi, sim, n, f, doc }), quand le travail a changé (maj_le) et quand l'élève a donné signe de vie (vu_le).
 create table if not exists public.direct (
   eleve_id uuid not null references public.eleves on delete cascade,
-  atelier  text not null check (atelier in ('schemas', 'planeur')),
+  atelier  text not null check (atelier in ('schemas', 'planeur', 'robots')),
   etat     jsonb not null default '{}'::jsonb,
   info     jsonb not null default '{}'::jsonb,
   maj_le   timestamptz not null default now(),
@@ -20,6 +21,9 @@ create table if not exists public.direct (
   primary key (eleve_id, atelier)
 );
 create index if not exists direct_atelier on public.direct (atelier, vu_le desc);
+-- une table créée avant la page Robots : elle accepte aussi l'atelier « robots » (rejouable)
+alter table public.direct drop constraint if exists direct_atelier_check;
+alter table public.direct add constraint direct_atelier_check check (atelier in ('schemas', 'planeur', 'robots'));
 
 -- Sécurité : rien n'est lisible avec la clé publique. Les élèves écrivent par la fonction ci-dessous (jeton) ;
 -- le professeur lit la table et peut en effacer des lignes.
@@ -36,7 +40,7 @@ create or replace function public.direct_pousser(p_jeton uuid, p_atelier text, p
 returns timestamptz language plpgsql security definer set search_path = public as $$
 declare v uuid := _eleve(p_jeton); t timestamptz := now(); i jsonb := coalesce(p_info, '{}'::jsonb);
 begin
-  if p_atelier is null or p_atelier not in ('schemas', 'planeur') then raise exception 'DIRECT_ATELIER'; end if;
+  if p_atelier is null or p_atelier not in ('schemas', 'planeur', 'robots') then raise exception 'DIRECT_ATELIER'; end if;
   if jsonb_typeof(i) <> 'object' or pg_column_size(i) > 4000 then i := '{}'::jsonb; end if;
   if p_etat is not null then
     if jsonb_typeof(p_etat) <> 'object' then raise exception 'DIRECT_INVALIDE'; end if;
