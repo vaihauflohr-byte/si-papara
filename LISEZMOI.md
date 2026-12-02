@@ -727,7 +727,11 @@ Vérifications :
   deuxième envoi ; ancien chargeur à 57 600 bauds ; port déjà pris ; rien au bout du câble.
   (`OPTIBOOT=…/optiboot_atmega328.hex`, du dépôt ArduinoCore-avr.)
 - La page (Chrome sans écran, faux port série) : 24 vérifications ; tatami : le programme final du mBot gagne.
-- Reste à faire par le professeur : un envoi sur un vrai mBot (le câble, le port CH340 de l'ordinateur du lycée).
+- Essai dans le vrai MakeCode (Chrome du professeur) : le tutoriel du mBot s'ouvre avec `controller=2`, son bouton
+  Télécharger arrive à la page (message `download`), le panneau d'envoi demande le port.
+- Reste à faire par le professeur : un envoi sur un vrai mBot (le câble, le port CH340 de l'ordinateur du lycée ; le
+  pilote CH340 vient avec mBlock). L'envoi remplace le programme d'usine du mBot : pour revenir à mBlock, mBlock
+  le remet (mise à jour du micrologiciel).
 
 ## 5. Ajouter du contenu
 

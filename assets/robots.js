@@ -261,7 +261,8 @@
       <li>La première fois : <b>Choisir le port du robot</b>, choisis « USB-SERIAL CH340 » (ou « USB Serial ») dans la liste, puis <b>Connexion</b>. Les fois suivantes, Télécharger suffit.</li>
       <li>Attends « C'est dans le robot » (quelques secondes), débranche le câble, mets l'interrupteur sur ON.</li>
     </ol>
-    <p class="discret">La liste est vide ? Change de câble ou de prise USB, et ferme mBlock s'il est ouvert. Un bloc ne marche pas sur le ${R.court} ? La page te dit lequel : enlève-le ou remplace-le.</p>`;
+    <p class="discret">La liste est vide ? Change de câble ou de prise USB, et ferme mBlock s'il est ouvert. Toujours vide : il manque peut-être sur cet ordinateur le pilote « CH340 » du câble (il vient avec mBlock) : préviens ton professeur.
+      Un bloc ne marche pas sur le ${R.court} ? La page te dit lequel : enlève-le ou remplace-le.</p>`;
     return `<ol>
       <li>Branche la micro:bit à l'ordinateur avec un câble USB qui <b>transfère les données</b> (un câble de chargeur de téléphone ne marche souvent pas).</li>
       <li>Dans MakeCode, clique sur <b>Télécharger</b>, en bas à gauche.</li>
