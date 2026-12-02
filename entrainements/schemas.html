@@ -428,6 +428,17 @@ button.lien{background:none;border:0;padding:0;margin:0;font:inherit;color:var(-
 .pid-g label{display:flex;flex-direction:column;gap:2px;font-size:.75rem;color:var(--ink-2)}
 .pid-g input{width:100%;min-width:0;min-height:34px;padding:3px 6px;font-family:var(--f-mono);font-size:.9rem}
 .sy .chauffe-r{stroke:#e8590c;stroke-width:2.6}
+/* chaudière vapeur, brûleur, avertisseur sonore, pressostats et niveaux (2 décembre) */
+.sy .flamme{fill:none;stroke:var(--ink-3);stroke-width:1;stroke-dasharray:2 2}
+.sy .flamme.on{fill:#fd7e14;stroke:#e8590c;stroke-dasharray:none;animation:sc-flamme .45s ease-in-out infinite alternate}
+@keyframes sc-flamme{from{opacity:.7}to{opacity:1}}
+.sy .foyer,.sy .tube{fill:var(--paper-2);stroke-width:1.1}
+.sy .glace,.sy .flotteur-s{fill:var(--sc-feuille);stroke-width:1.2}
+.sy .vapeur-f{fill:var(--paper-2);stroke:none}
+.sy .tuyau.vap{stroke:#adb5bd}
+.sy .jet.vap{stroke:#adb5bd;stroke-width:3}
+.sy .son{stroke:var(--bad);stroke-width:1.6;animation:sc-cligne .6s steps(2) infinite}
+@media (prefers-reduced-motion:reduce){.sy .flamme.on,.sy .son{animation:none}}
 .cmd.flash,.gf-e.flash{box-shadow:0 0 0 3px var(--accent)}
 .pn .deux{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
 .pn-plus{margin-top:10px}.pn-plus summary{cursor:pointer;font-size:.86rem;color:var(--ink-2)}
