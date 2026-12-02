@@ -537,7 +537,7 @@ Première et de la Seconde SI. Adresses directes : `robots.html#keyestudio/sumo`
   dans la page du professeur à partir du texte (rien de ce qu'envoie l'élève n'y est exécuté). « Ouvrir une copie dans
   MakeCode » lit son programme sur son compte (`robots_eleves`, lisible par le professeur) et l'ouvre dans un nouvel
   onglet (`robots.html#copie`) : pour l'envoyer sur un robot ou le corriger, sans rien garder ni toucher au sien.
-- **À faire une fois** : Supabase → SQL Editor → New query → colle **`supabase/robots.sql`** → Run (rejouable ; il crée
+- **À faire une fois** (**fait le 1er décembre au soir**) : Supabase → SQL Editor → New query → colle **`supabase/robots.sql`** → Run (rejouable ; il crée
   aussi la table `direct` si elle manque, et lui fait accepter l'atelier `robots`). Essayé sur une base PostgreSQL de
   test (PGlite) : fonctions, refus, droits, rejeu sur une base qui a déjà `direct`.
 - **Les blocs Robot** (`outils/robots/pilote-<robot>.ts`, catégorie orange « Robot ») : les mêmes blocs pour les deux
