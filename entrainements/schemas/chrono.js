@@ -6,7 +6,8 @@
    - sorties : voyants, électrovannes (1 = alimenté) ; moteurs : vitesse avec son sens, couplage étoile ou triangle ;
    - automate : entrées et sorties qui ont servi, étapes actives du GRAFCET ;
    - grandeurs : fréquence du variateur, potentiomètre, position du chariot, niveau de la cuve, caisses du tapis, lisse de la
-     barrière, cabine et porte du monte-charge, niveau de la station de pompage.
+     barrière, cabine et porte du monte-charge, niveau de la station de pompage ; chaudière (2 décembre) : pression, niveau
+     d'eau, température ; afficheurs à seuils (mesure, relais) ; brûleur (flamme, mise en sécurité), klaxon.
    L'éditeur appelle demarrer(schema, E) au lancement de la simulation, echantillon(E) quand l'état change,
    tic(t) sinon (pour faire défiler), arreter() à la fin. On ne garde que les changements ([t, v]).
    Un clic sur le tracé pose un repère : le bandeau donne alors l'écart de temps avec le curseur.
@@ -24,7 +25,7 @@
   const nf = (x, d) => { const k = 10 ** (d || 0); return String(Math.round(x * k) / k).replace(".", ","); };
   const GROUPES = [["cmd", "Commandes"], ["bob", "Bobines"], ["pro", "Protections"], ["sor", "Sorties"], ["api", "Automate"], ["ana", "Grandeurs"]];
   const SOUS = { bp_no: "bouton", bp_nf: "bouton", arret_urgence: "arrêt d'urgence", selecteur: "sélecteur", interrupteur: "interrupteur",
-    fdc_no: "fin de course", fdc_nf: "fin de course", capteur: "capteur", capteur3: "capteur" };
+    fdc_no: "fin de course", fdc_nf: "fin de course", capteur: "capteur", capteur3: "capteur", pressostat: "pressostat", flotteur: "interrupteur de niveau", thermostat: "thermostat" };
   const FENETRES = [[10000, "10 s"], [20000, "20 s"], [60000, "1 min"], [120000, "2 min"], [300000, "5 min"]];
   const GARDE = 10 * 60 * 1000;   // on garde 10 minutes d'historique
 
@@ -95,6 +96,20 @@
       else if (t === "montecharge") {
         ajouter({ k: "o:" + r, lib: r, sous: "cabine (en haut en haut)", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => (v < 0.01 ? "en bas" : v > 0.99 ? "en haut" : nf(v * 100) + " %"), lire: (E) => { const a = A(E, r); return a && a.pos != null ? a.pos : null; } });
         ajouter({ k: "p:" + r, lib: r, sous: "porte (1 = fermée)", g: "ana", ty: "bin", lire: (E) => { const a = A(E, r); return a && a.porte != null ? !!a.porte : null; } });
+      } else if (t === "avertisseur") ajouter({ k: "a:" + r, lib: r, sous: "klaxon (1 = il sonne)", g: "sor", ty: "bin", lire: (E) => { const a = A(E, r); return a ? !!a.alim : null; } });
+      else if (t === "bruleur") {
+        ajouter({ k: "a:" + r, lib: r, sous: "brûleur (1 = flamme)", g: "sor", ty: "bin", lire: (E) => { const a = A(E, r); return a ? !!a.flamme : null; } });
+        ajouter({ k: "p:" + r, lib: r, sous: "brûleur en sécurité (défaut)", g: "pro", ty: "bin", auto: true, lire: (E) => { const a = A(E, r); return a ? !!a.defaut : null; } });
+      } else if (t === "afficheur") {
+        const Q = (M && M.parametres(pc)) || {}, pt = Q.entree === "pt100", u = pt ? "°C" : Q.unite || "", dc = Math.max(0, Math.min(3, Number(Q.dec) || 0));
+        const a0 = pt ? 0 : Number(Q.min) || 0, a1 = pt ? 100 : Number(Q.max) || 1;
+        ajouter({ k: "o:" + r, lib: r, sous: "mesure affichée", g: "ana", ty: "ana", min: Math.min(a0, a1), max: Math.max(a0, a1), fmt: (v) => nf(v, dc) + (u ? " " + u : ""), lire: (E) => { const a = A(E, r); return a && !a.err && a.val != null ? a.val : null; } });
+        for (const [n, f] of [[1, Q.f1], [2, Q.f2]]) if (f === "haut" || f === "bas") ajouter({ k: "r:" + r + "-" + n, lib: r, sous: `relais R${n} (1 = fermé)`, g: "ana", ty: "bin", auto: true, lire: (E) => { const a = A(E, r); return a ? !!a["r" + n] : null; } });
+      } else if (t === "chaudiere") {
+        const Q = (M && M.parametres(pc)) || {};
+        ajouter({ k: "o:" + r, lib: r, sous: "pression de la chaudière", g: "ana", ty: "ana", min: 0, max: Number(Q.soupape) || 10, fmt: (v) => nf(v, 2) + " bar", lire: (E) => { const a = A(E, r); return a && a.pres != null ? a.pres : null; } });
+        ajouter({ k: "n:" + r, lib: r, sous: "niveau d'eau", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => nf(v * 100) + " %", lire: (E) => { const a = A(E, r); return a && a.niv != null ? a.niv : null; } });
+        ajouter({ k: "t:" + r, lib: r, sous: "température de l'eau", g: "ana", ty: "ana", auto: true, min: 0, max: 200, fmt: (v) => nf(v) + " °C", lire: (E) => { const a = A(E, r); return a && a.temp != null ? a.temp : null; } });
       } else if (t === "station") ajouter({ k: "o:" + r, lib: r, sous: "niveau de la bâche", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => nf(v * 100) + " %", lire: (E) => { const a = A(E, r); return a && a.niv != null ? a.niv : null; } });
     }
     // la pince ampèremétrique, si on la pose : le courant qu'elle mesure (jusqu'à 6 In du plus gros moteur)

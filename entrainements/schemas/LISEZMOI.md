@@ -153,6 +153,14 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
      **Four** (1er décembre) : une étuve chauffée par sa résistance (réglage « Résistance chauffante »), mesurée par sa
      sonde (réglage « Sonde ») ; l'intérieur rougeoie avec la chaleur, l'afficheur donne la température ; bouton
      « Ouvrir la porte » sur sa carte (il perd alors sa chaleur trois fois plus vite).
+     **Chaudière vapeur** (2 décembre, pour les projets U61-U62) : une chaudière à tubes de fumée, en schéma de procédé.
+     Elle nomme son **brûleur**, le moteur de sa **pompe alimentaire** (sens 1) et, si on veut, ses transmetteurs de
+     pression et de niveau et sa sonde PT100. L'eau chauffe quand la flamme brûle, et la pression suit la température
+     (vapeur saturée : 8 bar vers 175 °C). La vapeur demandée par l'usine (curseur) vide la chaudière ; la pompe la remplit
+     d'eau froide. Sa carte donne la pression, la température, le niveau, la flamme et la pompe ; le bouton « Ouvrir la
+     purge » fait baisser le niveau vite. Une flamme sous 10 % de niveau chauffe des tubes à sec : c'est le danger que
+     le journal et les remarques signalent. La soupape s'ouvre à son réglage (10 bar) et se referme 0,5 bar plus bas.
+     Rien ne se régule tout seul : la régulation et les sécurités sont celles que l'élève câble.
    - **Régulateur PID** (catégorie « Automate, variateur, démarreur », repère REG, 1er décembre) : alimenté en 230 V
      (L, N, en haut), il lit sa sonde PT100 (T1, T2, à droite : « ---- » sans sonde) et commande, par sa sortie logique
      (+, −, à gauche ; 24 V continu), un **relais statique** (« Contacteurs et relais », KS : sortie 1/L1 – 2/T1, entrée A1+ A2− en continu)
@@ -174,6 +182,32 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
      étendue, en bar) ou un niveau (LT, 0-100 %) et le donne par un courant : 4 mA en bas, 20 mA en haut. Deux fils :
      + au +24V du variateur, − sur AI3. La partie opérative le nomme (réglage « Transmetteur » du surpresseur, ou de la
      cuve). En simulation, il affiche son courant ; branché à l'envers, rien ne passe.
+   - **Pressostat, interrupteur de niveau, thermostat** (catégorie « Commande », repère B, 2 décembre) : un contact
+     actionné par la pression, le niveau d'eau ou la température d'une partie opérative. Le réglage « Monté sur » choisit
+     la partie opérative ; il se remplit tout seul quand une seule convient (chaudière ou surpresseur pour la pression ;
+     chaudière, cuve ou station pour le niveau ; chaudière ou four pour la température).
+     Réglages :
+     - contact : à fermeture ou à ouverture, avec ses numéros ;
+     - seuil et différentiel : il bascule au seuil et revient au seuil moins le différentiel ; un interrupteur de
+       niveau est actionné quand l'eau est au-dessus de son seuil ;
+     - réarmement : automatique (régulation) ou manuel (sécurité : au défaut, il se verrouille jusqu'au réarmement, qui
+       ne prend que si la grandeur est revenue).
+
+     Un même appareil peut avoir plusieurs contacts (même repère). Monté sur rien, on l'actionne à la main.
+     En simulation, la mesure s'affiche à côté du contact, avec « verrouillé » s'il l'est. La liste des commandes donne
+     trois boutons : Actionner (s'il n'est monté sur rien), Réarmer (réarmement manuel) et Bloquer (une panne : il reste
+     dans son état).
+   - **Brûleur** (catégorie « Récepteurs », repère E) : alimenté (L, N, 230 V), il prébalaye le foyer (4 s par défaut),
+     puis allume sa flamme. Ses sorties de report : **SERV**, sous tension quand la flamme brûle, et **DEF**, sous tension
+     quand il est en sécurité. Sa carte a deux boutons : « Perte de flamme » (une panne : sa boîte le met en sécurité) et
+     « Réarmer ».
+   - **Afficheur à seuils** (catégorie « Automate, variateur, démarreur », repère P) : alimenté en 230 V (L, N en haut),
+     il lit un transmetteur 4-20 mA (son + sur +24V, son − sur mA) ou une sonde PT100 (T1, T2). On règle l'échelle
+     (valeurs à 4 mA et à 20 mA), l'unité et les décimales, et ses deux relais R1 (11-14) et R2 (21-24) : « haut » ou
+     « bas », seuil et hystérésis. Sans courant (fil coupé, à l'envers), il affiche « Err » et ferme ses relais en
+     service : une alarme plutôt qu'une mesure fausse.
+   - **Avertisseur sonore** (klaxon, catégorie « Récepteurs », repère HA) : une charge, comme un voyant ; en simulation,
+     des ondes rouges montrent qu'il sonne.
    - **Régulation PID du variateur** (réglage « Consigne de vitesse » : « régulation PID », 1er décembre) : la mesure
      arrive sur AI3 ; le variateur compare à sa consigne rPI (en % de l'étendue du transmetteur, les réglages disent
      aussi en bar) et règle la fréquence ; gains P (rPG), I (rIG, en 1/s), D (rdG, en s), comme sur un ATV. Pendant la
@@ -483,6 +517,7 @@ Au doigt : glisser dans le vide déplace la feuille, deux doigts zooment, un app
 | `surpresseur` | surpresseur, régulation PID de la pression : Q1, U1 (consigne de vitesse « régulation PID », consigne 30 %, P 1, I 0,7, D 0), M1 (la pompe) ; S1 (interrupteur) entre le +24V et LI1 ; le transmetteur de pression B1 (4-20 mA, 0-10 bar), son + au +24V, son − sur AI3 ; PO1 (pmax 6 bar, ballon 2 s, robinets 30 %). S1 : 3 bar en 5 s environ, la pompe vers 37 Hz ; robinets à 60 % : 41 Hz |
 | `niveau` | cuve, régulation PID du niveau : le même câblage que `surpresseur` ; B1 transmetteur de niveau (LT), U1 consigne 50 %, P 4, I 0,5 ; la cuve (remplie en 10 s à 50 Hz, sortie 40 %, départ 20 %, sans flotteurs). S1 : 50 % en 12 s environ, la pompe vers 20 Hz ; sortie à 70 % : 35 Hz |
 | `four` | four, régulation PID de la température : L et N par Q1 (disjoncteur 2 pôles, N à gauche), le relais statique KS1 (sortie 1/L1 – 2/T1) et la résistance E1 (2 kW, 230 V) ; le régulateur REG1 (230 V après Q1 ; consigne 150 °C, Xp 10 °C, Ti 40 s, Td 5 s, période 2 s) : sortie + sur A1+, − sur A2−, la sonde PT100 B1 sur T1 et T2 ; le four PO1 (300 °C chauffé tout le temps, 60 s, inertie 8 s, 20 °C). 150 °C en 80 s environ, sans dépasser |
+| `chaudiere` | chaudière vapeur (projets U61-U62) : la pompe alimentaire (Q1, KM1, F1 1,8 A, M1 0,75 kW) ; commande en 230 V par F2 et S1 (marche) ; la chaîne du brûleur E1 : B1 (pressostat de régulation, 11-12, 8 bar, différentiel 1 bar), B2 (pressostat de sécurité, 9 bar, réarmement manuel), B3 et B4 (niveau très bas, 25 % et 18 %, manuels) ; la pompe : F1 95-96, B5 (niveau, 11-12, 70 %, différentiel 15 %), KM1 ; voyants H1 (sous tension), H2 (brûleur, par SERV), H4 et H5 (niveau très bas, par B3 et B4 21-22) ; l'alarme générale KA1 (B2 13-14, B3 et B4 31-32, DEF de E1, en parallèle), H6, le klaxon HA1 par KA1 23-24 et KA2 21-22, l'acquittement S2 avec KA2 en auto-maintien (KA1 33-34) ; les afficheurs P1 (pression, B7 0-16 bar, R1 ≥ 8,7 bar) et P2 (niveau, B8, R1 ≤ 35 %), la préalarme H3 ; P3 (température, sonde PT100 B9) ; PO1 (6 bar au départ, niveau 60 %, vapeur 40 %, soupape 10 bar, chauffe 60 s). S1 : la pression oscille entre 5,7 et 8,1 bar, le niveau entre 55 et 70 % |
 | `demarreur` | démarreur progressif : Q1 (25 A), U1, M1 (11 kW) ; S1 (interrupteur) entre le +24V et RUN ; H1 (vert, « Démarré ») par R2A-R2C, en 230 V (repères L et N). S1 : rampe de 5 s à 3,5 In (85 A), puis H1 |
 | `securite` | arrêt d'urgence sur module de sécurité : Q1 (disjoncteur moteur), KM1 et KM2 en série, M1 ; KA1 (24 V continu, repères +24 et 0V) : S0 (11-12 sur S11-S12, 21-22 sur S21-S22), boucle S33-S34 (S3 « Réarmement », KM1 21-22, KM2 21-22), 13-14 → KM1, 23-24 → KM2, 41-42 → H1 (orange, « AU »). S3 : armé, M1 tourne ; S0 : tout retombe ; « Souder » KM1 puis S0 : KM2 coupe, KA1 refuse de se réarmer |
 | `defaut-tt` | sécurité électrique, schéma TT : Q1, l'interrupteur différentiel Q2 (3 pôles, 300 mA), KM1, F1, M1 (PE relié) ; commande marche-arrêt. Défaut sur M1 : Q2 déclenche (7,7 A) |
@@ -533,11 +568,11 @@ les mesures et les erreurs sont gardées (`schemas:dep:<élève>:<id>`, la panne
 
 ## Les défis (`exemples.js`, `DEFIS`)
 
-**Rangés en quatre parcours, du plus simple au plus dur (1er décembre, demande d'Olivier : « c'est un peu brouillon quand
+**Rangés en cinq parcours, du plus simple au plus dur (1er décembre, demande d'Olivier : « c'est un peu brouillon quand
 on commence les défis, ce n'est pas progressif »).** `PARCOURS` (dans `exemples.js`, juste après `DEFIS`) donne, pour chaque
 parcours, `id`, `nom`, `court` (l'en-tête du tableau du professeur), `resume` et la liste ordonnée des identifiants :
 1. **Commander un moteur** (16 défis : du voyant au démarrage étoile-triangle et à l'arrêt d'urgence) ; 2. **Protéger et
-alimenter** (3) ; 3. **Automate et variateur** (12) ; 4. **Réguler** (4). Au chargement, `DEFIS` est remis dans cet ordre,
+alimenter** (3) ; 3. **Automate et variateur** (12) ; 4. **Réguler** (4) ; 5. **Chaudière vapeur** (6, 2 décembre). Au chargement, `DEFIS` est remis dans cet ordre,
 chaque défi reçoit `parcours`, et le titre du schéma de départ prend le nouveau numéro (« Défi 4 · L'auto-maintien »).
 Les **identifiants ne changent pas** : la progression des élèves, leurs notes, les liens `#defi=…` et le suivi du
 professeur restent justes ; seuls les numéros affichés suivent l'ordre (`numDefi(id)` dans `editeur.js` pour les textes
@@ -551,11 +586,11 @@ Ces deux défis et la lampe ont un petit schéma dans leur indice (`aideLampe`, 
 Fenêtre « Défis » : un titre par parcours (« 1. Commander un moteur · 2 sur 16 réussis ») et sa phrase, puis ses cartes ;
 en haut, un bouton « Commencer : défi 1 · Allume la lampe → » (puis « Continuer : … », le premier défi pas encore réussi
 dans l'ordre), dont la carte est entourée (`df-ensuite`) ; quand tout est réussi : « Tous les défis sont réussis. Bravo ! ».
-La carte du défi ouvert dit « Défi 2 sur 35 · Commander un moteur · ●○○ ». « Défi suivant » suit le même ordre. La
+La carte du défi ouvert dit « Défi 2 sur 41 · Commander un moteur · ●○○ ». « Défi suivant » suit le même ordre. La
 réussite qui termine un parcours l'annonce, une seule fois (`premiereReussite`, `finParcours`) : « Parcours 1 terminé :
 Commander un moteur. Le parcours 2 t'attend : Protéger et alimenter (fenêtre « Défis »). »
 Professeur (`prof.js`, page Atelier schémas) : une ligne d'en-tête nomme les parcours (Moteur, Protection, Automate,
-Régulation) au-dessus des numéros, et un trait sépare les parcours. Essai : `/tmp/parcours/e2e_parcours.py` (PC et
+Régulation, Chaudière) au-dessus des numéros, et un trait sépare les parcours. Essai : `/tmp/parcours/e2e_parcours.py` (PC et
 téléphone, 26 contrôles) ; les solutions des deux nouveaux défis sont dans `t_moteur2.js` (`/tmp/verif-schemas`).
 
 | N° | Identifiant | Défi | Ce que « Vérifier » rejoue |
@@ -599,6 +634,13 @@ téléphone, 26 contrôles) ; les solutions des deux nouveaux défis sont dans `
 | 33 | `d31-niveau` | Le niveau de la cuve (l'exemple `niveau`, P 2 sans I) | S1 : 50 % (à 4 % près) en 30 s, jamais plus de 55 %, stable (moins de 2 % sur 3 s) ; sortie à 70 % : jamais sous 42 %, 50 % en 30 s, stable. Réussissent : P 4 et I 0,5, P 4 et I 1, P 8 et I 1 ; échouent : sans I (le niveau reste à 1 − sortie / P), P 0,5 et I 0,5 (dépasse, oscille), P 2 et I 0,5 (dépasse) |
 | 34 | `d32-four` | Régler le régulateur du four (l'exemple `four`, Xp 20 °C, ni Ti ni Td) | 150 °C (à 1 °C près) en 2 minutes, jamais plus de 155 °C, stable (moins de 2 °C sur 10 s) ; porte ouverte 5 s puis fermée : 150 °C en une minute, stable. Réussissent par exemple : Xp 10 Ti 40 Td 5, Xp 20 Ti 40 Td 5, Xp 5 Ti 20 ; échouent : sans Ti (141 °C ; 148 °C avec Xp 5), Xp 40 Ti 120 (trop lent) |
 | 35 | `d33-identifier` | Identifier puis régler le four (l'exemple `four`, REG1 en manuel à 0 %, Xp 50 °C, ni Ti ni Td) | REG1 en automatique : 150 °C (à 1 °C près) au bout de 5 minutes ; la consigne passe à 170 °C (action `pid` du scénario) : dépassement au plus 15 %, temps de réponse à 5 % au plus 60 s, erreur statique au plus 1 °C (essais `dep`, `tr5`, `erreur`). La consigne guide l'identification en boucle ouverte (manuel à 50 %, K, t28, t40, Broïda τ = 5,5 (t40 − t28), T = 2,8 t28 − 1,8 t40) et le calcul d'un PI (Kr = 0,8 τ / (K T), Xp = 100 / Kr, Ti = τ), fractions écrites en entier. Réussissent : Xp 41 Ti 61 (Broïda avec les relevés de la carte, 14 %), Xp 48 Ti 58, Xp 44 Ti 61 Td 3, Xp 10 Ti 40 Td 5 ; échouent : le départ (manuel), sans Ti (130 °C), Xp 5 Ti 20 (17 %), resté en manuel |
+| | **Parcours 5** | **Chaudière vapeur** | Brûleur, pressostats, sécurités de manque d'eau, pompe alimentaire, voyants, afficheurs à seuils, alarme : le coffret d'une chaufferie (l'exemple `chaudiere`, pièce par pièce ; `exempleChaudiere({ sans, nonCable, capteurs, P1, P2, chaudiere, po })`). |
+| 36 | `d36-bruleur` | Le brûleur et son pressostat (chaîne pas câblée, B1 réglé à 12 bar ; sans sécurités ni pompe : niveau 90 %, vapeur 25 %) | S1 : flamme en 6 s ; la pression monte entre 7,9 et 8,5 bar (`pic` en intervalle), jamais la soupape (`sure`) ; une minute de plus : jamais sous 6 bar ; S1 : arrêt. Échouent : B1 à 12 bar (la soupape s'ouvre), différentiel 2 bar (5,3 bar), contact à fermeture |
+| 37 | `d37-securites-chaudiere` | Les sécurités (B2, B3, B4 posés, pas câblés, réglages par défaut : 8 bar, 30 %, automatiques) | S1 ; B1 bloqué fermé (`coincer` « repos ») : B2 coupe entre 8,6 et 9,4 bar, pas de soupape ; B1 réparé : B2 reste en sécurité ; réarmé : la flamme revient ; B4 bloqué « dans l'eau », purge : B3 coupe seul, jamais à sec ; l'eau revenue, le brûleur ne repart pas seul ; B3 bloqué, purge : B4 coupe seul. Échouent : les réglages du départ, B2 automatique, B3 et B4 automatiques, B2 à 10,5 bar |
+| 38 | `d38-pompe-alimentaire` | La pompe alimentaire (commande pas câblée ; B5 en contact à fermeture ; niveau 40 %) | S1 : KM1, M1 ; à 70 % : arrêt (`nmax` 75) ; deux minutes : le niveau redescend entre 50 et 60 % (`nmin` en intervalle) sans dépasser 75 % ; purge : la pompe tourne ; F1 déclenche : arrêt ; réarmé : elle repart. Échouent : contact à fermeture, sans différentiel (la pompe bat autour de 70 %), seuil 85 % |
+| 39 | `d39-voyants-chaudiere` | Les voyants du coffret (posés, pas câblés) | repos : H1 seul ; S1 : flamme et H2 ; purge : H4 et H5, H2 éteint ; purge fermée : H4 et H5 restent (B3, B4 verrouillés) ; réarmés : H4 et H5 éteints, H2 |
+| 40 | `d40-afficheurs` | Les afficheurs à seuils (P1, P2, B7, B8, H3 posés, pas câblés ; P2 réglé 0-16 bar, sans relais) | repos : P1 6 bar, P2 60 %, H3 éteint ; S1 et purge : H3 (R1 de P2) ; purge fermée : H3 éteint ; B1 bloqué : au-dessus de 8,7 bar, H3 (R1 de P1), puis B2 coupe. Échouent : P2 pas réglé (il affiche 9,6), relais « haut », seuil de P1 à 9,5 bar |
+| 41 | `d41-alarme-chaudiere` | L'alarme générale (KA1, KA2, H6, HA1, S2 et les contacts posés, pas câblés) | S1 : pas d'alarme ; perte de flamme : KA1, H6, HA1 ; S2 : HA1 se tait, H6 reste, KA2 maintenu ; E1 réarmé : tout retombe ; purge : l'alarme revient et sonne ; S2 ; B3 et B4 réarmés : tout retombe ; B1 bloqué : B2 déclenche l'alarme |
 
 Le défi 22 (`d8-grafcet`, GRAFCET) garde des fins de course actionnés à la main (sans chariot) : ses essais cliquent sur S3 et S4.
 
@@ -673,6 +715,13 @@ la page (« Lire les symboles ») montre chaque symbole avec son numéro.
 | moteur deux vitesses (Dahlander) | 06-04-01 | le moteur 6 bornes, repères 1U 1V 1W (petite vitesse) en haut, 2U 2V 2W (grande vitesse) en bas, « 2 vitesses » ; en simulation, « petite vitesse » ou « grande vitesse » |
 | automate, variateur | boîte avec ses bornes | les voyants de l'automate et l'afficheur du variateur n'apparaissent qu'en simulation ; variateur : symbole du convertisseur (06-14) |
 | cuve (partie opérative) | ISO 10628, ISO 1219 | réservoir à l'air libre, pompe (cercle et triangle plein vers la sortie) et son moteur M, vanne ; interrupteurs de niveau en repère d'instrument (LSL, LSH) |
+| pressostat | 07-02-01, 07-02-03 ; boîte « p » | contact à fermeture ou à ouverture, relié en pointillé à la boîte « p », la grandeur qui l'actionne (pratique QElectroTech) ; à côté, le réglage (« ≥ 8 bar », « sécu. » pour un réarmement manuel) |
+| interrupteur de niveau | 07-02-01, 07-02-03 ; 02-14-01 | le flotteur (ellipse) relié au contact ; le réglage en % |
+| thermostat | 07-09-01, 07-09-02 | le contact et « θ » à côté |
+| avertisseur sonore (klaxon) | 08-10-05 | corps et pavillon évasé ; en simulation, les ondes |
+| afficheur à seuils | 08-01-01 (appareil indicateur), dans une boîte | écran, unité, voyants des relais R1 et R2 avec leur seuil ; bornes L N, +24V mA (ou T1 T2), 11 14 21 24 |
+| brûleur | pas de symbole normalisé : une boîte | ventilateur (prébalayage) et flamme ; bornes L, N, SERV, DEF |
+| chaudière (partie opérative) | ISO 10628 | corps cylindrique, foyer et tube de fumée, brûleur, manomètre, soupape, verre de niveau, purge, pompe alimentaire et sa bâche ; les instruments PT, TE, LT qu'elle nomme |
 
 | vérin et distributeur (tapis de tri) | ISO 1219-1 | vérin double effet (corps, piston, tige), distributeur 4/2 : deux cases, flèches de passage, pilotage par électroaimant (case barrée) et rappel par ressort, source de pression (cercle et triangle) et échappement |
 
@@ -825,6 +874,35 @@ Une étape : `{ n, init, com, actions: [{ t: "n" | "s" | "r" | "inc" | "ana", v,
   alternatif, il ne conduit pas, avec une remarque) et un contact 1-2 ; la résistance, une charge comme un voyant
   (courant P / U, cos φ 1, pour la pince et l'analyseur). Essais : `PO1: 150` (à 1 °C près), `"pic:PO1": 155`,
   `"stable:PO1": 2` (sur 10 s), action `porte` ; `REG1: true` (sortie allumée).
+- **Chaudière vapeur** (`chaudiere`, 2 décembre) : `integrerChaudiere`, par pas de 20 ms. La flamme (`flammeDe` :
+  brûleur alimenté, prébalayage fini, pas en sécurité) apporte la chaleur `hf` (retard 1,5 s). Avec B = 155 / durée,
+  vap = conso × 1,2 × √(p / 8) (borné), sou = 3 soupape ouverte et q la vitesse de la pompe :
+  - dT/dt = B (hf − vap − sou) − 0,002 (T − 20) + 0,005 q (80 − T) ;
+  - la pression est celle de la vapeur saturée, p = (T / 100)⁴ − 1 (100 °C : 0 bar ; 175 °C : 8,4 bar) ;
+  - le niveau varie de 0,05 q − 0,015 (vap + sou) − 0,08 × purge par seconde, de 0 à 115 %.
+
+  Une flamme sous 10 % de niveau donne « asec » (erreur, comptée) ; au-dessus de 97 %, la chaudière est « noyée »
+  (alerte). La soupape s'ouvre au réglage et se referme 0,5 bar plus bas. Les transmetteurs nommés donnent leur courant
+  (pression : p / étendue ; niveau : le niveau) ; la sonde PT100 voit la température. `prochainSysteme` : Infinity
+  (elle avance avec `continu()`).
+- **Pressostats, interrupteurs de niveau, thermostats** (`pressostat`, `flotteur`, `thermostat`) : liés à leur partie
+  opérative (`po`, sinon la seule qui a la grandeur : `GRANDEURS` de `modele.js`) et actionnés dans `appliquerCapteurs`
+  au seuil, avec retour au seuil − différentiel. En réarmement manuel, l'état de défaut (haut ; bas pour le niveau) se
+  verrouille (`verrou`, journal) ; `rearmer` ne déverrouille que si la grandeur est revenue. `coincer` (bascule,
+  « repos » ou « actionne ») fige le contact : c'est la panne des essais.
+- **Brûleur** (`bruleur`) : prébalayage (`prevent` s), puis flamme. L–SERV est fermé quand la flamme brûle, L–DEF quand
+  il est en sécurité. L'action `panne` (s'il est alimenté) le met en sécurité ; `rearmer` relance un cycle.
+- **Afficheur** (`afficheur`, `majAfficheur` dans `electronique`, `lireAfficheur` à chaque pas). Il trouve la sonde sur
+  T1-T2, ou le transmetteur dont le − est sur mA et le + au +24 de l'afficheur. Valeur = min + (max − min)(mA − 4) / 16 ;
+  rien sous 3,6 mA : Err. Relais « haut » ou « bas » avec hystérésis ; en Err, les relais en service sont fermés.
+- **Essais** (`constat`) :
+  - la chaudière : `PO1: 8` (à 0,4 bar près), `PO1: "sure"` (jamais à sec, jamais la soupape), `"pic:PO1"`,
+    `"creux:PO1"`, et le niveau `"nmax:PO1"`, `"nmin:PO1"` (en %, depuis `mesurer`). `pic`, `nmax` et `nmin` acceptent
+    aussi un intervalle `[mini, maxi]` ;
+  - le brûleur : `E1: true` (flamme), `E1: "defaut"` ;
+  - l'afficheur : `P1: 6` (à 3 % près), `P1: "err"` ;
+  - le klaxon : `HA1: true` (il sonne) ;
+  - les contacts : `B1: true` (actionné).
 - **Performances d'une régulation** (`suivrePerf`, appelée par `suivre` à chaque pas du four, du surpresseur et de la
   cuve ; 1er décembre) : `regulationDe` trouve la régulation qui tient la grandeur (le régulateur dont la sonde est
   dans le four ; le variateur en PID dont le transmetteur sur AI3 est celui de la partie opérative) : en marche ou non,
@@ -1255,6 +1333,17 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
 - `e2e_bureau.py`, `e2e_telephone.py`, `e2e_liens.py` (Playwright) : PC 1280×860 à la souris et au clavier,
   téléphone 390×844 au doigt (glisser, pincer, appui long, par `Input.dispatchTouchEvent`) en mode sombre, tablette
   en portrait, liens du tableau de bord ; aucune erreur de script.
+
+- Chaudière vapeur (2 décembre, hors du dépôt, dans le dossier de travail `chaud/`) :
+  - `ab.js` : non-régression. Les 69 exemples, défis et dépannages d'avant donnent exactement la même chose qu'avec le
+    moteur d'avant.
+  - `t2.js` : le scénario complet de l'exemple : régulation, pompe, purge, sécurités, B1 bloqué (B2 à 9,07 bar, pas de
+    soupape), perte de flamme, réarmements.
+  - `t3.js` : l'acquittement pendant l'alarme.
+  - `t_defis.js` : les six défis ; la solution passe, le départ échoue, et 13 variantes fautives échouent à la bonne
+    étape.
+  - `navig.py` (navigateur, PC et téléphone sombre) : l'exemple, la simulation (flamme, afficheurs, purge par la carte),
+    les réglages, la palette, un défi ; aucune erreur dans la page.
 
 ## Choix et limites
 

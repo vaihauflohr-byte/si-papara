@@ -30,6 +30,13 @@
     return { y: n1(2 - h), h, ax: n1(16 + 10 * Math.cos(a)), ay: n1(-56 + 10 * Math.sin(a)) };
   }
   const frBar = (v) => String(Math.round((Number(v) || 0) * 10) / 10).replace(".", ",");
+  /* chaudière : la surface de l'eau (niveau 0 % : y = 12, sous les tubes ; 100 % : y = −24, en haut du tube de niveau), l'eau du corps
+     et celle du tube de niveau, l'aiguille du manomètre (0 à 16 bar) */
+  function geoChaudiere(niv, pres) {
+    const ys = n1(12 - 36 * Math.max(0, Math.min(1.15, Number(niv) || 0))), yv = Math.max(-29, Math.min(15, ys));
+    const a = ((135 + 270 * c01((Number(pres) || 0) / 16)) * Math.PI) / 180;
+    return { y: ys, h: n1(34 - ys), yv, hv: n1(15 - yv), ax: n1(-40 + 9 * Math.cos(a)), ay: n1(-58 + 9 * Math.sin(a)) };
+  }
   // four : la lueur de l'intérieur (0 froid, 1 à 300 °C et plus)
   const lueurFour = (temp) => n1(Math.max(0, Math.min(1, ((Number(temp) || 20) - 40) / 260)) * 0.85);
   // barrière (vue de dessus) : la lisse part du pied (0, −22) et traverse la voie ; levée, on la voit raccourcie ;
@@ -93,11 +100,19 @@
         h += P(`M${mid[0]} ${y - 2}H-19M${mid[0]} ${y + 2}H-19`, null, "act") + P(`M-13 ${y - 7}A7 7 0 0 0 -13 ${y + 7}`, null, "act"); break;
       case "t-":   // 07-05-02 / 07-05-04 : retardé quand il n'est plus actionné (temporisé repos)
         h += P(`M${mid[0]} ${y - 2}H-13M${mid[0]} ${y + 2}H-13`, null, "act") + P(`M-20 ${y - 7}A7 7 0 0 1 -20 ${y + 7}`, null, "act"); break;
+      case "p":    // pressostat : la liaison mécanique vers le capteur de pression (boîte « p », la grandeur qui l'actionne)
+        h += lien(-17) + R(-29, n1(y - 6), 12, 12, "act boite") + texte(-23, n1(y + 0.4), "p", "petit"); break;
+      case "niv":  // 02-14-01 actionné par le niveau d'un liquide : le flotteur (ellipse) et sa tige
+        h += lien(-16) + `<ellipse cx="-24" cy="${y}" rx="8" ry="4" class="act flotteur-s"/>` + P(`M-24 ${n1(y - 9)}V${n1(y - 4)}`, null, "act"); break;
+      case "theta": break;   // 07-09-01 / 07-09-02 sensible à la température : le θ est écrit à côté du contact
     }
     return h;
   }
-  const X_REF = { "": -13, th: -27, bp: -19, au: -28, rot: -24, man: -19, fdc: -14, prox: -31, "t+": -24, "t-": -24 };
-  const ACT = { bp_no: "bp", bp_nf: "bp", arret_urgence: "au", selecteur: "rot", interrupteur: "man", fdc_no: "fdc", fdc_nf: "fdc", capteur: "prox", contact_th_nf: "th", contact_th_no: "th" };
+  const X_REF = { "": -13, th: -27, bp: -19, au: -28, rot: -24, man: -19, fdc: -14, prox: -31, "t+": -24, "t-": -24, p: -33, niv: -35, theta: -13 };
+  const ACT = { bp_no: "bp", bp_nf: "bp", arret_urgence: "au", selecteur: "rot", interrupteur: "man", fdc_no: "fdc", fdc_nf: "fdc", capteur: "prox", contact_th_nf: "th", contact_th_no: "th",
+    pressostat: "p", flotteur: "niv", thermostat: "theta" };
+  const UNITE_G = { pressostat: "bar", flotteur: "%", thermostat: "°C" };
+  const frN = (v, d) => { const k = Math.pow(10, d == null ? 1 : d); return String(Math.round((Number(v) || 0) * k) / k).replace(".", ","); };
 
   /* pôle d'un appareil de puissance, à l'abscisse x : bornes à y = ±30 */
   function lamePole(x, ferme, cb) { return P(`M${x} 12L${ferme ? x - 2.4 : x - 11} -13`, cb, "lame"); }
@@ -130,6 +145,16 @@
       const [na, nb] = M.paire(p.num, "", "");
       tx.push(T(5, -23, na, "start"), T(5, 27, nb, "start"));
       if (sim && E.maintenu) tx.push(T(X_REF[act] - 1, 13, "maintenu", "end", "info"));
+      if (UNITE_G[t]) {   // pressostat, niveau, thermostat : la grandeur (« p », θ), le réglage au repos, la mesure en simulation
+        const u = UNITE_G[t], man = p.rearm === "manuel";
+        if (t === "thermostat") tx.push(T(12, 1, "θ", "start", "moyen"));
+        const xr = t === "thermostat" ? 12 : X_REF[act], ar = t === "thermostat" ? "start" : "end", y0 = 13;
+        const reg = (t === "flotteur" ? "" : "≥ ") + frN(p.seuil) + " " + u;
+        tx.push(T(xr, y0, reg, ar, "info"));
+        if (sim && E.verrou) tx.push(T(xr, y0 + 11, "verrouillé", ar, "alerte"));
+        else if (sim && E.coince) tx.push(T(xr, y0 + 11, "bloqué (panne)", ar, "alerte"));
+        else if (man) tx.push(T(xr, y0 + 10, "sécu.", ar, "info"));
+      }
       return { corps: h, textes: tx };
     }
 
@@ -793,6 +818,105 @@
         else if (sim && E.vide) tx.push(T(0, 46, "vide", "middle", "alerte"));
         break;
       }
+      case "avertisseur": {
+        // avertisseur sonore (08-10-05) : le corps traversé par le conducteur, le pavillon qui s'évase ; il sonne : des ondes
+        const on = sim && E.alim && !E.grille;
+        h += P("M0 -30V-9", c.a) + P("M0 30V9", c.b) + R(-5, -9, 10, 18, "corps-b" + (on ? " alim" : "") + (sim && E.grille ? " grille" : "")) + P("M0 -9V9");
+        h += P("M5 -5L21 -13V13L5 5Z", null, "corps-b" + (on ? " alim" : ""));
+        if (on) h += P("M26 -8a12 12 0 0 1 0 16M31 -12a18 18 0 0 1 0 24", null, "son");
+        if (sim && E.grille) h += P("M-4 -7L4 7M-4 7L4 -7", null, "barre");
+        tx.push(T(-9, 1, ref, "end", "ref"), T(4, -21, "X1", "start"), T(4, 25, "X2", "start"));
+        if (sim && on) tx.push(T(-9, 13, "sonne", "end", "alerte"));
+        break;
+      }
+      case "bruleur": {
+        // brûleur (pas de symbole normalisé) : sa boîte, le ventilateur (prébalayage) et la flamme ; L, N : la commande ; SERV, DEF :
+        // les sorties de sa boîte de contrôle (la phase quand la flamme brûle, ou quand il s'est mis en sécurité)
+        const fl = sim && !!E.flamme, def = sim && !!E.defaut, pre = sim && E.alim && !fl && !def;
+        h += P("M0 -40V-24", c.L) + P("M0 40V24", c.N) + P("M50 -10H40", c.SERV) + P("M50 10H40", c.DEF);
+        h += R(-26, -24, 66, 48, "corps-a" + (def || (sim && E.grille) ? " grille" : ""), ` rx="4"`);
+        h += `<circle cx="-11" cy="2" r="8" class="corps-b${pre || fl ? " alim" : ""}"/>` + P("M-11 -6V10M-19 2H-3M-16.6 -3.6L-5.4 7.6M-16.6 7.6L-5.4 -3.6", null, "fin2");
+        h += `<path d="M14 13c-8-3-9-12-3-19c0 5 4 7 5 4c1-4-1-7 2-11c2 6 8 9 8 16c0 6-5 10-12 10z" class="flamme${fl ? " on" : ""}"/>`;
+        if (pre && E.prog > 0) h += anneau(30, -14, E.prog);
+        tx.push(T(-4, -30, "L", "end"), T(-4, 34, "N", "end"), T(43, -16, "SERV", "start"), T(43, 16, "DEF", "start"));
+        cote(-30, couche ? -6 : -12, "end", [[ref, "ref"], ["brûleur", "info"], [sim ? (def ? "en sécurité" : fl ? "flamme" : pre ? "prébalayage" : "éteint") : `prébal. ${frN(p.prevent, 0)} s`, def ? "alerte" : "info"]]);
+        break;
+      }
+      case "afficheur": {
+        // afficheur de tableau : l'écran (la mesure), l'unité, les deux relais de seuil (voyants R1, R2) ; L, N en haut ; l'entrée en bas
+        // (4-20 mA : +24V et mA ; PT100 : T1 et T2) ; les relais à droite (11-14, 21-24)
+        const on = sim && E.alim && !E.grille, pt = p.entree === "pt100", dec = Math.max(0, Math.min(3, Math.round(Number(p.dec) || 0)));
+        h += R(-42, -32, 84, 76, "corps-a" + (sim && E.grille ? " grille" : ""), ` rx="4"`);
+        for (const b of M.bornesLocales(pc)) {
+          const x = b.x * 10, y = b.y * 10;
+          if (b.d === "n") h += P(`M${x} ${y}V-32`, c[b.id]);
+          else if (b.d === "s") h += P(`M${x} ${y}V44`, c[b.id]);
+          else h += P(`M${x} ${y}H42`, c[b.id]);
+        }
+        h += R(-34, -26, 60, 22, "ecran", ` rx="2"`);
+        const v = !on ? "" : E.err ? "Err" : E.val == null ? "----" : Number(E.val).toFixed(dec).replace(".", ",");
+        h += `<text x="-4" y="-14.6" class="ecran-t" text-anchor="middle" dominant-baseline="central"${on && E.err ? ' style="fill:#ff6b6b"' : ""} data-aff="${esc(pc.id)}">${esc(v)}</text>`;
+        h += texte(-4, 3, p.unite || "", "moyen", "middle");
+        const fct = (f, s) => (f === "haut" ? "≥ " + frN(s) : f === "bas" ? "≤ " + frN(s) : "—");
+        h += `<circle cx="-30" cy="14" r="3.2" class="led${on && E.r1 ? " on-s" : ""}"/><circle cx="-30" cy="25" r="3.2" class="led${on && E.r2 ? " on-s" : ""}"/>`;
+        tx.push(T(-24, 14, "R1 " + fct(p.f1, p.s1), "start", "num"), T(-24, 25, "R2 " + fct(p.f2, p.s2), "start", "num"));
+        tx.push(T(-14, -36, "L", "end"), T(14, -36, "N", "start"), T(38, -20, "11", "end"), T(38, 0, "14", "end"), T(38, 20, "21", "end"), T(38, 40, "24", "end"));
+        tx.push(T(-30, 38, pt ? "T1" : "+24V", "middle"), T(-10, 38, pt ? "T2" : "mA", "middle"));
+        cote(-46, couche ? -2 : -8, "end", [[ref, "ref"], ["afficheur", "info"], [pt ? "PT100" : `${frN(p.min)}-${frN(p.max)} ${p.unite || ""}`, "info"]]);
+        break;
+      }
+      case "chaudiere": {
+        // schéma de procédé : le corps de la chaudière (le foyer et les tubes de fumée dans l'eau), le brûleur et sa flamme, le tube de
+        // niveau, le manomètre, les mesures (PT, LT, TE), la sortie de vapeur vers l'usine, la soupape de sécurité, la pompe alimentaire
+        // et son moteur M, la vanne de purge
+        const pr = sim ? E.pres || 0 : Math.max(0, Number(p.depart) || 0), niv = sim ? E.niv : c01((Number(p.niveau) || 0) / 100), g = geoChaudiere(niv, pr);
+        const fl = sim && !!E.flamme, pompe = sim && !!E.pompe, conso = sim ? E.conso || 0 : c01((Number(p.conso) || 0) / 100), coule = sim && conso > 0 && pr > 0.05;
+        const id = esc(pc.id);
+        h += `<clipPath id="ch-${id}"><rect x="-70" y="-34" width="150" height="68" rx="34"/></clipPath>`;
+        h += `<rect x="-70" y="-34" width="150" height="68" rx="34" class="vapeur-f"/>`;
+        h += `<g clip-path="url(#ch-${id})"><rect x="-70" y="${g.y}" width="150" height="${g.h}" class="eau" data-chn="${id}"/></g>`;
+        h += `<rect x="-70" y="-34" width="150" height="68" rx="34" class="paroi" fill="none"/>`;
+        h += R(-64, 10, 74, 16, "foyer", ` rx="8"`) + `<path d="M-64 18c14-12 34-10 52-1c-18 9-38 12-52 1z" class="flamme${fl ? " on" : ""}" data-flch="${id}"/>`;
+        for (const x of [24, 36, 48, 60]) h += `<circle cx="${x}" cy="12" r="3" class="tube"/>`;
+        // le brûleur, devant le foyer
+        h += R(-108, 6, 34, 24, "corps-po" + (fl ? " roule" : ""), ` rx="3"`) + `<circle cx="-96" cy="18" r="6" class="corps-b"/>` + P("M-74 18H-64", null, "fin2");
+        if (String(p.bruleur || "").trim()) tx.push(T(-108, -6, p.bruleur, "start", "ref"), T(-108, 40, fl ? "flamme" : sim && E.brDefaut ? "en sécurité !" : sim && E.prevent ? "prébalayage" : "brûleur", "start", sim && E.brDefaut ? "alerte" : "info"));
+        // le tube de niveau (glace), ses repères 0 et 100 %, les électrodes des interrupteurs de niveau (en simulation)
+        h += P("M70 -24H96M78 12H96", null, "tuyau") + R(96, -30, 8, 46, "glace") + `<rect x="97" y="${g.yv}" width="6" height="${g.hv}" class="eau" data-chv="${id}"/>`;
+        h += P("M104 12h5M104 -24h5", null, "fin");
+        tx.push(T(111, 12, "0", "start", "petit"), T(111, -24, "100 %", "start", "petit"));
+        for (const mq of sim ? (E.marques || []).filter((x) => x.g === "niveau") : []) {
+          const y = n1(12 - 36 * c01(mq.seuil / 100));
+          h += P(`M88 ${y}H96`, null, "electrode" + (mq.on ? " on" : ""));
+          tx.push(T(86, y, mq.ref, "end", "petit"));
+        }
+        if (String(p.tniveau || "").trim()) { h += P("M104 -6H115", null, "fin") + `<circle cx="124" cy="-6" r="9" class="instr"/>` + texte(124, -5.6, "LT", "petit"); tx.push(T(124, 8, p.tniveau, "middle", "ref")); }
+        // le manomètre, la mesure de pression (PT) et de température (TE)
+        h += P("M-40 -32V-47", null, "fin2") + `<circle cx="-40" cy="-58" r="11" class="instr"/><path d="M-40 -58L${g.ax} ${g.ay}" class="act" data-aigch="${id}"/><circle cx="-40" cy="-58" r="1.8" class="plein"/>`;
+        h += texte(-40, -77, frBar(pr) + " bar", "moyen", "middle", ` data-pch="${id}"`);
+        if (String(p.tpression || "").trim()) { h += P("M-6 -34V-49", null, "fin2") + `<circle cx="-6" cy="-58" r="9" class="instr"/>` + texte(-6, -57.6, "PT", "petit"); tx.push(T(-6, -73, p.tpression, "middle", "ref")); }
+        if (String(p.sonde || "").trim()) { h += P("M18 -33V-49", null, "fin2") + `<circle cx="18" cy="-58" r="9" class="instr"/>` + texte(18, -57.6, "TE", "petit"); tx.push(T(18, -73, p.sonde, "middle", "ref")); }
+        // la vapeur vers l'usine, la soupape de sécurité
+        h += P("M44 -34V-74H138", null, "tuyau" + (coule ? " vap" : "")) + P("M84 -80V-68L96 -80V-68Z", null, "vanne") + (coule ? P("M140 -74H148", null, "jet vap") : "");
+        tx.push(T(140, -64, `vapeur ${Math.round(conso * 100)} %`, "end", "info"));
+        h += P("M64 -28V-44", null, "fin2") + P("M58 -44H70L64 -52Z", null, "vanne") + P("M64 -52l-4 -2l8 -3l-8 -3l8 -3l-4 -2", null, "fin2");
+        if (sim && E.soupape) h += P("M64 -66V-88", null, "jet vap");
+        tx.push(T(72, -52, sim && E.soupape ? "la soupape souffle !" : `soupape ${frN(p.soupape)} bar`, "start", sim && E.soupape ? "alerte" : "petit"));
+        // la pompe alimentaire (eau de la bâche) et son moteur, la purge
+        h += P("M140 60H120", null, "tuyau" + (pompe ? " on" : "")) + P("M110 50V44H34V34", null, "tuyau" + (pompe ? " on" : ""));
+        h += `<circle cx="110" cy="60" r="10" class="corps-m${pompe ? " tourne" : ""}"/><path d="M110 50L105.3 58.6H114.7Z" class="plein"/>`;
+        h += P("M110 70V74") + `<circle cx="110" cy="82" r="8" class="corps-m${pompe ? " tourne" : ""}"/>` + texte(110, 82.6, "M", "moyen");
+        tx.push(T(132, 82, p.pompe || "—", "start", p.pompe ? "ref" : "info"), T(132, 70, "pompe", "start", "info"), T(140, 52, "bâche", "end", "petit"));
+        h += P("M-20 34V50", null, "tuyau" + (sim && E.purge ? " on" : "")) + P("M-26 50H-14L-26 60H-14Z", null, "vanne") + (sim && E.purge ? P("M-20 62V80", null, "jet") : "");
+        tx.push(T(-10, 56, sim && E.purge ? "purge ouverte" : "purge", "start", sim && E.purge ? "alerte" : "petit"));
+        // les mesures, les alertes
+        h += texte(100, 28, Math.round(niv * 100) + " %", "moyen", "middle", ` data-nch="${id}"`) + texte(18, -43, sim ? Math.round(E.temp || 0) + " °C" : "", "petit", "middle", ` data-tch="${id}"`);
+        tx.push(T(-140, -86, ref, "start", "ref"), T(-140, -74, "chaudière vapeur", "start", "info"));
+        if (sim && E.asec) tx.push(T(-60, 48, "elle chauffe sans eau !", "start", "alerte"));
+        else if (sim && E.noye) tx.push(T(-60, 48, "trop d'eau : primage !", "start", "alerte"));
+        if (sim && E.envers) tx.push(T(80, 96, "la pompe tourne à l'envers", "end", "alerte"));
+        break;
+      }
       case "potentiometre": {
         h += P("M-20 -20H12V-16", c["1"]) + P("M-20 20H12V16", c["3"]) + P("M-20 0H3", c["2"]);
         h += R(6, -16, 12, 32, "corps-b") + `<path d="M0 -4.2L6.5 0L0 4.2Z" class="act plein"/>`;
@@ -821,7 +945,8 @@
   Object.assign(ICONES, {
     barriere: `<svg viewBox="-36 -22 72 44" class="sy" aria-hidden="true" focusable="false"><rect x="-34" y="-4" width="68" height="20" class="route"/><rect x="-26" y="0" width="16" height="11" rx="3" class="voiture"/><rect x="2" y="-17" width="9" height="9" rx="2" class="corps-po"/><path d="M6.5 -8V16" class="lisse-f"/><path d="M6.5 -8V16" class="lisse"/></svg>`,
     montecharge: `<svg viewBox="-36 -22 72 44" class="sy" aria-hidden="true" focusable="false"><path d="M-12 -18V20M12 -18V20" class="paroi"/><path d="M-30 4H-12M-30 20H12" class="fin2"/><path d="M0 -18V-6" class="cable"/><rect x="-10" y="-6" width="20" height="16" rx="1.5" class="corps-po"/><circle cx="0" cy="-18" r="3.5" class="corps-m"/></svg>`,
-    station: `<svg viewBox="-36 -24 72 48" class="sy" aria-hidden="true" focusable="false"><rect x="-1" y="0" width="26" height="19" class="eau"/><path d="M-2 -20V20H26V-20" class="paroi"/><path d="M14 -20V6M20 -20V-8" class="electrode"/><circle cx="-24" cy="12" r="5" class="corps-m"/><circle cx="-24" cy="-2" r="5" class="corps-m"/><circle cx="-24" cy="-16" r="5" class="corps-m"/><path d="M-19 12H-12V-23H6V-20M-19 -2H-12M-19 -16H-12" class="tuyau"/></svg>`
+    station: `<svg viewBox="-36 -24 72 48" class="sy" aria-hidden="true" focusable="false"><rect x="-1" y="0" width="26" height="19" class="eau"/><path d="M-2 -20V20H26V-20" class="paroi"/><path d="M14 -20V6M20 -20V-8" class="electrode"/><circle cx="-24" cy="12" r="5" class="corps-m"/><circle cx="-24" cy="-2" r="5" class="corps-m"/><circle cx="-24" cy="-16" r="5" class="corps-m"/><path d="M-19 12H-12V-23H6V-20M-19 -2H-12M-19 -16H-12" class="tuyau"/></svg>`,
+    chaudiere: `<svg viewBox="-36 -24 72 48" class="sy" aria-hidden="true" focusable="false"><path d="M-26 3H20V5A11 11 0 0 1 9 16H-15A11 11 0 0 1 -26 5Z" class="eau"/><rect x="-26" y="-10" width="46" height="26" rx="11" class="paroi"/><path d="M-23 9C-19 4 -13 6 -7 9C-13 12 -19 14 -23 9Z" style="fill:#fd7e14;stroke:#e8590c;stroke-width:.8"/><rect x="-34" y="4" width="8" height="10" rx="1" class="corps-po"/><path d="M10 -10V-19H33" class="tuyau"/><path d="M-8 -10V-13" class="fin2"/><circle cx="-8" cy="-17" r="5" class="instr"/><path d="M-8 -17L-5 -20" class="fin2"/></svg>`
   });
   /* l'icône d'un symbole pour la palette (repère du symbole, sans texte) */
   function icone(type, p, opt) {
@@ -831,7 +956,8 @@
     const b = M.boiteLocale(pc), m = 4;
     const x0 = b[0] * 10 - m, y0 = b[1] * 10 - m - (type === "reseau" ? 6 : 0), w = (b[2] - b[0]) * 10 + 2 * m, h = (b[3] - b[1]) * 10 + 2 * m + (type === "reseau" ? 6 : 0);
     const d = dessiner(pc, null, opt || {});
-    const lab = type === "alim" ? `<text x="${(p || {}).pot === "PE" ? 12 : 0}" y="${(p || {}).pot === "PE" ? -2 : -1}" class="sy-t pot" text-anchor="${(p || {}).pot === "PE" ? "start" : "middle"}" dominant-baseline="central" style="fill:${COUL_POT[(p || {}).pot] || "currentColor"}">${NOM_POT[(p || {}).pot] || ""}</text>` : type === "reseau" ? ["L1", "L2", "L3", "N", "PE"].map((id, i) => `<text x="${20 * i}" y="2" class="sy-t pot" text-anchor="middle" dominant-baseline="central">${id}</text>`).join("") : (type === "moteur" || type === "moteur6") ? `<text x="0" y="8" class="sy-t gros" text-anchor="middle" dominant-baseline="central">M</text>` : "";
+    const lab = type === "alim" ? `<text x="${(p || {}).pot === "PE" ? 12 : 0}" y="${(p || {}).pot === "PE" ? -2 : -1}" class="sy-t pot" text-anchor="${(p || {}).pot === "PE" ? "start" : "middle"}" dominant-baseline="central" style="fill:${COUL_POT[(p || {}).pot] || "currentColor"}">${NOM_POT[(p || {}).pot] || ""}</text>` : type === "reseau" ? ["L1", "L2", "L3", "N", "PE"].map((id, i) => `<text x="${20 * i}" y="2" class="sy-t pot" text-anchor="middle" dominant-baseline="central">${id}</text>`).join("") : (type === "moteur" || type === "moteur6") ? `<text x="0" y="8" class="sy-t gros" text-anchor="middle" dominant-baseline="central">M</text>`
+      : type === "thermostat" ? `<text x="12" y="1" class="sy-t moyen" text-anchor="start" dominant-baseline="central">θ</text>` : "";
     return `<svg viewBox="${x0} ${y0} ${w} ${h}" class="sy" aria-hidden="true" focusable="false">${d.corps}${lab}</svg>`;
   }
 
@@ -851,6 +977,7 @@
 .sy .corps-a{fill:#fff}.sy .led{fill:#fff;stroke:#77838f;stroke-width:.8}.sy .ecran{fill:#17261c}.ecran-t{fill:#69db7c;font-family:Consolas,monospace;font-size:11px;font-weight:700}.sy .fin2{stroke-width:1.1}
 .sy .rail{stroke-width:2.6}.sy .butee{fill:#f1f3f5}.sy .po-fdc,.sy .galet,.sy .roue,.sy .vanne,.sy .flotteur{fill:#fff}.sy .came{fill:#77838f}.sy .corps-po{fill:#e7f0ff}
 .sy .fin3{stroke-width:1.1}.sy .instr{fill:#fff}.sy .bande{fill:#f1f3f5}.sy .bande-m{stroke:#77838f;stroke-width:1.2;stroke-dasharray:3 9}.sy .caisse{fill:#e2bf86;stroke:#7a5a2a}.sy .faisceau{stroke:#77838f;stroke-width:1;stroke-dasharray:2 3}.sy .paroi{stroke-width:2.6}.sy .volet{stroke-width:3}.sy .verin,.sy .dist{fill:#fff;stroke-width:1.2}.sy .dist.on{fill:#ffd43b}.sy .tige{stroke-width:2.4}.sy .marque{stroke:#77838f;stroke-width:1.4}.sy .marque.on{stroke:#2b8a3e;stroke-width:2.4}.sy .eau{fill:#a5d8ff;stroke:none}.sy .repere{stroke:#77838f;stroke-width:.9;stroke-dasharray:4 3}.sy .tuyau{stroke:#77838f;stroke-width:3.4;stroke-linecap:butt}.sy .jet{stroke:none}
+.sy .flamme{fill:none;stroke:#77838f;stroke-width:1;stroke-dasharray:2 2}.sy .foyer,.sy .tube{fill:#f1f3f5;stroke-width:1.1}.sy .glace,.sy .flotteur-s{fill:#fff;stroke-width:1.2}.sy .vapeur-f{fill:#f1f3f5;stroke:none}.sy .electrode{stroke:#77838f;stroke-width:1.6}
 .ca{font-family:Arial,Helvetica,sans-serif;fill:#15202b}.ca-l{stroke:#15202b;stroke-width:1;fill:none}`;
   const echap = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   function texteSvg(t, r) {
@@ -876,6 +1003,6 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0} ${y0} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}"><style>${CSS_FEUILLE}</style><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#fff"/>${P.join("")}</svg>`;
   }
 
-  const API = { dessiner, icone, geoChariot, geoCuve, geoSurpresseur, frBar, lueurFour, geoTapis, geoTri, geoBarriere, geoVoiture, geoCabine, COUL_POT, COUL_VOYANT, NOM_POT, CSS_FEUILLE, schemaSvg };
+  const API = { dessiner, icone, geoChariot, geoCuve, geoSurpresseur, geoChaudiere, frBar, lueurFour, geoTapis, geoTri, geoBarriere, geoVoiture, geoCabine, COUL_POT, COUL_VOYANT, NOM_POT, CSS_FEUILLE, schemaSvg };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasSymboles = API;
 })(typeof window !== "undefined" ? window : globalThis);

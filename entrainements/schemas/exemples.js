@@ -845,6 +845,9 @@
     { id: "four", titre: "Four : régulation PID de la température", niveau: "Régulation PID",
       resume: "Le régulateur REG1 lit la température du four par sa sonde PT100 B1 et commande la résistance E1 par le relais statique KS1 : sa sortie s'allume par impulsions, plus ou moins longues (période de 2 s). Consigne 150 °C, bande proportionnelle Xp 10 °C, Ti 40 s, Td 5 s. Ouvre la porte du four (carte du four) : il perd sa chaleur, le régulateur chauffe plus. Change les réglages en marche (carte de REG1) et regarde la température dans le chronogramme : sans Ti, elle reste sous la consigne ; une bande trop étroite la fait osciller.",
       construire() { return exempleFour(); } },
+    { id: "chaudiere", titre: "Chaudière vapeur : commande, sécurités et coffret de surveillance", niveau: "Projet chaudière",
+      resume: "S1 : le brûleur E1 prébalaye puis s'allume ; le pressostat B1 le coupe à 8 bar et le rallume à 7 bar. La pompe M1 tient le niveau entre 55 et 70 % (B5). Sécurités en série : B2 (9 bar), B3 et B4 (niveau très bas, 25 et 18 %), à réarmer à la main. Le coffret : voyants (sous tension, brûleur en service, très bas n° 1 et n° 2, préalarme, alarme générale), afficheurs de pression P1, de niveau P2 et de température P3, klaxon HA1 que S2 fait taire. Essaie : ouvre la purge (carte de la chaudière), bloque B1 (panne), coupe la flamme du brûleur.",
+      construire() { return exempleChaudiere(); } },
     { id: "demarreur", titre: "Démarreur progressif : la pointe de courant limitée", niveau: "Démarrage des moteurs",
       resume: "S1 sur marche : le démarreur U1 démarre M1 (11 kW) en 5 s, le courant limité à 3,5 fois le courant nominal. H1 s'allume quand le démarrage est fini (R2A-R2C). Compare la pointe de courant (journal, chronogramme avec la pince) avec un démarrage direct (environ 6 In), étoile-triangle (2 In) ou par variateur (pas de pointe).",
       construire() { return exempleDemarreur(); } },
@@ -1011,6 +1014,98 @@
     b.p("sonde", 44, 21, "B1", {});
     b.f([32, 18], [44, 18]).f([32, 20], [40, 20], [40, 24], [44, 24]);   // la sonde sur T1, T2
     b.p("four", 62, 20, "PO1", { chauffage: "E1", sonde: "B1", tmax: 300, duree: 60, retard: 8, depart: 20 });
+    return b.s;
+  }
+
+  /* ---------- la chaudière vapeur et son coffret de surveillance (2 décembre, projet Morinda) ----------
+     Puissance : la pompe alimentaire M1 (Q1, KM1, F1). Commande 230 V (L, F2) :
+     - S1 (marche chaudière) → chaîne du brûleur E1 : B1 pressostat de régulation (s'ouvre à 8 bar, se referme à 7), B2 pressostat de
+       sécurité (9 bar, réarmement manuel), B3 et B4 niveau très bas n° 1 et n° 2 (électrodes, 25 % et 18 %, réarmement manuel) ;
+     - S1 → pompe alimentaire : F1 95-96, B5 niveau (s'ouvre à 70 %, se referme à 55 %), KM1 ;
+     - coffret de surveillance, sous tension dès F2 : H1 sous tension, H2 brûleur en service (sortie SERV de E1), H4 et H5 niveau très
+       bas n° 1 et n° 2 (B3, B4 à ouverture), KA1 alarme générale (B2 trop haute, B3, B4, défaut du brûleur DEF) : H6 et le klaxon HA1,
+       que S2 fait taire (KA2, maintenu tant que l'alarme dure) ; afficheurs P1 pression (B7, 0-16 bar) et P2 niveau (B8), dont les
+       relais R1 allument H3 préalarme (pression ≥ 8,7 bar, niveau ≤ 35 %) ; P3 température (sonde PT100 B9).
+     o.sans : les parties à ne pas poser (« securites », « pompe », « voyants », « afficheurs », « alarme », « temperature ») ;
+     o.nonCable : les parties posées mais pas câblées ; o.chaudiere, o.capteurs : des réglages à changer */
+  function exempleChaudiere(o) {
+    o = o || {};
+    const sans = new Set(o.sans || []), nc = new Set(o.nonCable || []), b = plan(o.titre || "Chaudière vapeur : commande, sécurités et coffret de surveillance");
+    const C = Object.assign({ B1: { seuil: 8, ecart: 1 }, B2: { seuil: 9, ecart: 0.5 }, B3: { seuil: 25 }, B4: { seuil: 18 }, B5: { seuil: 70, ecart: 15 } }, o.capteurs || {});
+    const pr = (ref, x, y, contact, num, P) => b.p("pressostat", x, y, ref, Object.assign({ contact, num, rearm: ref === "B2" ? "manuel" : "auto", ecart: 1 }, P));
+    const nv = (ref, x, y, contact, num, P) => b.p("flotteur", x, y, ref, Object.assign({ contact, num, rearm: ref === "B5" ? "auto" : "manuel", ecart: 0 }, P));
+    const N = (x, y) => b.p("alim", x, y, "", { pot: "N" });   // un repère N, sa borne 2 pas au-dessus
+    // la pompe alimentaire : Q1, KM1, F1, M1 (0,75 kW)
+    if (!sans.has("pompe")) {
+      b.p("reseau", 2, 0); b.p("sectionneur", 4, 7, "Q1", { cal: 10 }); b.p("poles", 4, 15, "KM1"); b.p("thermique", 4, 23, "F1", { cal: 1.8 }); b.p("moteur", 4, 32, "M1", { puissance: 0.75 });
+      for (const x of [2, 4, 6]) b.f([x, 2], [x, 4]).f([x, 10], [x, 12]).f([x, 18], [x, 20]).f([x, 26], [x, 28]);
+      b.f([10, 2], [10, 27], [8, 27], [8, 28]);
+    }
+    // la commande : L, F2, le rail des circuits toujours sous tension (y = 12), S1, le rail de la chaudière en marche (y = 21)
+    b.p("alim", 22, 1, "", { pot: "L" }); b.p("fusible", 22, 7, "F2", { cal: 2 }); b.p("interrupteur", 22, 16, "S1", { nom: "Marche", num: "13-14" });
+    const xmax = Math.max(22, sans.has("voyants") ? 0 : 60, sans.has("alarme") ? 0 : 116, sans.has("afficheurs") ? 0 : 167 - (sans.has("alarme") ? 66 : 0), sans.has("temperature") ? 0 : 183 - (sans.has("alarme") ? 66 : 0));
+    b.f([22, 3], [22, 4]).f([22, 10], [22, 13]).f([22, 19], [22, 22]);
+    if (xmax > 22) b.f([22, 12], [xmax, 12]);
+    // la chaîne du brûleur : B1, B2, B3, B4, E1 (sans les sécurités, E1 remonte sous B1)
+    const yE = sans.has("securites") ? 34 : 55;
+    pr("B1", 22, 25, "nf", "11-12", C.B1);
+    if (!sans.has("securites")) { pr("B2", 22, 32, "nf", "11-12", C.B2); nv("B3", 22, 39, "no", "13-14", C.B3); nv("B4", 22, 46, "no", "13-14", C.B4); }
+    b.p("bruleur", 22, yE, "E1", { nom: "Brûleur" }); N(22, yE + 8);
+    if (!nc.has("bruleur")) {
+      b.f([22, yE + 4], [22, yE + 6]);
+      if (sans.has("securites")) b.f([22, 28], [22, yE - 4]);
+      else if (!nc.has("securites")) b.f([22, 28], [22, 29]).f([22, 35], [22, 36]).f([22, 42], [22, 43]).f([22, 49], [22, 51]);
+    }
+    // la pompe alimentaire : F1 95-96, B5, KM1 (sur le rail de la chaudière en marche)
+    if (!sans.has("pompe")) {
+      b.p("contact_th_nf", 32, 25, "F1", { num: "95-96" }); nv("B5", 32, 32, "nf", "11-12", C.B5); b.p("bobine", 32, 39, "KM1", { nom: "Pompe", tension: "230~" }); N(32, 46);
+      if (!nc.has("pompe")) b.f([22, 21], [32, 21], [32, 22]).f([32, 28], [32, 29]).f([32, 35], [32, 36]).f([32, 42], [32, 44]);
+    }
+    // les voyants : H1 sous tension, H2 brûleur en service, H4 et H5 niveau très bas n° 1 et n° 2
+    if (!sans.has("voyants")) {
+      b.p("voyant", 40, 16, "H1", { nom: "Sous tension", couleur: "blanc" }); N(40, 22);
+      b.p("voyant", 34, yE + 3, "H2", { nom: "Brûleur", couleur: "vert" }); N(34, yE + 10);
+      nv("B3", 50, 16, "nf", "21-22", C.B3); b.p("voyant", 50, 23, "H4", { nom: "Très bas 1", couleur: "rouge" }); N(50, 30);
+      nv("B4", 60, 16, "nf", "21-22", C.B4); b.p("voyant", 60, 23, "H5", { nom: "Très bas 2", couleur: "rouge" }); N(60, 30);
+      if (!nc.has("voyants")) b.f([40, 12], [40, 13]).f([40, 19], [40, 20]).f([27, yE - 1], [34, yE - 1], [34, yE]).f([34, yE + 6], [34, yE + 8])
+        .f([50, 12], [50, 13]).f([50, 19], [50, 20]).f([50, 26], [50, 28]).f([60, 12], [60, 13]).f([60, 19], [60, 20]).f([60, 26], [60, 28]);
+    }
+    // l'alarme générale : B2 (trop haute), B3, B4 (très bas), DEF de E1 → KA1 ; H6 ; HA1 par KA1 23-24 et KA2 21-22 ; S2 acquitte (KA2)
+    if (!sans.has("alarme")) {
+      pr("B2", 70, 16, "no", "13-14", C.B2); nv("B3", 80, 16, "nf", "31-32", C.B3); nv("B4", 90, 16, "nf", "31-32", C.B4);
+      b.p("relais", 80, 25, "KA1", { tension: "230~" }); N(80, 32);
+      b.p("contact_no", 100, 16, "KA1", { num: "13-14" }); b.p("voyant", 100, 23, "H6", { nom: "Alarme", couleur: "rouge" }); N(100, 30);
+      b.p("contact_no", 108, 16, "KA1", { num: "23-24" }); b.p("contact_nf", 108, 23, "KA2", { num: "21-22" }); b.p("avertisseur", 108, 30, "HA1", { nom: "Klaxon" }); N(108, 37);
+      b.p("contact_no", 116, 16, "KA1", { num: "33-34" }); b.p("bp_no", 116, 23, "S2", { nom: "Acquitter", num: "13-14" }); b.p("contact_no", 122, 23, "KA2", { num: "13-14" }); b.p("relais", 116, 30, "KA2", { tension: "230~" }); N(116, 37);
+      if (!nc.has("alarme")) {
+        for (const x of [70, 80, 90, 100, 108, 116]) b.f([x, 12], [x, 13]);
+        b.f([70, 19], [70, 21], [90, 21], [90, 19]).f([80, 19], [80, 21]).f([80, 21], [80, 22]).f([80, 28], [80, 30]).f([27, yE + 1], [27, yE + 13], [68, yE + 13], [68, 21], [70, 21]);
+        b.f([100, 19], [100, 20]).f([100, 26], [100, 28]).f([108, 19], [108, 20]).f([108, 26], [108, 27]).f([108, 33], [108, 35]);
+        b.f([116, 19], [116, 20]).f([116, 19], [122, 19], [122, 20]).f([116, 26], [116, 27]).f([122, 26], [122, 27], [116, 27]).f([116, 33], [116, 35]);
+      }
+    }
+    const dx = sans.has("alarme") ? -66 : 0, X = (x) => x + dx;   // sans l'alarme, les afficheurs se rapprochent
+    // les afficheurs : P1 pression (B7, 0-16 bar, R1 ≥ 8,7 bar), P2 niveau (B8, R1 ≤ 35 %), H3 préalarme ; P3 température (B9, PT100)
+    if (!sans.has("afficheurs")) {
+      b.p("afficheur", X(138), 22, "P1", Object.assign({ nom: "Pression", entree: "mA", min: 0, max: 16, unite: "bar", dec: 1, f1: "haut", s1: 8.7, f2: "non", s2: 0, hyst: 0.3 }, o.P1 || {})); b.p("alim", X(139), 16, "", { pot: "N" }, 0);
+      b.p("transmetteur", X(135), 31, "B7", { mesure: "pression", etendue: 16 });
+      b.p("afficheur", X(160), 22, "P2", Object.assign({ nom: "Niveau", entree: "mA", min: 0, max: 100, unite: "%", dec: 0, f1: "bas", s1: 35, f2: "non", s2: 0, hyst: 3 }, o.P2 || {})); b.p("alim", X(161), 16, "", { pot: "N" }, 0);
+      b.p("transmetteur", X(157), 31, "B8", { mesure: "niveau" });
+      b.p("voyant", X(170), 44, "H3", { nom: "Préalarme", couleur: "orange" }); N(X(170), 51);
+      if (!nc.has("afficheurs")) {
+        b.f([X(137), 12], [X(137), 18]).f([X(135), 27], [X(135), 28]).f([X(135), 34], [X(135), 36], [X(137), 36], [X(137), 27]);
+        b.f([X(159), 12], [X(159), 18]).f([X(157), 27], [X(157), 28]).f([X(157), 34], [X(157), 36], [X(159), 36], [X(159), 27]);
+        b.f([X(143), 20], [X(145), 20], [X(145), 12]).f([X(165), 20], [X(167), 20], [X(167), 12]).f([X(165), 22], [X(170), 22], [X(170), 41]).f([X(143), 22], [X(147), 22], [X(147), 38], [X(170), 38]).f([X(170), 47], [X(170), 49]);
+      }
+    }
+    if (!sans.has("temperature")) {
+      b.p("afficheur", X(184), 22, "P3", { nom: "Température", entree: "pt100", unite: "°C", dec: 0, f1: "non", f2: "non" }); b.p("alim", X(185), 16, "", { pot: "N" }, 0);
+      b.p("sonde", X(181), 31, "B9", {});
+      if (!nc.has("temperature")) b.f([X(183), 12], [X(183), 18]).f([X(181), 27], [X(181), 28]).f([X(181), 34], [X(181), 36], [X(183), 36], [X(183), 27]);
+    }
+    const po = o.po || [140, 80];   // la partie opérative : en bas à droite, ou plus près dans les petits défis
+    b.p("chaudiere", po[0], po[1], "PO1", Object.assign({ bruleur: "E1", pompe: sans.has("pompe") ? "" : "M1", tpression: sans.has("afficheurs") ? "" : "B7", tniveau: sans.has("afficheurs") ? "" : "B8",
+      sonde: sans.has("temperature") ? "" : "B9", conso: 40, niveau: 60, depart: 6, soupape: 10, duree: 60 }, o.chaudiere || {}));
     return b.s;
   }
 
@@ -1599,6 +1694,92 @@
         { texte: "Au repos, KM1 est retombé et H1 éteint", verifier: { KM1: false, H1: false }, si: "H1 est allumé au repos : le contact KM1 n'est pas sur son chemin, ou un fil le contourne." },
         { texte: "J'appuie sur S1 : KM1 colle et H1 s'allume", faire: [["appuyer", "S1"]], verifier: { KM1: true, H1: true }, si: "H1 reste éteint. Second chemin : F1 → contact KM1 13-14 → H1 → N. Le contact doit porter le repère KM1." },
         { texte: "Je lâche S1 : KM1 retombe et H1 s'éteint", faire: [["relacher", "S1"]], verifier: { KM1: false, H1: false }, si: "H1 reste allumé quand KM1 retombe : son courant doit passer par le contact KM1." }
+      ] },
+    /* ---------- la chaudière vapeur (2 décembre, projets U61-U62) : le coffret d'une chaufferie, pièce par pièce ---------- */
+    { id: "d36-bruleur", titre: "Le brûleur et son pressostat", niveau: 1,
+      resume: "Câbler le brûleur d'une chaudière vapeur derrière son pressostat de régulation, et régler celui-ci.",
+      consigne: "<p>La chaudière <b>PO1</b> produit de la vapeur pour l'usine. Son brûleur <b>E1</b> (230 V) s'allume dès qu'il est alimenté : il prébalaye le foyer (4 s), puis allume sa flamme. Le pressostat de régulation <b>B1</b> doit le couper quand la pression atteint <b>8 bar</b>, et le rallumer à <b>7 bar</b>.</p><p>1 · Câble la chaîne : F2 → S1 → B1 (contact 11-12, à ouverture) → borne L de E1 ; borne N de E1 → N.<br>2 · Clique sur B1 et règle-le : seuil 8 bar, différentiel 1 bar.</p><p class=\"discret\">La soupape de sécurité s'ouvre à 10 bar : c'est le dernier rempart, elle ne doit jamais servir. Pendant la simulation, la carte de la chaudière montre la pression ; tu peux changer la vapeur demandée par l'usine.</p>",
+      indice: "Un pressostat de régulation a un contact à ouverture : fermé tant que la pression est sous le seuil, il s'ouvre à 8 bar et se referme quand la pression est redescendue du différentiel (8 − 1 = 7 bar). Il est en série avec le brûleur, comme un bouton d'arrêt.",
+      depart() { return exempleChaudiere({ titre: "Défi · Le brûleur et son pressostat", sans: ["securites", "pompe", "voyants", "alarme", "afficheurs", "temperature"], nonCable: ["bruleur"], capteurs: { B1: { seuil: 12, ecart: 1 } }, chaudiere: { conso: 25, niveau: 90 }, po: [60, 30] }); },
+      exige: { S1: "interrupteur", B1: "pressostat", E1: "bruleur", PO1: "chaudiere" },
+      etapes: [
+        { texte: "S1 sur marche : le brûleur prébalaye, puis sa flamme s'allume", faire: [["basculer", "S1"]], attendre: 6000, verifier: { E1: true }, si: "E1 doit recevoir la phase par F2, S1 et le contact 11-12 de B1 (sa borne L), et le neutre (sa borne N). B1 est fermé tant que la pression est sous son seuil : un contact à ouverture." },
+        { texte: "La pression monte : à 8 bar, B1 coupe le brûleur ; elle ne dépasse jamais 8,5 bar", faire: [["mesurer", "PO1"]], attendre: 40000, verifier: { "pic:PO1": [7.9, 8.5], PO1: "sure" }, si: "B1 doit couper le brûleur quand la pression atteint 8 bar : règle son seuil à 8 bar. À 10 bar, c'est la soupape qui s'ouvre : elle ne doit jamais servir." },
+        { texte: "Le brûleur rallume vers 7 bar : la pression reste entre 6 et 8,5 bar", faire: [["mesurer", "PO1"]], attendre: 60000, verifier: { "pic:PO1": [7.9, 8.5], "creux:PO1": 6, PO1: "sure" }, si: "B1 doit rallumer le brûleur quand la pression est redescendue à 7 bar : différentiel 1 bar. Le brûleur met quelques secondes à rallumer (prébalayage) : la pression descend un peu plus bas." },
+        { texte: "S1 sur arrêt : le brûleur s'éteint", faire: [["basculer", "S1"]], attendre: 500, verifier: { E1: false }, si: "S1 doit couper l'alimentation du brûleur." }
+      ] },
+    { id: "d37-securites-chaudiere", titre: "Les sécurités de la chaudière", niveau: 2,
+      resume: "Mettre en série les sécurités d'une chaudière (pression trop haute, manque d'eau) et les régler.",
+      consigne: "<p>Une chaudière ne doit jamais monter trop haut en pression, ni chauffer sans eau : à sec, son foyer serait détruit. Trois sécurités, déjà posées, doivent couper le brûleur <b>E1</b>. Câble-les <b>en série</b> entre B1 et E1, puis règle-les (clique sur chacune) :</p><ul><li><b>B2</b>, pressostat de sécurité : contact 11-12, coupe à <b>9 bar</b>, réarmement <b>manuel</b> ;</li><li><b>B3</b>, niveau très bas n° 1 : contact 13-14 (fermé quand son électrode est dans l'eau), <b>25 %</b>, réarmement <b>manuel</b> ;</li><li><b>B4</b>, niveau très bas n° 2 : contact 13-14, <b>18 %</b>, réarmement <b>manuel</b>.</li></ul><p class=\"discret\">Une sécurité à réarmement manuel reste en défaut jusqu'à ce qu'on la réarme : on cherche d'abord la cause. Deux sécurités de niveau indépendantes : si l'une tombe en panne, l'autre coupe encore. L'essai met B1 en panne, puis B4, puis B3.</p>",
+      indice: "Chaque sécurité est fermée quand tout va bien : B2 (11-12) s'ouvre quand la pression atteint 9 bar ; B3 et B4 (13-14) s'ouvrent quand l'eau descend sous leur électrode. En série : B1 (12) → B2 (11-12) → B3 (13-14) → B4 (13-14) → L de E1. « Réarmement manuel » dans le réglage de chacune.",
+      depart() { return exempleChaudiere({ titre: "Défi · Les sécurités de la chaudière", sans: ["voyants", "alarme", "afficheurs", "temperature"], nonCable: ["securites"], capteurs: { B2: { seuil: 8, ecart: 1, rearm: "auto" }, B3: { seuil: 30, rearm: "auto" }, B4: { seuil: 30, rearm: "auto" } }, po: [64, 40] }); },
+      exige: { S1: "interrupteur", B1: "pressostat", B2: "pressostat", B3: "flotteur", B4: "flotteur", E1: "bruleur", KM1: "contacteur", PO1: "chaudiere" },
+      etapes: [
+        { texte: "S1 : la flamme s'allume", faire: [["basculer", "S1"]], attendre: 6000, verifier: { E1: true }, si: "E1 doit être alimenté par S1, B1, B2, B3 et B4 en série : chaque sécurité est fermée quand tout va bien." },
+        { texte: "B1 tombe en panne (son contact reste fermé) : la pression monte, B2 coupe vers 9 bar ; la soupape ne s'ouvre jamais", faire: [["coincer", "B1", "repos"], ["mesurer", "PO1"]], attendre: 45000, verifier: { "pic:PO1": [8.6, 9.4], E1: false, PO1: "sure" }, si: "B2 doit couper le brûleur à 9 bar : au-dessus de B1 (8 bar), en dessous de la soupape (10 bar). Règle son seuil à 9 bar." },
+        { texte: "B1 réparé : la pression redescend, mais B2 reste en sécurité", faire: [["coincer", "B1", false]], attendre: 20000, verifier: { E1: false }, si: "Une sécurité ne repart pas toute seule : règle B2 en réarmement manuel." },
+        { texte: "B2 réarmé : le brûleur repart", faire: [["rearmer", "B2"]], attendre: 6000, verifier: { E1: true } },
+        { texte: "B4 en panne (son électrode reste « dans l'eau »), purge ouverte : B3 coupe le brûleur avant que l'eau manque", faire: [["coincer", "B4", "actionne"], ["purge", "PO1", true]], attendre: 18000, verifier: { E1: false, B3: false, PO1: "sure" }, si: "B3 doit couper seul le brûleur quand l'eau passe sous 25 % : son contact 13-14 en série avec le brûleur." },
+        { texte: "Purge fermée, B4 réparé : l'eau revient, le brûleur reste arrêté", faire: [["purge", "PO1", false], ["coincer", "B4", false]], attendre: 15000, verifier: { E1: false }, si: "B3 et B4 sont des sécurités : réarmement manuel. L'eau revenue, le brûleur ne doit pas repartir tout seul." },
+        { texte: "B3 et B4 réarmés : le brûleur repart", faire: [["rearmer", "B3"], ["rearmer", "B4"]], attendre: 6000, verifier: { E1: true } },
+        { texte: "B3 en panne, purge ouverte : B4 coupe le brûleur avant que l'eau manque", faire: [["coincer", "B3", "actionne"], ["purge", "PO1", true]], attendre: 18000, verifier: { E1: false, B4: false, PO1: "sure" }, si: "B4 doit couper seul le brûleur quand l'eau passe sous 18 % : son contact 13-14, lui aussi en série." }
+      ] },
+    { id: "d38-pompe-alimentaire", titre: "La pompe alimentaire", niveau: 2,
+      resume: "Câbler la commande de la pompe alimentaire : interrupteur de niveau, relais thermique, contacteur.",
+      consigne: "<p>La vapeur qui part vers l'usine vide la chaudière : la pompe alimentaire <b>M1</b> la remplit. L'interrupteur de niveau <b>B5</b> la commande : elle doit démarrer quand l'eau descend à <b>55 %</b>, et s'arrêter à <b>70 %</b>. La puissance est câblée.</p><p>1 · Câble la commande, sur le circuit de la chaudière en marche (après S1) : contact 95-96 de <b>F1</b> → <b>B5</b> → bobine de <b>KM1</b> → N.<br>2 · Clique sur B5 : choisis son contact, et règle-le (seuil 70 %, différentiel 15 %).</p><p class=\"discret\">Sans différentiel, la pompe démarrerait et s'arrêterait sans cesse autour de 70 % : le contacteur et le moteur s'useraient vite.</p>",
+      indice: "La pompe tourne quand l'eau est sous 70 % : le contact de B5 doit être fermé quand l'eau est basse, donc un contact à ouverture (11-12), qui s'ouvre quand l'eau atteint 70 %. Le différentiel de 15 % le fait se refermer à 70 − 15 = 55 %.",
+      depart() { return exempleChaudiere({ titre: "Défi · La pompe alimentaire", sans: ["voyants", "alarme", "afficheurs", "temperature"], nonCable: ["pompe"], capteurs: { B5: { contact: "no", num: "13-14", seuil: 70, ecart: 15 } }, chaudiere: { niveau: 40 }, po: [64, 40] }); },
+      exige: { S1: "interrupteur", B5: "flotteur", KM1: "contacteur", F1: "thermique", M1: "moteur", E1: "bruleur", PO1: "chaudiere" },
+      etapes: [
+        { texte: "S1 : l'eau est à 40 %, la pompe démarre", faire: [["mesurer", "PO1"], ["basculer", "S1"]], attendre: 3000, verifier: { KM1: true, M1: "marche" }, si: "KM1 doit être alimenté par S1, le contact 95-96 de F1 et B5. B5 doit être fermé quand l'eau est basse : un contact à ouverture (11-12)." },
+        { texte: "À 70 %, elle s'arrête", attendre: 9000, verifier: { KM1: false, "nmax:PO1": 75 }, si: "B5 doit s'ouvrir quand l'eau atteint 70 % : règle son seuil à 70 %." },
+        { texte: "Elle repart vers 55 % : pendant deux minutes, l'eau reste entre 50 et 75 %", faire: [["mesurer", "PO1"]], attendre: 120000, verifier: { "nmin:PO1": [50, 60], "nmax:PO1": 75, PO1: "sure" }, si: "B5 doit laisser l'eau redescendre à 55 % avant de relancer la pompe : différentiel 15 %. Sans différentiel, la pompe démarre et s'arrête sans cesse autour de 70 %." },
+        { texte: "Purge ouverte : l'eau baisse, la pompe tourne", faire: [["purge", "PO1", true]], attendre: 4000, verifier: { KM1: true } },
+        { texte: "Le moteur force : F1 déclenche, la pompe s'arrête", faire: [["purge", "PO1", false], ["surcharge", "F1"]], attendre: 1000, verifier: { KM1: false, M1: "arret" }, si: "Le contact 95-96 de F1 doit être en série avec la bobine de KM1 : quand F1 déclenche, il s'ouvre." },
+        { texte: "F1 réarmé : la pompe repart", faire: [["rearmer", "F1"]], attendre: 3000, verifier: { KM1: true, M1: "marche" } }
+      ] },
+    { id: "d39-voyants-chaudiere", titre: "Les voyants du coffret", niveau: 1,
+      resume: "Câbler les voyants de la chaudière : sous tension, brûleur en service, niveau très bas.",
+      consigne: "<p>Sur la porte du coffret, l'exploitant doit voir d'un coup d'œil l'état de la chaudière. Câble les voyants (230 V), déjà posés :</p><ul><li><b>H1</b> (blanc) : sous tension, dès que F2 est fermé ;</li><li><b>H2</b> (vert) : brûleur en service, par la sortie <b>SERV</b> du brûleur E1 (sous tension quand la flamme brûle) ;</li><li><b>H4</b> et <b>H5</b> (rouges) : niveau très bas n° 1 et n° 2, par les contacts 21-22 de <b>B3</b> et de <b>B4</b>.</li></ul><p class=\"discret\">Le contact 21-22 d'une sécurité de niveau est fermé quand l'eau manque. B3 et B4 restent en défaut jusqu'au réarmement : leurs voyants aussi.</p>",
+      indice: "Chaque voyant a son propre chemin, entre le rail du haut (après F2) et N : rail → H1 → N ; SERV de E1 → H2 → N ; rail → B3 (21-22) → H4 → N ; rail → B4 (21-22) → H5 → N.",
+      depart() { return exempleChaudiere({ titre: "Défi · Les voyants du coffret", sans: ["alarme", "afficheurs", "temperature"], nonCable: ["voyants"], po: [94, 48] }); },
+      exige: { S1: "interrupteur", B3: "flotteur", B4: "flotteur", E1: "bruleur", H1: "voyant", H2: "voyant", H4: "voyant", H5: "voyant", PO1: "chaudiere" },
+      etapes: [
+        { texte: "Au repos : H1 (sous tension) allumé, les autres éteints", verifier: { H1: true, H2: false, H4: false, H5: false }, si: "H1 se branche entre le rail du haut (après F2) et N, sans contact. Les autres voyants passent par un contact." },
+        { texte: "S1 : la flamme s'allume, H2 aussi", faire: [["basculer", "S1"]], attendre: 6000, verifier: { E1: true, H2: true, H4: false, H5: false }, si: "H2 se branche sur la sortie SERV du brûleur E1 : elle est sous tension quand la flamme brûle." },
+        { texte: "Purge ouverte : l'eau manque, H4 et H5 s'allument, H2 s'éteint", faire: [["purge", "PO1", true]], attendre: 18000, verifier: { H4: true, H5: true, H2: false }, si: "H4 et H5 passent par les contacts 21-22 de B3 et de B4 : fermés quand l'eau manque." },
+        { texte: "Purge fermée : l'eau revient ; H4 et H5 restent allumés tant que B3 et B4 ne sont pas réarmés", faire: [["purge", "PO1", false]], attendre: 15000, verifier: { H4: true, H5: true, H2: false } },
+        { texte: "B3 et B4 réarmés : H4 et H5 s'éteignent, la flamme et H2 reviennent", faire: [["rearmer", "B3"], ["rearmer", "B4"]], attendre: 6000, verifier: { H4: false, H5: false, H2: true, H1: true } }
+      ] },
+    { id: "d40-afficheurs", titre: "Les afficheurs à seuils", niveau: 2,
+      resume: "Câbler deux transmetteurs 4-20 mA sur leurs afficheurs, régler l'échelle et les seuils de préalarme.",
+      consigne: "<p>Le coffret affiche la pression et le niveau d'eau, et allume une <b>préalarme H3</b> avant que les sécurités coupent. Deux afficheurs à seuils (230 V) lisent chacun un transmetteur deux fils : le + du transmetteur sur la borne <b>+24V</b> de l'afficheur, son − sur la borne <b>mA</b>.</p><ul><li><b>P1</b> et <b>B7</b> : la pression, 0 à 16 bar ; relais R1 « haut » à <b>8,7 bar</b> (réglé) ;</li><li><b>P2</b> et <b>B8</b> : le niveau. P2 n'est pas réglé : échelle <b>0 à 100 %</b>, relais R1 « bas » à <b>35 %</b>, hystérésis 3 %.</li></ul><p>Câble l'alimentation de P1 et de P2 (L sur le rail, N), les deux boucles 4-20 mA, et H3 par les contacts 11-14 de P1 et de P2, en parallèle.</p>",
+      indice: "La boucle : +24V de P1 → + de B7 ; − de B7 → mA de P1 (pareil pour P2 et B8). Le relais R1 ferme son contact 11-14 au seuil : « haut », quand la mesure monte à 8,7 bar ; « bas », quand elle descend à 35 %. Les deux contacts 11-14 en parallèle, entre le rail et H3 : l'un ou l'autre allume la préalarme.",
+      depart() { return exempleChaudiere({ titre: "Défi · Les afficheurs à seuils", sans: ["alarme", "temperature"], nonCable: ["afficheurs"], P2: { min: 0, max: 16, unite: "bar", dec: 1, f1: "non", s1: 0, hyst: 0.5 }, po: [136, 40] }); },
+      exige: { S1: "interrupteur", B1: "pressostat", B7: "transmetteur", B8: "transmetteur", P1: "afficheur", P2: "afficheur", H3: "voyant", E1: "bruleur", PO1: "chaudiere" },
+      etapes: [
+        { texte: "Au repos : P1 affiche 6 bar, P2 affiche 60 %, pas de préalarme", verifier: { P1: 6, P2: 60, H3: false }, si: "Chaque afficheur doit être alimenté (L, N) et recevoir le courant de son transmetteur : + sur +24V, − sur mA. P2 : échelle 0 à 100 % (4 mA : 0 %, 20 mA : 100 %)." },
+        { texte: "S1, purge ouverte : sous 35 %, la préalarme H3 s'allume", faire: [["basculer", "S1"], ["purge", "PO1", true]], attendre: 18000, verifier: { H3: true }, si: "Le relais R1 de P2 (« bas », 35 %) doit allumer H3 par son contact 11-14." },
+        { texte: "Purge fermée : l'eau remonte au-dessus de 38 %, H3 s'éteint", faire: [["purge", "PO1", false]], attendre: 15000, verifier: { H3: false }, si: "Quand l'eau remonte au-dessus de 35 + 3 %, le relais R1 de P2 doit s'ouvrir." },
+        { faire: [["rearmer", "B3"], ["rearmer", "B4"]], attendre: 30000 },
+        { texte: "B1 en panne : la pression passe 8,7 bar, H3 s'allume ; à 9 bar, B2 coupe le brûleur", faire: [["coincer", "B1", "repos"]], attendre: 16000, verifier: { H3: true, E1: false }, si: "Le relais R1 de P1 (« haut », 8,7 bar) doit allumer H3, en parallèle avec celui de P2." }
+      ] },
+    { id: "d41-alarme-chaudiere", titre: "L'alarme générale et son acquittement", niveau: 3,
+      resume: "Câbler le report des défauts de la chaudière : relais d'alarme, voyant, klaxon, acquittement avec auto-maintien.",
+      consigne: "<p>Quand un défaut met la chaudière en sécurité, le coffret doit prévenir : le relais <b>KA1</b> allume le voyant <b>H6</b> et fait sonner le klaxon <b>HA1</b>. Le bouton <b>S2</b> fait taire le klaxon (acquittement) ; H6 reste allumé tant que le défaut est là. Câble :</p><ul><li>la bobine de <b>KA1</b>, alimentée par l'un des défauts, en parallèle : B2 (13-14, pression trop haute), B3 et B4 (31-32, niveau très bas), la sortie <b>DEF</b> du brûleur E1 (en sécurité) ;</li><li><b>H6</b> par KA1 13-14 ; <b>HA1</b> par KA1 23-24 et KA2 21-22 en série ;</li><li>l'acquittement : <b>KA2</b> alimenté par KA1 33-34 puis S2, avec KA2 13-14 en parallèle sur S2 (auto-maintien).</li></ul><p class=\"discret\">Le défaut disparu, KA1 retombe, et KA2 avec lui (il passait par KA1 33-34) : le défaut suivant fera sonner le klaxon de nouveau.</p>",
+      indice: "Les défauts sont des contacts qui se ferment au défaut : en parallèle, entre le rail et A1 de KA1 (DEF de E1 est déjà une sortie sous tension : un fil de DEF à A1). KA2 : rail → KA1 33-34 → S2 (13-14) → A1 de KA2, et KA2 13-14 en parallèle sur S2. HA1 : rail → KA1 23-24 → KA2 21-22 → HA1 → N.",
+      depart() { return exempleChaudiere({ titre: "Défi · L'alarme générale", sans: ["afficheurs", "temperature"], nonCable: ["alarme"], po: [100, 62] }); },
+      exige: { S1: "interrupteur", S2: "bouton", B2: "pressostat", B3: "flotteur", B4: "flotteur", E1: "bruleur", KA1: "relais", KA2: "relais", H6: "voyant", HA1: "klaxon", PO1: "chaudiere" },
+      etapes: [
+        { texte: "S1 : la chaudière en marche, pas d'alarme", faire: [["basculer", "S1"]], attendre: 6000, verifier: { E1: true, KA1: false, H6: false, HA1: false }, si: "Sans défaut, KA1 ne doit pas être alimenté : les contacts de défaut sont ouverts quand tout va bien (B2 13-14 sous 9 bar, B3 et B4 31-32 quand l'eau est là)." },
+        { texte: "Le brûleur perd sa flamme : E1 en sécurité, H6 s'allume, le klaxon sonne", faire: [["panne", "E1"]], attendre: 500, verifier: { E1: "defaut", KA1: true, H6: true, HA1: true }, si: "La sortie DEF du brûleur (sous tension quand il est en sécurité) doit alimenter la bobine de KA1 ; KA1 13-14 allume H6, KA1 23-24 fait sonner HA1." },
+        { texte: "S2 (acquitter) : le klaxon se tait, H6 reste allumé", faire: [["appuyer", "S2"], ["relacher", "S2"]], attendre: 500, verifier: { HA1: false, H6: true, KA2: true }, si: "S2 doit alimenter KA2 (par KA1 33-34), et KA2 se maintenir par son contact 13-14 en parallèle sur S2. Son contact 21-22, en série avec HA1, coupe le klaxon." },
+        { texte: "E1 réarmé : l'alarme s'efface, KA2 retombe", faire: [["rearmer", "E1"]], attendre: 6000, verifier: { E1: true, KA1: false, H6: false, KA2: false, HA1: false }, si: "Le défaut parti, KA1 retombe ; KA2, alimenté par KA1 33-34, doit retomber aussi : sinon le défaut suivant ne sonnerait pas." },
+        { texte: "Purge ouverte : l'eau manque, l'alarme revient et le klaxon sonne de nouveau", faire: [["purge", "PO1", true]], attendre: 18000, verifier: { KA1: true, H6: true, HA1: true }, si: "Les contacts 31-32 de B3 et de B4 (fermés quand l'eau manque) doivent alimenter KA1, en parallèle avec les autres défauts." },
+        { texte: "Purge fermée : l'eau revient, l'alarme reste tant que B3 et B4 ne sont pas réarmés", faire: [["purge", "PO1", false]], attendre: 15000, verifier: { KA1: true, HA1: true } },
+        { texte: "S2 : le klaxon se tait", faire: [["appuyer", "S2"], ["relacher", "S2"]], attendre: 500, verifier: { HA1: false, H6: true } },
+        { texte: "B3 et B4 réarmés : l'alarme s'efface", faire: [["rearmer", "B3"], ["rearmer", "B4"]], attendre: 6000, verifier: { KA1: false, H6: false, KA2: false, E1: true } },
+        { texte: "B1 en panne : la pression monte, B2 coupe vers 9 bar et déclenche l'alarme", faire: [["coincer", "B1", "repos"]], attendre: 60000, verifier: { E1: false, KA1: true, HA1: true, PO1: "sure" }, si: "Le contact 13-14 de B2 (fermé quand la pression est trop haute) doit alimenter KA1, en parallèle avec les autres défauts." }
       ] }
   ];
   /* ---------- l'ordre des défis : quatre parcours, chacun du plus simple au plus dur (1er décembre, demande d'Olivier :
@@ -1611,7 +1792,9 @@
     { id: "protection", nom: "Protéger et alimenter", court: "Protection", resume: "Le différentiel, le cos φ, le groupe électrogène.", defis: ["d24-differentiel", "d25-cos-phi", "d26-groupe"] },
     { id: "automate", nom: "Automate et variateur", court: "Automate", resume: "Variateur de vitesse, Ladder, GRAFCET, capteurs, systèmes automatisés.",
       defis: ["d10-potentiometre", "d7-ladder", "d8-grafcet", "d9-variateur", "d11-cuve", "d13-tapis", "d14-tri", "d15-defaut", "d20-feux", "d21-barriere", "d22-monte-charge", "d23-station"] },
-    { id: "regulation", nom: "Réguler", court: "Régulation", resume: "La boucle fermée : régler un PID, identifier un système.", defis: ["d30-surpresseur", "d31-niveau", "d32-four", "d33-identifier"] }
+    { id: "regulation", nom: "Réguler", court: "Régulation", resume: "La boucle fermée : régler un PID, identifier un système.", defis: ["d30-surpresseur", "d31-niveau", "d32-four", "d33-identifier"] },
+    { id: "chaudiere", nom: "Chaudière vapeur", court: "Chaudière", resume: "Brûleur, pressostats, sécurités de manque d'eau, pompe alimentaire, voyants, afficheurs à seuils, alarme : le coffret d'une chaufferie.",
+      defis: ["d36-bruleur", "d37-securites-chaudiere", "d38-pompe-alimentaire", "d39-voyants-chaudiere", "d40-afficheurs", "d41-alarme-chaudiere"] }
   ];
   {
     const parId = {}; DEFIS.forEach((d) => { parId[d.id] = d; });
@@ -1718,7 +1901,7 @@
   ];
 
   const API = { DEPANNAGES, EXEMPLES, DEFIS, PARCOURS, LECTURES, inversion, plan, progMA, progChariot, progVariateur, progCuve, progTapisGrafcet, progTapisLadder, progTri, progTriSurveille, exempleApiLadder, exempleApiGrafcet, exempleVariateurApi, exempleVariateurPot, exempleCuve, exempleVaEtVient, exempleTapis, exempleTri, exempleTriSurveille,
-    progBarriere, progMonteCharge, progStation, exempleBarriere, exempleMonteCharge, exempleStation,
+    progBarriere, progMonteCharge, progStation, exempleBarriere, exempleMonteCharge, exempleStation, exempleChaudiere,
     puissanceMoteurs, progFeux, exempleFeux, departDeuxPostes, departACoups, departEtoileTriangle, departCascade };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasExemples = API;
 })(typeof window !== "undefined" ? window : globalThis);

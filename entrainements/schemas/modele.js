@@ -89,6 +89,17 @@
   def("sonde", { nom: "Sonde de température PT100", court: "Sonde PT100", cat: "cmd", pref: "B", p: {}, boite: [-2.8, -3, 4.2, 3], bornes: () => deux("1", "2") });
   def("transmetteur", { nom: "Transmetteur 4-20 mA (pression, niveau)", court: "Transmetteur 4-20 mA", cat: "cmd", pref: "B", p: { mesure: "pression", etendue: 10 }, boite: [-2.8, -3, 4.2, 3],
     bornes: () => [{ id: "p", x: 0, y: -3, d: "n", n: "+" }, { id: "m", x: 0, y: 3, d: "s", n: "−" }] });
+  // pressostat, interrupteur de niveau (électrode ou flotteur), thermostat (2 décembre, la chaudière de Morinda) : un contact, à
+  // fermeture ou à ouverture, actionné par la pression, le niveau d'eau ou la température d'une partie opérative : « po », son
+  // repère (vide : la seule qui a cette grandeur). Actionné quand la grandeur atteint le seuil, relâché quand elle redescend sous
+  // seuil − écart (le différentiel). Niveau : actionné quand l'eau est au-dessus du seuil (l'électrode est dans l'eau). rearm
+  // « manuel » : un limiteur de sécurité, qui reste en défaut (pression ou température trop haute, manque d'eau) jusqu'à ce qu'on
+  // le réarme, la grandeur revenue. Sans partie opérative, on l'actionne à la main.
+  const grandeur = (id, nom, court, p) => def(id, { nom, court, cat: "cmd", pref: "B", p: Object.assign({ num: p.contact === "nf" ? "11-12" : "13-14", rearm: "auto", po: "" }, p),
+    boite: id === "thermostat" ? [-1.6, -3, 2.6, 3] : [-3.8, -3, 1.6, 3], bornes: (q) => deuxNum(q, q.contact === "nf" ? "11" : "13", q.contact === "nf" ? "12" : "14") });
+  grandeur("pressostat", "Pressostat (contact actionné par la pression)", "Pressostat", { contact: "nf", seuil: 8, ecart: 1 });
+  grandeur("flotteur", "Interrupteur de niveau (électrode ou flotteur)", "Niveau", { contact: "no", seuil: 30, ecart: 0 });
+  grandeur("thermostat", "Thermostat (contact actionné par la température)", "Thermostat", { contact: "nf", seuil: 90, ecart: 5 });
 
   // Contacteurs et relais
   def("bobine", { nom: "Bobine de contacteur", court: "Bobine KM", cat: "rel", pref: "KM", p: { nom: "", tension: "230~" }, boite: [-1.4, -3, 1.4, 3], bornes: () => deux("A1", "A2") });
@@ -123,6 +134,14 @@
   def("chauffage", { nom: "Résistance chauffante", court: "Résistance chauffante", cat: "rec", pref: "E", p: { puissance: 2, tension: "230~" }, boite: [-1.6, -3, 4.2, 3], bornes: () => deux("1", "2") });
   def("electrovanne", { nom: "Électrovanne (bobine de distributeur)", court: "Électrovanne", cat: "rec", pref: "YV", p: { tension: "230~" }, boite: [-1.6, -3, 4.2, 3], bornes: () => deux("A1", "A2") });
   def("voyant", { nom: "Voyant", court: "Voyant", cat: "rec", pref: "H", p: { nom: "", couleur: "vert", tension: "230~" }, boite: [-1.2, -3, 1.6, 3], bornes: () => deux("X1", "X2") });
+  // avertisseur sonore (klaxon, sirène ; EN 60617 08-10-05) : il sonne quand il reçoit sa tension
+  def("avertisseur", { nom: "Avertisseur sonore (klaxon, sirène)", court: "Avertisseur sonore", cat: "rec", pref: "HA", p: { nom: "", tension: "230~" }, boite: [-1.6, -3, 3.6, 3], bornes: () => deux("X1", "X2") });
+  // brûleur (fioul ou gaz) et sa boîte de contrôle de flamme : commandé en 230 V (L, N) ; il prébalaye le foyer (« prevent »
+  // secondes), puis allume sa flamme. Les sorties de la boîte (230 V, prises sur L) : SERV tant que la flamme brûle (brûleur en
+  // service), DEF quand il s'est mis en sécurité (flamme perdue) ; on le réarme par son bouton. La chaudière le nomme (« Brûleur »).
+  def("bruleur", { nom: "Brûleur et sa boîte de contrôle de flamme", court: "Brûleur", cat: "rec", pref: "E", p: { nom: "", prevent: 4 }, boite: [-2.6, -4, 6, 4],
+    libre: (id) => id === "SERV" || id === "DEF",
+    bornes: () => [{ id: "L", x: 0, y: -4, d: "n", n: "L" }, { id: "N", x: 0, y: 4, d: "s", n: "N" }, { id: "SERV", x: 5, y: -1, d: "e", n: "SERV" }, { id: "DEF", x: 5, y: 1, d: "e", n: "DEF" }] });
   // puissance : la puissance utile (kW), pour le courant que mesure la pince (In ≈ P / (√3 · 400 V · 0,8 · 0,82))
   def("moteur", { nom: "Moteur asynchrone triphasé", court: "Moteur M 3~", cat: "rec", pref: "M", p: { puissance: 2.2 }, boite: [-2.8, -4, 4.4, 3.4],
     bornes: () => [{ id: "U", x: -2, y: -4, d: "n", n: "U" }, { id: "V", x: 0, y: -4, d: "n", n: "V" }, { id: "W", x: 2, y: -4, d: "n", n: "W" }, { id: "PE", x: 4, y: -4, d: "n", n: "PE" }] });
@@ -219,6 +238,18 @@
     libre: (id) => id !== "L" && id !== "N", bornes: () => BORNES_REG });
   def("potentiometre", { nom: "Potentiomètre de consigne", court: "Potentiomètre", cat: "api", pref: "R", p: { pos: 50 }, boite: [-2, -2.8, 2.4, 2.8],
     bornes: () => [{ id: "1", x: -2, y: -2, d: "o", n: "1" }, { id: "2", x: -2, y: 0, d: "o", n: "2" }, { id: "3", x: -2, y: 2, d: "o", n: "3" }] });
+  // afficheur de tableau (indicateur numérique, 2 décembre) : alimenté en 230 V (L, N), il lit un transmetteur 4-20 mA deux fils
+  // (son + sur la sortie +24V de l'afficheur, son − sur l'entrée mA) ou une sonde PT100 (T1, T2), selon « entree » ; il affiche la
+  // mesure à son échelle (min à 4 mA, max à 20 mA, unité, décimales). Deux relais de seuil (11-14, 21-24) : fonction « haut » (fermé
+  // quand la mesure atteint le seuil, rouvert sous seuil − hystérésis), « bas » (fermé quand elle descend au seuil), « non ». Sans
+  // mesure (moins de 3,6 mA : fil coupé), il affiche « Err » et ses relais en service se ferment : une alarme plutôt qu'une mesure fausse.
+  def("afficheur", { nom: "Afficheur de tableau (4-20 mA ou PT100, deux seuils)", court: "Afficheur", cat: "api", pref: "P",
+    p: { nom: "", entree: "mA", min: 0, max: 16, unite: "bar", dec: 1, f1: "non", s1: 0, f2: "non", s2: 0, hyst: 0.5 }, boite: [-5, -4, 5, 5],
+    libre: (id) => id !== "L" && id !== "N",
+    bornes: (p) => [{ id: "L", x: -1, y: -4, d: "n", n: "L" }, { id: "N", x: 1, y: -4, d: "n", n: "N" }].concat(p.entree === "pt100"
+      ? [{ id: "T1", x: -3, y: 5, d: "s", n: "T1" }, { id: "T2", x: -1, y: 5, d: "s", n: "T2" }]
+      : [{ id: "P24", x: -3, y: 5, d: "s", n: "+24V" }, { id: "MA", x: -1, y: 5, d: "s", n: "mA" }],
+      [["11", -2], ["14", 0], ["21", 2], ["24", 4]].map(([id, y]) => ({ id, x: 5, y, d: "e", n: id }))) });
 
   // Partie opérative animée (pas de bornes) : elle lit le moteur et actionne les capteurs, par leurs repères
   def("chariot", { nom: "Chariot sur rail (partie opérative)", court: "Chariot", cat: "po", pref: "PO", sansRot: true, boite: [-16, -5, 16, 5],
@@ -248,6 +279,14 @@
     p: { chauffage: "E1", sonde: "B1", tmax: 300, duree: 60, retard: 8, depart: 20 }, bornes: () => [] });
   def("surpresseur", { nom: "Surpresseur : pompe, ballon et robinets (partie opérative)", court: "Surpresseur", cat: "po", pref: "PO", sansRot: true, boite: [-12, -8.6, 13, 8.6],
     p: { moteur: "M1", transmetteur: "B1", pmax: 6, duree: 2, conso: 30 }, bornes: () => [] });
+  // chaudière vapeur (2 décembre, la chaudière de Morinda) : le brûleur (repère « bruleur ») chauffe l'eau ; la pompe alimentaire (un
+  // moteur, « pompe », sens 1) la remplit ; l'usine prend la vapeur (« conso », en %). La pression suit la température (vapeur
+  // saturée : 100 °C à 0 bar, 175 °C vers 8 bar). Mesures : transmetteurs 4-20 mA de pression (« tpression ») et de niveau
+  // (« tniveau », 0-100 % du tube de niveau), sonde PT100 (« sonde ») ; les pressostats, interrupteurs de niveau et thermostats
+  // montés dessus la nomment. duree : chauffe à froid jusqu'à 175 °C (s) ; depart : pression au départ (bar, 0 : froide) ; niveau :
+  // niveau d'eau au départ (%) ; soupape : pression d'ouverture de la soupape de sécurité (bar)
+  def("chaudiere", { nom: "Chaudière vapeur : brûleur, pompe alimentaire et vapeur (partie opérative)", court: "Chaudière vapeur", cat: "po", pref: "PO", sansRot: true,
+    boite: [-14, -9.2, 14.6, 9.6], p: { bruleur: "E1", pompe: "M1", tpression: "", tniveau: "", sonde: "", conso: 40, niveau: 60, depart: 6, soupape: 10, duree: 60 }, bornes: () => [] });
 
   const CATS = [
     { id: "alim", nom: "Alimentation" }, { id: "prot", nom: "Protection" }, { id: "cmd", nom: "Commande" },
@@ -257,7 +296,8 @@
   const SOLAIRES = ["panneaux", "sect_cc", "parafoudre", "onduleur", "batterie"];   // dessinés et câblés, pas simulés (la borne « irve », elle, charge)
   const BOBINES = ["bobine", "relais", "tempo_travail", "tempo_repos"];
   const TEMPOS = ["tempo_travail", "tempo_repos"];
-  const ORGANES = ["bp_no", "bp_nf", "arret_urgence", "selecteur", "interrupteur", "fdc_no", "fdc_nf", "capteur"];   // organe = son propre contact
+  const ORGANES = ["bp_no", "bp_nf", "arret_urgence", "selecteur", "interrupteur", "fdc_no", "fdc_nf", "capteur", "pressostat", "flotteur", "thermostat"];   // organe = son propre contact
+  const GRANDEURS = { pressostat: "pression", flotteur: "niveau", thermostat: "temperature" };   // le contact suit cette grandeur de la partie opérative
   const CONTACTS_LIES = ["contact_no", "contact_nf", "contact_tno", "contact_tnf", "contact_th_nf", "contact_th_no"];
   const AVEC_NUM = ORGANES.concat(CONTACTS_LIES);
   const POTENTIELS = [
@@ -270,7 +310,7 @@
 
   function nature(pc) {   // « no » : contact à fermeture, « nf » : à ouverture (pour les symboles à deux bornes qui coupent)
     const t = pc.type;
-    if (t === "selecteur") return parametres(pc).contact === "nf" ? "nf" : "no";
+    if (t === "selecteur" || GRANDEURS[t]) return parametres(pc).contact === "nf" ? "nf" : "no";
     if (/^(bp_nf|arret_urgence|fdc_nf|contact_nf|contact_tnf|contact_th_nf)$/.test(t)) return "nf";
     if (/^(bp_no|interrupteur|fdc_no|capteur|contact_no|contact_tno|contact_th_no)$/.test(t)) return "no";
     return null;
@@ -518,7 +558,7 @@
     return Number.isFinite(x0) ? [x0, y0, x1, y1] : [0, 0, 40, 30];
   }
 
-  const API = { G, TYPES, CATS, SOLAIRES, BOBINES, TEMPOS, ORGANES, CONTACTS_LIES, AVEC_NUM, POTENTIELS, TENSIONS, COULEURS, DIRS,
+  const API = { G, TYPES, CATS, SOLAIRES, BOBINES, TEMPOS, ORGANES, GRANDEURS, CONTACTS_LIES, AVEC_NUM, POTENTIELS, TENSIONS, COULEURS, DIRS,
     rotP, rotDir, paire, parametres, nature, bornesLocales, bornesAbs, boiteLocale, boiteAbs, surSegment, surFil,
     netlist, nettoyer, router, prochainRef, numeroContact, appareilsPour, nouveau, cloner, nouvelId, valider, bornesDe, libreOk, FORMAT };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasModele = API;

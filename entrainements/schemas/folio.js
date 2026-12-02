@@ -16,8 +16,8 @@
   const W = 10;   // largeur d'une colonne, en pas
   const BOB = new Set(["bobine", "relais", "tempo_travail", "tempo_repos"]);
   const LIES = { contact_no: "no", contact_nf: "nf", contact_tno: "no", contact_tnf: "nf", contact_th_nf: "nf", contact_th_no: "no", poles: "poles" };
-  const TERRAIN = new Set(["moteur", "moteur6", "moteur2v", "fdc_no", "fdc_nf", "capteur", "capteur3", "transmetteur", "sonde", "electrovanne", "frein", "chauffage", "panneaux", "irve"]);
-  const PO = new Set(["chariot", "cuve", "tapis", "tri", "barriere", "montecharge", "station", "surpresseur", "four"]);
+  const TERRAIN = new Set(["moteur", "moteur6", "moteur2v", "fdc_no", "fdc_nf", "capteur", "capteur3", "transmetteur", "sonde", "electrovanne", "frein", "chauffage", "panneaux", "irve", "pressostat", "flotteur", "thermostat", "bruleur"]);
+  const PO = new Set(["chariot", "cuve", "tapis", "tri", "barriere", "montecharge", "station", "surpresseur", "four", "chaudiere"]);
   const esc = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const nb = (x) => String(x).replace(".", ",");
   const tens = (id) => { const t = (M.TENSIONS || []).find((q) => q.id === id); return t ? t.nom : id || ""; };
@@ -29,6 +29,7 @@
     cuve: { moteur: "moteur de la pompe", bas: "niveau bas de la cuve", haut: "niveau haut de la cuve", transmetteur: "niveau de la cuve (4-20 mA)" },
     surpresseur: { moteur: "moteur de la pompe du surpresseur", transmetteur: "pression du surpresseur (4-20 mA)" },
     four: { chauffage: "résistance du four", sonde: "température du four" },
+    chaudiere: { bruleur: "brûleur de la chaudière", pompe: "moteur de la pompe alimentaire", tpression: "pression de la chaudière (4-20 mA)", tniveau: "niveau d'eau de la chaudière (4-20 mA)", sonde: "température de la chaudière" },
     tapis: { moteur: "moteur du tapis", capteur: "cellule : voit passer les caisses" },
     tri: { moteur: "moteur du tapis", capteur: "cellule au bout du tapis", verin: "électrovanne du vérin", rentre: "vérin rentré", sorti: "vérin sorti" },
     barriere: { moteur: "moteur de la lisse", haut: "barrière levée", bas: "barrière baissée", amont: "boucle de détection amont", aval: "boucle de détection aval", badge: "badge", vert: "feu vert", rouge: "feu rouge" },
@@ -136,10 +137,20 @@
         case "parafoudre": d = "Parafoudre"; c = [`${P.poles} pôle${P.poles > 1 ? "s" : ""}`]; break;
         case "onduleur": d = P.hybride !== "non" ? "Onduleur solaire hybride" : "Onduleur solaire"; c = [`${nb(P.kva)} kVA`, Number(P.phases) === 1 ? "monophasé 230 V" : "triphasé 400 V"]; break;
         case "batterie": d = "Batterie de stockage"; c = [`${nb(P.kwh)} kWh`, `${P.u} V`]; break;
+        case "pressostat": case "flotteur": case "thermostat": {
+          const u = tete.type === "pressostat" ? " bar" : tete.type === "flotteur" ? " %" : " °C";
+          d = tete.type === "pressostat" ? "Pressostat" : tete.type === "flotteur" ? "Interrupteur de niveau (électrode ou flotteur)" : "Thermostat";
+          c = [`seuil ${nb(P.seuil)}${u}`, Number(P.ecart) > 0 ? `différentiel ${nb(P.ecart)}${u}` : "", P.rearm === "manuel" ? "réarmement manuel (sécurité)" : "", P.po ? "monté sur " + P.po : ""]; break;
+        }
+        case "bruleur": d = "Brûleur (coffret de contrôle de flamme)"; c = [`prébalayage ${nb(P.prevent)} s`, "230 V", "reports SERV (en service), DEF (en sécurité)"]; break;
+        case "afficheur": d = "Afficheur à seuils"; c = [P.entree === "pt100" ? "entrée PT100, en °C" : `entrée 4-20 mA, ${nb(P.min)} à ${nb(P.max)} ${P.unite}`,
+          ...[["R1", P.f1, P.s1], ["R2", P.f2, P.s2]].filter(([, f]) => f === "haut" || f === "bas").map(([r, f, sv]) => `${r} ${f === "haut" ? "≥" : "≤"} ${nb(sv)} ${P.entree === "pt100" ? "°C" : P.unite}`), "230 V"]; break;
+        case "avertisseur": d = "Avertisseur sonore (klaxon)"; c = [tens(P.tension)]; break;
         case "irve": d = "Borne de recharge (IRVE)"; c = [`${nb(P.kw)} kW`, Number(P.kw) <= 7.4 ? "monophasée 230 V" : "triphasée 400 V"]; break;
         default:
       }
-      if (/^(bp_no|bp_nf|arret_urgence|selecteur|interrupteur|fdc_no|fdc_nf|capteur)$/.test(tete.type)) contacts.unshift(`${num(tete)} (${M.nature(tete) === "nf" ? "NF" : "NO"})`);
+      if (/^(pressostat|flotteur|thermostat)$/.test(tete.type)) contacts.unshift(...L.filter((pc) => pc.type === tete.type).map((pc) => `${num(pc)} (${M.nature(pc) === "nf" ? "NF" : "NO"})`));
+      else if (/^(bp_no|bp_nf|arret_urgence|selecteur|interrupteur|fdc_no|fdc_nf|capteur)$/.test(tete.type)) contacts.unshift(`${num(tete)} (${M.nature(tete) === "nf" ? "NF" : "NO"})`);
       if (contacts.length) c.push("contacts " + contacts.join(", "));
       if (roles[ref]) c.push(roles[ref].join(", "));
       nomenclature.push({ ref, designation: d, caracteristiques: c.filter(Boolean).join(" · "), colonnes: [...new Set(L.map((pc) => col(pc.x)))].sort((a, z) => a - z) });
