@@ -393,8 +393,8 @@
     const P3 = window.Planeur3D, R = rendusDirect(e.id), d = ideeDirect(e.id); if (!P3 || !P3.zipSTL || (!d && !R.length)) return "";
     let F = null; try { F = d && P3.fabrication ? P3.fabrication(d, R) : null; } catch (er) { F = null; }
     const min = (t) => String(t || "").charAt(0).toLowerCase() + String(t || "").slice(1), m = F && F.i >= 0 ? F.M[F.i] : null;
-    const lignes = R.map((r) => `<li style="margin:.25em 0"><b>Version ${+r.v}</b> rendue le ${esc(quandDirect(r.t0 || r.t))}${+r.c ? `, corrigée${+r.c > 1 ? " " + +r.c + " fois" : ""} (le ${esc(quandDirect(r.t))})` : ""}${r.s && r.s.nom ? ` · « ${esc(String(r.s.nom).slice(0, 30))} »` : ""} <button type="button" class="btn sec" data-stlv="${+r.v}">Ses 3 STL (ZIP)</button></li>`).join("");
-    const ou = !F ? "" : F.rendu ? `Rien de changé depuis sa version ${+F.der.v}.` : F.der ? `Il a modifié son planeur depuis sa version ${+F.der.v}, pas encore rendu${m ? ` (mission ${F.i + 1} sur 6 : ${esc(min(m.nom))})` : ""}.` : `Rien de rendu pour l'instant${m ? ` : mission ${F.i + 1} sur 6, ${esc(min(m.nom))}` : ""}.`;
+    const lignes = R.map((r) => `<li style="margin:.25em 0"><b>Version ${+r.v}</b> rendue le ${esc(quandDirect(r.t0 || r.t))}${+r.c ? `, corrigée${+r.c > 1 ? " " + +r.c + " fois" : ""} (le ${esc(quandDirect(r.t))})` : ""}${r.s && r.s.nom ? ` · « ${esc(String(r.s.nom).slice(0, 30))} »` : ""}${Array.isArray(r.ch) && r.ch.length && P3.listeP ? ` · changé depuis la version ${+r.v - 1} : ${esc(P3.listeP(r.ch.map(String)))}` : ""} <button type="button" class="btn sec" data-stlv="${+r.v}">Ses 3 STL (ZIP)</button></li>`).join("");
+    const ou = !F ? "" : F.rendu ? `Rien de changé depuis sa version ${+F.der.v}.` : F.der ? `Il a modifié ${F.chg && F.chg.length && P3.listeP ? esc(P3.listeP(F.chg)) : "son planeur"} depuis sa version ${+F.der.v}, pas encore rendu${m ? ` (mission ${F.i + 1} sur 6 : ${esc(min(m.nom))})` : ""}.` : `Rien de rendu pour l'instant${m ? ` : mission ${F.i + 1} sur 6, ${esc(min(m.nom))}` : ""}.`;
     const ctl = F ? (F.E.bon ? "contrôle avant impression tout vert" : `contrôle avant impression : ${F.E.L.filter((y) => y[0] === "ko").length} ligne(s) à corriger`) : "";
     return `<h3 style="margin-bottom:.2em">Ses pièces à imprimer</h3>${R.length ? `<ul style="margin:.3em 0;padding-left:1.2em">${lignes}</ul>` : ""}<p class="discret" style="margin:.3em 0">${ou}${ctl ? ` État du moment : ${ctl}.` : ""}${d ? ` <button type="button" class="btn-lien" data-stlv="0">Les STL de l'état du moment</button>` : ""}</p>`;
   }
@@ -554,9 +554,9 @@
     const fz = document.getElementById("dir-fab"); if (fz && ee) { const h = fabProf(ee); if (fz.dataset.h !== h) { fz.innerHTML = h; fz.dataset.h = h; } }
     const z = document.getElementById("dir-resume");
     if (z) {
-      const n = E.filter((e) => enLigne(DIR.rows[e.id])).length;
+      const n = E.filter((e) => enLigne(DIR.rows[e.id])).length, nr = DIR.atelier === "planeur" && !DIR.eleve ? E.filter((e) => rendusDirect(e.id).length).length : 0;          // planeur : combien ont déjà rendu une version (leurs STL dans leur page)
       z.innerHTML = DIR.erreur ? `<span class="erreur">${esc(DIR.erreur)}</span>` : DIR.sansDessins ? `<span class="erreur">Les dessins de l'atelier n'ont pas pu être chargés : actualise la page.</span>`
-        : DIR.maj ? `${DIR.eleve ? "" : `<b>${n}</b> élève${n > 1 ? "s" : ""} en ligne sur ${E.length} · `}mis à jour à ${new Date(DIR.maj).toLocaleTimeString("fr-FR")}` : "Lecture…";
+        : DIR.maj ? `${DIR.eleve ? "" : `<b>${n}</b> élève${n > 1 ? "s" : ""} en ligne sur ${E.length} · ${nr ? `<b>${nr}</b> planeur${nr > 1 ? "s" : ""} rendu${nr > 1 ? "s" : ""} · ` : ""}`}mis à jour à ${new Date(DIR.maj).toLocaleTimeString("fr-FR")}` : "Lecture…";
     }
   }
   async function tickDirect() {
