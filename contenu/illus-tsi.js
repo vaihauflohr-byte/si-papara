@@ -463,6 +463,30 @@
     ["Que fait le robot", (b) => D("plaque", { titre: "MESURES", cases: [["capteur de ligne", b[0]], ["capteur à ultrasons", b[1]], ["le robot", "?"]] })],
     ["règle en % les moteurs gauche et droit", (b) => { const m = /\((−?\d+), (−?\d+)\)/.exec(b[0]) || [0, "?", "?"]; return D("plaque", { titre: "INSTRUCTION " + b[0], cases: [["moteur gauche", m[1] + " %"], ["moteur droit", m[2] + " %"], ["mouvement", "?"]] }); }]
   ];
+  /* ---------- S9 · Composants : transistor en commutation, diode, relais ---------- */
+  const tr = (s) => String(s).replace(/\b([RVI])(CE|BE|CC|OH|V|C|B|E)\b/g, "$1_$2");   // « VCE sat » → « V_CE sat », « RB » → « R_B »
+  I["tsi-s9-composants"] = [
+    ["Un transistor saturé commande une lampe", (b) => D("transistor", { VCC: tr(b[2]), charge: "lampe", Rc: tr(b[1]), IC: "I_C = ?", VCE: "V_CE sat = 0,2 V", L: [b[0]] }),
+      `I<sub>C</sub> = ${F("V<sub>CC</sub> − V<sub>CE sat</sub>", "R<sub>V</sub>")}.`],
+    ["Courant de base minimal", (b) => D("transistor", { charge: "R", Rc: "charge", IC: tr(b[0]), IB: "I_B min = ?", L: [b[1], "pour le saturer"] }),
+      `On prend le plus petit β (le cas le plus défavorable) : I<sub>B min</sub> = ${F("I<sub>C</sub>", "β<sub>min</sub>")}.`],
+    ["Une sortie de carte Arduino", (b) => D("transistor", { Vcmd: tr(b[0]), RB: "R_B = ?", IB: tr(b[1]), VBE: "V_BE = 0,6 V" }),
+      `Loi des mailles côté base : R<sub>B</sub> = ${F("V<sub>OH</sub> − V<sub>BE</sub>", "I<sub>B</sub>")}, avec I<sub>B</sub> en ampères.`],
+    ["Comme dans le cours :", (b, q, x) => D("transistor", { VCC: "V_CC = " + x[0] + " V", Rc: "R_V = " + x[1] + " Ω", Vcmd: "V_OH = 5 V", RB: "R_B max = ?", VCE: "V_CE sat = 0,2 V", VBE: "V_BE = 0,6 V", L: [x[4] + " &lt; β &lt; " + x[5]] }),
+      `Trois étapes : <b>1.</b> I<sub>C</sub> = ${F("V<sub>CC</sub> − V<sub>CE sat</sub>", "R<sub>V</sub>")}. <b>2.</b> I<sub>B min</sub> = ${F("I<sub>C</sub>", "β<sub>min</sub>")}. <b>3.</b> R<sub>B max</sub> = ${F("V<sub>OH</sub> − V<sub>BE</sub>", "I<sub>B min</sub>")}.`],
+    ["Sortie de microcontrôleur à", (b) => D("transistor", { Vcmd: "V_OH = " + b[0], RB: tr(b[1]), IB: "I_B = ?", VBE: "V_BE = 0,6 V" }),
+      `I<sub>B</sub> = ${F("V<sub>OH</sub> − V<sub>BE</sub>", "R<sub>B</sub>")}, avec R<sub>B</sub> en ohms (1 kΩ = 1 000 Ω).`],
+    ["Courant d'émetteur", (b) => D("transistor", { IC: tr(b[0]), IB: tr(b[1]), IE: "I_E = ?", L: ["saturé"] }), "Ce qui entre par le collecteur et par la base ressort par l'émetteur : I<sub>E</sub> = I<sub>C</sub> + I<sub>B</sub>."],
+    ["Puissance dissipée dans le transistor", (b, q) => { const v = (/alimentée en ([\d,]+) V/.exec(q.enonce) || [0, "?"])[1]; return D("transistor", { charge: "R", Rc: "charge", VCC: "V_CC = " + v + " V", IC: tr(b[1]), VCE: tr(b[0]), L: ["P dissipée = ?"] }); },
+      "P = V<sub>CE sat</sub> × I<sub>C</sub>."],
+    ["Gain en courant β", (b) => D("transistor", { charge: "R", Rc: "charge", IC: tr(b[1]), IB: tr(b[0]) + " au plus", L: ["β minimal = ?"] }), `β<sub>min</sub> = ${F("I<sub>C</sub>", "I<sub>B</sub>")}.`],
+    ["Courant nécessaire pour alimenter la bobine", (b) => D("serie", { E: b[0], el: [["bobine", "R = " + b[1]]], I: "I = ?" }), `Loi d'Ohm : I = ${F("U", "R")}.`],
+    ["Résistance de la bobine ?", (b) => D("serie", { E: b[0], el: [["bobine", "R = ?"]], I: "I = " + b[1] }), `R = ${F("U", "I")}, avec I en ampères.`],
+    ["Puissance consommée par la bobine", (b) => D("serie", { E: b[0], el: [["bobine", "R = " + b[1]]], L: ["P = ?"] }), `P = ${F("U²", "R")}.`],
+    ["Circuit série : générateur", (b) => D("serie", { E: b[0], el: [["diode", "seuil " + b[1]], ["R", b[2]]], I: "I = ?" }), `La diode garde sa tension de seuil : I = ${F("E − U<sub>seuil</sub>", "R")}.`],
+    ["Pont en H : T1 et T2 sur le bras gauche", (b) => { const m = /T(\d) et T(\d)/.exec(b[0]); return D("pontH", { fermes: m ? ["T" + m[1], "T" + m[2]] : [], L: coupe(b[0], 20).concat(["que se passe-t-il ?"]) }); }],
+    ["Résistance de protection à placer en série", (b) => D("serie", { E: b[2], el: [["R", "R = ?"], ["del", "seuil " + b[0]]], I: "I = " + b[1] }), `R = ${F("E − U<sub>seuil</sub>", "I")}, avec I en ampères.`]
+  ];
   // dans les indices, « R_B » s'écrit avec le B en indice (dans les dessins, c'est assets/dessins.js qui le fait)
   I["tsi-s7-statique"].forEach((e) => { if (typeof e[2] === "string") e[2] = e[2].replace(/_([A-Za-z0-9]+)/g, "<sub>$1</sub>"); });
 })();

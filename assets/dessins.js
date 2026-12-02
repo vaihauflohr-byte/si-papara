@@ -522,5 +522,41 @@
       (o.t ? t(210, 30, o.t, { a: "middle", g: 1 }) : "") + (o.c ? t(16, 30, o.c, { g: 1, t: 10 }) : "") + l(104, 96, 104, 112, { w: 1, o: 0.6 }) + l(316, 92, 316, 112, { w: 1, o: 0.6 }) + cote(104, 106, 316, 106) +
       (o.d ? t(210, 120, o.d, { a: "middle", g: 1 }) : "") + L.map((s, i) => t(16, 140 + i * 16, s, { g: 1 })).join("") + `</svg>`; };
 
+  /* ---------- Terminale, séquence 9 : composants de commutation (1er décembre) ---------- */
+  // Un transistor NPN en commutation : V_CC en haut, la charge (o.charge : "lampe", "bobine" ou "R") entre V_CC et le collecteur, l'émetteur à la masse,
+  // la base par R_B depuis la sortie d'une carte. Textes : o.VCC, o.Rc (la charge), o.Vcmd (la sortie de la carte), o.RB, o.IB, o.IC, o.IE, o.VCE, o.VBE, o.L (lignes à droite).
+  D.transistor = (o) => { const ch = o.charge || "lampe", cx = 200, cy = 104;
+    const charge = ch === "bobine" ? bo(cx - 14, 32, 28, 26, { f: GRIS, fo: 0.8, r: 1 }) + l(cx - 14, 58, cx + 14, 32, { w: 1 })
+      : ch === "R" ? bo(cx - 8, 30, 16, 30, { f: "#fff", r: 1 }) : rond(cx, 45, 12, { f: "#fff", w: 1.8 }) + l(cx - 8.5, 36.5, cx + 8.5, 53.5, { w: 1.4 }) + l(cx - 8.5, 53.5, cx + 8.5, 36.5, { w: 1.4 });
+    return svg(420, 170, `Un transistor NPN en commutation : la charge (${ch}) entre V_CC et le collecteur, l'émetteur à la masse, la base commandée par une carte à travers R_B. ${[o.VCC, o.Rc, o.Vcmd, o.RB, o.IB, o.IC, o.IE, o.VCE, o.VBE].concat(o.L || []).filter(Boolean).join(". ")}.`, 470) +
+      l(cx - 40, 14, cx + 40, 14, { w: 2.4 }) + (o.VCC ? t(cx + 46, 18, o.VCC, { g: 1 }) : t(cx + 46, 18, "V_CC", { g: 1 })) + l(cx, 14, cx, ch === "lampe" ? 33 : 30, { w: 1.6 }) + charge + l(cx, ch === "lampe" ? 57 : 58, cx, 84, { w: 1.6 }) +
+      (o.Rc ? t(cx - 20, 50, o.Rc, { a: "end", g: 1 }) : "") + rond(cx - 4, cy, 20, { f: "#fff", w: 1.6 }) + l(cx - 12, cy - 12, cx - 12, cy + 12, { w: 2.6 }) +
+      l(cx - 12, cy - 5, cx, 84, { w: 1.6 }) + l(cx - 12, cy + 5, cx, 124, { w: 1.6 }) + `<polygon points="${cx},124 ${cx - 8},121 ${cx - 4},115" fill="currentColor"/>` + l(cx, 124, cx, 144, { w: 1.6 }) +
+      l(cx - 10, 144, cx + 10, 144, { w: 2 }) + l(cx - 6, 148, cx + 6, 148, { w: 1.5 }) + l(cx - 2.5, 152, cx + 2.5, 152, { w: 1.5 }) +
+      l(cx - 34, cy, cx - 12, cy, { w: 1.6 }) + bo(cx - 84, cy - 6, 34, 12, { f: "#fff", r: 1 }) + l(cx - 50, cy, cx - 34, cy, { w: 1.6 }) + l(cx - 124, cy, cx - 84, cy, { w: 1.6 }) +
+      bo(16, cy - 16, 62, 32, { f: GRIS, fo: 0.6 }) + t(47, cy + 4, "carte", { a: "middle", t: 10 }) + (o.Vcmd ? t(47, cy + 30, o.Vcmd, { a: "middle", g: 1 }) : "") +
+      t(cx - 67, cy - 12, o.RB || "R_B", { a: "middle", g: 1 }) + (o.IB ? fl(cx - 46, cy + 8, cx - 22, cy + 8, { c: B, w: 2, k: 7 }) + t(cx - 60, cy + 24, o.IB, { a: "middle", g: 1, c: rq(o.IB, B) }) : "") +
+      (o.IC ? fl(cx + 10, 62, cx + 10, 80, { c: B, w: 2, k: 7 }) + t(cx + 16, 75, o.IC, { g: 1, c: rq(o.IC, B) }) : "") + (o.IE ? fl(cx + 10, 126, cx + 10, 142, { c: B, w: 2, k: 7 }) + t(cx + 16, 140, o.IE, { g: 1, c: rq(o.IE, B) }) : "") +
+      (o.VCE ? t(cx + 26, cy + 4, o.VCE, { g: 1 }) : "") + (o.VBE ? t(cx - 70, 156, o.VBE, { a: "middle", g: 1 }) : "") + lignes(316, 34, o.L) + `</svg>`; };
+  // Un circuit série : la source o.E (à gauche) et des éléments sur le fil du haut, o.el = [[sorte, texte], …] (sorte : "R", "diode", "del", "bobine", "lampe") ; o.I : le courant ; o.L : lignes à droite.
+  D.serie = (o) => { const E = o.el || [], n = E.length, X = (i) => (n === 1 ? 175 : 110 + i * (140 / (n - 1))), y = 30;
+    const sym = (k, x) => k === "R" ? bo(x - 18, y - 7, 36, 14, { f: "#fff", r: 1 }) : k === "bobine" ? bo(x - 16, y - 10, 32, 20, { f: GRIS, fo: 0.8, r: 1 }) + l(x - 16, y + 10, x + 16, y - 10, { w: 1 })
+      : k === "lampe" ? rond(x, y, 11, { f: "#fff", w: 1.8 }) + l(x - 7.8, y - 7.8, x + 7.8, y + 7.8, { w: 1.4 }) + l(x - 7.8, y + 7.8, x + 7.8, y - 7.8, { w: 1.4 })
+      : `<polygon points="${x - 9},${y - 10} ${x - 9},${y + 10} ${x + 8},${y}" fill="#fff" stroke="currentColor" stroke-width="1.6"/>` + l(x + 8, y - 10, x + 8, y + 10, { w: 2.4 }) +
+        (k === "del" ? fl(x + 2, y - 12, x + 12, y - 22, { w: 1.2, k: 5 }) + fl(x + 8, y - 10, x + 18, y - 20, { w: 1.2, k: 5 }) : "");
+    return svg(420, 128, `Un circuit série : une source${o.E ? " (" + o.E + ")" : ""} et ${E.map((e) => e[0] === "R" ? "une résistance" : e[0] === "del" ? "une DEL" : e[0] === "bobine" ? "une bobine" : e[0] === "lampe" ? "une lampe" : "une diode").join(", ")}. ${E.map((e) => e[1]).concat([o.I]).concat(o.L || []).filter(Boolean).join(". ")}.`, 470) +
+      che(`M40 ${y + 22} V${y} H310 V104 H40 V${y + 54}`, { w: 1.6 }) + rond(40, y + 38, 16, { f: "#fff", w: 1.8 }) + t(40, y + 26, "+", { a: "middle", g: 1, t: 10 }) + t(40, y + 55, "−", { a: "middle", g: 1, t: 10 }) +
+      (o.E ? t(64, y + 56, o.E, { g: 1 }) : "") + E.map((e, i) => `<rect x="${X(i) - 20}" y="${y - 3}" width="40" height="6" fill="var(--paper, #fff)" stroke="none"/>` + sym(e[0], X(i)) + (e[1] ? t(X(i), y + 30, e[1], { a: "middle", g: 1, c: rq(e[1]) }) : "")).join("") +
+      (o.I ? fl(310, 52, 310, 82, { c: B, w: 2.2, k: 8 }) + t(318, 72, o.I, { g: 1, c: rq(o.I, B) }) : "") + lignes(330, 100, o.L) + `</svg>`; };
+
+  // Un pont en H : T1 et T2 sur le bras gauche, T3 et T4 sur le bras droit (T1 et T3 côté V_CC), le moteur au milieu. o.fermes : les transistors fermés (["T1", "T4"]) ; o.L : lignes à droite.
+  D.pontH = (o) => { const F = o.fermes || [], k = (nom, x, y1, y2, g) => { const ferme = F.includes(nom), a = y1 + 12, b = y2 - 12;
+      return l(x, y1, x, a, { w: 1.6 }) + l(x, b, x, y2, { w: 1.6 }) + rond(x, a, 2.4, { f: "currentColor" }) + rond(x, b, 2.4, { f: "currentColor" }) + (ferme ? l(x, a, x, b, { w: 2.6, c: B }) : l(x, b, x - 12, a + 4, { w: 2 })) +
+        t(g ? x - 16 : x + 16, (y1 + y2) / 2 + 4, nom, { a: g ? "end" : "start", g: 1, c: ferme ? B : undefined }); };
+    return svg(400, 150, `Un pont en H : T1 et T2 sur le bras gauche, T3 et T4 sur le bras droit, T1 et T3 côté V_CC, le moteur au milieu. ${F.length ? F.join(" et ") + " fermés" : "Tous ouverts"}. ${(o.L || []).join(". ")}.`, 450) +
+      l(80, 18, 240, 18, { w: 2.4 }) + t(246, 22, "V_CC", { g: 1 }) + l(80, 132, 240, 132, { w: 2.4 }) + t(246, 136, "masse", { t: 10 }) +
+      k("T1", 100, 18, 70, true) + k("T2", 100, 80, 132, true) + k("T3", 220, 18, 70, false) + k("T4", 220, 80, 132, false) + l(100, 70, 100, 80, { w: 1.6 }) + l(220, 70, 220, 80, { w: 1.6 }) +
+      l(100, 75, 146, 75, { w: 1.6 }) + l(174, 75, 220, 75, { w: 1.6 }) + rond(160, 75, 14, { f: GRIS, fo: 0.6, w: 1.8 }) + t(160, 79, "M", { a: "middle", g: 1 }) + lignes(286, 40, o.L) + `</svg>`; };
+
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();
