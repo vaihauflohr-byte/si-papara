@@ -173,7 +173,7 @@
       { fiche: C.rot, gen: (r) => {
         const r1 = r.pick([2, 3, 4, 5, 10]), k = r.pick([2, 3, 4]), r2 = k * r1;
         return qcm(`Sur un plateau tournant (rotation autour de O), le point A est à <b>${r1} cm</b> de l'axe et le point B à <b>${r2} cm</b>. Quelle affirmation est vraie ?`,
-          [`ω<sub>B</sub> = ω<sub>A</sub> et V<sub>B</sub> = ${k} × V<sub>A</sub>`, `ω<sub>B</sub> = ${k} × ω<sub>A</sub> et V<sub>B</sub> = V<sub>A</sub>`, `ω<sub>B</sub> = ω<sub>A</sub> et V<sub>B</sub> = V<sub>A</sub>`, `ω<sub>B</sub> = ω<sub>A</sub> et V<sub>B</sub> = V<sub>A</sub> / ${k}`],
+          [`ω<sub>B</sub> = ω<sub>A</sub> et V<sub>B</sub> = ${k} × V<sub>A</sub>`, `ω<sub>B</sub> = ${k} × ω<sub>A</sub> et V<sub>B</sub> = V<sub>A</sub>`, `ω<sub>B</sub> = ω<sub>A</sub> et V<sub>B</sub> = V<sub>A</sub>`, `ω<sub>B</sub> = ω<sub>A</sub> et V<sub>B</sub> = ${FR("V<sub>A</sub>", k)}`],
           `Tous les points d'un solide en rotation ont la même vitesse angulaire ω. V = ω·R : B est ${k} fois plus loin de l'axe, il va ${k} fois plus vite.`); } },
 
       // ---------- Accélérations ----------
@@ -257,7 +257,7 @@
     ["on connaît v<sub>0</sub>, v et a, mais pas la durée ; on cherche la distance parcourue", 2, "Sans la durée, la « formule utile » v² = v<sub>0</sub>² + 2·a·(x − x<sub>0</sub>) relie directement vitesses, accélération et distance."],
     ["on connaît v<sub>0</sub>, v et la durée t ; on cherche l'accélération", 3, "De v = a·t + v<sub>0</sub>, on tire a = " + FR("v − v<sub>0</sub>", "t") + "."]
   ];
-  const FORMULES = ["v = a·t + v<sub>0</sub>", "x − x<sub>0</sub> = ½·a·t² + v<sub>0</sub>·t", "v² = v<sub>0</sub>² + 2·a·(x − x<sub>0</sub>)", "a = (v − v<sub>0</sub>) / t"];
+  const FORMULES = ["v = a·t + v<sub>0</sub>", "x − x<sub>0</sub> = ½·a·t² + v<sub>0</sub>·t", "v² = v<sub>0</sub>² + 2·a·(x − x<sub>0</sub>)", "a = " + FR("v − v<sub>0</sub>", "t")];
 
   SIP.definirModule({
     id: "1si-s2-equations",
@@ -437,7 +437,7 @@
         recto: "Quelles sont les équations horaires d'un MRU et l'allure de ses graphes ?",
         verso: `<div class="formule">a = 0 &nbsp;·&nbsp; v = v<sub>0</sub> = constante &nbsp;·&nbsp; x = v<sub>0</sub>·t + x<sub>0</sub></div><ul><li>x<sub>0</sub> : position à t = 0 ; v<sub>0</sub> : vitesse (conditions initiales).</li><li>x(t) : droite de pente v<sub>0</sub> ; v(t) : droite horizontale.</li><li>Durée : t = (x − x<sub>0</sub>) / v<sub>0</sub>.</li></ul><p class="astuce">Pente de x(t) = vitesse. Penser aux km/h → m/s.</p>`,
         quiz: [
-          { enonce: "En MRU, a = …", choix: ["0", "une constante non nulle", "v / t"], bonne: 0 },
+          { enonce: "En MRU, a = …", choix: ["0", "une constante non nulle", "" + FR("v", "t") + ""], bonne: 0 },
           { enonce: "x = 2·t + 5 (SI) : v<sub>0</sub> = …", choix: ["2 m/s", "5 m/s", "7 m/s"], bonne: 0 }
         ] },
       { id: E.mruv, titre: "Mouvement rectiligne uniformément varié (MRUV)",
@@ -459,7 +459,7 @@
         recto: "Comment décrire et calculer un mouvement en trois phases (accélération, palier, décélération) ?",
         verso: `<ul><li><b>Phase 1</b> (MRUV, a &gt; 0) : t<sub>1</sub> = V/a ; d<sub>1</sub> = V²/(2a) = ½·V·t<sub>1</sub></li><li><b>Phase 2</b> (palier, MRU, a = 0) : d<sub>2</sub> = V·t<sub>2</sub></li><li><b>Phase 3</b> (MRUV, a &lt; 0) jusqu'à l'arrêt : d<sub>3</sub> = ½·V·t<sub>3</sub></li></ul><div class="formule">distance totale = aire sous v(t)</div><p class="astuce">Si d &lt; V²/a (phases 1 et 3 symétriques) : pas de palier, profil triangulaire.</p>`,
         quiz: [
-          { enonce: "Pendant le palier, a = …", choix: ["0", "V / t", "une constante positive"], bonne: 0 },
+          { enonce: "Pendant le palier, a = …", choix: ["0", "" + FR("V", "t") + "", "une constante positive"], bonne: 0 },
           { enonce: "V = 1 m/s, a = 0,5 m/s² : durée d'accélération", choix: ["2 s", "0,5 s", "1,5 s"], bonne: 0 }
         ] },
       { id: E.rot, titre: "Rotation uniforme et uniformément variée",
@@ -627,7 +627,7 @@
           `${ls.map((l) => `${l.nom} : ${l.ddl} ddl (${l.code})`).join(" ; ")}.`); } },
       { type: "qcm", fiche: L.noms, enonce: "Exemple du cours : entre les classes 0 et A, les surfaces de contact sont cylindriques d'axe y et les ddl sont <b>Ty et Ry</b>. Liaison ?", choix: ["Pivot glissant d'axe y", "Pivot d'axe y", "Glissière d'axe y", "Linéaire annulaire d'axe y"], bonne: 0, explication: "Une translation et une rotation indépendantes le long du même axe et autour de lui : pivot glissant d'axe (O, y). Le pivot n'a que Ry, la glissière que Ty." },
       { type: "qcm", fiche: L.noms, enonce: "Degrés de liberté d'une liaison <b>sphérique à doigt</b> ?", choix: ["2 rotations (0T + 2R)", "3 rotations (0T + 3R)", "1 translation et 1 rotation (1T + 1R)", "2 translations (2T + 0R)"], bonne: 0, explication: "C'est une rotule dont le doigt, engagé dans une rainure, bloque une des trois rotations : il en reste 2." },
-      { type: "qcm", fiche: L.noms, enonce: "Quelle liaison possède le plus de degrés de liberté (5) ?", choix: ["La ponctuelle (sphère / plan)", "La rotule", "La linéaire annulaire", "L'appui plan"], bonne: 0, explication: "Ponctuelle : 2T + 3R = 5 ddl. Seule la translation selon la normale au plan est interdite. Plus la zone de contact est petite, plus il y a de ddl." },
+      { type: "qcm", fiche: L.noms, enonce: "Quelle liaison possède le plus de degrés de liberté (5) ?", choix: ["La ponctuelle (sphère-plan)", "La rotule", "La linéaire annulaire", "L'appui plan"], bonne: 0, explication: "Ponctuelle : 2T + 3R = 5 ddl. Seule la translation selon la normale au plan est interdite. Plus la zone de contact est petite, plus il y a de ddl." },
 
       // ---------- Symboles ----------
       { fiche: L.symb, gen: (r) => {
@@ -706,7 +706,7 @@
         verso: `<div class="formule">Tx Ty Tz + Rx Ry Rz = 6 mouvements élémentaires</div><ul><li>ddl = mouvement élémentaire <b>autorisé</b> (1) ; interdit = 0.</li><li>Le sens et l'amplitude ne comptent pas : seule la possibilité du mouvement.</li><li>Contacts : <b>ponctuel</b>, <b>linéique</b> (rectiligne ou circulaire), <b>surfacique</b> (plan, cylindre, sphère, cône, hélice).</li></ul><p class="astuce">Mouvements interdits = 6 − ddl.</p>`,
         quiz: [
           { enonce: "Nombre de mouvements élémentaires d'un solide libre :", choix: ["6", "3", "12"], bonne: 0 },
-          { enonce: "Contact sphère / plan :", choix: ["Ponctuel", "Linéique", "Surfacique"], bonne: 0 }
+          { enonce: "Contact sphère-plan :", choix: ["Ponctuel", "Linéique", "Surfacique"], bonne: 0 }
         ] },
       { id: L.noms, titre: "Les liaisons normalisées",
         recto: "Quelles sont les liaisons normalisées et leurs degrés de liberté ?",

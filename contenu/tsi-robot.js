@@ -64,13 +64,13 @@
     questions: [
       // ---- Loi de Coulomb ----
       { fiche: "tsi-sumo-adh-coulomb", gen: (r) => { const mu = r.pick([0.6, 0.65, 0.7, 0.75, 0.78, 0.8, 0.85, 0.9]), Nr = r.pas(4.5, 7.5, 0.05), F = mu * Nr;
-          return { enonce: `Coefficient d'adhérence gomme / PVC <b>µ = ${nb(mu)}</b> ; effort normal du sol sur l'ensemble des roues motrices <b>N<sub>r</sub> = ${nb(Nr)} N</b>. Poussée maximale F<sub>max</sub> avant patinage ?`,
+          return { enonce: `Coefficient d'adhérence gomme-PVC <b>µ = ${nb(mu)}</b> ; effort normal du sol sur l'ensemble des roues motrices <b>N<sub>r</sub> = ${nb(Nr)} N</b>. Poussée maximale F<sub>max</sub> avant patinage ?`,
                    reponse: F, unite: "N", explication: `Loi de Coulomb : F<sub>max</sub> = µ·N<sub>r</sub> = ${nb(mu)} × ${nb(Nr)} = ${nb(F)} N.` }; } },
       { fiche: "tsi-sumo-adh-coulomb", gen: (r) => { const m = r.pas(0.8, 1, 0.01), e = r.pick([100, 110, 120, 130]), d = r.pas(20, 55, 5), mu = r.pick([0.6, 0.7, 0.78, 0.8, 0.9]); const P = m * g, Nr = (P * (e - d)) / e, F = mu * Nr;
           return { enonce: `Robot : <b>m = ${nb(m)} kg</b>, deux roues motrices à l'arrière, bille folle à l'avant, <b>e = ${e} mm</b>, G à <b>d = ${d} mm</b> en avant de l'axe des roues motrices, <b>µ = ${nb(mu)}</b>. Poussée maximale sans patinage ?`,
                    reponse: F, unite: "N", explication: `P = m·g = ${nb(P)} N ; N<sub>r</sub> = P·(e − d)/e = ${nb(Nr)} N ; F<sub>max</sub> = µ·N<sub>r</sub> = ${nb(mu)} × ${nb(Nr)} = ${nb(F)} N.` }; } },
-      { type: "qcm", fiche: "tsi-sumo-adh-coulomb", enonce: "Le dossier technique donne µ = 0,78 « sans unité ». Pourquoi ?", choix: ["C'est le rapport de deux forces : T / N", "Il est trop petit pour qu'on écrive son unité", "Il s'exprime en N, mais on omet l'unité par habitude", "Il s'exprime en N·kg<sup>−1</sup>, comme g"], bonne: 0, explication: "µ = T/N : rapport de deux grandeurs de même nature, donc sans dimension." },
-      { type: "qcm", fiche: "tsi-sumo-adh-coulomb", enonce: "Le coefficient µ = 0,78 du dossier technique caractérise…", choix: ["Le couple de surfaces gomme / PVC, dans leur état (propreté, usure)", "La gomme des roues, quelle que soit la piste", "Le robot entier, quelle que soit la surface", "La puissance transmissible par les moteurs"], bonne: 0, explication: "µ dépend des deux surfaces en contact et de leur état, pas d'un matériau seul." },
+      { type: "qcm", fiche: "tsi-sumo-adh-coulomb", enonce: "Le dossier technique donne µ = 0,78 « sans unité ». Pourquoi ?", choix: ["C'est le rapport de deux forces : " + FR("T", "N") + "", "Il est trop petit pour qu'on écrive son unité", "Il s'exprime en N, mais on omet l'unité par habitude", "Il s'exprime en N·kg<sup>−1</sup>, comme g"], bonne: 0, explication: "µ = T/N : rapport de deux grandeurs de même nature, donc sans dimension." },
+      { type: "qcm", fiche: "tsi-sumo-adh-coulomb", enonce: "Le coefficient µ = 0,78 du dossier technique caractérise…", choix: ["Le couple de surfaces gomme-PVC, dans leur état (propreté, usure)", "La gomme des roues, quelle que soit la piste", "Le robot entier, quelle que soit la surface", "La puissance transmissible par les moteurs"], bonne: 0, explication: "µ dépend des deux surfaces en contact et de leur état, pas d'un matériau seul." },
       { type: "qcm", fiche: "tsi-sumo-adh-coulomb", enonce: "Robot TSI-SUMO (bille folle à l'avant, deux roues motrices à l'arrière) : pour calculer sa poussée maximale, on multiplie µ par…", choix: ["N<sub>r</sub>, l'effort normal sur les seules roues motrices", "Le poids total m·g", "La masse m en kg", "N<sub>b</sub>, l'effort normal sur la bille folle"], bonne: 0, explication: "Seules les roues motrices transmettent un effort tangentiel ; la bille folle roule librement : F<sub>max</sub> = µ·N<sub>r</sub>." },
       { type: "qcm", fiche: "tsi-sumo-adh-coulomb", enonce: "Les moteurs pourraient faire pousser le robot avec 42 N, l'adhérence n'en autorise que 4,5 N. Avec des moteurs deux fois plus puissants, la poussée…", choix: ["Reste plafonnée à µ·N<sub>r</sub> : les roues patinent", "Double", "Augmente de 42 N", "Augmente seulement de 72 % à cause du réducteur"], bonne: 0, explication: "Au-delà de µ·N<sub>r</sub>, les roues patinent : le surplus de puissance part en chaleur et en usure de la gomme." },
       // ---- Mesurer µ ----
@@ -92,7 +92,7 @@
       { fiche: "tsi-sumo-adh-mesure", gen: (r) => { const Nr = r.pas(5.2, 6.4, 0.02), F = r.pas(3.8, 5, 0.05), mu = F / Nr;
           return { enonce: `Le robot pousse un dynamomètre fixé à un support ; ses roues patinent quand l'appareil indique <b>${nb(F)} N</b>. Le PFS donne <b>N<sub>r</sub> = ${nb(Nr)} N</b> sur les roues motrices. Coefficient d'adhérence effectif µ ?`,
                    reponse: mu, unite: "", explication: `Au patinage, F = µ·N<sub>r</sub> ⇒ µ = ${FR(`${nb(F)}`, `${nb(Nr)}`)} = ${nb(mu, 3)}. On divise par N<sub>r</sub>, pas par le poids : la bille folle ne transmet aucun effort moteur.` }; } },
-      { type: "qcm", fiche: "tsi-sumo-adh-mesure", enonce: "Au plan incliné, le patin commence à glisser pour l'angle α. Le coefficient d'adhérence vaut…", choix: ["tan α", "sin α", "cos α", "1 / tan α"], bonne: 0, explication: "À la limite : T = m·g·sin α et N = m·g·cos α, donc µ = T/N = tan α." },
+      { type: "qcm", fiche: "tsi-sumo-adh-mesure", enonce: "Au plan incliné, le patin commence à glisser pour l'angle α. Le coefficient d'adhérence vaut…", choix: ["tan α", "sin α", "cos α", "" + FR("1", "tan α") + ""], bonne: 0, explication: "À la limite : T = m·g·sin α et N = m·g·cos α, donc µ = T/N = tan α." },
       // ---- PFS : répartition de la charge ----
       { fiche: "tsi-sumo-adh-pfs", gen: (r) => { const m = r.pas(700, 1000, 10), P = (m / 1000) * g;
           return { enonce: `Le robot pèse <b>${m} g</b> en ordre de marche (lest compris). Son poids P ? (g = 9,81 N·kg<sup>−1</sup>)`,
@@ -159,7 +159,7 @@
     fiches: [
       { id: "tsi-sumo-adh-coulomb", titre: "Loi de Coulomb : poussée maximale",
         recto: "Quelle poussée maximale un robot peut-il exercer avant que ses roues motrices patinent ?",
-        verso: `<div class="formule">F<sub>max</sub> = µ × N<sub>r</sub></div><ul><li>N<sub>r</sub> : effort normal du sol sur les <b>roues motrices</b> seulement (la bille folle porte le reste).</li><li>µ : sans unité (rapport de deux forces) ; il caractérise un <b>couple de surfaces</b> (gomme / PVC), pas un matériau.</li></ul><p class="astuce">Au-delà de µ·N<sub>r</sub> les roues patinent : un moteur plus puissant ne pousse pas plus fort.</p>`,
+        verso: `<div class="formule">F<sub>max</sub> = µ × N<sub>r</sub></div><ul><li>N<sub>r</sub> : effort normal du sol sur les <b>roues motrices</b> seulement (la bille folle porte le reste).</li><li>µ : sans unité (rapport de deux forces) ; il caractérise un <b>couple de surfaces</b> (gomme-PVC), pas un matériau.</li></ul><p class="astuce">Au-delà de µ·N<sub>r</sub> les roues patinent : un moteur plus puissant ne pousse pas plus fort.</p>`,
         quiz: [{ enonce: "µ = 0,78 et N<sub>r</sub> = 5,82 N : F<sub>max</sub> ≈ …", choix: ["4,54 N", "7,46 N", "7,27 N"], bonne: 0 },
                { enonce: "µ s'exprime en…", choix: ["Sans unité", "N", "N·kg<sup>−1</sup>"], bonne: 0 },
                { enonce: "Pour pousser plus fort sans patiner, on agit sur…", choix: ["µ ou N<sub>r</sub>", "La puissance des moteurs", "Le rapport de réduction"], bonne: 0 }] },
@@ -168,7 +168,7 @@
         verso: `<div class="formule">Plan incliné : µ = tan α &nbsp;·&nbsp; Dynamomètre : µ = F / (m·g)</div><ul><li>α : inclinaison au début du glissement ; F : force horizontale de décrochage.</li><li>Série de 3 essais : moyenne ; étendue = max − min.</li></ul><div class="formule">dispersion relative = ${FR("étendue", "moyenne")} × 100</div><p class="astuce">Calculatrice en degrés : tan 38° = 0,78.</p>`,
         quiz: [{ enonce: "Le patin glisse à α = 38° : µ ≈ …", choix: ["0,78", "0,62", "1,28"], bonne: 0 },
                { enonce: "Mesures 0,76 ; 0,80 ; 0,78 : dispersion relative ≈ …", choix: ["5,1 %", "0,04 %", "2,6 %"], bonne: 0 },
-               { enonce: "Au dynamomètre, µ = …", choix: ["F / (m·g)", "F × m·g", "m·g / F"], bonne: 0 }] },
+               { enonce: "Au dynamomètre, µ = …", choix: ["" + FR("F", "m·g") + "", "F × m·g", "" + FR("m·g", "F") + ""], bonne: 0 }] },
       { id: "tsi-sumo-adh-pfs", titre: "PFS : répartition de la charge",
         recto: "Comment se répartit le poids du robot entre les roues motrices et la bille folle ?",
         verso: `<p>3 actions verticales : P en G, N<sub>r</sub> aux roues motrices, N<sub>b</sub> à la bille. e : bille → axe des roues ; d : G en avant de l'axe des roues.</p><div class="formule">N<sub>r</sub> + N<sub>b</sub> − m·g = 0 &nbsp;·&nbsp; en B : N<sub>r</sub>·e − m·g·(e − d) = 0</div><div class="formule">N<sub>r</sub> = m·g·(e − d)/e &nbsp;·&nbsp; N<sub>b</sub> = m·g·d/e</div><p class="astuce">Bras de levier du poids autour de la bille : (e − d), pas d. Vérifier N<sub>r</sub> + N<sub>b</sub> = P.</p>`,
@@ -335,14 +335,14 @@
       { id: "tsi-sumo-mot-mcc", titre: "Modèle du moteur à courant continu",
         recto: "Quelles sont les équations du moteur à courant continu, et que devient le courant à rotor bloqué ?",
         verso: `<div class="formule">C = k·I<sub>utile</sub> &nbsp;·&nbsp; E = k·ω<sub>m</sub> &nbsp;·&nbsp; U = E + R<sub>i</sub>·I</div><ul><li>I = C/k + I<sub>0</sub> : le courant à vide s'<b>ajoute</b>.</li><li>k en N·m/A = V·s/rad.</li><li>Rotor bloqué : ω = 0, E = 0 → I = U/R<sub>i</sub>.</li></ul><p class="astuce">TSI-SUMO : les moteurs pourraient pousser 42 N, l'adhérence n'en permet que 4,5 N : le moteur n'est pas le facteur limitant.</p>`,
-        quiz: [{ enonce: "Rotor bloqué : I = …", choix: ["U / R<sub>i</sub>", "0", "U / k"], bonne: 0 },
+        quiz: [{ enonce: "Rotor bloqué : I = …", choix: ["" + FR("U", "R<sub>i</sub>") + "", "0", "" + FR("U", "k") + ""], bonne: 0 },
                { enonce: "Le courant à vide I<sub>0</sub>…", choix: ["S'ajoute à C/k", "Se retranche de C/k", "Est toujours négligé"], bonne: 0 },
                { enonce: "E = k·ω : si ω = 0, alors…", choix: ["E = 0", "E = U", "I = 0"], bonne: 0 }] },
       { id: "tsi-sumo-mot-rendement", titre: "Puissances, rendement et pertes",
         recto: "Comment calcule-t-on le rendement global de la chaîne de puissance, et où part l'énergie perdue ?",
         verso: `<div class="formule">P<sub>élec</sub> = 2·U·I &nbsp;·&nbsp; P<sub>utile</sub> = F·v<sub>robot</sub> &nbsp;·&nbsp; η = P<sub>utile</sub> / P<sub>élec</sub></div><ul><li>Joule (induits) : 2·R<sub>i</sub>·I²</li><li>Réducteur : (1 − η<sub>r</sub>) × puissance transmise</li><li>Contact : F·(v<sub>roue</sub> − v<sub>robot</sub>) ; η<sub>contact</sub> = v<sub>robot</sub>/v<sub>roue</sub></li></ul><p class="astuce">Étages en série : η<sub>global</sub> = produit des rendements, toujours &lt; 1.</p>`,
         quiz: [{ enonce: "P<sub>utile</sub> = 1,36 W, P<sub>élec</sub> = 3,72 W : η ≈ …", choix: ["37 %", "273 %", "63 %"], bonne: 0 },
-               { enonce: "Rendement du contact roue-sol :", choix: ["v<sub>robot</sub> / v<sub>roue</sub>", "F<sub>robot</sub> / F<sub>roue</sub>", "v<sub>roue</sub> / v<sub>robot</sub>"], bonne: 0 },
+               { enonce: "Rendement du contact roue-sol :", choix: ["" + FR("v<sub>robot</sub>", "v<sub>roue</sub>") + "", "" + FR("F<sub>robot</sub>", "F<sub>roue</sub>") + "", "" + FR("v<sub>roue</sub>", "v<sub>robot</sub>") + ""], bonne: 0 },
                { enonce: "Les pertes Joule d'un induit valent…", choix: ["R<sub>i</sub>·I²", "R<sub>i</sub>·I", "U·I"], bonne: 0 }] },
       { id: "tsi-sumo-mot-energie", titre: "Énergie de la batterie et autonomie",
         recto: "Comment estime-t-on l'énergie stockée dans la batterie et l'autonomie du robot ?",
@@ -459,8 +459,8 @@
       { id: "tsi-sumo-dem-horaires", titre: "Démarrage et arrêt à accélération constante",
         recto: "Durée et distance pour atteindre une vitesse v avec une accélération constante a, et distance de freinage ?",
         verso: `<div class="formule">v = a·t &nbsp;·&nbsp; x = ½·a·t² &nbsp;·&nbsp; v² = 2·a·x</div><ul><li>Durée : t = v / a ; distance : x = v² / (2a).</li><li>Freinage roues bloquées : décélération limitée aussi par µ·N<sub>r</sub>/m.</li></ul><p class="astuce">TSI-SUMO : 0,30 m/s atteint en 63 ms sur 9,4 mm. Conclure sur Ex5 (a ≥ 1,0 m·s⁻²).</p>`,
-        quiz: [{ enonce: "Durée pour atteindre v avec a constante :", choix: ["t = v / a", "t = a / v", "t = v·a"], bonne: 0 },
-               { enonce: "Distance pour atteindre v depuis l'arrêt :", choix: ["v² / (2a)", "v / (2a)", "2a / v²"], bonne: 0 },
+        quiz: [{ enonce: "Durée pour atteindre v avec a constante :", choix: ["t = " + FR("v", "a") + "", "t = " + FR("a", "v") + "", "t = v·a"], bonne: 0 },
+               { enonce: "Distance pour atteindre v depuis l'arrêt :", choix: ["" + FR("v²", "2a") + "", "" + FR("v", "2a") + "", "" + FR("2a", "v²") + ""], bonne: 0 },
                { enonce: "0,30 m·s<sup>−1</sup> à 4,78 m·s<sup>−2</sup> : durée ≈ …", choix: ["63 ms", "1,43 s", "16 s"], bonne: 0 }] },
       { id: "tsi-sumo-dem-inertie", titre: "Inertie des roues : masse équivalente",
         recto: "Comment tenir compte de l'inertie des roues dans le calcul de l'accélération, et quand peut-on la négliger ?",
@@ -597,7 +597,7 @@
       { id: "tsi-sumo-cmd-chaine", titre: "Chaîne d'information et pont en H",
         recto: "Quels composants du robot acquièrent, traitent et communiquent l'information, et quel est le rôle du pont en H ?",
         verso: `<ul><li><b>Acquérir</b> : capteur de réflectance (ligne), capteur ultrasonore</li><li><b>Traiter</b> : CAN puis microcontrôleur (micro:bit)</li><li><b>Communiquer</b> : ordres MLI vers le pont en H</li></ul><div class="formule">MLI : U<sub>moy</sub> = α × U</div><p class="astuce">Le pont en H est à la frontière des deux chaînes : il reçoit de l'information et distribue de la puissance.</p>`,
-        quiz: [{ enonce: "Le pont en H se situe…", choix: ["À la frontière information / puissance", "Dans la fonction Acquérir", "Dans le réducteur"], bonne: 0 },
+        quiz: [{ enonce: "Le pont en H se situe…", choix: ["À la frontière entre information et puissance", "Dans la fonction Acquérir", "Dans le réducteur"], bonne: 0 },
                { enonce: "α = 60 %, U = 6 V : U<sub>moy</sub> = …", choix: ["3,6 V", "10 V", "0,6 V"], bonne: 0 },
                { enonce: "Le capteur ultrasonore réalise la fonction…", choix: ["Acquérir", "Traiter", "Communiquer"], bonne: 0 }] },
       { id: "tsi-sumo-cmd-can", titre: "Capteur de ligne : CAN et seuil",
