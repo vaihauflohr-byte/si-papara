@@ -627,4 +627,51 @@
     ["Un multimètre en position AC affiche", null, "En position AC, un multimètre affiche la valeur efficace."],
     ["L'alternance positive de i(t) commence", null, "i(t) arrive après u(t) : le courant est en retard sur la tension."]
   ];
+  /* ---------- S3 · Conversion analogique-numérique : échantillonnage, quantum, CAN, CNA ---------- */
+  const canDe = (q) => { const m = /CAN (\d+) bits[ ,(]+PE = ([\d,]+ V)/.exec(stx(q)) || [, "n", "?"]; return [m[1] + " bits", "PE = " + m[2]]; };
+  const Q_CAN = `CAN : q = ${F("PE", "2<sup>n</sup>")}`, Q_CNA = `CNA : q = ${F("PE", "2<sup>n</sup> − 1")}`;
+  I["1si-s3-can"] = [
+    ["Conversion analogique → numérique : «", null, "Échantillonner : prélever la valeur à intervalles réguliers. Bloquer : la garder fixe. Quantifier : l'arrondir à une marche. Coder : l'écrire en binaire."],
+    ["Ordre d'une chaîne de traitement numérique", null, "Capteur → CAN → traitement numérique (microcontrôleur) → CNA → actionneur."],
+    ["Dans quel ordre se font les quatre opérations", null, "On prélève la valeur (échantillonner), on la garde (bloquer), on l'arrondit à une marche (quantifier), puis on l'écrit en binaire (coder)."],
+    ["Un CAN transforme…", null, "CAN : Convertisseur Analogique → Numérique."],
+    ["La sortie d'un CNA peut typiquement servir à commander", null, "Un CNA rend une tension analogique : quel appareil se commande avec une tension variable ?"],
+    ["Un signal est échantillonné toutes les", (b, q) => D("echant", { Te: gs(q)[0], L: ["f_e = ? kHz"] }), `f<sub>e</sub> = ${F("1", "T<sub>e</sub>")}, avec T<sub>e</sub> en secondes ; divise par 1 000 pour des kHz.`],
+    ["Durée entre deux échantillons", (b, q) => D("echant", { Te: "T_e = ? µs", L: [gs(q)[0]] }), `T<sub>e</sub> = ${F("1", "f<sub>e</sub>")}, en secondes ; × 1 000 000 pour des µs.`],
+    ["Au-dessus de quelle f", (b, q) => D("formule", { f: gs(q)[0], L: ["fréquence d'échantillonnage minimale = ?"] }), "Shannon : f<sub>e</sub> doit dépasser 2 × f<sub>max</sub>."],
+    ["Un CAN échantillonne à", (b) => D("formule", { f: "f_e = " + b[0], L: ["fréquence maximale du signal = ?"] }), `Shannon : f<sub>max</sub> = ${F("f<sub>e</sub>", "2")}.`],
+    ["Nombre d'échantillons", (b) => D("echant", { L: ["durée : " + b[0], "f_e = " + b[1], "échantillons = ?"] }), "Nombre d'échantillons = f<sub>e</sub> × durée (f<sub>e</sub> en Hz, durée en s)."],
+    ["Débit binaire en", (b) => D("chaine", { entree: "son", blocs: [["CAN", b[0] + " ; " + b[1]]], sortie: "débit = ? kbit/s", bas: b[2] }), "Débit = nombre de bits × f<sub>e</sub> × nombre de voies ; avec f<sub>e</sub> en kHz, il est en kbit/s."],
+    ["Quelle fréquence d'échantil", (b) => D("formule", { f: "f_max = " + b[0], L: ["quelle fréquence d'échantillonnage ?"] }), "Shannon : f<sub>e</sub> doit dépasser 2 × f<sub>max</sub>."],
+    ["Pourquoi faut-il bloquer le signal échantillonné", null, "La conversion prend un peu de temps : la tension doit rester fixe pendant ce temps."],
+    ["Le bloqueur est assimilable à", null, "Il garde la tension en mémoire, comme un réservoir de charges électriques."],
+    ["Un son contenant des fréquences jusqu'à", null, "Shannon : il faudrait f<sub>e</sub> &gt; 2 × f<sub>max</sub> ; sinon, des fréquences fausses apparaissent (repliement)."],
+    ["Quantum q en mV ?", (b, q) => D("can", { bits: b[0], Vref: gs(q)[1], N: "N", L: ["q = ? mV"] }), `${Q_CAN}, en volts ; × 1 000 pour des mV.`],
+    ["Valeur numérique N (en décimal) pour", (b, q) => D("can", { bits: b[0], Vref: "PE = " + b[1], Ue: gs(q)[2], N: "N = ?" }), `Deux étapes : <b>1.</b> ${Q_CAN}. <b>2.</b> N = ${F("V<sub>e</sub>", "q")}, partie entière.`],
+    ["renvoie N =", (b, q) => { const c = canDe(q); return D("can", { bits: c[0], Vref: c[1], Ue: "V_e = ?", N: b[0] }); }, `Deux étapes : <b>1.</b> ${Q_CAN}. <b>2.</b> V<sub>e</sub> = N × q.`],
+    ["avec un quantum inférieur ou égal à", (b, q) => { const m = /de 0 à ([\d,]+ V)/.exec(stx(q)) || [, "?"]; return D("formule", { f: "nombre de bits = ?", L: ["tension à convertir : de 0 à " + m[1], "quantum " + b[0]] }); },
+      `${Q_CAN} doit rester sous la valeur voulue : essaie n = 8, 9, 10… jusqu'à ce que ce soit vrai.`],
+    ["Erreur de quantification maximale", (b, q) => { const c = canDe(q); return D("can", { bits: c[0], Vref: c[1], N: "N", L: ["erreur maxi :", "? mV"] }); }, `Une marche a la largeur d'un quantum : ${Q_CAN}.`],
+    ["Un capteur LM35", (b) => D("chaine", { entree: "θ = " + b[1], blocs: [["capteur", b[0]], ["CAN", b[2] + " ; PE = " + b[3]]], sortie: "N = ?" }),
+      `Trois étapes : <b>1.</b> U = 10 mV × θ, en volts. <b>2.</b> ${Q_CAN}. <b>3.</b> N = ${F("U", "q")}, partie entière.`],
+    ["Plus petite variation de température détectable", (b) => D("chaine", { entree: "θ", blocs: [["capteur", b[0]], ["CAN", b[1] + " ; PE = " + b[2]]], sortie: "Δθ min = ?" }),
+      `Deux étapes : <b>1.</b> ${Q_CAN}, en mV. <b>2.</b> Δθ = ${F("q", "10 mV/°C")}.`],
+    ["Lequel de ces convertisseurs a le", null, `${Q_CAN} : calcule-le pour chaque convertisseur.`],
+    ["Code de sortie pour", (b, q) => { const g = gs(q); return D("can", { bits: g[0], Vref: "PE = " + g[1], Ue: g[2], N: "code = ?" }); }, `N = partie entière de ${F("V<sub>e</sub>", "q")}, puis écris N en binaire sur 3 bits.`],
+    ["La résolution d'un CAN est", null, "La résolution, c'est le plus petit écart de tension que le CAN distingue : un quantum."],
+    ["On remplace un CAN 8 bits par un CAN 12 bits", null, "2<sup>12</sup> = 2<sup>8</sup> × 2<sup>4</sup> : 16 fois plus de marches dans la même pleine échelle."],
+    ["Quantum q en mV (formule", (b, q) => D("chaine", { entree: "nombre N", blocs: [["CNA", b[0] + " ; " + gs(q)[1]]], sortie: "q = ? mV" }), `${Q_CNA}, en volts ; × 1 000 pour des mV.`],
+    ["Tension de sortie pour le nombre", (b, q) => D("chaine", { entree: gs(q)[2], blocs: [["CNA", b[0] + " ; PE = " + b[1]]], sortie: "V_s = ?" }), `Deux étapes : <b>1.</b> ${Q_CNA}. <b>2.</b> V<sub>s</sub> = N × q.`],
+    ["On lui envoie le code binaire", (b) => D("chaine", { entree: "code " + b[2], blocs: [["CNA", b[0] + " ; PE = " + b[1]]], sortie: "V_s = ?" }), `Trois étapes : <b>1.</b> le code en décimal. <b>2.</b> ${Q_CNA}. <b>3.</b> V<sub>s</sub> = N × q.`],
+    ["Quel nombre N (décimal) envoyer pour obtenir", (b, q) => D("chaine", { entree: "N = ?", blocs: [["CNA", b[0] + " ; PE = " + b[1]]], sortie: gs(q)[2] }), `Deux étapes : <b>1.</b> ${Q_CNA}. <b>2.</b> N = ${F("V<sub>s</sub>", "q")}, arrondi.`],
+    ["dont la sortie va de", (b, q) => { const g = gs(q); return D("chaine", { entree: "N = ?", blocs: [["CNA", g[0]]], sortie: g[3] || "U_s", bas: "de " + g[1] + " (N = 0) à " + g[2] + " (N = 255)" }); },
+      `Deux étapes : <b>1.</b> q = ${F("U<sub>max</sub> − U<sub>min</sub>", "255")}. <b>2.</b> N = ${F("U<sub>s</sub> − U<sub>min</sub>", "q")}.`],
+    ["quantum d'un", null, "Pour un CNA, la pleine échelle est la tension du code maximal, 2<sup>n</sup> − 1."],
+    ["CNA 3 bits de pleine échelle 7 V", (b) => D("chaine", { entree: "code " + b[0], blocs: [["CNA", "3 bits ; PE = 7 V"]], sortie: "V_s = ?" }), "111 = 7 : c'est le code maximal."],
+    ["Combien de valeurs différentes peut-on coder sur", (b) => D("formule", { f: b[0], L: ["nombre de valeurs = ?"] }), "Avec n bits : 2<sup>n</sup> valeurs différentes."],
+    ["Valeur numérique maximale", (b) => D("formule", { f: "convertisseur " + b[0], L: ["valeur maximale = ?"] }), "Avec n bits, les nombres vont de 0 à 2<sup>n</sup> − 1."],
+    ["Le CAN fournit le code binaire", (b) => D("formule", { f: "code : " + b[0], L: ["en décimal = ?"] }), "Poids des bits, de droite à gauche : 1, 2, 4, 8, 16, 32… ; additionne ceux des bits à 1."],
+    ["Quel code binaire sur", (b) => D("formule", { f: "nombre : " + b[1], L: ["code sur " + b[0] + " = ?"] }), "Décompose le nombre en puissances de 2 (8, 4, 2, 1) : 1 pour chaque poids utilisé, 0 sinon."],
+    ["Avec 3 bits, les codes vont de", null, "Le plus petit code : 000 ; le plus grand : 111."]
+  ];
 })();

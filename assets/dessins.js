@@ -1081,5 +1081,14 @@
       (o.base ? t(236, 30, "base de temps : " + o.base, { g: 1, t: 10.5 }) : "") + (o.sens ? t(236, o.base ? 48 : 30, "calibre : " + o.sens, { g: 1, t: 10.5 }) : "") +
       lignes(236, (o.base ? 18 : 0) + (o.sens ? 18 : 0) + 40, L, { t: 10.5 }) + `</svg>`; };
 
+  /* ---------- Première SI, séquence 3 : conversion analogique-numérique ---------- */
+  // Un signal échantillonné : la sinusoïde, ses échantillons (des points tous les T_e) ; o.Te : la période d'échantillonnage (cotée) ; o.L : lignes à droite.
+  D.echant = (o) => { const x0 = 30, y0 = 62, A = 34, L = o.L || [], Y = (x) => +(y0 - A * Math.sin(2 * Math.PI * (x - x0) / 96)).toFixed(1); let d = "";
+    for (let k = 0; k <= 96; k++) { const x = x0 + 2 * k; d += (k ? " L" : "M") + x + " " + Y(x); }
+    return svg(440, 140, `Un signal échantillonné : on prélève sa valeur à intervalles réguliers.${o.Te ? " Période d'échantillonnage : " + o.Te + "." : ""} ${L.join(". ")}.`, 490) +
+      fl(x0, y0, 236, y0, { w: 1.2, k: 7 }) + fl(x0, 112, x0, 14, { w: 1.2, k: 7 }) + t(234, y0 + 14, "t", { a: "end", t: 10 }) + che(d, { c: GRIS, w: 2 }) +
+      Array.from({ length: 12 }, (_, i) => { const x = x0 + 8 + i * 16; return l(x, y0, x, Y(x), { w: 1.2, d: "2 2" }) + rond(x, Y(x), 3.2, { f: B, c: B }); }).join("") +
+      (o.Te ? cote(x0 + 56, 116, x0 + 72, 116, { c: O }) + ec(x0 + 64, 132, o.Te, "middle") : "") + lignes(258, 44, L) + `</svg>`; };
+
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();
