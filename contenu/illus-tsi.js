@@ -934,7 +934,24 @@
       `Taux de réussite = ${F("images bien classées", "images de test")} × 100.`],
     ["Matrice de confusion d'un classifieur", null, (b, q) => (/Taux de réussite/.test(q.enonce) ? `Deux étapes : <b>1.</b> additionne les bonnes prédictions, sur la diagonale (réel = prédit). <b>2.</b> taux = ${F("bonnes prédictions", "total des images")} × 100.` : MAT)],
     ["que modifie-t-on ?", () => D("neurone", { x: ["x₁", "x₂"], w: ["w₁ ?", "w₂ ?"], b: "b ?", s: "s" })],
-    ["Rôle de la fonction d'activation", () => D("neurone", { x: ["x₁", "x₂"], w: ["w₁", "w₂"], b: "b", s: "s", act: "?", y: "y" })]
+    ["Rôle de la fonction d'activation", () => D("neurone", { x: ["x₁", "x₂"], w: ["w₁", "w₂"], b: "b", s: "s", act: "?", y: "y" })],
+    // QCM de cours : un indice chacun (une question à se poser, un repère du cours)
+    ["Quel modèle faut-il retenir", null, "Le bon modèle est celui qui réussit sur des données qu'il n'a jamais vues : regarde d'abord la colonne « test », et méfie-toi d'un grand écart entre entraînement et test."],
+    ["Quel modèle est en sur-apprentissage", null, "Un modèle en sur-apprentissage a appris par cœur : presque tout juste à l'entraînement, beaucoup moins au test. Pour quel modèle l'écart est-il le plus grand ?"],
+    ["De quel type de traitement s'agit-il", null, "Les exemples ont-ils une bonne réponse connue (une étiquette) ? Si oui, c'est supervisé : on prédit une catégorie (classification) ou un nombre (régression). Sinon, la machine forme elle-même des groupes."],
+    ["de quelle notion d'IA s'agit-il", null, "Suis le neurone : des entrées, chacune multipliée par un coefficient, une somme, puis une fonction qui donne la sortie. Puis l'apprentissage : des exemples étiquetés, des données gardées pour le test. À quelle étape se rapporte la définition ?"],
+    ["Quelles valeurs prend i dans for i in range(", null, "En Python, on commence à compter à 0, et range(n) donne n valeurs : quelle est la dernière ?"],
+    ["quelle est la différence entre = et ==", null, "Dans « x = 3 », on range 3 dans la variable x. Dans « if x == 3: », que fait-on ?"],
+    ["qu'est-ce qui délimite le bloc d'instructions", null, "Un programme Python n'a ni accolades ni FIN SI : comment voit-on quelles lignes sont dans la boucle ?"],
+    ["Quelle structure exécute son traitement au moins une fois", null, "Où est le test : avant le traitement, ou après ? Si le test est après, le traitement a déjà été fait une fois."],
+    ["pourquoi limite-t-on le nombre d'itérations", null, "Le robot doit finir le calcul d'une image avant la suivante : que gagne-t-on, et que perd-on, avec une itération de plus ?"],
+    ["quelles lignes complètent le test pour garder la droite", null, "Quand on trouve mieux que le record, c'est le record qui prend la nouvelle valeur, pas l'inverse. Et il faut garder aussi la droite qui a fait ce record."],
+    ["Dans une image en niveaux de gris, chaque pixel", null, "Un octet code 256 valeurs, de 0 à 255. Un pixel à 0 n'envoie aucune lumière : est-il noir ou blanc ?"],
+    ["Pourquoi garde-t-on des données de test séparées", null, "Un élève qui a vu le sujet du contrôle avant aura une bonne note : prouve-t-elle qu'il a compris ? C'est pareil pour un modèle."],
+    ["Qu'est-ce que le sur-apprentissage", null, "Pense à un élève qui récite par cœur les exercices corrigés, mais bloque devant un exercice nouveau."],
+    ["Un apprentissage est dit supervisé quand", null, "Superviser, c'est guider : dans les exemples d'entraînement, connaît-on déjà la bonne réponse ?"],
+    ["Dans une matrice de confusion (lignes", null, "Sur une case de la diagonale, la classe réelle et la classe prédite sont les mêmes : le modèle a-t-il eu raison ?"],
+    ["Quel modèle est trop simple", null, "Un modèle trop simple n'a même pas réussi à apprendre ses propres exemples : ses deux taux de réussite sont faibles. Lequel ?"]
   ];
 
   /* ---------- S13 · Spectres et filtres ---------- */
@@ -988,7 +1005,18 @@
     ["Filtre actif passe-bas inverseur", (b, q) => { const c = (/C = ([\d,]+ [nµ]F)/.exec(aliTxt(q)) || [])[1]; return D("ali", { m: "inv", R1: aliR(q, 1), R2: aliR(q, 2), L: ["C = " + c, "en parallèle", "sur R_2"] }); },
       (b, q) => (/Coefficient/.test(q.enonce) ? `En basse fréquence, C est un circuit ouvert : montage inverseur, |A<sub>0</sub>| = ${F("R<sub>2</sub>", "R<sub>1</sub>")}.` : /Gain/.test(q.enonce) ? `Deux étapes : <b>1.</b> |A<sub>0</sub>| = ${F("R<sub>2</sub>", "R<sub>1</sub>")}. <b>2.</b> G<sub>0</sub> = 20 × log(|A<sub>0</sub>|).` : `f<sub>c</sub> = ${F("1", "2π × R<sub>2</sub> × C")}, avec R en ohms et C en farads.`)],
     ["comparé à un filtre du 1", (b) => D("gain", { type: "bas", n: 2, Gmax: "G_max", fc: "f_c", L: [b[0], "pente : ? dB par décade"] })],
-    ["entre dans un", (b) => D("spectre", { R: [[0.08, 0.6, "? V", "0"], [1, 0.85, "", "1 kHz"], [3, 0.3, "", "3 kHz"], [5, 0.18, "", "5 kHz"], [7, 0.13, "", "7 kHz"]], fmax: 8, L: ["carré de 0 à 6 V, 1 kHz ;", fcx(b[0])] })]
+    ["entre dans un", (b) => D("spectre", { R: [[0.08, 0.6, "? V", "0"], [1, 0.85, "", "1 kHz"], [3, 0.3, "", "3 kHz"], [5, 0.18, "", "5 kHz"], [7, 0.13, "", "7 kHz"]], fmax: 8, L: ["carré de 0 à 6 V, 1 kHz ;", fcx(b[0])] })],
+    // QCM de cours : un indice chacun (une question à se poser, un repère du cours)
+    ["quel filtre utiliser ?", null, "Quelles fréquences veut-on garder, et lesquelles enlever : les basses, les hautes, une petite plage, ou tout sauf une plage ?"],
+    ["Quelle est la fréquence de coupure à", null, `À la coupure, la sortie vaut ${F("Ve max", "√2")} ≈ 0,707 × Ve max. Calcule cette tension, puis cherche-la dans le tableau.`],
+    ["De quel type de filtre s'agit-il", null, "0 dB : le signal passe sans être atténué ; −20 ou −40 dB : il est très atténué. Quelles fréquences passent : les basses, les hautes, ou une plage au milieu ?"],
+    ["Que dit la décomposition en série de Fourier", null, "Pense au spectre d'un signal périodique de fréquence f : où sont les raies ? À n'importe quelle fréquence, ou seulement à des multiples de f ?"],
+    ["Dans le spectre d'un signal carré alternatif", null, "Revois le spectre du carré dans le cours : y a-t-il une raie à 2f ? à 3f ? Et la hauteur des raies diminue-t-elle quand le rang augmente ?"],
+    ["Un filtre passe-bas peut aussi être appelé", null, "S'il laisse passer les basses fréquences, que fait-il aux hautes ?"],
+    ["ou coupe-bande, c'est", null, "Une trappe attrape et retient : ce filtre retient une plage de fréquences et laisse passer le reste. Quel autre nom lui donne le cours ?"],
+    ["l'amplitude de sortie vaut", null, `−3 dB veut dire une amplitude multipliée par environ 0,707. Calcule ${F(1, 2)}, ${F(1, 3)} et ${F(1, "√2")} : lequel vaut 0,707 ?`],
+    ["Avantage d'un filtre actif", null, "L'ALI est alimenté : peut-il donner en sortie plus qu'il ne reçoit ? Et que devient un filtre RC seul quand on branche une charge à sa sortie ?"],
+    ["Dans un filtre actif, l'ALI fonctionne en régime", null, "Un filtre doit donner une sortie proportionnelle à l'entrée, pas du tout ou rien : quel régime de l'ALI, et quel branchement de la sortie vers une entrée, le permettent ?"]
   ];
 
   /* ---------- S13 · Transmettre : supports, modulations, débits ---------- */
@@ -1032,7 +1060,31 @@
     ["fois plus grande que celle du bruit. Rapport", (b) => D("plaque", { titre: "SIGNAL ET BRUIT", cases: [["puissance du signal", b[0]], ["rapport S/B", "? dB"]] }), "Rapport en dB = 10 × log(rapport des puissances)."],
     ["Combien de fois la puissance du signal", (b) => D("plaque", { titre: "SIGNAL ET BRUIT", cases: [["rapport S/B", b[0]], ["signal / bruit", "? fois"]] }), `Rapport des puissances = 10 puissance ${F("dB", "10")}.`],
     ["Capteur LoRa sur pile de", (b) => D("plaque", { titre: "CAPTEUR LORA", cases: [["pile", b[0]], ["émissions par jour", nbx(b[1]) + " × " + b[2]], ["à l'émission", b[3]], ["en veille", b[4]], ["autonomie", "? jours"]] }),
-      `Trois étapes : <b>1.</b> charge par jour à l'émission : nombre × durée × courant (en mA·h : les secondes divisées par 3 600). <b>2.</b> en veille : 0,01 mA × 24 h. <b>3.</b> autonomie = ${F("capacité de la pile", "charge par jour")}.`]
+      `Trois étapes : <b>1.</b> charge par jour à l'émission : nombre × durée × courant (en mA·h : les secondes divisées par 3 600). <b>2.</b> en veille : 0,01 mA × 24 h. <b>3.</b> autonomie = ${F("capacité de la pile", "charge par jour")}.`],
+    // QCM de cours : un indice chacun (une question à se poser, un repère du cours)
+    ["Le signal est-il transmis correctement", null, "Place le spectre du signal et la bande passante du canal sur le même axe des fréquences : le spectre est-il tout entier dedans, en partie, ou complètement à côté ?"],
+    ["de quoi s'agit-il", null, "Suis le trajet de l'information : quel signal la contient au départ, lequel la transporte, quelle opération les combine, et par où passe le résultat ? La définition parle de laquelle de ces étapes ?"],
+    ["quel support de transmission", null, "Le signal est-il guidé par un câble, ou part-il dans l'air ? Et dans un câble, voyage-t-il sous forme de lumière ou de courant électrique ?"],
+    ["La porteuse est émise pour un 1 et coupée", null, "C'est un cas particulier de l'ASK : l'amplitude vaut soit le maximum, soit zéro. Le cours lui donne un nom à part : lequel ?"],
+    ["Quelle constante de temps", null, `τ doit être bien plus grand que la période de la porteuse, Tp = ${F(1, "fp")}, pour lisser les arches, mais bien plus petit que la durée d'un bit, Tb = ${F(1, "débit")}, pour suivre les données. Calcule Tp et Tb, puis choisis τ entre les deux.`],
+    ["Quelle technologie sans fil choisir", null, "Note les besoins : portée (quelques mètres, une maison, des kilomètres), débit, consommation, vue directe ou non. Quelle technologie du tableau du cours les remplit tous ?"],
+    ["de quelle technologie s'agit-il", null, "Compare au tableau du cours : quelle technologie a le plus gros débit ? Laquelle porte le plus loin ? Laquelle consomme le moins ?"],
+    ["Pourquoi module-t-on un signal numérique", null, "Le spectre d'un signal numérique est près de 0 Hz : une antenne de taille raisonnable peut-elle émettre si bas ? Et si toutes les sources émettaient dans la même bande ?"],
+    ["La porteuse est…", null, "Le nom dit tout : elle « porte » l'information. Pour une antenne de taille raisonnable, sa fréquence doit-elle être basse ou élevée ?"],
+    ["Transmission en bande de base sur un long câble", null, "Compare le spectre du signal en bande de base (près de 0 Hz) à la bande passante du câble : ces fréquences passent-elles ?"],
+    ["En modulation PSK, l'information est portée par", null, "PSK : Phase Shift Keying. Que veut dire « phase shift » ?"],
+    ["Quel circuit réalise une modulation d'amplitude", null, "Moduler en amplitude, c'est faire varier l'amplitude de la porteuse au rythme du signal modulant : quelle opération entre les deux signaux fait cela ?"],
+    ["Un VCO (oscillateur contrôlé en tension) sert à", null, "Lis le nom : un oscillateur produit une sinusoïde, et ici une tension la contrôle. Qu'est-ce que la tension d'entrée change dans la sinusoïde ?"],
+    ["Le détecteur d'enveloppe (diode + R + C) sert à démoduler", null, "L'enveloppe, c'est la courbe qui relie les sommets de la porteuse. Dans quelle modulation cette courbe contient-elle l'information ?"],
+    ["Lequel de ces circuits sert à démoduler un signal FSK", null, "Un détecteur d'enveloppe voit l'amplitude, pas la fréquence : quel circuit du cours se cale sur la fréquence du signal reçu ?"],
+    ["Avantage de la FSK par rapport à l'ASK", null, "Le bruit modifie surtout l'amplitude d'un signal. Si l'information est dans la fréquence, le bruit la gêne-t-il autant ?"],
+    ["Principal inconvénient de la modulation ASK", null, "Le bruit s'ajoute au signal et change son amplitude : que devient une information portée par l'amplitude ?"],
+    ["Pour augmenter le débit sans augmenter la rapidité", null, "Débit = rapidité de modulation × nombre de bits par symbole, avec M = 2ⁿ états pour n bits. Si la rapidité ne bouge pas, que reste-t-il à augmenter ?"],
+    ["Selon Shannon, la capacité maximale", null, `C = B × log₂(1 + ${F("S", "N")}) : quand C augmente-t-elle ?`],
+    ["La rapidité de modulation, en bauds, compte", null, "Le baud compte les états successifs de la porteuse ; chaque état est un symbole qui peut porter plusieurs bits. Que compte-t-il par seconde ?"],
+    ["Bande de fréquences utilisée par LoRa en Europe", null, "LoRa ne prend pas la bande 2,4 GHz du Wi-Fi et du Bluetooth : il travaille sous le gigahertz, dans une bande libre. Laquelle ?"],
+    ["Pourquoi un capteur LoRa peut-il fonctionner plusieurs années", null, "Qu'est-ce qui use la pile d'un objet sans fil : émettre, ou dormir ? Combien de fois par jour un capteur LoRa émet-il ?"],
+    ["Quelle modulation", null, "Regarde ce qui change avec le bit : l'amplitude (ASK ; OOK si elle tombe à zéro), la fréquence (FSK) ou la phase (PSK) ?"]
   ];
   // dans les indices, « R_B » s'écrit avec le B en indice (dans les dessins, c'est assets/dessins.js qui le fait)
   I["tsi-s7-statique"].forEach((e) => { if (typeof e[2] === "string") e[2] = e[2].replace(/_([A-Za-z0-9]+)/g, "<sub>$1</sub>"); });
