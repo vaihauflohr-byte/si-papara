@@ -278,6 +278,55 @@
       `Trois étapes : <b>1.</b> l'énergie en joules (1 kJ = 1 000 J). <b>2.</b> ${OMEGA}. <b>3.</b> W = ${F("1", "2")} × J × ω², donc J = ${F("2 × W", "ω²")}.`],
     ["Le métro passe de", () => D("rame", { v: "40 → 80 km/h", L: ["énergie", "cinétique × ?"] })]
   ];
+  /* ---------- Robot sumo · adhérence, statique, exigences ---------- */
+  const nbx = (s) => parseFloat(String(s).replace(/[^\d,]/g, "").replace(",", ".")) || 0;   // « e = 120 mm » → 120
+  const Nr_ = (s) => String(s).replace(/^Nr/, "N_r");
+  const MOM_R = `les moments autour du contact de la bille : N<sub>r</sub> × e = P × (e − d), donc N<sub>r</sub> = ${F("P × (e − d)", "e")}`;
+  I["tsi-sumo-adherence"] = [
+    ["Coefficient d'adhérence gomme / PVC", (b) => D("sumo", { Nr: Nr_(b[1]), T: "F_max = ?", L: [b[0]] }), "F<sub>max</sub> = µ × N<sub>r</sub>."],
+    ["bille folle à l'avant, e =", (b) => D("sumo", { e: b[1], d: b[2], xG: nbx(b[2]) / nbx(b[1]), P: "P", Nr: "N_r", Nb: "N_b", T: "F_max = ?", L: [b[0], b[3]] }),
+      `Trois étapes : <b>1.</b> P = m × g. <b>2.</b> ${MOM_R}. <b>3.</b> F<sub>max</sub> = µ × N<sub>r</sub>.`],
+    ["pour calculer sa poussée maximale, on multiplie µ par", () => D("sumo", { P: "P", Nr: "N_r", Nb: "N_b", T: "F_max", L: ["F_max = µ × ?"] })],
+    ["commence à glisser quand l'inclinaison atteint", (b) => D("plan", { a: b[0], L: ["le patin commence", "à glisser", "µ = ?"] }), "µ = tan α, calculatrice en degrés."],
+    ["On veut vérifier au plan incliné une gomme", (b) => D("plan", { a: "α = ?", L: ["gomme annoncée :", b[0], "à quel angle", "glisse-t-elle ?"] }),
+      "À la limite du glissement, tan α = µ, donc α = arctan(µ) : touche tan⁻¹, calculatrice en degrés."],
+    ["est tiré horizontalement au dynamomètre", (b) => D("contact", { m: b[0], F: b[1], L: ["il décroche", "µ = ?"] }),
+      `Deux étapes : <b>1.</b> N = m × g, avec m en kg (1 g = 0,001 kg). <b>2.</b> au décrochage, µ = ${F("F", "N")}.`],
+    ["Trois essais au dynamomètre sur un patin de", (b) => D("contact", { m: b[0], F: "F", L: ["3 essais", "(le tableau)", "µ moyen = ?"] }),
+      `Trois étapes : <b>1.</b> la moyenne des trois forces, ${F("F<sub>1</sub> + F<sub>2</sub> + F<sub>3</sub>", "3")}. <b>2.</b> N = m × g, avec m en kg. <b>3.</b> µ = ${F("F moyenne", "N")}.`],
+    ["Trois mesures de µ au plan incliné", null, `Deux étapes : <b>1.</b> la moyenne des trois valeurs, et l'étendue (la plus grande moins la plus petite). <b>2.</b> dispersion = ${F("étendue", "moyenne")} × 100.`],
+    ["ses roues patinent quand l'appareil indique", (b) => D("sumo", { dyna: b[0], Nr: Nr_(b[1]), T: "T", L: ["les roues patinent", "µ = ?"] }),
+      `Au patinage, l'effort du sol sur les roues vaut µ × N<sub>r</sub> : c'est ce qu'indique le dynamomètre. Donc µ = ${F("F", "N<sub>r</sub>")}.`],
+    ["le patin commence à glisser pour l'angle", () => D("plan", { a: "α", L: ["le patin commence", "à glisser", "µ = ?"] })],
+    ["en ordre de marche", (b) => D("sumo", { P: "P = ?", L: [b[0] + " en ordre", "de marche", "g = 9,81 N·kg⁻¹"] }), "P = m × g, avec m en kg (1 g = 0,001 kg)."],
+    ["sur l'ensemble des deux roues motrices", (b) => D("sumo", { e: b[1], d: b[2], xG: nbx(b[2]) / nbx(b[1]), P: "P", Nr: "N_r = ?", Nb: "N_b", L: [b[0], "à l'arrêt"] }),
+      `Deux étapes : <b>1.</b> P = m × g. <b>2.</b> ${MOM_R}.`],
+    ["du sol sur la bille folle", (b) => D("sumo", { e: b[1], d: b[2], xG: nbx(b[2]) / nbx(b[1]), P: "P", Nr: "N_r", Nb: "N_b = ?", L: [b[0], "à l'arrêt"] }),
+      `Deux étapes : <b>1.</b> P = m × g. <b>2.</b> les moments autour du contact des roues : N<sub>b</sub> × e = P × d, donc N<sub>b</sub> = ${F("P × d", "e")}.`],
+    ["Quelle part du poids (en %) repose sur les roues motrices", (b) => D("sumo", { e: b[0], d: b[1], xG: nbx(b[1]) / nbx(b[0]), P: "P", Nr: "N_r", Nb: "N_b", L: ["part du poids", "sur les roues", "motrices = ? %"] }),
+      `Les moments autour du contact de la bille donnent N<sub>r</sub> = P × ${F("e − d", "e")} : la part du poids sur les roues motrices est ${F("e − d", "e")} × 100.`],
+    ["On pose les deux roues motrices du robot", (b) => D("sumo", { balance: b[1], e: b[2], d: "d = ?", L: [b[0]] }),
+      `Deux étapes : <b>1.</b> la part du poids sur les roues, ${F("masse lue", "m")}. <b>2.</b> cette part vaut ${F("e − d", "e")}, donc d = e × (1 − ${F("masse lue", "m")}).`],
+    ["Robot isolé, à l'arrêt sur le dohyō horizontal", () => D("sumo", { L: ["robot isolé,", "à l'arrêt :", "actions extérieures ?"] })],
+    ["Moment du poids au point de contact B", () => D("sumo", { e: "e", d: "d", P: "P", AB: true, L: ["M_B(P) = ?"] })],
+    ["Un élève trouve N", () => D("sumo", { P: "P = 9,32 N", Nr: "N_r = 5,82 N", Nb: "N_b = 4,10 N", L: ["que penser ?"] })],
+    ["Le calcul donne une poussée disponible", (b) => D("plaque", { titre: "EXIGENCE EX1", cases: [["poussée calculée", b[0].replace(/^[^=]*=\s*/, "")], ["exigence Ex1", "≥ 6,0 N"], ["écart relatif", "? %"]] }),
+      `écart = ${F("|valeur − référence|", "référence")} × 100 : la référence est le niveau de l'exigence, 6,0 N.`],
+    ["Le modèle (µ·N", (b) => D("sumo", { dyna: "F mesurée", L: ["modèle : " + b[0], "3 essais : le tableau", "écart = ? %"] }),
+      `Deux étapes : <b>1.</b> la moyenne des trois mesures, ${F("F<sub>1</sub> + F<sub>2</sub> + F<sub>3</sub>", "3")}. <b>2.</b> écart = ${F("|moyenne − modèle|", "modèle")} × 100 : la référence est le modèle.`],
+    ["Après changement de la gomme des roues", (b) => D("plaque", { titre: "ESSAIS DE POUSSÉE", cases: [["avant", b[0]], ["après", b[1]], ["dispersion", b[2]]] })],
+    ["Un robot pèse", (b) => D("encombrement", { dims: b[1], L: ["masse : " + b[0], "Ex2 : masse ≤ 1,000 kg", "et ≤ 200 × 200 mm", "(en pointillés)", "verdict ?"] })],
+    ["on recule la batterie, masse inchangée", (b) => D("sumo", { e: b[3], d: "d max = ?", P: "P", Nr: "N_r", T: b[0], L: [b[1], b[2]] }),
+      `Trois étapes : <b>1.</b> il faut N<sub>r</sub> = ${F("F", "µ")}. <b>2.</b> P = m × g. <b>3.</b> N<sub>r</sub> = P × ${F("e − d", "e")}, donc d = e × (1 − ${F("N<sub>r</sub>", "P")}).`],
+    ["quelle masse totale faudrait-il", (b) => D("sumo", { e: b[1], d: b[0], xG: nbx(b[0]) / nbx(b[1]), T: "F_max = " + b[3], L: [b[2], "m = ?"] }),
+      `Deux étapes : <b>1.</b> il faut N<sub>r</sub> = ${F("F", "µ")}. <b>2.</b> N<sub>r</sub> = m × g × ${F("e − d", "e")}, donc m = ${F("N<sub>r</sub> × e", "g × (e − d)")}.`],
+    ["Effort qui le ferait basculer vers l'arrière", (b) => D("sumo", { d: b[2], xG: nbx(b[2]) / 120, P: "P", F: "F = ?", hc: b[0].replace(/^hc/, "h_c"), AB: true, L: [b[1]] }),
+      `Il bascule autour du contact A des roues. À la limite, les moments autour de A s'équilibrent : F × h<sub>c</sub> = P × d, donc F = ${F("P × d", "h<sub>c</sub>")}, avec P = m × g.`],
+    ["Coefficient de sécurité au basculement", (b) => D("sumo", { d: b[3], xG: nbx(b[3]) / 120, P: "P", F: "F = " + b[0], hc: b[1].replace(/^hc/, "h_c"), AB: true, L: [b[2], "sécurité = ?"] }),
+      `Trois étapes, autour du contact A des roues : <b>1.</b> le moment qui le retient (le poids) : P × d, avec P = m × g. <b>2.</b> le moment qui le renverse : F × h<sub>c</sub>. <b>3.</b> coefficient = ${F("P × d", "F × h<sub>c</sub>")}, d et h<sub>c</sub> dans la même unité.`],
+    ["On rend la bille folle motrice", (b) => D("sumo", { P: "P", T: "F_max = ?", L: ["robot de " + b[0], b[1], "bille motrice :", "tout le poids", "sur des roues"] }),
+      "Deux étapes : <b>1.</b> tout le poids est porté par des roues motrices : N = m × g. <b>2.</b> F<sub>max</sub> = µ × N."]
+  ];
   // dans les indices, « R_B » s'écrit avec le B en indice (dans les dessins, c'est assets/dessins.js qui le fait)
   I["tsi-s7-statique"].forEach((e) => { if (typeof e[2] === "string") e[2] = e[2].replace(/_([A-Za-z0-9]+)/g, "<sub>$1</sub>"); });
 })();
