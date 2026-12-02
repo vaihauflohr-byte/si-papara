@@ -891,5 +891,56 @@
           (m === "mixte" ? se.map((s) => symE(k, 335, yc, false) + ec(335, yc - 18, s, "middle")).join("") : "")) +
       (o.I ? fI(42, yc, 84, yc) + ec(63, yc - 10, o.I, "middle", B) : "") + ec(210, yeq, o.eq, "middle") + lignes(20, yeq + 22, L) + `</svg>`; };
 
+  /* ---------- Première SI, séquence 1 : les transmissions (roues dentées, poulies, chaîne, vis) ---------- */
+  // Une roue dentée de rayon r (au primitif), centrée en (x, y) ; dc : décalée d'une demi-dent, pour engrener avec sa voisine.
+  const dentee = (x, y, r, dc) => { const n = Math.max(10, Math.round(r / 3)), st = 2 * Math.PI / n; let d = "";
+    for (let i = 0; i < n; i++) { const a = i * st + (dc ? st / 2 : 0); [[r - 3, a], [r + 3, a + st * 0.15], [r + 3, a + st * 0.45], [r - 3, a + st * 0.6]].forEach(([q, b], k) => { d += (i + k ? " L" : "M") + (x + q * Math.cos(b)).toFixed(1) + " " + (y + q * Math.sin(b)).toFixed(1); }); }
+    return che(d + " Z", { f: GRIS, fo: 0.55, w: 1.3 }) + rond(x, y, Math.min(7, r * 0.25), { f: "var(--paper, #fff)", w: 1.3 }) + rond(x, y, 1.8, { f: "currentColor", w: 0 }); };
+  const poulie = (x, y, r) => rond(x, y, r, { f: GRIS, fo: 0.55, w: 1.5 }) + rond(x, y, r - 5, { w: 1 }) + rond(x, y, Math.min(7, r * 0.25), { f: "var(--paper, #fff)", w: 1.3 }) + rond(x, y, 1.8, { f: "currentColor", w: 0 });
+  // une flèche de rotation au-dessus d'une roue (rayon R) : dans le sens des aiguilles d'une montre (hor) ou non
+  const tourne = (x, y, R, hor, c) => { const P = (a) => [x + R * Math.cos(a * Math.PI / 180), y - R * Math.sin(a * Math.PI / 180)], s = P(hor ? 150 : 30), e = P(hor ? 30 : 150), th = (hor ? 30 : 150) * Math.PI / 180;
+    const u = hor ? [Math.sin(th), Math.cos(th)] : [-Math.sin(th), -Math.cos(th)], nx = -u[1], ny = u[0], f = (v) => v.toFixed(1);
+    return che(`M${f(s[0])} ${f(s[1])} A${R} ${R} 0 0 ${hor ? 1 : 0} ${f(e[0])} ${f(e[1])}`, { c: c || B, w: 2 }) +
+      `<polygon points="${f(e[0] + 5 * u[0])},${f(e[1] + 5 * u[1])} ${f(e[0] - 4 * u[0] + 4.5 * nx)},${f(e[1] - 4 * u[1] + 4.5 * ny)} ${f(e[0] - 4 * u[0] - 4.5 * nx)},${f(e[1] - 4 * u[1] - 4.5 * ny)}" fill="${c || B}"/>`; };
+  // Des roues qui se transmettent la rotation : o.type "engrenage" (roues dentées en contact, 1 à 4), "poulies" (et leur courroie), "chaine" (deux pignons et leur chaîne) ;
+  // o.v : leurs tailles relatives (Z ou d, une par roue) ; o.T = [[lignes de la roue 1], [lignes de la dernière roue]] : sous les roues, à gauche et à droite (o.sous : sous chaque roue) ;
+  // o.sens = [true (sens des aiguilles d'une montre), false, "?" (le sens cherché) ou null, une valeur par roue] ; o.a : l'entraxe (cote) ; o.d : le diamètre de la roue (une seule roue) ; o.L : lignes dessous.
+  D.roues = (o) => { const ty = o.type || "engrenage", v = o.v || [1], n = v.length, vm = Math.max(...v), r = v.map((x) => Math.max(15, Math.round(56 * x / vm))), rm = Math.max(...r), T = o.T || [], L = o.L || [], S = o.sens || [];
+    const X = [0]; for (let i = 1; i < n; i++) X.push(X[i - 1] + r[i - 1] + r[i] + (ty === "engrenage" ? 0 : 86));
+    const dx = 220 - (X[0] - r[0] + X[n - 1] + r[n - 1]) / 2; for (let i = 0; i < n; i++) X[i] += dx;
+    const yc = rm + (S.some((x) => x === true || x === false || x === "?") ? 30 : 10), yb = yc + rm + (o.a || o.d ? 34 : 8), nl = n === 1 ? 0 : Math.max(0, ...T.map((x) => (x || []).length)), ybas = yb + 14 + 15 * nl, H = ybas + (L.length ? 8 + 17 * L.length : 0);
+    const xm = n === 1 ? X[0] : ty === "engrenage" && n === 2 ? X[0] + r[0] : (X[0] + X[n - 1]) / 2;
+    const tg = (i, j, bas) => { const sp = (r[i] - r[j]) / (X[j] - X[i]), cp = Math.sqrt(1 - sp * sp), k = bas ? 1 : -1; return `M${(X[i] + r[i] * sp).toFixed(1)} ${(yc + k * r[i] * cp).toFixed(1)} L${(X[j] + r[j] * sp).toFixed(1)} ${(yc + k * r[j] * cp).toFixed(1)}`; };
+    const nom = ty === "poulies" ? "deux poulies reliées par une courroie" : ty === "chaine" ? "deux roues dentées reliées par une chaîne" : n === 1 ? "une roue dentée" : n + " roues dentées en contact, à la suite";
+    return svg(440, H, `${nom[0].toUpperCase() + nom.slice(1)}. ${T.map((x) => (x || []).join(", ")).filter(Boolean).join(" ; ")}.${o.a ? " Entraxe : " + o.a + "." : ""}${o.d ? " Diamètre : " + o.d + "." : ""} ${L.join(". ")}.`, 490) +
+      (ty === "engrenage" ? X.map((x, i) => dentee(x, yc, r[i], i % 2 === 1)).join("") : (ty === "chaine" ? dentee(X[0], yc, r[0]) + dentee(X[1], yc, r[1]) : poulie(X[0], yc, r[0]) + poulie(X[1], yc, r[1])) +
+        che(tg(0, 1, false) + " " + tg(0, 1, true), { w: ty === "chaine" ? 3 : 2.6, d: ty === "chaine" ? "3 2" : null })) +
+      X.map((x, i) => (S[i] === "?" ? ec(x, yc - r[i] - 12, "sens ?", "middle", null, 11) : S[i] === true || S[i] === false ? tourne(x, yc, r[i] + 9, S[i]) : "")).join("") +
+      (o.a && n > 1 ? l(X[0], yc, X[0], yc + rm + 18, { w: 1, d: "3 3" }) + l(X[n - 1], yc, X[n - 1], yc + rm + 18, { w: 1, d: "3 3" }) + cote(X[0], yc + rm + 14, X[n - 1], yc + rm + 14) + ec((X[0] + X[n - 1]) / 2, yc + rm + 29, o.a, "middle") : "") +
+      (o.d && n === 1 ? l(X[0] - r[0], yc, X[0] - r[0], yc + r[0] + 18, { w: 1, d: "3 3" }) + l(X[0] + r[0], yc, X[0] + r[0], yc + r[0] + 18, { w: 1, d: "3 3" }) + cote(X[0] - r[0], yc + r[0] + 14, X[0] + r[0], yc + r[0] + 14) + ec(X[0], yc + r[0] + 29, o.d, "middle") : "") +
+      (n === 1 ? (T[0] || []).map((s, k) => ec(X[0] + r[0] + 22, yc - 8 * ((T[0] || []).length - 1) + 15 * k + 4, s, "start")).join("")
+        : o.sous ? T.map((x, i) => (x || []).map((s, k) => ec(X[i === 0 ? 0 : n - 1], yb + 14 + 15 * k, s, "middle")).join("")).join("")
+        : (T[0] || []).map((s, k) => ec(xm - 12, yb + 14 + 15 * k, s, "end")).join("") + (T[1] || []).map((s, k) => ec(xm + 12, yb + 14 + 15 * k, s, "start")).join("")) +
+      lignes(20, ybas + 16, L) + `</svg>`; };
+  // Une roue et sa vis sans fin (vue de face) : o.vis = [lignes de la vis], o.roue = [lignes de la roue] ; o.L : lignes dessous.
+  D.visSansFin = (o) => { const L = o.L || [], x = 250, y = 66, r = 46, H = 152 + (L.length ? 8 + 17 * L.length : 0);
+    return svg(440, H, `Une roue dentée entraînée par une vis sans fin placée dessous, à angle droit. Vis : ${(o.vis || []).join(", ")}. Roue : ${(o.roue || []).join(", ")}. ${L.join(". ")}.`, 490) +
+      dentee(x, y, r) + tourne(x, y, r + 9, true) + `<rect x="150" y="${y + r + 4}" width="200" height="24" rx="6" fill="${GRIS}" fill-opacity="0.55" stroke="currentColor" stroke-width="1.5"/>` +
+      Array.from({ length: 19 }, (_, i) => l(158 + i * 10, y + r + 6, 166 + i * 10, y + r + 26, { w: 1 })).join("") + l(118, y + r + 16, 150, y + r + 16, { w: 3 }) + l(350, y + r + 16, 380, y + r + 16, { w: 3 }) +
+      che(`M112 ${y + r + 2} A6 14 0 0 1 112 ${y + r + 30}`, { c: B, w: 2 }) + `<polygon points="112,${y + r + 30} 120,${y + r + 25} 114,${y + r + 22}" fill="${B}"/>` +
+      (o.vis || []).map((s, k) => ec(100, y + r + 14 + 15 * k, s, "end")).join("") + (o.roue || []).map((s, k) => ec(x + r + 22, y - 10 + 15 * k, s, "start")).join("") + lignes(20, 168, L) + `</svg>`; };
+  // Une rotation transformée en translation : o.type "cremaillere" (un pignon sur une crémaillère) ou "visEcrou" (une vis et son écrou) ;
+  // o.T : les textes du pignon ou de la vis ; o.V : la vitesse de translation (flèche bleue) ; o.dep : un déplacement, une course (cote) ; o.L : lignes dessous.
+  D.transfo = (o) => { const L = o.L || [], T = o.T || [], cr = o.type === "cremaillere", H = (cr ? (o.dep ? 168 : 136) : 146) + (L.length ? 8 + 17 * L.length : 0);
+    if (cr) return svg(440, H, `Un pignon qui engrène avec une crémaillère : quand il tourne, la crémaillère avance en ligne droite. ${T.concat([o.V, o.dep], L).filter(Boolean).join(". ")}.`, 490) +
+      dentee(150, 62, 40) + tourne(150, 62, 49, false) + che("M40 108 " + Array.from({ length: 30 }, (_, i) => `H${46 + i * 12} V102 H${52 + i * 12} V108`).join(" ") + " H400 V124 H40 Z", { f: GRIS, fo: 0.55, w: 1.3 }) +
+      T.map((s, k) => ec(212, 30 + 15 * k, s, "start")).join("") + (o.V ? fl(262, 92, 342, 92, { c: B, w: 2.4, k: 9 }) + ec(302, 84, o.V, "middle", B) : "") +
+      (o.dep ? l(150, 108, 150, 146, { w: 1, d: "3 3" }) + l(330, 124, 330, 146, { w: 1, d: "3 3" }) + cote(150, 142, 330, 142) + ec(240, 158, o.dep, "middle") : "") + lignes(20, o.dep ? 184 : 152, L) + `</svg>`;
+    return svg(440, H, `Une vis qui tourne et son écrou qui avance en ligne droite. ${T.concat([o.V, o.dep], L).filter(Boolean).join(". ")}.`, 490) +
+      `<rect x="50" y="56" width="350" height="20" rx="3" fill="${GRIS}" fill-opacity="0.4" stroke="currentColor" stroke-width="1.4"/>` + Array.from({ length: 34 }, (_, i) => l(56 + i * 10, 56, 62 + i * 10, 76, { w: 1 })).join("") +
+      bo(196, 44, 58, 44, { f: GRIS, fo: 0.9 }) + t(225, 70, "écrou", { a: "middle", t: 10, c: INK }) + l(26, 66, 50, 66, { w: 3 }) + che("M34 46 A7 20 0 0 1 34 86", { c: B, w: 2 }) + `<polygon points="34,86 42,80 36,76" fill="${B}"/>` +
+      T.map((s, k) => ec(26, 108 + 15 * k, s, "start")).join("") + (o.V ? fl(200, 30, 256, 30, { c: B, w: 2.4, k: 9 }) + ec(266, 34, o.V, "start", B) : "") +
+      (o.dep ? l(225, 88, 225, 112, { w: 1, d: "3 3" }) + l(390, 76, 390, 112, { w: 1, d: "3 3" }) + cote(225, 108, 390, 108) + ec(308, 124, o.dep, "middle") : "") + lignes(20, 162, L) + `</svg>`; };
+
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();
