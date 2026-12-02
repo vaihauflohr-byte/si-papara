@@ -50,6 +50,14 @@
     ["Un ascenseur sans contrepoids (", (b) => D("monteCharge", { m: "m = " + b[0], h: b[1], notes: ["rendement global : " + b[2], "g = 9,81 m/s²", "énergie électrique = ? Wh"] }), `Trois étapes : <b>1.</b> l'énergie utile, m × g × h (h = étages × 3 m), en joules. <b>2.</b> E électrique = ${F("E utile", "rendement")}. <b>3.</b> 1 Wh = 3 600 J.`],
     ["doit être levée de", (b) => D("monteCharge", { m: "m = " + b[0], h: "h = " + b[1], notes: ["puissance utile", "au câble : " + b[2], "g = 9,81 m/s²", "durée = ?"] }), `Deux étapes : <b>1.</b> l'énergie à fournir, m × g × h, en joules. <b>2.</b> t = ${F("E", "P")}, avec P en watts.`],
     ["Levage à vitesse constante", () => D("monteCharge", { m: "masse m", v: "vitesse V", notes: ["puissance utile = ?"] })],
+    // QCM de cours : un indice chacun (une question à se poser, un repère du cours)
+    ["Dans quelle unité SI exprime-t-on", null, "Pense à une formule du cours qui contient cette grandeur (P = C·ω, P = F·V, E = ½·J·ω²…) et retrouve son unité à partir de celles des autres."],
+    ["Travail de son poids", null, "W = F·d·cos θ : quel angle fait le poids, vertical, avec un déplacement horizontal ?"],
+    ["reste constante lorsque", null, "L'énergie mécanique se conserve si rien ne la change en chaleur, et si rien ne lui en apporte ni ne lui en retire : à quoi penses-tu ?"],
+    ["Un palan à moufle permet de lever", null, "Un palan ne crée pas d'énergie : le travail (effort × déplacement) est le même des deux côtés. Si l'effort est plus petit, que se passe-t-il pour la longueur de corde tirée ?"],
+    ["Un parachutiste descend à vitesse constante", null, "À vitesse constante, l'énergie cinétique ne change pas. Où part l'énergie potentielle perdue : qu'est-ce qui freine le parachutiste ?"],
+    ["Le théorème de l'énergie cinétique affirme", null, "Le théorème relie le travail des forces, entre deux instants, à la variation d'une énergie : laquelle ?"],
+    ["Pourquoi la puissance demandée au démarrage d'un ascenseur", null, "Au démarrage, la cabine monte et prend de la vitesse : en plus de l'énergie potentielle, quelle énergie faut-il lui donner ?"]
   ];
   /* ---------- S8 · Sources et grandeurs électriques ---------- */
   const val = (s) => String(s).split(" = ").pop();   // « P = 2 250 W » → « 2 250 W »
@@ -204,7 +212,16 @@
     ["VTT + cycliste", (b, q, x) => D("roue", { N: "N", T: "traction max = ?", L: ["VTT + cycliste :", b[0] + ", dont " + b[1], "sur cette roue", "sol : f_s ≈ " + x[2]] }),
       (b) => `Deux étapes : <b>1.</b> la charge sur la roue arrière : N = ${F(b[1].replace(/\s*%/, ""), "100")} × m × g. <b>2.</b> traction max = f<sub>s</sub> × N.`],
     ["Roue arrière de VTT", (b, q, x) => D("roue", { d: b[0], N: b[1], T: "T", C: "couple max = ?", L: ["f_s = " + x[2]] }), "Deux étapes : <b>1.</b> l'effort du sol sur le pneu : T = f<sub>s</sub> × N. <b>2.</b> couple = T × rayon, avec le rayon en mètres (la moitié du diamètre)."],
-    ["freinage sur les 4 roues", (b, q, x) => D("vehicule", { m: b[0], F: "F = ? kN", frein: true, L: ["freinage max", "sur les 4 roues", /mouillée/.test(q.enonce) ? "route mouillée" : "route sèche", "f_s = " + x[2]] }), "Deux étapes : <b>1.</b> N = le poids = m × g. <b>2.</b> freinage max = f<sub>s</sub> × N, en newtons ; divise par 1 000 pour des kN."]
+    ["freinage sur les 4 roues", (b, q, x) => D("vehicule", { m: b[0], F: "F = ? kN", frein: true, L: ["freinage max", "sur les 4 roues", /mouillée/.test(q.enonce) ? "route mouillée" : "route sèche", "f_s = " + x[2]] }), "Deux étapes : <b>1.</b> N = le poids = m × g. <b>2.</b> freinage max = f<sub>s</sub> × N, en newtons ; divise par 1 000 pour des kN."],
+    // QCM de cours : un indice chacun (une question à se poser, un repère du cours)
+    ["ne dépend pas…", null, "f<sub>s</sub> dépend des deux matériaux et de leur état (sec, mouillé, lubrifié, rugueux). Pense à une brique posée à plat, puis sur la tranche : faut-il pousser plus fort ?"],
+    ["Dans une liaison parfaite (frottement négligé)", null, "Sans frottement, la composante tangentielle T est nulle : quelle composante reste, et quelle est sa direction ?"],
+    ["Pour mettre une armoire en mouvement", null, "Au démarrage, le contact adhère ; ensuite, il glisse. Lequel des deux coefficients, f<sub>s</sub> ou f, est le plus grand ?"],
+    ["Le cône de frottement au point de contact", null, "Sur quelle droite est portée la composante normale N ? Jusqu'à quel angle l'action R peut-elle s'en écarter sans que le contact glisse ?"],
+    ["D'après le cours, quel est le coefficient d'adhérence du contact", null, "Cherche dans le tableau des coefficients du cours. Repère : plus le contact glisse facilement (le téflon, par exemple), plus le coefficient est petit."],
+    ["Freinage d'urgence sans ABS", null, "Roues bloquées, le pneu glisse sur la route : on passe de l'adhérence au frottement. Lequel des deux coefficients est le plus grand ?"],
+    ["En VTT, dans une montée très raide", null, "La poussée maximale de la roue arrière vaut T = f<sub>s</sub>·N : sans changer de pneu, sur quoi peux-tu agir pour l'augmenter ?"],
+    ["Robot sumo : avant chaque combat, on nettoie les pneus", null, "La poussée maximale vaut T = f<sub>s</sub>·N : que changent des pneus propres, et le lest posé au-dessus des roues motrices ?"]
   ];
   /* ---------- S11 · Dynamique : PFD, moments d'inertie, inertie ramenée, énergie cinétique ---------- */
   const coupe = (s, n) => String(s).split(" ").reduce((L, m) => { const d = L[L.length - 1]; if (d && (d + " " + m).length <= n) L[L.length - 1] = d + " " + m; else L.push(m); return L; }, []);   // une phrase en lignes courtes
@@ -276,7 +293,13 @@
       `Deux étapes : <b>1.</b> ${OMEGA}. <b>2.</b> W = ${F("1", "2")} × J × ω², en joules ; divise par 1 000 pour des kJ.`],
     ["On veut stocker", (b) => D("arbre", { J: "J = ?", N: b[1], L: ["énergie à", "stocker : " + b[0]] }),
       `Trois étapes : <b>1.</b> l'énergie en joules (1 kJ = 1 000 J). <b>2.</b> ${OMEGA}. <b>3.</b> W = ${F("1", "2")} × J × ω², donc J = ${F("2 × W", "ω²")}.`],
-    ["Le métro passe de", () => D("rame", { v: "40 → 80 km/h", L: ["énergie", "cinétique × ?"] })]
+    ["Le métro passe de", () => D("rame", { v: "40 → 80 km/h", L: ["énergie", "cinétique × ?"] })],
+    // QCM de cours : un indice chacun (une question à se poser, un repère du cours)
+    ["loi de Newton : dans un repère galiléen", null, "Si les forces se compensent, leur somme est nulle : que vaut alors l'accélération, et que devient la vitesse ?"],
+    ["Quelles équations du PFD écrire pour", null, "Le solide bouge-t-il ? En translation (une force donne une accélération), en rotation autour d'un axe fixe (un couple donne une accélération angulaire), ou les deux à la fois ? Immobile, c'est la statique."],
+    ["Dans ΣM = J·α, les unités sont", null, "Un couple se mesure en N·m, une accélération angulaire en rad/s² : quelle unité reste pour J ?"],
+    ["Pourquoi l'inertie d'une charge ramenée à l'arbre moteur", null, "Pense à l'énergie cinétique ½·J·ω² : elle est la même, que l'on regarde la charge ou l'arbre moteur. Comment la vitesse de la charge se déduit-elle de celle du moteur ?"],
+    ["Au freinage, un métro récupère une partie", null, "Une machine électrique marche dans les deux sens : en moteur, elle reçoit de l'électricité ; au freinage, entraînée par les roues, que peut-elle faire ?"]
   ];
   /* ---------- Robot sumo · adhérence, statique, exigences ---------- */
   const nbx = (s) => parseFloat(String(s).replace(/[^\d,]/g, "").replace(",", ".")) || 0;   // « e = 120 mm » → 120
@@ -380,7 +403,17 @@
     ["Autonomie estimée", (b) => D("autonomie", { E: b[0], nom: "le robot", P: b[1], t: "? min" }),
       `Deux étapes : <b>1.</b> la durée en heures, t = ${F("Q", "I")}, avec Q en A·h (les mA·h divisés par 1 000). <b>2.</b> × 60 pour des minutes.`],
     ["Pendant un combat de", (b) => D("conso", { nom: "les moteurs", P: b[1], t: b[0], E: "E = ? J" }), "E = P × t, avec t en secondes (1 min = 60 s)."],
-    ["Exprime cette énergie en kJ", (b) => D("plaque", { titre: "BATTERIE", cases: [["énergie stockée", b[0]], ["en kJ", "?"]] }), "1 W·h = 3 600 J : multiplie par 3 600, puis divise par 1 000 pour des kJ."]
+    ["Exprime cette énergie en kJ", (b) => D("plaque", { titre: "BATTERIE", cases: [["énergie stockée", b[0]], ["en kJ", "?"]] }), "1 W·h = 3 600 J : multiplie par 3 600, puis divise par 1 000 pour des kJ."],
+    // QCM de cours : un indice chacun (une question à se poser, un repère du cours)
+    ["Chaîne de puissance du robot sumo : quel composant assure la fonction", null, "Suis l'énergie de la batterie jusqu'au dohyō : alimenter (la source), distribuer (doser l'énergie sur un ordre), convertir (changer sa nature), transmettre (adapter vitesse et couple), agir (sur l'extérieur)."],
+    ["Quelles grandeurs effort / flux caractérisent la puissance transmise", null, "Quelle énergie passe à cet endroit : électrique (tension, courant), mécanique de rotation (couple, vitesse angulaire) ou de translation (force, vitesse) ?"],
+    ["Dans le robot, le pont en H", null, "Le pont en H est placé entre la batterie et les moteurs, et il reçoit les ordres du microcontrôleur : alimenter, distribuer, convertir ou transmettre ?"],
+    ["On connaît le couple à la roue et on cherche le couple moteur", null, "Le réducteur multiplie le couple par i et en perd un peu : C<sub>roue</sub> = C<sub>moteur</sub> × i × η<sub>r</sub>. Isole C<sub>moteur</sub>."],
+    ["À rotor bloqué, pourquoi le courant", null, "Rotor bloqué : ω = 0. Que vaut alors la force électromotrice E = k·ω, et que reste-t-il dans U = E + R·I ?"],
+    ["Quel élément limite réellement la poussée du robot", null, "La poussée réelle est la plus petite des deux limites : celle que les moteurs peuvent fournir, ou celle que le contact roue-sol transmet sans patiner."],
+    ["Un moteur doit fournir le couple C", null, "Le couple vient du courant en plus du courant à vide : C = k × (I − I<sub>0</sub>). Isole I."],
+    ["Le rendement du contact vaut", null, `Le rendement vaut ${F("puissance en sortie", "puissance en entrée")}, avec P = F × V : l'effort est le même des deux côtés du contact, seules les vitesses changent.`],
+    ["Sur le pack : «", null, "mA·h : un courant multiplié par une durée. Quelle grandeur est-ce ? Et pour avoir l'énergie, par quoi faut-il la multiplier ?"]
   ];
   /* ---------- Robot sumo · démarrage, freinage, inertie des roues, transfert de charge ---------- */
   const hG_ = (s) => String(s).replace(/^hG/, "h_G");
@@ -424,7 +457,18 @@
     ["Écart relatif mesure / modèle", (b) => D("plaque", { titre: "ACCÉLÉRATION AU DÉMARRAGE", cases: [["modèle statique", expo(b[0].replace(/^[^=]*=\s*/, ""))], ["mesure", expo(b[1])], ["écart relatif", "? %"]] }),
       `écart = ${F("|mesure − modèle|", "modèle")} × 100 : la référence est le modèle.`],
     ["(décélération)", (b) => D("sumo", { e: b[2], d: b[3], xG: nbx(b[3]) / nbx(b[2]), hG: hG_(b[4]), a: "freinage " + expo(b[0]), aRecul: true, Nr: "N_r = ?", Nb: "N_b", L: [b[1]] }),
-      `Deux étapes : <b>1.</b> à l'arrêt, N<sub>r</sub> = m × g × ${F("e − d", "e")}. <b>2.</b> au freinage, la charge part vers l'avant : enlève ${MOM_TR}.`]
+      `Deux étapes : <b>1.</b> à l'arrêt, N<sub>r</sub> = m × g × ${F("e − d", "e")}. <b>2.</b> au freinage, la charge part vers l'avant : enlève ${MOM_TR}.`],
+    // QCM de cours : un indice chacun (une question à se poser, un repère du cours)
+    ["quelle action mécanique extérieure met le robot en mouvement", null, "Une action extérieure vient de l'extérieur du robot : le moteur et le réducteur en font partie. Qui pousse le robot vers l'avant, au contact des roues ?"],
+    ["Un constructeur affirme", null, `Sur route mouillée, l'adhérence limite l'accélération : a ≤ ${F("µ·N", "m")}. La puissance du moteur apparaît-elle dans cette limite ?`],
+    ["On ajoute du lest exactement au centre de gravité", null, `a<sub>max</sub> = µ·g·${F("e − d", "e")} : la masse apparaît-elle dans cette formule ? Le lest change-t-il e ou d ?`],
+    ["Le robot freine en bloquant ses roues motrices", null, "Au freinage, ce qui ralentit le robot, c'est l'action du sol sur les roues : jusqu'où peut-elle aller sans glisser ?"],
+    ["Distance de freinage calculée", null, "Entre la détection de la bordure et le début du freinage, le robot roule encore pendant le temps de réaction : cette distance est-elle comptée dans le résultat ?"],
+    ["Pour ramener l'inertie des roues à une masse équivalente", null, "Pour passer d'une rotation (J, ω) à une translation (m, v), il faut relier ω et v : quelle relation, pour une roue qui roule ?"],
+    ["Négliger l'inertie des roues fausse l'accélération", null, "Compare l'erreur due à l'hypothèse à la dispersion des mesures : les mesures peuvent-elles voir une erreur aussi petite ?"],
+    ["Au démarrage, l'inertie du robot reporte de la charge", null, "Dans une voiture qui accélère, on est plaqué vers l'arrière : vers quelles roues la charge se reporte-t-elle ?"],
+    ["Quel paramètre explique principalement l'écart", null, "Le modèle statique ne tient pas compte du transfert de charge au démarrage : de quelle grandeur du robot dépend ce transfert ?"],
+    ["Au freinage (roues motrices arrière bloquées), le transfert de charge", null, "Quand on freine, on est projeté vers l'avant : les roues arrière sont-elles plus ou moins chargées ?"]
   ];
   /* ---------- Robot sumo · commande : MLI, CAN, capteur de ligne, ultrasons, réaction, programme ---------- */
   const C343 = "c = 343 " + expo("m·s−1");
@@ -573,7 +617,10 @@
     ["Dans le soustracteur, pour exprimer", () => D("ali", { m: "sous", L: ["V− = ?"] })],
     ["Un comparateur (sans contre-réaction)", () => D("ali", { m: "nu", em: "U_réf", ep: "U_e", Vs: "U_s = ?" })],
     ["Intérêt d'un comparateur à hystérésis", () => D("ali", { m: "hyst" })],
-    ["Un comparateur à hystérésis se reconnaît", () => D("ali", { m: "hyst" })]
+    ["Un comparateur à hystérésis se reconnaît", () => D("ali", { m: "hyst" })],
+    // QCM de cours : un indice chacun (une question à se poser, un repère du cours)
+    ["Condition de câblage pour un fonctionnement en régime", null, "En régime linéaire, une partie de la sortie revient sur une entrée pour réduire l'écart ε : sur laquelle des deux entrées doit-elle revenir ?"],
+    ["En régime linéaire, pour faire les calculs, on écrit", null, `L'amplification A est très grande et V<sub>s</sub> reste finie : que vaut alors ε = ${F("V<sub>s</sub>", "A")} ?`]
   ];
   /* ---------- S10 · Les systèmes asservis ---------- */
   const axeY = (s) => (/tr\/min/.test(s) ? "N (tr/min)" : /°C/.test(s) ? "θ (°C)" : /mm/.test(s) ? "x (mm)" : "sortie");   // le nom de l'axe, d'après l'unité
@@ -645,7 +692,9 @@
     ["Lorsqu'on augmente l'action intégrale", () => D("boucle", { E: "consigne", blocs: [["correcteur", "I"], ["système"]], retour: ["capteur"], S: "sortie", ici: 0 })],
     ["à t = τ, la sortie atteint", () => D("reponse", { forme: "ordre1", fin: "valeur finale", tau: ["t = τ", "? %"] })],
     ["La réponse indicielle d'un système du 1", () => D("reponse", { forme: "ordre1", fin: "valeur finale" })],
-    ["Formule de Black", () => D("boucle", { E: "E", blocs: [["chaîne directe", "A"]], retour: ["chaîne de retour", "B"], S: "S", L: ["H = ?"] })]
+    ["Formule de Black", () => D("boucle", { E: "E", blocs: [["chaîne directe", "A"]], retour: ["chaîne de retour", "B"], S: "S", L: ["H = ?"] })],
+    // QCM de cours : un indice chacun (une question à se poser, un repère du cours)
+    ["De quel type de commande s'agit-il", null, "Cherche si la sortie est mesurée par un capteur et comparée à la consigne : si oui, la boucle est fermée ; sinon, elle est ouverte."]
   ];
 
   /* ---------- S12 · Diagrammes d'états-transitions ---------- */
@@ -739,7 +788,13 @@
     ["transition réflexive", () => D("etats", { H: 100, E: [ST("État", 230, 62, 170, { l: ["entry / action_1", "exit / action_2"] })], T: [{ de: "État", vers: "État", b: "haut", e: "événement", lx: 252, ly: 18, la: "start" }] })],
     ["Que signifie une transition étiquetée", () => deuxEtats("État 1", "État 2", "after(2 s)")],
     ["la transition RECUL → RECHERCHE", () => stm("Robot sumo")],
-    ["prioritaire", () => stm("Robot sumo")]
+    ["prioritaire", () => stm("Robot sumo")],
+    // QCM de cours : un indice chacun (une question à se poser, un repère du cours)
+    ["de quel élément du diagramme d'états s'agit-il", null, "Cherche le mot clé de la définition (départ, fin, condition, même état, entrée, pendant, sortie, source et cible) : le nom de l'élément le reprend, en français ou en anglais (entry, do, exit)."],
+    ["de quel élément s'agit-il ?", null, "Regarde ce que fait l'élément : il contient d'autres états, il en fait vivre plusieurs en même temps, il choisit une sortie, il partage des segments, il sépare un chemin en deux, ou il en réunit deux."],
+    ["le diagramme d'états-transitions (stm", null, "Il décrit comment le système réagit aux événements, au fil du temps : est-ce sa structure, ses exigences, ou son comportement ?"],
+    ["ne peut pas déclencher une transition", null, "Une transition est déclenchée par un événement, une condition (when) ou une durée (after). Laquelle de ces étiquettes est plutôt une action à exécuter ?"],
+    ["aucune transition partant de l'état actif ne le porte", null, "Seules les transitions qui partent de l'état actif peuvent être franchies, et aucune ne porte cet événement : le système a-t-il une raison de changer d'état ?"]
   ];
 
   /* ---------- S12 · Algorithmique et intelligence artificielle ---------- */
