@@ -182,7 +182,8 @@
       : s && s.apercu ? "Aperçu du professeur : les programmes restent dans ce navigateur, rien n'est envoyé."
       : s ? "Tes programmes sont gardés dans ce navigateur, à ton nom."
       : `Tu n'es pas connecté : tes programmes restent dans ce navigateur. <a href="../index.html">Me connecter</a> pour les retrouver sur n'importe quel poste.`);
-    $("savoir").innerHTML = `<details><summary>Envoyer ton programme au robot</summary>${aideEnvoi()}</details>
+    $("savoir").innerHTML = `<details><summary>Voir ton robot rouler sans le brancher</summary>${aideSimulateur()}</details>
+      <details><summary>Envoyer ton programme au robot</summary>${aideEnvoi()}</details>
       <details><summary>À savoir sur le ${esc(R.nom)}</summary><ul>${R.savoir.map((t) => `<li>${t}</li>`).join("")}</ul></details>`;
   }
 
@@ -207,6 +208,13 @@
     if (!garder(cle(robot, act), { quand: Date.now(), robot, act, projet: inv.projet, sale: true, serveur: g ? g.serveur : null })) { alert("Plus de place sur cet appareil."); return; }
     try { localStorage.removeItem(ki); } catch (e) { /* rien */ }
     location.hash = "#" + robot + "/" + act;
+  }
+
+  function aideSimulateur() {
+    return `<p><b>Le simulateur</b> : dans MakeCode, à gauche, sous la micro:bit dessinée, un <b>robot dessiné</b> fait ce que dit ton
+      programme. Clique sur les boutons de la micro:bit dessinée (A pour démarrer) et regarde si le robot avance, recule, tourne.
+      Le bouton <b>⤢</b> sous le simulateur l'agrandit. Le tapis est clair, avec une ligne noire et des caisses à pousser :
+      pour les capteurs de sol, le tapis est du <b>blanc</b> (le vrai tatami, lui, est noir avec un bord blanc).</p>`;
   }
 
   function aideEnvoi() {
@@ -500,12 +508,14 @@
         ${ks ? `<tr><th><span>6</span></th><td><b>Obstacle à gauche</b> : ${E.oui} quand ta main est juste devant le capteur d'obstacle de gauche (sa petite lumière s'allume aussi), ${E.non} sinon.</td></tr>
         <tr><th><span>7</span></th><td><b>Obstacle à droite</b> : pareil, à droite.</td></tr>` : ""}
       </tbody></table>
-      <p class="discret">Après le test ${ks ? 7 : 5}, A revient au test 1. Gauche et droite : celles du robot quand tu es derrière lui, comme si tu le conduisais.
+      <p class="discret">Tu peux d'abord l'essayer dans le simulateur : clique sur A sur la micro:bit dessinée, le robot dessiné roule (test 1).
+      Après le test ${ks ? 7 : 5}, A revient au test 1. Gauche et droite : celles du robot quand tu es derrière lui, comme si tu le conduisais.
       Un test ne fait pas ce qui est écrit ? Note le robot et le numéro du test, et préviens ton professeur.</p>`;
   }
   function montrerAide(robot, test) {
     const a = $("aide"), R = ROBOTS[robot];
-    a.innerHTML = (test ? aideTest(robot) : "") + `<h3${test ? "" : ' style="margin-top:0"'}>Envoyer ton programme au robot</h3>${aideEnvoi()}
+    a.innerHTML = (test ? aideTest(robot) : "") + `<h3${test ? "" : ' style="margin-top:0"'}>Voir ton robot rouler sans le brancher</h3>${aideSimulateur()}
+      <h3>Envoyer ton programme au robot</h3>${aideEnvoi()}
       <h3>À savoir sur le ${esc(R.nom)}</h3><ul>${R.savoir.map((t) => `<li>${t}</li>`).join("")}</ul>
       <p><button type="button" class="btn${test ? "" : " sec"}" id="aide-ok">${test ? "J'ai compris" : "Fermer"}</button></p>`;
     a.hidden = false;

@@ -10,6 +10,8 @@ Le programme se construit en **5 missions**. À la fin de chaque mission, tu le 
 
 **Pour envoyer ton programme :** branche la micro:bit avec le câble USB, puis clique sur ``|Télécharger|``.
 
+**Le simulateur :** à gauche, sous la micro:bit, un **robot dessiné** fait ce que dit ton programme. Regarde s'il avance avant de l'envoyer au vrai robot.
+
 <!-- robots: keyestudio -->
 **N'utilise jamais le bouton B** : il est branché sur le capteur d'obstacle droit du robot.
 <!-- /robots -->
@@ -44,7 +46,8 @@ basic.forever(function () {
 ## Mission 1 - Avancer 1 seconde
 
 - Dans le ``||logic:si||``, empile ``||robot:avancer vitesse 50 %||``, ``||basic:pause 1000 ms||`` et ``||robot:arrêter le robot||``.
-- **Teste :** clique sur ``|Télécharger|``, pose le robot par terre, mets l'interrupteur sur ON et appuie sur A. Il avance 1 seconde puis s'arrête.
+- **Teste dans le simulateur :** clique sur le bouton A de la micro:bit dessinée, à gauche. Juste en dessous, le robot dessiné avance 1 seconde puis s'arrête.
+- **Teste sur le robot :** clique sur ``|Télécharger|``, pose le robot par terre, mets l'interrupteur sur ON et appuie sur A. Il avance 1 seconde puis s'arrête.
 - **Défi :** mesure la distance parcourue en 1 seconde. Quelle est la vitesse du robot, en cm/s ?
 
 ```blocks
@@ -87,6 +90,7 @@ basic.forever(function () {
 - Sous le premier ``||logic:si||``, ajoute un deuxième ``||logic:si||`` avec ``||variables:enMarche||``.
 - Dedans, place un ``||logic:si sinon||`` : **si** ``||robot:sol blanc à gauche||`` ``||logic:ou||`` ``||robot:sol blanc à droite||``, le robot recule 300 ms puis tourne 400 ms ; **sinon**, il avance à 40 %.
 - **Teste sur le tatami :** le robot doit rebondir sur le bord blanc sans sortir. Pour l'arrêter, appuie sur le bouton au dos de la micro:bit.
+- **Dans le simulateur**, le tapis est clair : pour les capteurs de sol, c'est du blanc (sauf sur la ligne noire). Le robot dessiné recule et tourne sans arrêt : c'est normal, cette mission se vérifie sur le vrai tatami.
 
 ```blocks
 let enMarche = false
@@ -120,6 +124,7 @@ Si l'adversaire est à moins de 50 cm, le robot **fonce** sur lui. Sinon, il **t
 - Dans le **sinon si** : ``||robot:distance devant (cm)||`` **< 50** → ``||robot:avancer vitesse 100 %||``.
 - Dans le **sinon** : remplace « avancer 40 % » par ``||robot:tourner à droite vitesse 40 %||``.
 - **Teste :** pose une boîte sur le tatami, c'est l'adversaire. Le robot doit la trouver, la pousser dehors et rester sur le tatami.
+- **Dans le simulateur**, les deux caisses du milieu jouent l'adversaire : tu peux les déplacer avec la souris.
 
 ```blocks
 let enMarche = false

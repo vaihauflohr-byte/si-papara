@@ -589,8 +589,27 @@ Première et de la Seconde SI. Adresses directes : `robots.html#keyestudio/sumo`
   plus) ; jamais le bouton B. Le programme repart tout prêt à chaque ouverture : rien n'est gardé, ni sur le compte,
   ni dans « En direct ». Le mode d'emploi s'ouvre avec, l'écran de la micro:bit dessiné pour chaque test (bouton
   « Envoyer au robot ? » pour le revoir). Compilé et décompilé sans bloc gris avec MakeCode (pxt-microbit 9.0.12).
+- **Le robot dessiné dans le simulateur de MakeCode (1er décembre, soir)** : demande du professeur, « qu'il puisse
+  simuler et voir si le robot avance ou pas ». MakeCode a un simulateur de robots (déclaré dans la cible micro:bit,
+  `messageSimulators.robot` : https://microsoft.github.io/microbit-robot/) : un programme qui envoie des messages sur le
+  canal « robot » le fait apparaître sous la micro:bit du simulateur, un tapis gris clair avec une ligne noire en boucle
+  et deux caisses qu'on peut pousser. Nos blocs Robot lui parlent avec le protocole de l'extension microbit-robot de
+  Microsoft (`protocol/protocol.ts` de ce dépôt) : message « state » (id de la partie, numéro du robot : 0x325e1e40 pour
+  la Maqueen, dessinée comme une Maqueen ; 0x3c767e02 pour le KS0426, que le simulateur ne connaît pas : robot rond
+  générique ; vitesse des roues de −100 à 100, couleur des phares) toutes les 40 ms et à chaque bloc ; il répond
+  « sensors » : les 5 capteurs de sol (1023 sur la ligne noire, 0 sur le tapis ; on lit 1 gauche et 3 droite) et la
+  distance (cm). Dans le simulateur : « sol noir » = capteur sur la ligne (avant la 1re réponse : noir, le robot est sur
+  le tatami), « distance » = celle du simulateur (400 si rien), « obstacle » (Keyestudio) = distance < 8 cm. Ce code est
+  dans des fonctions `//% shim=TD_NOOP` : MakeCode exécute leur corps dans le simulateur et enlève leurs appels du
+  programme envoyé au robot (vérifié dans le code compilé : aucun envoi de message). `control.deviceDalVersion()`
+  n'existe pas dans toutes les versions : le simulateur est repéré par une de ces fonctions (`simReperer`).
+  Le tutoriel le dit : mission 1, « Teste dans le simulateur » ; mission 2, le tapis clair est du blanc pour les capteurs
+  de sol, le robot dessiné recule et tourne sans arrêt (se vérifie sur le vrai tatami) ; mission 3, les caisses jouent
+  l'adversaire. Aide de la page : « Voir ton robot rouler sans le brancher ». Essayé dans le vrai MakeCode : « Tester le
+  robot », A sur la micro:bit dessinée : le robot dessiné avance, revient, tourne.
 - **Banc d'essai des blocs Robot, sans robot** (`outils/robots/tester-pilotes.js`, 1er décembre) : nos blocs tournent sur
-  une micro:bit simulée qui note tout ce qui part vers le robot (I2C, broches) ; 46 vérifications contre les valeurs des
+  une micro:bit simulée qui note tout ce qui part vers le robot (I2C, broches) ; 46 vérifications (et 33 pour le simulateur
+  de robots : messages envoyés, réponses lues) contre les valeurs des
   extensions officielles, relevées dans leur code (pxt-k-bit de Keyestudio, pxt-maqueen de DFRobot) et la documentation
   du KS0426 : moteurs (voies et valeurs du PCA9685, registres de la Maqueen), sens, vitesses, phares, réveil du circuit,
   capteurs d'obstacle et de sol (broches, noir/blanc), ultrason (impulsions, conversion en cm). Tout est conforme ; écarts
