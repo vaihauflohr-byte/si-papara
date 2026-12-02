@@ -562,7 +562,7 @@
   }
 
   let P = null;           // le panneau ouvert : { monde, x (exécution), code, js, ... }
-  let image = 0;
+  let image = 0, horloge = 0, dernier = 0;          // le dessin (à chaque image) ; le monde (toutes les 16 ms, à part)
 
   function construire() {
     if ($("tatami")) return;
@@ -847,10 +847,12 @@
     if (b) b.classList.toggle("tt-b-force", P.monde.type === "keyestudio" && c.obstacle[1]);
   }
 
-  function boucleImage(t) {
-    if (!P) { image = 0; return; }
-    const dt = Math.min(0.05, ((t - (P.t || t)) / 1000) || 0);
-    P.t = t;
+  // le monde avance au rythme de l'horloge, comme le programme (ses pauses) : même si l'ordinateur dessine peu d'images
+  // par seconde, une seconde du programme reste une seconde sur le tatami
+  function tic() {
+    if (!P) return;
+    const t = performance.now(), dt = Math.min(0.1, (t - (dernier || t)) / 1000);
+    dernier = t;
     const m = P.monde;
     if (!m.sorti) {
       const combat = !!(P.x && !P.x.fini);
@@ -861,6 +863,9 @@
         etat("");
       }
     }
+  }
+  function boucleImage() {
+    if (!P) { image = 0; return; }
     dessiner();
     majCapteurs();
     image = requestAnimationFrame(boucleImage);
@@ -887,6 +892,7 @@
       majBoutons();
       ecran(P.monde.leds);
       if (!image) image = requestAnimationFrame(boucleImage);
+      if (!horloge) { dernier = 0; horloge = setInterval(tic, 16); }
       etat(memeCode && P.x && !P.x.fini ? "Programme lancé." : "Clique sur « Lancer le programme ».");
       // TypeScript se charge pendant que l'élève regarde
       chargerTS().catch(() => {});
@@ -897,7 +903,7 @@
       $("tatami").hidden = true;
       document.body.classList.remove("tt-ouvert");
       cancelAnimationFrame(image); image = 0;
-      P.t = 0;
+      clearInterval(horloge); horloge = 0;
       if (P.quand) P.quand();
     },
     ouvert: () => !!($("tatami") && !$("tatami").hidden),

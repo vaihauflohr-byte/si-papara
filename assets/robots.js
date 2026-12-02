@@ -550,7 +550,7 @@
     T.ouvrir({ robot: o.robot, code, quand: () => b.classList.remove("actif") });
     b.classList.add("actif");
   }
-  $("btn-tatami").onclick = basculerTatami;
+  if ($("btn-tatami")) $("btn-tatami").onclick = basculerTatami;          // (absent d'une ancienne page encore en cache)
 
   // ---------- Navigation : robots.html#<robot>/<activité>, #copie ----------
   function route() {

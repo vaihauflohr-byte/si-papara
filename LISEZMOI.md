@@ -636,9 +636,13 @@ Première et de la Seconde SI. Adresses directes : `robots.html#keyestudio/sumo`
   frottement (celui qui pousse de biais entraîne l'autre). Essais : `outils/robots/tester-tatami.js` (Node, 39
   vérifications : le programme final du tutoriel cherche l'adversaire et le pousse dehors, la mission 2 rebondit 20 s sur
   le bord sans sortir, « Tester le robot » fait avancer puis revenir le robot, écran, boutons, bloc inconnu, boucle sans
-  pause) ; la page dans Chrome avec une fausse page MakeCode (25 vérifications, téléphone compris). Tutoriel (missions 2
-  et 3) et aide de la page disent « Sans robot ? Clique sur tatami ». Le vrai robot reste le juge : moteurs pas tous
-  égaux, sol plus ou moins brillant, adversaire réel.
+  pause) ; la page dans Chrome avec une fausse page MakeCode (25 vérifications, téléphone compris). **Essai réel le
+  2 décembre** dans le Chrome du professeur, sur le site en ligne : le programme final du tutoriel ouvert dans le vrai
+  MakeCode, passé en blocs, bouton tatami, TypeScript venu de jsDelivr, clic sur A, compte à rebours, le robot cherche,
+  pousse : « gagné ! ». Le monde avance sur sa propre horloge (toutes les 16 ms), pas au rythme des images : dans ce
+  Chrome, la page ne dessinait que 2 images par seconde et le combat se jouait au ralenti. Tutoriel (missions 2 et 3) et
+  aide de la page disent « Sans robot ? Clique sur tatami ». Le vrai robot reste le juge : moteurs pas tous égaux, sol
+  plus ou moins brillant, adversaire réel.
 
 ## 5. Ajouter du contenu
 
