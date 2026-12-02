@@ -727,8 +727,7 @@
     ["De quel type d'événement s'agit-il", (b) => D("etats", { H: 84, E: [ST("A", 40, 48, 50), ST("B", 420, 48, 50)], T: [{ de: "A", vers: "B", e: b[0], lx: 230, ly: 38 }] })],
     ["Dans quel ordre ces actions", (b, q) => { const s = String(q.enonce).replace(/<[^>]+>/g, ""), m = /l'état (.*?) possède « exit \/ (.*?) »\. La transition « (.*?) \/ (.*?) » mène à (.*?), qui possède « entry \/ (.*?) »/.exec(s);
         return m ? D("etats", { H: 108, E: [ST(m[1], 90, 52, 150, { l: ["exit / " + m[2]] }), ST(m[5], 370, 52, 150, { l: ["entry / " + m[6]] })], T: [{ de: m[1], vers: m[5], e: `${m[3]}\n/ ${m[4]}`, lx: 230, ly: 36 }] }) : ""; }],
-    ["Qu'est-ce qui devient actif", (b, q) => comp(q)],
-    ["survient. Quel est l'état actif ?", (b, q) => comp(q)],
+    ["une flèche part du bord de", (b, q) => comp(q)],   // les deux questions de l'état composite
     ["l'état orthogonal", () => orthogonal()],
     ["Un état devient", () => chaine({ E: [ST("État 1", 120, 35, 110), ST("État 2", 300, 35, 110, { ici: 1 })], L: [], fin: [] })],
     ["Comment représente-t-on l'", () => chaine()],
