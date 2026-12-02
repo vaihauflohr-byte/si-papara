@@ -327,6 +327,61 @@
     ["On rend la bille folle motrice", (b) => D("sumo", { P: "P", T: "F_max = ?", L: ["robot de " + b[0], b[1], "bille motrice :", "tout le poids", "sur des roues"] }),
       "Deux étapes : <b>1.</b> tout le poids est porté par des roues motrices : N = m × g. <b>2.</b> F<sub>max</sub> = µ × N."]
   ];
+  /* ---------- Robot sumo · chaîne de puissance : moteur, réducteur, rendement, batterie ---------- */
+  const expo = (s) => String(s).replace(/−(\d)/g, '<tspan dy="-4" font-size="75%">−$1</tspan><tspan dy="4">​</tspan>');   // « 10−3 », « m·s−1 » : l'exposant en haut
+  const ix = (s) => String(s).replace(/ηr\b/g, "η_r").replace(/\bRi\b/g, "R_i").replace(/\bI0\b/g, "I_0").replace(/ωm\b/g, "ω_m").replace(/vroue\b/g, "v_roue").replace(/vrobot\b/g, "v_robot");
+  const kR = (s) => String(s).split("/")[1] || "i";   // « 1/30 » → « 30 »
+  const etaDe = (q) => ((/η<sub>r<\/sub> = ([\d,]+)/.exec(q.enonce) || [])[1] || "η_r");
+  const CHAINE_MOT = [["moteur", ""], ["réducteur", ""], ["roue / sol", ""]];
+  I["tsi-sumo-motorisation"] = [
+    ["sur quel bloc place-t-on le paramètre", (b) => D("chaine", { blocs: [["source de", "tension"], ["résistance", "d'induit"], ["machine à", "courant continu"]] }) +
+      D("chaine", { blocs: [["réducteur", ""], ["roue", ""], ["masse en", "translation"]], bas: "paramètre " + expo(ix(b[0])) + " : quel bloc ?" })],
+    ["La simulation du modèle multiphysique donne une vitesse de roue", (b) => D("plaque", { titre: "VITESSE DE LA ROUE", cases: [["simulation", expo(b[0])], ["mesure (5 essais)", expo(b[1])], ["écart relatif", "? %"]] }),
+      `écart = ${F("|mesure − simulation|", "simulation")} × 100 : la référence est la simulation.`],
+    ["Critère d'acceptation du modèle", (b) => D("plaque", { titre: "MODÈLE DE LA ROUE", cases: [["écart", b[0]], ["critère", b[1]], ["dispersion", b[2]]] })],
+    ["répartis également sur ses deux roues motrices de rayon", (b) => D("roue", { T: "T", C: "C = ? mN·m", L: ["poussée totale :", b[0], "sur 2 roues", b[1]] }),
+      `Deux étapes : <b>1.</b> chaque roue pousse avec la moitié, T = ${F("F", "2")}. <b>2.</b> C = T × R, avec R en mètres ; × 1 000 pour des mN·m.`],
+    ["Couple à la roue C", (b) => D("chaine", { blocs: [["moteur", "C_m = ?"], ["réducteur " + b[1], ix(b[2])], ["roue", b[0].replace(/^[^=]*=\s*/, "")]] }),
+      (b) => `Le réducteur multiplie le couple par ${kR(b[1])}, mais en perd une partie : C<sub>m</sub> = ${F("C<sub>roue</sub>", kR(b[1]) + " × η<sub>r</sub>")}.`],
+    ["Poussée totale", (b) => D("chaine", { blocs: [["moteur", "C_m = ? mN·m"], ["réducteur " + b[2], ix(b[3])], ["roue", "R = " + b[1]]], bas: "poussée totale " + b[0] + " sur 2 roues" }),
+      (b) => `Trois étapes : <b>1.</b> chaque roue pousse avec ${F("F", "2")}. <b>2.</b> le couple à la roue, C<sub>roue</sub> = ${F("F", "2")} × R, R en mètres. <b>3.</b> C<sub>m</sub> = ${F("C<sub>roue</sub>", kR(b[2]) + " × η<sub>r</sub>")} ; × 1 000 pour des mN·m.`],
+    ["Moteur à", (b) => D("chaine", { blocs: [["moteur", b[0]], ["réducteur", b[1]], ["roue", b[2]]], bas: "vitesse périphérique v = ?" }),
+      (b) => `Trois étapes : <b>1.</b> la roue tourne ${kR(b[1])} fois moins vite : N<sub>roue</sub> = ${F("N<sub>m</sub>", kR(b[1]))}. <b>2.</b> ω = ${F("2π × N<sub>roue</sub>", "60")}. <b>3.</b> v = ω × R, avec R en mètres.`],
+    ["Pour que le robot roule à", (b, q) => { const m = /rayon (\d+) mm, réducteur 1\/(\d+)/.exec(q.enonce) || [0, "?", "i"]; return D("chaine", { blocs: [["moteur", "N = ? tr/min"], ["réducteur", "1/" + m[2]], ["roue", "R = " + m[1] + " mm"]], bas: "le robot roule à " + expo(b[0]) }); },
+      (b, q) => { const k = (/réducteur 1\/(\d+)/.exec(q.enonce) || [0, "i"])[1]; return `Trois étapes : <b>1.</b> ω<sub>roue</sub> = ${F("v", "R")}, R en mètres. <b>2.</b> le moteur tourne ${k} fois plus vite : ω<sub>m</sub> = ${k} × ω<sub>roue</sub>. <b>3.</b> N = ${F("60 × ω<sub>m</sub>", "2π")}, en tr/min.`; }],
+    ["Convertis-la en tr/min", (b) => D("arbre", { N: ix(b[0]), L: ["N = ? tr/min"] }), `N = ${F("60 × ω", "2π")}.`],
+    ["Au tachymètre : moteur à", (b) => D("chaine", { blocs: [["moteur", b[0]], ["réducteur", "1/i : i = ?"], ["roue", b[1]]] }), `i = ${F("N<sub>moteur</sub>", "N<sub>roue</sub>")}.`],
+    ["Un moteur doit fournir C =", (b) => D("arbre", { C: b[0], L: [expo(b[1]), ix(b[2]), "I = ?"] }),
+      `Le courant crée le couple, plus le courant à vide : I = ${F("C", "k")} + I<sub>0</sub>, avec C en N·m (1 mN·m = 0,001 N·m).`],
+    ["Roues calées (adhérence supposée infinie)", (b) => D("mcc", { U: b[0], R: ix(b[1]), E: "E = 0", I: "I = ?", L: ["roues calées : le moteur", "ne tourne pas, E = 0"] }),
+      `Le moteur ne tourne pas : E = 0. Donc U = R<sub>i</sub> × I, et I = ${F("U", "R<sub>i</sub>")}.`],
+    ["Rotor bloqué, adhérence supposée infinie", (b, q) => D("chaine", { blocs: [["moteur", ix(b[1])], ["réducteur " + b[3], "η_r = " + etaDe(q)], ["roue", b[4]]], entree: b[0], sortie: "F = ?", bas: "rotor bloqué · " + expo(b[2]) }),
+      (b) => `Quatre étapes : <b>1.</b> rotor bloqué, E = 0 : I = ${F("U", "R<sub>i</sub>")}. <b>2.</b> C<sub>m</sub> = k × I. <b>3.</b> à la roue : C = C<sub>m</sub> × ${kR(b[3])} × η<sub>r</sub>. <b>4.</b> F = ${F("C", "R")}, avec R en mètres.`],
+    ["Force électromotrice E", (b) => D("mcc", { U: b[0], R: ix(b[1]), I: b[2], E: "E = ?" }), "Loi des mailles : U = E + R<sub>i</sub> × I, donc E = U − R<sub>i</sub> × I."],
+    ["Vitesse de rotation ω", (b) => D("mcc", { U: b[0], R: ix(b[1]), I: b[2], E: "E", L: [expo(b[3]), "ω_m = ?"] }),
+      `Deux étapes : <b>1.</b> E = U − R<sub>i</sub> × I. <b>2.</b> E = k × ω, donc ω<sub>m</sub> = ${F("E", "k")}, en rad/s.`],
+    ["Vitesse périphérique de la roue", (b) => D("mcc", { U: b[0], R: ix(b[1]), I: b[2], E: "E", L: [expo(b[3]), "réducteur " + b[4] + ", roue " + b[5], "vitesse périphérique v = ?"] }),
+      (b) => `Quatre étapes : <b>1.</b> E = U − R<sub>i</sub> × I. <b>2.</b> ω<sub>m</sub> = ${F("E", "k")}. <b>3.</b> la roue tourne ${kR(b[4])} fois moins vite : ω<sub>roue</sub> = ${F("ω<sub>m</sub>", kR(b[4]))}. <b>4.</b> v = ω<sub>roue</sub> × R, avec R en mètres.`],
+    ["Essai à vide d'un moteur", (b) => D("mcc", { U: b[0], R: ix(b[3]), I: ix(b[1]), E: "E", L: ["essai à vide : " + b[2], "k = ?"] }),
+      `Trois étapes : <b>1.</b> E = U − R<sub>i</sub> × I<sub>0</sub>. <b>2.</b> ω = ${F("2π × N", "60")}. <b>3.</b> k = ${F("E", "ω")} ; × 1 000 pour l'avoir en × 10<sup>−3</sup>.`],
+    ["Chacun des deux moteurs absorbe", (b) => D("mcc", { U: b[1], I: b[0], L: ["deux moteurs comme celui-ci", "P absorbée = ?"] }), "P = U × I pour un moteur ; × 2 pour les deux."],
+    ["en poussant l'adversaire avec", (b) => D("sumo", { F: "F = " + b[1], L: ["il avance à", expo(b[0]), "P utile = ?"] }), "P = F × v (F en N, v en m/s), en watts."],
+    ["chaque moteur absorbe", (b) => D("chaine", { blocs: [["2 moteurs", b[2] + " chacun"], ["réducteurs", ""], ["roues", ""]], entree: b[3], sortie: b[0] + " à " + expo(b[1]), bas: "rendement global = ? %" }),
+      `Trois étapes : <b>1.</b> P absorbée = 2 × U × I (deux moteurs). <b>2.</b> P utile = F × v. <b>3.</b> η = ${F("P utile", "P absorbée")} × 100.`],
+    ["Pertes par effet Joule dans les induits", (b) => D("mcc", { R: ix(b[0]), I: "I = " + b[1], L: ["deux moteurs comme celui-ci", "pertes Joule = ?"] }), "Pertes Joule d'un moteur : R<sub>i</sub> × I² ; pour les deux moteurs, × 2."],
+    ["Puissance perdue dans le réducteur", (b, q) => D("arbre", { C: "C = " + b[0], N: "ω = " + b[1], L: ["vers le réducteur", "η_r = " + etaDe(q), "pertes = ?"] }),
+      "Deux étapes : <b>1.</b> la puissance reçue par le réducteur, P = C × ω, avec C en N·m (1 mN·m = 0,001 N·m). <b>2.</b> il en perd la part (1 − η<sub>r</sub>) : pertes = P × (1 − η<sub>r</sub>)."],
+    ["Puissance perdue au contact roue-sol", (b) => D("roue", { T: "F = " + b[2], L: ["roue : " + expo(b[0]), "robot : " + expo(b[1]), "pertes = ?"] }),
+      "La roue glisse un peu sur le sol : pertes = F × (v<sub>roue</sub> − v<sub>robot</sub>)."],
+    ["Rendement du contact roue-sol", (b) => D("roue", { L: ["roue : " + expo(b[0]), "robot : " + expo(b[1]), "rendement = ? %"] }), `Même effort, vitesses différentes : η = ${F("v<sub>robot</sub>", "v<sub>roue</sub>")} × 100.`],
+    ["Rendements : moteur", (b) => D("chaine", { blocs: [["moteur", "η = " + b[0]], ["réducteur", "η = " + b[1]], ["contact roue-sol", "η = " + b[2]]], bas: "rendement global = ? %" }), "En série, les rendements se multiplient ; × 100 pour l'avoir en %."],
+    ["à quel poste correspondent les pertes", (b) => D("chaine", { blocs: CHAINE_MOT, bas: /\d/.test(b[0]) ? "pertes " + ix(b[0]) + " : quel poste ?" : "ces pertes : à quel poste ?" })],
+    ["Pack NiMH", (b) => { const u = String(b[0]).split(/\s+–\s+/); return D("etiquetteBatterie", { U: u[0], Q: u[1] || "", E: "E = ? W·h" }); }, "E = U × Q, avec Q en A·h (les mA·h divisés par 1 000) : le résultat est en W·h."],
+    ["Autonomie estimée", (b) => D("autonomie", { E: b[0], nom: "le robot", P: b[1], t: "? min" }),
+      `Deux étapes : <b>1.</b> la durée en heures, t = ${F("Q", "I")}, avec Q en A·h (les mA·h divisés par 1 000). <b>2.</b> × 60 pour des minutes.`],
+    ["Pendant un combat de", (b) => D("conso", { nom: "les moteurs", P: b[1], t: b[0], E: "E = ? J" }), "E = P × t, avec t en secondes (1 min = 60 s)."],
+    ["Exprime cette énergie en kJ", (b) => D("plaque", { titre: "BATTERIE", cases: [["énergie stockée", b[0]], ["en kJ", "?"]] }), "1 W·h = 3 600 J : multiplie par 3 600, puis divise par 1 000 pour des kJ."]
+  ];
   // dans les indices, « R_B » s'écrit avec le B en indice (dans les dessins, c'est assets/dessins.js qui le fait)
   I["tsi-s7-statique"].forEach((e) => { if (typeof e[2] === "string") e[2] = e[2].replace(/_([A-Za-z0-9]+)/g, "<sub>$1</sub>"); });
 })();
