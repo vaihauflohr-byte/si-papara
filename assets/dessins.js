@@ -942,5 +942,52 @@
       T.map((s, k) => ec(26, 108 + 15 * k, s, "start")).join("") + (o.V ? fl(200, 30, 256, 30, { c: B, w: 2.4, k: 9 }) + ec(266, 34, o.V, "start", B) : "") +
       (o.dep ? l(225, 88, 225, 112, { w: 1, d: "3 3" }) + l(390, 76, 390, 112, { w: 1, d: "3 3" }) + cote(225, 108, 390, 108) + ec(308, 124, o.dep, "middle") : "") + lignes(20, 162, L) + `</svg>`; };
 
+  /* ---------- Première SI, séquence 1 : l'analyse du besoin et SysML ---------- */
+  const garde_ = (s) => String(s).replace(/_/g, "_​");   // dans un nom SysML, « radio_AUTO » garde son « _ »
+  // La bête à cornes, ses trois questions et le système au milieu ; o.sys : le système ; o.L : lignes dessous.
+  D.beteCornes = (o) => { const L = o.L || [], H = 168 + (L.length ? 6 + 17 * L.length : 0);
+    return svg(420, H, `La bête à cornes ${o.sys} : en haut à gauche « À qui rend-il service ? », en haut à droite « Sur quoi agit-il ? », en bas « Dans quel but ? ». ${L.join(". ")}.`, 470) +
+      bo(16, 10, 166, 34, { f: GRIS, fo: 0.35 }) + t(99, 31, "À qui rend-il service ?", { a: "middle", t: 10.5, c: "currentColor" }) + bo(238, 10, 166, 34, { f: GRIS, fo: 0.35 }) + t(321, 31, "Sur quoi agit-il ?", { a: "middle", t: 10.5, c: "currentColor" }) +
+      che("M99 44 C99 70 130 82 150 84", { w: 1.6 }) + che("M321 44 C321 70 290 82 270 84", { w: 1.6 }) +
+      `<ellipse cx="210" cy="90" rx="76" ry="20" fill="${GRIS}" fill-opacity="0.75" stroke="currentColor" stroke-width="1.6"/>` + t(210, 94, o.sys, { a: "middle", g: 1, t: 10.5, c: INK }) +
+      che("M210 110 V126", { w: 1.6 }) + `<polygon points="210,132 205,123 215,123" fill="currentColor"/>` + bo(118, 132, 184, 28, { f: GRIS, fo: 0.35 }) + t(210, 150, "Dans quel but ?", { a: "middle", t: 10.5, c: "currentColor" }) +
+      lignes(20, 186, L) + `</svg>`; };
+  // Un diagramme de séquence réduit : l'acteur (o.acteur) et le système (o.sys), 4 messages de haut en bas ; o.ref = [rang, texte] : le seul message écrit ;
+  // o.ask : le rang du message cherché (bande et « ? ») ; les autres messages sont des pointillés gris. o.L : lignes dessous.
+  D.sequence = (o) => { const L = o.L || [], Y = (k) => 86 + (k - 1) * 28, H = 196 + (L.length ? 6 + 17 * L.length : 0);
+    return svg(440, H, `Un diagramme de séquence : l'acteur ${o.acteur} à gauche, le système ${o.sys} à droite, quatre messages de haut en bas.${o.ref ? " Message " + o.ref[0] + " : " + o.ref[1] + "." : ""}${o.ask ? " Le message " + o.ask + " est à trouver." : ""} ${L.join(". ")}.`, 490) +
+      rond(110, 14, 6) + l(110, 20, 110, 33) + l(100, 25, 120, 25) + l(110, 33, 102, 43) + l(110, 33, 118, 43) + t(110, 56, o.acteur, { a: "middle", t: 10 }) +
+      bo(300, 16, 110, 30, { f: GRIS, fo: 0.75 }) + t(355, 35, o.sys, { a: "middle", g: 1, t: 10.5, c: INK }) + l(110, 62, 110, 186, { w: 1.2, d: "5 4" }) + l(355, 46, 355, 186, { w: 1.2, d: "5 4" }) +
+      fl(26, 66, 26, 180, { w: 1.2, k: 7 }) + t(26, 60, "temps", { a: "middle", t: 9.5 }) +
+      [1, 2, 3, 4].map((k) => (o.ask === k ? `<rect x="118" y="${Y(k) - 16}" width="230" height="22" rx="4" fill="${R}" fill-opacity="0.1" stroke="${R}" stroke-width="1"/>` + t(233, Y(k), "?", { a: "middle", t: 13 })
+        : o.ref && o.ref[0] === k ? (/^L'(utilisateur|usager)/.test(o.ref[1]) ? fl(112, Y(k), 353, Y(k), { w: 1.5, k: 7 }) : fl(353, Y(k), 112, Y(k), { w: 1.5, k: 7 })) + t(233, Y(k) - 5, garde_(o.ref[1]), { a: "middle", t: 9 }) : l(116, Y(k), 349, Y(k), { w: 1.2, d: "2 4", c: GRIS }))).join("") +
+      lignes(20, 214, L) + `</svg>`; };
+  // Une exigence et ses sous-exigences (relation de contenance ⊕) : o.parent = [Id, texte], o.enfants = [[Id, texte], …] (3 au plus) ; o.ici : le rang de l'enfant mis en couleur.
+  D.exigences = (o) => { const E = o.enfants || [], n = E.length, X = (i) => 220 + (i - (n - 1) / 2) * 142, boite = (x, y, w, id, tx, ici) => bo(x - w / 2, y, w, 50, { f: GRIS, fo: 0.3, c: ici ? O : undefined, w: ici ? 2.4 : 1.5 }) +
+      t(x, y + 13, "«requirement»", { a: "middle", t: 9 }) + t(x, y + 28, "Id = " + id, { a: "middle", t: 10 }) + t(x, y + 43, tx, { a: "middle", g: 1, t: 10 });
+    return svg(440, 160, `Un diagramme des exigences : l'exigence ${o.parent.join(" ")} contient ${E.map((e) => e.join(" ")).join(", ")}.`, 490) +
+      boite(220, 6, 170, o.parent[0], o.parent[1]) + E.map((e, i) => l(220, 72, X(i), 104, { w: 1.4 })).join("") + rond(220, 64, 7, { f: "var(--paper, #fff)", w: 1.4 }) + l(213, 64, 227, 64, { w: 1.2 }) + l(220, 57, 220, 71, { w: 1.2 }) +
+      E.map((e, i) => boite(X(i), 104, 132, e[0], e[1], o.ici === i)).join("") + `</svg>`; };
+  // Un diagramme de définition de blocs à compléter : le bloc o.tout en haut, ses blocs o.parties dessous, reliés par une relation inconnue (« ? »). o.L : lignes dessous.
+  D.bdd = (o) => { const P = o.parties || [], n = P.length, w = n === 3 ? 124 : 160, X = (i) => 220 + (i - (n - 1) / 2) * (w + 18), L = o.L || [], H = 154 + (L.length ? 6 + 17 * L.length : 0);
+    const bloc = (x, y, bw, nom) => bo(x - bw / 2, y, bw, 38, { f: GRIS, fo: 0.45 }) + t(x, y + 14, "«block»", { a: "middle", t: 9 }) + t(x, y + 30, nom, { a: "middle", g: 1, t: 10.5 });
+    return svg(440, H, `Un diagramme de définition de blocs : le bloc ${o.tout} en haut, ${P.join(", ")} dessous ; le symbole de la relation est à trouver. ${L.join(". ")}.`, 490) +
+      bloc(220, 8, 170, o.tout) + P.map((p, i) => l(X(i), 108, 220, 70, { w: 1.4 })).join("") + bo(208, 48, 24, 20, { f: "var(--paper, #fff)", c: R, w: 1.4 }) + t(220, 63, "?", { a: "middle", t: 13 }) +
+      P.map((p, i) => bloc(X(i), 108, w, p)).join("") + lignes(20, 172, L) + `</svg>`; };
+
+  // Un diagramme de bloc interne réduit : deux parties, leurs ports et le flux qui va de l'une à l'autre (sa nature est cherchée). o.A, o.B : les noms des parties ; o.L : lignes dessous.
+  D.ibd = (o) => { const L = o.L || [], H = 104 + (L.length ? 6 + 17 * L.length : 0);
+    return svg(440, H, `Un diagramme de bloc interne : ${o.A || "une partie"} envoie un flux à ${o.B || "une autre partie"} par leurs ports ; la nature du flux est à trouver. ${L.join(". ")}.`, 490) +
+      bo(10, 6, 420, 90, { r: 6, d: "5 4", w: 1.2 }) + t(18, 20, "ibd", { t: 9.5 }) + bo(40, 30, 130, 46, { f: GRIS, fo: 0.45 }) + t(105, 57, o.A || "partie qui envoie", { a: "middle", t: 10.5 }) +
+      bo(270, 30, 130, 46, { f: GRIS, fo: 0.45 }) + t(335, 57, o.B || "partie qui reçoit", { a: "middle", t: 10.5 }) + bo(166, 49, 9, 9, { f: "var(--paper, #fff)", r: 0, w: 1.4 }) + bo(265, 49, 9, 9, { f: "var(--paper, #fff)", r: 0, w: 1.4 }) +
+      fl(177, 53.5, 263, 53.5, { c: O, w: 3, k: 9 }) + t(220, 44, "?", { a: "middle", t: 13 }) + lignes(20, 122, L) + `</svg>`; };
+
+  // La famille des diagrammes SysML : exigences, comportement (UC, SD, STM), structure (BDD, IBD). o.L : lignes dessous.
+  D.sysmlFamille = (o) => { const L = o.L || [], G = [[75, "Exigences", ["REQ : exigences"]], [220, "Comportement", ["UC : cas d'utilisation", "SD : séquence", "STM : états"]], [365, "Structure", ["BDD : blocs", "IBD : bloc interne"]]], H = 140 + (L.length ? 6 + 17 * L.length : 0);
+    return svg(440, H, `Les diagrammes SysML : ${G.map((g) => g[1] + " (" + g[2].join(", ") + ")").join(" ; ")}. ${L.join(". ")}.`, 490) +
+      bo(150, 6, 140, 26, { f: GRIS, fo: 0.6 }) + t(220, 23, "Diagrammes SysML", { a: "middle", g: 1, t: 10.5, c: INK }) +
+      G.map(([x, nom, F]) => l(220, 32, x, 52, { w: 1.3 }) + bo(x - 62, 52, 124, 24, { f: GRIS, fo: 0.3 }) + t(x, 68, nom, { a: "middle", g: 1, t: 10.5 }) + F.map((f, k) => t(x, 94 + 15 * k, f, { a: "middle", t: 10 })).join("")).join("") +
+      lignes(20, 158, L) + `</svg>`; };
+
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();

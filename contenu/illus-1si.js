@@ -291,4 +291,47 @@
     ["Transmission de moto : ordre des éléments", null, "Suis l'énergie depuis le moteur : d'abord ce qui permet de démarrer en douceur, puis ce qui change le rapport, enfin ce qui renvoie la rotation vers la roue."],
     ["la puissance est transmise par", null, "Une courroie lisse n'a pas de dents : elle entraîne la poulie par frottement."]
   ];
+  /* ---------- S1 · Analyse du besoin et SysML (que des QCM : des schémas pour lire les diagrammes, un indice pour chacun) ---------- */
+  const BDD_CAS = [[/Réveil est constitué/, "Réveil", ["Afficheur", "Horloge", "Projecteur"]], [/contient une Radio/, "Radio-réveil", ["Radio"]], [/pile du radio-réveil/, "Radio-réveil", ["Pile"]],
+    [/batterie amovible/, "Trottinette", ["Batterie"]], [/Le cadre fait partie/, "Trottinette", ["Cadre"]]];
+  const seqActeurs = (s) => (/radio-réveil/.test(s) ? ["utilisateur", "radio-réveil"] : /Segway/.test(s) ? ["utilisateur", "Segway"] : /location/.test(s) ? ["usager", "système"] : ["usager", "trottinette"]);
+  I["1si-s1-sysml"] = [
+    ["Quel diagramme SysML faut-il utiliser pour", (b) => D("sysmlFamille", { L: lignesDe("but : " + b[0], 58).concat(["quel diagramme ?"]) }), "Les six diagrammes : exigences (ce que le système doit faire), cas d'utilisation (ses services et ses acteurs), séquence (les échanges dans l'ordre du temps), états (les situations du système), définition de blocs (de quoi il est fait), bloc interne (les flux entre ses parties)."],
+    ["Donne le sigle SysML", null, "Les sigles viennent de l'anglais : Block Definition Diagram, Internal Block Diagram, Use Case, Sequence Diagram, State Machine, Requirement."],
+    ["Lequel de ces diagrammes est un diagramme", null, "Structurels : ils disent de quoi le système est fait. Comportementaux : ils disent ce qu'il fait et comment il réagit."],
+    ["Pourquoi utilise-t-on le langage SysML", null, "SysML est un langage de dessins : tous les métiers qui conçoivent le système le lisent de la même façon."],
+    ["Laquelle de ces affirmations est", null, "Rappel : le diagramme de séquence montre l'ordre des échanges, le bloc interne les flux, la définition de blocs la décomposition du système."],
+    ["la route (acteur non humain)", null, "Un acteur humain est un bonhomme ; un acteur qui n'est pas une personne n'est pas dessiné comme une personne."],
+    ["Dans le diagramme des cas d'utilisation", null, "Acteur principal : celui pour qui le service est rendu, à gauche. Acteur secondaire : il participe au service sans en profiter, à droite. Les services sont dans le cadre du système."],
+    ["Diagramme des cas d'utilisation :", null, "«include» : le cas inclus se fait à chaque fois avec l'autre. «extend» : il s'ajoute seulement dans certains cas."],
+    ["Bête à cornes", (b, q) => { const s = (/Bête à cornes d(?:'une?|u) (.*?) :/.exec(stx(q)) || [, "du produit"])[1]; return D("beteCornes", { sys: s, L: ["« " + b[0] + " » : dans quelle case ?"] }); },
+      "À qui ? l'utilisateur. Sur quoi ? la matière d'œuvre, ce que le système transforme. Dans quel but ? le besoin, avec un verbe."],
+    ["un cas d'utilisation s'écrit", null, "Un cas d'utilisation est un service rendu par le système : une action, donc un verbe."],
+    ["où place-t-on les acteurs principaux", null, "On lit le diagramme de gauche à droite : celui qui demande le service, puis le système, puis ceux qui l'aident."],
+    ["La bête à cornes pose trois questions", null, "L'analyse du besoin ne s'intéresse pas encore aux solutions techniques."],
+    ["Le diagramme de contexte d'un système permet de", null, "Le contexte, c'est tout ce qui entoure le système."],
+    ["Quelle relation SysML utiliser", null, "«satisfy» : un bloc réalise l'exigence. «verify» : un test la contrôle. «deriveReqt» : une exigence découle d'une autre. «refine» : on la précise. Contenance (⊕) : on la découpe en sous-exigences."],
+    ["Dans un modèle SysML", null, "Un cas d'utilisation : un verbe à l'infinitif, un service. Une exigence : « Le système doit… », souvent avec une valeur chiffrée."],
+    ["quel bloc est relié par «satisfy»", null, "Cherche le bloc dont c'est le rôle : c'est lui qui réalise l'exigence."],
+    ["Le texte d'une exigence commence", null, "Une exigence dit ce que le système doit faire ou respecter."],
+    ["Le diagramme des exigences se substitue", null, "Les exigences, c'est ce qu'on écrivait avant dans le cahier des charges."],
+    ["Dans un bloc «requirement», on trouve", null, "Un bloc «requirement» : un numéro pour s'y retrouver, et une phrase."],
+    ["l'exigence d'Id 1.2", () => D("exigences", { parent: ["1", "Déplacer sans effort"], enfants: [["1.1", "…"], ["1.2", "Consigne direction"], ["1.3", "Rester équilibré"]], ici: 1 }),
+      "La numérotation 1.1, 1.2, 1.3 et le symbole ⊕ montrent une décomposition."],
+    ["Diagramme de définition de blocs :", (b, q) => { const s = stx(q), g = [...s.matchAll(/« ([^»]+) »/g)].map((m) => m[1]), c = BDD_CAS.find((x) => x[0].test(s));
+        return c ? D("bdd", { tout: c[1], parties: c[2] }) : g.length >= 3 ? D("bdd", { tout: g[2], parties: g.slice(0, 2) }) : ""; },
+      "Composition (losange plein) : la partie n'existe pas sans le tout. Agrégation (losange vide) : elle peut exister à part. Généralisation (triangle creux) : « est une sorte de »."],
+    ["quelle est la nature du flux", (b) => D("ibd", { L: lignesDe("flux : " + b[0], 58).concat(["nature du flux : ?"]) }), "Un flux transporte de la matière, de l'énergie (électrique, mécanique, thermique) ou de l'information (un signal, une consigne, une mesure)."],
+    ["un port (petit carré", null, "Un port est une porte sur le bord du bloc : par là entrent ou sortent les flux."],
+    ["Le diagramme de définition de blocs (BDD) décrit", null, "Le BDD range les parties du système comme un arbre : le tout en haut, ses parties dessous."],
+    ["Le diagramme de bloc interne (IBD) décrit", null, "L'IBD montre comment les parties d'un bloc sont reliées entre elles."],
+    ["une transition est franchie quand", null, "La condition, entre crochets, est une garde : elle doit être vraie au moment où l'événement arrive."],
+    ["Dans un diagramme d'états,", null, "Un état : une situation qui dure (rectangle arrondi). Un événement : ce qui arrive et déclenche une transition. Une condition : entre crochets [ ]. Une action : « do / … ». Une transition : la flèche."],
+    ["Diagramme de séquence «", (b, q) => { const s = stx(q), a = seqActeurs(s), m = /juste sous « (.*?) »/.exec(b[0] || "");
+        return D("sequence", { acteur: a[0], sys: a[1], ref: m ? [2, m[1]] : null, ask: m ? 3 : /premier/.test(b[0] || "") ? 1 : 4 }); },
+      "Dans un diagramme de séquence, le temps s'écoule de haut en bas : remets les messages dans l'ordre de l'histoire."],
+    ["le système est vu comme", null, "Dans le diagramme de séquence « système », on ne regarde pas à l'intérieur du système."],
+    ["l'ordre chronologique se lit", null, "Les lignes de vie sont verticales."],
+    ["do / émettre son", null, "« entry / » : en entrant dans l'état ; « do / » : pendant tout l'état ; « exit / » : en le quittant."]
+  ];
 })();
