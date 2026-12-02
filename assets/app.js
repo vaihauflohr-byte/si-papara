@@ -190,6 +190,7 @@
       ${friseDS(hist)}
       ${prochainDS(hist)}
       ${dsPasses(hist)}
+      ${tuileRobots()}
       <details class="sequence plus"><summary><span>Aller plus loin</span><span class="discret">révision du jour, parcours, sujet blanc, toutes les notions, mes résultats</span></summary>
         <div class="plus-in">
           ${outilsBac(hist)}
@@ -217,6 +218,7 @@
       <div id="appli-bandeau"></div>
       ${SIP.flash ? SIP.flash.tuile(s.niveau, hist) : ""}
       ${s.niveau === "2SI" ? tuilePlaneur(hist) : ""}
+      ${/^[12]SI$/.test(s.niveau) ? tuileRobots() : ""}
       ${grille}
       ${blocsModules(modules, hist)}
       ${derniers}
@@ -241,6 +243,16 @@
         <div><div class="eyebrow">Seconde SI · projet de l'année</div><div class="bac-titre">Mon projet <span>le planeur qui va le plus loin</span></div>
         <p class="discret" style="margin:0">Le défi et le cahier des charges, les étapes, l'atelier 3D, ton carnet d'essais, et tes points : des défis de plus en plus difficiles${note != null ? "" : ` (${faites} série${faites > 1 ? "s" : ""} du projet faite${faites > 1 ? "s" : ""} sur ${ids.length})`}.</p></div>
         <div class="bac-d">${note != null ? `<div><div class="grand">${note.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}<small> / 20</small></div><div class="discret">ma note du moment</div></div>` : `<div><div class="grand">${faites}<small> / ${ids.length}</small></div><div class="discret">séries du projet faites</div></div>`}<span class="btn">Ouvrir →</span></div>
+      </a>`;
+  }
+
+  // Lycée SI (Terminale, Première, Seconde) : la page Robots (entrainements/robots.html), pour programmer le robot
+  // Keyestudio ou la Maqueen avec MakeCode sans quitter le site (blocs Robot en français, tutoriel sumo)
+  function tuileRobots() {
+    return `<a class="carte bac-hero" href="entrainements/robots.html">
+        <div><div class="eyebrow">Robots · MakeCode dans le site</div><div class="bac-titre">Programmer <span>ton robot</span></div>
+        <p class="discret" style="margin:0">Le robot Keyestudio ou la Maqueen : les blocs Robot en français, le tutoriel sumo en cinq missions, ou ton propre programme.</p></div>
+        <div class="bac-d"><span class="btn">Ouvrir →</span></div>
       </a>`;
   }
 

@@ -1,0 +1,8 @@
+<xml xmlns="https://developers.google.com/blockly/xml">
+<block type="pxt-on-start" x="20" y="20">
+<statement name="HANDLER">
+<block type="mqfr_arreter"></block>
+</statement>
+</block>
+<block type="device_forever" x="300" y="20"></block>
+</xml>

@@ -498,6 +498,56 @@ Atelier 3D, courbes et prise en main (24 novembre) :
 - Fuselage rejoué à la souris et au clavier réel (tirer un point, ajouter un point, congé tapé, hauteur d'un point tapée, valider) : rien de cassé, contrôle vert.
 - Vérifié sans navigateur : 2 000 contours au hasard (courbes, congés, arcs mélangés), volume du maillage égal au volume calculé, aucune courbe hors de la boîte de ses points.
 
+## Robots — programmer les robots sans quitter le site (1er décembre)
+
+Demande du professeur : « insérer un onglet pour les terminales et SI pour la commande des Maqueen et de ce robot, au lieu
+de passer par un autre site : j'aurais tout centralisé ». **`entrainements/robots.html`** : l'élève choisit son robot
+(**Keyestudio** KS0426 « Mini Smart Robot Car V2 », ou **Maqueen** de DFRobot), puis ce qu'il fait (**tutoriel sumo** en
+5 missions, ou **programmer librement**) ; MakeCode s'ouvre dans la page, en français, avec les blocs Robot déjà là (rien à
+installer, pas d'extension). Tuile « Programmer ton robot » sur le tableau de bord de la Terminale SI (sous les DS), de la
+Première et de la Seconde SI. Adresses directes : `robots.html#keyestudio/sumo`, `#keyestudio/libre`, `#maqueen/sumo`,
+`#maqueen/libre`.
+
+- **MakeCode dans la page** (`assets/makecode-embed.js`) : makecode.microbit.org dans une iframe en mode « controller »
+  (`?controller=1&lang=fr`, `allow="usb"` pour envoyer le programme par le câble). Le code vient de la bibliothèque
+  `@microbit/makecode-embed` 0.7.6 de la Micro:bit Educational Foundation (licence MIT, texte dans le fichier), réduit et
+  écrit en script classique. En mode controller, c'est la page qui garde les projets : MakeCode les lui demande au
+  démarrage (`workspacesync`) et les lui renvoie à chaque changement (`workspacesave`).
+- **Où sont gardés les programmes** (`assets/robots.js`) : dans le navigateur, à part pour chaque élève connecté (clé
+  `sip_robots_v1:<e:eleve_id | apercu | invite>:<robot>:<activité>`), une seconde après le dernier changement et en quittant
+  l'éditeur. « Reprendre » rouvre le programme (le tutoriel à l'étape où il en était), « Recommencer à zéro » l'efface. Si
+  la place manque, les programmes les plus anciens partent. **Pas encore sur le compte de l'élève** : sur un autre
+  ordinateur, il repart de zéro (le bouton Télécharger de MakeCode donne un .hex qui garde aussi les blocs). Étape
+  suivante possible : le programme sur le compte et dans « En direct » (il faudra ajouter `robots` aux ateliers de
+  `supabase/direct.sql`).
+- **Les blocs Robot** (`outils/robots/pilote-<robot>.ts`, catégorie orange « Robot ») : les mêmes blocs pour les deux
+  robots (avancer, reculer, tourner à gauche/droite, roues gauche % droite %, roue, arrêter ; distance devant (cm),
+  obstacle à gauche/droite, sol noir / sol blanc à gauche/droite, luminosité ; phares de couleur), donc le même
+  tutoriel. *Keyestudio* : circuit PCA9685 en I2C (0x43 ; moteurs : sens sur les sorties 0 et 2, vitesse sur 1 et 3 ;
+  phares sur 4, 5, 6, allumés à 0), ultrason P14/P15, capteurs d'obstacle P2 (gauche) et P11 (droite, **la broche du
+  bouton B** : ne jamais utiliser le bouton B sur ce robot), capteurs de sol P13 (gauche) et P12 (droite), 1 sur le noir,
+  luminosité P1 ; d'après l'extension k-bit de Keyestudio et sa documentation. *Maqueen* : moteurs en I2C (0x10,
+  registre 0x00 gauche, 0x02 droite, sens 0 avant / 1 arrière, vitesse 0-255) et ultrason P1/P2 repris de l'extension
+  officielle DFRobot (partie « Maqueen v4 », celle qui marche sur les robots du lycée) ; capteurs de sol P13/P14, **0 sur
+  le noir** (documentation DFRobot) ; phares = les deux LED rouges P8/P12 (toutes les couleurs les allument) ; pas de
+  capteur d'obstacle infrarouge : « obstacle » = ultrason à moins de 6 cm. Pourquoi pas l'extension officielle : sa
+  traduction française inverse « avant » et « arrière » (`Dir.CW` affiché « arrière » fait avancer).
+- **Le tutoriel sumo** (`outils/robots/tuto-sumo.md`) : un programme qui grandit de mission en mission (démarrer avec A ;
+  rester sur le tatami ; chercher et charger à l'ultrason ; compte à rebours de 5 s ; au contact, les capteurs d'obstacle
+  et les phares), un test sur le robot à la fin de chaque mission. Le bouton A est lu dans « toujours » (« si bouton A est
+  pressé ») et pas par l'évènement « lorsque le bouton A est pressé » : sur le robot Keyestudio, un adversaire vu par le
+  capteur droit (bouton B) changerait l'appui sur A en A+B. Les passages propres à un robot sont entre
+  `<!-- robots: keyestudio -->` et `<!-- /robots -->` (la Maqueen a une mission 5 « régler ton robot » à la place).
+- **Modifier** : changer les fichiers de `outils/robots/`, puis `python3 outils/robots/construire.py` (refait
+  `contenu/robots.js` : projets de départ, et tutoriels avec le pilote du robot ajouté en bloc ```` ```customts ````,
+  car MakeCode ne lit pas le custom.ts d'un projet quand il ouvre un tutoriel). Vérifié le 1er décembre avec le
+  compilateur de MakeCode (pxt-microbit 9.0.12) : les 16 étapes du tutoriel Keyestudio et les 14 de la Maqueen lues par
+  l'analyseur de tutoriels de MakeCode, chaque indice transformé en vrais blocs (aucun bloc gris), le programme final et
+  le programme de départ compilés pour chaque robot ; la page testée dans Chrome (garder, reprendre, recommencer,
+  téléphone). Pas encore essayé sur les robots eux-mêmes ni avec le vrai MakeCode chargé dans la page.
+- **Il faut Internet**, et que le réseau du lycée laisse passer makecode.microbit.org (au bout de 40 s sans réponse, la
+  page le dit).
+
 ## 5. Ajouter du contenu
 
 Un fichier par groupe de séquences dans `contenu/` (ex. `1si-s3.js`, `tsi-s8.js`). Un module = un chapitre, avec `sequence` (regroupement à l'écran), `competences` (codes de `competences.js`), ses questions et ses mini-fiches :
@@ -569,6 +619,8 @@ assets/               moteur (notation /20), données, styles, connecteur
                       + appli.js (installation, service worker) + signaler.js (fenêtre « Signaler une erreur »)
                       + dessins.js (les dessins SVG des questions : SIP.dessin, appelés par SIP.des)
 contenu/illus-tsi.js  les dessins et les indices des « questions de cours » de Terminale (SIP.ILLUS), posés par moteur.js
+entrainements/robots.html  page Robots (MakeCode dans le site) + assets/robots.js + assets/makecode-embed.js (MIT, micro:bit Foundation)
+contenu/robots.js     projets de départ et tutoriels des robots (généré par outils/robots/construire.py, sources dans outils/robots/)
 outils/hors-ligne/    le dossier des deux ateliers sans internet : construire.py fabrique telechargements/si-papara-ateliers-hors-ligne.zip
                       + figures-apercu.js (figures des signalements dans prof.html) + icones/ (icônes de l'appli)
 contenu/              modules et mini-fiches (1si-*.js, tsi-*.js, bts*.js…) + competences.js + bac-si.js (notions et échéances)

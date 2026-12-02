@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robots · programmer ton robot</title>
+<meta name="theme-color" content="#1d3f7a">
+<link rel="icon" href="../assets/logo-papara.svg">
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+.rb-intro{max-width:46rem}
+.rb-choix{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:10px 0 6px}
+.rb-carte{display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-top:4px solid var(--rule);border-radius:var(--r);padding:14px 16px;cursor:pointer}
+.rb-carte:hover{border-color:var(--accent)}
+.rb-carte[aria-pressed="true"]{border-color:var(--accent);border-top-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.rb-carte svg{width:100%;max-width:260px;height:auto;align-self:center;margin:2px 0 4px}
+.rb-carte b{font-family:var(--f-disp);font-weight:700;text-transform:uppercase;font-size:1.3rem;line-height:1.05}
+.rb-act{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:10px 0 6px}
+.rb-act .carte{display:flex;flex-direction:column;gap:8px;border-top:4px solid var(--accent)}
+.rb-act .carte b{font-family:var(--f-disp);font-weight:700;text-transform:uppercase;font-size:1.3rem;line-height:1.05}
+.rb-act .rb-btns{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:auto}
+.rb-garde{font-size:.85rem;color:var(--good)}
+.rb-savoir{margin:18px 0 0}
+.rb-savoir details{background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);padding:10px 14px;margin:0 0 8px}
+.rb-savoir summary{cursor:pointer;font-family:var(--f-disp);font-weight:700;text-transform:uppercase;font-size:1.05rem}
+.rb-savoir ol,.rb-savoir ul{margin:8px 0 4px;padding-left:1.3em}
+.rb-savoir li{margin:4px 0}
+/* l'éditeur : MakeCode prend tout l'écran, sous une petite barre */
+body.rb-plein{overflow:hidden}
+body.rb-plein .haut,body.rb-plein #choix{display:none}
+#editeur{display:none}
+body.rb-plein #editeur{display:block}
+.rb-barre{position:fixed;left:0;right:0;top:0;height:48px;display:flex;align-items:center;gap:10px;padding:0 10px;background:var(--paper);border-bottom:1px solid var(--rule);z-index:6}
+.rb-barre .rb-titre{font-family:var(--f-disp);font-weight:700;text-transform:uppercase;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.rb-barre .rb-etat{font-size:.82rem;color:var(--ink-3);white-space:nowrap}
+.rb-barre .btn{padding:6px 12px;min-height:0;white-space:nowrap}
+.rb-barre .rb-d{margin-left:auto;display:flex;gap:8px;align-items:center}
+#cadre{position:fixed;left:0;right:0;top:48px;bottom:0;background:var(--paper)}
+#cadre iframe{position:absolute;inset:0;z-index:1;width:100%;height:100%;border:0;display:block}
+#cadre .rb-charge{position:absolute;inset:0;z-index:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--ink-2);text-align:center;padding:20px}
+#aide{position:fixed;right:10px;top:56px;width:min(420px,calc(100vw - 20px));max-height:calc(100vh - 70px);overflow:auto;z-index:7;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+#aide[hidden]{display:none}
+#aide ol,#aide ul{padding-left:1.3em;margin:6px 0}
+#aide li{margin:4px 0}
+@media (max-width:640px){.rb-barre .rb-etat,.rb-barre .rb-long{display:none}.rb-barre .rb-titre{font-size:.95rem}.rb-barre .btn{padding:6px 10px}}
+</style>
+</head>
+<body>
+<header class="haut"><div class="haut-in">
+  <a class="logo" href="../index.html#/tableau"><img class="logo-img" src="../assets/logo-papara.svg" alt="Lycée Tuianu Le Gayic, Papara" width="60" height="48"><span class="logo-txt"><span class="logo-ey">Lycée Tuianu Le Gayic · Papara</span><span class="logo-nom">SI <em>Papara</em></span></span></a>
+  <div class="qui"><span id="qui"></span><br><a href="../index.html#/tableau">← Tableau de bord</a></div>
+</div></header>
+
+<main id="choix">
+  <div class="eyebrow">Lycée SI · robots</div>
+  <h1>Programmer ton robot</h1>
+  <p class="rb-intro">Tu programmes ton robot ici, avec les blocs de MakeCode. Les blocs de ton robot sont déjà là, en français : tu n'as rien à installer.</p>
+
+  <h2>1. Ton robot</h2>
+  <div class="rb-choix" id="robots"></div>
+
+  <h2>2. Ce que tu fais</h2>
+  <div class="rb-act" id="activites"></div>
+  <p class="discret" id="ou-garde"></p>
+
+  <div class="rb-savoir" id="savoir"></div>
+</main>
+
+<div id="editeur">
+  <div class="rb-barre">
+    <a class="btn sec" href="#" id="retour" title="Choisir un autre robot ou une autre activité">←<span class="rb-long"> Changer</span></a>
+    <span class="rb-titre" id="titre-ed"></span>
+    <span class="rb-etat" id="etat"></span>
+    <span class="rb-d"><button class="btn sec" id="btn-aide" type="button" title="Envoyer ton programme au robot"><span class="rb-long">Envoyer au robot </span>?</button></span>
+  </div>
+  <div id="cadre"></div>
+  <div class="carte" id="aide" hidden></div>
+</div>
+
+<script src="../contenu/robots.js"></script>
+<script src="../assets/makecode-embed.js"></script>
+<script src="../assets/robots.js"></script>
+</body>
+</html>
