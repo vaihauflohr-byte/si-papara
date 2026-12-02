@@ -808,6 +808,60 @@
     ["que modifie-t-on ?", () => D("neurone", { x: ["x₁", "x₂"], w: ["w₁ ?", "w₂ ?"], b: "b ?", s: "s" })],
     ["Rôle de la fonction d'activation", () => D("neurone", { x: ["x₁", "x₂"], w: ["w₁", "w₂"], b: "b", s: "s", act: "?", y: "y" })]
   ];
+
+  /* ---------- S13 · Spectres et filtres ---------- */
+  const hz = (s) => { const m = /([\d   ,]+)\s*(k?)Hz/.exec(String(s)); return m ? nbx(m[1]) * (m[2] ? 1000 : 1) : 0; };   // « 3,4 kHz » → 3400
+  const fcx = (s) => String(s).replace(/\bfc(\d?)\b/g, "f_c$1").replace(/\bG(max)\b/g, "G_$1").replace(/\bV([es]) max\b/g, "V_$1 max").replace(/\bV([es])\b/g, "V_$1");
+  const raiesCarre = (f, nmax, ici, haut) => { const R = []; for (let n = 1; n <= nmax; n += 2) R.push([n * f, 0.85 / n, n === ici ? haut || "?" : "", n === 1 ? "f" : n === ici ? n + "f" : ""]); return R; };
+  I["tsi-s13-filtrage"] = [
+    ["Fréquence de son harmonique de rang", (b, q) => { const n = +(/rang (\d+)/.exec(aliTxt(q)) || [, 3])[1], T = /période/.test(b[0]);
+        return D("spectre", { R: Array.from({ length: n }, (_, k) => [k + 1, 0.85 / (k + 1) + 0.05, k + 1 === n ? "?" : "", k === 0 ? "f" : k + 1 === n ? n + " f" : ""]), L: [fcx(b[0]), "rang " + n + " : f = ?"] }); },
+      (b) => (/période/.test(b[0]) ? `Deux étapes : <b>1.</b> f = ${F("1", "T")}, avec T en secondes (1 ms = 0,001 s). <b>2.</b> l'harmonique de rang n a pour fréquence n × f.` : "L'harmonique de rang n a pour fréquence n × f.")],
+    ["présente une raie à", (b) => { const f = hz(b[0]), fr = hz(b[1]), n = Math.max(1, Math.round(fr / (f || 1)));
+        return D("spectre", { R: Array.from({ length: n }, (_, k) => [k + 1, 0.85 / (k + 1) + 0.05, k + 1 === n ? "rang ?" : "", k === 0 ? b[0] : k + 1 === n ? b[1] : ""]) }); },
+      `rang = ${F("fréquence de la raie", "fréquence du signal")}.`],
+    ["Signal carré alternatif d'amplitude", (b, q) => { const n = +(/rang (\d+)/.exec(aliTxt(q)) || [, 1])[1];
+        return D("spectre", { R: raiesCarre(1, Math.max(7, n), n, "? V"), L: ["carré ±" + vb(b[0]) + " (" + fcx(b[0]) + ")", n === 1 ? "fondamental : ?" : "rang " + n + " : ?"] }); },
+      `Amplitude de l'harmonique de rang n d'un carré ±A : ${F("4 × A", "n × π")} ; le fondamental est le rang 1.`],
+    ["le fondamental a une amplitude de", (b, q) => { const n = +(/rang (\d+)/.exec(aliTxt(q)) || [, 3])[1]; return D("spectre", { R: raiesCarre(1, Math.max(7, n), n, "? V").map((r, k) => (k === 0 ? [r[0], r[1], b[0], r[3]] : r)) }); },
+      `Les amplitudes d'un carré valent ${F("4A", "nπ")} : celle du rang n est celle du fondamental divisée par n.`],
+    ["Laquelle de ces fréquences est", (b) => D("spectre", { R: [[1, 0.85, "", "f = " + b[0]]], fmax: 8, L: ["les autres raies : lesquelles ?"] }),
+      "Un carré alternatif ne contient que les harmoniques de rang impair : f, 3f, 5f, 7f…"],
+    ["Spectre d'un signal périodique", null, (b, q) => (/Période/.test(q.enonce) ? `Deux étapes : <b>1.</b> la fréquence du signal est celle du fondamental (la première raie après 0 Hz). <b>2.</b> T = ${F("1", "f")} ; × 1 000 pour des ms.`
+      : /moyenne/.test(q.enonce) ? "La valeur moyenne est la composante continue : la raie à 0 Hz." : "Le fondamental est la première raie après le continu (0 Hz) ; les autres sont ses harmoniques.")],
+    ["Combien de raies sinusoïdales", (b) => { const f = hz(b[0]), fc = hz(b[1]), k = Math.min(15, Math.floor(fc / (f || 1)) + 4);
+        return D("spectre", { R: raiesCarre(f, k).map((r, i) => [r[0], r[1], "", i === 0 ? fcx(b[0]) : ""]), fc: [fc, "f_c"], L: [fcx(b[1]), "raies en sortie : ?"] }); },
+      "Un carré alternatif contient f, 3f, 5f… : compte les raies impaires situées sous f<sub>c</sub>, les seules que laisse passer le passe-bas idéal."],
+    ["Il traverse un", (b, q) => { const s = aliTxt(q), f0 = hz((/\+ ([\d  ]+ ?k?Hz)/.exec(s) || [])[1] || "100 Hz"), V0 = (/continu \(([\d,]+ V)\)/.exec(s) || [])[1] || "";
+        return D("spectre", { R: [[0.08 * f0, 0.6, V0, "0"], [f0, 0.85, "", "f"], [3 * f0, 0.3, "", "3f"], [5 * f0, 0.18, "", "5f"], [7 * f0, 0.13, "", "7f"]], fmax: 8 * f0, L: [fcx(b[0]), "en sortie : ?"] }); },
+      "Un filtre idéal laisse passer seulement les raies de sa bande passante : regarde lesquelles sont du bon côté de la coupure."],
+    ["On veut extraire l'harmonique de rang", (b) => { const n = +(/rang (\d+)/.exec(b[0]) || [, 7])[1]; return D("spectre", { R: raiesCarre(hz(b[1]), n + 2, n, "à garder"), L: [b[0] + " de " + b[1]] }); },
+      "Le passe-bande doit garder la raie de rang n et couper ses voisines (rangs n − 2 et n + 2) : ses coupures se placent entre elles."],
+    ["Un filtre reçoit", (b) => D("boucle", { ouverte: true, E: fcx(b[0]), blocs: [["filtre"]], S: fcx(b[1]), L: ["G = ? dB"] }),
+      `Deux étapes : <b>1.</b> A = ${F("V<sub>s max</sub>", "V<sub>e max</sub>")}. <b>2.</b> G = 20 × log(A), en dB.`],
+    ["Coefficient d'amplification A", (b) => D("boucle", { ouverte: true, E: "V_e", blocs: [["filtre", b[0]]], S: "V_s", L: ["A = ?"] }), `G = 20 × log(A), donc A = 10 puissance ${F("G", "20")}.`],
+    ["Valeur efficace de sortie", (b) => D("boucle", { ouverte: true, E: fcx(b[0]), blocs: [["filtre", b[1]]], S: "V_s = ?" }), `Deux étapes : <b>1.</b> A = 10 puissance ${F("G", "20")}. <b>2.</b> V<sub>s</sub> = A × V<sub>e</sub>.`],
+    ["Quel est son gain à la fréquence de coupure", (b) => D("gain", { type: "bas", Gmax: fcx(b[0]), fc: "f_c", m3: "G = ? dB" }), "À la fréquence de coupure, le gain est 3 dB sous le gain maximal : G = G<sub>max</sub> − 3 dB."],
+    ["Un filtre passe-bande a", (b) => (/fc1/.test(b[0]) ? D("gain", { type: "bande", Gmax: "G_max", fc: fcx(b[0]), fc2: fcx(b[1]), bp: "bande passante : ?" }) : D("gain", { type: "bande", Gmax: "G_max", fc: fcx(b[1]), fc2: "f_c2 = ?", bp: "bande passante : " + b[0] })),
+      "Bande passante = f<sub>c2</sub> − f<sub>c1</sub> : l'écart entre les deux fréquences de coupure."],
+    ["Que fait-il au signal", (b) => D("boucle", { ouverte: true, E: "V_e", blocs: [["filtre", b[0]]], S: "V_s = ?" }), "G > 0 dB : le filtre amplifie ; G &lt; 0 dB : il atténue ; G = 0 dB : V<sub>s</sub> = V<sub>e</sub>."],
+    ["Sans calculatrice", (b) => D("boucle", { ouverte: true, E: "V_e", blocs: [["filtre", "A = " + b[0]]], S: "V_s", L: ["G = ? dB"] }), "G = 20 × log(A) : A = 10 donne 20 dB, A = 100 donne 40 dB, A = 0,1 donne −20 dB…"],
+    ["Filtre RC : ", (b) => D("rc", { R: fcx(b[0]), C: fcx(b[1]), L: ["f_c = ?"] }), `f<sub>c</sub> = ${F("1", "2π × R × C")}, avec R en ohms et C en farads (1 µF = 0,000 001 F).`],
+    ["On veut un filtre RC", (b) => D("rc", { R: fcx(b[1]), C: "C = ? nF", L: [fcx(b[0])] }), `C = ${F("1", "2π × R × f<sub>c</sub>")}, en farads ; × 1 000 000 000 pour des nF.`],
+    ["Quelle résistance R donne", (b) => D("rc", { C: fcx(b[0]), R: "R = ?", L: [fcx(b[1])] }), `R = ${F("1", "2π × C × f<sub>c</sub>")}, avec C en farads (1 nF = 0,000 000 001 F).`],
+    ["Quel type de filtre obtient-on", (b, q) => { const s = aliTxt(q); return /^Montage : Ve → R en série/.test(s) ? D("rc", { type: "bas", R: "R", C: "C" }) : /^Montage : Ve → C en série/.test(s) ? D("rc", { type: "haut", R: "R", C: "C" }) : ""; }],
+    ["Gain approximatif (asymptote)", (b, q) => { const fc = (/f_c = ([\d  ,]+ ?k?Hz)/.exec(aliTxt(q)) || [, ""])[1], k = Math.round(Math.log10((hz(b[1]) || 10) / (hz(fc) || 1)));
+        return D("gain", { type: "bas", n: +(/ordre (\d)/.exec(b[0]) || [, 1])[1], Gmax: "0 dB", fc: "f_c = " + fc, pt: [k, "G = ?"], L: [b[0], "G à " + b[1] + " = ?"] }); },
+      "Au-delà de f<sub>c</sub>, le gain baisse de 20 × ordre dB à chaque décade (chaque fois que f est multipliée par 10) : compte les décades entre f<sub>c</sub> et f."],
+    ["Filtre RC passif (", (b) => D("rc", { Ve: "V_e = " + b[0], Vs: "V_s = ?", L: ["f = f_c"] }), `À f<sub>c</sub>, G = −3 dB, soit A = ${F("1", "√2")} ≈ 0,707 : V<sub>s</sub> = 0,707 × V<sub>e</sub>.`],
+    ["cellule RC (R =", (b, q) => { const s = aliTxt(q), r = (/R = ([\d,]+ k?Ω)/.exec(s) || [])[1], c = (/C = ([\d,]+ [nµ]F)/.exec(s) || [])[1];
+        return D("ali", { m: "noninv", R1: aliR(q, 1), R2: aliR(q, 2), Ve: "V_e", L: ["avant e+, la", "cellule RC :", "R = " + r, "C = " + c] }); },
+      (b, q) => (/Gain/.test(q.enonce) ? `Deux étapes : <b>1.</b> A<sub>0</sub> = 1 + ${F("R<sub>2</sub>", "R<sub>1</sub>")}. <b>2.</b> G<sub>0</sub> = 20 × log(A<sub>0</sub>).` : `La cellule RC fixe la coupure : f<sub>c</sub> = ${F("1", "2π × R × C")} ; l'ALI ne fait qu'amplifier.`)],
+    ["Filtre actif passe-bas inverseur", (b, q) => { const c = (/C = ([\d,]+ [nµ]F)/.exec(aliTxt(q)) || [])[1]; return D("ali", { m: "inv", R1: aliR(q, 1), R2: aliR(q, 2), L: ["C = " + c, "en parallèle", "sur R_2"] }); },
+      (b, q) => (/Coefficient/.test(q.enonce) ? `En basse fréquence, C est un circuit ouvert : montage inverseur, |A<sub>0</sub>| = ${F("R<sub>2</sub>", "R<sub>1</sub>")}.` : /Gain/.test(q.enonce) ? `Deux étapes : <b>1.</b> |A<sub>0</sub>| = ${F("R<sub>2</sub>", "R<sub>1</sub>")}. <b>2.</b> G<sub>0</sub> = 20 × log(|A<sub>0</sub>|).` : `f<sub>c</sub> = ${F("1", "2π × R<sub>2</sub> × C")}, avec R en ohms et C en farads.`)],
+    ["comparé à un filtre du 1", (b) => D("gain", { type: "bas", n: 2, Gmax: "G_max", fc: "f_c", L: [b[0], "pente : ? dB par décade"] })],
+    ["entre dans un", (b) => D("spectre", { R: [[0.08, 0.6, "? V", "0"], [1, 0.85, "", "1 kHz"], [3, 0.3, "", "3 kHz"], [5, 0.18, "", "5 kHz"], [7, 0.13, "", "7 kHz"]], fmax: 8, L: ["carré de 0 à 6 V, 1 kHz ;", fcx(b[0])] })]
+  ];
   // dans les indices, « R_B » s'écrit avec le B en indice (dans les dessins, c'est assets/dessins.js qui le fait)
   I["tsi-s7-statique"].forEach((e) => { if (typeof e[2] === "string") e[2] = e[2].replace(/_([A-Za-z0-9]+)/g, "<sub>$1</sub>"); });
 })();

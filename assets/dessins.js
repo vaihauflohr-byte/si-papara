@@ -744,5 +744,43 @@
     return svg(460, H, `${o.total || ""} : ${P.map((p) => p[0]).join(", ")}. ${L.join(". ")}.`, 510) + (o.total ? t(230, 20, o.total, { a: "middle", g: 1, t: 11.5 }) : "") +
       P.map((p) => { const w = 400 * p[1], s = bo(+x.toFixed(1), 30, +w.toFixed(1), 30, { f: p[2] || GRIS, fo: 0.35, r: 0 }) + t(+(x + w / 2).toFixed(1), 78, p[0], { a: "middle", g: 1, t: 10.5 }); x += w; return s; }).join("") + lignes(30, 104, L, { t: 10.5 }) + `</svg>`; };
 
+  /* ---------- Terminale, séquence 13 : spectres et filtres ---------- */
+  // Un spectre : des raies verticales. o.R = [[f (nombre), hauteur de 0 à 1, texte en haut, texte en bas], …] ; o.fmax : la fin de l'axe ;
+  // o.fc = [f, texte] : la coupure d'un passe-bas idéal (pointillés, ce qui passe sur fond vert) ; o.y : le nom de l'axe ; o.L : lignes dessous.
+  D.spectre = (o) => { const Rr = o.R || [], fmax = o.fmax || Math.max(1, ...Rr.map((r) => r[0])) * 1.12, X = (f) => +(40 + 380 * f / fmax).toFixed(1), y0 = 118, L = o.L || [], H = 142 + (L.length ? 4 + 17 * L.length : 0);
+    return svg(460, H, `Un spectre : ${Rr.map((r) => [r[3], r[2]].filter(Boolean).join(" ")).filter(Boolean).join(", ")}.${o.fc ? " Passe-bas idéal : " + o.fc[1] + "." : ""} ${L.join(". ")}.`, 510) +
+      (o.fc ? `<rect x="40" y="12" width="${+(X(o.fc[0]) - 40).toFixed(1)}" height="${y0 - 12}" fill="${V}" fill-opacity="0.09"/>` + l(X(o.fc[0]), 12, X(o.fc[0]), y0, { c: V, d: "5 4", w: 1.4 }) + t(X(o.fc[0]) + 5, 24, o.fc[1], { g: 1, c: V, t: 10.5 }) : "") +
+      fl(34, y0, 440, y0, { w: 1.2, k: 7 }) + t(442, y0 + 16, "f", { g: 1, a: "end", t: 11 }) + fl(40, y0 + 4, 40, 8, { w: 1.2, k: 7 }) + t(47, 15, o.y || "amplitude", { g: 1, t: 10 }) +
+      Rr.map((r) => { const x = X(r[0]), y = +(y0 - 88 * r[1]).toFixed(1), inc = /\?/.test((r[2] || "") + (r[3] || ""));
+        return l(x, y0, x, y, { c: inc ? R : B, w: 3.2 }) + (r[2] ? t(x, y - 6, r[2], { a: "middle", g: 1, t: 10 }) : "") + (r[3] ? t(x, y0 + 15, r[3], { a: "middle", t: 9.5, g: 1 }) : ""); }).join("") +
+      lignes(14, 156, L, { t: 10.5 }) + `</svg>`; };
+  // Le gain d'un filtre en fonction de la fréquence (échelle logarithmique, une décade = 100 px) : o.type "bas", "haut" ou "bande" ; o.n : l'ordre (pente de −20 × n dB par décade) ;
+  // textes : o.Gmax (le palier), o.fc (sous l'axe, à la coupure ; o.fc2 : la seconde coupure d'un passe-bande), o.m3 (au point à −3 dB), o.pt = [décades depuis f_c, texte] (un point de la courbe),
+  // o.bp : la bande passante (double flèche) ; o.L : lignes à droite.
+  D.gain = (o) => { const ty = o.type || "bas", n = o.n || 1, xc = ty === "bande" ? 170 : ty === "haut" ? 260 : 190, xc2 = 320, y0 = 44, k = 1.5, L = o.L || [];
+    const G = (x) => { const lb = (xx, xf) => -10 * Math.log10(1 + Math.pow(10, 2 * n * (xx - xf) / 100)), lh = (xx, xf) => -10 * Math.log10(1 + Math.pow(10, 2 * n * (xf - xx) / 100));
+      return ty === "haut" ? lh(x, xc) : ty === "bande" ? lh(x, xc) + lb(x, xc2) : lb(x, xc); };
+    const Y = (x) => +Math.min(148, y0 - k * G(x)).toFixed(1); let d = `M40 ${Y(40)}`; for (let x = 44; x <= 430; x += 4) d += ` L${x} ${Y(x)}`;
+    const H = 176, rep = (x, s) => l(x, Y(x), x, 150, { w: 1, d: "3 3", c: B }) + t(x, 166, s, { a: "middle", g: 1, t: 10, c: rq(s, B) });
+    return svg(460, H, `Le gain d'un filtre ${{ bas: "passe-bas", haut: "passe-haut", bande: "passe-bande" }[ty]} en fonction de la fréquence (échelle logarithmique). ${[o.Gmax, o.fc, o.fc2, o.m3, o.pt && o.pt[1], o.bp].concat(L).filter(Boolean).join(". ")}.`, 510) +
+      fl(36, 150, 440, 150, { w: 1.2, k: 7 }) + t(442, 140, "f", { g: 1, a: "end", t: 11 }) + fl(40, 156, 40, 10, { w: 1.2, k: 7 }) + t(47, 16, "G (dB)", { g: 1, t: 10 }) +
+      l(40, y0, 430, y0, { w: 1, d: "4 4", c: GRIS }) + che(d, { c: O, w: 2.6 }) + (o.Gmax ? t(ty === "haut" ? 430 : 48, y0 - 7, o.Gmax, { g: 1, t: 10.5, a: ty === "haut" ? "end" : "start" }) : "") +
+      (o.fc ? rep(xc, o.fc) : "") + (o.fc2 ? rep(xc2, o.fc2) : "") +
+      (o.m3 ? rond(xc, Y(xc), 3.2, { f: R, c: R }) + t(xc + (ty === "haut" ? 8 : -8), Y(xc) + 18, o.m3, { g: 1, t: 10.5, a: ty === "haut" ? "start" : "end", c: rq(o.m3, R) }) : "") +
+      (o.pt ? rond(xc + 100 * o.pt[0], Y(xc + 100 * o.pt[0]), 3.2, { f: R, c: R }) + l(xc + 100 * o.pt[0], Y(xc + 100 * o.pt[0]), xc + 100 * o.pt[0], 150, { w: 1, d: "3 3", c: R }) + t(xc + 100 * o.pt[0] + 7, Y(xc + 100 * o.pt[0]) - 6, o.pt[1], { g: 1, t: 10.5, c: rq(o.pt[1], R) }) : "") +
+      (o.bp ? fl(xc + 4, 26, xc2 - 4, 26, { w: 1.2, k: 6, c: V }) + fl(xc2 - 4, 26, xc + 4, 26, { w: 1.2, k: 6, c: V }) + t((xc + xc2) / 2, 20, o.bp, { a: "middle", g: 1, t: 10.5, c: rq(o.bp, V) }) : "") +
+      lignes(o.Lx || 300, o.Ly || 18, L, { t: 10.5 }) + `</svg>`; };
+  // Une cellule RC : o.type "bas" (R en série, C vers la masse) ou "haut" (C en série, R vers la masse) ; textes o.R, o.C, o.Ve, o.Vs ; o.L : lignes à droite.
+  D.rc = (o) => { const bas = (o.type || "bas") === "bas", L = o.L || [], H = 150;
+    const Rh = (cx, y) => bo(cx - 22, y - 7, 44, 14, { f: "#fff", r: 1 }), Ch = (cx, y) => l(cx - 4, y - 11, cx - 4, y + 11, { w: 2.6 }) + l(cx + 4, y - 11, cx + 4, y + 11, { w: 2.6 });
+    const Rv = (x, cy) => bo(x - 7, cy - 20, 14, 40, { f: "#fff", r: 1 }), Cv = (x, cy) => l(x - 13, cy - 4, x + 13, cy - 4, { w: 2.6 }) + l(x - 13, cy + 4, x + 13, cy + 4, { w: 2.6 });
+    return svg(460, H, `Une cellule RC ${bas ? "passe-bas : R en série, C entre la sortie et la masse" : "passe-haut : C en série, R entre la sortie et la masse"}. ${[o.R, o.C, o.Ve, o.Vs].concat(L).filter(Boolean).join(". ")}.`, 510) + `<g transform="translate(56 0)">` +
+      che("M40 40 H108 M152 40 H250 M250 40 V58 M250 98 V118 M40 118 H290 M250 40 H290", { w: 1.6 }) + rond(40, 40, 3.5, { f: "#fff" }) + rond(40, 118, 3.5, { f: "#fff" }) + rond(290, 40, 3.5, { f: "#fff" }) + rond(290, 118, 3.5, { f: "#fff" }) +
+      rond(250, 40, 2.6, { f: "currentColor", w: 0 }) + rond(250, 118, 2.6, { f: "currentColor", w: 0 }) +
+      (bas ? `<rect x="110" y="34" width="40" height="12" fill="var(--paper, #fff)" stroke="none"/>` + Rh(130, 40) + Cv(250, 78) : `<rect x="112" y="28" width="36" height="24" fill="var(--paper, #fff)" stroke="none"/>` + Ch(130, 40) + Rv(250, 78)) +
+      t(130, 24, bas ? o.R || "R" : o.C || "C", { a: "middle", g: 1, t: 10.5 }) + t(229, 82, bas ? o.C || "C" : o.R || "R", { a: "end", g: 1, t: 10.5 }) +
+      fl(26, 112, 26, 46, { c: B, w: 1.6, k: 6 }) + t(20, 82, o.Ve || "V_e", { a: "end", g: 1, t: 10.5, c: rq(o.Ve || "", B) }) + fl(306, 112, 306, 46, { c: B, w: 1.6, k: 6 }) + t(314, 82, o.Vs || "V_s", { g: 1, t: 10.5, c: rq(o.Vs || "", B) }) +
+      lignes(o.Lx || 330, o.Ly || 112, L, { t: 10.5 }) + `</g></svg>`; };
+
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();
