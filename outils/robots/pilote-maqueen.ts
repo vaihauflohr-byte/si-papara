@@ -10,6 +10,10 @@
  *   capteurs de sol   : gauche P13, droite P14 (0 sur le noir, 1 sur le blanc)
  *   phares            : deux LED rouges, gauche P8, droite P12
  *   pas de capteur d'obstacle infrarouge : le bloc « obstacle » utilise l'ultrason (moins de 6 cm)
+ *   télécommande      : récepteur infrarouge P16 (télécommande DFRobot, signal NEC)
+ *   4 lumières RVB    : sous le robot (WS2812), P15
+ *   servomoteurs      : prises S1 et S2, circuit I2C 0x10, registres 0x14 et 0x15 (angle en degrés)
+ *   buzzer            : P0 (blocs Musique de MakeCode)
  * Dans le simulateur de MakeCode, un robot dessiné apparaît sous la micro:bit (voir « Dans le simulateur » plus bas).
  */
 
@@ -37,11 +41,66 @@ enum CouleurPhares {
     Eteints
 }
 
+// les touches de la télécommande DFRobot de la Maqueen (▲ ▼, |◀◀ ▶|| ▶▶|, chiffres…) (codes du signal NEC)
+enum ToucheTelecommande {
+    //% block="POWER"
+    Marche = 0,
+    //% block="VOL+"
+    VolumePlus = 1,
+    //% block="FUNC/STOP"
+    Fonction = 2,
+    //% block="|◀◀"
+    Gauche = 4,
+    //% block="▶||"
+    OK = 5,
+    //% block="▶▶|"
+    Droite = 6,
+    //% block="▼"
+    Bas = 8,
+    //% block="VOL-"
+    VolumeMoins = 9,
+    //% block="▲"
+    Haut = 10,
+    //% block="0"
+    Zero = 12,
+    //% block="EQ"
+    EQ = 13,
+    //% block="ST/REPT"
+    Repeter = 14,
+    //% block="1"
+    Un = 16,
+    //% block="2"
+    Deux = 17,
+    //% block="3"
+    Trois = 18,
+    //% block="4"
+    Quatre = 20,
+    //% block="5"
+    Cinq = 21,
+    //% block="6"
+    Six = 22,
+    //% block="7"
+    Sept = 24,
+    //% block="8"
+    Huit = 25,
+    //% block="9"
+    Neuf = 26
+}
+
+enum ServoMaqueen {
+    //% block="S1"
+    S1,
+    //% block="S2"
+    S2
+}
+
 //% color="#E67E22" weight=100 icon="" block="Robot"
-//% groups="['Déplacements', 'Capteurs', 'Phares']"
+//% groups="['Déplacements', 'Capteurs', 'Phares', 'Télécommande', 'Lumières', 'Servomoteurs']"
 namespace robot {
     // le robot que le simulateur de robots de MakeCode reconnaît (numéro de la Maqueen dans l'extension microbit-robot)
     const SIM_PRODUIT = 0x325e1e40
+    // les évènements de la télécommande (numéro libre)
+    const EV_TELECOMMANDE = 0x5250
 
     // ---------- Dans le simulateur de MakeCode : le robot dessiné sous la micro:bit ----------
     // MakeCode a un simulateur de robots (canal « robot », celui de l'extension microbit-robot de Microsoft) : il dessine
@@ -344,5 +403,246 @@ namespace robot {
         } else {
             pharesRVB(255, 0, 0)
         }
+    }
+
+    // ---------- Télécommande (récepteur infrarouge P16) ----------
+    // Chaque touche envoie un signal « NEC » : 9 ms + 4,5 ms pour commencer, puis 32 bits (adresse sur 16 bits, code de la
+    // touche, code inversé) ; un 0 dure 1,125 ms, un 1 2,25 ms (impulsion + silence). Touche gardée enfoncée : un signal
+    // de répétition (9 + 2,25 ms) toutes les 110 ms. Décodage repris de l'extension officielle DFRobot de la Maqueen
+    // (pxt-dfrobot_newir, tirée de makerbit-ir-receiver) : on additionne chaque impulsion et le silence qui la suit.
+    // Pas de valeur initiale ici : ce fichier peut s'exécuter après main.ts
+    let irPret: boolean
+    let irBits: number          // bits reçus du signal en cours (-1 : pas de signal en cours)
+    let irCode: number
+    let irInverse: number
+    let irDernier: number       // dernier code reçu (-1 : rien encore)
+    let irQuand: number         // moment du dernier signal (code ou répétition), en ms
+
+    function irRecevoir(duree: number): void {
+        if (duree < 2700) {                     // un bit : 1,125 ms → 0, 2,25 ms → 1
+            if (irBits < 0) return
+            let bit = 0
+            if (duree >= 1600) bit = 1
+            if (irBits >= 16 && irBits < 24) irCode = irCode | (bit << (irBits - 16))
+            if (irBits >= 24) irInverse = irInverse | (bit << (irBits - 24))
+            irBits++
+            if (irBits == 32) {
+                irBits = -1
+                if ((irCode ^ irInverse) == 0xff) {
+                    irDernier = irCode
+                    irQuand = input.runningTime()
+                    // + 1 : la valeur 0 veut dire « n'importe quelle valeur » pour les évènements
+                    control.raiseEvent(EV_TELECOMMANDE, irCode + 1)
+                }
+            }
+            return
+        }
+        irBits = -1
+        if (duree < 12500) {                    // répétition : la touche est toujours enfoncée
+            if (irDernier >= 0) irQuand = input.runningTime()
+        } else if (duree < 14500) {             // début d'un signal
+            irBits = 0
+            irCode = 0
+            irInverse = 0
+        }
+    }
+
+    function demarrerTelecommande(): void {
+        if (irPret) return
+        irPret = true
+        irBits = -1
+        irDernier = -1
+        irQuand = 0
+        let impulsion = 0
+        pins.setPull(DigitalPin.P16, PinPullMode.PullNone)
+        pins.onPulsed(DigitalPin.P16, PulseValue.Low, function () {
+            impulsion = pins.pulseDuration()
+        })
+        pins.onPulsed(DigitalPin.P16, PulseValue.High, function () {
+            irRecevoir(impulsion + pins.pulseDuration())
+        })
+    }
+
+    /**
+     * Lance ces blocs quand on appuie sur une touche de la télécommande DFRobot de la Maqueen (▲ ▼, |◀◀ ▶|| ▶▶|, chiffres…).
+     * @param touche la touche
+     */
+    //% blockId=mqfr_telecommande block="lorsque la touche $touche de la télécommande est pressée"
+    //% touche.fieldEditor="gridpicker" touche.fieldOptions.columns=3
+    //% group="Télécommande" weight=50 advanced=true
+    export function surTouche(touche: ToucheTelecommande, handler: () => void): void {
+        demarrerTelecommande()
+        control.onEvent(EV_TELECOMMANDE, touche + 1, handler)
+    }
+
+    /**
+     * Lance ces blocs quand on appuie sur n'importe quelle touche de la télécommande ;
+     * « code de la touche » dit laquelle.
+     */
+    //% blockId=mqfr_telecommande_toutes block="lorsqu'une touche de la télécommande est pressée"
+    //% group="Télécommande" weight=49 advanced=true
+    export function surToucheQuelconque(handler: () => void): void {
+        demarrerTelecommande()
+        control.onEvent(EV_TELECOMMANDE, EventBusValue.MICROBIT_EVT_ANY, handler)
+    }
+
+    /**
+     * Vrai tant que la touche est gardée enfoncée : pour piloter le robot comme une voiture télécommandée,
+     * dans « toujours ».
+     * @param touche la touche
+     */
+    //% blockId=mqfr_telecommande_enfoncee block="touche $touche de la télécommande enfoncée"
+    //% touche.fieldEditor="gridpicker" touche.fieldOptions.columns=3
+    //% group="Télécommande" weight=48 advanced=true
+    export function toucheEnfoncee(touche: ToucheTelecommande): boolean {
+        demarrerTelecommande()
+        return irDernier == touche && input.runningTime() - irQuand < 200
+    }
+
+    /**
+     * Le code de la dernière touche reçue (-1 si aucune). Affiche-le pour connaître le code d'une touche.
+     */
+    //% blockId=mqfr_telecommande_code block="code de la touche de la télécommande"
+    //% group="Télécommande" weight=47 advanced=true
+    export function codeTouche(): number {
+        demarrerTelecommande()
+        return irDernier
+    }
+
+    /**
+     * Le code d'une touche, à comparer avec « code de la touche de la télécommande ».
+     * @param touche la touche
+     */
+    //% blockId=mqfr_telecommande_valeur block="code de $touche"
+    //% touche.fieldEditor="gridpicker" touche.fieldOptions.columns=3
+    //% group="Télécommande" weight=46 advanced=true
+    export function valeurTouche(touche: ToucheTelecommande): number {
+        return touche
+    }
+
+    // ---------- Lumières : les 4 lumières sous le robot (WS2812, broche P15) ----------
+    // 3 octets par lumière, dans l'ordre vert, rouge, bleu. Un tiers de la force : les lumières à fond éblouissent et
+    // vident la batterie.
+    let lumieres: Buffer
+
+    function couleurLumiere(n: number, rouge: number, vert: number, bleu: number): void {
+        if (!lumieres) lumieres = pins.createBuffer(4 * 3)
+        if (n < 0 || n >= 4) return
+        lumieres[3 * n] = Math.idiv(Math.constrain(vert, 0, 255), 3)
+        lumieres[3 * n + 1] = Math.idiv(Math.constrain(rouge, 0, 255), 3)
+        lumieres[3 * n + 2] = Math.idiv(Math.constrain(bleu, 0, 255), 3)
+    }
+
+    function montrerLumieres(): void {
+        if (!lumieres) lumieres = pins.createBuffer(4 * 3)
+        // le simulateur de MakeCode ne dessine pas ces lumières
+        if (enSimulation()) return
+        light.sendWS2812Buffer(lumieres, DigitalPin.P15)
+    }
+
+    // une couleur des phares (rouge, vert, bleu…) en rouge, vert, bleu de 0 à 255
+    function rvb(couleur: CouleurPhares): number[] {
+        switch (couleur) {
+            case CouleurPhares.Rouge: return [255, 0, 0]
+            case CouleurPhares.Vert: return [0, 255, 0]
+            case CouleurPhares.Bleu: return [0, 0, 255]
+            case CouleurPhares.Jaune: return [255, 255, 0]
+            case CouleurPhares.Violet: return [255, 0, 255]
+            case CouleurPhares.Blanc: return [255, 255, 255]
+            default: return [0, 0, 0]
+        }
+    }
+
+    /**
+     * Allume toutes les lumières (les 4 lumières sous le robot) dans une couleur.
+     * @param couleur la couleur
+     */
+    //% blockId=mqfr_lumieres block="lumières $couleur"
+    //% group="Lumières" weight=40 advanced=true
+    export function lumieresCouleur(couleur: CouleurPhares): void {
+        const c = rvb(couleur)
+        for (let n = 0; n < 4; n++) couleurLumiere(n, c[0], c[1], c[2])
+        montrerLumieres()
+    }
+
+    /**
+     * Allume une des lumières (les 4 lumières sous le robot) dans une couleur.
+     * @param numero de 1 à 4, eg: 1
+     * @param couleur la couleur
+     */
+    //% blockId=mqfr_lumiere block="lumière n° $numero $couleur"
+    //% numero.min=1 numero.max=4 numero.defl=1
+    //% group="Lumières" weight=39 advanced=true
+    export function lumiereCouleur(numero: number, couleur: CouleurPhares): void {
+        const c = rvb(couleur)
+        couleurLumiere(Math.round(numero) - 1, c[0], c[1], c[2])
+        montrerLumieres()
+    }
+
+    /**
+     * Allume une des lumières (les 4 lumières sous le robot) : rouge, vert et bleu de 0 à 255.
+     * @param numero de 1 à 4, eg: 1
+     * @param rouge eg: 255
+     * @param vert eg: 0
+     * @param bleu eg: 0
+     */
+    //% blockId=mqfr_lumiere_rvb block="lumière n° $numero rouge $rouge vert $vert bleu $bleu"
+    //% numero.min=1 numero.max=4 numero.defl=1
+    //% rouge.min=0 rouge.max=255 vert.min=0 vert.max=255 bleu.min=0 bleu.max=255
+    //% inlineInputMode=inline
+    //% group="Lumières" weight=38 advanced=true
+    export function lumiereRVB(numero: number, rouge: number, vert: number, bleu: number): void {
+        couleurLumiere(Math.round(numero) - 1, rouge, vert, bleu)
+        montrerLumieres()
+    }
+
+    /**
+     * Allume les lumières (les 4 lumières sous le robot) en arc-en-ciel.
+     */
+    //% blockId=mqfr_arc_en_ciel block="lumières arc-en-ciel"
+    //% group="Lumières" weight=37 advanced=true
+    export function arcEnCiel(): void {
+        for (let n = 0; n < 4; n++) {
+            // teinte de 0 à 300° (du rouge au violet), par parts de 60°
+            const t = Math.idiv(n * 300, Math.max(1, 4 - 1))
+            const part = Math.idiv(t, 60)
+            const monte = Math.idiv((t % 60) * 255, 60)
+            const descend = 255 - monte
+            if (part == 0) couleurLumiere(n, 255, monte, 0)
+            else if (part == 1) couleurLumiere(n, descend, 255, 0)
+            else if (part == 2) couleurLumiere(n, 0, 255, monte)
+            else if (part == 3) couleurLumiere(n, 0, descend, 255)
+            else if (part == 4) couleurLumiere(n, monte, 0, 255)
+            else couleurLumiere(n, 255, 0, descend)
+        }
+        montrerLumieres()
+    }
+
+    /**
+     * Éteint toutes les lumières (les 4 lumières sous le robot).
+     */
+    //% blockId=mqfr_eteindre_lumieres block="éteindre les lumières"
+    //% group="Lumières" weight=36 advanced=true
+    export function eteindreLumieres(): void {
+        for (let n = 0; n < 4; n++) couleurLumiere(n, 0, 0, 0)
+        montrerLumieres()
+    }
+
+    // ---------- Servomoteurs (prises S1 et S2 : circuit I2C 0x10, registres 0x14 et 0x15) ----------
+
+    /**
+     * Tourne un servomoteur branché sur la prise S1 ou S2 de la Maqueen.
+     * @param servo la prise du servomoteur
+     * @param angle de 0 à 180°, eg: 90
+     */
+    //% blockId=mqfr_servo block="servomoteur $servo angle $angle °"
+    //% angle.min=0 angle.max=180 angle.defl=90
+    //% group="Servomoteurs" weight=30 advanced=true
+    export function servo(servo: ServoMaqueen, angle: number): void {
+        let buf = pins.createBuffer(2)
+        buf[0] = 0x14
+        if (servo == ServoMaqueen.S2) buf[0] = 0x15
+        buf[1] = Math.constrain(Math.round(angle), 0, 180)
+        pins.i2cWriteBuffer(0x10, buf)
     }
 }

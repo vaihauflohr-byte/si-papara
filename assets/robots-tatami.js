@@ -361,7 +361,11 @@
       solBlanc: (c) => { ok(); return x.cede(capteurs(m).sol[cote(c)] !== "noir"); },
       luminosite: () => { ok(); return x.cede(m.type === "maqueen" ? 128 : 600); },
       pharesRVB: (r, v, b) => { ok(); m.robot.phares = [r, v, b].map((n) => Math.max(0, Math.min(255, +n || 0))); if (m.type === "maqueen") m.robot.phares = m.robot.phares.some((n) => n) ? [255, 0, 0] : [0, 0, 0]; return x.cede(); },
-      phares: (c) => robot.pharesRVB(...(COULEURS[c] || COULEURS[6]))
+      phares: (c) => robot.pharesRVB(...(COULEURS[c] || COULEURS[6])),
+      // télécommande, lumières, servomoteurs : rien sur le tatami (pas de télécommande, lumières non dessinées)
+      surTouche: () => {}, surToucheQuelconque: () => {}, toucheEnfoncee: () => false, codeTouche: () => -1, valeurTouche: (t) => t,
+      lumieresCouleur: () => x.cede(), lumiereCouleur: () => x.cede(), lumiereRVB: () => x.cede(), arcEnCiel: () => x.cede(),
+      eteindreLumieres: () => x.cede(), servo: () => x.cede()
     };
     const ecranVide = () => new Array(25).fill(0);
     const basic = {
@@ -487,6 +491,7 @@
       IconNames: enumNoms(Object.keys(MB.icones)), ArrowNames: enumNoms(ORDRE_FLECHES),
       CoteRobot: { Gauche: 0, Droite: 1 },
       CouleurPhares: { Rouge: 0, Vert: 1, Bleu: 2, Jaune: 3, Violet: 4, Blanc: 5, Eteints: 6 },
+      ToucheTelecommande: new Proxy({}, { get: (t, k) => (typeof k === "string" ? k : undefined) }), ServoMaqueen: { S1: 0, S2: 1 },
       Dimension: { X: "X", Y: "Y", Z: "Z", Strength: "Strength" },
       BeatFraction: { Whole: 1, Half: 2, Quarter: 4, Eighth: 8, Sixteenth: 16, Double: 32, Breve: 64 },
       __boucle: () => x.cede()

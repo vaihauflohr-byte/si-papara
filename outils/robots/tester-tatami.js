@@ -197,6 +197,16 @@ const ecranTexte = (l) => l.map((v) => (v ? 1 : 0)).join("");
     verif("roues arrêtées", m.robot.vg === 0);
   }
 
+  console.log("\nTélécommande, lumières, servomoteurs : acceptés sur le tatami (sans effet)");
+  {
+    const m = T.nouveauMonde("maqueen", "aucun");
+    let erreur = null;
+    const code = fs.readFileSync("/home/claude/tools/robots-plus/extras-maqueen.ts", "utf8") + "\nrobot.avancer(40)\n";
+    T.lancer(m, T.traduire(ts, code), { erreur: (e) => { erreur = e; } });
+    await tourner(m, 400);
+    verif("programme avec tous les nouveaux blocs : il tourne, le robot avance", !erreur && m.robot.vg > 0, erreur ? erreur.message : "roues " + m.robot.vg.toFixed(0));
+  }
+
   console.log("\nUne boucle sans pause ne bloque pas la page");
   {
     const m = T.nouveauMonde("keyestudio", "aucun");

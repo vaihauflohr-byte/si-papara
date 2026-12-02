@@ -23,7 +23,7 @@ function source(fichier, mode) {
 function microbit(fichier, preparer, mode) {
   mode = mode || "robot";
   const M = { journal: [], pca: new Array(256).fill(0), pointeur: {}, maqueen: {}, entrees: {}, sorties: {}, impulsion: 0, version: "2", attentePulse: null,
-    envois: [], surReception: null };
+    envois: [], surReception: null, surImpulsion: {}, duree: 0, tirage: {}, evenements: [], ecoutes: [], barrette: null, temps: 0, tirages: {} };
   M.pca[0x00] = 0x11;   // PCA9685 au démarrage : en veille (SLEEP), comme le vrai circuit
   const g = {
     DigitalPin: BROCHES, AnalogPin: BROCHES,
@@ -42,11 +42,17 @@ function microbit(fichier, preparer, mode) {
       digitalReadPin: (b) => (M.entrees[nomBroche(b)] != null ? M.entrees[nomBroche(b)] : 1),
       analogReadPin: (b) => (M.entrees[nomBroche(b)] != null ? M.entrees[nomBroche(b)] : 512),
       pulseIn: (b, niveau, max) => { M.journal.push("pulseIn " + nomBroche(b) + " " + (niveau ? "haut" : "bas") + " max " + max); return M.impulsion; },
-      setPull: () => {}
+      setPull: (b, mode) => { M.tirages[nomBroche(b)] = ["bas", "haut", "aucun"][mode]; },
+      onPulsed: (b, niveau, f) => { M.surImpulsion[nomBroche(b) + (niveau ? " haut" : " bas")] = f; },
+      pulseDuration: () => M.duree
     },
+    light: { sendWS2812Buffer: (buf, b) => { M.barrette = { broche: nomBroche(b), octets: Array.from(buf) }; } },
+    EventBusValue: { MICROBIT_EVT_ANY: 0 },
     control: {
       waitMicros: (us) => M.journal.push("attend " + us + " µs"), hardwareVersion: () => M.version,
       deviceSerialNumber: () => 4242, inBackground: () => {},
+      raiseEvent: (src, v) => { M.evenements.push([src, v]); for (const e of M.ecoutes) if (e[0] === src && (e[1] === 0 || e[1] === v)) e[2](); },
+      onEvent: (src, v, f) => { M.ecoutes.push([src, v, f]); },
       simmessages: {
         send: (canal, buf) => M.envois.push({ canal, json: JSON.parse(buf.toString()) }),
         onReceived: (canal, f) => { if (canal === "robot") M.surReception = f; }
@@ -54,7 +60,7 @@ function microbit(fichier, preparer, mode) {
     },
     Buffer: { fromUTF8: (t) => ({ toString: () => t }) },
     basic: { pause: (ms) => M.journal.push("pause " + ms + " ms") },
-    input: { lightLevel: () => 128 },
+    input: { lightLevel: () => 128, runningTime: () => M.temps },
     Math: Object.assign(Object.create(Math), {
       map: (v, a, b, c, d) => ((v - a) * (d - c)) / (b - a) + c,
       constrain: (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v),
@@ -71,6 +77,8 @@ function microbit(fichier, preparer, mode) {
   M.voies = (L) => L.map((n) => M.voie(n));
   M.ecrits = () => M.journal.filter((l) => /^(ecrit|attend|pause|pulseIn)/.test(l)).join(" ; ");
   M.dernier = () => (M.envois.length ? M.envois[M.envois.length - 1].json : null);
+  // un signal de télécommande (NEC) sur P16 : chaque impulsion (0,56 ms) puis son silence, comme le récepteur les mesure
+  M.signal = (paires) => { for (const [a, b] of paires) { M.duree = a; M.surImpulsion["P16 bas"](); M.duree = b; M.surImpulsion["P16 haut"](); } };
   M.repondre = (sol, distance) => M.surReception({ toString: () => JSON.stringify({ type: "sensors", id: "x", deviceId: 4242, lineDetectors: sol, obstacleDistance: distance }) });
   return M;
 }
@@ -147,6 +155,61 @@ attendu("sol blanc à gauche quand P13 = 1", MQ("robot.solBlanc(CoteRobot.Gauche
   attendu("distance sans écho (rien devant)", MQ("robot.distance()", (m) => { m.impulsion = 0; m.entrees.P2 = 0; }).r >= 400, true, "l'extension officielle rend 500 : loin dans les deux cas"); }
 attendu("obstacle = ultrason à moins de 6 cm (écho 290 µs = 5 cm)", MQ("robot.obstacle(CoteRobot.Gauche)", (m) => { m.impulsion = 290; m.entrees.P2 = 0; }).r, true);
 attendu("pas d'obstacle à 20 cm", MQ("robot.obstacle(CoteRobot.Gauche)", (m) => { m.impulsion = 1180; m.entrees.P2 = 0; }).r, false);
+
+// =====================================================================
+// La télécommande (NEC) : début 9 ms + 4,5 ms ; 32 bits poids faible d'abord (0 : 0,56 + 0,565 ms ; 1 : 0,56 + 1,69 ms) ;
+// répétition 9 + 2,25 ms
+const NEC = (adresse, adresse2, code, abime) => {
+  const bits = [];
+  for (const octet of [adresse, adresse2, code, abime ? code : 0xff ^ code]) for (let i = 0; i < 8; i++) bits.push((octet >> i) & 1);
+  return [[9000, 4500]].concat(bits.map((b) => [560, b ? 1690 : 565]));
+};
+const REPETITION = [[9000, 2250]];
+const LUM = (m, n) => m.barrette && m.barrette.octets.slice(3 * (n - 1), 3 * n);   // [vert, rouge, bleu]
+for (const [R, F, tirage, ext] of [["Keyestudio", PK, "haut", "mworkfun/pxt-ir-remote"], ["Maqueen", PM, "aucun", "DFRobot/pxt-dfrobot_newir"]]) {
+  console.log("\nTÉLÉCOMMANDE " + R.toUpperCase() + " (récepteur P16, signal NEC ; codes de l'extension " + ext + ")");
+  const T = (ordres, prep) => { const m = microbit(F, prep); m.r = m.lancer(ordres); return m; };
+  const touches = R === "Keyestudio"
+    ? [["Haut", 70], ["Bas", 21], ["Gauche", 68], ["Droite", 67], ["OK", 64], ["Un", 22], ["Zero", 82], ["Neuf", 90], ["Etoile", 66], ["Diese", 74]]
+    : [["Haut", 10], ["Bas", 8], ["Gauche", 4], ["Droite", 6], ["OK", 5], ["Un", 16], ["Zero", 12], ["Neuf", 26], ["Marche", 0], ["Repeter", 14]];
+  attendu(R + " : codes des touches (▲ ▼ ◀ ▶ OK 1 0 9 …)", T("[" + touches.map((t) => "robot.valeurTouche(ToucheTelecommande." + t[0] + ")").join(",") + "]").r, touches.map((t) => t[1]));
+  // l'adresse : Keyestudio 0x00 puis 0xFF (inverse) ; DFRobot 0x00 puis 0xBF (adresse longue, sans inverse)
+  const adr2 = R === "Keyestudio" ? 0xff : 0xbf;
+  { const m = T("let vu = 0; robot.surTouche(ToucheTelecommande.Haut, function () { vu++ }); robot.surToucheQuelconque(function () { vu += 10 }); robot.codeTouche()");
+    attendu(R + " : rien reçu → code -1, broche P16 tirée « " + tirage + " » comme l'extension officielle", [m.r, m.tirages.P16], [-1, tirage]);
+    m.temps = 1000; m.signal(NEC(0x00, adr2, touches[0][1]));
+    attendu(R + " : touche ▲ reçue → code " + touches[0][1] + ", évènement envoyé", [m.lancer("robot.codeTouche()"), m.evenements], [touches[0][1], [[0x5250, touches[0][1] + 1]]]);
+    attendu(R + " : « lorsque la touche ▲ » et « lorsqu'une touche » lancés une fois chacun", m.lancer("vu"), 11);
+    attendu(R + " : ▲ enfoncée juste après le signal, ▼ non", m.lancer("[robot.toucheEnfoncee(ToucheTelecommande.Haut), robot.toucheEnfoncee(ToucheTelecommande.Bas)]"), [true, false]);
+    m.temps = 1150; m.signal(REPETITION);
+    m.temps = 1300;
+    attendu(R + " : touche gardée (répétition à 150 ms) → toujours enfoncée 150 ms après", m.lancer("robot.toucheEnfoncee(ToucheTelecommande.Haut)"), true);
+    m.temps = 1400;
+    attendu(R + " : plus de répétition depuis 250 ms → relâchée", m.lancer("robot.toucheEnfoncee(ToucheTelecommande.Haut)"), false);
+    m.signal(NEC(0x00, adr2, touches[1][1], true));
+    attendu(R + " : signal abîmé (code inversé faux) → ignoré", [m.lancer("robot.codeTouche()"), m.evenements.length], [touches[0][1], 1]);
+    m.signal(NEC(0x00, adr2, touches[2][1]).slice(0, 20)); m.signal(NEC(0x00, adr2, touches[3][1]));
+    attendu(R + " : signal coupé puis signal entier → le second est lu", m.lancer("robot.codeTouche()"), touches[3][1]);
+    attendu(R + " : « lorsque la touche ▲ » pas relancé par une autre touche (▲ 1 fois, « une touche » 2 fois)", m.lancer("vu"), 21); }
+
+  const n = R === "Keyestudio" ? 18 : 4, broche = R === "Keyestudio" ? "P5" : "P15";
+  console.log("LUMIÈRES " + R.toUpperCase() + " (" + n + " WS2812 sur " + broche + ", ordre vert-rouge-bleu, un tiers de la force)");
+  { const m = T("robot.lumieresCouleur(CouleurPhares.Bleu)");
+    attendu(R + " : lumières bleues → " + n + " lumières sur " + broche, [m.barrette.broche, m.barrette.octets.length], [broche, 3 * n]);
+    attendu(R + " : première et dernière lumière bleues (vert 0, rouge 0, bleu 85)", [LUM(m, 1), LUM(m, n)], [[0, 0, 85], [0, 0, 85]]); }
+  { const m = T("robot.lumiereCouleur(2, CouleurPhares.Rouge)");
+    attendu(R + " : lumière n° 2 rouge, les autres éteintes", [LUM(m, 1), LUM(m, 2), LUM(m, n)], [[0, 0, 0], [0, 85, 0], [0, 0, 0]]); }
+  attendu(R + " : lumière n° 1 rouge 255 vert 128 bleu 30", LUM(T("robot.lumiereRVB(1, 255, 128, 30)"), 1), [42, 85, 10]);
+  attendu(R + " : lumière n° " + (n + 1) + " (n'existe pas) : rien ne change", LUM(T("robot.lumiereRVB(" + (n + 1) + ", 255, 0, 0)"), n), [0, 0, 0]);
+  { const m = T("robot.arcEnCiel()");
+    attendu(R + " : arc-en-ciel : première lumière rouge, dernière violette", [LUM(m, 1), LUM(m, n)], [[0, 85, 0], [0, 85, 85]]); }
+  attendu(R + " : éteindre les lumières", T("robot.lumieresCouleur(CouleurPhares.Blanc); robot.eteindreLumieres()").barrette.octets.every((v) => v === 0), true);
+  { const m = microbit(F, null, "simulateur"); m.lancer("robot.lumieresCouleur(CouleurPhares.Vert)");
+    attendu(R + " : dans le simulateur de MakeCode, rien n'est envoyé à la broche", m.barrette, null); }
+}
+console.log("SERVOMOTEURS MAQUEEN (extension officielle : servoRun, I2C 0x10, registre 0x14 pour S1, 0x15 pour S2, angle)");
+{ const m = microbit(PM); m.lancer("robot.servo(ServoMaqueen.S1, 90); robot.servo(ServoMaqueen.S2, 0); robot.servo(ServoMaqueen.S1, 200)");
+  attendu("servomoteur S1 90°, S2 0°, S1 200° (borné à 180°)", m.journal.filter((l) => /^i2c 10 /.test(l)), ["i2c 10 20,90", "i2c 10 21,0", "i2c 10 20,180"]); }
 
 // =====================================================================
 console.log("\nDANS LE SIMULATEUR DE MAKECODE (canal « robot », protocole de l'extension microbit-robot de Microsoft)");

@@ -644,6 +644,26 @@ Première et de la Seconde SI. Adresses directes : `robots.html#keyestudio/sumo`
   aide de la page disent « Sans robot ? Clique sur tatami ». Le vrai robot reste le juge : moteurs pas tous égaux, sol
   plus ou moins brillant, adversaire réel.
 
+- **Blocs en plus, « au cas où » (2 décembre, demande du professeur)** : rangés dans « … plus » de la catégorie Robot
+  (`advanced=true`), pour ne pas encombrer le sumo. **Télécommande** (récepteur infrarouge P16, signal NEC) : « lorsque
+  la touche … de la télécommande est pressée », « lorsqu'une touche … », « touche … enfoncée » (vrai tant qu'elle est
+  gardée : la télécommande répète son signal toutes les 110 ms ; pour piloter comme une voiture télécommandée), « code
+  de la touche » et « code de … » (à comparer). Touches et codes : Keyestudio ▲ ▼ ◀ ▶ OK 0-9 * # (codes de
+  l'extension mworkfun/pxt-ir-remote qu'utilise k-bit) ; Maqueen ▲ ▼ |◀◀ ▶|| ▶▶| 0-9 POWER VOL+ VOL- FUNC/STOP EQ
+  ST/REPT (codes de DFRobot/pxt-dfrobot_newir). Les mêmes noms (Haut, Bas, Gauche, Droite, OK, chiffres) sur les deux
+  robots. Décodage repris de l'extension DFRobot (impulsion + silence additionnés) ; broche P16 tirée comme
+  l'extension officielle (Keyestudio vers le haut, Maqueen sans). **Lumières** (WS2812, `light.sendWS2812Buffer` du
+  cœur de MakeCode, sans extension) : « lumières (couleur) », « lumière n° … (couleur) », « lumière n° … rouge vert
+  bleu », « arc-en-ciel », « éteindre » ; Keyestudio : barrette KEYES-2812-18R, 18 lumières sur **P5, la broche du
+  bouton A** (doc Keyestudio, projet 15 : le bouton A marche toujours, un appui peut changer la première lumière) ;
+  Maqueen : 4 lumières sous le robot, P15. Un tiers de la force (batterie, éblouissement). Rien envoyé dans le
+  simulateur de MakeCode. **Servomoteurs** (Maqueen) : « servomoteur S1/S2 angle … ° » (I2C 0x10, registres 0x14 et
+  0x15, comme servoRun). Le buzzer (P0) marche déjà avec les blocs Musique. Pas de Bluetooth : il prendrait la radio de
+  la micro:bit et demande l'appli Keyestudio. Vérifié : banc d'essai (116 vérifications, dont 37 nouvelles : signaux de
+  télécommande fabriqués, touche gardée, signal abîmé ou coupé, tampons des lumières, écritures I2C des servos), le vrai
+  compilateur MakeCode (programme avec tous les nouveaux blocs, pour chaque robot : décompilé sans bloc gris, compilé ;
+  tutoriels toujours bons), le tatami (les accepte, sans effet). **Pas encore essayé sur les robots.**
+
 ## 5. Ajouter du contenu
 
 Un fichier par groupe de séquences dans `contenu/` (ex. `1si-s3.js`, `tsi-s8.js`). Un module = un chapitre, avec `sequence` (regroupement à l'écran), `competences` (codes de `competences.js`), ses questions et ses mini-fiches :
