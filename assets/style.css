@@ -194,6 +194,10 @@ textarea { font-family: var(--f-mono); font-size: .92rem; }
 .q-carte { border-top: 3px solid var(--accent); }
 .q-num { font-family: var(--f-disp); font-weight: 600; text-transform: uppercase; letter-spacing: .1em; font-size: .78rem; color: var(--ink-3); margin-bottom: 4px; }
 .q-enonce { font-size: 1.08rem; line-height: 1.45; margin-bottom: 14px; }
+/* un tableau dans un énoncé : les unités gardent leur casse (« t (s) », pas « T (S) », qui serait des siemens),
+   et sur un téléphone les cases se serrent pour que le tableau tienne dans l'écran (essai /tmp/serie/e2e_clarte_site.py) */
+.q-enonce th { text-transform: none; letter-spacing: 0; font-size: .86rem; }
+@media (max-width: 480px) { .q-enonce th, .q-enonce td { padding: 5px 4px; } }
 /* « Le mot à connaître » : un mot nouveau expliqué avec un dessin, au-dessus de l'énoncé (champ « notion » d'une question) */
 .q-notion { background: var(--accent-soft); border: 1px solid var(--rule); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 4px 0 14px; font-size: .97rem; line-height: 1.45; }
 .q-notion p { margin: .35em 0; }

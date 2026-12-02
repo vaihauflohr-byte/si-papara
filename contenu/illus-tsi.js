@@ -206,6 +206,78 @@
     ["Roue arrière de VTT", (b, q, x) => D("roue", { d: b[0], N: b[1], T: "T", C: "couple max = ?", L: ["f_s = " + x[2]] }), "Deux étapes : <b>1.</b> l'effort du sol sur le pneu : T = f<sub>s</sub> × N. <b>2.</b> couple = T × rayon, avec le rayon en mètres (la moitié du diamètre)."],
     ["freinage sur les 4 roues", (b, q, x) => D("vehicule", { m: b[0], F: "F = ? kN", frein: true, L: ["freinage max", "sur les 4 roues", /mouillée/.test(q.enonce) ? "route mouillée" : "route sèche", "f_s = " + x[2]] }), "Deux étapes : <b>1.</b> N = le poids = m × g. <b>2.</b> freinage max = f<sub>s</sub> × N, en newtons ; divise par 1 000 pour des kN."]
   ];
+  /* ---------- S11 · Dynamique : PFD, moments d'inertie, inertie ramenée, énergie cinétique ---------- */
+  const coupe = (s, n) => String(s).split(" ").reduce((L, m) => { const d = L[L.length - 1]; if (d && (d + " " + m).length <= n) L[L.length - 1] = d + " " + m; else L.push(m); return L; }, []);   // une phrase en lignes courtes
+  const kRed = (s) => String(s).split("/")[1] || "k";   // « r = 1/40 » → « 40 »
+  const OMEGA = `ω = ${F("2π × N", "60")}, en rad/s`, VMS = "la vitesse en m/s (les km/h divisés par 3,6)";
+  I["tsi-s11-dynamique"] = [
+    ["le chariot et sa charge (", (b) => D("pontRoulant", { m: b[0], a: b[1], F: "F = ?", Fr: b[2] ? "F_r = " + b[2] : "", L: b[2] ? [] : ["résistances", "négligées"] }),
+      (b) => b[2] ? "Les forces le long du mouvement : F − F<sub>r</sub> = m × a. Donc F = m × a + F<sub>r</sub>, en newtons." : "Les forces le long du mouvement : F = m × a, en newtons (m en kg, a en m/s²)."],
+    ["elle passe de 0 à", (b) => D("rame", { m: b[0], v: "0 → " + b[1], F: "F = ? kN", L: ["en " + b[2], "résistances", "négligées"] }),
+      `Trois étapes : <b>1.</b> ${VMS}. <b>2.</b> a = ${F("V", "t")}. <b>3.</b> F = m × a, avec m en kg (1 t = 1 000 kg) ; divise par 1 000 pour des kN.`],
+    ["fournissent un effort de traction de", (b) => D("rame", { m: b[0], F: "F = " + b[1], L: ["résistances", "négligées", "a = ?"] }), `a = ${F("F", "m")}, avec F en newtons (1 kN = 1 000 N) et m en kg (1 t = 1 000 kg).`],
+    ["Cabine d'ascenseur chargée", (b) => D("cabine", { m: b[0], T: "T = ?", P: "P = m × g", v: "haut", a: b[2], L: ["elle démarre", b[1], "g = 9,81 m/s²"] }),
+      "Les forces le long du câble, vers le haut : T − m × g = m × a. Donc T = m × (g + a)."],
+    ["qui monte et ralentit", (b) => D("cabine", { m: b[0], T: "T = ?", P: "P = m × g", v: "haut", a: b[2], aBas: true, L: ["elle monte", "et " + b[1] + " :", "décélération", "g = 9,81 m/s²"] }),
+      "Elle ralentit en montant : son accélération est dirigée vers le bas. T − m × g = m × (− a), donc T = m × (g − a)."],
+    ["un capteur mesure une tension de câble", (b) => D("cabine", { m: b[1], T: b[0], P: "P = m × g", v: "haut", a: "a = ?", L: ["démarrage", "en montée", "g = 9,81 m/s²"] }),
+      `T − m × g = m × a, donc a = ${F("T", "m")} − g.`],
+    ["Cabine de téléphérique", (b) => D("plan", { a: b[1], m: b[0], P: "P", cable: "F = ? kN", L: ["au départ :", "a = " + b[2], "frottements", "négligés"] }),
+      "Deux étapes : <b>1.</b> le poids tire vers le bas de la pente avec P × sin α (P = m × g, calculatrice en degrés). <b>2.</b> F − P × sin α = m × a, donc F = m × a + P × sin α, en newtons ; divise par 1 000 pour des kN."],
+    ["s'arrête en", (b) => D("rame", { v: b[0] + " → 0", L: ["arrêt en " + b[1], "a = ?", "(négative :", "elle freine)"] }),
+      `Deux étapes : <b>1.</b> ${VMS}. <b>2.</b> a = ${F("vitesse finale − vitesse de départ", "durée")} ; la vitesse finale est 0, donc a est négative.`],
+    ["Ascenseur de masse m : pendant", (b) => D("cabine", { T: "T", P: "m·g", v: /arrêt/.test(b[0]) ? "" : /descente/.test(b[0]) ? "bas" : "haut", L: coupe(b[0] + " :", 18).concat(["T comparée à m·g ?"]) })],
+    ["Le câble exerce sur la cabine une force de", () => D("cabine", { T: "câble → cabine : 8 000 N", L: ["et la cabine", "sur le câble ?"] })],
+    ["monte à vitesse constante", () => D("cabine", { T: "T = ?", P: "m·g", v: "haut", L: ["vitesse", "constante"] })],
+    ["Démarrage d'un moteur :", null, `Deux étapes : <b>1.</b> dans le tableau, la vitesse atteinte et la durée du démarrage (là où N cesse d'augmenter) ; ${OMEGA}. <b>2.</b> α = ${F("ω", "durée du démarrage")}.`],
+    ["Rotor + volant", (b) => D("arbre", { J: b[0], C: "C_m = ?", N: "0 → " + b[1], L: ["en " + b[2], b[3] ? "C_r = " + b[3] : "C_r négligé"] }),
+      `Trois étapes : <b>1.</b> ${OMEGA}. <b>2.</b> α = ${F("ω", "t")}. <b>3.</b> C<sub>m</sub> − C<sub>r</sub> = J × α, donc C<sub>m</sub> = J × α + C<sub>r</sub>.`],
+    ["Machine d'inertie", (b) => D("arbre", { J: b[0], C: "C_m = " + b[1], N: "0 → " + b[3], L: ["C_r = " + b[2], "durée = ?"] }),
+      `Trois étapes : <b>1.</b> α = ${F("C<sub>m</sub> − C<sub>r</sub>", "J")}. <b>2.</b> ${OMEGA}. <b>3.</b> t = ${F("ω", "α")}.`],
+    ["Arbre d'inertie", (b) => D("arbre", { J: b[0], C: "C_m = " + b[1], L: ["C_r = " + b[2], "α = ?"] }), `C<sub>m</sub> − C<sub>r</sub> = J × α, donc α = ${F("C<sub>m</sub> − C<sub>r</sub>", "J")}, en rad/s².`],
+    ["pour l'arrêter en", (b) => D("arbre", { J: b[0], N: b[1] + " → 0", C: "C_f = ?", frein: true, L: ["arrêt en " + b[2]] }),
+      `Trois étapes : <b>1.</b> ${OMEGA}. <b>2.</b> la décélération α = ${F("ω", "t")}. <b>3.</b> C<sub>f</sub> = J × α.`],
+    ["Un élève écrit α", () => D("arbre", { N: "0 → 1 500 tr/min", L: ["en 3 s", "α = ? rad/s²"] })],
+    ["Manège :", (b) => D("inertie", { forme: "points", n: parseInt(b[0], 10), d: b[2], L: [b[0], "de " + b[1] + " chacune", "J = ?"] }),
+      "Une masse ponctuelle : J = m × d². Pour toutes les nacelles : J = nombre de nacelles × m × d²."],
+    ["Tambour d'enroulement assimilé", (b) => D("inertie", { forme: "cylindre", m: "m = " + b[1], D: "Ø " + b[2], L: [b[0], "J = ?"] }),
+      `Deux étapes : <b>1.</b> le rayon en mètres, R = ${F("D", "2")} (1 mm = 0,001 m). <b>2.</b> J = ${F("1", "2")} × m × R².`],
+    ["disque plein en acier", (b) => D("inertie", { forme: "cylindre", D: "Ø " + b[0], e: b[1], L: ["acier :", "ρ = 7 800 kg/m³", "J = ?"] }),
+      `Trois étapes, tout en mètres : <b>1.</b> R = ${F("D", "2")} ; le volume du disque, π × R² × épaisseur. <b>2.</b> m = ρ × volume. <b>3.</b> J = ${F("1", "2")} × m × R².`],
+    ["Boule de broyeur", (b) => D("inertie", { forme: "sphere", m: "m = " + b[0], D: "Ø " + b[1], L: ["sphère pleine", "J = ?"] }),
+      `Deux étapes : <b>1.</b> R = ${F("D", "2")}, en mètres. <b>2.</b> sphère pleine : J = ${F("2", "5")} × m × R².`],
+    ["Couronne de volant", (b) => D("inertie", { forme: "creux", m: "m = " + b[0], De: b[1], Di: b[2], L: ["J = ?"] }),
+      `Deux étapes : <b>1.</b> les rayons en mètres, R<sub>1</sub> = ${F("D extérieur", "2")} et R<sub>2</sub> = ${F("D intérieur", "2")}. <b>2.</b> J = ${F("1", "2")} × m × (R<sub>1</sub>² + R<sub>2</sub>²).`],
+    ["On le remplace par un tambour de", (b) => { const k = b[2].replace(/\s*fois plus grand/, ""); return D("inertie", { forme: "deux", k, J1: "J_1 = " + b[0], J2: "J_2 = ?", L: [b[1], "rayon × " + k] }); },
+      (b) => { const k = b[2].replace(/\s*fois plus grand/, ""); return `Même masse, même forme : J est proportionnel au rayon au carré. Rayon × ${k}, donc J × ${k}², soit J<sub>2</sub> = ${k}² × J<sub>1</sub>.`; }],
+    ["Quelle formule donne le moment d'inertie", (b) => { const f = b[0];
+      if (/ponctuelle/.test(f)) return D("inertie", { forme: "points", n: 1, d: "d", m: "m", L: ["une masse", "ponctuelle", "J = ?"] });
+      if (/cylindre plein/.test(f)) return D("inertie", { forme: "cylindre", m: "masse m", D: "Ø = 2R", L: ["cylindre plein", "J = ?"] });
+      if (/sphère/.test(f)) return D("inertie", { forme: "sphere", m: "masse m", D: "Ø = 2R", L: ["sphère pleine", "J = ?"] });
+      if (/creux/.test(f)) return D("inertie", { forme: "creux", m: "masse m", R1: "R_1", R2: "R_2", L: ["cylindre creux", "J = ?"] });
+      return D("inertie", { forme: "pave", A: "A", B: "B", L: ["masse m", "J = ?"] }); }],
+    ["Deux volants de même masse", () => D("inertie", { forme: "pleinCouronne", L: ["même masse,", "même diamètre :", "J le plus grand ?"] })],
+    ["réducteur de rapport", (b) => D("chaine", { blocs: [["moteur", b[0].replace(/^Jm/, "J_m")], ["réducteur", b[1]], ["tambour", b[2].replace(/^Jc/, "J_c")]], bas: "inertie vue du moteur : J_éq = ?" }),
+      (b) => `Le tambour, vu du moteur, compte pour J<sub>c</sub> × r², avec r = ${F("1", kRed(b[1]))}. Donc J<sub>éq</sub> = J<sub>m</sub> + ${F("J<sub>c</sub>", kRed(b[1]) + "²")}.`],
+    ["se déplaçant à", (b) => D("pontRoulant", { m: b[0], v: "v = " + b[1], N: b[2], L: ["J de la charge", "ramenée", "au moteur = ?"] }),
+      `Deux étapes : <b>1.</b> ω<sub>m</sub> = ${F("2π × N", "60")}, en rad/s. <b>2.</b> même énergie cinétique, vue du moteur : ${F("1", "2")} × J × ω<sub>m</sub>² = ${F("1", "2")} × m × v², donc J = ${F("m × v²", "ω<sub>m</sub>²")}.`],
+    ["Treuil d'ascenseur", (b) => D("monteCharge", { tambour: "Ø " + b[1], red: b[2], m: "m = " + b[0], notes: ["rotor : " + b[3].replace(/^Jm/, "J_m"), "J totale ramenée", "au moteur = ?"] }),
+      (b) => `Trois étapes : <b>1.</b> R = ${F("D", "2")}, en mètres. <b>2.</b> la cabine, vue du moteur : J<sub>cabine</sub> = m × R² × r² = ${F("m × R²", kRed(b[2]) + "²")}. <b>3.</b> J<sub>éq</sub> = J<sub>m</sub> + J<sub>cabine</sub>.`],
+    ["suspendue à un tambour", (b) => D("monteCharge", { m: "m = " + b[0], tambour: "Ø " + b[1], red: b[2], moteur: "C_r = ?", notes: ["rendement 1", "g = 9,81 m/s²"] }),
+      (b) => `Trois étapes : <b>1.</b> R = ${F("D", "2")}, en mètres. <b>2.</b> au tambour : C = m × g × R. <b>3.</b> le réducteur le divise : C<sub>r</sub> = ${F("C", kRed(b[2]))}.`],
+    ["Ascenseur : inertie ramenée", (b) => D("arbre", { J: b[0].replace(/^Jéq/, "J_éq"), C: "C_m = ?", N: "0 → " + b[2], L: ["C_r = " + b[1], "en " + b[3]] }),
+      `Trois étapes : <b>1.</b> ${OMEGA}. <b>2.</b> α = ${F("ω", "t")}. <b>3.</b> C<sub>m</sub> = J<sub>éq</sub> × α + C<sub>r</sub>.`],
+    ["Temps de démarrage jusqu'à", (b) => D("arbre", { J: "J_éq = " + b[0], C: "C_m = " + b[1], N: "0 → " + b[3], L: ["C_r = " + b[2], "durée = ?"] }),
+      `Trois étapes : <b>1.</b> α = ${F("C<sub>m</sub> − C<sub>r</sub>", "J<sub>éq</sub>")}. <b>2.</b> ${OMEGA}. <b>3.</b> t = ${F("ω", "α")}.`],
+    ["Vue du moteur, quelle inertie", () => D("chaine", { blocs: [["moteur", "J_m = 0,01 kg·m²"], ["réducteur", "r = 1/50"], ["tambour", "J_c = 10 kg·m²"]], bas: "vue du moteur : la plus grande ?" })],
+    ["Énergie cinétique, en MJ", (b) => D("rame", { m: b[0], v: b[1], L: ["énergie", "cinétique = ? MJ"] }),
+      `Trois étapes : <b>1.</b> ${VMS}. <b>2.</b> W = ${F("1", "2")} × m × V², avec m en kg (1 t = 1 000 kg). <b>3.</b> 1 MJ = 1 000 000 J.`],
+    ["Énergie stockée, en kJ", (b) => D("arbre", { J: b[0], N: b[1], L: ["énergie", "stockée = ? kJ"] }),
+      `Deux étapes : <b>1.</b> ${OMEGA}. <b>2.</b> W = ${F("1", "2")} × J × ω², en joules ; divise par 1 000 pour des kJ.`],
+    ["On veut stocker", (b) => D("arbre", { J: "J = ?", N: b[1], L: ["énergie à", "stocker : " + b[0]] }),
+      `Trois étapes : <b>1.</b> l'énergie en joules (1 kJ = 1 000 J). <b>2.</b> ${OMEGA}. <b>3.</b> W = ${F("1", "2")} × J × ω², donc J = ${F("2 × W", "ω²")}.`],
+    ["Le métro passe de", () => D("rame", { v: "40 → 80 km/h", L: ["énergie", "cinétique × ?"] })]
+  ];
   // dans les indices, « R_B » s'écrit avec le B en indice (dans les dessins, c'est assets/dessins.js qui le fait)
   I["tsi-s7-statique"].forEach((e) => { if (typeof e[2] === "string") e[2] = e[2].replace(/_([A-Za-z0-9]+)/g, "<sub>$1</sub>"); });
 })();

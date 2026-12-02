@@ -12,7 +12,7 @@
   const B = "#1d3f7a", R = "#b42318", V = "#146c43", O = "#f08c00", GRIS = "#c9d6e8";
   const svg = (w, h, alt, max) => `<svg viewBox="0 0 ${w} ${h}" style="max-width:${max || Math.round(w * 1.2)}px;width:100%;display:block;margin:6px 0" role="img" aria-label="${String(alt).replace(/<[^>]+>/g, "").replace(/_/g, "").replace(/"/g, "&quot;")}">`;
   // texte ; un « ? » le met en rouge et en gras (c'est ce qu'on cherche)
-  const ind = (s) => String(s).replace(/_([A-Za-z0-9Δ]+(?:\/[A-Za-z0-9]+)?)/g, '<tspan dy="3" font-size="75%">$1</tspan><tspan dy="-3">\u200b</tspan>');   // « R_A » : le A en indice ; « A_2/1 » : le 2/1 en indice
+  const ind = (s) => String(s).replace(/_([A-Za-z0-9Δéè]+(?:\/[A-Za-z0-9]+)?)/g, '<tspan dy="3" font-size="75%">$1</tspan><tspan dy="-3">\u200b</tspan>');   // « R_A » : le A en indice ; « A_2/1 » : le 2/1 en indice ; « J_éq »
   const t = (x, y, s, o = {}) => { const q = /\?/.test(String(s)) && !o.c; return `<text x="${x}" y="${y}" font-size="${o.t || 11}" fill="${q ? R : o.c || "currentColor"}" text-anchor="${o.a || "start"}"${o.g || q ? ' font-weight="700"' : ""}>${ind(s)}</text>`; };
   const l = (x1, y1, x2, y2, o = {}) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${o.c || "currentColor"}" stroke-width="${o.w || 1.5}"${o.d ? ` stroke-dasharray="${o.d}"` : ""}${o.o ? ` stroke-opacity="${o.o}"` : ""}/>`;
   const bo = (x, y, w, h, o = {}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.r === undefined ? 4 : o.r}" fill="${o.f || "none"}"${o.fo ? ` fill-opacity="${o.fo}"` : ""} stroke="${o.c || "currentColor"}" stroke-width="${o.w || 1.5}"${o.d ? ` stroke-dasharray="${o.d}"` : ""}/>`;
@@ -236,10 +236,11 @@
       Array.from({ length: 20 }, (_, i) => l(24 + i * 14, 92, 16 + i * 14, 100, { w: 1, o: 0.5 })).join("") + bo(54, 54, 60, 38, { f: GRIS, fo: 0.6 }) + (o.m ? t(84, 78, o.m, { a: "middle", t: 10, g: 1 }) : "") + bo(214, 54, 60, 38, { d: "5 4", w: 1.2 }) +
       fl(114, 72, x2, y2, { c: R, w: 3, k: 11 }) + (o.F ? (ang ? t(x2 + 4, y2 - 6, o.F, { g: 1, c: /\?/.test(o.F) ? undefined : R }) : t(150, 64, o.F, { a: "middle", g: 1, c: /\?/.test(o.F) ? undefined : R })) : "") + (ang ? l(114, 72, 170, 72, { w: 1, d: "3 3" }) + che("M150 72 A36 36 0 0 0 145.2 54", { w: 1 }) + t(156, 66, o.a, { t: 10.5, g: 1 }) : o.a ? t(120, 88, o.a, { t: 10, g: 1 }) : "") +
       (o.d ? cote(84, 108, 244, 108) + t(164, 123, o.d, { a: "middle", g: 1 }) : "") + lignes(312, 40, o.L) + `</svg>`; };
-  // Un arbre qui tourne : le couple (o.C), la vitesse (o.N), un volant d'inertie (o.J), et des lignes à droite (o.L).
+  // Un arbre qui tourne : le couple (o.C ; o.frein : il freine, sa flèche tourne à l'envers), la vitesse (o.N), un volant d'inertie (o.J), et des lignes à droite (o.L).
   D.arbre = (o) => svg(400, 112, `Un arbre en rotation${o.J ? " portant un volant d'inertie" : ""}. ${[o.C, o.N, o.J].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) +
     bo(30, 46, 180, 20, { f: GRIS, fo: 0.6, r: 9 }) + (o.J ? `<ellipse cx="156" cy="56" rx="13" ry="36" fill="${GRIS}" stroke="currentColor" stroke-width="1.8"/>` + t(166, 12, o.J, { a: "middle", g: 1 }) : "") +
-    che("M70 30 A11 26 0 0 1 70 82", { c: R, w: 2.6 }) + `<polygon points="70,82 80,76 73,71" fill="${R}"/>` + (o.C ? t(70, 22, o.C, { a: "middle", g: 1, c: /\?/.test(o.C) ? undefined : R }) : "") +
+    (o.C ? (o.frein ? che("M70 82 A11 26 0 0 0 70 30", { c: R, w: 2.6 }) + `<polygon points="70,30 80,36 73,41" fill="${R}"/>` : che("M70 30 A11 26 0 0 1 70 82", { c: R, w: 2.6 }) + `<polygon points="70,82 80,76 73,71" fill="${R}"/>`) +
+      t(70, 22, o.C, { a: "middle", g: 1, c: /\?/.test(o.C) ? undefined : R }) : "") +
     (o.N ? che("M196 36 A8 20 0 0 1 196 76", { c: B, w: 2 }) + `<polygon points="196,76 205,71 199,66" fill="${B}"/>` + t(150, 104, o.N, { a: "middle", g: 1, c: /\?/.test(o.N) ? undefined : B }) : "") + lignes(238, 44, o.L) + `</svg>`;
   // Un véhicule sur une route : sa vitesse (o.v), sa masse (o.m), une force (o.F ; o.frein : elle le retient), le rayon de roue (o.R), des lignes à droite (o.L).
   D.vehicule = (o) => svg(410, 116, `Un véhicule sur une route horizontale. ${[o.v, o.m, o.F, o.R].concat(o.L || []).filter(Boolean).join(". ")}.`, 460) + l(10, 88, 250, 88, { w: 2 }) +
@@ -363,9 +364,9 @@
     if (o.mvt) h += fl(96, 30, 164, 30, { c: B, w: 2.4 }) + t(130, 22, o.mvt, { a: "middle", g: 1, c: B });
     return h + lignes(262, o.F ? 90 : 40, o.L) + `</svg>`; };
   // Un solide sur un plan incliné : o.a (l'angle du plan), o.m (la masse), o.P (le poids), o.N (l'action normale du plan), o.T (le frottement, le long du plan),
-  // o.F (une poussée le long du plan, vers le haut), o.L (lignes à droite).
+  // o.F (une poussée le long du plan, vers le haut), o.cable (un câble qui le tire vers le haut du plan : un téléphérique), o.L (lignes à droite).
   D.plan = (o) => { const th = 19.8, s = 0.339, c = 0.941, cx = 140, cy = 72.4, gx = +(cx - 15 * s).toFixed(1), gy = +(cy - 15 * c).toFixed(1), S = (k, n) => [+(cx + k * c - (n || 0) * s).toFixed(1), +(cy - k * s - (n || 0) * c).toFixed(1)];
-    let h = svg(400, 132, `Un solide posé sur un plan incliné. ${[o.a, o.m, o.P, o.N, o.T, o.F].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + che("M30 112 L230 112 L230 40 Z", { f: GRIS, fo: 0.35, w: 1.2 }) + l(30, 112, 230, 40, { w: 2.4 })
+    let h = svg(400, 132, `Un solide posé sur un plan incliné${o.cable ? ", tiré par un câble vers le haut du plan" : ""}. ${[o.a, o.m, o.P, o.N, o.T, o.F, o.cable].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + che("M30 112 L230 112 L230 40 Z", { f: GRIS, fo: 0.35, w: 1.2 }) + l(30, 112, 230, 40, { w: 2.4 })
       + `<g transform="translate(${cx} ${cy}) rotate(${-th})"><rect x="-26" y="-30" width="52" height="30" rx="3" fill="${GRIS}" fill-opacity="0.75" stroke="currentColor" stroke-width="1.5"/></g>`;
     if (o.a) h += che("M76 112 A46 46 0 0 0 73.3 96.4", { w: 1 }) + t(82, 108, o.a, { g: 1, t: 10.5 });
     if (o.m) h += t(152, 28, o.m, { g: 1 });
@@ -373,6 +374,7 @@
     if (o.N) { const e = S(0, 58); h += fl(cx, cy, e[0], e[1], { c: B, w: 3, k: 10 }) + t(e[0] - 6, e[1] + 4, o.N, { a: "end", g: 1, c: rq(o.N, B) }); }
     if (o.T) { const a = S(30), e = S(74); h += fl(a[0], a[1], e[0], e[1], { c: B, w: 3, k: 10 }) + t(192, 80, o.T, { a: "middle", g: 1, c: rq(o.T, B) }); }
     if (o.F) { const a = S(-72, 12), e = S(-30, 12); h += fl(a[0], a[1], e[0], e[1], { c: R, w: 3, k: 10 }) + t(84, 64, o.F, { a: "end", g: 1, c: rq(o.F, R) }); }
+    if (o.cable) { const a = S(26, 15), e = S(70, 15), f = S(96, 15); h += l(a[0], a[1], f[0], f[1], { w: 1.6 }) + fl(a[0], a[1], e[0], e[1], { c: R, w: 3, k: 10 }) + t(234, 22, o.cable, { g: 1, c: rq(o.cable, R) }); }
     return h + lignes(262, 38, o.L) + `</svg>`; };
   // Un frein à disque, vu par la tranche : le disque, son axe, deux plaquettes qui le serrent. o.N (l'effort de chaque plaquette), o.r (le rayon moyen), o.L.
   D.frein = (o) => svg(400, 132, `Un frein à disque vu par la tranche : deux plaquettes serrent le disque. ${[o.N, o.r].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + bo(175, 14, 10, 98, { r: 2, f: GRIS, fo: 0.8 }) + l(120, 112, 250, 112, { w: 1, d: "9 3 2 3" })
@@ -382,6 +384,84 @@
   D.roue = (o) => svg(400, 140, `Une roue sur le sol. ${[o.d ? "Diamètre : " + o.d : "", o.N, o.T, o.C].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + hachures(20, 250, 112) + rond(130, 68, 44, { f: "#fff", w: 2.6 }) + rond(130, 68, 38, { w: 1 }) + rond(130, 68, 4, { f: "currentColor" })
     + (o.N ? fl(130, 112, 130, 76, { c: B, w: 3, k: 10 }) + t(80, 104, o.N, { a: "end", g: 1, c: rq(o.N, B) }) : "") + (o.T ? fl(130, 112, 190, 112, { c: R, w: 3, k: 10 }) + t(162, 135, o.T, { a: "middle", g: 1, c: rq(o.T, R) }) : "")
     + (o.C ? che("M108 47 A30 30 0 0 1 152 47", { c: R, w: 2.6 }) + `<polygon points="154,50 143,47 150,39" fill="${R}"/>` + t(130, 15, o.C, { a: "middle", g: 1, c: rq(o.C, R) }) : "") + (o.d ? cote(204, 24, 204, 112) + t(210, 64, o.d, { g: 1 }) + t(210, 77, "diamètre", { t: 9.5 }) : "") + lignes(282, 40, o.L) + `</svg>`;
+
+  /* ---------- Terminale, séquence 11 : dynamique (PFD, inertie, énergie cinétique) (1er décembre) ---------- */
+  const AC = "#6741d9";   // l'accélération : en violet, pour ne pas la confondre avec la vitesse (en bleu)
+  // Une rame de métro sur ses rails : o.m (écrit dans la caisse), o.v (la vitesse, flèche bleue), o.F (l'effort des moteurs ; o.frein : il la retient), o.L (lignes à droite).
+  D.rame = (o) => svg(410, 112, `Une rame de métro sur ses rails. ${[o.m, o.v, o.F].concat(o.L || []).filter(Boolean).join(". ")}.`, 460) +
+    l(10, 92, 262, 92, { w: 2.6 }) + Array.from({ length: 18 }, (_, i) => l(14 + i * 14, 97, 22 + i * 14, 97, { w: 3, o: 0.4 })).join("") +
+    che("M50 80 V44 Q50 36 58 36 H200 Q211 36 214 48 L217 80 Z", { f: GRIS, fo: 0.6 }) +
+    [62, 86, 110, 134, 158, 182].map((x) => bo(x, 42, 16, 12, { f: "#fff", r: 2, w: 1.2 })).join("") + che("M200 42 H208 L211 54 H200 Z", { f: "#fff", w: 1.2 }) +
+    [70, 92, 170, 192].map((x) => rond(x, 85, 6.5, { f: "#fff", w: 2 })).join("") +
+    (o.m ? t(133, 72, o.m, { a: "middle", t: 10.5, g: 1 }) : "") + (o.v ? fl(104, 20, 158, 20, { c: B, w: 2.4 }) + t(164, 24, o.v, { g: 1, c: rq(o.v, B) }) : "") +
+    (o.F ? (o.frein ? fl(48, 62, 8, 62, { c: R, w: 3, k: 11 }) + t(6, 108, o.F, { g: 1, c: rq(o.F, R) }) : fl(219, 62, 262, 62, { c: R, w: 3, k: 11 }) + t(222, 52, o.F, { g: 1, c: rq(o.F, R) })) : "") +
+    lignes(o.F && !o.frein ? 294 : 274, 40, o.L) + `</svg>`;
+  // Une cabine d'ascenseur pendue à son câble : o.m (dans la cabine), o.T (la tension du câble, vers le haut), o.P (le poids, vers le bas), en rouge ;
+  // o.v ("haut" ou "bas" : la vitesse, flèche bleue à gauche), o.a (l'accélération, flèche violette à droite, son texte ; o.aBas : vers le bas), o.L (lignes à droite).
+  D.cabine = (o) => svg(400, 150, `Une cabine d'ascenseur pendue à son câble. ${[o.m, o.T, o.P, o.v ? "elle va vers le " + o.v : "", o.a].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) +
+    bo(80, 0, 60, 6, { f: GRIS, fo: 0.85, r: 1, w: 1 }) + l(110, 6, 110, 46, { w: 2 }) + bo(76, 46, 68, 62, { f: "#fff3bf", fo: 0.9, w: 2 }) + t(110, 64, "cabine", { a: "middle", t: 10.5 }) + (o.m ? t(110, 86, o.m, { a: "middle", g: 1 }) : "") +
+    (o.T ? fl(110, 46, 110, 12, { c: R, w: 3, k: 10 }) + t(118, 26, o.T, { g: 1, c: rq(o.T, R) }) : "") + (o.P ? fl(110, 108, 110, 146, { c: R, w: 3, k: 10 }) + t(118, 136, o.P, { g: 1, c: rq(o.P, R) }) : "") +
+    (o.v ? (o.v === "bas" ? fl(62, 56, 62, 98, { c: B, w: 2.4 }) : fl(62, 98, 62, 56, { c: B, w: 2.4 })) + t(54, 81, "v", { a: "end", g: 1, c: B, t: 12 }) : "") +
+    (o.a ? (o.aBas ? fl(158, 56, 158, 98, { c: AC, w: 2.4 }) : fl(158, 98, 158, 56, { c: AC, w: 2.4 })) + t(166, 81, o.a, { g: 1, c: rq(o.a, AC) }) : "") + lignes(258, 44, o.L) + `</svg>`;
+  // Le chariot d'un pont roulant, qui roule sous sa poutre, et la charge pendue au câble : o.m (dans la charge) ; o.F (la traction, vers l'avant), o.Fr (la résistance, vers l'arrière), en rouge ;
+  // o.v (la vitesse, en bleu), o.a (l'accélération, en violet), sous la charge ; o.N (le moteur du chariot et sa vitesse) ; o.L (lignes à droite).
+  D.pontRoulant = (o) => { const F = [o.v && [o.v, B], o.a && [o.a, AC]].filter(Boolean);
+    return svg(410, 122 + F.length * 16, `Le chariot d'un pont roulant, sous sa poutre, et la charge pendue au câble. ${[o.m, o.F, o.Fr, o.v, o.a, o.N].concat(o.L || []).filter(Boolean).join(". ")}.`, 460) +
+      bo(10, 8, 250, 12, { f: GRIS, fo: 0.85, r: 1 }) + t(14, 34, "poutre", { t: 9.5 }) + rond(106, 25, 5, { f: "#fff", w: 1.8 }) + rond(154, 25, 5, { f: "#fff", w: 1.8 }) + bo(92, 30, 76, 26, { f: GRIS, fo: 0.6 }) +
+      (o.N ? t(118, 47, "chariot", { a: "middle", t: 10 }) + rond(152, 43, 9, { f: "#fff" }) + t(152, 47, "M", { a: "middle", g: 1, t: 10 }) + t(176, 47, o.N, { g: 1, c: rq(o.N, B) }) : t(130, 47, "chariot", { a: "middle", t: 10 })) +
+      l(130, 56, 130, 78, { w: 2 }) + bo(100, 78, 60, 32, { f: "#fff3bf", fo: 0.9, w: 2 }) + (o.m ? t(130, 98, o.m, { a: "middle", g: 1 }) : "") +
+      (o.F ? fl(170, 43, 214, 43, { c: R, w: 3, k: 10 }) + t(218, 47, o.F, { g: 1, c: rq(o.F, R) }) : "") + (o.Fr ? fl(90, 43, 46, 43, { c: R, w: 3, k: 10 }) + t(12, 62, o.Fr, { g: 1, c: rq(o.Fr, R) }) : "") +
+      F.map(([s, c], i) => fl(100, 126 + i * 16, 152, 126 + i * 16, { c, w: 2.4 }) + t(158, 130 + i * 16, s, { g: 1, c: rq(s, c) })).join("") + lignes(274, 40, o.L) + `</svg>`; };
+  // Un solide qui tourne autour de son axe, pour son moment d'inertie. o.forme :
+  //   "points" : o.n masses (o.m : chacune) à la distance o.d de l'axe, vues de dessus (un manège) ;
+  //   "cylindre" : plein, couché, o.D son diamètre ; o.e : son épaisseur (c'est un disque) ;   "sphere" : pleine, o.D son diamètre ;
+  //   "creux" : une couronne, o.De et o.Di ses diamètres extérieur et intérieur (ou o.R1 et o.R2 : ses rayons) ;   "pave" : o.A et o.B ses côtés, l'axe parallèle à la 3e arête ;
+  //   "deux" : le même tambour, rayon × o.k (o.J1, o.J2) ;   "pleinCouronne" : un disque plein et une couronne de même masse.
+  // o.m : la masse ; o.L : lignes à droite.
+  D.inertie = (o) => { const f = o.forme, axe = (x1, y1, x2, y2) => l(x1, y1, x2, y2, { w: 1, d: "9 3 2 3" }), ext = (x1, y1, x2, y2) => l(x1, y1, x2, y2, { w: 1, o: 0.55 });
+    let h = "", H = 140, xL = 214, yL = 40, nom = "";
+    if (f === "points") { const n = Math.max(1, Math.min(+o.n || 1, 12)), cx = 100, cy = 72, r = 54, pt = (i) => [cx + r * Math.cos(2 * Math.PI * i / n), cy - r * Math.sin(2 * Math.PI * i / n)];
+      nom = n > 1 ? `${n} masses ponctuelles qui tournent autour d'un axe, vues de dessus` : "une masse ponctuelle qui tourne autour d'un axe";
+      h = (n > 1 ? rond(cx, cy, r, { w: 1, d: "4 4" }) : "") +
+        Array.from({ length: n }, (_, i) => `<circle cx="${pt(i)[0].toFixed(1)}" cy="${pt(i)[1].toFixed(1)}" r="6.5" fill="${O}" stroke="#8a5a00" stroke-width="1.5"/>`).join("") +
+        rond(cx, cy, 5, { f: "#fff", w: 2 }) + rond(cx, cy, 1.5, { f: "currentColor" }) + t(cx - 9, cy + 20, "axe", { t: 9.5, a: "end" }) + cote(cx, cy + 0.01, cx + r - 7, cy) +
+        (o.d ? t(cx + r / 2, cy - 7, o.d, { a: "middle", g: 1 }) : "") + (o.m ? t(cx + r + 4, cy + 22, o.m, { g: 1 }) : ""); }
+    else if (f === "cylindre") { const lg = o.e ? 26 : 84, x0 = 104 - lg / 2, x1 = x0 + lg;
+      nom = o.e ? "un disque plein (un cylindre court)" : "un cylindre plein, couché, qui tourne autour de son axe";
+      h = che(`M${x0} 30 H${x1} A14 40 0 0 1 ${x1} 110 H${x0} A14 40 0 0 1 ${x0} 30 Z`, { f: GRIS, fo: 0.5, w: 1.6 }) + `<ellipse cx="${x1}" cy="70" rx="14" ry="40" fill="${GRIS}" fill-opacity="0.9" stroke="currentColor" stroke-width="1.6"/>` +
+        axe(x0 - 30, 70, x1 + 21, 70) + (o.m ? t(104, 20, o.m, { a: "middle", g: 1 }) : "");
+      if (o.D) h += ext(x1, 30, x1 + 30, 30) + ext(x1, 110, x1 + 30, 110) + cote(x1 + 26, 30, x1 + 26, 110) + t(x1 + 32, 74, o.D, { g: 1 });
+      if (o.e) { h += ext(x0, 110, x0, 128) + ext(x1, 110, x1, 128) + cote(x0, 124, x1, 124) + t((x0 + x1) / 2, 138, o.e, { a: "middle", g: 1 }); H = 144; }
+      xL = o.D ? x1 + 100 : x1 + 40; }
+    else if (f === "sphere") { nom = "une sphère pleine qui tourne autour d'un axe passant par son centre";
+      h = rond(104, 72, 46, { f: GRIS, fo: 0.55, w: 1.8 }) + `<ellipse cx="104" cy="72" rx="46" ry="12" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="4 3"/>` + axe(104, 12, 104, 132) +
+        (o.D ? ext(58, 72, 58, 136) + ext(150, 72, 150, 136) + cote(58, 132, 150, 132) + t(104, 147, o.D, { a: "middle", g: 1 }) : "") + (o.m ? t(146, 28, o.m, { g: 1 }) : "");
+      H = 152; xL = 226; }
+    else if (f === "creux") { const cx = 100, cy = 76, Re = 50, Ri = 33, an = (r) => `M${cx - r} ${cy} a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0 Z`;
+      nom = "une couronne (un cylindre creux) vue de face";
+      h = `<path d="${an(Re)} ${an(Ri)}" fill="${GRIS}" fill-opacity="0.75" fill-rule="evenodd" stroke="currentColor" stroke-width="1.6"/>` + rond(cx, cy, 2.5, { f: "currentColor" }) + (o.m ? t(cx, 17, o.m, { a: "middle", g: 1 }) : "");
+      if (o.De) { h += ext(cx - Re, cy, cx - Re, 144) + ext(cx + Re, cy, cx + Re, 144) + cote(cx - Re, 140, cx + Re, 140) + t(cx, 156, "Ø ext. " + o.De, { a: "middle", g: 1 }); H = 162; }
+      if (o.Di) h += cote(cx - Ri, cy, cx + Ri, cy) + t(cx, cy - 8, "Ø int.", { a: "middle", t: 10 }) + t(cx, cy + 20, o.Di, { a: "middle", g: 1 });
+      if (o.R1) h += fl(cx, cy, 138.3, 43.9, { w: 1.6, k: 7 }) + t(142, 40, o.R1, { g: 1 }) + fl(cx, cy, cx, cy + Ri, { w: 1.6, k: 7 }) + t(cx + 6, cy + 25, o.R2, { g: 1 });
+      xL = 176; }
+    else if (f === "pave") { const x0 = 56, y0 = 56, w = 92, hh = 58, dx = 34, dy = -24, cx = x0 + w / 2, cy = y0 + hh / 2;
+      nom = "un parallélépipède qui tourne autour d'un axe passant par son centre";
+      h = che(`M${x0} ${y0} L${x0 + dx} ${y0 + dy} H${x0 + w + dx} L${x0 + w} ${y0} Z`, { f: GRIS, fo: 0.35 }) + che(`M${x0 + w} ${y0} L${x0 + w + dx} ${y0 + dy} V${y0 + hh + dy} L${x0 + w} ${y0 + hh} Z`, { f: GRIS, fo: 0.7 }) +
+        bo(x0, y0, w, hh, { f: GRIS, fo: 0.5, r: 0 }) + axe(cx - 1.1 * dx, cy - 1.1 * dy, cx + 2.2 * dx, cy + 2.2 * dy) + rond(cx, cy, 2.5, { f: "currentColor" }) +
+        (o.A ? cote(x0, y0 + hh + 12, x0 + w, y0 + hh + 12) + t(cx, y0 + hh + 27, o.A, { a: "middle", g: 1 }) : "") + (o.B ? cote(x0 - 12, y0, x0 - 12, y0 + hh) + t(x0 - 18, cy + 4, o.B, { a: "end", g: 1 }) : "") +
+        t(190, 28, "axe ∥ à la", { t: 10 }) + t(190, 41, "3e arête", { t: 10 });
+      H = 148; xL = 262; }
+    else if (f === "deux") { const k = Math.min(Math.max(+String(o.k || 2).replace(",", ".") || 2, 1.2), 3), r2 = Math.round(18 * k), c2 = 104 + r2;
+      nom = `deux tambours de même masse, vus de face : le second a un rayon ${o.k} fois plus grand`;
+      h = rond(52, 72, 18, { f: GRIS, fo: 0.6, w: 1.6 }) + rond(c2, 72, r2, { f: GRIS, fo: 0.6, w: 1.6 }) + fl(52, 72, 70, 72, { w: 1.4, k: 6 }) + t(60, 66, "R", { a: "middle", g: 1, t: 10.5 }) +
+        fl(c2, 72, c2 + r2, 72, { w: 1.4, k: 6 }) + t(c2, 72 - r2 - 7, "R × " + o.k, { a: "middle", g: 1, t: 10.5 }) + (o.J1 ? t(52, 142, o.J1, { a: "middle", g: 1 }) : "") + (o.J2 ? t(c2, 142, o.J2, { a: "middle", g: 1 }) : "");
+      H = 150; xL = c2 + r2 + 18; }
+    else if (f === "pleinCouronne") { nom = "un disque plein et une couronne de même masse et de même diamètre";
+      h = rond(60, 70, 40, { f: GRIS, fo: 0.7, w: 1.6 }) + rond(60, 70, 3, { f: "currentColor" }) +
+        `<path d="M130 70 a40 40 0 1 0 80 0 a40 40 0 1 0 -80 0 Z M142 70 a28 28 0 1 0 56 0 a28 28 0 1 0 -56 0 Z" fill="${GRIS}" fill-opacity="0.9" fill-rule="evenodd" stroke="currentColor" stroke-width="1.6"/>` +
+        che("M170 42 V98 M142 70 H198", { w: 2 }) + rond(170, 70, 7, { f: "#fff", w: 1.6 }) + t(60, 128, "disque plein", { a: "middle", g: 1 }) + t(170, 128, "couronne", { a: "middle", g: 1 });
+      xL = 232; }
+    return svg(400, Math.max(H, yL + (o.L || []).length * 17 + 4), `${nom}. ${[o.m, o.d, o.D, o.e, o.De, o.Di, o.A, o.B, o.J1, o.J2].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + h + lignes(xL, yL, o.L) + `</svg>`; };
 
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();
