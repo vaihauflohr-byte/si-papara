@@ -564,9 +564,13 @@ Première et de la Seconde SI. Adresses directes : `robots.html#keyestudio/sumo`
   compilateur de MakeCode (pxt-microbit 9.0.12) : les 16 étapes du tutoriel Keyestudio et les 14 de la Maqueen lues par
   l'analyseur de tutoriels de MakeCode, chaque indice transformé en vrais blocs (aucun bloc gris), le programme final et
   le programme de départ compilés pour chaque robot ; la page testée dans Chrome (garder, reprendre, recommencer,
-  téléphone). Ensuite, le compte et « En direct » testés dans Chrome en mode démo (49 vérifications : élève pas
-  connecté puis connecté, autre poste, recommencer, aperçu, vignettes et copie côté professeur, Seconde SI, BTS). Pas
-  encore essayé sur les robots eux-mêmes ni avec le vrai MakeCode chargé dans la page.
+  téléphone). Ensuite, le compte et « En direct » testés dans Chrome en mode démo
+  (49 vérifications : élève pas connecté puis connecté, autre poste, recommencer, aperçu, vignettes et copie côté
+  professeur, Seconde SI, BTS). **Essai réel le 1er décembre au soir**, dans le Chrome du professeur : `robots.sql` passé
+  dans Supabase (table, fonctions, droits et contrainte de `direct` vérifiés), puis, avec le vrai MakeCode chargé dans la
+  page : tutoriel sumo (blocs Robot en français, étapes), programme libre, programme parti sur le compte d'un élève
+  d'essai, repris sur un « autre poste », vu dans « En direct » (vignette, en grand, copie ouverte dans MakeCode) ;
+  l'élève d'essai a été supprimé ensuite. Pas encore essayé sur les robots eux-mêmes (envoi par le câble USB).
 - **Il faut Internet**, et que le réseau du lycée laisse passer makecode.microbit.org (au bout de 40 s sans réponse, la
   page le dit).
 

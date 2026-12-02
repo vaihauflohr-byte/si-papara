@@ -345,6 +345,9 @@
     return { name: ROBOTS[robot].nom, meta: {}, editor: "blocksprj", target: "microbit", pubId: "", pubCurrent: false };
   }
 
+  // « de Teva », « d'Aiata » (le nom de l'élève dont le professeur ouvre une copie)
+  const deNom = (n) => (!n ? "de l'élève" : (/^[aeiouyàâäéèêëîïôöùûüœæ]/i.test(n) ? "d'" : "de ") + n);
+
   // la copie qu'ouvre le professeur depuis « En direct » (robots:a-ouvrir, posée par assets/prof.js)
   function lireCopie() {
     try {
@@ -357,7 +360,7 @@
     fermerEditeur();
     if (!MK || !MK[robot]) { document.body.classList.add("rb-plein"); $("cadre").innerHTML = `<div class="rb-charge">Le contenu des robots n'est pas chargé (contenu/robots.js).</div>`; return; }
     document.body.classList.add("rb-plein");
-    $("titre-ed").textContent = copie ? "Copie · programme de " + (copie.de || "l'élève") + " · " + ROBOTS[robot].court : ROBOTS[robot].court + " · " + ACTIVITES[act].nom;
+    $("titre-ed").textContent = copie ? "Copie · programme " + deNom(copie.de) + " · " + ROBOTS[robot].court : ROBOTS[robot].court + " · " + ACTIVITES[act].nom;
     $("etat").textContent = "";
     const k = cle(robot, act), jeton = {};
     ouverture = jeton;
@@ -385,7 +388,7 @@
     ouverture = null;
 
     const projetCopie = copie ? JSON.parse(JSON.stringify(copie.projet)) : null;
-    if (projetCopie) { projetCopie.header.id = "copie-" + Date.now(); projetCopie.header.name = "Copie de " + (copie.de || "l'élève"); }
+    if (projetCopie) { projetCopie.header.id = "copie-" + Date.now(); projetCopie.header.name = "Copie " + deNom(copie.de); }
     $("cadre").innerHTML = `<div class="rb-charge" id="charge"><b>MakeCode se charge…</b><span class="discret">Il faut Internet. La première fois, cela peut prendre une minute.</span></div>`;
     const iframe = document.createElement("iframe");
     iframe.title = "MakeCode";
