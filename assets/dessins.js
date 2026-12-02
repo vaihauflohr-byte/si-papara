@@ -468,15 +468,17 @@
   // o.e (l'empattement, coté au-dessus), o.d (de l'axe des roues à G), o.xG (d / e, pour placer G ; 0,35 par défaut) ; o.P (le poids, en rouge) ;
   // o.Nr, o.Nb (le sol sur les roues et sur la bille, en bleu, sous les contacts) ; o.T (le sol pousse les roues vers l'avant, en rouge) ;
   // o.F et o.hc (l'adversaire pousse la lame, à la hauteur h_c) ; o.AB (les contacts nommés A et B) ;
-  // o.dyna (le robot pousse un dynamomètre fixé à un support : ce qu'il indique) ; o.balance (les roues sur une balance, la bille sur une cale : ce qu'indique la balance) ; o.L (lignes).
+  // o.dyna (le robot pousse un dynamomètre fixé à un support : ce qu'il indique) ; o.balance (les roues sur une balance, la bille sur une cale : ce qu'indique la balance) ;
+  // o.a (l'accélération, flèche violette au-dessus ; o.aRecul : vers l'arrière, il freine) ; o.hG (la hauteur de G, cotée) ; o.trott (une trottinette : deux roues, le plateau, la potence) ; o.L (lignes).
   D.sumo = (o) => { const xA = 60, xB = 210, yS = 112, bal = !!o.balance, sol = bal ? 126 : yS, yG = 75,
       xG = +(xA + 150 * Math.min(0.6, Math.max(0.08, o.xG == null || isNaN(o.xG) ? 0.35 : +o.xG))).toFixed(1),
       hpx = Math.min(46, Math.max(18, (parseFloat(String(o.hc || "").replace(/[^\d,]/g, "").replace(",", ".")) || 24) * 1.25)), yF = +(yS - hpx).toFixed(1), xLame = +(226 + 16 * (yF - 60) / 46).toFixed(1),
       N = o.Nr || o.Nb, H = N ? 152 : bal ? 150 : o.T ? 130 : 124;
-    let h = svg(420, H, `Le robot sumo vu de côté : deux roues motrices à l'arrière, une bille folle à l'avant, la lame devant${o.dyna ? ", qui pousse un dynamomètre fixé à un support" : ""}${bal ? " ; les roues sont posées sur une balance, la bille sur une cale" : ""}. ${[o.e, o.d, o.P, o.Nr, o.Nb, o.T, o.F, o.hc, o.dyna, o.balance].concat(o.L || []).filter(Boolean).join(". ")}.`, 470);
-    h += hachures(10, 320, sol) + (bal ? bo(30, 112, 60, 14, { f: "#fff", r: 2 }) + t(60, 123, o.balance, { a: "middle", g: 1, t: 10, c: B }) + t(60, 146, "balance", { a: "middle", t: 9.5 }) + bo(198, 112, 24, 14, { f: GRIS, fo: 0.5, r: 1 }) + t(210, 146, "cale", { a: "middle", t: 9.5 }) : "");
-    h += bo(36, 58, 190, 34, { f: GRIS, fo: 0.6 }) + che("M226 60 L242 106 H226 Z", { f: GRIS, fo: 0.9 }) + rond(xA, 94, 18, { f: "#fff", w: 2.4 }) + rond(xA, 94, 3, { f: "currentColor" }) +
-      l(xB, 92, xB, 100, { w: 2 }) + rond(xB, 106, 6, { f: "#fff", w: 1.8 }) + rond(xG, yG, 5, { f: "#fff", w: 1.6 }) + l(xG - 5, yG, xG + 5, yG, { w: 1 }) + l(xG, yG - 5, xG, yG + 5, { w: 1 }) + t(xG - 8, yG - 6, "G", { a: "end", g: 1, t: 10.5 });
+    let h = svg(420, H, `${o.trott ? "Une trottinette vue de côté : la roue arrière motrice, la roue avant" : "Le robot sumo vu de côté : deux roues motrices à l'arrière, une bille folle à l'avant, la lame devant"}${o.dyna ? ", qui pousse un dynamomètre fixé à un support" : ""}${bal ? " ; les roues sont posées sur une balance, la bille sur une cale" : ""}. ${[o.e, o.d, o.hG, o.P, o.Nr, o.Nb, o.T, o.a, o.F, o.hc, o.dyna, o.balance].concat(o.L || []).filter(Boolean).join(". ")}.`, 470);
+    h += hachures(10, o.hc ? 320 : o.dyna ? 316 : 292, sol) + (bal ? bo(30, 112, 60, 14, { f: "#fff", r: 2 }) + t(60, 123, o.balance, { a: "middle", g: 1, t: 10, c: B }) + t(60, 146, "balance", { a: "middle", t: 9.5 }) + bo(198, 112, 24, 14, { f: GRIS, fo: 0.5, r: 1 }) + t(210, 146, "cale", { a: "middle", t: 9.5 }) : "");
+    h += (o.trott ? bo(46, 87, 180, 7, { f: GRIS, fo: 0.85, r: 2 }) + l(216, 88, 202, 28, { w: 3 }) + l(190, 28, 214, 28, { w: 3 }) + rond(xB, 94, 18, { f: "#fff", w: 2.4 }) + rond(xB, 94, 3, { f: "currentColor" })
+        : bo(36, 58, 190, 34, { f: GRIS, fo: 0.6 }) + che("M226 60 L242 106 H226 Z", { f: GRIS, fo: 0.9 }) + l(xB, 92, xB, 100, { w: 2 }) + rond(xB, 106, 6, { f: "#fff", w: 1.8 })) +
+      rond(xA, 94, 18, { f: "#fff", w: 2.4 }) + rond(xA, 94, 3, { f: "currentColor" }) + rond(xG, yG, 5, { f: "#fff", w: 1.6 }) + l(xG - 5, yG, xG + 5, yG, { w: 1 }) + l(xG, yG - 5, xG, yG + 5, { w: 1 }) + t(xG - 8, yG - 6, "G", { a: "end", g: 1, t: 10.5 });
     if (o.AB) h += t(xA - 14, yS - 3, "A", { a: "end", g: 1, t: 10.5 }) + t(xB - 12, yS - 3, "B", { a: "end", g: 1, t: 10.5 });
     if (o.e) h += l(xA, 26, xA, 76, { w: 1, d: "3 3", o: 0.6 }) + l(xB, 26, xB, 99, { w: 1, d: "3 3", o: 0.6 }) + cote(xA, 30, xB, 30) + t((xA + xB) / 2, 24, o.e, { a: "middle", g: 1 });
     if (o.d) h += l(xA, 44, xA, 76, { w: 1, d: "3 3", o: 0.6 }) + l(xG, 44, xG, yG - 6, { w: 1, d: "3 3", o: 0.6 }) + cote(xA, 48, xG, 48) + (xG - xA < 64 ? t(xG + 6, 53, o.d, { g: 1 }) : t((xA + xG) / 2, 42, o.d, { a: "middle", g: 1 }));
@@ -486,9 +488,11 @@
     if (o.T) h += fl(xA, sol + 6, xA + 56, sol + 6, { c: R, w: 3, k: 10 }) + `<g stroke="#fff" stroke-width="3.5" style="paint-order:stroke">${t(xA + 62, sol + 10, o.T, { g: 1, c: rq(o.T, R) })}</g>`;   // un liseré blanc : le texte reste lisible sur les hachures
     if (o.F) h += fl(300, yF, xLame + 2, yF, { c: R, w: 3, k: 10 }) + t(250, yF - 7, o.F, { g: 1, c: rq(o.F, R) });
     if (o.hc) h += cote(312, yF, 312, yS) + t(318, (yF + yS) / 2 + 4, o.hc, { g: 1 });
+    if (o.a) h += (o.aRecul ? fl(290, 46, 234, 46, { c: AC, w: 2.4 }) : fl(234, 46, 290, 46, { c: AC, w: 2.4 })) + t(234, 38, o.a, { g: 1, c: rq(o.a, AC) });
+    if (o.hG) h += l(xG + 5, yG, xG + 16, yG, { w: 1, o: 0.6 }) + cote(xG + 12, yG, xG + 12, yS) + t(xG + 18, 100, o.hG, { g: 1 });
     if (o.dyna) h += che("M243 84 H256 M296 84 H314", { w: 2 }) + bo(256, 74, 40, 20, { f: "#fff", r: 3 }) + `<path d="M261 84 l3 -6 l4 12 l4 -12 l4 12 l4 -12 l4 12 l3 -6" fill="none" stroke="currentColor" stroke-width="1.3"/>` +
       l(314, 62, 314, sol, { w: 3 }) + Array.from({ length: 4 }, (_, i) => l(314, 70 + i * 12, 322, 64 + i * 12, { w: 1, o: 0.5 })).join("") + t(276, 68, o.dyna, { a: "middle", g: 1, c: B }) + t(276, 106, "dynamomètre", { a: "middle", t: 9.5 });
-    return h + lignes(o.dyna ? 14 : 300, o.dyna ? 20 : 24, o.L, { pas: o.dyna ? 15 : 17 }) + `</svg>`; };
+    return h + lignes(o.dyna ? 14 : 300, o.dyna ? 20 : o.a ? 62 : 24, o.L, { pas: o.dyna ? 15 : 17 }) + `</svg>`; };
   // Le robot vu de dessus, dans le carré que permet le règlement : o.dims (« 225 × 170 mm »), o.lim (le côté du carré, 200 par défaut), o.L (lignes à droite).
   D.encombrement = (o) => { const v = String(o.dims).split("×").map((x) => parseFloat(x.replace(/[^\d,]/g, "").replace(",", ".")) || 200), k = 0.5, x0 = 64, y0 = 16, c = (o.lim || 200) * k, w = v[0] * k, hh = v[1] * k, yb = y0 + Math.max(c, hh);
     return svg(400, yb + 34, `Le robot vu de dessus : ${v[0]} mm sur ${v[1]} mm. En pointillés, le carré de ${o.lim || 200} mm de côté que permet le règlement. ${(o.L || []).join(". ")}.`, 450) +

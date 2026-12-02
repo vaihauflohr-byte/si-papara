@@ -382,6 +382,50 @@
     ["Pendant un combat de", (b) => D("conso", { nom: "les moteurs", P: b[1], t: b[0], E: "E = ? J" }), "E = P × t, avec t en secondes (1 min = 60 s)."],
     ["Exprime cette énergie en kJ", (b) => D("plaque", { titre: "BATTERIE", cases: [["énergie stockée", b[0]], ["en kJ", "?"]] }), "1 W·h = 3 600 J : multiplie par 3 600, puis divise par 1 000 pour des kJ."]
   ];
+  /* ---------- Robot sumo · démarrage, freinage, inertie des roues, transfert de charge ---------- */
+  const hG_ = (s) => String(s).replace(/^hG/, "h_G");
+  const MOM_TR = `${F("m × a × h<sub>G</sub>", "e")}`;
+  I["tsi-sumo-demarrage"] = [
+    ["effort normal sur les roues motrices N", (b) => D("sumo", { Nr: Nr_(b[1]), T: "T max", a: "a max = ?", L: ["robot de " + b[0], b[2]] }),
+      `Deux étapes : <b>1.</b> la poussée maximale du sol, T = µ × N<sub>r</sub>. <b>2.</b> a = ${F("T", "m")}.`],
+    ["en avant de l'axe des roues motrices, µ", (b) => D("sumo", { e: b[1], d: b[2], xG: nbx(b[2]) / nbx(b[1]), P: "P", Nr: "N_r", Nb: "N_b", T: "T", a: "a max = ?", L: ["robot de " + b[0], b[3]] }),
+      `Trois étapes : <b>1.</b> P = m × g, puis ${MOM_R}. <b>2.</b> T = µ × N<sub>r</sub>. <b>3.</b> a = ${F("T", "m")}.`],
+    ["Quel effort tangentiel total le sol doit-il exercer", (b) => D("sumo", { T: "T = ?", a: "a = " + expo(b[1]), L: ["robot de " + b[0], "résistances", "négligées"] }), "PFD : T = m × a."],
+    ["résistances au roulement f =", (b) => D("sumo", { T: b[0], a: "a = ?", L: ["résistances :", b[1], "masse " + b[2]] }), `PFD : T − f = m × a, donc a = ${F("T − f", "m")}.`],
+    ["Effort normal minimal", (b) => D("sumo", { Nr: "N_r min = ?", T: "T", a: "a = " + expo(b[0]), L: ["robot de " + b[1], b[2]] }),
+      `Deux étapes : <b>1.</b> il faut T = m × a. <b>2.</b> sans patinage, T ≤ µ × N<sub>r</sub>, donc N<sub>r</sub> = ${F("m × a", "µ")}.`],
+    ["Trottinette électrique", (b) => D("sumo", { trott: true, e: "e = " + b[1], d: "d = " + b[2], xG: nbx(b[2]) / nbx(b[1]), P: "P", Nr: "N_r", T: "T", a: "a max = ?", L: [b[0] + " en charge", b[3]] }),
+      `Trois étapes : <b>1.</b> P = m × g ; les moments autour du contact de la roue avant : N<sub>r</sub> = ${F("P × (e − d)", "e")}. <b>2.</b> T = µ × N<sub>r</sub>. <b>3.</b> a = ${F("T", "m")}.`],
+    ["Durée pour atteindre", (b) => D("sumo", { a: "a = " + expo(b[0]), L: ["départ arrêté", "vitesse visée :", expo(b[1]), "durée = ? ms"] }), `t = ${F("v", "a")}, en secondes ; × 1 000 pour des ms.`],
+    ["Distance parcourue pour atteindre", (b) => D("sumo", { a: "a = " + expo(b[0]), L: ["départ arrêté", "vitesse visée :", expo(b[1]), "distance = ? mm"] }),
+      `Deux étapes : <b>1.</b> la durée, t = ${F("v", "a")}. <b>2.</b> la distance, x = ${F("1", "2")} × a × t², en mètres ; × 1 000 pour des mm.`],
+    ["Vitesse atteinte au bout de", (b) => D("sumo", { a: "a = " + expo(b[0]), L: ["départ arrêté", "au bout de " + b[1], "v = ?"] }), "v = a × t, avec t en secondes (1 ms = 0,001 s)."],
+    ["Distance parcourue en", (b) => D("sumo", { a: "a = " + expo(b[0]), L: ["départ arrêté", "pendant " + b[1], "distance = ? mm"] }),
+      `x = ${F("1", "2")} × a × t², avec t en secondes ; × 1 000 pour des mm.`],
+    ["Freinage roues motrices bloquées", (b) => D("sumo", { Nr: Nr_(b[1]), L: [b[0], b[2], "lancé à " + expo(b[3]), "roues bloquées :", "distance = ? mm"] }),
+      `Trois étapes : <b>1.</b> la force de freinage, T = µ × N<sub>r</sub>. <b>2.</b> la décélération, a = ${F("T", "m")}. <b>3.</b> la distance, d = ${F("v²", "2 × a")}, en mètres ; × 1 000 pour des mm.`],
+    ["Accélération constante minimale", (b) => D("sumo", { a: "a = ?", L: ["depuis l'arrêt :", expo(b[0]), "en " + b[1]] }), `v² = 2 × a × x, donc a = ${F("v²", "2 × x")}, avec x en mètres.`],
+    ["Critère de l'exigence Ex5", (b, q) => { const c = (/≥ ([\d,]+ m·s−\d)/.exec(String(q.enonce).replace(/<[^>]+>/g, "")) || [0, ""])[1];
+      return D("plaque", { titre: "EXIGENCE EX5 « SE DÉPLACER »", cases: [["le calcul donne", expo(b[0])], ["Ex5 demande", "≥ " + expo(c)]] }); }],
+    ["assimilée à un disque homogène", (b) => D("roue", { L: ["disque homogène", "m = " + b[0], "R = " + b[1], "J = ?"] }),
+      `J = ${F("1", "2")} × m × R², avec m en kg et R en m ; × 1 000 000 pour l'avoir en × 10<sup>−6</sup> kg·m².`],
+    ["Les deux roues motrices ont chacune un moment d'inertie", (b) => D("arbre", { J: expo(b[0]), L: ["2 roues de rayon", b[1], "masse équivalente", "= ? g"] }),
+      `Masse équivalente = ${F("2 × J", "R²")}, avec J en kg·m² et R en m ; × 1 000 pour des grammes.`],
+    ["Accélération en tenant compte de leur inertie", (b) => D("sumo", { T: b[0], a: "a = ?", L: ["robot de " + b[1], "+ roues : " + b[3], "(masse équivalente)"] }),
+      `Les roues comptent en plus pour leur masse équivalente : a = ${F("T", "m + m<sub>éq</sub>")}, les masses en kg.`],
+    ["Erreur relative (en %) commise sur l'accélération", (b) => D("sumo", { T: b[0], L: ["robot de " + b[1], "roues : " + b[2], "erreur sur a = ? %"] }),
+      `Deux étapes : <b>1.</b> a sans les roues = ${F("T", "m")} ; a avec les roues = ${F("T", "m + m<sub>éq</sub>")}. <b>2.</b> erreur = ${F("|a avec − a sans|", "a sans")} × 100.`],
+    ["transfert de charge compris", (b) => D("sumo", { e: b[2], d: b[3], xG: nbx(b[3]) / nbx(b[2]), hG: hG_(b[4]), a: expo(b[0]), Nr: "N_r = ?", Nb: "N_b", L: [b[1]] }),
+      `Deux étapes : <b>1.</b> à l'arrêt, N<sub>r</sub> = m × g × ${F("e − d", "e")}. <b>2.</b> l'accélération reporte en plus sur les roues motrices ${MOM_TR} : ajoute-le.`],
+    ["Supplément de charge reporté sur les roues motrices", (b) => D("sumo", { e: b[1], hG: hG_(b[2]), a: "a = " + expo(b[3]), Nr: "N_r", L: ["robot de " + b[0], "supplément = ?"] }),
+      `Supplément = ${MOM_TR}, avec h<sub>G</sub> et e dans la même unité.`],
+    ["corrigé du transfert de charge", (b) => D("sumo", { e: b[2], d: b[3], xG: nbx(b[3]) / nbx(b[2]), hG: hG_(b[4]), a: "mesure : " + expo(b[0]), Nr: "N_r", T: "T", L: [b[1], b[5], "a permise = ?"] }),
+      `Trois étapes : <b>1.</b> N<sub>r</sub> = m × g × ${F("e − d", "e")} + ${MOM_TR}, avec a mesurée. <b>2.</b> T = µ × N<sub>r</sub>. <b>3.</b> a permise = ${F("T", "m")}.`],
+    ["Écart relatif mesure / modèle", (b) => D("plaque", { titre: "ACCÉLÉRATION AU DÉMARRAGE", cases: [["modèle statique", expo(b[0].replace(/^[^=]*=\s*/, ""))], ["mesure", expo(b[1])], ["écart relatif", "? %"]] }),
+      `écart = ${F("|mesure − modèle|", "modèle")} × 100 : la référence est le modèle.`],
+    ["(décélération)", (b) => D("sumo", { e: b[2], d: b[3], xG: nbx(b[3]) / nbx(b[2]), hG: hG_(b[4]), a: "freinage " + expo(b[0]), aRecul: true, Nr: "N_r = ?", Nb: "N_b", L: [b[1]] }),
+      `Deux étapes : <b>1.</b> à l'arrêt, N<sub>r</sub> = m × g × ${F("e − d", "e")}. <b>2.</b> au freinage, la charge part vers l'avant : enlève ${MOM_TR}.`]
+  ];
   // dans les indices, « R_B » s'écrit avec le B en indice (dans les dessins, c'est assets/dessins.js qui le fait)
   I["tsi-s7-statique"].forEach((e) => { if (typeof e[2] === "string") e[2] = e[2].replace(/_([A-Za-z0-9]+)/g, "<sub>$1</sub>"); });
 })();
