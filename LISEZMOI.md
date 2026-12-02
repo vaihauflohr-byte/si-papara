@@ -676,6 +676,57 @@ Première et de la Seconde SI. Adresses directes : `robots.html#keyestudio/sumo`
   (124 vérifications, dont 8 sur le réglage), tutoriels avec le compilateur de MakeCode (étape et indices sans bloc
   gris, programmes compilés), tatami (le programme final, réglages compris, gagne).
 
+### Le mBot : un robot à carte Arduino, avec les mêmes blocs (2 décembre)
+
+Demande du professeur : « rajouter aussi le robot mBot » (mBot classique de Makeblock, carte mCore = Arduino Uno). Le
+mBot n'a pas de micro:bit : MakeCode ne sait pas le programmer. Choix : **l'élève reste dans la page Robots**, avec les
+mêmes blocs Robot, le même tutoriel sumo, le tatami, et ses programmes sur son compte ; c'est la page qui envoie le
+programme au robot, par le câble USB, depuis Chrome ou Edge (Web Serial, pas de logiciel à installer).
+
+Comment ça marche :
+
+- **Le programme de base du robot** (`outils/robots/arduino/sipvm.c`, compilé avec avr-gcc par `construire.sh`, qui
+  écrit `assets/robots-arduino-base.js`) : 9 ko écrits au début de la mémoire du robot. Il lit le programme de
+  l'élève, écrit à l'adresse 0x5000 sous une forme compacte, et l'exécute : plusieurs tâches à tour de rôle (« au
+  démarrage », chaque « toujours », « lorsque le bouton A est pressé », la télécommande), nombres entiers sur 32 bits.
+  Les branchements du mBot sont ceux de la bibliothèque Makeblock et du programme d'usine (roues M1/M2, ultrason
+  port 3, suiveur de ligne port 2, 2 lumières RVB, buzzer, bouton de la carte = bouton A, capteur de lumière,
+  récepteur de la télécommande : signal NEC, codes de la télécommande Makeblock).
+- **La traduction** (`assets/robots-arduino.js`, `traduire`) : le main.ts de MakeCode (le code des blocs) → ce code
+  compact. Elle connaît les blocs Robot, Base, Entrées (bouton A), Musique (les blocs « jouer » de MakeCode 9, le
+  tempo, les mélodies écrites, en fond ou en boucle), Boucles, Logique, Variables, Maths, les fonctions de l'élève.
+  Le mBot n'a pas d'écran : les blocs « afficher » attendent le même temps que sur la micro:bit (le compte à
+  rebours garde ses 5 s), « afficher nombre » envoie aussi le nombre sur le port série. Un bloc qu'il ne sait pas
+  faire (radio, LED, texte, accéléromètre, bouton B…) : message à l'élève avec la catégorie du bloc, rien n'est
+  envoyé.
+- **L'envoi** (`envoyer`) : le protocole du chargeur Arduino (STK500, comme l'IDE Arduino et mBlock) : relance du
+  robot par DTR, puis le programme de base et celui de l'élève page par page, relecture du programme de l'élève ;
+  115 200 bauds (optiboot), puis 57 600 (ancien chargeur) si le robot ne répond pas. 1,6 s pour un mBot.
+- **La page** : pour le mBot, MakeCode s'ouvre avec `controller=2` : son bouton **Télécharger** est confié à la page
+  (message `download`), comme le bouton « Envoyer au mBot » de la barre. Un panneau suit l'envoi ; la première fois,
+  l'élève choisit le port (« USB-SERIAL CH340 ») : Chrome s'en souvient ensuite. Sans Web Serial (Firefox, Safari,
+  tablette) : message « ouvre la page dans Chrome ou Edge, sur un ordinateur ».
+- **Les blocs dans MakeCode** : `outils/robots/pilote-mbot.ts` (mêmes blocs, plus « phare à gauche / à droite » et
+  la télécommande Makeblock) ne sert que dans MakeCode : il donne les blocs et le robot dessiné du simulateur.
+  Programme de test : `test-mbot.ts` (le mBot bipe le numéro du test, les phares montrent les résultats).
+  Tutoriel : `tuto-sumo.md`, passages `<!-- robots: mbot -->` (pas d'écran : le compte à rebours fait clignoter les
+  phares 5 fois ; mission 5 : les phares montrent ce que fait le robot). Tatami : modèle « mBot » (15 × 13 cm).
+- **La base** : `supabase/robots.sql` accepte `mbot` et `rover` (contrainte refaite : à rejouer une fois).
+
+Vérifications :
+
+- `outils/robots/arduino/tester-vm.js` (57) : le vrai programme de base, exécuté instruction par instruction dans un
+  ATmega328P simulé (avr8js), avec des programmes MakeCode traduits : broches des moteurs, lumières décodées bit par
+  bit, fréquences du buzzer, écho de l'ultrason, suiveur de ligne, bouton (appui court, appui long), signal de la
+  télécommande, pauses, tâches, mélodies, erreurs, le programme final du tutoriel et le programme de test.
+- `outils/robots/arduino/tester-envoi.js` (16) : l'envoi contre le **vrai chargeur optiboot** des cartes Arduino Uno,
+  exécuté lui aussi dans l'ATmega328P simulé (en temps réel, tampon de réception de 2 octets, chien de garde,
+  écriture de la flash) : programme écrit, chargeur intact, la carte redémarre seule sur le programme de l'élève ;
+  deuxième envoi ; ancien chargeur à 57 600 bauds ; port déjà pris ; rien au bout du câble.
+  (`OPTIBOOT=…/optiboot_atmega328.hex`, du dépôt ArduinoCore-avr.)
+- La page (Chrome sans écran, faux port série) : 24 vérifications ; tatami : le programme final du mBot gagne.
+- Reste à faire par le professeur : un envoi sur un vrai mBot (le câble, le port CH340 de l'ordinateur du lycée).
+
 ## 5. Ajouter du contenu
 
 Un fichier par groupe de séquences dans `contenu/` (ex. `1si-s3.js`, `tsi-s8.js`). Un module = un chapitre, avec `sequence` (regroupement à l'écran), `competences` (codes de `competences.js`), ses questions et ses mini-fiches :

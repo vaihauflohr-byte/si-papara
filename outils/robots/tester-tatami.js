@@ -102,6 +102,28 @@ const ecranTexte = (l) => l.map((v) => (v ? 1 : 0)).join("");
     verif("arrêter : roues à zéro", m.robot.vg === 0 && m.robot.vd === 0);
   }
 
+  console.log("\nLe programme final du tutoriel pour le mBot (compte à rebours aux phares), adversaire immobile");
+  {
+    const tuto = fs.readFileSync(path.join(__dirname, "tuto-sumo.md"), "utf8")
+      .replace(/<!-- robots: ([a-z, ]+) -->\n([\s\S]*?)<!-- \/robots -->\n/g, (t, r, dedans) => (r.split(",").map((y) => y.trim()).includes("mbot") ? dedans : ""));
+    const blocs = [...tuto.matchAll(/```blocks\n([\s\S]*?)```/g)].map((b) => b[1]);
+    const code = blocs[blocs.length - 1];
+    const m = T.nouveauMonde("mbot", "immobile");
+    m.robot.angle = Math.PI / 2;
+    let erreur = null;
+    const phares = new Set();
+    const x = T.lancer(m, T.traduire(ts, code), { erreur: (e) => { erreur = e; } });
+    await tourner(m, 600);
+    verif("mBot : le modèle du tatami est le sien (15 × 13 cm, carte mCore)", m.modele.nom === "mBot" && m.modele.carte === "mcore");
+    clic(x);
+    for (let i = 0; i < 36; i++) { await tourner(m, 100); phares.add(m.robot.phares.join()); }
+    verif("pendant le compte à rebours, il ne bouge pas et ses phares clignotent en rouge", m.robot.vg === 0 && Math.abs(m.robot.x + 15) < 0.01 && phares.has("255,0,0") && phares.has("0,0,0"), [...phares].join(" | "));
+    await tourner(m, 15000, () => m.sorti);
+    verif("il trouve l'adversaire et le pousse dehors : gagné", m.sorti === "adversaire", (m.sorti || "personne dehors") + " à " + m.temps.toFixed(1) + " s");
+    verif("pas d'erreur", !erreur, erreur && erreur.message);
+    x.arreter();
+  }
+
   console.log("\nLe même programme, adversaire qui attaque (Maqueen)");
   {
     const code = fs.readFileSync("/tmp/final-sumo.ts", "utf8").replace(/\n\s*\} else if \(robot\.obstacle[\s\S]*?avancer\(100\)/, "");

@@ -80,6 +80,17 @@ body.rb-plein #editeur{display:block}
 .tt-tourner .btn{padding:1px 10px;min-height:0;margin-left:4px}
 .tt-capteurs{font-size:.88rem;line-height:1.55;background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:8px 10px}
 .tt-aide{font-size:.86rem;margin:0}
+/* l'envoi au robot à carte Arduino (mBot) : la page écrit le programme par le câble USB */
+#envoi{position:fixed;left:50%;top:64px;transform:translateX(-50%);width:min(470px,calc(100vw - 20px));z-index:8;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+#envoi[hidden]{display:none}
+#envoi h3{margin:0 0 6px}
+#envoi p{line-height:1.45}
+#envoi .ok{color:var(--good)}
+#envoi .erreur{color:var(--bad)}
+.rb-jauge{height:12px;border-radius:6px;background:var(--rule);overflow:hidden;margin:10px 0}
+.rb-jauge[hidden]{display:none}
+.rb-jauge span{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+.rb-envoi-btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 @media (max-width:760px){.tt-corps{flex-direction:column;align-items:stretch}.tt-terrain{width:100%;min-width:0}.tt-cote{flex:none}}
 @media (max-width:640px){.rb-barre .rb-etat,.rb-barre .rb-long{display:none}.rb-barre .rb-titre{font-size:.95rem}.rb-barre .btn{padding:6px 10px}}
 </style>
@@ -94,7 +105,8 @@ body.rb-plein #editeur{display:block}
   <div class="eyebrow">Lycée SI · robots</div>
   <h1>Programmer ton robot</h1>
   <p class="rb-intro">Tu programmes ton robot ici, avec les blocs de MakeCode. Les blocs de ton robot sont déjà là, en français : tu n'as rien à installer. Dans le simulateur, un robot dessiné fait ce que dit ton programme : tu vois s'il avance avant de l'envoyer au vrai robot.
-    Et avec le bouton <b>tatami</b>, ton programme combat sur un vrai tatami de sumo dessiné, contre un adversaire à pousser dehors.</p>
+    Et avec le bouton <b>tatami</b>, ton programme combat sur un vrai tatami de sumo dessiné, contre un adversaire à pousser dehors.
+    Le mBot se programme avec les mêmes blocs : la page traduit ton programme et l'envoie au robot par son câble USB.</p>
 
   <h2>1. Ton robot</h2>
   <div class="rb-choix" id="robots"></div>
@@ -111,11 +123,19 @@ body.rb-plein #editeur{display:block}
     <a class="btn sec" href="#" id="retour" title="Choisir un autre robot ou une autre activité">←<span class="rb-long"> Changer</span></a>
     <span class="rb-titre" id="titre-ed"></span>
     <span class="rb-etat" id="etat"></span>
-    <span class="rb-d"><button class="btn sec" id="btn-tatami" type="button" title="Essayer ton programme sur un tatami de sumo dessiné, avec un adversaire à pousser"><span class="rb-long">Essayer sur le </span>tatami</button>
+    <span class="rb-d"><button class="btn" id="btn-envoyer" type="button" hidden title="Traduire ton programme et l'écrire dans le robot, par le câble USB">Envoyer</button>
+      <button class="btn sec" id="btn-tatami" type="button" title="Essayer ton programme sur un tatami de sumo dessiné, avec un adversaire à pousser"><span class="rb-long">Essayer sur le </span>tatami</button>
       <button class="btn sec" id="btn-aide" type="button" title="Envoyer ton programme au robot"><span class="rb-long">Envoyer au robot </span>?</button></span>
   </div>
   <div id="cadre"></div>
   <div class="carte" id="aide" hidden></div>
+  <div class="carte" id="envoi" hidden role="dialog" aria-labelledby="envoi-titre">
+    <h3 id="envoi-titre">Envoyer au robot</h3>
+    <p id="envoi-etat" aria-live="polite"></p>
+    <div class="rb-jauge" id="envoi-jauge" hidden><span></span></div>
+    <p class="rb-envoi-btns"><button class="btn" id="envoi-port" type="button" hidden>Choisir le port du robot</button>
+      <button class="btn sec" id="envoi-fermer" type="button">Fermer</button></p>
+  </div>
 </div>
 
 <!-- compte de l'élève : ses programmes sont aussi gardés sur le site, et le professeur les voit dans « En direct »
@@ -130,6 +150,8 @@ body.rb-plein #editeur{display:block}
 <script src="../contenu/robots.js"></script>
 <script src="../assets/makecode-embed.js"></script>
 <script src="../assets/robots-tatami.js"></script>
+<script src="../assets/robots-arduino-base.js"></script>
+<script src="../assets/robots-arduino.js"></script>
 <script src="../assets/robots.js"></script>
 </body>
 </html>

@@ -13,7 +13,12 @@
    - « En direct » (supabase/robots.sql : atelier « robots » de la table direct) : le programme (texte de main.ts) et
      l'étape du tutoriel, au plus toutes les 10 s, et un signe de vie toutes les 30 s tant que l'éditeur est à l'écran.
    Le professeur peut rouvrir le programme d'un élève depuis « En direct » : robots.html#copie (rien n'est gardé).
-   Adresses : robots.html (le choix), #keyestudio/sumo, #keyestudio/libre, #maqueen/sumo, #maqueen/libre, #copie. */
+
+   Les robots à carte Arduino (le mBot) n'ont pas de micro:bit : MakeCode s'ouvre avec controller=2 et confie son bouton
+   Télécharger à la page, qui traduit le programme (main.ts) pour le programme de base du robot et l'écrit dans le
+   robot par le câble USB (Web Serial : Chrome ou Edge sur ordinateur) : assets/robots-arduino.js.
+   Adresses : robots.html (le choix), #<robot>/<activité> (robot : keyestudio, maqueen, mbot ; activité : sumo, libre,
+   test), #copie. */
 (function () {
   "use strict";
   const MK = window.SIP && SIP.ROBOTS_MK;
@@ -42,6 +47,20 @@
         "La Maqueen n'a pas de capteur d'obstacle infrarouge : le bloc « obstacle à gauche / à droite » regarde avec l'ultrason, de tout près (moins de 6 cm).",
         "Ses phares sont deux lumières rouges : toutes les couleurs les allument, « éteints » les éteint.",
         "Pour arrêter le robot : le bouton au dos de la micro:bit (le programme repart du début), ou l'interrupteur sur OFF."
+      ]
+    },
+    mbot: {
+      nom: "Robot mBot",
+      court: "mBot",
+      desc: "Le robot bleu de Makeblock, à carte Arduino : ultrason à l'avant, deux phares, un buzzer, une télécommande.",
+      arduino: true,
+      savoir: [
+        "Pour envoyer ton programme au mBot, il faut <b>Chrome ou Edge sur un ordinateur</b> (pas une tablette), et le câble USB du mBot.",
+        "Le mBot n'a pas d'écran : les blocs « afficher » ne montrent rien, ils attendent seulement le même temps que sur la micro:bit. Il te parle avec ses deux phares et son buzzer.",
+        "Le bouton A est le petit bouton de la carte (pas le bouton « reset »). Il n'y a pas de bouton B.",
+        "Le mBot n'a pas de capteur d'obstacle infrarouge : le bloc « obstacle à gauche / à droite » regarde avec l'ultrason, de tout près (moins de 8 cm).",
+        "Le mBot calcule en nombres entiers : 7 ÷ 2 donne 3. Les blocs de texte, de radio, de l'écran (LED) ne marchent pas : en cliquant sur Télécharger, la page te dit lequel enlever.",
+        "Mets des piles chargées et l'interrupteur sur ON : avec le câble USB seul, les moteurs tournent mal. Pour l'arrêter : l'interrupteur sur OFF."
       ]
     }
   };
@@ -72,6 +91,18 @@
       ${[0, 1, 2, 3, 4].map((i) => [0, 1, 2, 3, 4].map((j) => `<circle cx="${70 + i * 10}" cy="${55 + j * 10}" r="2.2" fill="#e0453a"/>`).join("")).join("")}
       <circle cx="148" cy="58" r="12" fill="#d8dde3" stroke="#8a929b" stroke-width="2"/><circle cx="148" cy="58" r="6" fill="#8a929b"/>
       <circle cx="148" cy="92" r="12" fill="#d8dde3" stroke="#8a929b" stroke-width="2"/><circle cx="148" cy="92" r="6" fill="#8a929b"/>
+      <path d="M186 75 h22 m-7 -6 l7 6 l-7 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="197" y="96" font-size="12" text-anchor="middle" fill="currentColor">avant</text></svg>`,
+    mbot: `<svg viewBox="0 0 220 150" role="img" aria-label="Le robot mBot vu de dessus">
+      <rect x="40" y="4" width="60" height="24" rx="9" fill="#222"/><rect x="48" y="9" width="44" height="14" rx="5" fill="#59636e"/>
+      <rect x="40" y="122" width="60" height="24" rx="9" fill="#222"/><rect x="48" y="127" width="44" height="14" rx="5" fill="#59636e"/>
+      <rect x="20" y="28" width="132" height="94" rx="10" fill="#1f6fd1" stroke="#0e4f9e" stroke-width="2"/>
+      <rect x="36" y="44" width="78" height="62" rx="6" fill="#e9eef4" stroke="#9aa7b4" stroke-width="1.5"/>
+      <rect x="46" y="62" width="26" height="26" rx="3" fill="#2b3038"/>
+      <circle cx="100" cy="56" r="5" fill="#5ee07a"/><circle cx="100" cy="94" r="5" fill="#5ee07a"/>
+      <rect x="146" y="42" width="14" height="66" rx="3" fill="#1d5fb8" stroke="#0e4f9e" stroke-width="1.5"/>
+      <circle cx="160" cy="58" r="10" fill="#d8dde3" stroke="#8a929b" stroke-width="2"/><circle cx="160" cy="58" r="5" fill="#8a929b"/>
+      <circle cx="160" cy="92" r="10" fill="#d8dde3" stroke="#8a929b" stroke-width="2"/><circle cx="160" cy="92" r="5" fill="#8a929b"/>
       <path d="M186 75 h22 m-7 -6 l7 6 l-7 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="197" y="96" font-size="12" text-anchor="middle" fill="currentColor">avant</text></svg>`
   };
@@ -182,8 +213,8 @@
       : s && s.apercu ? "Aperçu du professeur : les programmes restent dans ce navigateur, rien n'est envoyé."
       : s ? "Tes programmes sont gardés dans ce navigateur, à ton nom."
       : `Tu n'es pas connecté : tes programmes restent dans ce navigateur. <a href="../index.html">Me connecter</a> pour les retrouver sur n'importe quel poste.`);
-    $("savoir").innerHTML = `<details><summary>Voir ton robot rouler sans le brancher</summary>${aideSimulateur()}</details>
-      <details><summary>Envoyer ton programme au robot</summary>${aideEnvoi()}</details>
+    $("savoir").innerHTML = `<details><summary>Voir ton robot rouler sans le brancher</summary>${aideSimulateur(robotChoisi)}</details>
+      <details><summary>Envoyer ton programme au robot</summary>${aideEnvoi(robotChoisi)}</details>
       <details><summary>À savoir sur le ${esc(R.nom)}</summary><ul>${R.savoir.map((t) => `<li>${t}</li>`).join("")}</ul></details>`;
   }
 
@@ -210,9 +241,10 @@
     location.hash = "#" + robot + "/" + act;
   }
 
-  function aideSimulateur() {
+  function aideSimulateur(robot) {
     return `<p><b>Le simulateur</b> : dans MakeCode, à gauche, sous la micro:bit dessinée, un <b>robot dessiné</b> fait ce que dit ton
       programme. Clique sur les boutons de la micro:bit dessinée (A pour démarrer) et regarde si le robot avance, recule, tourne.
+      ${ROBOTS[robot] && ROBOTS[robot].arduino ? "Pour le " + ROBOTS[robot].court + ", la micro:bit dessinée remplace sa carte : son bouton A est le bouton de la carte." : ""}
       Le bouton <b>⤢</b> sous le simulateur l'agrandit. Le tapis est clair, avec une ligne noire et des caisses à pousser :
       pour les capteurs de sol, le tapis est du <b>blanc</b> (le vrai tatami, lui, est noir avec un bord blanc).</p>
       <p><b>Le tatami</b> : le bouton <b>tatami</b>, en haut, fait combattre ton programme sur un tatami de sumo dessiné (77 cm,
@@ -220,7 +252,16 @@
       les robots avec la souris et choisir comment bouge l'adversaire.</p>`;
   }
 
-  function aideEnvoi() {
+  function aideEnvoi(robot) {
+    const R = ROBOTS[robot];
+    if (R && R.arduino) return `<ol>
+      <li>Ouvre cette page dans <b>Chrome</b> ou <b>Edge</b>, sur un ordinateur.</li>
+      <li>Branche le ${R.court} à l'ordinateur avec son câble USB.</li>
+      <li>Dans MakeCode, clique sur <b>Télécharger</b>, en bas à gauche (ou sur <b>Envoyer au ${R.court}</b>, en haut) : la page traduit ton programme pour le robot.</li>
+      <li>La première fois : <b>Choisir le port du robot</b>, choisis « USB-SERIAL CH340 » (ou « USB Serial ») dans la liste, puis <b>Connexion</b>. Les fois suivantes, Télécharger suffit.</li>
+      <li>Attends « C'est dans le robot » (quelques secondes), débranche le câble, mets l'interrupteur sur ON.</li>
+    </ol>
+    <p class="discret">La liste est vide ? Change de câble ou de prise USB, et ferme mBlock s'il est ouvert. Un bloc ne marche pas sur le ${R.court} ? La page te dit lequel : enlève-le ou remplace-le.</p>`;
     return `<ol>
       <li>Branche la micro:bit à l'ordinateur avec un câble USB qui <b>transfère les données</b> (un câble de chargeur de téléphone ne marche souvent pas).</li>
       <li>Dans MakeCode, clique sur <b>Télécharger</b>, en bas à gauche.</li>
@@ -298,6 +339,7 @@
       const m = msgErr(e);
       if (/SESSION_EXPIREE/.test(m)) { o.envoi.arret = true; dire(o, "session"); }
       else if (/ROBOT_TROP_GROS/.test(m)) { o.envoi.arret = true; dire(o, "gros"); }
+      else if (/ROBOT_INCONNU/.test(m)) { o.envoi.arret = true; dire(o, "base"); }          // ce robot seul (robots.sql pas à jour)
       else if (sansBase(e)) { o.envoi.arret = true; baseAbsente = true; dire(o, "base"); }
       else {          // pas de réseau : nouvel essai 10 s, 20 s, 40 s… puis toutes les 2 min
         dire(o, "hors");
@@ -350,6 +392,7 @@
   function fermerEditeur() {
     ouverture = null;
     if (window.SIP_TATAMI) SIP_TATAMI.fermer();
+    if (!ENVOI.enCours) fermerEnvoi();
     if (!ouvert) return;
     const o = ouvert; ouvert = null;
     garderMaintenant(o);
@@ -413,7 +456,9 @@
     const iframe = document.createElement("iframe");
     iframe.title = "MakeCode";
     iframe.allow = "usb; autoplay; camera; microphone;";
-    iframe.src = SIP_MAKECODE.adresse("https://makecode.microbit.org", "fr", 1, {});
+    // robot à carte Arduino : MakeCode confie son bouton Télécharger à la page (controller=2)
+    const arduino = !!ROBOTS[robot].arduino;
+    iframe.src = SIP_MAKECODE.adresse("https://makecode.microbit.org", "fr", arduino ? 2 : 1, {});
     const depart = projetCopie || (g && g.projet) || null;
     const o = { robot, act, iframe, cle: k, copie: !!copie, fixe, id: depart ? depart.header.id : null, importe: !!depart, attente: null, dernier: null, courant: depart,
       envoi: { minut: 0, relance: 0, enVol: false, encore: false, essais: 0, arret: false } };
@@ -459,9 +504,16 @@
           : o.pilote.importProject({ project: { header: nouvelleEntete(robot, act), text: Object.assign({}, act === "test" ? R.test : R.projet) } });
         p.catch((err) => { $("etat").textContent = "MakeCode n'a pas pu ouvrir l'activité : recharge la page."; console.error(err); });
       },
-      onEditorContentLoaded: () => { if (ouvert === o) montrer(); }
+      onEditorContentLoaded: () => { if (ouvert === o) montrer(); },
+      onDownload: () => { if (ouvert === o && arduino) envoyerAuRobot(o); },
+      onSave: () => { if (ouvert === o && arduino) $("etat").textContent = "Ton programme est gardé tout seul : pas besoin d'enregistrer."; },
+      onBack: () => { if (ouvert === o && arduino && Date.now() - (o.retour || 0) > 1500) { o.retour = Date.now(); $("retour").click(); } }
     }, () => iframe);
     ouvert = o;
+    const be = $("btn-envoyer");
+    if (be) { be.hidden = !arduino; be.innerHTML = `<span class="rb-long">Envoyer au </span>${esc(ROBOTS[robot].court)}`; }
+    // à côté de « Envoyer au mBot », le bouton d'aide n'est que l'aide
+    $("btn-aide").innerHTML = arduino ? `<span class="rb-long">Aide </span>?` : `<span class="rb-long">Envoyer au robot </span>?`;
     if (copie) dire(o, "copie");
     else if (fixe) { dire(o, "test"); montrerAide(robot, true); }
     else if (baseAbsente && session() && !session().apercu) dire(o, "base");
@@ -476,6 +528,91 @@
       if (ouvert === o && c) c.innerHTML = `<b>MakeCode ne répond pas.</b><span class="discret">Vérifie Internet, puis recharge la page. Si le réseau du lycée bloque makecode.microbit.org, préviens ton professeur.</span>`;
     }, 40000);
   }
+
+  // ---------- Envoyer au robot à carte Arduino (mBot) : traduire le programme, l'écrire par le câble USB ----------
+  const ENVOI = { enCours: false, port: null, attentePort: null };
+  function montrerEnvoi(robot) {
+    const R = ROBOTS[robot];
+    $("envoi-titre").textContent = "Envoyer au " + R.court;
+    $("envoi").hidden = false;
+    $("envoi-port").hidden = true;
+    $("envoi-jauge").hidden = true;
+  }
+  function etatEnvoi(html, sorte) {
+    const e = $("envoi-etat");
+    e.className = sorte || "";
+    e.innerHTML = html;
+  }
+  function jauge(f) {
+    $("envoi-jauge").hidden = false;
+    $("envoi-jauge").firstElementChild.style.width = Math.round(Math.max(0, Math.min(1, f)) * 100) + "%";
+  }
+  function fermerEnvoi() {
+    if (ENVOI.attentePort) { ENVOI.attentePort(null); ENVOI.attentePort = null; }
+    if ($("envoi")) $("envoi").hidden = true;
+  }
+  // le port du robot : celui déjà autorisé dans ce navigateur (un seul branché, ou le dernier utilisé), sinon l'élève le
+  // choisit (la fenêtre de Chrome ne s'ouvre que sur un clic : le bouton « Choisir le port du robot »)
+  async function portDuRobot(R) {
+    const ports = await navigator.serial.getPorts();
+    if (ENVOI.port && ports.includes(ENVOI.port)) return ENVOI.port;
+    if (ports.length === 1) return ports[0];
+    etatEnvoi(ports.length ? "Plusieurs robots ont déjà été branchés ici : choisis le port de celui-ci." :
+      `Choisis le port du ${esc(R.court)} : « USB-SERIAL CH340 » (ou « USB Serial »), puis <b>Connexion</b>.`);
+    $("envoi-port").hidden = false;
+    return new Promise((ok) => { ENVOI.attentePort = ok; });
+  }
+  if ($("envoi-port")) $("envoi-port").onclick = async () => {
+    try {
+      const p = await navigator.serial.requestPort();
+      $("envoi-port").hidden = true;
+      if (ENVOI.attentePort) { const ok = ENVOI.attentePort; ENVOI.attentePort = null; ok(p); }
+    } catch (e) {
+      etatEnvoi("Aucun port choisi. Branche le robot avec son câble USB, puis clique encore sur « Choisir le port du robot ».", "erreur");
+    }
+  };
+  if ($("envoi-fermer")) $("envoi-fermer").onclick = () => { if (!ENVOI.enCours || ENVOI.attentePort) fermerEnvoi(); };
+
+  async function envoyerAuRobot(o) {
+    if (ENVOI.enCours || ouvert !== o) return;
+    const R = ROBOTS[o.robot], A = window.SIP_ARDUINO, B = window.SIP_ARDUINO_BASE;
+    $("aide").hidden = true;
+    montrerEnvoi(o.robot);
+    if (!A || !B || !B[o.robot]) { etatEnvoi("La page n'est pas complète : recharge-la.", "erreur"); return; }
+    if (!("serial" in navigator)) {
+      etatEnvoi(`Pour envoyer au ${esc(R.court)}, ouvre cette page dans <b>Chrome</b> ou <b>Edge</b>, sur un ordinateur (pas sur une tablette ni un téléphone).`, "erreur");
+      return;
+    }
+    ENVOI.enCours = true;
+    try {
+      etatEnvoi("Je prépare ton programme pour le " + esc(R.court) + "…");
+      // le programme tel qu'il est à l'écran (MakeCode le garde tout de suite ; sans réponse en 3 s : le dernier reçu)
+      try { await avecDelai(o.pilote.saveProject(), 3000); } catch (e) { /* le dernier reçu */ }
+      const M = MK[o.robot], p = o.courant && o.courant.text;
+      const code = (p && p["main.ts"]) || ((o.fixe ? M.test : M.projet) || {})["main.ts"] || "";
+      let ts;
+      try { ts = await SIP_TATAMI.chargerTS(); } catch (e) { throw new A.ErreurArduino("Il faut Internet pour préparer le programme (le traducteur ne vient pas). Réessaie."); }
+      const prog = A.traduire(ts, code, o.robot).octets;
+      const pages = A.image(A.base64(B[o.robot]), prog);
+      const port = await portDuRobot(R);
+      if (!port) return;
+      etatEnvoi("Envoi au " + esc(R.court) + "… Ne débranche pas le câble.");
+      jauge(0);
+      await A.envoyer(port, pages, (f, e) => {
+        jauge(f);
+        if (e === "écriture" || e === "vérification") etatEnvoi((e === "écriture" ? "Écriture dans le " : "Vérification du ") + esc(R.court) + "… Ne débranche pas le câble.");
+      });
+      ENVOI.port = port;
+      etatEnvoi(`<b>✓ C'est dans le robot !</b> Débranche le câble, pose le ${esc(R.court)} par terre, interrupteur sur ON${o.fixe ? "" : ", et appuie sur le bouton de la carte si ton programme l'attend"}.`, "ok");
+    } catch (e) {
+      $("envoi-jauge").hidden = true;
+      if (A && e instanceof A.ErreurArduino) etatEnvoi(esc(e.message), "erreur");
+      else { console.error(e); etatEnvoi("L'envoi n'a pas marché (" + esc(msgErr(e)) + "). Débranche et rebranche le câble, puis réessaie.", "erreur"); }
+    } finally {
+      ENVOI.enCours = false;
+    }
+  }
+  if ($("btn-envoyer")) $("btn-envoyer").onclick = () => { if (ouvert && ROBOTS[ouvert.robot].arduino) envoyerAuRobot(ouvert); };
 
   // ---------- Aide dans l'éditeur ----------
   // l'écran de la micro:bit (5 × 5 lumières), dessiné : « #» allumée, « . » éteinte, lignes séparées par « | »
@@ -496,7 +633,24 @@
     loin: ecran("#####|#####|#####|#####|#####", "toutes les lumières"),
     pres: ecran(".....|.....|.....|.....|.###.", "presque rien")
   };
+  function aideTestMbot() {
+    return `<h3 style="margin-top:0">Tester le robot</h3>
+      <ol class="rb-test">
+        <li>Envoie ce programme au mBot (<b>Télécharger</b>), débranche le câble, interrupteur sur ON : les phares s'allument en vert avec un bip, le robot est prêt.</li>
+        <li>Pose le robot <b>par terre</b>. Chaque appui sur le <b>bouton de la carte</b> passe au test suivant : le mBot bipe d'abord son numéro (1 bip pour le test 1, 2 bips pour le test 2…).</li>
+      </ol>
+      <table class="rb-legende"><tbody>
+        <tr><th><span>1</span></th><td><b>Moteurs</b> : le robot avance (phares blancs), recule (phares rouges), tourne à gauche (phare gauche jaune), puis à droite (phare droit jaune).</td></tr>
+        <tr><th><span>2</span></th><td><b>Phares</b> : rouge, vert, bleu, blanc, puis éteints.</td></tr>
+        <tr><th><span>3</span></th><td><b>Distance</b> : rien devant, les phares sont verts ; approche ta main de l'ultrason : jaune à moins de 30 cm, rouge à moins de 10 cm.</td></tr>
+        <tr><th><span>4</span></th><td><b>Capteurs de sol</b> : chaque phare montre le capteur de son côté : vert au-dessus du noir, rouge sur le blanc.</td></tr>
+        <tr><th><span>5</span></th><td><b>Télécommande</b> : vise le robot et appuie sur une touche de la télécommande : un bip, et les phares en bleu.</td></tr>
+      </tbody></table>
+      <p class="discret">Après le test 5, le bouton revient au test 1. Gauche et droite : celles du robot quand tu es derrière lui, comme si tu le conduisais.
+      Un test ne fait pas ce qui est écrit ? Note le robot et le numéro du test, et préviens ton professeur.</p>`;
+  }
   function aideTest(robot) {
+    if (robot === "mbot") return aideTestMbot();
     const ks = robot === "keyestudio";
     return `<h3 style="margin-top:0">Tester le robot</h3>
       <ol class="rb-test">
@@ -518,8 +672,8 @@
   }
   function montrerAide(robot, test) {
     const a = $("aide"), R = ROBOTS[robot];
-    a.innerHTML = (test ? aideTest(robot) : "") + `<h3${test ? "" : ' style="margin-top:0"'}>Voir ton robot rouler sans le brancher</h3>${aideSimulateur()}
-      <h3>Envoyer ton programme au robot</h3>${aideEnvoi()}
+    a.innerHTML = (test ? aideTest(robot) : "") + `<h3${test ? "" : ' style="margin-top:0"'}>Voir ton robot rouler sans le brancher</h3>${aideSimulateur(robot)}
+      <h3>Envoyer ton programme au robot</h3>${aideEnvoi(robot)}
       <h3>À savoir sur le ${esc(R.nom)}</h3><ul>${R.savoir.map((t) => `<li>${t}</li>`).join("")}</ul>
       <p><button type="button" class="btn${test ? "" : " sec"}" id="aide-ok">${test ? "J'ai compris" : "Fermer"}</button></p>`;
     a.hidden = false;

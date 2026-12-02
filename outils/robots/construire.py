@@ -2,8 +2,9 @@
 """
 SI Papara — page Robots : fabrique contenu/robots.js à partir des fichiers de ce dossier.
 
-  pilote-<robot>.ts        les blocs Robot en français (le pilote du robot), un par robot
-  depart.ts                le programme de départ de « Programmer librement » (le même pour les deux robots)
+  pilote-<robot>.ts        les blocs Robot en français (le pilote du robot), un par robot ; pour le mBot, il ne sert que
+                           dans MakeCode (blocs et simulateur) : la page traduit le programme pour le robot (arduino/)
+  depart.ts                le programme de départ de « Programmer librement » (le même pour tous les robots)
   depart-<robot>.blocks    le même programme en blocs (fait par MakeCode : voir LISEZMOI)
   test-<robot>.ts          le programme « Tester le robot » (moteurs, phares, capteurs ; A pour passer au test suivant)
   test-<robot>.blocks      le même programme en blocs (fait par MakeCode : voir LISEZMOI)
@@ -21,8 +22,8 @@ import re
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(os.path.dirname(ICI))
-ROBOTS = ["keyestudio", "maqueen"]
-NOMS = {"keyestudio": "Robot Keyestudio", "maqueen": "Robot Maqueen"}
+ROBOTS = ["keyestudio", "maqueen", "mbot"]
+NOMS = {"keyestudio": "Robot Keyestudio", "maqueen": "Robot Maqueen", "mbot": "Robot mBot"}
 TUTOS = ["sumo"]
 
 

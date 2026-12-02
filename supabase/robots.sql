@@ -11,12 +11,15 @@
 -- et fichiers), 500 ko au plus. Le tutoriel en cours est dans le header : l'élève le reprend à l'étape où il en était.
 create table if not exists public.robots_eleves (
   eleve_id uuid not null references public.eleves on delete cascade,
-  robot    text not null check (robot in ('keyestudio', 'maqueen')),
+  robot    text not null check (robot in ('keyestudio', 'maqueen', 'mbot', 'rover')),
   activite text not null check (activite in ('sumo', 'libre')),
   projet   jsonb not null,
   maj_le   timestamptz not null default now(),
   primary key (eleve_id, robot, activite)
 );
+-- les robots à carte Arduino (mBot, Rover) : une base créée avant eux n'acceptait que keyestudio et maqueen
+alter table public.robots_eleves drop constraint if exists robots_eleves_robot_check;
+alter table public.robots_eleves add constraint robots_eleves_robot_check check (robot in ('keyestudio', 'maqueen', 'mbot', 'rover'));
 
 -- Sécurité : rien n'est lisible avec la clé publique. Les élèves passent par les fonctions ci-dessous (jeton) ;
 -- le professeur lit la table (« Ouvrir une copie » dans « En direct ») et peut en effacer des lignes.
@@ -52,7 +55,7 @@ create or replace function public.robot_garder(p_jeton uuid, p_robot text, p_act
 returns timestamptz language plpgsql security definer set search_path = public as $$
 declare v uuid := _eleve(p_jeton); t timestamptz := now();
 begin
-  if p_robot is null or p_robot not in ('keyestudio', 'maqueen') then raise exception 'ROBOT_INCONNU'; end if;
+  if p_robot is null or p_robot not in ('keyestudio', 'maqueen', 'mbot', 'rover') then raise exception 'ROBOT_INCONNU'; end if;
   if p_activite is null or p_activite not in ('sumo', 'libre') then raise exception 'ROBOT_ACTIVITE'; end if;
   if p_projet is null or jsonb_typeof(p_projet) <> 'object' or coalesce(jsonb_typeof(p_projet -> 'header'), '') <> 'object'
      or coalesce(jsonb_typeof(p_projet -> 'text'), '') <> 'object' then raise exception 'ROBOT_INVALIDE'; end if;

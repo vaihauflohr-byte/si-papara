@@ -22,7 +22,9 @@
   "use strict";
 
   // options : initialProjects() → promesse d'une liste de projets { header, text } ; onWorkspaceSave(e) (e.project) ;
-  // onWorkspaceLoaded(e) ; onEditorContentLoaded(e) ; onTutorialEvent(e) ; onDownload({ name, hex })
+  // onWorkspaceLoaded(e) ; onEditorContentLoaded(e) ; onTutorialEvent(e) ;
+  // avec controller=2 seulement (MakeCode confie alors ces actions à la page) : onDownload({ name, hex }) (bouton
+  // Télécharger), onSave({ name, hex }) (bouton Enregistrer), onBack() (flèche de retour)
   class Pilote {
     constructor(options, iframe) {
       this.options = options;
@@ -71,6 +73,10 @@
         }
       } else if (data.download !== undefined) {
         if (this.options.onDownload) this.options.onDownload({ name: data.name, hex: data.download });
+      } else if (data.save !== undefined) {
+        if (this.options.onSave) this.options.onSave({ name: data.name, hex: data.save });
+      } else if (data.cmd === "backtap") {
+        if (this.options.onBack) this.options.onBack();
       }
     }
 

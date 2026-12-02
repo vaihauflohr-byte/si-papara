@@ -8,10 +8,20 @@ Tu vas programmer ton robot pour le concours de **sumo** : il devra rester sur l
 
 Le programme se construit en **5 missions**. À la fin de chaque mission, tu le testes sur le robot.
 
+<!-- robots: keyestudio, maqueen -->
 **Pour envoyer ton programme :** branche la micro:bit avec le câble USB, puis clique sur ``|Télécharger|``.
 
 **Le simulateur :** à gauche, sous la micro:bit, un **robot dessiné** fait ce que dit ton programme. Regarde s'il avance avant de l'envoyer au vrai robot.
 
+<!-- /robots -->
+<!-- robots: mbot -->
+**Pour envoyer ton programme :** branche le mBot à l'ordinateur avec son câble USB, puis clique sur ``|Télécharger|`` : la page l'envoie au robot (avec Chrome ou Edge).
+
+**Le simulateur :** à gauche, une micro:bit dessinée remplace la carte du mBot : son bouton **A**, c'est le bouton de la carte. En dessous, un **robot dessiné** fait ce que dit ton programme. Regarde s'il avance avant de l'envoyer au vrai robot.
+
+**Le mBot n'a pas d'écran** : il te parle avec ses deux phares et son buzzer.
+
+<!-- /robots -->
 <!-- robots: keyestudio -->
 **N'utilise jamais le bouton B** : il est branché sur le capteur d'obstacle droit du robot.
 <!-- /robots -->
@@ -20,6 +30,10 @@ Le programme se construit en **5 missions**. À la fin de chaque mission, tu le 
 
 Le robot doit **attendre** qu'on appuie sur le bouton A, **avancer 1 seconde**, puis **s'arrêter**.
 
+<!-- robots: mbot -->
+Sur le mBot, le bouton A est le **bouton de la carte** (pas le bouton « reset »).
+
+<!-- /robots -->
 ## Mission 1 - Le robot reste arrêté
 
 Au démarrage, le robot ne doit pas bouger.
@@ -47,7 +61,12 @@ basic.forever(function () {
 
 - Dans le ``||logic:si||``, empile ``||robot:avancer vitesse 50 %||``, ``||basic:pause 1000 ms||`` et ``||robot:arrêter le robot||``.
 - **Teste dans le simulateur :** clique sur le bouton A de la micro:bit dessinée, à gauche. Juste en dessous, le robot dessiné avance 1 seconde puis s'arrête.
+<!-- robots: keyestudio, maqueen -->
 - **Teste sur le robot :** clique sur ``|Télécharger|``, pose le robot par terre, mets l'interrupteur sur ON et appuie sur A. Il avance 1 seconde puis s'arrête.
+<!-- /robots -->
+<!-- robots: mbot -->
+- **Teste sur le robot :** clique sur ``|Télécharger|`` et attends « C'est dans le robot ». Débranche le câble, pose le robot par terre, mets l'interrupteur sur ON et appuie sur le bouton de la carte. Il avance 1 seconde puis s'arrête.
+<!-- /robots -->
 - **Défi :** mesure la distance parcourue en 1 seconde. Quelle est la vitesse du robot, en cm/s ?
 
 ```blocks
@@ -113,7 +132,12 @@ basic.forever(function () {
 
 - Sous le premier ``||logic:si||``, ajoute un deuxième ``||logic:si||`` avec ``||variables:enMarche||``.
 - Dedans, place un ``||logic:si sinon||`` : **si** ``||robot:sol blanc à gauche||`` ``||logic:ou||`` ``||robot:sol blanc à droite||``, le robot recule 300 ms puis tourne 400 ms ; **sinon**, il avance à 40 %.
+<!-- robots: keyestudio, maqueen -->
 - **Teste sur le tatami :** le robot doit rebondir sur le bord blanc sans sortir. Pour l'arrêter, appuie sur le bouton au dos de la micro:bit.
+<!-- /robots -->
+<!-- robots: mbot -->
+- **Teste sur le tatami :** le robot doit rebondir sur le bord blanc sans sortir. Pour l'arrêter, mets l'interrupteur sur OFF.
+<!-- /robots -->
 - **Sans robot ?** Clique sur **tatami**, en haut de la page : ton programme roule sur un tatami dessiné, noir avec un bord blanc. Clique sur ▶, puis sur **A**. (Dans le simulateur de MakeCode, à gauche, le tapis est clair : pour les capteurs de sol, c'est du blanc, et le robot recule et tourne sans arrêt.)
 
 ```blocks
@@ -176,6 +200,7 @@ basic.forever(function () {
 })
 ```
 
+<!-- robots: keyestudio, maqueen -->
 ## Mission 4 : le départ du match @showdialog
 
 Au sumo, le robot doit **attendre 5 secondes** après le départ avant de bouger.
@@ -224,6 +249,107 @@ basic.forever(function () {
 })
 ```
 
+<!-- /robots -->
+<!-- robots: mbot -->
+## Mission 4 : le départ du match @showdialog
+
+Au sumo, le robot doit **attendre 5 secondes** après le départ avant de bouger.
+
+Le mBot n'a pas d'écran : il compte avec ses **phares**, qui clignotent **5 fois** en rouge.
+
+## Mission 4 - Le compte à rebours
+
+Dans le ``||logic:si||`` du bouton A, **avant** ``||variables:définir enMarche à vrai||`` :
+
+- ajoute ``||robot:arrêter le robot||`` ;
+- ajoute ``||loops:répéter 5 fois||`` avec dedans ``||robot:phares rouge||``, ``||basic:pause 500 ms||``, ``||robot:phares éteints||`` et encore ``||basic:pause 500 ms||``.
+
+Chaque clignotement dure 0,5 s allumé + 0,5 s éteint : ça fait bien 1 s par clignotement.
+
+- **Teste :** appuie sur le bouton de la carte, le robot attend la fin des 5 clignotements avant de bouger.
+
+```blocks
+let enMarche = false
+robot.reglerRoueGauche(100)
+robot.reglerRoueDroite(100)
+robot.arreter()
+basic.forever(function () {
+    if (input.buttonIsPressed(Button.A)) {
+        robot.arreter()
+        for (let index = 0; index < 5; index++) {
+            robot.phares(CouleurPhares.Rouge)
+            basic.pause(500)
+            robot.phares(CouleurPhares.Eteints)
+            basic.pause(500)
+        }
+        enMarche = true
+    }
+    if (enMarche) {
+        if (robot.solBlanc(CoteRobot.Gauche) || robot.solBlanc(CoteRobot.Droite)) {
+            robot.reculer(80)
+            basic.pause(300)
+            robot.tourner(CoteRobot.Droite, 60)
+            basic.pause(400)
+        } else if (robot.distance() < 50) {
+            robot.avancer(100)
+        } else {
+            robot.tourner(CoteRobot.Droite, 40)
+        }
+    }
+})
+```
+
+## Mission 5 : voir ce que pense le robot @showdialog
+
+Ton robot sait déjà **rester sur le tatami**, **trouver l'adversaire** et **foncer** sur lui.
+
+Ses deux **phares** vont montrer ce qu'il fait pendant le match.
+
+## Mission 5 - Les phares
+
+Ajoute un bloc ``||robot:phares||`` au début de chaque cas :
+
+- **rouge** : bord blanc ;
+- **vert** : adversaire vu à l'ultrason ;
+- **bleu** : recherche.
+
+**Défis :** change la distance 50, les vitesses et les temps de demi-tour. Fais un match contre un autre robot : qui gagne ?
+
+```blocks
+let enMarche = false
+robot.reglerRoueGauche(100)
+robot.reglerRoueDroite(100)
+robot.arreter()
+basic.forever(function () {
+    if (input.buttonIsPressed(Button.A)) {
+        robot.arreter()
+        for (let index = 0; index < 5; index++) {
+            robot.phares(CouleurPhares.Rouge)
+            basic.pause(500)
+            robot.phares(CouleurPhares.Eteints)
+            basic.pause(500)
+        }
+        enMarche = true
+    }
+    if (enMarche) {
+        if (robot.solBlanc(CoteRobot.Gauche) || robot.solBlanc(CoteRobot.Droite)) {
+            robot.phares(CouleurPhares.Rouge)
+            robot.reculer(80)
+            basic.pause(300)
+            robot.tourner(CoteRobot.Droite, 60)
+            basic.pause(400)
+        } else if (robot.distance() < 50) {
+            robot.phares(CouleurPhares.Vert)
+            robot.avancer(100)
+        } else {
+            robot.phares(CouleurPhares.Bleu)
+            robot.tourner(CoteRobot.Droite, 40)
+        }
+    }
+})
+```
+
+<!-- /robots -->
 <!-- robots: keyestudio -->
 ## Mission 5 : pousser au contact @showdialog
 

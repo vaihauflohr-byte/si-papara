@@ -18,7 +18,7 @@
    Un robot est sorti quand son centre quitte le tatami : le combat s'arrête. L'adversaire part comme au sumo : 5 s après
    le premier appui sur A (ou dès que ton robot roule).
 
-   window.SIP_TATAMI = { ouvrir({ robot, code, quand }), fermer(), ouvert(), etat() } ; window.SIP_TATAMI_COEUR (le monde
+   window.SIP_TATAMI = { ouvrir({ robot, code, quand }), fermer(), ouvert(), etat(), chargerTS() } ; window.SIP_TATAMI_COEUR (le monde
    et l'exécution sans la page, pour les essais : outils/robots/tester-tatami.js). */
 (function () {
   "use strict";
@@ -47,6 +47,13 @@
       sol: [[3.7, -0.9], [3.7, 0.9]], us: [4.6, 0], ir: null,
       phares: [[4.0, -2.7], [4.0, 2.7]],
       corps: "#2b3038", dessus: "#3a3f47"
+    },
+    // le mBot : plus grand, et sa carte mCore à la place de la micro:bit (ses deux lumières sont les phares)
+    mbot: {
+      nom: "mBot", long: 15, larg: 13, voie: 11.4, vmax: 40, rayon: 8,
+      sol: [[6.2, -0.8], [6.2, 0.8]], us: [7.3, 0], ir: null,
+      phares: [[2.6, -2.2], [2.6, 2.2]],
+      corps: "#1f6fd1", dessus: "#1d5fb8", carte: "mcore"
     }
   };
   const ADV = { long: 10, larg: 10, rayon: 5.6, vmax: 16 };
@@ -362,6 +369,8 @@
       luminosite: () => { ok(); return x.cede(m.type === "maqueen" ? 128 : 600); },
       pharesRVB: (r, v, b) => { ok(); m.robot.phares = [r, v, b].map((n) => Math.max(0, Math.min(255, +n || 0))); if (m.type === "maqueen") m.robot.phares = m.robot.phares.some((n) => n) ? [255, 0, 0] : [0, 0, 0]; return x.cede(); },
       phares: (c) => robot.pharesRVB(...(COULEURS[c] || COULEURS[6])),
+      // mBot : un seul phare ; le robot dessiné n'a qu'une couleur de phares, comme dans le simulateur de MakeCode
+      phare: (cote_, c) => robot.phares(c), phareRVB: (cote_, r, v, b) => robot.pharesRVB(r, v, b),
       // réglage des roues : pour le vrai robot ; le robot dessiné a deux roues pareilles, il va déjà tout droit
       reglerRoueGauche: () => {}, reglerRoueDroite: () => {},
       // télécommande, lumières, servomoteurs : rien sur le tatami (pas de télécommande, lumières non dessinées)
@@ -422,9 +431,18 @@
       onGesture: () => {}, onLogoEvent: () => {}, onPinPressed: () => {}, onPinReleased: () => {}, onSound: () => {}, onLoudSound: () => {},
       calibrateCompass: () => {}, setAccelerometerRange: () => {}, setSoundThreshold: () => {}
     };
+    // la musique ne s'entend pas sur le tatami, mais elle prend son temps (« jusqu'à la fin »)
+    const DUREES = { 1: 1, 2: 1 / 2, 4: 1 / 4, 8: 1 / 8, 16: 1 / 16, 32: 2, 64: 4 };
     const music = new Proxy({
-      playTone: (f, ms) => x.dormir(ms), rest: (ms) => x.dormir(ms), beat: (fr) => 500 / (+fr || 1) * (fr === 32 ? 4 : fr === 64 ? 16 : 1),
-      tempo: () => 120
+      playTone: (f, ms) => x.dormir(ms), rest: (ms) => x.dormir(ms), tempo: () => 120,
+      beat: (fr) => Math.floor(500 * (DUREES[fr == null ? 1 : fr] || 1)),
+      PlaybackMode: { UntilDone: 0, InBackground: 1, LoopingInBackground: 2 },
+      tonePlayable: (f, ms) => ({ duree: +ms || 0 }),
+      stringPlayable: (mel, bpm) => ({ duree: String(mel).trim().split(/\s+/).filter(Boolean).length * (60000 / (+bpm || 120)) }),
+      builtInPlayableMelody: () => ({ duree: 0 }),
+      play: (p, mode) => (mode === 0 && p && p.duree ? x.dormir(p.duree) : x.cede()),
+      _playDefaultBackground: () => x.cede(),
+      playMelody: (mel, bpm) => x.dormir(String(mel).trim().split(/\s+/).filter(Boolean).length * (60000 / (+bpm || 120)))
     }, { get: (t, k) => (k in t ? t[k] : () => {}) });
     const control = {
       inBackground: (f) => x.tache(f), runInParallel: (f) => x.tache(f), waitMicros: () => x.cede(), waitForEvent: () => x.dormir(10),
@@ -770,14 +788,21 @@
     rect(ctx, L - 1.7, -2.7, 1.5, 5.4, 0.3); ctx.fillStyle = M.dessus; ctx.fill();
     ctx.fillStyle = "#d5dbe1";
     for (const y of [-1.35, 1.35]) { ctx.beginPath(); ctx.arc(L - 0.95, y, 0.85, 0, 2 * Math.PI); ctx.fill(); }
-    // la micro:bit : son connecteur doré à l'arrière et son écran (le haut de l'écran vers l'avant du robot)
-    const mx = -L + 0.7;
-    rect(ctx, mx, -2.2, 4.2, 4.4, 0.35); ctx.fillStyle = "#101214"; ctx.fill();
-    ctx.fillStyle = "#c9a227"; ctx.fillRect(mx, -2.2, 0.5, 4.4);
-    for (let i = 0; i < 25; i++) {
-      const c = i % 5, ln = Math.floor(i / 5);
-      ctx.fillStyle = m.leds[i] ? "#ff3b2f" : "#30353b";
-      ctx.fillRect(mx + 1.0 + (4 - ln) * 0.62, -1.45 + c * 0.62, 0.38, 0.38);
+    if (M.carte === "mcore") {
+      // la carte mCore du mBot (pas d'écran) : ses deux lumières sont dessinées comme phares, plus bas
+      rect(ctx, -L + 1.5, -4.2, 9, 8.4, 0.6); ctx.fillStyle = "#e9eef4"; ctx.fill();
+      ctx.lineWidth = 0.2; ctx.strokeStyle = "#9aa7b4"; ctx.stroke();
+      ctx.fillStyle = "#2b3038"; ctx.fillRect(-L + 2.6, -1.4, 3.2, 2.8);
+    } else {
+      // la micro:bit : son connecteur doré à l'arrière et son écran (le haut de l'écran vers l'avant du robot)
+      const mx = -L + 0.7;
+      rect(ctx, mx, -2.2, 4.2, 4.4, 0.35); ctx.fillStyle = "#101214"; ctx.fill();
+      ctx.fillStyle = "#c9a227"; ctx.fillRect(mx, -2.2, 0.5, 4.4);
+      for (let i = 0; i < 25; i++) {
+        const c = i % 5, ln = Math.floor(i / 5);
+        ctx.fillStyle = m.leds[i] ? "#ff3b2f" : "#30353b";
+        ctx.fillRect(mx + 1.0 + (4 - ln) * 0.62, -1.45 + c * 0.62, 0.38, 0.38);
+      }
     }
     // phares
     const [pr, pv, pb] = r.phares, allume = pr || pv || pb;
@@ -879,7 +904,7 @@
   }
 
   window.SIP_TATAMI = {
-    // robot : "keyestudio" | "maqueen" ; code : main.ts ; quand : appelé à la fermeture
+    // robot : "keyestudio" | "maqueen" | "mbot" ; code : main.ts ; quand : appelé à la fermeture
     ouvrir(o) {
       construire();
       const memeCode = P && P.code === o.code && P.robot === o.robot;
@@ -914,6 +939,7 @@
       if (P.quand) P.quand();
     },
     ouvert: () => !!($("tatami") && !$("tatami").hidden),
+    chargerTS,          // TypeScript (aussi pour traduire le programme des robots à carte Arduino : assets/robots.js)
     etat: () => P && { monde: P.monde, enMarche: !!(P.x && !P.x.fini), erreur: P.x && P.x.erreur ? String(P.x.erreur.message || P.x.erreur) : null, js: P.js }
   };
 })();
