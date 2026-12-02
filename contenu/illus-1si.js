@@ -56,7 +56,23 @@
       "Regarde quelle énergie passe à cet endroit (électrique, mécanique de rotation, de translation…) : l'effort « pousse » (tension, couple, force), le flux « circule » (courant, vitesse)."],
     ["doit recevoir", (b, q) => { const e = [...String(q.enonce).matchAll(/η = ([\d,]+)/g)].map((m) => "η = " + m[1]);
         return D("chaine", { blocs: [["variateur", e[0]], ["moteur", e[1]], ["transmission", e[2]]], entree: "batterie : ? W", sortie: "roue : " + b[0] }); },
-      `On remonte la chaîne : P<sub>batterie</sub> = ${F("P<sub>roue</sub>", "η<sub>1</sub> × η<sub>2</sub> × η<sub>3</sub>")}.`]
+      `On remonte la chaîne : P<sub>batterie</sub> = ${F("P<sub>roue</sub>", "η<sub>1</sub> × η<sub>2</sub> × η<sub>3</sub>")}.`],
+    // QCM de cours : un indice chacun
+    ["réalise la fonction", null, "Alimenter : fournir l'énergie. Distribuer : la doser sur un ordre (pré-actionneur). Convertir : changer sa nature (moteur, vérin). Transmettre : l'adapter (réducteur, poulies). Stocker : la garder pour plus tard."],
+    ["Quel pré-actionneur est associé à", null, "Le pré-actionneur distribue une énergie de même nature que celle de l'actionneur : un distributeur pour un vérin pneumatique, un contacteur ou un variateur pour un moteur."],
+    ["Pour faire varier la vitesse d'un moteur", null, "Un variateur (un hacheur pour un moteur à courant continu) règle la tension moyenne, donc la vitesse."],
+    ["est assurée par", null, "Produire : transformer une énergie disponible sur place (le soleil, le vent) en énergie électrique."],
+    ["quelle est la grandeur", null, "L'effort « pousse » : une tension, un couple, une force, une pression, une température. Le flux « circule » : un courant, une vitesse angulaire, une vitesse, un débit, un flux de chaleur."],
+    ["est une grandeur…", null, "Effort : ce qui pousse (force, couple, tension, pression). Flux : ce qui circule (vitesse, courant, débit)."],
+    ["Quelle est la nature de l'énergie", null, "Regarde ce qui circule à cet endroit : un courant électrique, une rotation, une translation, de la chaleur ?"],
+    ["Un moteur électrique (fonction Convertir) reçoit", null, "Convertir : l'énergie change de nature, électrique à l'entrée, mécanique à la sortie."],
+    ["Un vérin pneumatique reçoit de l'énergie pneumatique", null, "Un vérin convertit l'énergie pneumatique en énergie mécanique de translation : une force et une vitesse."],
+    ["lequel n'est pas une puissance", null, "Une puissance = un effort × un flux de la même énergie : U × I, C × ω, F × V, p × Q<sub>v</sub>."],
+    ["Un élève calcule la puissance d'un moteur", null, `Dans P = C × ω, ω est en rad/s : ${W_RAD}.`],
+    ["Où va principalement l'énergie", null, "Les pertes (frottements, effet Joule) finissent presque toujours en chaleur."],
+    ["Un vendeur annonce un moteur de rendement", null, `η = ${F("puissance utile", "puissance absorbée")} : une machine ne rend jamais plus qu'elle ne reçoit.`],
+    ["Le rendement global d'une chaîne de puissance est toujours", null, "Les rendements se multiplient et chacun est plus petit que 1 : leur produit est plus petit que chacun d'eux."],
+    ["Chaîne de l'agrafeuse :", null, `η<sub>global</sub> = ${F("puissance en sortie", "puissance à l'entrée")}.`]
   ];
   /* ---------- S1 · Énergie : formes, conversions, stockage ---------- */
   const ecx = (s) => String(s).replace(/\bE([acp])\b/g, "E_$1");   // « Ec = 359 J » → « E_c = 359 J »
@@ -101,7 +117,22 @@
     ["Puissance en kW ?", (b) => D("plaque", { titre: "PUISSANCE D'UN MOTEUR", cases: [["puissance", b[0]], ["1 ch", "736 W"], ["en kW", "?"]] }), "Multiplie les chevaux par 736 pour avoir des watts, puis divise par 1 000 pour des kW."],
     ["combien de chevaux", (b) => D("plaque", { titre: "PUISSANCE D'UN MOTEUR", cases: [["puissance", b[0]], ["1 ch", "736 W"], ["en ch", "?"]] }), "Mets la puissance en watts (× 1 000), puis divise par 736."],
     ["Puissance moyenne nécessaire pour cette montée", (b) => D("denivele", { haut: ["cycliste + vélo : " + b[0], "monte en " + b[2] + " : P = ?"], bas: ["départ"], h: b[1] }),
-      "Trois étapes : <b>1.</b> E<sub>p</sub> = m × g × h. <b>2.</b> la durée en secondes (× 60). <b>3.</b> P = " + F("E<sub>p</sub>", "t") + "."]
+      "Trois étapes : <b>1.</b> E<sub>p</sub> = m × g × h. <b>2.</b> la durée en secondes (× 60). <b>3.</b> P = " + F("E<sub>p</sub>", "t") + "."],
+    // QCM de cours : un indice chacun
+    ["Quel convertisseur (ou phénomène) transforme", null, "Cherche l'appareil dont l'entrée est la première énergie et la sortie la seconde : moteur (électrique → mécanique), alternateur (mécanique → électrique), résistance (électrique → chaleur)…"],
+    ["Quelle est l'unité d'énergie du Système international", null, "L'unité SI d'énergie porte le nom d'un physicien anglais ; le Wh et la calorie n'en sont pas."],
+    ["Rien ne se perd, rien ne se crée", null, "L'énergie totale se conserve : elle change seulement de forme."],
+    ["Le wattheure (Wh) est une unité de", null, "Wh = W × h : une puissance multipliée par une durée."],
+    ["Quelle formule donne l'énergie", null, `Potentielle : m × g × h ; cinétique : ${F("1", "2")} × m × V² ; ressort : ${F("1", "2")} × k × x² ; condensateur : ${F("1", "2")} × C × U² ; bobine : ${F("1", "2")} × L × I² ; chaleur : m × c × ΔT.`],
+    ["Quelle est l'unité de", null, "Dans les formules d'énergie, tout est en unités du système international (mètres, kilogrammes, secondes, henrys, farads…) pour obtenir des joules."],
+    ["la vitesse V doit être exprimée en", null, "Unités du système international : la vitesse en m/s."],
+    ["Un élève calcule l'énergie cinétique", null, "La vitesse doit être en m/s : divise les km/h par 3,6 avant de la mettre au carré."],
+    ["avec Q en Ah et U en V", null, "A·h × V = W·h."],
+    ["Ordre de grandeur de l'énergie stockée dans une batterie", null, "E = Q × U, en wattheures."],
+    ["c est…", null, "c est la capacité thermique massique : l'énergie pour chauffer 1 kg de 1 °C."],
+    ["L'eau passe de", null, "T<sub>2</sub> − T<sub>1</sub> = température d'arrivée − température de départ."],
+    ["On effectue le même travail deux fois plus vite", null, `P = ${F("W", "t")} : la durée est en bas de la fraction.`],
+    ["Le travail d'une force perpendiculaire au déplacement", null, "W = F × d × cos α, et cos 90° = 0."]
   ];
   /* ---------- S1 · Lois de l'électricité : Ohm, Kirchhoff, associations, puissance ---------- */
   const stx = (q) => String(q.enonce).replace(/<sub>(.*?)<\/sub>/g, "_$1").replace(/<\/?(table|tr|td|th)\b[^>]*>/g, " ").replace(/<[^>]+>/g, "");   // l'énoncé en texte, « R<sub>1</sub> » → « R_1 »
