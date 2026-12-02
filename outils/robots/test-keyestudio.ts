@@ -1,4 +1,6 @@
 // Tester le robot : appuie sur A pour passer au test suivant (le numéro du test s'affiche)
+// A est lu de deux façons : l'évènement (un appui très court, ou dans le simulateur) et « bouton A est pressé »
+// (sur le Keyestudio, quand le capteur d'obstacle droit voit quelque chose, la micro:bit croit B pressé : l'évènement A ne vient plus)
 // 1 moteurs, 2 phares, 3 distance, 4 sol à gauche, 5 sol à droite, 6 obstacle à gauche, 7 obstacle à droite
 function tester_moteurs () {
     basic.showArrow(ArrowNames.North)
@@ -41,13 +43,17 @@ function montrer (oui: boolean) {
         affiche = 0
     }
 }
+let appui = false
 let affiche = 0
 let test = 0
 robot.arreter()
 robot.phares(CouleurPhares.Eteints)
 basic.showIcon(IconNames.Happy)
+input.onButtonPressed(Button.A, function () {
+    appui = true
+})
 basic.forever(function () {
-    if (input.buttonIsPressed(Button.A)) {
+    if (appui || input.buttonIsPressed(Button.A)) {
         robot.arreter()
         robot.phares(CouleurPhares.Eteints)
         test += 1
@@ -58,6 +64,8 @@ basic.forever(function () {
         while (input.buttonIsPressed(Button.A)) {
             basic.pause(20)
         }
+        basic.pause(100)
+        appui = false
         affiche = -1
         if (test == 1) {
             tester_moteurs()

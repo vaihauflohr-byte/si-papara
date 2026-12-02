@@ -579,8 +579,10 @@ Première et de la Seconde SI. Adresses directes : `robots.html#keyestudio/sumo`
   sourit, puis chaque appui sur A passe au test suivant (son numéro s'affiche) : 1 moteurs (flèche vers le haut : avance ;
   vers le bas : recule ; G, D : tourne), 2 phares (rouge, vert, bleu, blanc, éteints), 3 distance (barre de lumières :
   baisse quand la main approche), 4 et 5 capteurs de sol gauche et droite (coche sur le noir, croix sur le blanc), et sur
-  le Keyestudio 6 et 7 capteurs d'obstacle gauche et droite. Le bouton A est lu dans « toujours » (comme dans le
-  tutoriel), jamais le bouton B. Le programme repart tout prêt à chaque ouverture : rien n'est gardé, ni sur le compte,
+  le Keyestudio 6 et 7 capteurs d'obstacle gauche et droite. A est lu de deux façons : l'évènement « lorsque le bouton A
+  est pressé » (un appui très court, ou un clic dans le simulateur) et « bouton A est pressé » dans « toujours » (sur le
+  Keyestudio, quand le capteur d'obstacle droit voit quelque chose, la micro:bit croit B pressé et l'évènement A ne vient
+  plus) ; jamais le bouton B. Le programme repart tout prêt à chaque ouverture : rien n'est gardé, ni sur le compte,
   ni dans « En direct ». Le mode d'emploi s'ouvre avec, l'écran de la micro:bit dessiné pour chaque test (bouton
   « Envoyer au robot ? » pour le revoir). Compilé et décompilé sans bloc gris avec MakeCode (pxt-microbit 9.0.12).
 - **Banc d'essai des blocs Robot, sans robot** (`outils/robots/tester-pilotes.js`, 1er décembre) : nos blocs tournent sur
