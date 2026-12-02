@@ -834,4 +834,78 @@
     ["En binaire, 1 + 1", null, "Le chiffre 2 n'existe pas en base 2 : que fait-on en décimal quand on calcule 9 + 1 ?"],
     ["Ajouter un 0 à droite d'un nombre binaire", null, "En décimal, ajouter un 0 à droite multiplie par 10, la base. Et en base 2 ?"]
   ];
+  /* ---------- S5 · Algorithmique et Python : suivre un programme, boucles, fonctions, algorigrammes ---------- */
+  const cdv = (q, re) => (re.exec(stx(q)) || []).slice(1);   // les nombres lus dans le programme de l'énoncé (« &lt; » reste écrit ainsi)
+  const H_SUIVI = "Suis le programme ligne par ligne, comme dans le tableau : à chaque ligne, calcule la partie droite avec les valeurs du moment, puis range le résultat dans la variable de gauche.";
+  const H_TOURS = "Fais le tableau des tours : à chaque tour, note les valeurs ; la boucle s'arrête dès que la réponse au test est non.";
+  I["1si-s5-algo"] = [
+    ["a = a + b", (b, q) => { const [x, y] = cdv(q, /a = (\d+)\s+b = (\d+)/);
+        return D("suivi", { lignes: ["a = " + x, "b = " + y, "a = a + b", "b = a − b", "a = a − b"], vars: ["a", "b"], v: [[x, ""], ["", y], ["?", ""], ["", "?"], ["?", ""]], L: ["à la fin : " + b[0] + " = ?"] }); }, H_SUIVI],
+    ["x = y - x", (b, q) => { const [x, k] = cdv(q, /x = (\d+)\s+y = x \* (\d+)/);
+        return D("suivi", { lignes: ["x = " + x, "y = x × " + k, "x = y − x"], vars: ["x", "y"], v: [[x, ""], ["", "?"], ["?", ""]], L: ["à la fin : " + b[0] + " = ?"] }); }, H_SUIVI + " Une variable qu'on ne modifie plus garde sa valeur."],
+    ["q = n // ", (b, q) => { const [n, d] = cdv(q, /n = (\d+)\s+q = n \/\/ (\d+)/);
+        return D("formule", { f: `${n} = ${d} × q + reste`, L: [b[0] === "q" ? `q = n // ${d} : le quotient entier = ?` : `reste = n % ${d} : ce qui reste = ?`, "(le reste est plus petit que " + d + ")"] }); },
+      (b) => (b[0] === "q" ? "// donne le quotient entier : combien de fois le diviseur tient dans n, sans virgule." : "% donne le reste : retire de n le plus grand multiple du diviseur qu'il contient.")],
+    ["quel est le type du résultat de", null, "int : un nombre entier ; float : un nombre à virgule ; str : du texte, entre guillemets ; bool : True ou False, le résultat d'une comparaison."],
+    ["print(mot * ", null, "Une chaîne multipliée par un entier k est écrite k fois, collée à elle-même."],
+    ["c = a + b", null, "Les guillemets font de a et b des chaînes de caractères (str) : + les colle bout à bout, sans calcul."],
+    ['print("ventiler")', (b, q) => { const [t2, h] = cdv(q, /t = (\d+)\s+h = (\d+)/);
+        return D("algo", { debut: ["t = " + t2, "h = " + h], tests: [["t &gt; 30 et h &lt; 80 ?", "afficher « ventiler »"], ["t &gt; 30 ?", "afficher « alerte »"]], sinon: "afficher « rien »", L: ["affiché : ?"] }); },
+      "Avec and, les deux conditions doivent être vraies. Les tests se lisent dans l'ordre : seul le premier qui est vrai est exécuté. Attention : &lt; et &gt; sont stricts."],
+    ["quelle est la différence entre", null, "Le simple égal sert à ranger une valeur dans une variable ; le double égal sert dans les tests (if)."],
+    ["provoque une erreur. Pourquoi", null, "input() renvoie ce qui a été tapé au clavier, toujours sous forme de texte."],
+    ["y = x - s", (b, q) => { const [x, s2] = cdv(q, /x = (\d+)\s+s = (\d+)/); return D("algo", { debut: ["x = " + x, "s = " + s2], tests: [["x &gt; s ?", "y = x − s"]], sinon: "y = s − x", L: ["y = ?"] }); },
+      "Évalue d'abord la condition x &gt; s avec les valeurs : si elle est vraie, on fait la ligne sous if ; sinon, la ligne sous else."],
+    ["Un robot mesure la distance d", (b, q) => D("algo", { debut: ["d = " + cdv(q, /d = (\d+)/)[0]], tests: [["d &lt; 20 ?", "v = 0"], ["d &lt; 50 ?", "v = 40"]], sinon: "v = 100", L: ["v = ?"] }),
+      "Les tests se lisent dans l'ordre : le premier vrai donne v, les suivants ne sont pas lus. Attention : &lt; est strict (20 &lt; 20 est faux)."],
+    ["s = s + i", (b, q) => { const [a, c] = cdv(q, /range\((\d+), (\d+)\)/); return D("algo", { debut: ["s = 0", "i = " + a], test: `i &lt; ${c} ?`, corps: ["s = s + i", "i = i + 1"], fin: ["s = ?"] }); },
+      "range(a, b) donne a, a + 1, … jusqu'à b − 1 (b est exclu) : additionne ces valeurs de i."],
+    ["p = p * ", (b, q) => { const [N, K] = cdv(q, /range\((\d+)\):\s+p = p \* (\d+)/); return D("algo", { debut: ["p = 1", "i = 0"], test: `i &lt; ${N} ?`, corps: ["p = p × " + K, "i = i + 1"], fin: ["p = ?"] }); },
+      "range(n) fait n tours : p est multiplié n fois par le même nombre."],
+    ['print("Bip")', (b, q) => { const [a, c, st] = cdv(q, /range\((\d+), (\d+)(?:, (\d+))?\)/); return D("algo", { debut: ["i = " + a], test: `i &lt; ${c} ?`, corps: ["afficher « Bip »", "i = i + " + (st || 1)], fin: ["fin"], L: ["« Bip » : ? fois"] }); },
+      "i part de la première valeur et avance du pas tant qu'il reste strictement plus petit que la deuxième : compte les valeurs prises par i."],
+    ["x = x * 2", (b, q) => { const [X, Lm] = cdv(q, /x = (\d+)\s+c = 0\s+while x &lt; (\d+)/); return D("algo", { debut: ["x = " + X, "c = 0"], test: `x &lt; ${Lm} ?`, corps: ["x = x × 2", "c = c + 1"], fin: [b[0] + " = ?"] }); },
+      H_TOURS + " Ici x double à chaque tour et c compte les tours."],
+    ["n = n - ", (b, q) => { const [N, K] = cdv(q, /n = (\d+)\s+while n &gt;= (\d+)/); return D("algo", { debut: ["n = " + N], test: `n ≥ ${K} ?`, corps: ["n = n − " + K], fin: ["n = ?"] }); },
+      "On retire le même nombre tant que n en reste au moins égal : compte combien de fois on peut le retirer, puis calcule ce qui reste."],
+    ["n = n // 10", (b, q) => D("algo", { debut: ["n = " + cdv(q, /n = (\d+)/)[0], "c = 0"], test: "n &gt; 0 ?", corps: ["n = n // 10", "c = c + 1"], fin: ["c = ?"] }),
+      "n // 10 enlève le dernier chiffre de n : compte les tours jusqu'à ce que n vaille 0."],
+    ["Un capteur a relevé des températures", (b, q) => { const [M, s2] = cdv(q, /mesures = \[([^\]]*)\][\s\S]*?if m &gt; (\d+)/); return D("liste", { nom: "mesures", v: M.split(/,\s*/), L: ["on compte les mesures &gt; " + s2 + " °C", "compteur = ?"] }); },
+      "Passe les mesures une par une : compteur augmente de 1 pour chaque mesure strictement plus grande que le seuil."],
+    ["maxi = valeurs[0]", (b, q) => D("liste", { nom: "valeurs", v: cdv(q, /valeurs = \[([^\]]*)\]/)[0].split(/,\s*/), L: ["maxi part de valeurs[0]", "maxi = ?"] }),
+      "maxi part de la première valeur ; chaque fois qu'une valeur est plus grande, maxi la remplace : il garde la plus grande valeur vue."],
+    ["Quelles valeurs prend i dans", null, "range(a, b) commence à a et s'arrête juste avant b."],
+    ["qu'est-ce qui délimite le bloc", null, "Regarde comment s'écrivent les lignes sous un if : après les deux-points, elles sont décalées vers la droite."],
+    ["print(x)", () => D("algo", { debut: ["x = 0"], test: "x &lt; 10 ?", corps: ["afficher x"], fin: ["fin"] }), "Regarde si x change dans la boucle : la condition x &lt; 10 pourra-t-elle devenir fausse ?"],
+    ["def f(a, b):", (b, q) => { const [k, X, Y] = cdv(q, /return (\d+) \* a - b\s+x = (\d+)\s+y = (\d+)/); return D("formule", { f: `f(a, b) = ${k} × a − b`, L: [`x = ${X} ; y = ${Y}`, "print(f(y, x)) affiche : ?"] }); },
+      "À l'appel, les valeurs sont données dans l'ordre : le premier argument va dans a, le second dans b."],
+    ["def puissance(u, i):", (b, q) => { const [U, I2] = cdv(q, /p = puissance\(([\d.]+), ([\d.]+)\)/); return D("formule", { f: "puissance(u, i) = u × i", L: [`p = puissance(${U}, ${I2})`, "p = ?"] }); },
+      "Remplace u et i par les valeurs de l'appel, dans l'ordre : p = u × i (en Python, 2.5 s'écrit avec un point)."],
+    ["def plus_grand(a, b):", (b, q) => { const [X, Y, Z] = cdv(q, /plus_grand\((\d+), (\d+)\) \+ (\d+)/); return D("algo", { debut: ["a = " + X, "b = " + Y], tests: [["a &gt; b ?", "renvoyer a"]], sinon: "renvoyer b", L: [`res = résultat + ${Z}`, "res = ?"] }); },
+      "La fonction renvoie la plus grande des deux valeurs (return arrête la fonction), puis on ajoute le dernier nombre."],
+    ["def carre(x):", (b, q) => { const [N1] = cdv(q, /range\(1, (\d+)\)/); return D("algo", { debut: ["s = 0", "k = 1"], test: `k &lt; ${N1} ?`, corps: ["s = s + k × k", "k = k + 1"], fin: ["s = ?"] }); },
+      "range(1, n) donne 1, 2, … jusqu'à n − 1 : additionne les carrés de ces valeurs."],
+    ["à quoi sert l'instruction", null, "print montre un résultat à l'écran ; return le donne au programme qui a appelé la fonction."],
+    ["def moyenne(a, b):", null, "a et b reçoivent, dans l'ordre, les valeurs données à l'appel : moyenne(12, 16) met 12 dans a et 16 dans b."],
+    ["POUR i DE", (b, q) => { const [a, c] = cdv(q, /POUR i DE (\d+) À (\d+)/); return D("algo", { debut: ["S ← 0", "i ← " + a], test: `i ≤ ${c} ?`, corps: ["S ← S + i", "i ← i + 1"], fin: ["S = ?"] }); },
+      "POUR i DE a À b : i prend toutes les valeurs de a à b, b compris ; additionne-les."],
+    ["FIN TANT QUE", (b, q) => { const [X, S2, P] = cdv(q, /x ← (\d+) ;[\s\S]*?TANT QUE x &gt; (-?\d+)[\s\S]*?x ← x − (\d+)/); return D("algo", { debut: ["x ← " + X, "n ← 0"], test: `x &gt; ${S2} ?`, corps: ["x ← x − " + P, "n ← n + 1"], fin: [b[0] + " = ?"] }); },
+      "Le test se fait avant chaque tour : s'il est faux dès le départ, on n'entre jamais dans la boucle. Sinon, retire le pas et compte les tours jusqu'à ce que x ne soit plus au-dessus du seuil."],
+    ["JUSQU'À x", (b, q) => { const [X, P, S2] = cdv(q, /x ← (\d+) ;[\s\S]*?x ← x \+ (\d+)[\s\S]*?JUSQU'À x &gt; (-?\d+)/); return D("algo", { debut: ["x ← " + X], repeter: true, corps: ["x ← x + " + P], test: `x &gt; ${moins(S2)} ?`, fin: ["x = ?"] }); },
+      "L'action est faite au moins une fois, puis on teste : on recommence tant que la condition de JUSQU'À est fausse."],
+    ["SELON mode", (b) => D("algo", { debut: [b[1]], tests: [["mode = 1 ?", "vitesse ← 20"], ["mode = 2 ?", "vitesse ← 50"], ["mode = 3 ?", "vitesse ← 80"]], sinon: "vitesse ← 0 (AUTREMENT)", L: ["vitesse = ?"] }),
+      "SELON exécute le cas qui correspond à la valeur de mode ; si aucun cas ne correspond, c'est AUTREMENT."],
+    ["Quelle structure algorithmique convient le mieux", null, (b, q) => { const s2 = stx(q);
+        return /exactement/.test(s2) ? "Le nombre de tours est-il connu à l'avance ?" : /dès le départ/.test(s2) ? "L'action peut ne jamais avoir lieu : le test doit donc se faire avant elle."
+          : /au moins une fois/.test(s2) ? "L'action doit avoir lieu au moins une fois : le test se fait après elle." : /selon la position/.test(s2) ? "Il y a un cas pour chaque valeur d'une même variable."
+          : "Il n'y a que deux issues, qui s'excluent : l'une ou l'autre."; }],
+    ["Dans une structure TANT QUE", null, "La condition est testée avant l'action. Que se passe-t-il si elle est fausse dès le départ ?"],
+    ["SINON offre", null, "Combien de chemins un SI … ALORS … SINON propose-t-il, et peut-on en suivre deux à la fois ?"],
+    ["Algorigramme décrit en mots", (b, q) => { const s2 = stx(q), [X, Lm] = cdv(q, /A ← (\d+)[\s\S]*?A &lt; (\d+)/), P = (/A ← A \+ (\d+)/.exec(s2) || [])[1];
+        return D("algo", { debut: ["A ← " + X], test: `A &lt; ${Lm} ?`, corps: [P ? "A ← A + " + P : "A ← A × 2"], fin: ["afficher A"], L: [/Quelle valeur est affichée/.test(s2) ? "valeur affichée = ?" : "passages dans le rectangle = ?"] }); },
+      "Suis l'algorigramme : tant que la réponse au losange est oui, on fait le rectangle et on remonte. Compte les passages et note A à chaque fois."],
+    ["Dans un algorigramme, que représente", null, "Un algorigramme commence et finit par un ovale, et le losange y pose une question (oui / non). Il reste deux formes : l'une fait un calcul, l'autre lit ou affiche des données."],
+    ["que contient la partie déclarative", null, "Déclarer, c'est annoncer ce qu'on va utiliser, avant de commencer les actions."],
+    ["Un algorithme, c'est", null, "Un algorithme ne dépend d'aucun langage : c'est une méthode, une suite d'étapes dans un ordre précis."]
+  ];
 })();

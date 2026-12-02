@@ -712,6 +712,11 @@
       o.tests.forEach((tt) => { const cy = y + 45; c += fl(130, y, 130, cy - 26, { w: 1.4, k: 6 }) + los(130, cy, tt[0]);
         const a = bloc(266, cy - 12, 186, [tt[1]]); c += fl(225, cy, 264, cy, { w: 1.4, k: 6 }) + t(244, cy - 6, "oui", { a: "middle", t: 9.5 }) + a.s + t(124, cy + 40, "non", { a: "end", t: 9.5 }); y = cy + 25; });
       bas = y + 20; c += fl(130, y, 130, bas - 1, { w: 1.4, k: 6 }) + bloc(36, bas, 188, [o.sinon]).s; bas += 24;
+    } else if (o.repeter) {   // RÉPÉTER … JUSQU'À : l'action d'abord, puis le test ; « non » : on recommence
+      const yJ = y + 13, yc = y + 28, cor = bloc(36, yc, 188, o.corps || []), cy = yc + cor.h + 45;
+      c += che(`M130 ${y} V${yc - 1}`, { w: 1.4 }) + `<polygon points="130,${yc} 126,${yc - 8} 134,${yc - 8}" fill="currentColor"/>` + cor.s + fl(130, yc + cor.h, 130, cy - 26, { w: 1.4, k: 6 }) + los(130, cy, o.test) +
+        che(`M224 ${cy} H250 V${yJ} H130`, { w: 1.4 }) + rond(130, yJ, 2.6, { f: "currentColor", w: 0 }) + t(237, cy - 6, "non", { a: "middle", t: 9.5 });
+      const f = bloc(36, cy + 47, 188, o.fin || []); c += fl(130, cy + 25, 130, cy + 46, { w: 1.4, k: 6 }) + t(124, cy + 41, "oui", { a: "end", t: 9.5 }) + f.s; bas = cy + 47 + f.h;
     } else {
       const cy = y + 51, cor = bloc(266, cy - (10 + 14 * (o.corps || []).length) / 2, 186, o.corps || []), yJ = y + 13;
       c += che(`M130 ${y} V${cy - 26}`, { w: 1.4 }) + `<polygon points="130,${cy - 25} 126,${cy - 33} 134,${cy - 33}" fill="currentColor"/>` + los(130, cy, o.test) +
@@ -720,7 +725,7 @@
       const f = bloc(36, cy + 47, 188, o.fin || []); c += fl(130, cy + 25, 130, cy + 46, { w: 1.4, k: 6 }) + t(124, cy + 41, "non", { a: "end", t: 9.5 }) + f.s; bas = cy + 47 + f.h;
     }
     const Ly = bas - 8 - 17 * Math.max(0, L.length - 1) + 4, H = Math.max(bas, Ly + 17 * Math.max(0, L.length - 1)) + 8;
-    return svg(460, H, `Un organigramme : ${[].concat(o.debut || [], o.test ? [o.test, "oui : " + (o.corps || []).join(", "), "non : " + (o.fin || []).join(", ")] : (o.tests || []).map((tt) => `${tt[0]} oui : ${tt[1]}`).concat(["sinon : " + o.sinon])).join(" ; ")}. ${L.join(". ")}.`.replace(/&lt;/g, "<").replace(/&gt;/g, ">"), 510) +
+    return svg(460, H, `Un organigramme : ${[].concat(o.debut || [], o.repeter ? ["répéter : " + (o.corps || []).join(", "), "jusqu'à : " + o.test, "puis : " + (o.fin || []).join(", ")] : o.test ? [o.test, "oui : " + (o.corps || []).join(", "), "non : " + (o.fin || []).join(", ")] : (o.tests || []).map((tt) => `${tt[0]} oui : ${tt[1]}`).concat(["sinon : " + o.sinon])).join(" ; ")}. ${L.join(". ")}.`.replace(/&lt;/g, "<").replace(/&gt;/g, ">"), 510) +
       c + lignes(266, Ly, L, { t: 10.5 }) + `</svg>`; };
   // Une liste Python : ses cases, leurs indices dessous (o.neg : aussi ceux qui partent de la fin, −1, −2…). o.nom ; o.v (les valeurs) ; o.L : lignes dessous.
   D.liste = (o) => { const v = o.v || [], n = v.length, w = Math.min(54, 300 / Math.max(n, 1)), x0 = 150, L = o.L || [], H = (o.neg ? 92 : 76) + 17 * L.length;
@@ -1151,6 +1156,17 @@
       (o.titre ? t(20, 22, o.titre, { g: 1, t: 13 }) : "") + t(xl, y1, "avant", { a: "end", t: 10 }) + t(xl, y2, "après", { a: "end", t: 10 }) + chiffres(A, y1, false) +
       A.split("").map((_, i) => { const j = n - 1 - i; return fl(colX(j), y1 + 7, colX(j + k) + 3, y2 - 19, { w: 1.2, k: 6, c: B }); }).join("") +
       chiffres(A, y2, false, undefined, k) + chiffres("0".repeat(k), y2, false, O) + lignes(20, y2 + 32, L) + `</svg>`; };
+
+  /* ---------- Première SI, séquence 5 : algorithmique (tableau de suivi des variables) ---------- */
+  // Un tableau de suivi : une ligne par instruction (o.lignes), une colonne par variable (o.vars) ; o.v[i][j] : la valeur de la variable j après l'instruction i ("" : rien à écrire ; « ? » : à trouver) ; o.L : lignes dessous.
+  D.suivi = (o) => { const Lg = o.lignes || [], V2 = o.vars || [], n = Lg.length, m = V2.length, w = 64, wi = 170, x0 = +(20 + (400 - wi - m * w) / 2).toFixed(1), L = o.L || [], val = (i, j) => (o.v[i] || [])[j], H = 42 + n * 26 + (L.length ? 14 + 17 * L.length : 4);
+    return svg(440, H, `Un tableau de suivi des variables ${V2.join(", ")}, une ligne par instruction : ${Lg.map((s, i) => s + " (" + V2.map((v, j) => (val(i, j) ? v + " = " + val(i, j) : "")).filter(Boolean).join(", ") + ")").join(" ; ")}. ${L.join(". ")}.`.replace(/&lt;/g, "<").replace(/&gt;/g, ">"), 490) +
+      `<rect x="${x0}" y="10" width="${wi + m * w}" height="26" fill="${GRIS}" fill-opacity="0.5"/>` + bo(x0, 10, wi + m * w, 26 + n * 26, { r: 0 }) +
+      t(x0 + wi / 2, 28, "instruction", { a: "middle", t: 10.5, g: 1 }) + V2.map((v, j) => t(x0 + wi + j * w + w / 2, 28, v, { a: "middle", t: 12.5, g: 1 })).join("") +
+      Array.from({ length: m }, (_, j) => l(x0 + wi + j * w, 10, x0 + wi + j * w, 36 + n * 26, { w: 1 })).join("") +
+      Lg.map((s, i) => { const y = 36 + i * 26; return l(x0, y, x0 + wi + m * w, y, { w: i ? 0.8 : 1.4, o: i ? 0.45 : undefined }) + t(x0 + 10, y + 17, s, { t: 11.5, c: "currentColor" }) +
+        V2.map((_, j) => (val(i, j) ? t(x0 + wi + j * w + w / 2, y + 18, val(i, j), { a: "middle", g: 1, t: 13 }) : "")).join(""); }).join("") +
+      lignes(20, 36 + n * 26 + 24, L) + `</svg>`; };
 
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();
