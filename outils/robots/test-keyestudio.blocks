@@ -1,5 +1,5 @@
 <xml xmlns="http://www.w3.org/1999/xhtml">
-<block id="ae]MddjYMa-+J/KTL/Vs" type="function_definition" x="760" y="20">
+<block id="ae]MddjYMa-+J/KTL/Vs" type="function_definition" x="820" y="20">
 <mutation name="tester_moteurs" >
 </mutation>
 <statement name="STACK">
@@ -139,7 +139,7 @@
 </statement>
 <comment pinned="false">Tester le robot &#58; appuie sur A pour passer au test suivant &#40;le num&#233;ro du test s&#39;affiche&#41;&#10;A est lu de deux fa&#231;ons &#58; l&#39;&#233;v&#232;nement &#40;un appui tr&#232;s court&#44; ou dans le simulateur&#41; et &#171; bouton A est press&#233; &#187;&#10;&#40;sur le Keyestudio&#44; quand le capteur d&#39;obstacle droit voit quelque chose&#44; la micro&#58;bit croit B press&#233; &#58; l&#39;&#233;v&#232;nement A ne vient plus&#41;&#10;1 moteurs&#44; 2 phares&#44; 3 distance&#44; 4 sol &#224; gauche&#44; 5 sol &#224; droite&#44; 6 obstacle &#224; gauche&#44; 7 obstacle &#224; droite</comment>
 </block>
-<block id="M*~,FPD{^f$3gt;m9=4q" type="function_definition" x="760" y="650">
+<block id="M*~,FPD{^f$3gt;m9=4q" type="function_definition" x="820" y="1102">
 <mutation name="tester_phares" >
 </mutation>
 <statement name="STACK">
@@ -209,7 +209,7 @@
 </block>
 </statement>
 </block>
-<block id=";09w8xS`?a-E;eZw.ZUv" type="function_definition" x="760" y="1080">
+<block id=";09w8xS`?a-E;eZw.ZUv" type="function_definition" x="820" y="1797">
 <mutation name="montrer" >
 <arg name="oui" type="boolean" id="ojt3vt0u7zhd032ytjcg" />
 </mutation>
@@ -317,7 +317,7 @@
 </block>
 </statement>
 </block>
-<block id="dN1_}*$gsNIDk)z;O1o-" type="device_button_event" x="20" y="190">
+<block id="dN1_}*$gsNIDk)z;O1o-" type="device_button_event" x="20" y="329">
 <field name="NAME">Button.A</field>
 <statement name="HANDLER">
 <block id="^CdhoD0:RP6T?wQ,Pm9l" type="variables_set">
@@ -331,7 +331,7 @@
 </block>
 </statement>
 </block>
-<block id="A3].:RddUS,|l;RL$v~A" type="device_forever" x="20" y="320">
+<block id="A3].:RddUS,|l;RL$v~A" type="device_forever" x="20" y="528">
 <statement name="HANDLER">
 <block id=".J?$TjP:MVttB,r9ir9H" type="controls_if">
 <mutation elseif="0" else="0" />
