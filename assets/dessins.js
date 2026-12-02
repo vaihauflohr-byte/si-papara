@@ -1016,5 +1016,27 @@
         (o.dsol ? l(cx, cy + r + 10, cx, cy + r + 26, { w: 1, d: "3 3" }) + l(400, cy + r + 10, 400, cy + r + 26, { w: 1, d: "3 3" }) + cote(cx, cy + r + 22, 400, cy + r + 22) + ec(265, cy + r + 38, o.dsol, "middle") : "") : "") +
       lignes(272, 40, L) + `</svg>`; };
 
+  /* ---------- Première SI, séquence 2 : équations du mouvement (graphes en fonction du temps) ---------- */
+  // Un graphe en fonction du temps (vitesse, vitesse angulaire) : o.pts = [[t, y], …] (des valeurs relatives, pour la forme) ; o.yl, o.xl : les noms des axes ;
+  // o.ylab = [[y, texte]] : des niveaux écrits à gauche de l'axe ; o.tlab = [[t, texte]] : des instants écrits sous l'axe ; o.seg = [[i, texte]] : un texte le long du segment i ;
+  // o.aire : l'aire sous la courbe, en bleu clair, et son texte (la distance ou l'angle parcouru) ; o.L : lignes dessous.
+  D.profil = (o) => { const P = o.pts, tm = Math.max(...P.map((p) => p[0])) || 1, ym = Math.max(...P.map((p) => Math.abs(p[1]))) || 1, X = (v) => +(90 + 250 * v / tm).toFixed(1), Y = (v) => +(132 - 100 * v / ym).toFixed(1);
+    const L = o.L || [], H = 160 + (L.length ? 6 + 17 * L.length : 0), d = P.map((p, i) => (i ? "L" : "M") + X(p[0]) + " " + Y(p[1])).join(" "), yA = (v) => { const p = P.find((q) => q[0] === v); return p ? Y(p[1]) : 132; };
+    const mx = P.reduce((s, p) => s + X(p[0]), 0) / P.length, my = P.reduce((s, p) => s + Y(p[1]), 0) / P.length;
+    return svg(440, H, `Un graphe : ${o.yl || "v"} en fonction du temps. ${[...(o.ylab || []).map((x) => x[1]), ...(o.tlab || []).map((x) => x[1]), ...(o.seg || []).map((x) => x[1]), o.aire && "aire sous la courbe : " + o.aire].concat(L).filter(Boolean).join(". ")}.`, 490) +
+      (o.aire ? `<path d="${d} L${X(P[P.length - 1][0])} 132 L${X(P[0][0])} 132 Z" fill="${B}" fill-opacity="0.14"/>` : "") +
+      fl(90, 132, 390, 132, { w: 1.3, k: 7 }) + fl(90, 140, 90, 12, { w: 1.3, k: 7 }) + t(98, 16, o.yl || "v", { t: 10.5 }) + t(388, 125, o.xl || "t", { a: "end", t: 10.5 }) +
+      (o.ylab || []).map(([v, s]) => { const p = P.find((q) => q[1] === v); return (p && v ? l(90, Y(v), X(p[0]), Y(v), { w: 1, d: "3 3" }) : "") + ec(84, Y(v) + 4, s, "end", B); }).join("") +
+      (o.tlab || []).map(([v, s]) => l(X(v), yA(v), X(v), 136, { w: 1, d: "3 3" }) + ec(X(v), 148, s, "middle")).join("") +
+      che(d, { c: B, w: 2.4 }) +
+      (o.seg || []).map(([i, s]) => { const a = P[i], b2 = P[i + 1], dx = X(b2[0]) - X(a[0]), dy = Y(b2[1]) - Y(a[1]), n = Math.hypot(dx, dy) || 1, k = Math.sign(b2[1] - a[1]);
+        const cx = (X(a[0]) + X(b2[0])) / 2, cy = (Y(a[1]) + Y(b2[1])) / 2, dedans = k > 0 && cx + 10 * dy / n - 6.2 * String(s).length < 96;   // une montée raide près de l'axe : le texte passe sous la courbe
+        const xm = cx + (k ? (dedans ? -1 : 1) * 10 * dy / n : 0), ymi = cy + (k ? (dedans ? 1 : -1) * 10 * dx / n + 4 : -8);   // décalé perpendiculairement au segment
+        return ec(+xm.toFixed(1), +ymi.toFixed(1), s, k > 0 && !dedans ? "end" : k ? "start" : "middle"); }).join("") +
+      (o.aire ? ec(mx, (my + 132) / 2 + 4, o.aire, "middle") : "") + lignes(20, 178, L) + `</svg>`; };
+  // Une équation dans un cadre, et la question dessous : o.f ; o.L : lignes dessous.
+  D.formule = (o) => { const L = o.L || [], H = 60 + (L.length ? 6 + 17 * L.length : 0);
+    return svg(420, H, `L'équation : ${o.f}. ${L.join(". ")}.`, 470) + bo(60, 8, 300, 40, { f: GRIS, fo: 0.35 }) + t(210, 33, o.f, { a: "middle", g: 1, t: 13 }) + lignes(20, 72, L) + `</svg>`; };
+
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();

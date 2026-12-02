@@ -394,4 +394,68 @@
     ["L'accélération normale", null, "Normale veut dire perpendiculaire à la trajectoire : vers l'intérieur du virage."],
     ["tourne à ω constante", null, "ω constante : pas d'accélération angulaire, donc a<sub>t</sub> = α × R = 0 ; mais a<sub>n</sub> = ω² × R ne s'annule pas."]
   ];
+  /* ---------- S2 · Équations du mouvement : MRU, MRUV, profils en trapèze, rotations ---------- */
+  const SANS_SIGNE = "en prenant a sans son signe";
+  I["1si-s2-equations"] = [
+    // MRU
+    ["se déplace sur son rail au plafond en MRU", (b, q) => { const g = gs(q); return D("trajet", { nom: "chariot", A: g[0], B: g[2] + " : x = ?", v: g[1], L: ["mouvement rectiligne uniforme"] }); }, "En MRU : x = x<sub>0</sub> + v<sub>0</sub> × t."],
+    ["à la vitesse constante", (b, q) => { const g = gs(q); return D("trajet", { nom: "robot", A: g[0], B: g[2] + " : t = ?", v: g[1] }); }, `x = x<sub>0</sub> + v<sub>0</sub> × t, donc t = ${F("x − x<sub>0</sub>", "v<sub>0</sub>")}.`],
+    ["Vitesse v0 du brancard", null, `v<sub>0</sub> = ${F("Δx", "Δt")} : prends deux colonnes du tableau.`],
+    ["Position initiale x0", null, `Deux étapes : <b>1.</b> v<sub>0</sub> = ${F("Δx", "Δt")}, avec deux colonnes du tableau. <b>2.</b> x<sub>0</sub> = x − v<sub>0</sub> × t, avec une colonne.`],
+    ["sur la route de ceinture", (b) => D("trajet", { nom: "ambulance", d: b[1], v: b[0], L: ["durée = ?"] }), `t = ${F("d", "V")} : avec d en km et V en km/h, t est en heures (× 60 pour des minutes).`],
+    ["En MRU, le graphe de position", null, "x = x<sub>0</sub> + v<sub>0</sub> × t : quelle est la forme du graphe d'une fonction affine ?"],
+    ["Un mouvement rectiligne uniforme (MRU) est caractérisé", null, "Rectiligne : en ligne droite. Uniforme : la vitesse ne change pas."],
+    ["Un mobile a pour équation horaire", (b) => D("formule", { f: b[0], L: ["(x en m, t en s)", "vitesse = ?"] }), "Dans x = v<sub>0</sub> × t + x<sub>0</sub>, la vitesse est le nombre devant t."],
+    // MRUV
+    ["puis accélère avec", (b, q) => { const g = gs(q); return D("profil", { pts: [[0, 0.45], [1, 1]], ylab: [[0.45, g[0]], [1, "v = ?"]], seg: [[0, g[1]]], tlab: [[1, "après " + g[2]]] }); }, "En MRUV : v = v<sub>0</sub> + a × t."],
+    ["démarre (départ arrêté)", (b, q) => { const g = gs(q); return D("profil", { pts: [[0, 0], [1, 1]], seg: [[0, g[0]]], tlab: [[1, g[1]]], aire: "d = ?" }); }, `Départ arrêté : d = ${F("1", "2")} × a × t².`],
+    ["Une navette électrique", (b, q) => { const g = gs(q); return D("trajet", { nom: "navette", A: g[0], B: g[3] + " : x = ?", v: g[1], L: [g[2] + " (constante)"] }); }, `x = x<sub>0</sub> + v<sub>0</sub> × t + ${F("1", "2")} × a × t².`],
+    ["Un véhicule passe de", (b, q) => { const g = gs(q), r = nbx(b[0]) / (nbx(b[1]) || 1); return D("profil", { pts: [[0, r], [1, 1]], ylab: [[r, b[0]], [1, b[1]]], seg: [[0, g[2]]], tlab: [[1, "t = ?"]] }); }, `t = ${F("v − v<sub>0</sub>", "a")}.`],
+    ["passe de 0 à", (b) => D("profil", { pts: [[0, 0], [1, 1]], ylab: [[1, b[0]]], tlab: [[1, b[1]]], seg: [[0, "a = ?"]] }), `Deux étapes : <b>1.</b> la vitesse en m/s (divise par 3,6). <b>2.</b> a = ${F("Δv", "Δt")}.`],
+    ["Un chariot part du repos (x", null, `Départ du repos : x = ${F("1", "2")} × a × t², donc a = ${F("2 × x", "t²")} : prends une colonne du tableau.`],
+    ["En MRUV, le graphe de vitesse", null, "v = v<sub>0</sub> + a × t : une fonction affine du temps."],
+    ["Un mobile a une vitesse v", (b) => D("formule", { f: b[0] + " et " + b[1], L: ["que fait le mobile ?"] }), "a est de signe contraire à v : que devient la vitesse ?"],
+    ["Un mobile a pour équation x(t)", (b) => D("formule", { f: b[0], L: ["(unités SI)", "accélération = ?"] }), `Compare avec x = ${F("1", "2")} × a × t² + v<sub>0</sub> × t + x<sub>0</sub> : le nombre devant t² vaut ${F("a", "2")}.`],
+    ["MRUV : on connaît", null, `Choisis l'équation qui relie exactement ce que tu connais à ce que tu cherches : v = v<sub>0</sub> + a × t ; x = x<sub>0</sub> + v<sub>0</sub> × t + ${F("1", "2")} × a × t² ; v² = v<sub>0</sub>² + 2 × a × (x − x<sub>0</sub>).`],
+    ["freine avec une décélération constante", (b, q) => { const g = gs(q); return D("profil", { pts: [[0, 1], [1, 0]], ylab: [[1, g[0]]], seg: [[0, g[1]]], aire: "d = ?" }); },
+      `Deux étapes : <b>1.</b> la vitesse en m/s (divise par 3,6). <b>2.</b> v² = v<sub>0</sub>² + 2 × a × d avec v = 0 : d = ${F("v<sub>0</sub>²", "2 × a")}, ${SANS_SIGNE}.`],
+    ["Vitesse atteinte après", (b, q) => { const g = gs(q); return D("profil", { pts: [[0, 0], [1, 1]], seg: [[0, g[0]]], ylab: [[1, "v = ?"]], aire: g[1] }); }, "Départ du repos : v² = 2 × a × d, puis prends la racine carrée."],
+    ["doit s'arrêter sur", (b) => D("profil", { pts: [[0, 1], [1, 0]], ylab: [[1, b[0]]], seg: [[0, "a = ?"]], aire: b[1] }),
+      `Deux étapes : <b>1.</b> v<sub>0</sub> en m/s (divise par 3,6). <b>2.</b> v² = v<sub>0</sub>² + 2 × a × d avec v = 0 : a = −${F("v<sub>0</sub>²", "2 × d")}.`],
+    ["Durée du freinage jusqu'à l'arrêt", (b, q) => { const g = gs(q); return D("profil", { pts: [[0, 1], [1, 0]], ylab: [[1, g[0]]], seg: [[0, g[1]]], tlab: [[1, "t = ?"]] }); },
+      `Deux étapes : <b>1.</b> v<sub>0</sub> en m/s (divise par 3,6). <b>2.</b> v = v<sub>0</sub> + a × t avec v = 0 : t = ${F("v<sub>0</sub>", "a")}, ${SANS_SIGNE}.`],
+    ["Temps de réaction", (b, q) => { const g = gs(q); return D("profil", { pts: [[0, 1], [0.4, 1], [1, 0]], ylab: [[1, g[0]]], tlab: [[0.4, "réaction : " + g[1]]], seg: [[1, g[2]]], aire: "d = ?" }); },
+      `Trois étapes : <b>1.</b> la vitesse en m/s. <b>2.</b> pendant la réaction (MRU) : d<sub>1</sub> = v × t. <b>3.</b> le freinage : d<sub>2</sub> = ${F("v²", "2 × a")}, ${SANS_SIGNE} ; d = d<sub>1</sub> + d<sub>2</sub>.`],
+    ["La « formule utile »", null, "Elle ne contient pas le temps t."],
+    ["Sur route sèche (même décélération)", null, `d = ${F("v<sub>0</sub>²", "2 × a")} : la vitesse est au carré.`],
+    // profils en trapèze
+    ["Phase 1 : il accélère de 0 à", (b, q) => { const g = gs(q); return D("profil", { pts: [[0, 0], [1, 1]], ylab: [[1, g[0]]], seg: [[0, g[1]]], tlab: [[1, "t = ?"]] }); }, `t = ${F("v", "a")}.`],
+    ["Le plateau d'une table d'examen accélère", (b, q) => { const g = gs(q); return D("profil", { pts: [[0, 0], [1, 1]], ylab: [[1, g[0]]], seg: [[0, g[1]]], aire: "d = ? cm" }); },
+      `Deux étapes : <b>1.</b> d = ${F("v²", "2 × a")}, en mètres. <b>2.</b> × 100 pour des cm.`],
+    ["L'ascenseur d'un hôpital : accélération", (b) => { const t1 = nbx(b[1]), t2 = nbx(b[2]), t3 = nbx(b[3]); return D("profil", { pts: [[0, 0], [t1, 1], [t1 + t2, 1], [t1 + t2 + t3, 0]], ylab: [[1, b[0]]], seg: [[0, b[1]], [1, b[2]], [2, b[3]]], aire: "h = ?" }); },
+      `L'aire sous la courbe v(t) est la distance : deux triangles (${F("1", "2")} × durée × vitesse) et un rectangle (durée × vitesse).`],
+    ["doit parcourir", (b, q) => { const g = gs(q); return D("profil", { pts: [[0, 0], [1, 1], [3, 1], [4, 0]], ylab: [[1, g[2]]], seg: [[0, g[1]], [1, "palier : t = ?"]], aire: g[0] }); },
+      `Trois étapes : <b>1.</b> l'accélération : t = ${F("V", "a")} et d = ${F("V²", "2 × a")} ; la décélération est pareille. <b>2.</b> la distance du palier = total − 2 × d. <b>3.</b> la durée du palier = ${F("distance du palier", "V")}.`],
+    ["avec un profil en trapèze", (b, q) => { const g = gs(q); return D("profil", { pts: [[0, 0], [1, 1], [3, 1], [4, 0]], ylab: [[1, g[2]]], seg: [[0, g[1]]], tlab: [[4, "durée totale = ?"]], aire: g[0] }); },
+      `Trois étapes : <b>1.</b> l'accélération : t = ${F("V", "a")} et d = ${F("V²", "2 × a")} ; la décélération est pareille. <b>2.</b> le palier : sa distance = total − 2 × d, sa durée = ${F("distance", "V")}. <b>3.</b> durée totale = 2 × t + durée du palier.`],
+    ["Déplacement du chariot d'un lève-personne", null, `La distance d'une phase est l'aire sous v(t) pendant cette phase : un rectangle (v × t) ou un triangle (${F("1", "2")} × v × t) ; × 100 pour des cm.`],
+    ["pendant quelle phase l'accélération est", null, "a = 0 quand la vitesse ne change pas."],
+    ["la distance parcourue correspond à", null, "Pense à un rectangle : à vitesse constante, v × t = d."],
+    ["Si la distance à parcourir est inférieure", null, `Il faut ${F("V²", "2 × a")} pour accélérer jusqu'à V, et autant pour freiner.`],
+    // rotations
+    ["constants. Angle parcouru", (b) => D("arbre", { N: b[0], L: ["pendant " + b[1], "θ = ? rad"] }), `Deux étapes : <b>1.</b> ${W_RAD}, en rad/s. <b>2.</b> θ = ω × t, en radians.`],
+    ["Durée pour atteindre", (b, q) => { const g = gs(q); return D("profil", { yl: "ω", pts: [[0, 0], [1, 1]], ylab: [[1, g[1]]], seg: [[0, g[0]]], tlab: [[1, "t = ?"]] }); },
+      `Deux étapes : <b>1.</b> la vitesse à atteindre en rad/s : ${W_RAD}. <b>2.</b> t = ${F("ω", "α")}.`],
+    ["Nombre de tours effectués", (b, q) => { const g = gs(q); return D("profil", { yl: "ω", pts: [[0, 0], [1, 1]], seg: [[0, g[0]]], tlab: [[1, g[1]]], aire: "θ = ? tours" }); },
+      `Deux étapes : <b>1.</b> θ = ${F("1", "2")} × α × t², en radians. <b>2.</b> en tours : divise par 2π.`],
+    ["s'arrête en", (b) => D("profil", { yl: "ω", pts: [[0, 1], [1, 0]], ylab: [[1, b[0]]], seg: [[0, "α = ?"]], aire: b[1] }),
+      `Trois étapes : <b>1.</b> ω<sub>0</sub> en rad/s : ${W_RAD}. <b>2.</b> l'angle en radians : θ = tours × 2π. <b>3.</b> ω² = ω<sub>0</sub>² + 2 × α × θ avec ω = 0 : α = −${F("ω<sub>0</sub>²", "2 × θ")}.`],
+    ["Vitesse angulaire atteinte après", (b, q) => { const g = gs(q); return D("profil", { yl: "ω", pts: [[0, 0], [1, 1]], seg: [[0, g[0]]], ylab: [[1, "ω = ?"]], aire: g[1] }); },
+      "Deux étapes : <b>1.</b> l'angle en radians : θ = tours × 2π. <b>2.</b> ω² = 2 × α × θ, puis prends la racine carrée."],
+    ["On freine avec", (b, q) => { const g = gs(q); return D("profil", { yl: "ω", pts: [[0, 1], [1, 0]], ylab: [[1, g[0]]], seg: [[0, g[1]]], tlab: [[1, "t = ?"]] }); },
+      `Deux étapes : <b>1.</b> ω<sub>0</sub> en rad/s : ${W_RAD}. <b>2.</b> t = ${F("ω<sub>0</sub>", "α")}, en prenant α sans son signe.`],
+    ["Le bras d'un robot part de", (b, q) => { const g = gs(q); return D("plaque", { titre: "BRAS DU ROBOT", cases: [["angle de départ", b[0]], ["vitesse angulaire", b[1]], ["durée", b[2]], ["angle à la fin", "? rad"]] }); }, "θ = θ<sub>0</sub> + ω × t."],
+    ["Équation de la position angulaire", null, "Même forme qu'en translation : x devient θ, v devient ω, a devient α."],
+    ["les grandeurs qui jouent le rôle de x, v et a", null, "Une position x (m) devient un angle θ (rad), une vitesse v (m/s) une vitesse angulaire ω (rad/s), une accélération a (m/s²) une accélération angulaire α (rad/s²)."]
+  ];
 })();
