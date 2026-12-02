@@ -487,6 +487,35 @@
     ["Pont en H : T1 et T2 sur le bras gauche", (b) => { const m = /T(\d) et T(\d)/.exec(b[0]); return D("pontH", { fermes: m ? ["T" + m[1], "T" + m[2]] : [], L: coupe(b[0], 20).concat(["que se passe-t-il ?"]) }); }],
     ["Résistance de protection à placer en série", (b) => D("serie", { E: b[2], el: [["R", "R = ?"], ["del", "seuil " + b[0]]], I: "I = " + b[1] }), `R = ${F("E − U<sub>seuil</sub>", "I")}, avec I en ampères.`]
   ];
+  /* ---------- S9 · Hacheur, redresseur, onduleur ---------- */
+  const vb = (s) => String(s).replace(/^[^=]*=\s*/, "");   // « UC = 43,2 V » → « 43,2 V »
+  const mli = (haut, a, o) => D("onde", Object.assign({ forme: "carre", zero: true, haut, th: Math.min(0.95, Math.max(0.05, a)), tl: 1 - Math.min(0.95, Math.max(0.05, a)), T: "T" }, o));
+  I["tsi-s9-hacheur"] = [
+    ["Hacheur série alimenté sous", (b) => mli(b[0], nbx(b[1]), { moy: "U_C = ?", L: [b[1]] }), "U<sub>C</sub> = α × V."],
+    ["doit recevoir une tension moyenne", (b) => mli(b[0], nbx(b[1]) / (nbx(b[0]) || 1), { moy: vb(b[1]), L: ["U_C voulue", "α = ? %"] }), `α = ${F("U<sub>C</sub>", "V")} ; × 100 pour l'avoir en %.`],
+    ["la commande du transistor est à l'état haut pendant", (b) => mli("commande", nbx(b[0]) / (nbx(b[1]) || 1), { T: b[1], L: [b[0].replace(/^Ton/, "T_on"), "α = ? %"] }), `α = ${F("T<sub>on</sub>", "T")} ; × 100 pour l'avoir en %.`],
+    ["Chronogramme d'un hacheur série alimenté sous", (b, q) => { const v = [...String(q.enonce).matchAll(/<td>([\d,]+)<\/td>/g)].map((m) => nbx(m[1])); return mli(b[0], v.length > 1 ? v[0] / ((v[0] + v[1]) || 1) : 0.5, { moy: "U_C = ?", L: ["durées :", "le tableau"] }); },
+      `U<sub>C</sub> = V × ${F("T<sub>on</sub>", "T<sub>on</sub> + T<sub>off</sub>")} (la durée « fermé » sur la période).`],
+    ["analogWrite", (b) => { const n = /(\d+)\)/.exec(b[0]); return mli(b[1], n ? +n[1] / 255 : 0.5, { moy: "U moy = ?", L: ["analogWrite", b[0].replace(/^analogWrite/, "")] }); },
+      `Deux étapes : <b>1.</b> α = ${F("valeur écrite", "255")}. <b>2.</b> U<sub>moy</sub> = α × V.`],
+    ["On le commande par hacheur avec", (b) => D("arbre", { N: "N = ?", L: [b[0] + " sous " + b[1], "hacheur : " + b[2]] }), "La vitesse suit la tension moyenne : N = α × N<sub>0</sub>."],
+    ["à pleine tension (α = 1)", (b, q, x) => D("arbre", { N: "voulu : " + b[0], L: ["à α = 1 : " + x[0] + " tr/min", "α = ? %"] }), `α = ${F("N voulue", "N à pleine tension")} ; × 100 pour l'avoir en %.`],
+    ["Puissance moyenne reçue par le moteur", (b, q, x) => mli("V = " + x[0] + " V", nbx(x[1]), { moy: "U_C", L: ["α = " + x[1], b[0], "P = ?"] }), "Deux étapes : <b>1.</b> U<sub>C</sub> = α × V. <b>2.</b> P = U<sub>C</sub> × I."],
+    ["Durée de fermeture T", (b) => mli("commande", nbx(b[1]), { T: "T", L: [b[0], b[1], "T_on = ?"] }), `Deux étapes : <b>1.</b> T = ${F("1", "f")}, avec f en hertz. <b>2.</b> T<sub>on</sub> = α × T.`],
+    ["Fréquence de découpage (en kHz)", (b) => mli("U", 0.5, { T: "T = " + b[0], L: ["f = ? kHz"] }), `f = ${F("1", "T")}, avec T en secondes (1 µs = 0,000 001 s) ; divise par 1 000 pour des kHz.`],
+    ["la diode de roue libre conduit-elle", (b) => mli("commande", nbx(b[1]) / 100, { T: "T", L: [b[0], b[1], "diode : ? µs"] }),
+      `Deux étapes : <b>1.</b> T = ${F("1", "f")}. <b>2.</b> la diode conduit quand le transistor est ouvert : (1 − α) × T.`],
+    ["Pertes dans le hacheur", (b) => D("chaine", { blocs: [["hacheur", b[0]], ["moteur", "reçoit " + b[1]]], bas: "pertes dans le hacheur = ?" }),
+      `Deux étapes : <b>1.</b> P absorbée = ${F("P utile", "η")}. <b>2.</b> pertes = P absorbée − P utile.`],
+    ["dents de scie", (b, q) => D("plaque", { titre: "COURANT DANS LE MOTEUR", cases: [["minimum", vb(b[0])], ["maximum", vb(b[1])], [/Ondulation/.test(q.enonce) ? "ondulation Δi" : "valeur moyenne", "?"]] }),
+      (b, q) => /Ondulation/.test(q.enonce) ? "Δi = I<sub>max</sub> − I<sub>min</sub>." : `I<sub>moy</sub> = ${F("I<sub>max</sub> + I<sub>min</sub>", "2")}, pour des dents de scie régulières.`],
+    ["est redressée puis filtrée", (b) => D("onde", { max: "U_max = ?", L: ["valeur efficace :", b[0], "continu ≈ U_max"] }), "U<sub>max</sub> = U × √2."],
+    ["U/f constant", (b, q, x) => D("plaque", { titre: "VARIATEUR À U/f CONSTANT", cases: [["nominal", x[0] + " V – 50 Hz"], ["fréquence", b[1]], ["tension", "?"]] }), `U/f reste constant : U = U<sub>n</sub> × ${F("f", "50")}.`],
+    ["Vitesse de synchronisme en tr/min", (b) => D("plaque", { titre: "MOTEUR ASYNCHRONE SUR ONDULEUR", cases: [["pôles", b[0]], ["fréquence", b[1]], ["synchronisme", "? tr/min"]] }), `n<sub>s</sub> = ${F("60 × f", "p")}, en tr/min.`],
+    ["Fréquence à régler sur l'onduleur", (b) => D("plaque", { titre: "MOTEUR ASYNCHRONE SUR ONDULEUR", cases: [["pôles", b[0]], ["synchronisme", b[1]], ["fréquence", "? Hz"]] }), `f = ${F("p × n<sub>s</sub>", "60")}.`],
+    ["on mesure aux bornes du moteur", (b) => D("mcc", { U: b[0], I: b[1], L: ["(convention récepteur)", "fonctionnement ?"] })],
+    ["Commande MLI intersective", (b) => D("plaque", { titre: "MLI INTERSECTIVE", cases: [["modulante", b[0]], ["porteuse", b[1]], ["transistor", "?"]] })]
+  ];
   // dans les indices, « R_B » s'écrit avec le B en indice (dans les dessins, c'est assets/dessins.js qui le fait)
   I["tsi-s7-statique"].forEach((e) => { if (typeof e[2] === "string") e[2] = e[2].replace(/_([A-Za-z0-9]+)/g, "<sub>$1</sub>"); });
 })();
