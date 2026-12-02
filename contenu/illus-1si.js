@@ -102,4 +102,109 @@
     ["Puissance moyenne nécessaire pour cette montée", (b) => D("denivele", { haut: ["cycliste + vélo : " + b[0], "monte en " + b[2] + " : P = ?"], bas: ["départ"], h: b[1] }),
       "Trois étapes : <b>1.</b> E<sub>p</sub> = m × g × h. <b>2.</b> la durée en secondes (× 60). <b>3.</b> P = " + F("E<sub>p</sub>", "t") + "."]
   ];
+  /* ---------- S1 · Lois de l'électricité : Ohm, Kirchhoff, associations, puissance ---------- */
+  const stx = (q) => String(q.enonce).replace(/<sub>(.*?)<\/sub>/g, "_$1").replace(/<\/?(table|tr|td|th)\b[^>]*>/g, " ").replace(/<[^>]+>/g, "");   // l'énoncé en texte, « R<sub>1</sub> » → « R_1 »
+  const gs = (q) => (String(q.enonce).match(/<b>[\s\S]*?<\/b>/g) || []).map((x) => x.replace(/<sub>(.*?)<\/sub>/g, "_$1").replace(/<[^>]+>/g, ""));   // les textes en gras, indices compris
+  const moins = (s) => String(s).replace(/-(?=\d)/g, "−");
+  const E12 = "10 · 12 · 15 · 18 · 22 · 27 · 33 · 39 · 47 · 56 · 68 · 82";
+  I["1si-s1-kirchhoff"] = [
+    // loi d'Ohm et mesures
+    ["est traversée par un courant", (b, q) => { const g = gs(q); return D("dipole", { nom: g[0], I: g[1], U: "U = ?" }); },
+      "Deux étapes : <b>1.</b> le courant en ampères (1 mA = 0,001 A). <b>2.</b> loi d'Ohm : U = R × I, en volts."],
+    ["aux bornes d'une résistance", (b, q) => { const g = gs(q); return D("dipole", { nom: g[1], U: g[0], I: "I = ? mA" }); },
+      `Deux étapes : <b>1.</b> R en ohms (1 kΩ = 1 000 Ω), puis la loi d'Ohm : I = ${F("U", "R")}, en ampères. <b>2.</b> × 1 000 pour des mA.`],
+    ["le voltmètre indique", (b) => D("dipole", { nom: "R = ?", app: { V: b[0], A: b[1] } }),
+      `Deux étapes : <b>1.</b> le courant en ampères (1 mA = 0,001 A). <b>2.</b> loi d'Ohm : R = ${F("U", "I")}, en ohms.`],
+    ["Relevés sur un dipôle ohmique", () => D("dipole", { nom: "R = ?", app: { V: "U", A: "I" }, L: ["U et I : une colonne du tableau"] }),
+      `Prends une colonne du tableau : R = ${F("U", "I")}, avec I en ampères (1 mA = 0,001 A). Les autres colonnes donnent la même valeur.`],
+    ["Feu de trottinette", (b, q) => { const g = gs(q), c = (/une DEL (\S+)/.exec(stx(q)) || [, ""])[1];
+        return D("maille", { gen: "E = " + g[2], haut: [{ nom: "R = ?", U: "U_R" }, { k: "del", nom: "DEL " + c, U: g[0] }], I: g[1] }); },
+      `Deux étapes : <b>1.</b> loi des mailles : U<sub>R</sub> = E − V<sub>F</sub>. <b>2.</b> loi d'Ohm : R = ${F("U<sub>R</sub>", "I")}, avec I en ampères (1 mA = 0,001 A).`],
+    ["Le calcul de la résistance de protection", (b, q) => { const s = stx(q), c = (/DEL (\S+)/.exec(s) || [, ""])[1], i = (/\(I = ([\d,]+ mA)\)/.exec(s) || [, ""])[1];
+        return D("maille", { haut: [{ nom: b[0] + " (calcul)" }, { k: "del", nom: "DEL " + c }], I: i ? "I = " + i : "", L: ["série E12 : " + E12, "(et ces valeurs × 10, × 100, × 1 000…)"] }); },
+      "Une résistance plus grande laisse passer un courant plus petit : la DEL ne risque rien. Une plus petite laisserait passer trop de courant."],
+    ["l'ampèremètre se branche", () => D("maille", { genNom: "générateur", haut: [{ k: "lampe", nom: "lampe" }], Is: ["I"], L: ["Pour mesurer I, où brancher l'ampèremètre ?"] }), "Le courant à mesurer doit traverser l'appareil."],
+    ["On double la tension appliquée", () => D("dipole", { nom: "R (valeur fixe)", U: "U × 2", I: "I → ?" }), `Loi d'Ohm : I = ${F("U", "R")}, et R ne change pas.`],
+    // loi des nœuds
+    ["Un nœud reçoit le courant", (b, q) => { const g = gs(q); return D("noeud", { br: [["g", "entre", g[0]], ["hd", "sort", g[1]], ["bd", "sort", "I_3 = ?"]] }); },
+      "Loi des nœuds : ce qui arrive au nœud en repart, I<sub>1</sub> = I<sub>2</sub> + I<sub>3</sub>."],
+    ["arrivent, i2 et i3 repartent", (b, q) => { const s = stx(q), v = {}, k = (/de i_(\d) \?/.exec(s) || [, ""])[1]; s.replace(/i_(\d) = (-?[\d,]+) A/g, (m, j, x) => { v[j] = x; });
+        const e = (j) => (j === k ? "i_" + j + " = ?" : "i_" + j + " = " + moins(v[j] || "") + " A");
+        return D("noeud", { br: [["g", "entre", e("1")], ["h", "sort", e("2")], ["d", "sort", e("3")], ["b", "entre", e("4")]] }); },
+      "Loi des nœuds : i<sub>1</sub> + i<sub>4</sub> = i<sub>2</sub> + i<sub>3</sub> (ce qui arrive = ce qui repart). Isole l'inconnue ; un résultat négatif veut dire que ce courant circule dans l'autre sens."],
+    ["sont tous fléchés", (b, q) => { const v = {}; stx(q).replace(/I_(\d) = (-?[\d,]+) A/g, (m, j, x) => { v[j] = moins(x); });
+        return D("noeud", { br: [["g", "entre", "I_1 = " + v[1] + " A"], ["h", "entre", "I_2 = " + v[2] + " A"], ["d", "entre", "I_3 = " + v[3] + " A"], ["b", "entre", "I_4 = ?"]] }); },
+      "Tous les courants sont fléchés vers le nœud : I<sub>1</sub> + I<sub>2</sub> + I<sub>3</sub> + I<sub>4</sub> = 0, donc I<sub>4</sub> = −(I<sub>1</sub> + I<sub>2</sub> + I<sub>3</sub>). Attention aux signes."],
+    ["alimente deux résistances en parallèle", (b, q) => { const g = gs(q); return D("branches", { gen: g[0], br: [{ el: [{ nom: g[1] }], I: "I_1" }, { el: [{ nom: g[2] }], I: "I_2" }], I: "I_3 = ?" }); },
+      `Trois étapes : <b>1.</b> les deux branches ont la tension du générateur : I<sub>1</sub> = ${F("U", "R<sub>1</sub>")}. <b>2.</b> de même, I<sub>2</sub> = ${F("U", "R<sub>2</sub>")}. <b>3.</b> loi des nœuds : I<sub>3</sub> = I<sub>1</sub> + I<sub>2</sub>.`],
+    ["la batterie alimente en parallèle", () => D("branches", { genNom: "batterie", I: "I_batterie", br: [{ el: [{ k: "boite", nom: "contrôleur" }], I: "I = ?" }, { el: [{ k: "lampe", nom: "phare" }], I: "I_phare" }, { el: [{ k: "lampe", nom: "feu arrière" }], I: "I_feu" }], L: ["Les courants mesurés sont dans le tableau."] }),
+      "Loi des nœuds : le courant de la batterie se partage entre les trois branches, I<sub>batterie</sub> = I<sub>contrôleur</sub> + I<sub>phare</sub> + I<sub>feu</sub>."],
+    ["un élève trouve", (b, q) => D("noeud", { br: [["g", "entre", "I_1"], ["hd", "sort", "I_2"], ["bd", "sort", gs(q)[0]]], L: ["Que conclure du signe − ?"] }),
+      "Le sens de chaque flèche est choisi au départ, au hasard : ce n'est pas forcément le vrai sens du courant."],
+    ["La loi des nœuds traduit", () => D("noeud", { br: [["g", "entre", "I_1"], ["h", "entre", "I_2"], ["d", "sort", "I_3"]], L: ["un nœud : un point où", "se rejoignent au moins 3 fils"] }),
+      "Pense à un carrefour : aucune voiture ne reste coincée au milieu."],
+    ["Circuit série : pile, lampe, moteur", () => D("maille", { genNom: "pile", haut: [{ k: "lampe", nom: "lampe" }, { k: "moteur", nom: "moteur" }], Is: ["I_1", "I_2", "I_3"], L: ["Compare I_1, I_2 et I_3."] }),
+      "Un circuit série n'a qu'un seul chemin, sans aucun nœud : le courant ne peut pas se partager."],
+    // loi des mailles
+    ["alimente trois récepteurs en série", (b, q) => { const g = gs(q); return D("maille", { gen: "E = " + g[0], genNom: "batterie", haut: [{ k: "boite", nom: "récepteur 1", U: g[1] }, { k: "boite", nom: "récepteur 2", U: g[2] }, { k: "boite", nom: "récepteur 3", U: "U_3 = ?" }] }); },
+      "Loi des mailles : la tension de la batterie se partage entre les récepteurs, E = U<sub>1</sub> + U<sub>2</sub> + U<sub>3</sub>."],
+    ["Par rapport à la masse", (b, q) => { const g = gs(q); return D("dipole", { sorte: "boite", bornes: ["A", "B"], masse: { A: g[0], B: g[1] }, U: g[2] + " = ?", Uvers: g[2] === "U_AB" ? "A" : "B" }); },
+      (b, q) => (gs(q)[2] === "U_AB" ? "U<sub>AB</sub> = V<sub>A</sub> − V<sub>B</sub> : le potentiel de A moins celui de B. Attention aux signes." : "U<sub>BA</sub> = V<sub>B</sub> − V<sub>A</sub> : le potentiel de B moins celui de A. Attention aux signes.")],
+    ["deux branches sont en parallèle : l'une contient", (b, q) => { const g = gs(q); return D("branches", { bornes: ["A", "C"], br: [{ el: [{ nom: "R_3", U: g[0] }] }, { el: [{ nom: "R_1", U: g[1] }, { nom: "R_2", U: "U_R2 = ?" }] }] }); },
+      "Les deux branches sont branchées entre les mêmes points A et C : elles ont la même tension. Donc U<sub>R3</sub> = U<sub>R1</sub> + U<sub>R2</sub>."],
+    ["Circuit à deux mailles", () => D("branches", { gen: "V", serie: { nom: "R_1", U: "V_1" }, serieBas: { nom: "R_5", U: "V_5" }, noeuds: ["A", "B"], br: [{ el: [{ nom: "R_3", U: "V_3" }] }, { el: [{ nom: "R_2", U: "V_2" }, { nom: "R_4", U: "V_4 = ?" }] }], L: ["Les valeurs de V, V_1, V_2 et V_5 sont dans le tableau."] }),
+      "Deux étapes : <b>1.</b> la grande maille (générateur, R<sub>1</sub>, R<sub>3</sub>, R<sub>5</sub>) : V = V<sub>1</sub> + V<sub>3</sub> + V<sub>5</sub>, d'où V<sub>3</sub>. <b>2.</b> la petite maille (R<sub>3</sub>, R<sub>2</sub>, R<sub>4</sub>) : V<sub>3</sub> = V<sub>2</sub> + V<sub>4</sub>, d'où V<sub>4</sub>."],
+    ["alimente en série R", (b, q) => { const s = stx(q), k = (/bornes de R_(\d)/.exec(s) || [, "1"])[1], r = (j) => (new RegExp("R_" + j + " = [\\d,]+ Ω").exec(s) || ["R_" + j])[0];
+        return D("maille", { gen: "E = " + b[0], haut: ["1", "2", "3"].map((j) => ({ nom: r(j), U: j === k ? "U_R" + j + " = ?" : "" })) }); },
+      `Deux étapes : <b>1.</b> en série, le même courant traverse tout : I = ${F("E", "R<sub>1</sub> + R<sub>2</sub> + R<sub>3</sub>")}. <b>2.</b> loi d'Ohm pour la résistance demandée : U = R × I.`],
+    ["Un élève annonce", (b, q) => { const g = gs(q), a = (/annonce U_2 = (-?[\d,]+ V)/.exec(stx(q)) || [, ""])[1];
+        return D("maille", { gen: g[0], haut: [{ k: "boite", nom: "récepteur 1", U: g[1] }, { k: "boite", nom: "récepteur 2", U: "U_2 = ?" }], L: ["Un élève annonce U_2 = " + moins(a) + "."] }); },
+      "Loi des mailles : E = U<sub>1</sub> + U<sub>2</sub>. En série, les récepteurs se partagent la tension du générateur."],
+    ["fléchée dans le sens du parcours", () => D("maille", { gen: "U", haut: [{ nom: "R_1", U: "U_1" }, { nom: "R_2", U: "U_2" }], parcours: true }),
+      "Fais le tour de la maille dans le sens du parcours : une flèche dans ce sens compte +, une flèche en sens contraire compte −. La somme vaut 0."],
+    ["Deux dipôles branchés en parallèle", () => D("branches", { bornes: ["A", "B"], br: [{ el: [{ k: "boite", nom: "dipôle 1" }] }, { el: [{ k: "boite", nom: "dipôle 2" }] }] }), "Les deux dipôles sont branchés entre les deux mêmes points A et B."],
+    ["Le sens de parcours d'une maille", null, "Si tu changes de sens, chaque terme de l'équation change de signe : l'équation est multipliée par −1."],
+    // associations et diviseurs
+    ["Trois résistances en série", (b, q) => D("assoc", { mode: "serie", R: stx(q).match(/\d[\d,]* k?Ω/g), eq: "R_équ = ? Ω" }), "Deux étapes : <b>1.</b> toutes les valeurs en ohms (1 kΩ = 1 000 Ω). <b>2.</b> en série, les résistances s'additionnent."],
+    ["Deux résistances en parallèle", (b, q) => D("assoc", { mode: "parallele", R: stx(q).match(/R_\d = [\d,]+ k?Ω/g), eq: "R_équ = ? Ω" }),
+      `R<sub>équ</sub> = ${F("R<sub>1</sub> × R<sub>2</sub>", "R<sub>1</sub> + R<sub>2</sub>")}, avec toutes les valeurs en ohms (1 kΩ = 1 000 Ω).`],
+    ["Trois résistances en parallèle", (b, q) => D("assoc", { mode: "parallele", R: stx(q).match(/\d[\d,]* k?Ω/g), eq: "R_équ = ?" }),
+      `Deux étapes : <b>1.</b> ${F("1", "R<sub>équ</sub>")} = ${F("1", "R<sub>1</sub>")} + ${F("1", "R<sub>2</sub>")} + ${F("1", "R<sub>3</sub>")}. <b>2.</b> R<sub>équ</sub> est l'inverse de cette somme.`],
+    ["sont en parallèle ; l'ensemble est en série", (b, q) => D("assoc", { mode: "mixte", R: stx(q).match(/R_\d = [\d,]+ k?Ω/g), eq: "R_équ = ?" }),
+      `Deux étapes : <b>1.</b> R<sub>1</sub> et R<sub>2</sub> en parallèle : ${F("R<sub>1</sub> × R<sub>2</sub>", "R<sub>1</sub> + R<sub>2</sub>")}. <b>2.</b> en série avec R<sub>3</sub> : on additionne.`],
+    ["montées en parallèle équivalent à", (b, q) => D("assoc", { mode: "parallele", R: Array.from({ length: parseInt(stx(q), 10) || 2 }, () => "R"), eq: "R_équ = " + b[1], L: ["chacune : R = ?"] }),
+      `n résistances identiques en parallèle : R<sub>équ</sub> = ${F("R", "n")}, donc R = n × R<sub>équ</sub>.`],
+    ["Deux condensateurs", (b, q) => D("assoc", { mode: b[0] === "série" ? "serie" : "parallele", k: "C", R: stx(q).match(/C_\d = [\d,]+ µF/g), eq: "C_équ = ? µF" }),
+      (b) => (b[0] === "série" ? `Condensateurs en série : la règle s'inverse, C<sub>équ</sub> = ${F("C<sub>1</sub> × C<sub>2</sub>", "C<sub>1</sub> + C<sub>2</sub>")} (comme des résistances en parallèle).` : "Condensateurs en parallèle : la règle s'inverse, les capacités s'additionnent (comme des résistances en série).")],
+    ["Sans calculatrice", () => D("assoc", { mode: "parallele", R: ["R_1 = 1 kΩ", "R_2 = 10 Ω"], eq: "R_équ ≈ ?" }), "En parallèle, la résistance équivalente est toujours plus petite que la plus petite des résistances."],
+    ["Quelle association se calcule avec", null, "Les bobines suivent les mêmes règles que les résistances ; les condensateurs suivent les règles inverses."],
+    ["Pour lire la tension de la batterie", (b, q) => { const g = gs(q); return D("maille", { gen: g[0], genNom: "batterie", haut: [{ nom: g[1] + " (côté +)" }], droite: { nom: g[2], U: "V_2 = ?" }, L: ["V_2 va sur l'entrée analogique 0–5 V."] }); },
+      `Pont diviseur à vide : le même courant traverse R<sub>1</sub> et R<sub>2</sub>, donc V<sub>2</sub> = V × ${F("R<sub>2</sub>", "R<sub>1</sub> + R<sub>2</sub>")}.`],
+    ["On veut V2", (b, q) => { const g = gs(q); return D("maille", { gen: "V = " + g[1], haut: [{ nom: "R_1 = ?" }], droite: { nom: g[2], U: g[0] } }); },
+      `Deux étapes : <b>1.</b> loi des mailles : V<sub>1</sub> = V − V<sub>2</sub>. <b>2.</b> le même courant traverse R<sub>1</sub> et R<sub>2</sub> : R<sub>1</sub> = R<sub>2</sub> × ${F("V<sub>1</sub>", "V<sub>2</sub>")}, en kΩ.`],
+    ["se partage entre deux résistances", (b, q) => { const g = gs(q), k = (/Courant I_(\d) dans/.exec(stx(q)) || [, "1"])[1]; return D("assoc", { mode: "parallele", R: [g[1], g[2]], I: g[0], Ib: [k === "1" ? "I_1 = ?" : "I_1", k === "2" ? "I_2 = ?" : "I_2"] }); },
+      `Diviseur de courant : I<sub>1</sub> = I × ${F("R<sub>2</sub>", "R<sub>1</sub> + R<sub>2</sub>")} et I<sub>2</sub> = I × ${F("R<sub>1</sub>", "R<sub>1</sub> + R<sub>2</sub>")}. Le plus grand courant passe dans la plus petite résistance.`],
+    ["est en série avec l'ensemble", (b, q) => { const s = stx(q), r = (j) => (new RegExp("R_" + j + " = [\\d,]+ Ω").exec(s) || ["R_" + j])[0];
+        return D("branches", { gen: b[0], serie: { nom: r(3) }, br: [{ el: [{ nom: r(1) }], I: "I_1 = ?" }, { el: [{ nom: r(2) }] }] }); },
+      `Quatre étapes : <b>1.</b> R<sub>1</sub> et R<sub>2</sub> en parallèle : ${F("R<sub>1</sub> × R<sub>2</sub>", "R<sub>1</sub> + R<sub>2</sub>")}. <b>2.</b> R<sub>équ</sub> = R<sub>3</sub> + (R<sub>1</sub> et R<sub>2</sub>), puis I = ${F("U", "R<sub>équ</sub>")}. <b>3.</b> la tension des deux branches : U − R<sub>3</sub> × I. <b>4.</b> I<sub>1</sub> = ${F("cette tension", "R<sub>1</sub>")}.`],
+    ["Diviseur de courant : I se partage", () => D("assoc", { mode: "parallele", R: ["R_1", "R_2"], I: "I", Ib: ["I_1 = ?", "I_2"] }),
+      "Le courant passe plus facilement par la plus petite résistance : I<sub>1</sub> est d'autant plus grand que l'autre résistance, R<sub>2</sub>, est grande."],
+    ["Pont diviseur : V alimente", () => D("maille", { gen: "V", haut: [{ nom: "R_1", U: "V_1 = ?" }], droite: { nom: "R_2", U: "V_2" } }),
+      `Le même courant traverse R<sub>1</sub> et R<sub>2</sub> : I = ${F("V", "R<sub>1</sub> + R<sub>2</sub>")}, puis V<sub>1</sub> = R<sub>1</sub> × I.`],
+    // puissance, énergie, conventions
+    ["Le moteur d'une trottinette est alimenté sous", (b) => D("pileAppareil", { nom: "moteur", U: b[0], I: b[1], P: "P = ?" }), "P = U × I, en watts."],
+    ["Le bobinage d'un moteur", (b, q) => { const g = gs(q); return D("dipole", { nom: "bobinage : " + g[0], I: g[1], L: ["pertes par effet Joule : P_J = ?"] }); }, "P<sub>J</sub> = R × I², en watts."],
+    ["Une résistance chauffante", (b, q) => { const g = gs(q); return D("dipole", { nom: g[0], U: g[1], L: ["puissance dissipée : P = ?"] }); }, `P = ${F("U²", "R")}, en watts.`],
+    ["supporte au maximum", (b) => D("dipole", { nom: "R = " + b[0], I: "I max = ? mA", L: ["puissance maximale : " + b[1]] }),
+      `Deux étapes : <b>1.</b> P = R × I², donc I = √(${F("P", "R")}), en ampères. <b>2.</b> × 1 000 pour des mA.`],
+    ["Un phare de", (b) => D("conso", { nom: "phare", P: b[0], t: b[1], E: "E = ? " + b[2] }),
+      (b) => (b[2] === "Wh" ? "E = P × t, avec P en watts et t en heures : le résultat est en wattheures (Wh)." : "Deux étapes : <b>1.</b> la durée en secondes (1 h = 3 600 s). <b>2.</b> E = P × t, en joules ; divise par 1 000 pour des kJ.")],
+    ["Autonomie théorique", (b, q) => { const g = gs(q); return D("autonomie", { E: g[0], nom: "trottinette", P: g[1], t: "durée = ? h" }); }, `Q = I × t, donc t = ${F("Q", "I")}, en heures.`],
+    ["Un dipôle est fléché en", (b, q) => { const m = /U = ([\d,]+ V) et I = (-?[\d,]+ A)/.exec(stx(q)) || [, "", ""], gen = /générateur/.test(b[0]);
+        return D("dipole", { sorte: "boite", nom: "dipôle", conv: gen ? "generateur" : "recepteur", U: "U = " + m[1], I: "I = " + moins(m[2]), L: [b[0] + " : P = U × I = ?"] }); },
+      "P = U × I. En convention récepteur, P &gt; 0 veut dire que le dipôle reçoit de la puissance ; en convention générateur, P &gt; 0 veut dire qu'il en fournit."],
+    ["En convention générateur, les flèches", null, "Dans une pile, le courant monte de la borne − vers la borne +, et la flèche de tension pointe vers la borne + : compare les deux sens."],
+    ["On double le courant qui traverse une résistance", () => D("dipole", { nom: "R", I: "I × 2", L: ["puissance dissipée : P → ?"] }), "P = R × I² : le courant est au carré."],
+    ["1 Wh correspond à", () => D("conso", { nom: "appareil", P: "1 W", t: "1 h", E: "1 Wh = ? J" }), "1 Wh, c'est 1 W pendant 1 h ; 1 h = 3 600 s, et 1 W pendant 1 s donne 1 J."]
+  ];
 })();

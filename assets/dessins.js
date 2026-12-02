@@ -797,5 +797,99 @@
       l(40, y0, 440, y0, { w: 0.8, c: GRIS }) + t(34, y0 + 4, "signal", { a: "end", t: 9.5 }) + che(d, { c: B, w: 1.8 }) +
       bas.map((s, i) => (s ? t(+(40 + (i + 0.5) * w).toFixed(1), y0 + 52, s, { a: "middle", g: 1, t: 10 }) : "")).join("") + lignes(14, 152, L, { t: 10.5 }) + `</svg>`; };
 
+  /* ---------- Première SI, séquence 1 : les lois de l'électricité (schémas) ---------- */
+  const INK = "#15202b";   // un trait ou un texte posé sur un fond blanc reste sombre, même en mode sombre
+  // Un symbole centré en (x, y) sur un fil horizontal (v : vertical). k : "R" résistance, "lampe", "moteur", "del", "C" condensateur, "boite" (un récepteur, en gris), "pile" (le générateur : + en haut).
+  const symE = (k, x, y, v) => {
+    if (k === "lampe") return rond(x, y, 11, { f: "#fff", w: 1.8 }) + l(x - 7.8, y - 7.8, x + 7.8, y + 7.8, { w: 1.4, c: INK }) + l(x - 7.8, y + 7.8, x + 7.8, y - 7.8, { w: 1.4, c: INK });
+    if (k === "moteur") return rond(x, y, 13, { f: "#fff", w: 1.8 }) + `<text x="${x}" y="${y + 4.5}" font-size="12" font-weight="700" fill="${INK}" text-anchor="middle">M</text>`;
+    if (k === "boite") return `<rect x="${v ? x - 11 : x - 20}" y="${v ? y - 20 : y - 11}" width="${v ? 22 : 40}" height="${v ? 40 : 22}" fill="var(--paper, #fff)"/>` + bo(v ? x - 11 : x - 20, v ? y - 20 : y - 11, v ? 22 : 40, v ? 40 : 22, { f: GRIS, fo: 0.6 });
+    if (k === "C") return v ? `<rect x="${x - 13}" y="${y - 4}" width="26" height="8" fill="var(--paper, #fff)"/>` + l(x - 13, y - 4, x + 13, y - 4, { w: 2.6 }) + l(x - 13, y + 4, x + 13, y + 4, { w: 2.6 })
+      : `<rect x="${x - 4}" y="${y - 13}" width="8" height="26" fill="var(--paper, #fff)"/>` + l(x - 4, y - 13, x - 4, y + 13, { w: 2.6 }) + l(x + 4, y - 13, x + 4, y + 13, { w: 2.6 });
+    if (k === "del") return v ? `<polygon points="${x - 10},${y - 9} ${x + 10},${y - 9} ${x},${y + 8}" fill="#fff" stroke="currentColor" stroke-width="1.6"/>` + l(x - 10, y + 8, x + 10, y + 8, { w: 2.4 }) + fl(x + 12, y - 2, x + 22, y - 10, { w: 1.2, k: 5 }) + fl(x + 12, y + 6, x + 22, y - 2, { w: 1.2, k: 5 })
+      : `<polygon points="${x - 9},${y - 10} ${x - 9},${y + 10} ${x + 8},${y}" fill="#fff" stroke="currentColor" stroke-width="1.6"/>` + l(x + 8, y - 10, x + 8, y + 10, { w: 2.4 }) + fl(x + 2, y - 12, x + 12, y - 22, { w: 1.2, k: 5 }) + fl(x + 8, y - 10, x + 18, y - 20, { w: 1.2, k: 5 });
+    if (k === "pile") return rond(x, y, 16, { f: "#fff", w: 1.8 }) + `<text x="${x}" y="${y - 3}" font-size="13" font-weight="700" fill="${INK}" text-anchor="middle">+</text><text x="${x}" y="${y + 12}" font-size="13" font-weight="700" fill="${INK}" text-anchor="middle">−</text>`;
+    return v ? bo(x - 7, y - 18, 14, 36, { f: "#fff", r: 1 }) : bo(x - 18, y - 7, 36, 14, { f: "#fff", r: 1 });
+  };
+  const SORTES = { R: "une résistance", lampe: "une lampe", moteur: "un moteur", del: "une DEL", C: "un condensateur", boite: "un récepteur", pile: "un générateur" };
+  // un texte de schéma : en gras s'il porte une valeur, dans la couleur c (sauf « ? », en rouge)
+  const ec = (x, y, s, a, c, tt) => (s ? t(x, y, s, { a: a || "middle", g: /[\d?]/.test(s) ? 1 : 0, c: c ? rq(s, c) : undefined, t: tt || 10.5 }) : "");
+  const fI = (x1, y1, x2, y2) => fl(x1, y1, x2, y2, { c: B, w: 2.2, k: 8 }), fU = (x1, y1, x2, y2) => fl(x1, y1, x2, y2, { c: V, w: 1.4, k: 6 });
+  const noeudPt = (x, y) => rond(x, y, 3.2, { f: "currentColor", w: 0 }), bornO = (x, y) => rond(x, y, 3.5, { f: "var(--paper, #fff)", w: 1.5 });
+  const dits = (E) => (E || []).filter(Boolean).map((e) => [SORTES[e.k || "R"], e.nom, e.U].filter(Boolean).join(" ")).join(" ; ");
+
+  // Un dipôle seul entre deux bornes. o.sorte : "R" (par défaut), "boite", "lampe", "moteur" ; o.nom : son nom ou sa valeur (au-dessus) ;
+  // o.I : le courant (flèche bleue sur le fil, vers la droite) ; o.U : la tension (flèche verte dessous ; o.conv "generateur" : dans le sens de I, sinon en sens contraire ; o.Uvers "A" ou "B" l'impose) ;
+  // o.app = { V, A } : un voltmètre en parallèle (au-dessus) et un ampèremètre en série, avec ce qu'ils affichent ; o.bornes = ["A", "B"] ; o.masse = { A, B } : les potentiels des bornes ; o.L : lignes dessous.
+  D.dipole = (o) => { const ap = o.app || {}, L = o.L || [], k = o.sorte || "R", ms = o.masse, y = ap.V ? 86 : 46, xa = 40, xb = 300, xd = 170, vG = (o.Uvers || (o.conv === "generateur" ? "B" : "A")) === "A";
+    const bas = ms ? y + 80 : o.U ? y + 42 : y + 14, H = bas + 8 + (L.length ? 6 + 17 * L.length : 0), hd = k === "boite" ? 11 : k === "moteur" ? 13 : 7;
+    return svg(400, H, `Un dipôle entre deux bornes${o.conv ? ", fléché en convention " + (o.conv === "generateur" ? "générateur" : "récepteur") : ""}. ${[o.nom, o.I, o.U, ap.V && "le voltmètre indique " + ap.V, ap.A && "l'ampèremètre indique " + ap.A, ms && ms.A, ms && ms.B].concat(L).filter(Boolean).join(". ")}.`, 450) +
+      l(xa, y, xb, y, { w: 1.6 }) + bornO(xa, y) + bornO(xb, y) + (o.bornes ? ec(xa, y - 10, o.bornes[0], "middle", null, 11.5) + ec(xb, y - 10, o.bornes[1], "middle", null, 11.5) : "") +
+      (ap.V ? che(`M128 ${y} V${y - 40} H212 V${y}`, { w: 1.4 }) + noeudPt(128, y) + noeudPt(212, y) + app(170, y - 40, "V") + ec(170, y - 58, ap.V, "middle") : "") +
+      (ap.A ? app(246, y, "A") + ec(246, y - 18, ap.A, "middle") : "") +
+      symE(k, xd, y, false) + ec(xd, y - hd - 7, o.nom, "middle") +
+      (o.I ? fI(62, y, 100, y) + ec(81, y - 10, o.I, "middle", B) : "") +
+      (o.U ? (vG ? fU(196, y + 22, 144, y + 22) : fU(144, y + 22, 196, y + 22)) + ec(xd, y + 38, o.U, "middle", V) : "") +
+      (ms ? l(xa, y + 62, xb, y + 62, { w: 1, d: "4 4", o: 0.7 }) + terre(xd, y + 62) + t(xd + 16, y + 76, "masse (0 V)", { t: 10 }) +
+        fU(xa, y + 58, xa, y + 6) + ec(xa + 8, y + 42, ms.A, "start", V) + fU(xb, y + 58, xb, y + 6) + ec(xb - 8, y + 42, ms.B, "end", V) : "") +
+      lignes(20, bas + 16, L) + `</svg>`; };
+
+  // Un nœud et ses branches : o.br = [[direction, "entre" ou "sort", texte], …], direction parmi g, h, d, b, hg, hd, bg, bd ; o.L : lignes dessous.
+  D.noeud = (o) => { const L = o.L || [], cx = 150, cy = 84, R0 = 60, A = { g: 180, d: 0, h: -90, b: 90, hg: -135, hd: -45, bg: 135, bd: 45 };
+    const yb = Math.max(cy + 10, ...o.br.map(([d]) => { const si = Math.sin(A[d] * Math.PI / 180); return cy + (R0 + 6) * si + (si > 0.3 ? 12 : si < -0.3 ? -4 : 4); }));   // le bas du texte le plus bas
+    return svg(420, Math.round(yb + 10 + (L.length ? 8 + 17 * L.length : 0)), `Un nœud où se rejoignent ${o.br.length} fils. ${o.br.map((x) => x[2] + (x[1] === "entre" ? " arrive au nœud" : " repart du nœud")).join(" ; ")}. ${L.join(". ")}.`, 470) +
+      o.br.map(([d, s, txt]) => { const a = A[d] * Math.PI / 180, c = Math.cos(a), si = Math.sin(a), X = (r) => +(cx + r * c).toFixed(1), Y = (r) => +(cy + r * si).toFixed(1);
+        return l(cx, cy, X(R0), Y(R0), { w: 1.6 }) + (s === "entre" ? fI(X(48), Y(48), X(16), Y(16)) : fI(X(16), Y(16), X(48), Y(48))) +
+          ec(X(R0 + 6), Y(R0 + 6) + (si > 0.3 ? 12 : si < -0.3 ? -4 : 4), txt, Math.abs(c) < 0.3 ? "middle" : c > 0 ? "start" : "end", B, 11); }).join("") +
+      rond(cx, cy, 4.5, { f: "currentColor", w: 0 }) + lignes(20, Math.round(yb + 26), L) + `</svg>`; };
+
+  // Une maille (un circuit série) : le générateur à gauche (o.gen : sa tension, flèche verte vers la borne + ; o.genNom : pile, batterie…) ;
+  // o.haut = [{ k, nom, U }, …] : 1 à 3 dipôles sur le fil du haut ; o.droite = { k, nom, U } : un dipôle sur le fil de droite (la sortie d'un pont diviseur) ;
+  // U : la tension du dipôle (flèche verte, en sens contraire du courant) ; o.I : le courant (en bas) ; o.Is = [en haut, à droite, en bas] : trois courants ; o.parcours : le sens de parcours ; o.L : lignes dessous.
+  D.maille = (o) => { const Hh = o.haut || [], n = Hh.length, dr = o.droite, X = (i) => (n === 1 ? (dr ? 175 : 185) : n === 2 ? (dr ? 130 + i * 112 : 140 + i * 110) : 115 + i * 75), x0 = 40, x1 = 330, y0 = 40, y1 = 130, ym = 85, L = o.L || [], Is = o.Is || [];
+    const Ib = Is[2] || o.I, bas = Ib ? y1 + 20 : y1 + 6, H = bas + 8 + (L.length ? 6 + 17 * L.length : 0);
+    return svg(460, H, `Un circuit série (une maille) : un générateur${o.genNom ? " (" + o.genNom + ")" : ""}${o.gen ? " de tension " + o.gen : ""}, puis ${dits(Hh.concat([dr]))}. ${[o.I].concat(Is, o.parcours ? ["le sens de parcours est dessiné au milieu"] : [], L).filter(Boolean).join(". ")}.`, 510) +
+      che(`M${x0} ${y0} H${x1} V${y1} H${x0} Z`, { w: 1.6 }) + symE("pile", x0, ym, true) + (o.gen ? fU(x0 + 22, ym + 18, x0 + 22, ym - 18) + ec(x0 + 30, ym + 4, o.gen, "start", V) : "") + (o.genNom ? t(x0 + 30, ym + 19, o.genNom, { t: 10 }) : "") +
+      Hh.map((e, i) => symE(e.k || "R", X(i), y0, false) + ec(X(i), e.k === "del" ? y0 - 26 : y0 - 14, e.nom, "middle") + (e.U ? fU(X(i) + 18, y0 + 18, X(i) - 18, y0 + 18) + ec(X(i), y0 + 34, e.U, "middle", V) : "")).join("") +
+      (dr ? symE(dr.k || "R", x1, ym, true) + ec(x1 - 16, ym + 4, dr.nom, "end") + (dr.U ? fU(x1 + 16, ym + 20, x1 + 16, ym - 20) + ec(x1 + 24, ym + 4, dr.U, "start", V) : "") : "") +
+      (Is[0] ? fI(52, y0, 84, y0) + ec(68, y0 + 17, Is[0], "middle", B) : "") + (Is[1] && !dr ? fI(x1, ym - 18, x1, ym + 18) + ec(x1 + 10, ym + 4, Is[1], "start", B) : "") +
+      (Ib ? fI(215, y1, 175, y1) + ec(195, y1 + 17, Ib, "middle", B) : "") +
+      (o.parcours ? che("M180 104 A15 15 0 1 1 195 119", { w: 1.6 }) + `<polygon points="188,119 196,114.5 196,123.5" fill="currentColor"/>` + t(216, 108, "sens de parcours", { t: 10 }) : "") +
+      lignes(20, bas + 16, L) + `</svg>`; };
+
+  // Des branches en parallèle entre le fil du haut et celui du bas : o.gen (le générateur à gauche, sa tension ; o.genNom) ou, sans générateur, deux bornes o.bornes = ["A", "C"] ;
+  // o.br = [{ el: [{ k, nom, U }, …] (1 ou 2 dipôles), I }, …] (2 ou 3 branches) ; o.I : le courant du générateur ; o.serie / o.serieBas : un dipôle sur le fil du haut / du bas, avant les branches ;
+  // o.noeuds = ["A", "B"] : les lettres des nœuds ; o.L : lignes dessous.
+  D.branches = (o) => { const Br = o.br || [], n = Br.length, sr = o.serie, sb = o.serieBas, xs = sr || sb ? 180 : 140, pas = n === 3 ? 110 : 150, XB = (i) => xs + i * pas, x0 = 40, y0 = 34, y1 = 150, ym = 92, L = o.L || [];
+    const xf = XB(n - 1), bas = sb ? y1 + 26 : y1 + 8, H = bas + 8 + (L.length ? 6 + 17 * L.length : 0);
+    return svg(460, H, `Des branches en parallèle${o.gen ? ", alimentées par un générateur" + (o.genNom ? " (" + o.genNom + ")" : "") + " de tension " + o.gen : o.bornes ? " entre les points " + o.bornes.join(" et ") : ""}. ${sr ? "En série sur le fil du haut : " + dits([sr]) + ". " : ""}${sb ? "En série sur le fil du bas : " + dits([sb]) + ". " : ""}${Br.map((b, i) => "Branche " + (i + 1) + " : " + dits(b.el) + (b.I ? ", courant " + b.I : "")).join(". ")}. ${[o.I].concat(L).filter(Boolean).join(". ")}.`, 510) +
+      l(x0, y0, xf, y0, { w: 1.6 }) + l(x0, y1, xf, y1, { w: 1.6 }) +
+      (o.gen || o.genNom ? l(x0, y0, x0, y1, { w: 1.6 }) + symE("pile", x0, ym, true) + (o.gen ? fU(x0 + 22, ym + 18, x0 + 22, ym - 18) + ec(x0 + 30, ym + 4, o.gen, "start", V) : "") + (o.genNom ? t(x0 + 30, ym + 19, o.genNom, { t: 10 }) : "")
+        : bornO(x0, y0) + bornO(x0, y1) + (o.bornes ? ec(x0 - 9, y0 + 4, o.bornes[0], "end", null, 11.5) + ec(x0 - 9, y1 + 4, o.bornes[1], "end", null, 11.5) : "")) +
+      (sr ? symE(sr.k || "R", 105, y0, false) + ec(105, y0 - 14, sr.nom, "middle") + (sr.U ? fU(123, y0 + 18, 87, y0 + 18) + ec(105, y0 + 34, sr.U, "middle", V) : "") : "") +
+      (sb ? symE(sb.k || "R", 105, y1, false) + ec(105, y1 + 22, sb.nom, "middle") + (sb.U ? fU(87, y1 - 16, 123, y1 - 16) + ec(105, y1 - 24, sb.U, "middle", V) : "") : "") +
+      (o.I ? (sr ? fI(48, y0, 82, y0) + ec(66, y0 + 18, o.I, "middle", B) : fI(56, y0, 100, y0) + ec(78, y0 - 10, o.I, "middle", B)) : "") +
+      Br.map((b, i) => { const x = XB(i), E = b.el || [], Y = E.length === 1 ? [ym + 4] : [74, 118];
+        return l(x, y0, x, y1, { w: 1.6 }) + (i < n - 1 ? noeudPt(x, y0) + noeudPt(x, y1) : "") +
+          (b.I ? fI(x, y0 + 4, x, E.length === 1 ? y0 + 30 : y0 + 19) + ec(x + 8, y0 + 18, b.I, "start", B) : "") +
+          E.map((e, j) => symE(e.k || "R", x, Y[j], true) + ec(x + 14, Y[j] - (e.U ? 2 : -4), e.nom, "start") + (e.U ? fU(x - 13, Y[j] + 18, x - 13, Y[j] - 18) + ec(x + 14, Y[j] + 12, e.U, "start", V) : "")).join(""); }).join("") +
+      (o.noeuds ? ec(XB(0) - 7, y0 - 7, o.noeuds[0], "end", null, 11.5) + ec(XB(0) - 7, y1 + 16, o.noeuds[1], "end", null, 11.5) : "") +
+      lignes(20, bas + 16, L) + `</svg>`; };
+
+  // Une association de dipôles entre deux bornes A et B : o.mode "serie", "parallele" ou "mixte" (les deux premiers en parallèle, puis le dernier en série) ;
+  // o.R : les textes des dipôles ; o.k : "R" (par défaut) ou "C" ; o.eq : la valeur équivalente (dessous) ; o.I : le courant qui entre en A ; o.Ib : les courants des branches ; o.L : lignes dessous.
+  D.assoc = (o) => { const R0 = o.R || [], k = o.k || "R", L = o.L || [], m = o.mode || "serie", Ib = o.Ib || [];
+    const par = m === "serie" ? [] : m === "mixte" ? R0.slice(0, 2) : R0, se = m === "serie" ? R0 : m === "mixte" ? R0.slice(2) : [], np = par.length;
+    const h = np ? (np - 1) * 40 : 0, yc = np ? 30 + h / 2 + (np > 1 ? 10 : 0) : 46, Yp = (i) => yc - h / 2 + i * 40, xg = 110, xd = m === "mixte" ? 270 : 300, xm = (xg + xd) / 2 + 12;
+    const bas = (np ? Yp(np - 1) : yc) + 14, yeq = bas + 18, H = yeq + 10 + (L.length ? 8 + 17 * L.length : 0);
+    const quoi = k === "C" ? ["un condensateur", "des condensateurs"] : ["une résistance", "des résistances"];
+    return svg(420, H, `Entre les bornes A et B, ${m === "serie" ? quoi[1] + " en série" : m === "parallele" ? quoi[1] + " en parallèle" : "deux " + (k === "C" ? "condensateurs" : "résistances") + " en parallèle, puis " + quoi[0] + " en série"} : ${R0.join(", ")}. ${[o.I && "courant qui entre : " + o.I].concat(Ib, [o.eq], L).filter(Boolean).join(". ")}.`, 470) +
+      bornO(30, yc) + bornO(390, yc) + ec(30, yc + 20, "A", "middle", null, 11.5) + ec(390, yc + 20, "B", "middle", null, 11.5) +
+      (m === "serie" ? l(30, yc, 390, yc, { w: 1.6 }) + se.map((s, i) => { const x = 30 + (i + 1) * 360 / (se.length + 1); return symE(k, x, yc, false) + ec(x, yc - 18, s, "middle"); }).join("")
+        : l(30, yc, xg, yc, { w: 1.6 }) + l(xd, yc, 390, yc, { w: 1.6 }) + l(xg, Yp(0), xg, Yp(np - 1), { w: 1.6 }) + l(xd, Yp(0), xd, Yp(np - 1), { w: 1.6 }) + noeudPt(xg, yc) + noeudPt(xd, yc) +
+          par.map((s, i) => l(xg, Yp(i), xd, Yp(i), { w: 1.6 }) + symE(k, xm, Yp(i), false) + ec(xm, Yp(i) - (k === "C" ? 18 : 12), s, "middle") + (Ib[i] ? fI(xg + 10, Yp(i), xg + 40, Yp(i)) + ec(xg + 25, Yp(i) - 10, Ib[i], "middle", B) : "")).join("") +
+          (m === "mixte" ? se.map((s) => symE(k, 335, yc, false) + ec(335, yc - 18, s, "middle")).join("") : "")) +
+      (o.I ? fI(42, yc, 84, yc) + ec(63, yc - 10, o.I, "middle", B) : "") + ec(210, yeq, o.eq, "middle") + lignes(20, yeq + 22, L) + `</svg>`; };
+
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();
