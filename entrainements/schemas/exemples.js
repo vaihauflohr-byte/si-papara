@@ -1015,6 +1015,21 @@
   }
 
   /* ---------- petits schémas d'aide (affichés avec l'indice) ---------- */
+  function aideLampe(recepteur) {   // L → F1 → S1 → (H1 ou la bobine KM1) → N, sur un seul chemin
+    const b = plan("aide");
+    b.p("alim", 2, -2, "", { pot: "L" }); b.p("fusible", 2, 4, "F1", { cal: 2 }); b.p("bp_no", 2, 11, "S1", { num: "13-14" });
+    if (recepteur === "bobine") b.p("bobine", 2, 18, "KM1"); else b.p("voyant", 2, 18, "H1", { couleur: "vert" });
+    b.p("alim", 2, 25, "", { pot: "N" });
+    b.f([2, 0], [2, 1]).f([2, 7], [2, 8]).f([2, 14], [2, 15]).f([2, 21], [2, 23]);
+    return b.s;
+  }
+  function aideContact() {   // deux chemins côte à côte : la bobine (à gauche), le contact KM1 et H1 (à droite)
+    const b = plan("aide");
+    b.p("alim", 2, -2, "", { pot: "L" }); b.p("fusible", 2, 4, "F1", { cal: 2 }); b.p("bp_no", 2, 11, "S1", { num: "13-14" }); b.p("bobine", 2, 18, "KM1");
+    b.p("contact_no", 9, 11, "KM1", { num: "13-14" }); b.p("voyant", 9, 18, "H1", { couleur: "vert" }); b.p("alim", 2, 25, "", { pot: "N" });
+    b.f([2, 0], [2, 1]).f([2, 7], [2, 8]).f([2, 8], [9, 8]).f([2, 14], [2, 15]).f([9, 14], [9, 15]).f([2, 21], [2, 23]).f([9, 21], [9, 23]).f([9, 23], [2, 23]);
+    return b.s;
+  }
   function aideMaintien() {
     const b = plan("aide");
     b.p("bp_nf", 2, 4, "S1"); b.p("bp_no", 2, 11, "S2"); b.p("contact_no", 8, 11, "KM1", { num: "13-14" }); b.p("bobine", 2, 18, "KM1");
@@ -1063,6 +1078,7 @@
       resume: "Câbler un bouton poussoir et un voyant.",
       consigne: "<p>Relie les symboles par des fils pour que <b>H1 s'allume tant qu'on appuie sur S1</b>, et s'éteigne quand on lâche.</p><p class=\"discret\">Le courant part de <b>L</b>, passe par le fusible <b>F1</b>, le bouton <b>S1</b>, le voyant <b>H1</b>, et revient au neutre <b>N</b>. Pour tirer un fil : glisse d'une borne à une autre.</p>",
       indice: "Un seul chemin, sans raccourci : L → F1 → S1 → H1 → N. Les ronds orange montrent les bornes encore libres.",
+      aide: () => aideLampe("voyant"),
       depart() {
         const b = plan("Défi 1 · Allume la lampe");
         b.p("alim", 6, 1, "", { pot: "L" }); b.p("fusible", 6, 7, "F1", { cal: 2 });
@@ -1220,7 +1236,7 @@
         { texte: "S1 : hors service. Même sous le niveau bas, la pompe ne repart pas", faire: [["appuyer", "S1"], ["relacher", "S1"]], attendre: 13000, verifier: { KM1: false }, si: "S1 doit mettre l'installation hors service (le bit AUTO à 0), et la pompe ne doit démarrer qu'en service." },
         { texte: "S2 : remise en service, la pompe repart", faire: [["appuyer", "S2"], ["relacher", "S2"]], verifier: { KM1: true }, si: "En service et sous le niveau bas : la pompe doit démarrer." }
       ] },
-    { id: "d12-va-et-vient", titre: "Le chariot revient tout seul", niveau: 2,
+    { id: "d12-va-et-vient", titre: "Le chariot revient tout seul", niveau: 3,
       resume: "Les deux contacts du fin de course S4 en logique câblée.",
       consigne: "<p>S2 lance le chariot vers la droite (<b>KM1</b>) ; S3, le fin de course de gauche, arrête déjà le retour. Il manque le fin de course de droite <b>S4</b> : pose ses deux contacts aux places vides.</p><ul><li>un contact <b>à ouverture</b> (11-12) qui coupe KM1 quand le chariot arrive à droite ;</li><li>un contact <b>à fermeture</b> (13-14) qui lance KM2 (le retour), en parallèle avec l'auto-maintien de KM2.</li></ul><p class=\"discret\">Sans S4, le chariot va forcer contre la butée de droite : le moteur se bloque, chauffe, et le relais thermique déclenche.</p>",
       indice: "Prends « Fin de course NF » et « Fin de course NO » dans la palette, repère S4 pour les deux. Le NF va sous S2 et KM1 (branche de gauche), le NO à côté du contact 13-14 de KM2 (branche de droite).",
@@ -1453,7 +1469,7 @@
         { texte: "S0 déverrouillé, S3 : KA1 refuse de se réarmer (KM1 est soudé)", faire: [["basculer", "S0"], ["appuyer", "S3"], ["relacher", "S3"]], attendre: 1000, verifier: { KA1: false, KM2: false, M1: "arret" },
           si: "La boucle de retour : les contacts NF 21-22 de KM1 et de KM2, en série avec S3 entre S33 et S34. KM1 soudé, son contact NF reste ouvert : KA1 ne doit pas pouvoir se réarmer." }
       ] },
-    { id: "d28-frein", titre: "Le frein du treuil", niveau: 2,
+    { id: "d28-frein", titre: "Le frein du treuil", niveau: 3,
       resume: "Alimenter le frein d'un moteur de levage seulement quand le moteur tourne.",
       consigne: "<p>Le monte-charge <b>PO1</b> est levé par le treuil <b>M1</b> : <b>S2</b> fait monter (KM1), <b>S3</b> descendre (KM2), <b>S1</b> arrête. Son frein <b>YB1</b> est un frein à manque de courant : un ressort le serre, il ne se desserre que si sa bobine est alimentée.</p><p>Câble la bobine de <b>YB1</b> pour que le frein soit desserré <b>pendant que le moteur tourne</b>, en montée comme en descente, et serré dès qu'il s'arrête. Les contacts <b>KM1 43-44</b> et <b>KM2 43-44</b> sont déjà posés.</p>",
       indice: "Pars du fil après F1 (95-96) : les deux contacts 43-44, de KM1 et de KM2, en parallèle (un pour la montée, un pour la descente), puis la bobine A1-A2 de YB1, jusqu'au N.",
@@ -1471,7 +1487,7 @@
         { texte: "Tout du long : jamais de glissade, jamais le moteur contre le frein serré", verifier: { PO1: "frein" },
           si: "Le frein doit être desserré exactement quand le moteur tourne : ni plus (la cabine glisse), ni moins (le moteur force contre le frein et chauffe)." }
       ] },
-    { id: "d29-dahlander", titre: "La grande vitesse", niveau: 2,
+    { id: "d29-dahlander", titre: "La grande vitesse", niveau: 3,
       resume: "Câbler le contacteur qui relie 1U, 1V, 1W d'un moteur Dahlander.",
       consigne: "<p>Le moteur deux vitesses <b>M1</b> (couplage Dahlander) tourne en petite vitesse : <b>KM1</b> met le réseau sur 1U, 1V, 1W. En grande vitesse, <b>KM2</b> met le réseau sur 2U, 2V, 2W… mais il manque <b>KM3</b>, déjà posé et commandé avec KM2.</p><p>Câble les pôles de <b>KM3</b> pour qu'en grande vitesse, <b>1U, 1V et 1W soient reliées entre elles</b> (double étoile). Le moteur doit tourner dans le même sens dans les deux vitesses.</p>",
       indice: "En haut de KM3, un fil vers chacune des bornes 1U, 1V, 1W (sur les fils qui descendent de F1). En bas de KM3, ses trois bornes reliées entre elles : quand KM3 se ferme, 1U, 1V et 1W ne font plus qu'un point.",
@@ -1543,8 +1559,68 @@
         { texte: "La consigne passe à 170 °C : dépassement de moins de 15 %, temps de réponse à 5 % de moins d'une minute, erreur statique de moins de 1 °C",
           faire: [["pid", "REG1", { k: "sp", v: 170 }]], attendre: 150000, verifier: { "dep:PO1": 15, "tr5:PO1": 60, "erreur:PO1": 1 },
           si: "Trop de dépassement : élargis la bande Xp (ou allonge Ti). Trop lent : resserre Xp. Reprends le calcul de Broïda avec tes relevés." }
+      ] },
+    /* ---------- deux défis de démarrage, entre la lampe et l'auto-maintien (1er décembre : « ce n'est pas progressif ») ---------- */
+    { id: "d34-bobine", titre: "Commande la bobine du contacteur", niveau: 1,
+      resume: "Un bouton fait coller le contacteur KM1.",
+      consigne: "<p>Un <b>contacteur</b>, c'est un interrupteur commandé par une bobine. Relie les symboles pour que <b>la bobine KM1 soit alimentée tant qu'on appuie sur S1</b> : le contacteur colle, puis retombe quand on lâche.</p><p class=\"discret\">Même chemin que pour la lampe : <b>L</b>, le fusible <b>F1</b>, le bouton <b>S1</b>, la bobine <b>KM1</b> (de A1 à A2), puis le neutre <b>N</b>.</p>",
+      indice: "Le chemin est celui de la lampe : la bobine KM1 prend la place du voyant. L → F1 → S1 → A1, la bobine, A2 → N.",
+      aide: () => aideLampe("bobine"),
+      depart() {
+        const b = plan("Défi · La bobine du contacteur");
+        b.p("alim", 6, 1, "", { pot: "L" }); b.p("fusible", 6, 7, "F1", { cal: 2 });
+        b.p("bp_no", 16, 14, "S1", { num: "13-14" }); b.p("bobine", 16, 24, "KM1", { tension: "230~" });
+        b.p("alim", 6, 31, "", { pot: "N" });
+        b.f([6, 3], [6, 4]);
+        return b.s;
+      },
+      exige: { S1: "bouton", KM1: "contacteur" },
+      etapes: [
+        { texte: "Au repos, KM1 est retombé", verifier: { KM1: false }, si: "KM1 colle alors que personne n'appuie : S1 n'est pas sur le chemin de la bobine, ou un fil le contourne." },
+        { texte: "J'appuie sur S1 : KM1 colle", faire: [["appuyer", "S1"]], verifier: { KM1: true }, si: "KM1 ne colle pas. Suis le courant : L → F1 → S1 → A1, la bobine, A2 → N. Chaque borne doit avoir son fil (plus de rond orange)." },
+        { texte: "Je lâche S1 : KM1 retombe", faire: [["relacher", "S1"]], verifier: { KM1: false }, si: "KM1 reste collé quand tu lâches S1 : S1 doit être en série avec la bobine." }
+      ] },
+    { id: "d35-contact", titre: "Le contact du contacteur allume un voyant", niveau: 1,
+      resume: "Quand KM1 colle, son contact allume H1.",
+      consigne: "<p>La bobine <b>KM1</b> est déjà câblée : elle colle quand on appuie sur <b>S1</b>. Câble son <b>contact KM1 13-14</b> et le voyant <b>H1</b> pour que <b>H1 s'allume quand KM1 est collé</b>.</p><p class=\"discret\">Le contact porte le même repère que la bobine : quand la bobine est alimentée, tous les contacts KM1 se ferment ou s'ouvrent ensemble. C'est un second chemin, à côté de celui de la bobine.</p>",
+      indice: "Second chemin : de la sortie du fusible F1 au contact KM1 13-14, puis au voyant H1, puis au neutre N.",
+      aide: aideContact,
+      depart() {
+        const b = plan("Défi · Le contact du contacteur");
+        b.p("alim", 6, 1, "", { pot: "L" }); b.p("fusible", 6, 7, "F1", { cal: 2 });
+        b.p("bp_no", 6, 14, "S1", { num: "13-14" }); b.p("bobine", 6, 24, "KM1", { tension: "230~" });
+        b.p("alim", 6, 31, "", { pot: "N" });
+        b.p("contact_no", 18, 14, "KM1", { num: "13-14" }); b.p("voyant", 18, 24, "H1", { couleur: "vert" });
+        b.f([6, 3], [6, 4]).f([6, 10], [6, 11]).f([6, 17], [6, 21]).f([6, 27], [6, 29]);
+        return b.s;
+      },
+      exige: { S1: "bouton", KM1: "contacteur", H1: "voyant" },
+      etapes: [
+        { texte: "Au repos, KM1 est retombé et H1 éteint", verifier: { KM1: false, H1: false }, si: "H1 est allumé au repos : le contact KM1 n'est pas sur son chemin, ou un fil le contourne." },
+        { texte: "J'appuie sur S1 : KM1 colle et H1 s'allume", faire: [["appuyer", "S1"]], verifier: { KM1: true, H1: true }, si: "H1 reste éteint. Second chemin : F1 → contact KM1 13-14 → H1 → N. Le contact doit porter le repère KM1." },
+        { texte: "Je lâche S1 : KM1 retombe et H1 s'éteint", faire: [["relacher", "S1"]], verifier: { KM1: false, H1: false }, si: "H1 reste allumé quand KM1 retombe : son courant doit passer par le contact KM1." }
       ] }
   ];
+  /* ---------- l'ordre des défis : quatre parcours, chacun du plus simple au plus dur (1er décembre, demande d'Olivier :
+     « c'est un peu brouillon quand on commence les défis, ce n'est pas progressif »). Les identifiants ne changent pas
+     (progression des élèves, suivi du professeur) ; les numéros suivent cet ordre. Un défi oublié ici passe à la fin. ---------- */
+  const PARCOURS = [
+    { id: "commande", nom: "Commander un moteur", court: "Moteur", resume: "Boutons, contacteurs, protections : du voyant au démarrage étoile-triangle.",
+      defis: ["d1-lampe", "d34-bobine", "d35-contact", "d2-maintien", "d3-thermique", "d4-signal", "d16-deux-postes", "d6-puissance", "d5-verrou", "d17-a-coups",
+        "d12-va-et-vient", "d28-frein", "d29-dahlander", "d18-etoile-triangle", "d19-cascade", "d27-securite"] },
+    { id: "protection", nom: "Protéger et alimenter", court: "Protection", resume: "Le différentiel, le cos φ, le groupe électrogène.", defis: ["d24-differentiel", "d25-cos-phi", "d26-groupe"] },
+    { id: "automate", nom: "Automate et variateur", court: "Automate", resume: "Variateur de vitesse, Ladder, GRAFCET, capteurs, systèmes automatisés.",
+      defis: ["d10-potentiometre", "d7-ladder", "d8-grafcet", "d9-variateur", "d11-cuve", "d13-tapis", "d14-tri", "d15-defaut", "d20-feux", "d21-barriere", "d22-monte-charge", "d23-station"] },
+    { id: "regulation", nom: "Réguler", court: "Régulation", resume: "La boucle fermée : régler un PID, identifier un système.", defis: ["d30-surpresseur", "d31-niveau", "d32-four", "d33-identifier"] }
+  ];
+  {
+    const parId = {}; DEFIS.forEach((d) => { parId[d.id] = d; });
+    const ordre = []; PARCOURS.forEach((P) => P.defis.forEach((id) => { if (parId[id]) { parId[id].parcours = P.id; ordre.push(parId[id]); delete parId[id]; } }));
+    Object.values(parId).forEach((d) => { d.parcours = d.parcours || PARCOURS[PARCOURS.length - 1].id; ordre.push(d); });
+    DEFIS.length = 0; ordre.forEach((d, k) => {   // le titre du schéma de départ porte le numéro du défi dans cet ordre
+      const dep = d.depart; d.depart = function () { const s = dep.apply(this, arguments); if (s && typeof s.titre === "string") s.titre = s.titre.replace(/^Défi( \d+)? · /, `Défi ${k + 1} · `); return s; };
+      DEFIS.push(d); });
+  }
 
   /* ---------- dépannage : un schéma juste, une panne cachée (tirée au hasard parmi celles que l'essai montre) ---------- */
   const ex = (id) => () => EXEMPLES.find((e) => e.id === id).construire();
@@ -1641,7 +1717,7 @@
       { q: "Dans la branche de KM1, clique sur le contact qui empêche KM1 et KM2 de coller ensemble.", bon: [["KM2", "contact_nf"]], expl: "KM2 21-22 au-dessus de la bobine KM1 : le verrouillage électrique, câblé en plus du programme." }] }
   ];
 
-  const API = { DEPANNAGES, EXEMPLES, DEFIS, LECTURES, inversion, plan, progMA, progChariot, progVariateur, progCuve, progTapisGrafcet, progTapisLadder, progTri, progTriSurveille, exempleApiLadder, exempleApiGrafcet, exempleVariateurApi, exempleVariateurPot, exempleCuve, exempleVaEtVient, exempleTapis, exempleTri, exempleTriSurveille,
+  const API = { DEPANNAGES, EXEMPLES, DEFIS, PARCOURS, LECTURES, inversion, plan, progMA, progChariot, progVariateur, progCuve, progTapisGrafcet, progTapisLadder, progTri, progTriSurveille, exempleApiLadder, exempleApiGrafcet, exempleVariateurApi, exempleVariateurPot, exempleCuve, exempleVaEtVient, exempleTapis, exempleTri, exempleTriSurveille,
     progBarriere, progMonteCharge, progStation, exempleBarriere, exempleMonteCharge, exempleStation,
     puissanceMoteurs, progFeux, exempleFeux, departDeuxPostes, departACoups, departEtoileTriangle, departCascade };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasExemples = API;

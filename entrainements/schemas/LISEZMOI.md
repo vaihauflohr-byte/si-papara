@@ -323,7 +323,7 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    phases, elle se dessine allumée et fait passer Q / (√3 · 400) ampères par phase, en avance d'un quart de tour.
    Exemple **« Relever le cos φ »** (`#exemple=compensation`) : un atelier, Q1 en tête, un jeu de barres, deux moteurs
    (7,5 et 5,5 kW, interrupteurs S1 et S2) et la batterie C1 de 5 kvar sur KM3 (S3) : P ≈ 12,6 kW, Q ≈ 9,5 kvar,
-   cos φ 0,80, 22,9 A ; batterie en service : 4,5 kvar, cos φ 0,94, 19,4 A. **Défi 25** (`d25-cos-phi`) : la batterie
+   cos φ 0,80, 22,9 A ; batterie en service : 4,5 kvar, cos φ 0,94, 19,4 A. **Défi 18** (`d25-cos-phi`) : la batterie
    est trop petite (1 kvar) ; l'élève mesure, calcule Q = P × (tan φ − tan φ') ≈ 4,4 kvar et choisit la batterie du
    catalogue juste au-dessus : seul 5 kvar passe (4 : cos φ sous 0,93 ; 7,5 : trop grosse ; 10 et plus : courant en avance).
 12 quater. **Courts-circuits et sélectivité** (`protections.js` ; Fichier, trois exercices dans « Défis », liens `#icc` et
@@ -533,42 +533,74 @@ les mesures et les erreurs sont gardées (`schemas:dep:<élève>:<id>`, la panne
 
 ## Les défis (`exemples.js`, `DEFIS`)
 
-| Identifiant | Défi | Ce que « Vérifier » rejoue |
-|---|---|---|
-| `d1-lampe` | Allume la lampe | repos : H1 éteint ; S1 appuyé : allumé ; lâché : éteint |
-| `d2-maintien` | Câble l'auto-maintien | S2 : KM1 et le moteur ; S2 lâché : KM1 reste ; S1 : arrêt ; S1 lâché : reste arrêté |
-| `d3-thermique` | Le relais thermique coupe la commande | marche ; surcharge : arrêt ; réarmement : pas de redémarrage seul ; S2 : repart |
-| `d4-signal` | Signalisation marche et défaut | repos : tout éteint ; marche : H1 ; surcharge : H2 et pas H1 ; réarmement : H2 éteint |
-| `d5-verrou` | Ajoute le verrouillage électrique | S2 : sens 1 ; S3 pendant KM1 : KM2 ne colle pas, pas de court-circuit ; S1 ; S3 : sens 2 ; S2 pendant KM2 : KM1 ne colle pas |
-| `d6-puissance` | Câble le circuit de puissance | repos : arrêt ; S2 : sens 1 ; le courant traverse Q1 et F1 ; PE du moteur à la terre ; S1 : arrêt |
-| `d7-ladder` | Programme l'automate en Ladder (câblage fait, programme vide, mnémoniques donnés) | repos ; S2 : KM1 et le moteur ; S2 lâché : maintien et H1 ; S1 : arrêt ; S1 lâché : reste arrêté ; surcharge F1 : arrêt ; réarmement : pas de redémarrage seul |
-| `d8-grafcet` | Complète le GRAFCET du chariot (étapes 0 et 1 données) | repos ; dcy : KM1 ; b : KM2 ; a : arrêt ; attente ; dcy : nouveau cycle |
-| `d9-variateur` | Relie l'automate au variateur (programme fait) | repos : arrêt ; S2 : 25 Hz en avant, sens 1 ; S4 : 50 Hz ; S1 : arrêt après la rampe ; S3 : arrière, sens 2 |
-| `d10-potentiometre` | Le potentiomètre de vitesse | S2 : 25 Hz (R1 à 50 %) ; R1 à fond : 50 Hz ; R1 à 20 % : 10 Hz ; S3 : marche arrière |
-| `d11-cuve` | Remplis la cuve (câblage fait, programme vide) | S2 : la pompe attend (cuve à moitié) ; sous B1 : elle démarre, H1 ; à B2 : arrêt, pas de débordement ; l'eau redescend un peu : elle ne repart pas (une bobine « KM1 = /B2 » ferait battre la pompe) ; S1 : hors service, même sous B1 ; S2 : elle repart |
-| `d13-tapis` | Compte les caisses (câblage fait, programme Ladder vide) | repos ; S2 : le tapis démarre ; après la 5e caisse : arrêt, H1 ; S2 ne relance pas un lot complet ; S3 : acquittement ; S2 : 5 nouvelles caisses (10 en tout), arrêt ; S3, S2 : repart ; S1 : arrêt |
-| `d14-tri` | Deux choses en même temps (GRAFCET : étapes et transitions de chaque branche données) | il manque la divergence en ET (0 → 10, 20 : `S2 · S4`) et la convergence en ET (11, 23 → 30 : `S4`) ; repos ; S2 : le tapis avance (étapes 10 et 20) ; 3 caisses : 2 dans le bac 1, 1 dans le bac 2 ; 6 caisses : 3 + 3, arrêt, H1 ; S3 ; S2 : un nouveau lot (6 + 6) |
-| `d15-defaut` | Le vérin se bloque (tout est fait, sauf la surveillance) | il manque 50 → 51 (`t/X21/1s · /S5`), 51 → 50 (`↑S3`) et « si /X51 » sur KM1 ; S2 ; la tige se bloque (action `coincer`) ; après la 1re caisse : étape 51, tapis arrêté, H2 allumé puis éteint 0,5 s plus tard ; tige débloquée : S5, le défaut reste ; S3 : acquitté, le tapis repart ; fin du lot : 3 + 3, H1 |
-| `d12-va-et-vient` | Le chariot revient tout seul (les deux contacts de S4 manquent) | repos : chariot à gauche ; S2 : KM1, sens 1 ; arrivé à droite : KM1 retombe, KM2, sens 2 ; retour : arrêt à gauche sur S3 ; jamais en butée, F1 pas déclenché |
-| `d16-deux-postes` | Deux postes de commande (S3 et S4 posés, pas câblés) | S2 marche ; S3 arrête ; S4 redémarre ; S1 arrête ; S3 tenu : S2 ne démarre pas ; S1 tenu : S4 ne démarre pas |
-| `d17-a-coups` | Marche continue et marche par à-coups (S3 13-14 et S3 21-22 posés) | S3 tenu : KM1 ; S3 lâché : arrêt (l'auto-maintien coupé par S3 21-22) ; S2 : marche continue ; S1 ; S3 : à-coups de nouveau |
-| `d18-etoile-triangle` | Le passage en triangle (les deux contacts temporisés de KA1 manquent) | S2 : KM1, KM2, moteur en étoile ; 3 s : KM2 retombe, KM3, triangle ; S1 ; S2 : de nouveau en étoile |
-| `d19-cascade` | Deux tapis en cascade (M2 ne doit tourner que si M1 tourne) | S4 seul : rien ; S2 : M1 ; S4 : M2 ; S3 : M2 s'arrête, M1 continue ; S4 ; S1 : les deux s'arrêtent ; les deux en marche, surcharge de F1 : les deux s'arrêtent |
-| `d20-feux` | Les feux du carrefour (câblage fait, GRAFCET vide) | repos : tout éteint ; S2 : H1 + H6 ; 5 s : H2 + H6 ; 2 s : H3 + H4 ; 5 s : H3 + H5 ; 2 s : H1 + H6 ; S1 : tout éteint |
-| `d21-barriere` | La barrière du parking (câblage du labo, GRAFCET vide) | repos : H2 ; badge sans voiture : rien ; voiture sur B1, badge : KM1 ; S3 : arrêt ; voiture partie de B2 : KM2 ; S4 : arrêt, 1 voiture passée sans choc ; deux voitures, un badge : 3 passées, jamais de choc |
-| `d22-monte-charge` | Le monte-charge ralentit (câblage du labo, GRAFCET vide) | S2 : 40 Hz ; arrivée en haut « douce » (jamais trop vite, jamais en butée) ; S3 : descente douce ; porte ouverte : S2 ne fait rien ; porte ouverte en route : arrêt |
-| `d24-differentiel` | Le différentiel protège les personnes (schéma TT, Q2 posé, pas câblé) | S2 : M1 tourne, Q2 fermé, carcasse à la terre ; défaut d'isolement sur U : Q2 déclenche, M1 s'arrête ; défaut réparé, Q2 réarmé : M1 tourne |
-| `d23-station` | Les pompes en renfort (câblage du labo, Ladder vide) | S2 ; sous B2 : P1 ; à B3 : arrêt ; S3 : P3 principale ; sous B1 : P2 en renfort ; arrêt à B3 ; consommation 100 % : H1 ; S1 : tout s'arrête |
-| `d26-groupe` | Démarre la pompe sur le groupe électrogène (20 kVA : 87 A au plus ; M1 de 15 kW, In = 33 A ; U1 posé, sa commande à câbler, ILt à régler) | S1 sur marche, 15 s : le groupe n'a pas calé, la pointe de M1 reste sous 2,62 In, M1 tourne, U1 a fini (la solution : ILt = 2,5 In, ou 2 In) ; S1 sur arrêt : M1 et U1 à l'arrêt |
-| `d27-securite` | L'arrêt d'urgence sur deux canaux (KA1, S0, S3, KM1, KM2 posés ; les deux canaux et la boucle de retour à câbler) | S3 : KA1 armé, KM1 et KM2, M1 tourne ; S0 : tout retombe ; S0 déverrouillé : rien ne repart ; S3 : repart ; KM1 soudé puis S0 : KM2 coupe ; S0 déverrouillé, S3 : KA1 refuse de se réarmer |
-| `d28-frein` | Le frein du treuil (l'exemple `frein`, sans les fils du frein) | au repos : en bas, frein serré ; S2 : KM1, YB1 alimenté, la cabine monte ; S1 en route : frein serré, la cabine reste où elle est ; S3 : KM2, YB1 alimenté ; arrivée en bas : frein serré ; jamais de glissade ni de moteur qui force contre le frein |
-| `d29-dahlander` | La grande vitesse (l'exemple `dahlander` sans les fils de KM3) | S2 : petite vitesse, sens 1 ; S1 ; S3 : KM2 et KM3, grande vitesse, dans le même sens ; S2 pendant la grande vitesse : rien (verrouillage) ; S1 : arrêt, ni F1 ni F2 n'a déclenché |
-| `d30-surpresseur` | Régler le PID du surpresseur (l'exemple `surpresseur`, sans I) | S1 : 3 bar (à 0,15 près) en 15 s, jamais plus de 3,3 bar, stable (moins de 0,15 bar d'écart sur 3 s) ; robinets à 60 % : jamais sous 2,5 bar, 3 bar en 10 s, stable. Réussissent par exemple : P 1 et I 0,7 ; P 2 et I 1 ; échouent : sans I (0,38 bar), P 1 et I 1 (3,5 bar), P 5 et I 8 (oscille) |
-| `d31-niveau` | Le niveau de la cuve (l'exemple `niveau`, P 2 sans I) | S1 : 50 % (à 4 % près) en 30 s, jamais plus de 55 %, stable (moins de 2 % sur 3 s) ; sortie à 70 % : jamais sous 42 %, 50 % en 30 s, stable. Réussissent : P 4 et I 0,5, P 4 et I 1, P 8 et I 1 ; échouent : sans I (le niveau reste à 1 − sortie / P), P 0,5 et I 0,5 (dépasse, oscille), P 2 et I 0,5 (dépasse) |
-| `d32-four` | Régler le régulateur du four (l'exemple `four`, Xp 20 °C, ni Ti ni Td) | 150 °C (à 1 °C près) en 2 minutes, jamais plus de 155 °C, stable (moins de 2 °C sur 10 s) ; porte ouverte 5 s puis fermée : 150 °C en une minute, stable. Réussissent par exemple : Xp 10 Ti 40 Td 5, Xp 20 Ti 40 Td 5, Xp 5 Ti 20 ; échouent : sans Ti (141 °C ; 148 °C avec Xp 5), Xp 40 Ti 120 (trop lent) |
-| `d33-identifier` | Identifier puis régler le four (l'exemple `four`, REG1 en manuel à 0 %, Xp 50 °C, ni Ti ni Td) | REG1 en automatique : 150 °C (à 1 °C près) au bout de 5 minutes ; la consigne passe à 170 °C (action `pid` du scénario) : dépassement au plus 15 %, temps de réponse à 5 % au plus 60 s, erreur statique au plus 1 °C (essais `dep`, `tr5`, `erreur`). La consigne guide l'identification en boucle ouverte (manuel à 50 %, K, t28, t40, Broïda τ = 5,5 (t40 − t28), T = 2,8 t28 − 1,8 t40) et le calcul d'un PI (Kr = 0,8 τ / (K T), Xp = 100 / Kr, Ti = τ), fractions écrites en entier. Réussissent : Xp 41 Ti 61 (Broïda avec les relevés de la carte, 14 %), Xp 48 Ti 58, Xp 44 Ti 61 Td 3, Xp 10 Ti 40 Td 5 ; échouent : le départ (manuel), sans Ti (130 °C), Xp 5 Ti 20 (17 %), resté en manuel |
+**Rangés en quatre parcours, du plus simple au plus dur (1er décembre, demande d'Olivier : « c'est un peu brouillon quand
+on commence les défis, ce n'est pas progressif »).** `PARCOURS` (dans `exemples.js`, juste après `DEFIS`) donne, pour chaque
+parcours, `id`, `nom`, `court` (l'en-tête du tableau du professeur), `resume` et la liste ordonnée des identifiants :
+1. **Commander un moteur** (16 défis : du voyant au démarrage étoile-triangle et à l'arrêt d'urgence) ; 2. **Protéger et
+alimenter** (3) ; 3. **Automate et variateur** (12) ; 4. **Réguler** (4). Au chargement, `DEFIS` est remis dans cet ordre,
+chaque défi reçoit `parcours`, et le titre du schéma de départ prend le nouveau numéro (« Défi 4 · L'auto-maintien »).
+Les **identifiants ne changent pas** : la progression des élèves, leurs notes, les liens `#defi=…` et le suivi du
+professeur restent justes ; seuls les numéros affichés suivent l'ordre (`numDefi(id)` dans `editeur.js` pour les textes
+d'aide qui citent un défi). Un défi qui ne serait dans aucun parcours va à la fin du dernier. Dans chaque parcours, les
+niveaux (●○○ → ●●●) ne redescendent jamais (`d12-va-et-vient`, `d28-frein` et `d29-dahlander` passés au niveau 3).
 
-Le défi 8 (GRAFCET) garde des fins de course actionnés à la main (sans chariot) : ses essais cliquent sur S3 et S4.
+Deux **défis de démarrage** entre la lampe et l'auto-maintien, pour ceux qui n'ont jamais vu un contacteur :
+`d34-bobine` (la bobine KM1 commandée par S1) et `d35-contact` (la bobine est câblée ; le contact KM1 13-14 allume H1).
+Ces deux défis et la lampe ont un petit schéma dans leur indice (`aideLampe`, `aideContact`), qui réussit lui-même le défi.
+
+Fenêtre « Défis » : un titre par parcours (« 1. Commander un moteur · 2 sur 16 réussis ») et sa phrase, puis ses cartes ;
+en haut, un bouton « Commencer : défi 1 · Allume la lampe → » (puis « Continuer : … », le premier défi pas encore réussi
+dans l'ordre), dont la carte est entourée (`df-ensuite`) ; quand tout est réussi : « Tous les défis sont réussis. Bravo ! ».
+La carte du défi ouvert dit « Défi 2 sur 35 · Commander un moteur · ●○○ ». « Défi suivant » suit le même ordre. La
+réussite qui termine un parcours l'annonce, une seule fois (`premiereReussite`, `finParcours`) : « Parcours 1 terminé :
+Commander un moteur. Le parcours 2 t'attend : Protéger et alimenter (fenêtre « Défis »). »
+Professeur (`prof.js`, page Atelier schémas) : une ligne d'en-tête nomme les parcours (Moteur, Protection, Automate,
+Régulation) au-dessus des numéros, et un trait sépare les parcours. Essai : `/tmp/parcours/e2e_parcours.py` (PC et
+téléphone, 26 contrôles) ; les solutions des deux nouveaux défis sont dans `t_moteur2.js` (`/tmp/verif-schemas`).
+
+| N° | Identifiant | Défi | Ce que « Vérifier » rejoue |
+|---|---|---|---|
+| | **Parcours 1** | **Commander un moteur** | Boutons, contacteurs, protections : du voyant au démarrage étoile-triangle. |
+| 1 | `d1-lampe` | Allume la lampe | repos : H1 éteint ; S1 appuyé : allumé ; lâché : éteint |
+| 2 | `d34-bobine` | Commande la bobine du contacteur (L, F1, S1, bobine KM1, N posés ; un seul fil, de L à F1) | repos : KM1 retombé ; S1 appuyé : KM1 collé ; S1 lâché : KM1 retombe |
+| 3 | `d35-contact` | Le contact du contacteur allume un voyant (la bobine est câblée ; KM1 13-14 et H1 posés, pas câblés) | repos : KM1 retombé, H1 éteint ; S1 : KM1 collé, H1 allumé ; S1 lâché : tout retombe |
+| 4 | `d2-maintien` | Câble l'auto-maintien | S2 : KM1 et le moteur ; S2 lâché : KM1 reste ; S1 : arrêt ; S1 lâché : reste arrêté |
+| 5 | `d3-thermique` | Le relais thermique coupe la commande | marche ; surcharge : arrêt ; réarmement : pas de redémarrage seul ; S2 : repart |
+| 6 | `d4-signal` | Signalisation marche et défaut | repos : tout éteint ; marche : H1 ; surcharge : H2 et pas H1 ; réarmement : H2 éteint |
+| 7 | `d16-deux-postes` | Deux postes de commande (S3 et S4 posés, pas câblés) | S2 marche ; S3 arrête ; S4 redémarre ; S1 arrête ; S3 tenu : S2 ne démarre pas ; S1 tenu : S4 ne démarre pas |
+| 8 | `d6-puissance` | Câble le circuit de puissance | repos : arrêt ; S2 : sens 1 ; le courant traverse Q1 et F1 ; PE du moteur à la terre ; S1 : arrêt |
+| 9 | `d5-verrou` | Ajoute le verrouillage électrique | S2 : sens 1 ; S3 pendant KM1 : KM2 ne colle pas, pas de court-circuit ; S1 ; S3 : sens 2 ; S2 pendant KM2 : KM1 ne colle pas |
+| 10 | `d17-a-coups` | Marche continue et marche par à-coups (S3 13-14 et S3 21-22 posés) | S3 tenu : KM1 ; S3 lâché : arrêt (l'auto-maintien coupé par S3 21-22) ; S2 : marche continue ; S1 ; S3 : à-coups de nouveau |
+| 11 | `d12-va-et-vient` | Le chariot revient tout seul (les deux contacts de S4 manquent) | repos : chariot à gauche ; S2 : KM1, sens 1 ; arrivé à droite : KM1 retombe, KM2, sens 2 ; retour : arrêt à gauche sur S3 ; jamais en butée, F1 pas déclenché |
+| 12 | `d28-frein` | Le frein du treuil (l'exemple `frein`, sans les fils du frein) | au repos : en bas, frein serré ; S2 : KM1, YB1 alimenté, la cabine monte ; S1 en route : frein serré, la cabine reste où elle est ; S3 : KM2, YB1 alimenté ; arrivée en bas : frein serré ; jamais de glissade ni de moteur qui force contre le frein |
+| 13 | `d29-dahlander` | La grande vitesse (l'exemple `dahlander` sans les fils de KM3) | S2 : petite vitesse, sens 1 ; S1 ; S3 : KM2 et KM3, grande vitesse, dans le même sens ; S2 pendant la grande vitesse : rien (verrouillage) ; S1 : arrêt, ni F1 ni F2 n'a déclenché |
+| 14 | `d18-etoile-triangle` | Le passage en triangle (les deux contacts temporisés de KA1 manquent) | S2 : KM1, KM2, moteur en étoile ; 3 s : KM2 retombe, KM3, triangle ; S1 ; S2 : de nouveau en étoile |
+| 15 | `d19-cascade` | Deux tapis en cascade (M2 ne doit tourner que si M1 tourne) | S4 seul : rien ; S2 : M1 ; S4 : M2 ; S3 : M2 s'arrête, M1 continue ; S4 ; S1 : les deux s'arrêtent ; les deux en marche, surcharge de F1 : les deux s'arrêtent |
+| 16 | `d27-securite` | L'arrêt d'urgence sur deux canaux (KA1, S0, S3, KM1, KM2 posés ; les deux canaux et la boucle de retour à câbler) | S3 : KA1 armé, KM1 et KM2, M1 tourne ; S0 : tout retombe ; S0 déverrouillé : rien ne repart ; S3 : repart ; KM1 soudé puis S0 : KM2 coupe ; S0 déverrouillé, S3 : KA1 refuse de se réarmer |
+| | **Parcours 2** | **Protéger et alimenter** | Le différentiel, le cos φ, le groupe électrogène. |
+| 17 | `d24-differentiel` | Le différentiel protège les personnes (schéma TT, Q2 posé, pas câblé) | S2 : M1 tourne, Q2 fermé, carcasse à la terre ; défaut d'isolement sur U : Q2 déclenche, M1 s'arrête ; défaut réparé, Q2 réarmé : M1 tourne |
+| 18 | `d25-cos-phi` | Relève le cos φ de l'atelier (la batterie C1 est trop petite : 1 kvar) | S1 et S2 : les deux moteurs tournent ; S3 : la batterie en service, cos φ d'au moins 0,93 à la tête (Q1) ; la réactive restante entre 3 et 5,2 kvar (batterie juste au-dessus du besoin) : seule celle de 5 kvar passe |
+| 19 | `d26-groupe` | Démarre la pompe sur le groupe électrogène (20 kVA : 87 A au plus ; M1 de 15 kW, In = 33 A ; U1 posé, sa commande à câbler, ILt à régler) | S1 sur marche, 15 s : le groupe n'a pas calé, la pointe de M1 reste sous 2,62 In, M1 tourne, U1 a fini (la solution : ILt = 2,5 In, ou 2 In) ; S1 sur arrêt : M1 et U1 à l'arrêt |
+| | **Parcours 3** | **Automate et variateur** | Variateur de vitesse, Ladder, GRAFCET, capteurs, systèmes automatisés. |
+| 20 | `d10-potentiometre` | Le potentiomètre de vitesse | S2 : 25 Hz (R1 à 50 %) ; R1 à fond : 50 Hz ; R1 à 20 % : 10 Hz ; S3 : marche arrière |
+| 21 | `d7-ladder` | Programme l'automate en Ladder (câblage fait, programme vide, mnémoniques donnés) | repos ; S2 : KM1 et le moteur ; S2 lâché : maintien et H1 ; S1 : arrêt ; S1 lâché : reste arrêté ; surcharge F1 : arrêt ; réarmement : pas de redémarrage seul |
+| 22 | `d8-grafcet` | Complète le GRAFCET du chariot (étapes 0 et 1 données) | repos ; dcy : KM1 ; b : KM2 ; a : arrêt ; attente ; dcy : nouveau cycle |
+| 23 | `d9-variateur` | Relie l'automate au variateur (programme fait) | repos : arrêt ; S2 : 25 Hz en avant, sens 1 ; S4 : 50 Hz ; S1 : arrêt après la rampe ; S3 : arrière, sens 2 |
+| 24 | `d11-cuve` | Remplis la cuve (câblage fait, programme vide) | S2 : la pompe attend (cuve à moitié) ; sous B1 : elle démarre, H1 ; à B2 : arrêt, pas de débordement ; l'eau redescend un peu : elle ne repart pas (une bobine « KM1 = /B2 » ferait battre la pompe) ; S1 : hors service, même sous B1 ; S2 : elle repart |
+| 25 | `d13-tapis` | Compte les caisses (câblage fait, programme Ladder vide) | repos ; S2 : le tapis démarre ; après la 5e caisse : arrêt, H1 ; S2 ne relance pas un lot complet ; S3 : acquittement ; S2 : 5 nouvelles caisses (10 en tout), arrêt ; S3, S2 : repart ; S1 : arrêt |
+| 26 | `d14-tri` | Deux choses en même temps (GRAFCET : étapes et transitions de chaque branche données) | il manque la divergence en ET (0 → 10, 20 : `S2 · S4`) et la convergence en ET (11, 23 → 30 : `S4`) ; repos ; S2 : le tapis avance (étapes 10 et 20) ; 3 caisses : 2 dans le bac 1, 1 dans le bac 2 ; 6 caisses : 3 + 3, arrêt, H1 ; S3 ; S2 : un nouveau lot (6 + 6) |
+| 27 | `d15-defaut` | Le vérin se bloque (tout est fait, sauf la surveillance) | il manque 50 → 51 (`t/X21/1s · /S5`), 51 → 50 (`↑S3`) et « si /X51 » sur KM1 ; S2 ; la tige se bloque (action `coincer`) ; après la 1re caisse : étape 51, tapis arrêté, H2 allumé puis éteint 0,5 s plus tard ; tige débloquée : S5, le défaut reste ; S3 : acquitté, le tapis repart ; fin du lot : 3 + 3, H1 |
+| 28 | `d20-feux` | Les feux du carrefour (câblage fait, GRAFCET vide) | repos : tout éteint ; S2 : H1 + H6 ; 5 s : H2 + H6 ; 2 s : H3 + H4 ; 5 s : H3 + H5 ; 2 s : H1 + H6 ; S1 : tout éteint |
+| 29 | `d21-barriere` | La barrière du parking (câblage du labo, GRAFCET vide) | repos : H2 ; badge sans voiture : rien ; voiture sur B1, badge : KM1 ; S3 : arrêt ; voiture partie de B2 : KM2 ; S4 : arrêt, 1 voiture passée sans choc ; deux voitures, un badge : 3 passées, jamais de choc |
+| 30 | `d22-monte-charge` | Le monte-charge ralentit (câblage du labo, GRAFCET vide) | S2 : 40 Hz ; arrivée en haut « douce » (jamais trop vite, jamais en butée) ; S3 : descente douce ; porte ouverte : S2 ne fait rien ; porte ouverte en route : arrêt |
+| 31 | `d23-station` | Les pompes en renfort (câblage du labo, Ladder vide) | S2 ; sous B2 : P1 ; à B3 : arrêt ; S3 : P3 principale ; sous B1 : P2 en renfort ; arrêt à B3 ; consommation 100 % : H1 ; S1 : tout s'arrête |
+| | **Parcours 4** | **Réguler** | La boucle fermée : régler un PID, identifier un système. |
+| 32 | `d30-surpresseur` | Régler le PID du surpresseur (l'exemple `surpresseur`, sans I) | S1 : 3 bar (à 0,15 près) en 15 s, jamais plus de 3,3 bar, stable (moins de 0,15 bar d'écart sur 3 s) ; robinets à 60 % : jamais sous 2,5 bar, 3 bar en 10 s, stable. Réussissent par exemple : P 1 et I 0,7 ; P 2 et I 1 ; échouent : sans I (0,38 bar), P 1 et I 1 (3,5 bar), P 5 et I 8 (oscille) |
+| 33 | `d31-niveau` | Le niveau de la cuve (l'exemple `niveau`, P 2 sans I) | S1 : 50 % (à 4 % près) en 30 s, jamais plus de 55 %, stable (moins de 2 % sur 3 s) ; sortie à 70 % : jamais sous 42 %, 50 % en 30 s, stable. Réussissent : P 4 et I 0,5, P 4 et I 1, P 8 et I 1 ; échouent : sans I (le niveau reste à 1 − sortie / P), P 0,5 et I 0,5 (dépasse, oscille), P 2 et I 0,5 (dépasse) |
+| 34 | `d32-four` | Régler le régulateur du four (l'exemple `four`, Xp 20 °C, ni Ti ni Td) | 150 °C (à 1 °C près) en 2 minutes, jamais plus de 155 °C, stable (moins de 2 °C sur 10 s) ; porte ouverte 5 s puis fermée : 150 °C en une minute, stable. Réussissent par exemple : Xp 10 Ti 40 Td 5, Xp 20 Ti 40 Td 5, Xp 5 Ti 20 ; échouent : sans Ti (141 °C ; 148 °C avec Xp 5), Xp 40 Ti 120 (trop lent) |
+| 35 | `d33-identifier` | Identifier puis régler le four (l'exemple `four`, REG1 en manuel à 0 %, Xp 50 °C, ni Ti ni Td) | REG1 en automatique : 150 °C (à 1 °C près) au bout de 5 minutes ; la consigne passe à 170 °C (action `pid` du scénario) : dépassement au plus 15 %, temps de réponse à 5 % au plus 60 s, erreur statique au plus 1 °C (essais `dep`, `tr5`, `erreur`). La consigne guide l'identification en boucle ouverte (manuel à 50 %, K, t28, t40, Broïda τ = 5,5 (t40 − t28), T = 2,8 t28 − 1,8 t40) et le calcul d'un PI (Kr = 0,8 τ / (K T), Xp = 100 / Kr, Ti = τ), fractions écrites en entier. Réussissent : Xp 41 Ti 61 (Broïda avec les relevés de la carte, 14 %), Xp 48 Ti 58, Xp 44 Ti 61 Td 3, Xp 10 Ti 40 Td 5 ; échouent : le départ (manuel), sans Ti (130 °C), Xp 5 Ti 20 (17 %), resté en manuel |
+
+Le défi 22 (`d8-grafcet`, GRAFCET) garde des fins de course actionnés à la main (sans chariot) : ses essais cliquent sur S3 et S4.
 
 Pour chaque défi, on vérifie aussi qu'il n'y a eu **aucun court-circuit** pendant l'essai, et que les appareils du
 départ sont toujours là (sinon : « ne supprime pas et ne renomme pas les appareils du départ »).
@@ -579,7 +611,7 @@ La réussite est gardée par élève (nom de la session du site, sinon « local 
 Un élève **connecté au site** envoie un résultat (`SIP.ecrire("enregistrer")`, type `externe`, site chargé à la
 demande comme pour le dépannage du professeur) :
 - à la **première réussite** de chaque défi : module `schemas-defi-<identifiant>` (par ex. `schemas-defi-d7-ladder`),
-  titre « Atelier schémas · Défi 7 : … ». Note sur 20 : **20**, −2 par essai raté avant la réussite (5 au plus),
+  titre « Atelier schémas · Défi 21 : … » (le numéro du moment ; l'identifiant, lui, ne change jamais). Note sur 20 : **20**, −2 par essai raté avant la réussite (5 au plus),
   −3 si l'indice a été ouvert, **10 au moins**. `details[0]` porte `essais`, `indice`, `defi` (numéro), `niveau`. Les
   essais ratés et l'indice sont comptés jusqu'à la première réussite (`schemas:defistats:<nom>`), recommencer un défi
   réussi ne renvoie rien ;
@@ -598,7 +630,7 @@ avec le barème (−2 par vérification ratée, −3 si tu ouvres l'indice, jama
 suite. À la réussite : « Bravo, défi réussi ! Note : 15 / 20 (1 vérification ratée, indice ouvert). » Un défi déjà réussi
 garde sa note de première réussite (celle qui est partie au professeur) : en-tête « réussi ✓ · 15/20 », et « ta note reste
 15 / 20 » si on le rate en le refaisant. Dans la fenêtre « Défis », chaque carte garde son numéro et ajoute la note
-(« Défi 6 · ●●● · 15/20 ✓ »). Un défi réussi avant le suivi des essais compte 20, comme à l'envoi. Fonctions
+(« Défi 8 · ●●● · 15/20 ✓ »). Un défi réussi avant le suivi des essais compte 20, comme à l'envoi. Fonctions
 `noteReussie`, `texteNoteDefi`, `pourquoiNote` (`editeur.js`). Essai : `/tmp/defis/e2e_notes.py` (12 contrôles).
 
 Côté professeur (`assets/prof.js`, page **Atelier schémas** de chaque espace) : un tableau élèves × défis de la classe
@@ -1008,7 +1040,7 @@ Dans la page, `window.SchemasAtelier` donne accès au schéma et à la simulatio
 | `schemas:progres:<nom>` | les défis réussis (lu aussi par le tableau de bord du site), avec les essais ratés et l'indice |
 | `schemas:defistats:<nom>` | pour chaque défi pas encore réussi : essais ratés, indice ouvert, début |
 | `schemas:envois:<nom>` | les défis réussis déjà partis dans le suivi du professeur |
-| `schemas:nbdefis` | nombre de défis (pour « n / 13 » sur le tableau de bord) |
+| `schemas:nbdefis` | nombre de défis (pour « n / 35 » sur le tableau de bord) |
 | `schemas:copies` | « Mes schémas » (30 copies au plus ; une copie est faite automatiquement avant d'ouvrir un exemple ou un fichier) |
 | `schemas:dernier` | ce qui était ouvert (schéma libre ou défi), pour y revenir |
 | `schemas:folio` | le repérage du folio est affiché (`true`) ou non |
@@ -1026,8 +1058,8 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
 - `t_manu.js` (Node, dans `/tmp/perf`, 27 contrôles) : les paramètres, `valider` ; manuel à 0 % puis 50 % (impulsions
   la moitié du temps) ; boucle ouverte stable (K, t28, t40, τ, T) ; retour en automatique sans à-coup (journal,
   échelon, 150 °C) ; manuel sans sonde ; le variateur en manuel (30 Hz, boucle ouverte, retour à 3 bar) ; les essais
-  des défis en manuel ; le défi 33 (départ, fractions, six réglages). `e2e_manu.py` (dans `/tmp/perf`, PC et téléphone,
-  28 contrôles) : le défi 33 dans la page (fractions, MAN, réglages, fenêtre de 5 min, cartes, boucle ouverte, points
+  des défis en manuel ; le défi `d33-identifier` (départ, fractions, six réglages). `e2e_manu.py` (dans `/tmp/perf`, PC et téléphone,
+  28 contrôles) : le défi `d33-identifier` dans la page (fractions, MAN, réglages, fenêtre de 5 min, cartes, boucle ouverte, points
   28 % et 40 %, retour en Auto), le variateur du surpresseur en manuel.
 - `e2e_garde.py` (dans `/tmp/perf`, PC et téléphone, 28 contrôles) : pas de « Garder » sans grandeur régulée ; un
   schéma relu garde Ti = 0 et Td = 0 ; garder (réglages, mesures, message, « Oublier ») ; « Tout remettre à zéro » :
@@ -1037,25 +1069,25 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
   de dépassement, temps de réponse de 40 à 55 s ; consigne 180 °C ; porte ouverte puis fermée = une perturbation ;
   proportionnel seul : erreur statique 8,7 °C, dépassement 5,5 %), le surpresseur (rien à l'arrêt, échelon, robinets,
   consigne 4 bar, gain changé, arrêt, redémarrage), la cuve (échelon, vidange), les essais `dep`, `tr5`, `erreur`, les
-  défis 30 à 32, `M.valider` (un réglage à 0 reste 0). `e2e_perf.py` (dans `/tmp/perf`, PC et téléphone) : la carte du four (échelon, mesures, consigne
+  défis `d30` à `d32`, `M.valider` (un réglage à 0 reste 0). `e2e_perf.py` (dans `/tmp/perf`, PC et téléphone) : la carte du four (échelon, mesures, consigne
   180 °C, perturbation), le chronogramme (résumé, consigne en marches, bande, tr5%, ε, retour, écart), le surpresseur.
 - `t_pid.js` (Node, dans `/tmp/pid`, 25 contrôles) : le transmetteur (type, bornes), la borne AI3 et les réglages PID
   du variateur, l'exemple aller-retour ; au repos 4 mA, pas de LFF ; S1 : 3 bar, 37 Hz, 8,8 mA ; robinets à 60 % :
   41 Hz ; consigne changée en marche (4 bar) ; sans I (0,38 bar), trop de gain (oscille) ; transmetteur pas branché ou
-  retourné : LFF, remarque, journal une seule fois ; nomenclature ; le défi 30 (départ, exemple, P 1 I 1, P 2 I 1,
+  retourné : LFF, remarque, journal une seule fois ; nomenclature ; le défi `d30-surpresseur` (départ, exemple, P 1 I 1, P 2 I 1,
   P 5 I 8). `e2e_pid.py` (dans `/tmp/pid`, PC et téléphone) : palette, pose, dessin et réglages du transmetteur,
   réglages PID de U1, l'exemple en simulation (pression, cartes, dessin qui suit, consigne changée en marche et
   gardée, robinets, chronogramme avec la consigne en pointillés), le défi.
 - `t_four.js` (Node, dans `/tmp/pid`, 20 contrôles) : les types, les bornes du régulateur, l'exemple aller-retour ; au départ
   20 °C et la sonde ; la sortie s'allume, KS1 conduit, E1 chauffe ; 150 °C en 100 s sans dépasser 152 °C ; impulsions
   en régime ; porte ouverte et refermée ; consigne 400 °C en marche : 8,7 A dans E1 ; sonde débranchée, sortie pas
-  câblée, 230 V sur l'entrée du relais statique ; nomenclature ; le défi 32 (départ, exemple, trois réglages).
+  câblée, 230 V sur l'entrée du relais statique ; nomenclature ; le défi `d32-four` (départ, exemple, trois réglages).
   `e2e_four.py` (dans `/tmp/pid`, PC et téléphone) : palette (clés inchangées), pose, dessin et réglages du régulateur,
   l'exemple en simulation (impulsions, cartes, 150 °C, dessin qui suit, consigne changée en marche, porte,
   chronogramme), le défi.
 - `t_niv.js` (Node, dans `/tmp/pid`, 12 contrôles) : la régulation de niveau (exemple aller-retour, 7,2 mA au départ,
-  50 % et 20 Hz, sortie à 70 % : 35 Hz, sans I : 40 %), le défi 31 (départ, exemple, quatre réglages qui réussissent ou
-  non). `e2e_pid.py` fait aussi l'exemple `niveau` (dessin, 50 %, carte) et le défi 31.
+  50 % et 20 Hz, sortie à 70 % : 35 Hz, sans I : 40 %), le défi `d31-niveau` (départ, exemple, quatre réglages qui réussissent ou
+  non). `e2e_pid.py` fait aussi l'exemple `niveau` (dessin, 50 %, carte) et le défi `d31-niveau`.
 - `t_2v.js` (Node, dans `/tmp/fr3`, 24 contrôles) : le moteur deux vitesses (type, bornes, exemple aller-retour ; S2 :
   petite vitesse, sens 1, mi-vitesse, journal « en petite vitesse », 0,8 In par 1U et rien par 2U ; S3 refusé
   (verrouillage) ; S1 ; S3 : grande vitesse, même sens, le courant de 1U la moitié de celui de 2U, somme nulle ;

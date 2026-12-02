@@ -49,7 +49,7 @@
   let brouillon = null, curseur = null, survolBorne = null, survolPiece = null;
   let geste = null, espace = false;
   const pointeurs = new Map(), appuis = new Map();
-  let netEdit = null, resultatDefi = null, indiceVu = false;
+  let netEdit = null, resultatDefi = null, indiceVu = false, premiereReussite = null;   // premiereReussite : le défi tout juste réussi pour la première fois
   const dernierRef = {};
 
   /* =====================================================================
@@ -260,7 +260,7 @@
   }
   function chargerSchema(s, garderVue) {
     prep = null; compteId = null; if (outil === "panne") outil = "fleche";
-    schema = s; sel.clear(); brouillon = null; geste = null; netEdit = null; resultatDefi = null; indiceVu = false;
+    schema = s; sel.clear(); brouillon = null; geste = null; netEdit = null; resultatDefi = null; indiceVu = false; premiereReussite = null;
     if (doc.type !== "depannage" && doc.type !== "lecture") marques = [];
     histo = [JSON.stringify(schema)]; hpos = 0;
     if (!garderVue) ajusterVue();
@@ -2907,9 +2907,10 @@
       res = `<ul class="res">${resultatDefi.etapes.map((e) => `<li class="${e.ok ? "" : "ko"}"><span>${esc(e.texte)}</span>${e.ok ? "" : `${e.constat ? `<span class="constat">Ce que je vois : ${esc(e.constat.replace(/[.!\s]+$/, ""))}.</span>` : ""}<span class="pourquoi">${esc(e.detail)}</span>`}</li>`).join("")}</ul>`;
       const pd = progres()[D.id];
       if (!resultatDefi.ok) res += `<p class="df-prochain" id="df-prochain">${pd ? `Ce défi est déjà réussi : ta note reste <b>${nf(noteReussie(D.id))} / 20</b>.` : `Pas encore. Si ton prochain essai est le bon, ta note sera <b>${nf(noteDefi(statsDefi(D.id)))} / 20</b>.`}</p>`;
-      if (resultatDefi.ok) res += `<div class="bravo">Bravo, défi réussi ! Note : ${nf(noteReussie(D.id))} / 20${pd && pd.rates != null ? pourquoiNote(pd) : ""}.</div><p class="discret">${session ? "Ton professeur le voit dans son suivi." : "Connecte-toi au site (Mon espace) : ton professeur verra tes défis réussis."}</p>${k + 1 < X.DEFIS.length ? `<div class="rang"><button class="btn" type="button" id="df-suivant">Défi suivant →</button></div>` : ""}`;
+      if (resultatDefi.ok) res += `<div class="bravo">Bravo, défi réussi ! Note : ${nf(noteReussie(D.id))} / 20${pd && pd.rates != null ? pourquoiNote(pd) : ""}.</div><p class="discret">${session ? "Ton professeur le voit dans son suivi." : "Connecte-toi au site (Mon espace) : ton professeur verra tes défis réussis."}</p>${premiereReussite === D.id ? finParcours(D) : ""}${k + 1 < X.DEFIS.length ? `<div class="rang"><button class="btn" type="button" id="df-suivant">Défi suivant →</button></div>` : ""}`;
     }
-    return `<div class="pn-carte pn-defi"><div class="eyebrow">Défi ${k + 1} sur ${X.DEFIS.length} · ${"●".repeat(D.niveau)}${"○".repeat(3 - D.niveau)}${fait ? ` · réussi ✓ · ${nf(noteReussie(D.id))}/20` : ""}</div>
+    const G = parcoursDe(D);
+    return `<div class="pn-carte pn-defi"><div class="eyebrow">Défi ${k + 1} sur ${X.DEFIS.length}${G ? " · " + esc(G.nom) : ""} · ${"●".repeat(D.niveau)}${"○".repeat(3 - D.niveau)}${fait ? ` · réussi ✓ · ${nf(noteReussie(D.id))}/20` : ""}</div>
       <h2>${esc(D.titre)}</h2>${D.consigne}
       <p class="df-note" id="df-note">${texteNoteDefi(D)}</p>
       <div class="rang"><button class="btn" type="button" id="df-verif">Vérifier</button><button class="btn sec" type="button" id="df-indice">Un indice</button></div>
@@ -2953,6 +2954,7 @@
       return r;
     }
     const P = progres(), deja = P[D.id], st = statsDefi(D.id);
+    premiereReussite = r.ok && !deja ? D.id : null;
     if (!r.ok && !deja) { st.rates = (st.rates || 0) + 1; garderStatsDefi(D.id, st); }
     if (r.ok) {
       P[D.id] = Object.assign({ rates: st.rates || 0, indice: !!st.indice, debut: st.debut || null }, deja || {}, { ok: true, t: (deja && deja.t) || Date.now() });
@@ -3021,10 +3023,22 @@
     for (const b of $("d-exemples-c").querySelectorAll("[data-ex]")) b.onclick = () => ouvrirExemple(b.dataset.ex);
     ouvrirDialogue("d-exemples");
   }
+  // les défis rangés en parcours (exemples.js, PARCOURS), chacun du plus simple au plus dur ; le numéro reste celui de l'ordre complet
+  const groupesDefis = () => (X.PARCOURS && X.PARCOURS.length ? X.PARCOURS.map((G, i) => ({ G, i, L: X.DEFIS.filter((d) => d.parcours === G.id) })).filter((g) => g.L.length) : [{ G: null, i: 0, L: X.DEFIS }]);
+  const parcoursDe = (D) => (X.PARCOURS || []).find((G) => G.id === D.parcours);
+  const numDefi = (id) => X.DEFIS.findIndex((d) => d.id === id) + 1;   // le numéro suit l'ordre des parcours
+  // la réussite qui termine un parcours : on le dit, et on annonce le parcours suivant qui reste à faire
+  const finParcours = (D) => {
+    const G = parcoursDe(D), P = progres(); if (!G || !X.DEFIS.filter((d) => d.parcours === G.id).every((d) => P[d.id])) return "";
+    const i = X.PARCOURS.indexOf(G), G2 = X.PARCOURS.slice(i + 1).concat(X.PARCOURS.slice(0, i)).find((x) => X.DEFIS.some((d) => d.parcours === x.id && !P[d.id]));
+    return `<p class="df-fin" id="df-fin"><b>Parcours ${i + 1} terminé : ${esc(G.nom)}.</b> ${G2 ? `Le parcours ${X.PARCOURS.indexOf(G2) + 1} t'attend : ${esc(G2.nom)} (fenêtre « Défis »).` : "Tu as réussi tous les défis de l'atelier. Bravo !"}</p>`;
+  };
   function ouvrirDefis() {
-    const P = progres(), n = X.DEFIS.filter((d) => P[d.id]).length;
+    const P = progres(), n = X.DEFIS.filter((d) => P[d.id]).length, prochainDefi = X.DEFIS.find((d) => !P[d.id]);
     $("d-defis-c").innerHTML = `<p class="discret">Chaque défi part d'un schéma à compléter. « Vérifier » rejoue des essais sur ton schéma (appuyer sur S2, surcharge…) et te dit ce qui ne va pas. ${n ? `<b>${n} défi${n > 1 ? "s" : ""} réussi${n > 1 ? "s" : ""} sur ${X.DEFIS.length}.</b>` : ""} Ta progression reste dans ce navigateur${QUI !== "local" ? ` (${esc(QUI)})` : ""}.</p>
-      <div class="cartes">${X.DEFIS.map((d, k) => `<button class="carte-x" type="button" data-df="${d.id}"><div class="ap">${apercu(d.depart())}</div><span class="etq${P[d.id] ? " fait" : ""}">Défi ${k + 1} · ${"●".repeat(d.niveau)}${"○".repeat(3 - d.niveau)}${P[d.id] ? ` · ${nf(noteReussie(d.id))}/20 ✓` : ""}</span><b>${esc(d.titre)}</b><span>${esc(d.resume)}</span></button>`).join("")}</div>`;
+      ${prochainDefi ? `<div class="rang"><button class="btn" type="button" id="df-reprendre" data-dfgo="${prochainDefi.id}">${n ? "Continuer" : "Commencer"} : défi ${X.DEFIS.indexOf(prochainDefi) + 1} · ${esc(prochainDefi.titre)} →</button></div>` : `<div class="bravo">Tous les défis sont réussis. Bravo !</div>`}
+      ${groupesDefis().map(({ G, i, L }) => (G ? `<h3 class="df-parcours">${i + 1}. ${esc(G.nom)} <span>· ${L.filter((d) => P[d.id]).length} sur ${L.length} réussi${L.length > 1 ? "s" : ""}</span></h3><p class="discret df-parcours-r">${esc(G.resume)}</p>` : "") +
+        `<div class="cartes">${L.map((d) => { const k = X.DEFIS.indexOf(d); return `<button class="carte-x${d === prochainDefi ? " df-ensuite" : ""}" type="button" data-df="${d.id}"><div class="ap">${apercu(d.depart())}</div><span class="etq${P[d.id] ? " fait" : ""}">Défi ${k + 1} · ${"●".repeat(d.niveau)}${"○".repeat(3 - d.niveau)}${P[d.id] ? ` · ${nf(noteReussie(d.id))}/20 ✓` : ""}</span><b>${esc(d.titre)}</b><span>${esc(d.resume)}</span></button>`; }).join("")}</div>`).join("")}`;
     const PD = lire(CLE.depProgres) || {};
     $("d-defis-c").insertAdjacentHTML("beforeend", `<h3 style="margin-top:18px">Dépannage : trouve la panne</h3><p class="discret">Un schéma juste, avec une panne cachée au hasard (fil coupé, contact, bobine, fusible…). Les fils ne montrent pas la tension : on cherche avec le <b>voltmètre</b>, comme en vrai.</p>
       <div class="cartes">${X.DEPANNAGES.map((d, k) => `<button class="carte-x" type="button" data-dp="${d.id}"><div class="ap">${apercu(d.base())}</div><span class="etq${PD[d.id] ? " fait" : ""}">${PD[d.id] ? "Trouvé ✓" : "Dépannage " + (k + 1)} · ${"●".repeat(d.niveau)}${"○".repeat(3 - d.niveau)}</span><b>${esc(d.titre)}</b><small>${esc(d.resume)}</small></button>`).join("")}</div>`);
@@ -3056,7 +3070,7 @@
       for (const b of $("d-defis-c").querySelectorAll("[data-so-x]")) b.onclick = () => ouvrirSolaire(b.dataset.soX);
     }
     for (const b of $("d-defis-c").querySelectorAll("[data-lc]")) b.onclick = () => ouvrirLecture(b.dataset.lc);
-    for (const b of $("d-defis-c").querySelectorAll("[data-df]")) b.onclick = () => ouvrirDefi(b.dataset.df);
+    for (const b of $("d-defis-c").querySelectorAll("[data-df], [data-dfgo]")) b.onclick = () => ouvrirDefi(b.dataset.df || b.dataset.dfgo);
     for (const b of $("d-defis-c").querySelectorAll("[data-dp]")) b.onclick = () => ouvrirDepannage(b.dataset.dp);
     ouvrirDialogue("d-defis");
   }
@@ -3583,7 +3597,7 @@
       <p>Avec t28 et t40 (identifier, ci-dessus) : la constante de temps τ = 5,5 × (t40 − t28) et le retard T = 2,8 × t28 − 1,8 × t40.</p>
       <p>Le rapport ${FRAC("τ", "T")} dit quel régulateur choisir (en gros) : plus de 20, tout ou rien ; de 10 à 20, P ; de 5 à 10, PI ; de 2 à 5, PID ; moins de 2, c'est difficile.</p>
       <p>PI de Broïda : Kr = ${FRAC("0,8 × τ", "K × T")} et Ti = τ. Sur le régulateur du four : Xp = ${FRAC("100", "Kr")}.</p>
-      <p class="discret">Sur le variateur (ATV), les réglages sont des gains : P (rPG), I (rIG, en 1/s) et D (rdG, en s) ; plus ils sont grands, plus l'action est forte (I = ${FRAC("P", "Ti")}). Le défi 33 fait tout le chemin : identifier, calculer, vérifier.</p>`;
+      <p class="discret">Sur le variateur (ATV), les réglages sont des gains : P (rPG), I (rIG, en 1/s) et D (rdG, en s) ; plus ils sont grands, plus l'action est forte (I = ${FRAC("P", "Ti")}). Le défi ${numDefi("d33-identifier")} fait tout le chemin : identifier, calculer, vérifier.</p>`;
   }
   function ouvrirAidePID() { $("d-pid-c").innerHTML = aidePID(); ouvrirDialogue("d-pid"); }
   function ouvrirAide() {
@@ -3635,7 +3649,7 @@
       <p class="discret"><b>Défaut d'isolement et schémas de liaison à la terre</b> : en simulation, la carte « Défaut d'isolement » fait toucher une phase à la carcasse d'un moteur (⚡ U, V ou W). Ce qui se passe dépend du réseau (réglage « Schéma de liaison à la terre ») : en <b>TT</b>, le courant de défaut (environ 8 A) ne fait pas couper les fusibles : il faut un <b>différentiel</b> en amont, sinon la carcasse reste à 153 V ; en <b>TN-S</b>, c'est un court-circuit, la protection coupe ; en <b>IT</b>, le premier défaut ne coupe rien et n'est pas dangereux, le <b>contrôleur d'isolement</b> le signale, le deuxième (sur une autre phase) est un court-circuit. Une carcasse qui n'est pas reliée au PE est toujours dangereuse.</p>
       <p class="discret"><b>Ohmmètre et consignation</b> : l'ohmmètre mesure une résistance (une bobine : quelques centaines d'ohms ; un contact fermé : 0 Ω ; un contact ouvert ou un fil coupé : OL, l'infini), <b>seulement hors tension</b>. Avant, on consigne (carte « Consignation » du panneau) : <b>séparer</b> (couper l'alimentation), <b>condamner</b> (le cadenas), <b>vérifier l'absence de tension</b> au voltmètre (0 V là où il y avait une tension). Une mesure à l'ohmmètre sans consigner est une <b>faute de sécurité</b>. Hors tension, on peut enfoncer un contacteur à la main (✋) pour mesurer ses pôles. Mesurée en place, une bobine se lit en parallèle avec ce qui la touche.</p>
       <p class="discret"><b>Pince</b> (pendant la simulation, à côté du Voltmètre) : ${DOIGT ? "touche" : "clique sur"} un fil pour lire le courant qui le traverse, ou un appareil (moteur, bobine…) pour le courant de chacune de ses bornes. Les trois phases d'un moteur prises ensemble donnent 0 A : il faut pincer <b>un seul</b> fil. Au démarrage direct, le moteur tire près de 6 fois son courant nominal (In) ; en marche, un peu moins que In. La ligne « Pince » du chronogramme trace la mesure.</p>
-      <p class="discret"><b>Analyseur de réseau</b> (pendant la simulation, à côté de la Pince) : ${DOIGT ? "touche" : "clique sur"} un appareil et lis ce qui passe à cet endroit : la puissance active <b>P</b> (kW), la puissance réactive <b>Q</b> (kvar), la puissance apparente <b>S</b> (kVA), le <b>cos φ</b>, le courant de chaque phase et la tension. Sur un sectionneur, un disjoncteur ou un contacteur : ce qui le traverse ; sur un moteur ou une batterie : ce qu'il absorbe ; sur le réseau : ce qu'il fournit. Le <b>triangle des puissances</b> est dessiné (P à plat, Q debout, S en travers). « Garder en mémoire » laisse le triangle d'avant en pointillés, pour comparer. La <b>batterie de condensateurs</b> (Récepteurs) fournit la puissance réactive que les moteurs demandent : Q et le courant de ligne baissent, le cos φ remonte ; trop grosse, le courant passe en avance. Exemple « Relever le cos φ », défi 25.</p>
+      <p class="discret"><b>Analyseur de réseau</b> (pendant la simulation, à côté de la Pince) : ${DOIGT ? "touche" : "clique sur"} un appareil et lis ce qui passe à cet endroit : la puissance active <b>P</b> (kW), la puissance réactive <b>Q</b> (kvar), la puissance apparente <b>S</b> (kVA), le <b>cos φ</b>, le courant de chaque phase et la tension. Sur un sectionneur, un disjoncteur ou un contacteur : ce qui le traverse ; sur un moteur ou une batterie : ce qu'il absorbe ; sur le réseau : ce qu'il fournit. Le <b>triangle des puissances</b> est dessiné (P à plat, Q debout, S en travers). « Garder en mémoire » laisse le triangle d'avant en pointillés, pour comparer. La <b>batterie de condensateurs</b> (Récepteurs) fournit la puissance réactive que les moteurs demandent : Q et le courant de ligne baissent, le cos φ remonte ; trop grosse, le courant passe en avance. Exemple « Relever le cos φ », défi ${numDefi("d25-cos-phi")}.</p>
       <p class="discret"><b>Courts-circuits et sélectivité</b> (Fichier, et trois exercices dans la fenêtre « Défis ») : un transformateur, un TGBT, un tableau. Le <b>courant de court-circuit</b> est calculé à chaque étage (méthode des impédances) et écrit sur le schéma unifilaire ; le <b>pouvoir de coupure</b> de chaque disjoncteur doit être au moins égal à l'Icc là où il est posé ; les <b>courbes de déclenchement</b> des deux disjoncteurs sont dessinées sur le même graphique, avec la limite de sélectivité. Dans un exercice, c'est toi qui calcules, et la méthode s'affiche pas à pas à la fin.</p>
       <p class="discret"><b>Solaire, batterie et borne de recharge</b> (Fichier, et trois exercices dans la fenêtre « Défis ») : une journée d'autoconsommation à Tahiti. Tu règles les panneaux, l'onduleur, la batterie, la consommation du bâtiment et l'heure de recharge des voitures ; les <b>courbes de la journée</b>, les deux barres (où va la production, d'où vient la consommation) et le <b>schéma de l'installation</b> avec ses protections suivent. Deux chiffres à regarder : la part de la production utilisée sur place, et la part de la consommation couverte par le solaire. Pour <b>dessiner le schéma</b> de ton projet : les symboles « Solaire et recharge » sont tout en bas de la liste des symboles (panneaux, sectionneur continu, parafoudre, onduleur, batterie, borne), et l'exemple « Solaire, batterie et borne de recharge » en donne un tout câblé. Ces symboles se posent et se câblent ; ils ne sont pas simulés, sauf la borne : elle charge dès qu'elle est alimentée, la pince et l'analyseur mesurent son courant.</p>
       <p class="discret"><b>Lecture de schéma</b> (fenêtre « Défis », en bas) : une question sur le schéma (« Clique sur le contact d'auto-maintien »…), tu réponds en cliquant sur l'appareil. Deux essais par question ; après deux erreurs, la bonne réponse est entourée en vert. Ta note sur 20 part dans ton suivi si tu es connecté(e).</p>

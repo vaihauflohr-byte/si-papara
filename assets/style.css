@@ -264,6 +264,8 @@ table.atelier td.at-c { font-family: var(--f-mono); color: var(--ink-3); }
 .at-c.moyen { color: var(--warn) !important; background: var(--warn-soft); font-weight: 700; }
 span.at-c { padding: 0 5px; border-radius: 4px; }
 table.atelier td { white-space: nowrap; vertical-align: middle; }
+table.atelier th.at-p { text-align: center; font-size: .72rem; letter-spacing: .02em; padding: 4px 3px; color: var(--ink-2); }
+table.atelier .at-p0 { border-left: 2px solid var(--ink-3) !important; }
 table.atelier tfoot td { font-size: .8rem; color: var(--ink-2); background: var(--paper-2); }
 table.grille-bac th:first-child { min-width: 0; }
 table.grille-bac th .discret { white-space: nowrap; }

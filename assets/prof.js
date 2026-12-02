@@ -264,7 +264,7 @@
   const infoDefi = (t) => { const d = (Array.isArray(t.details) && t.details[0]) || {}; return { essais: Math.max(1, Number(d.essais) || 1), indice: !!d.indice, ancien: !!d.ancien, note: note20(t.score, t.score_max), num: Number(d.defi) || 0 }; };
   function catalogueAtelier(R) {
     const X = window.SchemasExemples;
-    if (X && X.DEFIS) return { defis: X.DEFIS.map((d, k) => ({ id: d.id, num: k + 1, titre: d.titre, niveau: d.niveau })), deps: X.DEPANNAGES.map((d) => ({ id: d.id, titre: d.titre })) };
+    if (X && X.DEFIS) return { defis: X.DEFIS.map((d, k) => ({ id: d.id, num: k + 1, titre: d.titre, niveau: d.niveau, parcours: d.parcours })), deps: X.DEPANNAGES.map((d) => ({ id: d.id, titre: d.titre })), parcours: X.PARCOURS || [] };
     const vu = {};   // sans l'atelier : les défis que quelqu'un a réussis, dans leur ordre
     R.filter((t) => /^schemas-defi-/.test(t.module)).forEach((t) => { const id = t.module.slice(13); if (!vu[id]) vu[id] = { id, num: infoDefi(t).num, titre: String(t.titre || "").replace(/^Atelier schémas · Défi \d+ : /, "") || id }; });
     return { defis: Object.values(vu).sort((a, b) => a.num - b.num || a.id.localeCompare(b.id)).map((d, k) => Object.assign(d, { num: d.num || k + 1 })), deps: [] };
@@ -290,9 +290,9 @@
     const premierCoup = Object.values(parE).reduce((a, x) => a + Object.values(x.defis).filter((t) => { const i = infoDefi(t); return i.essais === 1 && !i.indice; }).length, 0);
     const nbDeps = Object.values(parE).reduce((a, x) => a + x.deps.length, 0), actifs = E.filter((e) => parE[e.id]).length;
     const cellule = (d, t) => {
-      if (!t) return `<td class="at-c" title="Défi ${d.num} : ${esc(d.titre)} — pas encore réussi">·</td>`;
+      if (!t) return `<td class="at-c${debuts.has(d.id) ? " at-p0" : ""}" title="Défi ${d.num} : ${esc(d.titre)} — pas encore réussi">·</td>`;
       const i = infoDefi(t), net = i.essais === 1 && !i.indice;
-      return `<td class="at-c ${net ? "ok" : "moyen"}" title="Défi ${d.num} : ${esc(d.titre)} — réussi ${i.ancien ? `(avant l'arrivée du suivi : essais pas comptés), reçu le ${SIP.fmtDate(t.fait_le)}` : `le ${SIP.fmtDate(t.fait_le)}, ${i.essais > 1 ? `${i.essais - 1} essai${i.essais > 2 ? "s" : ""} raté${i.essais > 2 ? "s" : ""}` : "du premier coup"}${i.indice ? ", avec l'indice" : ""}`}">✓</td>`;
+      return `<td class="at-c ${net ? "ok" : "moyen"}${debuts.has(d.id) ? " at-p0" : ""}" title="Défi ${d.num} : ${esc(d.titre)} — réussi ${i.ancien ? `(avant l'arrivée du suivi : essais pas comptés), reçu le ${SIP.fmtDate(t.fait_le)}` : `le ${SIP.fmtDate(t.fait_le)}, ${i.essais > 1 ? `${i.essais - 1} essai${i.essais > 2 ? "s" : ""} raté${i.essais > 2 ? "s" : ""}` : "du premier coup"}${i.indice ? ", avec l'indice" : ""}`}">✓</td>`;
     };
     const depsDe = (x) => {
       if (!x || !x.deps.length) return `<td class="num discret">—</td>`;
@@ -310,6 +310,11 @@
       return `<td class="num" title="${esc(x.dim.map((t) => `${String(t.titre || "").replace(/^Atelier schémas · Câbles : /, "")} : ${SIP.nb(note20(t.score, t.score_max), 3)}/20 (${SIP.fmtDate(t.fait_le)})`).join("\n"))}">${x.dim.length} ${tagNote(moy)}</td>`;
     };
     const par = C.defis.map((d) => E.filter((e) => parE[e.id] && parE[e.id].defis[d.id]).length);
+    // les défis sont rangés en parcours (du plus simple au plus dur) : une ligne d'en-tête les nomme, un trait les sépare
+    const grp = [];
+    C.defis.forEach((d) => { const G = (C.parcours || []).find((x) => x.id === d.parcours); if (!G) return; if (!grp.length || grp[grp.length - 1].G !== G) grp.push({ G, n: 0, debut: d.id }); grp[grp.length - 1].n++; });
+    const enParcours = grp.length > 1 && grp.reduce((a, g) => a + g.n, 0) === C.defis.length, debuts = new Set(enParcours ? grp.slice(1).map((g) => g.debut) : []);
+    const r2 = enParcours ? ' rowspan="2"' : "";
     cadre(`${carteSchemasRecus()}<div class="carte">${aide}</div>
       <div class="stats">
         <div class="carte"><span class="discret">Ont essayé</span><b>${actifs}${niveau ? ` / ${E.length}` : ""}</b></div>
@@ -317,10 +322,10 @@
         <div class="carte"><span class="discret">Du premier coup</span><b>${nbDefis ? Math.round((100 * premierCoup) / nbDefis) : 0} %</b></div>
         <div class="carte"><span class="discret">Pannes trouvées</span><b>${nbDeps}</b></div>
       </div>
-      <div class="table-defil"><table class="atelier"><thead><tr><th>Élève</th>${niveau ? "" : "<th>Classe</th>"}${C.defis.map((d) => `<th class="at-c" title="Défi ${d.num} : ${esc(d.titre)}${d.niveau ? " · " + "●".repeat(d.niveau) : ""}">${d.num}</th>`).join("")}<th class="num">Défis</th><th class="num">Dépannages</th><th class="num">Lectures</th><th class="num">Câbles</th></tr></thead><tbody>${E.map((e) => {
+      <div class="table-defil"><table class="atelier"><thead><tr><th${r2}>Élève</th>${niveau ? "" : `<th${r2}>Classe</th>`}${enParcours ? grp.map((g, k) => `<th class="at-p${k ? " at-p0" : ""}" colspan="${g.n}" title="Parcours ${k + 1} : ${esc(g.G.nom)}">${esc(g.G.court || g.G.nom)}</th>`).join("") + `<th class="num"${r2}>Défis</th><th class="num"${r2}>Dépannages</th><th class="num"${r2}>Lectures</th><th class="num"${r2}>Câbles</th></tr><tr>` : ""}${C.defis.map((d) => `<th class="at-c${debuts.has(d.id) ? " at-p0" : ""}" title="Défi ${d.num} : ${esc(d.titre)}${d.niveau ? " · " + "●".repeat(d.niveau) : ""}">${d.num}</th>`).join("")}${enParcours ? "" : `<th class="num">Défis</th><th class="num">Dépannages</th><th class="num">Lectures</th><th class="num">Câbles</th>`}</tr></thead><tbody>${E.map((e) => {
         const x = parE[e.id], n = x ? Object.keys(x.defis).length : 0;
         return `<tr class="cliquable" data-id="${esc(e.id)}"><td><b>${esc(e.nom)}</b></td>${niveau ? "" : `<td>${esc(e.niveau)}</td>`}${C.defis.map((d) => cellule(d, x && x.defis[d.id])).join("")}<td class="num"><b>${n}</b> / ${C.defis.length}</td>${depsDe(x)}${lecDe(x)}${dimDe(x)}</tr>`;
-      }).join("")}</tbody><tfoot><tr><td>Réussi par</td>${niveau ? "" : "<td></td>"}${par.map((n) => `<td class="at-c">${n}</td>`).join("")}<td></td><td></td><td></td><td></td></tr></tfoot></table></div>
+      }).join("")}</tbody><tfoot><tr><td>Réussi par</td>${niveau ? "" : "<td></td>"}${par.map((n, k) => `<td class="at-c${debuts.has(C.defis[k].id) ? " at-p0" : ""}">${n}</td>`).join("")}<td></td><td></td><td></td><td></td></tr></tfoot></table></div>
       <p class="discret">Passe la souris sur une case pour la date, les essais et l'indice ; clique sur un élève pour tout le détail.</p>`);
     document.querySelectorAll("tr[data-id]").forEach((tr) => (tr.onclick = () => vueDetail(tr.dataset.id)));
     brancherSchemasRecus();
