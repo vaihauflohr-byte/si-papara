@@ -516,6 +516,64 @@
     ["on mesure aux bornes du moteur", (b) => D("mcc", { U: b[0], I: b[1], L: ["(convention récepteur)", "fonctionnement ?"] })],
     ["Commande MLI intersective", (b) => D("plaque", { titre: "MLI INTERSECTIVE", cases: [["modulante", b[0]], ["porteuse", b[1]], ["transistor", "?"]] })]
   ];
+  /* ---------- S9 · L'amplificateur linéaire intégré (ALI) ---------- */
+  // les valeurs de l'énoncé recopiées telles quelles (« R<sub>1</sub> = 4,7 kΩ » → « R_1 = 4,7 kΩ ») ; le gras « Ve = 1,5 V » → « V_e = 1,5 V »
+  const aliTxt = (q) => String(q.enonce).replace(/<sub>(.*?)<\/sub>/g, "_$1").replace(/<sup>(.*?)<\/sup>/g, "$1").replace(/<[^>]+>/g, "");
+  const aliPr = (q, re, d) => (aliTxt(q).match(re) || [d || ""])[0];
+  const aliR = (q, k) => aliPr(q, new RegExp("R_" + k + " = [\\d,]+ kΩ"), "R_" + k), aliSat = (q) => aliPr(q, /±?V_sat = ±?[\d,]+ V/);
+  const aliVe = (s) => String(s).replace(/\b([VU])(e1|e2|e\+|e−|réf|e|s)(?= |=|$)/g, "$1_$2");
+  // le montage décrit en mots dans les QCM « Câblage d'un ALI : … » (MONTAGES dans contenu/tsi-s9-s10.js), dessiné sans son nom
+  const aliMontage = (q) => { const s = aliTxt(q);
+    return /sortie reliée directement/.test(s) ? "suiveur" : /R_1 entre e− et la masse/.test(s) ? "noninv" : /V_e1 et V_e2 arrivent/.test(s) ? "add" : /V_e1 sur e− à travers/.test(s) ? "sous"
+      : /e\+ relié à la sortie/.test(s) ? "hyst" : /V_e arrive sur e−/.test(s) ? "inv" : /U_e sur e\+/.test(s) ? "compNI" : "compI"; };
+  const aliDessin = (m) => (m === "compNI" ? D("ali", { m: "nu", ep: "U_e", em: "U_réf", Vs: "U_s" }) : m === "compI" ? D("ali", { m: "nu", em: "U_e", ep: "U_réf", Vs: "U_s" }) : D("ali", { m }));
+  const A_NI = `1 + ${F("R<sub>2</sub>", "R<sub>1</sub>")}`, A_I = `−${F("R<sub>2</sub>", "R<sub>1</sub>")}`;
+  const SATURE = "Compare à V<sub>sat</sub> : si le calcul dépasse V<sub>sat</sub>, la sortie reste bloquée à +V<sub>sat</sub> ou à −V<sub>sat</sub> (le signe du calcul).";
+  I["tsi-s9-ali"] = [
+    ["(entre e− et la masse)", (b, q) => D("ali", { m: "noninv", R1: aliR(q, 1), R2: aliR(q, 2), L: ["A = ?"] }), `A = ${A_NI}, avec R<sub>1</sub> et R<sub>2</sub> dans la même unité.`],
+    ["Tension de sortie pour", (b, q) => D("ali", { m: /non inverseur/.test(b[0]) ? "noninv" : "inv", R1: aliR(q, 1), R2: aliR(q, 2), sat: aliSat(q), Ve: aliVe(b[1]), Vs: "V_s = ?" }),
+      (b) => `Deux étapes : <b>1.</b> A = ${/non inverseur/.test(b[0]) ? A_NI : A_I}, puis le calcul A × V<sub>e</sub>. <b>2.</b> ${SATURE}`],
+    ["On veut un amplificateur", (b, q) => D("ali", { m: /non inverseur/.test(b[0]) ? "noninv" : "inv", R1: aliR(q, 1), R2: "R_2 = ?", L: ["A = " + b[1]] }),
+      (b) => (/non inverseur/.test(b[0]) ? `A = ${A_NI}, donc R<sub>2</sub> = (A − 1) × R<sub>1</sub>.` : `A = ${A_I} (A est négatif), donc R<sub>2</sub> = |A| × R<sub>1</sub>.`)],
+    ["qui traverse R", (b, q) => D("ali", { m: "inv", R1: aliR(q, 1), R2: aliR(q, 2), Ve: aliPr(q, /V_e = -?[\d,]+ V/, "V_e"), i1: "i_1", i2: "i_2 = ?" }),
+      `Deux étapes : <b>1.</b> e− est une masse virtuelle (0 V) : i<sub>1</sub> = ${F("V<sub>e</sub>", "R<sub>1</sub>")} ; des volts sur des kΩ donnent des mA. <b>2.</b> Aucun courant n'entre dans l'ALI : i<sub>2</sub> = i<sub>1</sub>.`],
+    ["Tension d'entrée maximale", (b, q) => D("ali", { m: "noninv", R1: aliR(q, 1), R2: aliR(q, 2), sat: aliSat(q), Ve: "V_e max = ?" }),
+      `Deux étapes : <b>1.</b> A = ${A_NI}. <b>2.</b> Le montage reste linéaire tant que A × V<sub>e</sub> ≤ V<sub>sat</sub> : V<sub>e max</sub> = ${F("V<sub>sat</sub>", "A")}.`],
+    ["Additionneur inverseur : R", (b, q) => D("ali", { m: "add", R1: aliR(q, 1), R2: aliR(q, 2), sat: aliSat(q), Ve1: aliVe(b[0]), Ve2: aliVe(b[1]), Vs: "V_s = ?" }),
+      `Deux étapes : <b>1.</b> V<sub>s</sub> = −${F("R<sub>2</sub>", "R<sub>1</sub>")} × (V<sub>e1</sub> + V<sub>e2</sub>), attention aux signes. <b>2.</b> ${SATURE}`],
+    ["Soustracteur du cours : R", (b, q) => D("ali", { m: "sous", R1: aliR(q, 1), R2: aliR(q, 2), sat: aliSat(q), Ve1: aliVe(b[0]), Ve2: aliVe(b[1]), Vs: "V_s = ?" }),
+      `Deux étapes : <b>1.</b> V<sub>s</sub> = ${F("R<sub>2</sub>", "R<sub>1</sub>")} × (V<sub>e2</sub> − V<sub>e1</sub>) : la tension sur e+ compte en « + ». <b>2.</b> ${SATURE}`],
+    ["ALI réel", (b) => D("ali", { m: "nu", A: "A = 10⁵", eps: "ε = ? µV", Vs: aliVe(b[1]) }), `ε = ${F("V<sub>s</sub>", "A")}, en volts (10<sup>5</sup> = 100 000) ; × 1 000 000 pour des µV.`],
+    ["Tension de sortie Us pour", (b, q) => { const inv = /^inverseur/.test(b[0]), ue = aliVe(b[b.length - 1]), ur = aliPr(q, /U_réf = -?[\d,]+ V/, "U_réf");
+        return D("ali", { m: "nu", em: inv ? ue : ur, ep: inv ? ur : ue, sat: aliSat(q), Vs: "U_s = ?" }); },
+      "Calcule ε = V<sub>+</sub> − V<sub>−</sub> (la tension sur e+ moins celle sur e−). Si ε > 0, U<sub>s</sub> = +V<sub>sat</sub> ; si ε &lt; 0, U<sub>s</sub> = −V<sub>sat</sub>."],
+    ["Comparateur à hystérésis inverseur", (b, q) => D("ali", { m: "hyst", R1: aliR(q, 1), R2: aliR(q, 2), sat: aliSat(q), Vs: "U_s", L: [/Seuil haut/.test(q.enonce) ? "seuil haut = ?" : "largeur = ?"] }),
+      (b, q) => (/Seuil haut/.test(q.enonce) ? `V<sub>+</sub> vient d'un diviseur de tension : V<sub>+</sub> = ±V<sub>sat</sub> × ${F("R<sub>1</sub>", "R<sub>1</sub> + R<sub>2</sub>")} ; le seuil haut est la valeur positive.`
+        : `Deux étapes : <b>1.</b> diviseur de tension : V<sub>+</sub> = ±V<sub>sat</sub> × ${F("R<sub>1</sub>", "R<sub>1</sub> + R<sub>2</sub>")}, ce sont les deux seuils. <b>2.</b> La largeur est l'écart entre eux : 2 × la valeur positive.`)],
+    ["Relevés sur un amplificateur inverseur", (b, q) => D("ali", { m: "inv", R1: aliR(q, 1), R2: "R_2 = ?", sat: aliSat(q), L: ["relevés :", "le tableau"] }),
+      `Deux étapes : <b>1.</b> prends un point où la sortie n'est pas bloquée à ±14 V : A = ${F("V<sub>s</sub>", "V<sub>e</sub>")}. <b>2.</b> A = ${A_I}, donc R<sub>2</sub> = |A| × R<sub>1</sub>.`],
+    // QCM
+    ["Quel est ce montage", (b, q) => aliDessin(aliMontage(q)), "Regarde d'abord où revient la sortie : sur e− (contre-réaction : montage linéaire), sur e+ ou nulle part (la sortie bascule). Puis regarde où arrive la tension d'entrée."],
+    ["Régime de fonctionnement", (b, q) => aliDessin(aliMontage(q)), "Une liaison entre la sortie et e− : régime linéaire. Rien, ou une liaison vers e+ : la sortie bascule entre +V<sub>sat</sub> et −V<sub>sat</sub>."],
+    ["ALI sans contre-réaction", (b, q) => D("ali", { m: "nu", ep: aliVe(b[0]), em: aliVe(b[1]), sat: aliSat(q), Vs: "V_s = ?" }), "ε = V<sub>e+</sub> − V<sub>e−</sub> : positif, la sortie va à +V<sub>sat</sub> ; négatif, à −V<sub>sat</sub>."],
+    ["Un amplificateur délivre en sortie", () => D("ampliSignal", {})],
+    ["La tension différentielle d'entrée ε", () => D("ali", { m: "nu", em: "V_e−", ep: "V_e+", Vs: "V_s = A·ε", L: ["ε = ?"] })],
+    ["que valent les courants d'entrée", () => D("ali", { m: "nu", Ie: ["I_e− = ?", "I_e+ = ?"] })],
+    ["Caractéristiques de l'ALI idéal", () => D("ali", { m: "nu", A: "A = ?", L: ["Z_e = ?", "Z_s = ?"] })],
+    ["utilise une alimentation", () => D("ali", { m: "nu", alim: ["+15 V", "−15 V"] })],
+    ["masse virtuelle", () => D("ali", { m: "inv", L: ["V_e− = ?"] })],
+    ["Intérêt du montage suiveur", () => D("ali", { m: "suiveur", Vs: "V_s = V_e" })],
+    ["L'amplification d'un montage non inverseur", () => D("ali", { m: "noninv", L: ["A = ?"] })],
+    ["Amplificateur inverseur avec R", () => D("ali", { m: "inv", R1: "R_1 = R", R2: "R_2 = R", Vs: "V_s = ?" })],
+    ["le calcul donne V", () => D("aliCarac", { p: "+V_sat ≈ 14 V", n: "−V_sat ≈ −14 V", calc: "calcul : 22 V" })],
+    ["La tension de sortie d'un ALI est toujours", () => D("aliCarac", {})],
+    ["Additionneur inverseur (même", () => D("ali", { m: "add", Vs: "V_s = ?" })],
+    ["Soustracteur du cours (V", () => D("ali", { m: "sous", Vs: "V_s = ?" })],
+    ["Dans le soustracteur, pour exprimer", () => D("ali", { m: "sous", L: ["V− = ?"] })],
+    ["Un comparateur (sans contre-réaction)", () => D("ali", { m: "nu", em: "U_réf", ep: "U_e", Vs: "U_s = ?" })],
+    ["Intérêt d'un comparateur à hystérésis", () => D("ali", { m: "hyst" })],
+    ["Un comparateur à hystérésis se reconnaît", () => D("ali", { m: "hyst" })]
+  ];
   // dans les indices, « R_B » s'écrit avec le B en indice (dans les dessins, c'est assets/dessins.js qui le fait)
   I["tsi-s7-statique"].forEach((e) => { if (typeof e[2] === "string") e[2] = e[2].replace(/_([A-Za-z0-9]+)/g, "<sub>$1</sub>"); });
 })();

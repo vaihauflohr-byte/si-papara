@@ -12,7 +12,7 @@
   const B = "#1d3f7a", R = "#b42318", V = "#146c43", O = "#f08c00", GRIS = "#c9d6e8";
   const svg = (w, h, alt, max) => `<svg viewBox="0 0 ${w} ${h}" style="max-width:${max || Math.round(w * 1.2)}px;width:100%;display:block;margin:6px 0" role="img" aria-label="${String(alt).replace(/<[^>]+>/g, "").replace(/_/g, "").replace(/"/g, "&quot;")}">`;
   // texte ; un « ? » le met en rouge et en gras (c'est ce qu'on cherche)
-  const ind = (s) => String(s).replace(/_([A-Za-z0-9Δéè]+(?:\/[A-Za-z0-9]+)?)/g, '<tspan dy="3" font-size="75%">$1</tspan><tspan dy="-3">\u200b</tspan>');   // « R_A » : le A en indice ; « A_2/1 » : le 2/1 en indice ; « J_éq »
+  const ind = (s) => String(s).replace(/_([A-Za-z0-9Δéè]+[+−]?(?:\/[A-Za-z0-9]+)?)/g, '<tspan dy="3" font-size="75%">$1</tspan><tspan dy="-3">\u200b</tspan>');   // « R_A » : le A en indice ; « A_2/1 » : le 2/1 en indice ; « V_e+ » : le e+ en indice ; « J_éq »
   const t = (x, y, s, o = {}) => { const q = /\?/.test(String(s)) && !o.c; return `<text x="${x}" y="${y}" font-size="${o.t || 11}" fill="${q ? R : o.c || "currentColor"}" text-anchor="${o.a || "start"}"${o.g || q ? ' font-weight="700"' : ""}>${ind(s)}</text>`; };
   const l = (x1, y1, x2, y2, o = {}) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${o.c || "currentColor"}" stroke-width="${o.w || 1.5}"${o.d ? ` stroke-dasharray="${o.d}"` : ""}${o.o ? ` stroke-opacity="${o.o}"` : ""}/>`;
   const bo = (x, y, w, h, o = {}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.r === undefined ? 4 : o.r}" fill="${o.f || "none"}"${o.fo ? ` fill-opacity="${o.fo}"` : ""} stroke="${o.c || "currentColor"}" stroke-width="${o.w || 1.5}"${o.d ? ` stroke-dasharray="${o.d}"` : ""}/>`;
@@ -557,6 +557,62 @@
       l(80, 18, 240, 18, { w: 2.4 }) + t(246, 22, "V_CC", { g: 1 }) + l(80, 132, 240, 132, { w: 2.4 }) + t(246, 136, "masse", { t: 10 }) +
       k("T1", 100, 18, 70, true) + k("T2", 100, 80, 132, true) + k("T3", 220, 18, 70, false) + k("T4", 220, 80, 132, false) + l(100, 70, 100, 80, { w: 1.6 }) + l(220, 70, 220, 80, { w: 1.6 }) +
       l(100, 75, 146, 75, { w: 1.6 }) + l(174, 75, 220, 75, { w: 1.6 }) + rond(160, 75, 14, { f: GRIS, fo: 0.6, w: 1.8 }) + t(160, 79, "M", { a: "middle", g: 1 }) + lignes(286, 40, o.L) + `</svg>`; };
+
+  /* ---------- Terminale, séquence 9 : l'amplificateur linéaire intégré (ALI) ---------- */
+  // Un montage à ALI (triangle : e− en haut, e+ en bas, la sortie à droite). o.m : "nu" (deux entrées libres : ALI seul, comparateur),
+  // "suiveur", "noninv", "inv", "add", "sous" ou "hyst". Textes : o.Ve (o.Ve1, o.Ve2), o.R1, o.R2, o.Vs, o.sat ; montages nu et hyst : o.em, o.ep
+  // (ce qui arrive sur e− et sur e+) ; o.i1, o.i2 : les courants de l'inverseur ; o.eps : la flèche ε ; o.Ie : [I_e−, I_e+] ; o.A : dans le triangle (sinon ∞) ;
+  // o.alim : ["+15 V", "−15 V"] ; o.L : lignes à droite, sous la sortie. Le nom du montage n'est jamais écrit : c'est parfois la question.
+  D.ali = (o = {}) => { const m = o.m || "nu";
+    const masse = (x, y) => l(x - 8, y, x + 8, y, { w: 2 }) + [0, 1, 2].map((i) => l(x - 4 + i * 6, y + 1, x - 8 + i * 6, y + 6, { w: 1 })).join("");
+    const Rh = (cx, y, s, dy) => bo(cx - 20, y - 7, 40, 14, { f: "#fff", r: 1 }) + (s ? t(cx, y + dy, s, { a: "middle", g: 1 }) : "");   // résistance couchée, son texte dessus (dy < 0) ou dessous
+    const Rv = (x, cy, s, d) => bo(x - 7, cy - 18, 14, 36, { f: "#fff", r: 1 }) + (s ? t(d ? x + 12 : x - 12, cy + 4, s, { a: d ? "start" : "end", g: 1 }) : "");   // debout, son texte à gauche (à droite si d)
+    const borne = (x, y) => rond(x, y, 3.5, { f: "#fff", w: 1.5 }), pt = (x, y) => rond(x, y, 2.6, { f: "currentColor", w: 0 });
+    const gauche = (y, s) => borne(80, y) + t(72, y + 4, s, { a: "end", g: 1 });   // une entrée à gauche, son texte devant
+    const surPlus = (x) => borne(x, 110) + che(`M${x + 3.5} 110 H220`) + t(x, 131, o.Ve || "V_e", { a: "middle", g: 1 });   // V_e sur e+, son texte dessous
+    const plusMasse = che("M220 110 H200 V140") + masse(200, 140);
+    const haut = m === "suiveur" ? che("M220 70 H190 V30 H340 V90") + pt(340, 90)
+      : ["noninv", "inv", "add", "sous"].includes(m) ? che("M220 70 H190 V30 H245 M285 30 H340 V90") + Rh(265, 30, o.R2 || "R_2", -12) + pt(190, 70) + pt(340, 90) : "";
+    const DESC = { nu: "deux entrées, e− en haut et e+ en bas, la sortie à droite, aucune liaison entre la sortie et les entrées", suiveur: "V_e arrive sur e+, la sortie est reliée à e− par un fil",
+      noninv: "V_e arrive sur e+, R_1 entre e− et la masse, R_2 entre la sortie et e−", inv: "e+ à la masse, V_e arrive sur e− à travers R_1, R_2 entre la sortie et e−",
+      add: "e+ à la masse, V_e1 et V_e2 arrivent sur e− chacune à travers une résistance R_1, R_2 entre la sortie et e−",
+      sous: "V_e1 arrive sur e− à travers R_1 ; V_e2 arrive sur e+ à travers R_1, avec R_2 entre e+ et la masse ; R_2 entre la sortie et e−",
+      hyst: "U_e arrive sur e− ; e+ est relié à la sortie par R_2 et à la masse par R_1" };
+    let c = "", h = 160;
+    if (m === "suiveur") c = surPlus(160);
+    else if (m === "noninv") c = surPlus(160) + che("M190 70 H110 V100 M110 136 V150") + Rv(110, 118, o.R1 || "R_1") + masse(110, 150);
+    else if (m === "inv") c = gauche(70, o.Ve || "V_e") + che("M83.5 70 H115 M155 70 H190") + Rh(135, 70, o.R1 || "R_1", 21) + plusMasse +
+      (o.i1 ? fl(90, 61, 110, 61, { c: B, w: 1.8, k: 6 }) + t(100, 53, o.i1, { a: "middle", g: 1, c: rq(o.i1, B) }) : "") +
+      (o.i2 ? fl(181, 62, 181, 40, { c: B, w: 1.8, k: 6 }) + t(175, 54, o.i2, { a: "end", g: 1, c: rq(o.i2, B) }) : "");
+    else if (m === "add") c = gauche(70, o.Ve1 || "V_e1") + che("M83.5 70 H115 M155 70 H190") + Rh(135, 70, o.R1 || "R_1", -13) +
+      gauche(100, o.Ve2 || "V_e2") + che("M83.5 100 H115 M155 100 H175 V70") + Rh(135, 100, o.R1 || "R_1", 21) + pt(175, 70) + plusMasse;
+    else if (m === "sous") { c = gauche(70, o.Ve1 || "V_e1") + che("M83.5 70 H115 M155 70 H190") + Rh(135, 70, o.R1 || "R_1", -13) +
+      gauche(110, o.Ve2 || "V_e2") + che("M83.5 110 H115 M155 110 H220 M200 110 V122 M200 158 V166") + Rh(135, 110, o.R1 || "R_1", 21) + Rv(200, 140, o.R2 || "R_2", true) + masse(200, 166) + pt(200, 110); h = 182; }
+    else if (m === "hyst") { c = borne(150, 70) + che("M153.5 70 H220") + t(142, 74, o.em || "U_e", { a: "end", g: 1 }) +
+      che("M220 110 H160 V117 M160 153 V160 M200 110 V150 H250 M290 150 H340 V90") + Rv(160, 135, o.R1 || "R_1") + masse(160, 160) + Rh(270, 150, o.R2 || "R_2", 21) + pt(200, 110) + pt(340, 90); h = 182; }
+    else { c = borne(180, 70) + borne(180, 110) + che("M183.5 70 H220 M183.5 110 H220") + (o.em ? t(172, 74, o.em, { a: "end", g: 1 }) : "") + (o.ep ? t(172, 114, o.ep, { a: "end", g: 1 }) : "") +
+      (o.eps ? fl(198, 75, 198, 105, { c: B, w: 1.8, k: 6 }) + t(191, 94, o.eps, { a: "end", g: 1, c: rq(o.eps, B) }) : "") +
+      (o.Ie ? fl(186, 62, 206, 62, { c: B, w: 1.6, k: 5 }) + t(195, 54, o.Ie[0], { a: "middle", g: 1, c: rq(o.Ie[0], B) }) + fl(186, 118, 206, 118, { c: B, w: 1.6, k: 5 }) + t(195, 134, o.Ie[1], { a: "middle", g: 1, c: rq(o.Ie[1], B) }) : ""); h = 150; }
+    if (o.L && o.L.length) h = Math.max(h, 130 + 17 * (o.L.length - 1));
+    const tri = che("M220 50 L290 90 L220 130 Z", { f: "#fff", w: 1.8 }) + t(225, 76, "−", { t: 15, g: 1 }) + t(225, 116, "+", { t: 14, g: 1 }) + t(253, 95, o.A || "∞", { a: "middle", t: o.A ? 9.5 : 14 });
+    return svg(440, h, `Un montage à ALI : ${DESC[m] || DESC.nu}. ${[o.Ve, o.Ve1, o.Ve2, o.R1, o.R2, o.sat, o.em, o.ep, o.eps, o.i1, o.i2, o.Vs].concat(o.Ie || [], o.alim || [], o.L || []).filter(Boolean).join(". ")}.`, 500) +
+      haut + c + tri + che("M290 90 H356.5") + borne(360, 90) + t(368, 94, o.Vs || "V_s", { g: 1 }) + (o.sat ? t(316, 16, o.sat, { g: 1 }) : "") +
+      (o.alim ? l(245, 64, 245, 40) + t(251, 44, o.alim[0], { g: 1 }) + l(245, 116, 245, 140) + t(251, 144, o.alim[1], { g: 1 }) : "") + lignes(350, 122, o.L) + `</svg>`; };
+  // La caractéristique de transfert d'un ALI : V_s en fonction de ε, une pente très raide puis deux paliers à ±V_sat. o.p, o.n : les textes des paliers ;
+  // o.calc : le résultat d'un calcul qui dépasse le palier (pointillé rouge au-dessus) ; o.L : lignes à droite.
+  D.aliCarac = (o = {}) => { const cx = 150, cy = 92, s = 46;
+    return svg(400, 170, `La caractéristique de transfert d'un ALI : V_s en fonction de ε. Une pente très raide autour de zéro, puis la sortie reste bloquée à +V_sat ou à −V_sat. ${[o.p, o.n, o.calc].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) +
+      fl(24, cy, 286, cy, { w: 1.2, k: 7 }) + t(292, cy + 4, "ε", { g: 1, t: 12 }) + fl(cx, 162, cx, 8, { w: 1.2, k: 7 }) + t(cx - 8, 16, "V_s", { a: "end", g: 1 }) +
+      che(`M34 ${cy + s} H${cx - 7} L${cx + 7} ${cy - s} H276`, { c: B, w: 2.6 }) +
+      t(276, cy - s - 8, o.p || "+V_sat", { a: "end", g: 1 }) + t(34, cy + s + 17, o.n || "−V_sat", { g: 1 }) +
+      (o.calc ? che(`M${cx + 7} ${cy - s} L${cx + 13} ${cy - s - 32}`, { c: R, w: 1.6, d: "4 3" }) + rond(cx + 13, cy - s - 32, 3, { f: R, c: R }) + t(cx + 22, cy - s - 28, o.calc, { g: 1, c: R }) : "") +
+      lignes(300, 124, o.L) + `</svg>`; };
+  // Un amplificateur : un petit signal sinusoïdal entre, le même, plus grand, ressort (même fréquence). o.e, o.s : textes sous l'entrée et la sortie.
+  D.ampliSignal = (o = {}) => { const sin = (x0, y0, a) => { let d = `M${x0} ${y0}`; for (let i = 1; i <= 48; i++) d += ` L${(x0 + i * 2.5).toFixed(1)} ${(y0 - a * Math.sin(i / 24 * 2 * Math.PI)).toFixed(1)}`; return d; };
+    return svg(420, 122, `Un amplificateur : un petit signal sinusoïdal entre, il ressort plus grand, avec la même fréquence. ${[o.e, o.s].filter(Boolean).join(". ")}.`, 470) +
+      l(20, 60, 140, 60, { w: 0.8, c: GRIS }) + che(sin(20, 60, 10), { c: B, w: 2 }) + t(80, 98, o.e || "entrée", { a: "middle", g: 1 }) +
+      fl(146, 60, 170, 60, { w: 1.6, k: 7 }) + che("M176 30 L236 60 L176 90 Z", { f: "#fff", w: 1.8 }) + t(197, 64, "A", { a: "middle", g: 1 }) + fl(242, 60, 266, 60, { w: 1.6, k: 7 }) +
+      l(272, 60, 392, 60, { w: 0.8, c: GRIS }) + che(sin(272, 60, 30), { c: O, w: 2 }) + t(332, 114, o.s || "sortie", { a: "middle", g: 1 }) + `</svg>`; };
 
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();
