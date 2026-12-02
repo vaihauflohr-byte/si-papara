@@ -47,8 +47,11 @@
   };
   const ACTIVITES = {
     sumo: { nom: "Tutoriel sumo", desc: "Cinq missions guidées, du départ au match. Ton programme grandit à chaque mission, et tu le testes sur le robot à la fin de chacune.", ouvrir: "Commencer" },
-    libre: { nom: "Programmer librement", desc: "Tous les blocs Robot, rangés dans la catégorie orange « Robot ». Ton programme commence par « arrêter le robot ».", ouvrir: "Ouvrir" }
+    libre: { nom: "Programmer librement", desc: "Tous les blocs Robot, rangés dans la catégorie orange « Robot ». Ton programme commence par « arrêter le robot ».", ouvrir: "Ouvrir" },
+    test: { nom: "Tester le robot", desc: "Un programme tout prêt qui vérifie le robot : moteurs, phares, distance, capteurs de sol (et d'obstacle). Envoie-le au robot, puis appuie sur A pour passer d'un test à l'autre.", ouvrir: "Ouvrir", fixe: true }
   };
+  // le nom du projet dans MakeCode (programme libre et test)
+  const nomProjet = (robot, act) => (act === "test" ? "Test du robot " + ROBOTS[robot].court : ROBOTS[robot].nom);
 
   // ---------- Dessins des robots (vus de dessus, l'avant à droite) ----------
   const DESSINS = {
@@ -159,7 +162,10 @@
     });
     const R = ROBOTS[robotChoisi];
     $("activites").innerHTML = Object.keys(ACTIVITES).map((a) => {
-      const A = ACTIVITES[a], g = lireGarde(robotChoisi, a), d = distants && distants[robotChoisi + ":" + a];
+      const A = ACTIVITES[a];
+      if (A.fixe) return `<div class="carte"><b>${esc(A.nom)}</b><span class="discret">${esc(A.desc)}</span>
+        <span class="rb-btns"><a class="btn sec" href="#${robotChoisi}/${a}">${esc(A.ouvrir)} →</a></span></div>`;
+      const g = lireGarde(robotChoisi, a), d = distants && distants[robotChoisi + ":" + a];
       const inv = s && !s.apercu ? lireCle(PREFIXE + "invite:" + robotChoisi + ":" + a) : null;
       const garde = d ? `✓ Ton programme est sur ton compte (${esc(heure(d))}) : tu le retrouves sur n'importe quel poste.`
         : g ? `✓ Ton programme est gardé ici (${esc(heure(g.quand))})${cpt && g.sale ? ", il partira sur ton compte à l'ouverture" : ""}.` : "";
@@ -230,7 +236,8 @@
       base: "Gardé sur cet appareil (le compte n'est pas prêt : préviens ton professeur)",
       gros: "Programme trop gros pour ton compte : gardé sur cet appareil",
       place: "Plus de place ici : utilise Télécharger pour garder ton programme",
-      copie: "Copie : rien n'est gardé, ni envoyé à l'élève"
+      copie: "Copie : rien n'est gardé, ni envoyé à l'élève",
+      test: "Programme de test : envoie-le au robot, il n'est pas gardé"
     }[quoi] || "";
   }
 
@@ -245,7 +252,7 @@
 
   // le dernier projet reçu de MakeCode, gardé tout de suite ici (en quittant l'éditeur ou la page)
   function garderMaintenant(o) {
-    if (!o || !o.dernier || o.copie) return;
+    if (!o || !o.dernier || o.copie || o.fixe) return;
     clearTimeout(o.attente); o.attente = null;
     const avant = lireCle(o.cle);
     garder(o.cle, { quand: Date.now(), robot: o.robot, act: o.act, projet: allege(o.dernier), sale: true, serveur: avant ? avant.serveur : null });
@@ -254,14 +261,14 @@
 
   // ---------- Envoi sur le compte ----------
   function planifierEnvoi(o, vite) {
-    if (o.copie || !compte() || o.envoi.arret) return;
+    if (o.copie || o.fixe || !compte() || o.envoi.arret) return;
     clearTimeout(o.envoi.minut);
     o.envoi.minut = setTimeout(() => envoyer(o), vite ? 300 : 5000);
   }
   async function envoyer(o) {
     clearTimeout(o.envoi.minut); o.envoi.minut = 0;
     clearTimeout(o.envoi.relance); o.envoi.relance = 0;
-    if (o.copie || !compte() || o.envoi.arret) return;
+    if (o.copie || o.fixe || !compte() || o.envoi.arret) return;
     if (o.envoi.enVol) { o.envoi.encore = true; return; }
     garderMaintenant(o);
     const g = lireCle(o.cle);
@@ -309,12 +316,12 @@
     return { quoi: q.slice(0, 160), robot: o.robot, act: o.act };
   }
   function planifierDirect(o, vite) {
-    if (o.copie || !compte() || DIRECT.arret || DIRECT.minut) return;
+    if (o.copie || o.fixe || !compte() || DIRECT.arret || DIRECT.minut) return;
     DIRECT.minut = setTimeout(() => pousserDirect(o), vite ? 300 : Math.max(1500, 10000 - (Date.now() - DIRECT.t)));
   }
   async function pousserDirect(o) {
     clearTimeout(DIRECT.minut); DIRECT.minut = 0;
-    if (!o || o.copie || ouvert !== o || !compte() || DIRECT.arret) return;
+    if (!o || o.copie || o.fixe || ouvert !== o || !compte() || DIRECT.arret) return;
     if (DIRECT.enVol) { DIRECT.encore = true; return; }
     DIRECT.enVol = true; DIRECT.t = Date.now();
     const etat = etatDirect(o), j = JSON.stringify(etat), avec = !!o.courant && j !== DIRECT.dernier;
@@ -334,15 +341,15 @@
     if (!ouvert) return;
     const o = ouvert; ouvert = null;
     garderMaintenant(o);
-    if (!o.copie && compte()) envoyer(o);          // le dernier état part sur le compte (la page reste ouverte : l'envoi se termine)
+    if (!o.copie && !o.fixe && compte()) envoyer(o);          // le dernier état part sur le compte (la page reste ouverte : l'envoi se termine)
     clearTimeout(DIRECT.minut); DIRECT.minut = 0; DIRECT.dernier = "";
     try { o.pilote.dispose(); } catch (e) { /* rien */ }
     $("cadre").innerHTML = "";
     $("aide").hidden = true;
   }
 
-  function nouvelleEntete(robot) {
-    return { name: ROBOTS[robot].nom, meta: {}, editor: "blocksprj", target: "microbit", pubId: "", pubCurrent: false };
+  function nouvelleEntete(robot, act) {
+    return { name: nomProjet(robot, act), meta: {}, editor: "blocksprj", target: "microbit", pubId: "", pubCurrent: false };
   }
 
   // « de Teva », « d'Aiata » (le nom de l'élève dont le professeur ouvre une copie)
@@ -364,10 +371,11 @@
     $("etat").textContent = "";
     const k = cle(robot, act), jeton = {};
     ouverture = jeton;
-    let g = copie ? null : lireGarde(robot, act), source = g ? "ici" : "", aEnvoyer = false;
+    const fixe = !copie && !!ACTIVITES[act].fixe;          // « Tester le robot » : toujours le programme tout prêt, jamais gardé
+    let g = copie || fixe ? null : lireGarde(robot, act), source = g ? "ici" : "", aEnvoyer = false;
 
     // le compte : la version la plus récente (celle d'un autre poste, ou celle d'ici si elle n'avait pas pu partir)
-    if (!copie && compte()) {
+    if (!copie && !fixe && compte()) {
       $("cadre").innerHTML = `<div class="rb-charge"><b>Lecture de ton compte…</b></div>`;
       let D;
       try { D = await avecDelai(api().robotLire(robot, act), 8000); } catch (e) { D = undefined; if (sansBase(e)) baseAbsente = true; }
@@ -395,7 +403,7 @@
     iframe.allow = "usb; autoplay; camera; microphone;";
     iframe.src = SIP_MAKECODE.adresse("https://makecode.microbit.org", "fr", 1, {});
     const depart = projetCopie || (g && g.projet) || null;
-    const o = { robot, act, iframe, cle: k, copie: !!copie, id: depart ? depart.header.id : null, importe: !!depart, attente: null, dernier: null, courant: depart,
+    const o = { robot, act, iframe, cle: k, copie: !!copie, fixe, id: depart ? depart.header.id : null, importe: !!depart, attente: null, dernier: null, courant: depart,
       envoi: { minut: 0, relance: 0, enVol: false, encore: false, essais: 0, arret: false } };
     const montrer = () => { const c = $("charge"); if (c) c.remove(); };
 
@@ -404,7 +412,7 @@
       const h = p && p.header;
       if (!h || h.isDeleted || !p.text) return false;
       if (o.id) return h.id === o.id;
-      const bon = act === "sumo" ? !!(h.tutorial || h.tutorialCompleted) : (!h.tutorial && h.name === ROBOTS[robot].nom);
+      const bon = act === "sumo" ? !!(h.tutorial || h.tutorialCompleted) : (!h.tutorial && h.name === nomProjet(robot, act));
       if (bon) o.id = h.id;          // le premier projet de l'activité donne son identifiant : on suit celui-là (même renommé)
       return bon;
     }
@@ -414,7 +422,7 @@
         if (ouvert !== o || !aGarder(e.project)) return;
         o.courant = e.project;
         planifierDirect(o);
-        if (o.copie) return;
+        if (o.copie || o.fixe) return;
         clearTimeout(o.attente);
         o.dernier = e.project;
         o.attente = setTimeout(() => {
@@ -436,13 +444,14 @@
         const R = MK[robot];
         const p = act === "sumo"
           ? o.pilote.importTutorial({ markdown: R.tutos.sumo })
-          : o.pilote.importProject({ project: { header: nouvelleEntete(robot), text: Object.assign({}, R.projet) } });
+          : o.pilote.importProject({ project: { header: nouvelleEntete(robot, act), text: Object.assign({}, act === "test" ? R.test : R.projet) } });
         p.catch((err) => { $("etat").textContent = "MakeCode n'a pas pu ouvrir l'activité : recharge la page."; console.error(err); });
       },
       onEditorContentLoaded: () => { if (ouvert === o) montrer(); }
     }, () => iframe);
     ouvert = o;
     if (copie) dire(o, "copie");
+    else if (fixe) { dire(o, "test"); montrerAide(robot, true); }
     else if (baseAbsente && session() && !session().apercu) dire(o, "base");
     else if (source === "compte") dire(o, "repris", g.quand);
     else if (source === "ici") dire(o, compte() && g.sale ? "envoi" : "repris", g.quand);
@@ -457,15 +466,56 @@
   }
 
   // ---------- Aide dans l'éditeur ----------
+  // l'écran de la micro:bit (5 × 5 lumières), dessiné : « #» allumée, « . » éteinte, lignes séparées par « | »
+  function ecran(motif, titre) {
+    const L = motif.split("|");
+    let c = "";
+    L.forEach((ligne, y) => ligne.split("").forEach((p, x) => { c += `<rect x="${x * 6 + 2}" y="${y * 6 + 2}" width="4" height="4" rx="1" fill="${p === "#" ? "#e0453a" : "#3a3f47"}"/>`; }));
+    return `<svg class="rb-ecran" viewBox="0 0 32 32" width="38" height="38" role="img" aria-label="${esc(titre)}"><rect width="32" height="32" rx="4" fill="#15181d"/>${c}</svg>`;
+  }
+  const E = {
+    sourire: ecran(".....|.#.#.|.....|#...#|.###.", "un visage qui sourit"),
+    haut: ecran("..#..|.###.|#.#.#|..#..|..#..", "une flèche vers le haut"),
+    bas: ecran("..#..|..#..|#.#.#|.###.|..#..", "une flèche vers le bas"),
+    g: ecran(".###.|#....|#.##.|#..#.|.###.", "la lettre G"),
+    d: ecran("###..|#..#.|#..#.|#..#.|###..", "la lettre D"),
+    oui: ecran(".....|....#|...#.|#.#..|.#...", "une coche"),
+    non: ecran("#...#|.#.#.|..#..|.#.#.|#...#", "une croix"),
+    loin: ecran("#####|#####|#####|#####|#####", "toutes les lumières"),
+    pres: ecran(".....|.....|.....|.....|##...", "presque rien")
+  };
+  function aideTest(robot) {
+    const ks = robot === "keyestudio";
+    return `<h3 style="margin-top:0">Tester le robot</h3>
+      <ol class="rb-test">
+        <li>Envoie ce programme au robot (comme d'habitude : <b>Télécharger</b>), débranche le câble, interrupteur sur ON. ${E.sourire} la micro:bit sourit : le robot est prêt.</li>
+        <li>Pose le robot <b>par terre</b> : le test 1 fait rouler le robot. Chaque appui sur <b>A</b> passe au test suivant ; son numéro s'affiche d'abord.</li>
+      </ol>
+      <table class="rb-legende"><tbody>
+        <tr><th><span>1</span></th><td><b>Moteurs</b> : le robot avance ${E.haut}, recule ${E.bas}, tourne à gauche ${E.g}, puis à droite ${E.d}. Il doit faire ce que montre l'écran.</td></tr>
+        <tr><th><span>2</span></th><td><b>Phares</b> : ${ks ? "rouge, vert, bleu, blanc, puis éteints" : "les deux lumières rouges s'allument, puis s'éteignent"}.</td></tr>
+        <tr><th><span>3</span></th><td><b>Distance</b> : rien devant ${E.loin} ; approche ta main de l'ultrason : la barre de lumières baisse ${E.pres}.</td></tr>
+        <tr><th><span>4</span></th><td><b>Sol à gauche</b> : ${E.oui} quand le capteur de sol de gauche est au-dessus du noir, ${E.non} sur le blanc.</td></tr>
+        <tr><th><span>5</span></th><td><b>Sol à droite</b> : pareil, avec le capteur de droite.</td></tr>
+        ${ks ? `<tr><th><span>6</span></th><td><b>Obstacle à gauche</b> : ${E.oui} quand ta main est juste devant le capteur d'obstacle de gauche (sa petite lumière s'allume aussi), ${E.non} sinon.</td></tr>
+        <tr><th><span>7</span></th><td><b>Obstacle à droite</b> : pareil, à droite.</td></tr>` : ""}
+      </tbody></table>
+      <p class="discret">Après le test ${ks ? 7 : 5}, A revient au test 1. Gauche et droite : celles du robot quand tu es derrière lui, comme si tu le conduisais.
+      Un test ne fait pas ce qui est écrit ? Note le robot et le numéro du test, et préviens ton professeur.</p>`;
+  }
+  function montrerAide(robot, test) {
+    const a = $("aide"), R = ROBOTS[robot];
+    a.innerHTML = (test ? aideTest(robot) : "") + `<h3${test ? "" : ' style="margin-top:0"'}>Envoyer ton programme au robot</h3>${aideEnvoi()}
+      <h3>À savoir sur le ${esc(R.nom)}</h3><ul>${R.savoir.map((t) => `<li>${t}</li>`).join("")}</ul>
+      <p><button type="button" class="btn${test ? "" : " sec"}" id="aide-ok">${test ? "J'ai compris" : "Fermer"}</button></p>`;
+    a.hidden = false;
+    a.scrollTop = 0;
+    $("aide-ok").onclick = () => { a.hidden = true; };
+  }
   $("btn-aide").onclick = () => {
     const a = $("aide");
     if (!a.hidden) { a.hidden = true; return; }
-    const R = ouvert ? ROBOTS[ouvert.robot] : ROBOTS[robotChoisi];
-    a.innerHTML = `<h3 style="margin-top:0">Envoyer ton programme au robot</h3>${aideEnvoi()}
-      <h3>À savoir sur le ${esc(R.nom)}</h3><ul>${R.savoir.map((t) => `<li>${t}</li>`).join("")}</ul>
-      <p><button type="button" class="btn sec" id="aide-ok">Fermer</button></p>`;
-    a.hidden = false;
-    $("aide-ok").onclick = () => { a.hidden = true; };
+    montrerAide(ouvert ? ouvert.robot : robotChoisi, !!(ouvert && ouvert.fixe));
   };
 
   // ---------- Navigation : robots.html#<robot>/<activité>, #copie ----------

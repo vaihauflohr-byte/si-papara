@@ -1,0 +1,131 @@
+// Banc d'essai sans robot : une micro:bit simulée qui note tout ce que NOS blocs Robot envoient au robot (I2C, broches).
+// Les valeurs attendues sont celles des extensions officielles des fabricants, relevées à la main dans leur code
+// (pxt-k-bit de Keyestudio, pxt-maqueen de DFRobot) et dans la documentation Keyestudio du KS0426 :
+// seul notre code est exécuté ici.
+// Lancer (depuis la racine du dépôt ; il faut le paquet npm « typescript », par exemple dans un dossier à part) :
+//   NODE_PATH=<dossier>/node_modules node outils/robots/tester-pilotes.js
+const ts = require("typescript");
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+
+const BROCHES = {}; for (let i = 0; i <= 20; i++) BROCHES["P" + i] = 100 + i;
+const nomBroche = (b) => Object.keys(BROCHES).find((k) => BROCHES[k] === b) || String(b);
+
+function microbit(fichier, preparer) {
+  const M = { journal: [], pca: new Array(256).fill(0), pointeur: {}, maqueen: {}, entrees: {}, sorties: {}, impulsion: 0, version: "2", attentePulse: null };
+  M.pca[0x00] = 0x11;   // PCA9685 au démarrage : en veille (SLEEP), comme le vrai circuit
+  const g = {
+    DigitalPin: BROCHES, AnalogPin: BROCHES,
+    PulseValue: { High: 1, Low: 0 }, PinPullMode: { PullDown: 0, PullUp: 1, PullNone: 2 },
+    NumberFormat: { UInt8BE: 1, UInt8LE: 1 },
+    pins: {
+      createBuffer: (n) => new Uint8Array(n),
+      i2cWriteBuffer: (adr, o) => {
+        M.journal.push("i2c " + adr.toString(16) + " " + Array.from(o).join(","));
+        if (adr === 0x43) for (let i = 1; i < o.length; i++) M.pca[(o[0] + i - 1) & 0xff] = o[i];
+        if (adr === 0x10 && o.length === 3) M.maqueen[o[0]] = [o[1], o[2]];
+      },
+      i2cWriteNumber: (adr, v) => { M.pointeur[adr] = v & 0xff; },
+      i2cReadNumber: (adr) => (adr === 0x43 ? M.pca[M.pointeur[adr] || 0] : 0),
+      digitalWritePin: (b, v) => { M.sorties[nomBroche(b)] = v; M.journal.push("ecrit " + nomBroche(b) + "=" + v); },
+      digitalReadPin: (b) => (M.entrees[nomBroche(b)] != null ? M.entrees[nomBroche(b)] : 1),
+      analogReadPin: (b) => (M.entrees[nomBroche(b)] != null ? M.entrees[nomBroche(b)] : 512),
+      pulseIn: (b, niveau, max) => { M.journal.push("pulseIn " + nomBroche(b) + " " + (niveau ? "haut" : "bas") + " max " + max); return M.impulsion; },
+      setPull: () => {}
+    },
+    control: { waitMicros: (us) => M.journal.push("attend " + us + " µs"), hardwareVersion: () => M.version },
+    basic: { pause: (ms) => M.journal.push("pause " + ms + " ms") },
+    input: { lightLevel: () => 128 },
+    Math: Object.assign(Object.create(Math), {
+      map: (v, a, b, c, d) => ((v - a) * (d - c)) / (b - a) + c,
+      constrain: (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v),
+      idiv: (a, b) => (a / b) | 0
+    })
+  };
+  const ctx = vm.createContext(g);
+  const js = ts.transpileModule(fs.readFileSync(fichier, "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2017, module: ts.ModuleKind.None } }).outputText;
+  vm.runInContext(js, ctx, { filename: fichier });
+  if (preparer) preparer(M);
+  M.lancer = (code) => vm.runInContext(code, ctx);
+  M.voie = (n) => M.pca[0x08 + 4 * n] | ((M.pca[0x09 + 4 * n] & 0x0f) << 8);
+  M.voies = (L) => L.map((n) => M.voie(n));
+  M.ecrits = () => M.journal.filter((l) => /^(ecrit|attend|pause|pulseIn)/.test(l)).join(" ; ");
+  return M;
+}
+
+let ok = 0, ko = 0;
+function attendu(nom, obtenu, voulu, note) {
+  const A = JSON.stringify(obtenu), B = JSON.stringify(voulu);
+  if (A === B) { ok++; console.log("  OK   " + nom + "  " + A + (note ? "   — " + note : "")); }
+  else { ko++; console.log("  ÉCART " + nom + "\n        nos blocs : " + A + "\n        attendu   : " + B + (note ? "\n        " + note : "")); }
+}
+
+// =====================================================================
+const PK = path.join(__dirname, "pilote-keyestudio.ts");
+console.log("\nROBOT KEYESTUDIO (KS0426) — attendu : extension officielle pxt-k-bit, documentation Keyestudio");
+console.log("  voies du PCA9685 (0x43) : 0 sens gauche, 1 vitesse gauche, 2 sens droite, 3 vitesse droite (sens : 0 avant, 4095 arrière)");
+const KS = (ordres, prep) => { const m = microbit(PK, prep); m.r = m.lancer(ordres); return m; };
+// k_Bit.run / k_Bit.Motor : vitesse = Math.map(v, 0, 100, 0, 4095), écrite en entier (2047,5 → 2047)
+attendu("avancer 50 %   (k_Bit.run(RunForward, 50))", KS("robot.avancer(50)").voies([0, 1, 2, 3]), [0, 2047, 0, 2047]);
+attendu("avancer 100 %  (k_Bit.run(RunForward, 100))", KS("robot.avancer(100)").voies([0, 1, 2, 3]), [0, 4095, 0, 4095]);
+attendu("reculer 60 %   (k_Bit.run(RunBack, 60))", KS("robot.reculer(60)").voies([0, 1, 2, 3]), [4095, 2457, 4095, 2457]);
+attendu("roue gauche −30 %  (k_Bit.Motor(LeftSide, Back, 30))", KS("robot.moteur(CoteRobot.Gauche, -30)").voies([0, 1]), [4095, 1228]);
+attendu("roue droite 70 %   (k_Bit.Motor(RightSide, Forward, 70))", KS("robot.moteur(CoteRobot.Droite, 70)").voies([2, 3]), [0, 2866]);
+attendu("roues gauche 20 % droite −80 %", KS("robot.roues(20, -80)").voies([0, 1, 2, 3]), [0, 819, 4095, 3276]);
+attendu("tourner à gauche 40 %  (k_Bit.run(TurnLeft, 40) : 4095, 1638, 500, 1638)", KS("robot.tourner(CoteRobot.Gauche, 40)").voies([0, 1, 2, 3]), [4095, 1638, 0, 1638],
+  "k-bit met 500 sur le sens de la roue qui avance (marche avant hachée) ; nous, 0 : marche avant franche");
+attendu("tourner à droite 40 % (k_Bit.run(TurnRight, 40) : 500, 1638, 4095, 1638)", KS("robot.tourner(CoteRobot.Droite, 40)").voies([0, 1, 2, 3]), [0, 1638, 4095, 1638]);
+attendu("arrêter  (k_Bit.carStop : vitesses à 0)", KS("robot.avancer(50); robot.arreter()").voies([1, 3]), [0, 0]);
+{ const m = KS("robot.avancer(10)");
+  attendu("circuit réveillé (MODE1 = 0xA1) et 50 Hz (PRESCALE = 121), comme init_PCA9685 de k-bit", [m.pca[0x00], m.pca[0xfe]], [0xa1, 121]); }
+console.log("  phares : voies 6 rouge, 5 vert, 4 bleu, allumés à 0 (k_Bit.Led avec LED_brightness(255))");
+attendu("phares rouge", KS("robot.phares(CouleurPhares.Rouge)").voies([6, 5, 4]), [0, 4095, 4095]);
+attendu("phares vert", KS("robot.phares(CouleurPhares.Vert)").voies([6, 5, 4]), [4095, 0, 4095]);
+attendu("phares bleu", KS("robot.phares(CouleurPhares.Bleu)").voies([6, 5, 4]), [4095, 4095, 0]);
+attendu("phares blanc", KS("robot.phares(CouleurPhares.Blanc)").voies([6, 5, 4]), [0, 0, 0]);
+attendu("phares éteints (k_Bit.OFFLed)", KS("robot.phares(CouleurPhares.Rouge); robot.phares(CouleurPhares.Eteints)").voies([6, 5, 4]), [4095, 4095, 4095]);
+attendu("phares rouge 255 vert 128 bleu 0 (k_Bit.SetLed : 0, 2039, 4095)", KS("robot.pharesRVB(255, 128, 0)").voies([6, 5, 4]).map((v) => Math.round(v / 8)), [0, 255, 512], "à 1/4096 près (2040 au lieu de 2039)");
+attendu("phares éteints au démarrage", KS("robot.avancer(50)").voies([6, 5, 4]), [4095, 4095, 4095], "k-bit les laisse allumés en blanc au démarrage");
+console.log("  capteurs (doc Keyestudio : obstacle P2 gauche / P11 droite, 0 = obstacle ; ligne P13 gauche / P12 droite, 1 = noir)");
+attendu("obstacle à gauche quand P2 = 0", KS("robot.obstacle(CoteRobot.Gauche)", (m) => { m.entrees.P2 = 0; }).r, true);
+attendu("pas d'obstacle à gauche quand P2 = 1", KS("robot.obstacle(CoteRobot.Gauche)", (m) => { m.entrees.P2 = 1; }).r, false);
+attendu("obstacle à droite quand P11 = 0", KS("robot.obstacle(CoteRobot.Droite)", (m) => { m.entrees.P11 = 0; }).r, true);
+attendu("sol noir à gauche quand P13 = 1", KS("robot.ligne(CoteRobot.Gauche)", (m) => { m.entrees.P13 = 1; m.entrees.P12 = 0; }).r, true);
+attendu("sol noir à droite quand P12 = 1", KS("robot.ligne(CoteRobot.Droite)", (m) => { m.entrees.P12 = 1; m.entrees.P13 = 0; }).r, true);
+attendu("sol blanc à gauche quand P13 = 0", KS("robot.solBlanc(CoteRobot.Gauche)", (m) => { m.entrees.P13 = 0; }).r, true);
+attendu("luminosité = lecture de P1 (k_Bit.PH)", KS("robot.luminosite()", (m) => { m.entrees.P1 = 300; }).r, 300);
+{ const m = KS("robot.distance()", (m) => { m.impulsion = 1160; });
+  attendu("distance, micro:bit V2, écho de 1160 µs = 20 cm (58 µs par cm)", m.r, 20, "k-bit divise toujours par 40 (29 cm) : correction faite pour la micro:bit V1");
+  attendu("distance : impulsion sur P14, écho lu sur P15 (k_Bit.ultra)", m.ecrits(), "ecrit P14=0 ; attend 2 µs ; ecrit P14=1 ; attend 10 µs ; ecrit P14=0 ; pulseIn P15 haut max 25000");
+  attendu("distance, micro:bit V1, écho de 800 µs (k-bit : 800 / 40)", KS("robot.distance()", (m) => { m.impulsion = 800; m.version = "1"; }).r, 20);
+  attendu("distance sans écho (rien devant)", KS("robot.distance()", (m) => { m.impulsion = 0; }).r, 400, "k-bit rend 0 ou la mesure d'avant : « distance < 20 » croirait l'adversaire tout près"); }
+
+// =====================================================================
+const PM = path.join(__dirname, "pilote-maqueen.ts");
+console.log("\nROBOT MAQUEEN — attendu : extension officielle pxt-maqueen (partie « maqueen »), I2C 0x10 : [registre, sens, vitesse 0-255]");
+const MQ = (ordres, prep) => { const m = microbit(PM, prep); m.r = m.lancer(ordres); return m; };
+const mot = (m) => [m.maqueen[0x00] || null, m.maqueen[0x02] || null];
+attendu("avancer 50 %   (motorRun(All, CW, 127))", mot(MQ("robot.avancer(50)")), [[0, 127], [0, 127]]);
+attendu("avancer 100 %  (motorRun(All, CW, 255))", mot(MQ("robot.avancer(100)")), [[0, 255], [0, 255]]);
+attendu("reculer 60 %   (motorRun(All, CCW, 153))", mot(MQ("robot.reculer(60)")), [[1, 153], [1, 153]]);
+attendu("tourner à gauche 40 % (M1 CCW 102, M2 CW 102)", mot(MQ("robot.tourner(CoteRobot.Gauche, 40)")), [[1, 102], [0, 102]]);
+attendu("tourner à droite 40 % (M1 CW 102, M2 CCW 102)", mot(MQ("robot.tourner(CoteRobot.Droite, 40)")), [[0, 102], [1, 102]]);
+attendu("roues gauche 20 % droite −80 %", mot(MQ("robot.roues(20, -80)")), [[0, 51], [1, 204]]);
+attendu("arrêter  (motorStop(All))", mot(MQ("robot.avancer(50); robot.arreter()")), [[0, 0], [0, 0]]);
+attendu("sol noir à gauche quand P13 = 0 (readPatrol(PatrolLeft))", MQ("robot.ligne(CoteRobot.Gauche)", (m) => { m.entrees.P13 = 0; }).r, true);
+attendu("sol noir à droite quand P14 = 0 (readPatrol(PatrolRight))", MQ("robot.ligne(CoteRobot.Droite)", (m) => { m.entrees.P14 = 0; }).r, true);
+attendu("sol blanc à gauche quand P13 = 1", MQ("robot.solBlanc(CoteRobot.Gauche)", (m) => { m.entrees.P13 = 1; }).r, true);
+{ const m = MQ("robot.phares(CouleurPhares.Rouge)"); attendu("phares allumés : P8 et P12 à 1 (writeLED turnOn)", [m.sorties.P8, m.sorties.P12], [1, 1]); }
+{ const m = MQ("robot.phares(CouleurPhares.Eteints)"); attendu("phares éteints : P8 et P12 à 0", [m.sorties.P8, m.sorties.P12], [0, 0]); }
+{ const m = MQ("robot.distance()", (m) => { m.impulsion = 1180; m.entrees.P2 = 0; });
+  attendu("distance, écho de 1180 µs = 20 cm (readUlt : d / 59)", m.r, 20);
+  attendu("distance : mêmes impulsions que readUlt (écho bas au repos)", m.ecrits(), "ecrit P1=1 ; pause 1 ms ; ecrit P1=0 ; ecrit P1=0 ; ecrit P1=1 ; pause 20 ms ; ecrit P1=0 ; pulseIn P2 haut max 29000");
+  const m2 = MQ("robot.distance()", (m) => { m.impulsion = 1180; m.entrees.P2 = 1; });
+  attendu("distance : mêmes impulsions que readUlt (écho haut au repos)", m2.ecrits(), "ecrit P1=1 ; pause 1 ms ; ecrit P1=0 ; ecrit P1=1 ; ecrit P1=0 ; pause 20 ms ; ecrit P1=0 ; pulseIn P2 bas max 29000");
+  attendu("distance sans écho (rien devant)", MQ("robot.distance()", (m) => { m.impulsion = 0; m.entrees.P2 = 0; }).r >= 400, true, "l'extension officielle rend 500 : loin dans les deux cas"); }
+attendu("obstacle = ultrason à moins de 6 cm (écho 290 µs = 5 cm)", MQ("robot.obstacle(CoteRobot.Gauche)", (m) => { m.impulsion = 290; m.entrees.P2 = 0; }).r, true);
+attendu("pas d'obstacle à 20 cm", MQ("robot.obstacle(CoteRobot.Gauche)", (m) => { m.impulsion = 1180; m.entrees.P2 = 0; }).r, false);
+
+console.log(`\n${ok} vérifications conformes, ${ko} écart${ko > 1 ? "s" : ""}`);
+process.exit(ko ? 1 : 0);

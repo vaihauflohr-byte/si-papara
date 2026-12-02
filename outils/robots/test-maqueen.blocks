@@ -1,0 +1,604 @@
+<xml xmlns="http://www.w3.org/1999/xhtml">
+<block id="@@_E}%S)t}ptZqpNppt]" type="function_definition" x="720" y="20">
+<mutation name="tester_moteurs" >
+</mutation>
+<statement name="STACK">
+<block id="M@ON(kdJmJFF#IV9}aPj" type="basic_show_arrow">
+<value name="i">
+<shadow type="device_arrow">
+<field name="arrow">ArrowNames.North</field>
+</shadow>
+</value>
+<next>
+<block id="3PL/7(v)Y7-D[gRJ|d*a" type="mqfr_avancer">
+<value name="vitesse">
+<shadow type="math_number_minmax">
+<mutation min="0" max="100" label="Vitesse" />
+<field name="SLIDER">50</field>
+</shadow>
+</value>
+<next>
+<block id="|c^5.H_p!=?V)a#4Lazh" type="device_pause">
+<value name="pause">
+<shadow type="timePicker">
+<field name="ms">1000</field>
+</shadow>
+</value>
+<next>
+<block id="t0b:A/uK*`X$m,Oe+4eX" type="mqfr_arreter">
+<next>
+<block id="}OF/^CGz4N.%4FCuFt|d" type="basic_show_arrow">
+<value name="i">
+<shadow type="device_arrow">
+<field name="arrow">ArrowNames.South</field>
+</shadow>
+</value>
+<next>
+<block id="]Ye8c;+lRD9Alt*9{f=2" type="mqfr_reculer">
+<value name="vitesse">
+<shadow type="math_number_minmax">
+<mutation min="0" max="100" label="Vitesse" />
+<field name="SLIDER">50</field>
+</shadow>
+</value>
+<next>
+<block id=")=wZYi}g(Q1S90Q/6Rcc" type="device_pause">
+<value name="pause">
+<shadow type="timePicker">
+<field name="ms">1000</field>
+</shadow>
+</value>
+<next>
+<block id="#BsO;HVEdIiNk+M7[q-8" type="mqfr_arreter">
+<next>
+<block id="I*|*oT}0eibYup$JVk6_" type="device_print_message">
+<value name="text">
+<shadow type="text">
+<field name="TEXT">G</field>
+</shadow>
+</value>
+<next>
+<block id="LlQkKXU1Q)TB[AS3[}hf" type="mqfr_tourner">
+<field name="cote">CoteRobot.Gauche</field>
+<value name="vitesse">
+<shadow type="math_number_minmax">
+<mutation min="0" max="100" label="Vitesse" />
+<field name="SLIDER">50</field>
+</shadow>
+</value>
+<next>
+<block id="I5F~8uG:b2oVFSL#W3vW" type="device_pause">
+<value name="pause">
+<shadow type="timePicker">
+<field name="ms">600</field>
+</shadow>
+</value>
+<next>
+<block id=":oqlXl`Pb)b{okB2Q_*V" type="mqfr_arreter">
+<next>
+<block id="8]%3`pRpE9{DFU[9nk)C" type="device_print_message">
+<value name="text">
+<shadow type="text">
+<field name="TEXT">D</field>
+</shadow>
+</value>
+<next>
+<block id="Q#nEZT{!Ae]hGBFQ|@.*" type="mqfr_tourner">
+<field name="cote">CoteRobot.Droite</field>
+<value name="vitesse">
+<shadow type="math_number_minmax">
+<mutation min="0" max="100" label="Vitesse" />
+<field name="SLIDER">50</field>
+</shadow>
+</value>
+<next>
+<block id="ttSuOSBxlE_elkEFlrF?" type="device_pause">
+<value name="pause">
+<shadow type="timePicker">
+<field name="ms">600</field>
+</shadow>
+</value>
+<next>
+<block id="MVz+/gi1-_40{ywLwx{a" type="mqfr_arreter">
+<next>
+<block id="%D[O2V=sU,_b,5;Wf*qz" type="basic_show_icon">
+<field name="i">IconNames.Yes</field>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</statement>
+<comment pinned="false">Tester le robot &#58; appuie sur A pour passer au test suivant &#40;le num&#233;ro du test s&#39;affiche&#41;&#10;1 moteurs&#44; 2 phares&#44; 3 distance&#44; 4 sol &#224; gauche&#44; 5 sol &#224; droite</comment>
+</block>
+<block id="V7c.FKX0eZ{umDcgj?@H" type="function_definition" x="720" y="650">
+<mutation name="tester_phares" >
+</mutation>
+<statement name="STACK">
+<block id="2k~Agk+E2hfpB)qHyl#V" type="mqfr_phares">
+<field name="couleur">CouleurPhares.Rouge</field>
+<next>
+<block id="r_R7M1MX0$*2*D)5a}.F" type="device_pause">
+<value name="pause">
+<shadow type="timePicker">
+<field name="ms">700</field>
+</shadow>
+</value>
+<next>
+<block id="pMyG{mSnV_?EO2P{zPfi" type="mqfr_phares">
+<field name="couleur">CouleurPhares.Vert</field>
+<next>
+<block id="-gi(gK-}D={b8Ja@/HwB" type="device_pause">
+<value name="pause">
+<shadow type="timePicker">
+<field name="ms">700</field>
+</shadow>
+</value>
+<next>
+<block id="~,5o[iSa*tiE^O9!ql~:" type="mqfr_phares">
+<field name="couleur">CouleurPhares.Bleu</field>
+<next>
+<block id="8@Z`L-TPNtH05cTd*CrG" type="device_pause">
+<value name="pause">
+<shadow type="timePicker">
+<field name="ms">700</field>
+</shadow>
+</value>
+<next>
+<block id="Druf:};(JcW_Sq#gztF0" type="mqfr_phares">
+<field name="couleur">CouleurPhares.Blanc</field>
+<next>
+<block id="k%G+*0H)5whixm~%aF2:" type="device_pause">
+<value name="pause">
+<shadow type="timePicker">
+<field name="ms">700</field>
+</shadow>
+</value>
+<next>
+<block id="PFAsDt;B,zZO9HH{9Ok9" type="mqfr_phares">
+<field name="couleur">CouleurPhares.Eteints</field>
+<next>
+<block id="9W!AJFrS8d5?U*_-OIm|" type="basic_show_icon">
+<field name="i">IconNames.Yes</field>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</statement>
+</block>
+<block id="Sw89Q^BWqAR~c+3kM##." type="function_definition" x="720" y="1080">
+<mutation name="montrer" >
+<arg name="oui" type="boolean" id="y3a52oi0s0fsj98zyzkxnl" />
+</mutation>
+<statement name="STACK">
+<block id="I]$1#,eD(vnf$vq%@:r3" type="controls_if">
+<mutation elseif="0" else="0" />
+<value name="IF0">
+<shadow type="logic_boolean"><field name="BOOL">TRUE</field></shadow>
+<block type="logic_operation">
+<field name="OP">AND</field>
+<value name="A">
+<shadow type="logic_boolean"><field name="BOOL">TRUE</field></shadow>
+<block type="argument_reporter_boolean">
+<field name="VALUE">oui</field>
+</block>
+</value>
+<value name="B">
+<shadow type="logic_boolean"><field name="BOOL">TRUE</field></shadow>
+<block type="logic_compare">
+<field name="OP">NEQ</field>
+<value name="A">
+<shadow type="math_number"><field name="NUM">0</field></shadow>
+<block type="variables_get">
+<field name="VAR">affiche</field>
+</block>
+</value>
+<value name="B">
+<shadow type="math_number">
+<field name="NUM">1</field>
+</shadow>
+</value>
+</block>
+</value>
+</block>
+</value>
+<statement name="DO0">
+<block id="x5DqpDmDfNd-6:CQSd;q" type="basic_show_icon">
+<field name="i">IconNames.Yes</field>
+<next>
+<block id="Jvo]LVO{e_?`V^H_qIWw" type="variables_set">
+<field name="VAR">affiche</field>
+<value name="VALUE">
+<shadow type="math_number">
+<field name="NUM">1</field>
+</shadow>
+</value>
+</block>
+</next>
+</block>
+</statement>
+<next>
+<block id="sG,9b|;Rj|0(]1B`nzz1" type="controls_if">
+<mutation elseif="0" else="0" />
+<value name="IF0">
+<shadow type="logic_boolean"><field name="BOOL">TRUE</field></shadow>
+<block type="logic_operation">
+<field name="OP">AND</field>
+<value name="A">
+<shadow type="logic_boolean"><field name="BOOL">TRUE</field></shadow>
+<block type="logic_negate">
+<value name="BOOL">
+<shadow type="logic_boolean"><field name="BOOL">TRUE</field></shadow>
+<block type="argument_reporter_boolean">
+<field name="VALUE">oui</field>
+</block>
+</value>
+</block>
+</value>
+<value name="B">
+<shadow type="logic_boolean"><field name="BOOL">TRUE</field></shadow>
+<block type="logic_compare">
+<field name="OP">NEQ</field>
+<value name="A">
+<shadow type="math_number"><field name="NUM">0</field></shadow>
+<block type="variables_get">
+<field name="VAR">affiche</field>
+</block>
+</value>
+<value name="B">
+<shadow type="math_number">
+<field name="NUM">0</field>
+</shadow>
+</value>
+</block>
+</value>
+</block>
+</value>
+<statement name="DO0">
+<block id="`2NSMQ__62T]l61.#qW~" type="basic_show_icon">
+<field name="i">IconNames.No</field>
+<next>
+<block id="%w}v[8mr0LP?gZ5b_e!]" type="variables_set">
+<field name="VAR">affiche</field>
+<value name="VALUE">
+<shadow type="math_number">
+<field name="NUM">0</field>
+</shadow>
+</value>
+</block>
+</next>
+</block>
+</statement>
+</block>
+</next>
+</block>
+</statement>
+</block>
+<block id="YsInx7C]fPc#~xqx|bdv" type="device_forever" x="20" y="190">
+<statement name="HANDLER">
+<block id="R=G8c7dssth[GWHe$:.#" type="controls_if">
+<mutation elseif="0" else="0" />
+<value name="IF0">
+<shadow type="logic_boolean"><field name="BOOL">TRUE</field></shadow>
+<block type="device_get_button2">
+<field name="NAME">Button.A</field>
+</block>
+</value>
+<statement name="DO0">
+<block id="(I-l.A4gvPvQ{jG|#sli" type="mqfr_arreter">
+<next>
+<block id="p5Ep6$e_Tri!,[vSZl7/" type="mqfr_phares">
+<field name="couleur">CouleurPhares.Eteints</field>
+<next>
+<block id="mS6DgnN%0m:q=jJtpxZ5" type="variables_change">
+<field name="VAR">test</field>
+<value name="VALUE">
+<shadow type="math_number">
+<field name="NUM">1</field>
+</shadow>
+</value>
+<next>
+<block id="H1_GmsL$vjN4;Gu48vQs" type="controls_if">
+<mutation elseif="0" else="0" />
+<value name="IF0">
+<shadow type="logic_boolean"><field name="BOOL">TRUE</field></shadow>
+<block type="logic_compare">
+<field name="OP">GT</field>
+<value name="A">
+<shadow type="math_number"><field name="NUM">0</field></shadow>
+<block type="variables_get">
+<field name="VAR">test</field>
+</block>
+</value>
+<value name="B">
+<shadow type="math_number">
+<field name="NUM">5</field>
+</shadow>
+</value>
+</block>
+</value>
+<statement name="DO0">
+<block id="Y%u59h0uB,m;6VS];~u{" type="variables_set">
+<field name="VAR">test</field>
+<value name="VALUE">
+<shadow type="math_number">
+<field name="NUM">1</field>
+</shadow>
+</value>
+</block>
+</statement>
+<next>
+<block id="=iM;d_UeyY9X,pvFq(++" type="device_show_number">
+<value name="number">
+<block type="variables_get">
+<field name="VAR">test</field>
+</block>
+</value>
+<next>
+<block id="bdJbfbIP6CGkzZPw~LKh" type="device_while">
+<value name="COND">
+<shadow type="logic_boolean"><field name="BOOL">TRUE</field></shadow>
+<block type="device_get_button2">
+<field name="NAME">Button.A</field>
+</block>
+</value>
+<statement name="DO">
+<block id="OFwHnx;EcF)b-Uqr1{z)" type="device_pause">
+<value name="pause">
+<shadow type="timePicker">
+<field name="ms">20</field>
+</shadow>
+</value>
+</block>
+</statement>
+<next>
+<block id="{ifETi9%`@l~!K4*Yl4j" type="variables_set">
+<field name="VAR">affiche</field>
+<value name="VALUE">
+<shadow type="math_number">
+<field name="NUM">-1</field>
+</shadow>
+</value>
+<next>
+<block id="d5P{vI1CdS(oO=oAqa0P" type="controls_if">
+<mutation elseif="0" else="0" />
+<value name="IF0">
+<shadow type="logic_boolean"><field name="BOOL">TRUE</field></shadow>
+<block type="logic_compare">
+<field name="OP">EQ</field>
+<value name="A">
+<shadow type="math_number"><field name="NUM">0</field></shadow>
+<block type="variables_get">
+<field name="VAR">test</field>
+</block>
+</value>
+<value name="B">
+<shadow type="math_number">
+<field name="NUM">1</field>
+</shadow>
+</value>
+</block>
+</value>
+<statement name="DO0">
+<block id="5vV2c*otENZR_W-gRbwg" type="function_call">
+<mutation name="tester_moteurs" />
+</block>
+</statement>
+<next>
+<block id="#+E:kCn6b|I*9hJFJ{|K" type="controls_if">
+<mutation elseif="0" else="0" />
+<value name="IF0">
+<shadow type="logic_boolean"><field name="BOOL">TRUE</field></shadow>
+<block type="logic_compare">
+<field name="OP">EQ</field>
+<value name="A">
+<shadow type="math_number"><field name="NUM">0</field></shadow>
+<block type="variables_get">
+<field name="VAR">test</field>
+</block>
+</value>
+<value name="B">
+<shadow type="math_number">
+<field name="NUM">2</field>
+</shadow>
+</value>
+</block>
+</value>
+<statement name="DO0">
+<block id="}HmrkxDcA7KL$+bxT=hR" type="function_call">
+<mutation name="tester_phares" />
+</block>
+</statement>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</statement>
+<next>
+<block id="Ft%hvK*^8Sm!9F2UyMvQ" type="controls_if">
+<mutation elseif="0" else="0" />
+<value name="IF0">
+<shadow type="logic_boolean"><field name="BOOL">TRUE</field></shadow>
+<block type="logic_compare">
+<field name="OP">EQ</field>
+<value name="A">
+<shadow type="math_number"><field name="NUM">0</field></shadow>
+<block type="variables_get">
+<field name="VAR">test</field>
+</block>
+</value>
+<value name="B">
+<shadow type="math_number">
+<field name="NUM">3</field>
+</shadow>
+</value>
+</block>
+</value>
+<statement name="DO0">
+<block id="Tgub=k=rS##:TEbTN9:~" type="device_plot_bar_graph">
+<value name="value">
+<block type="mqfr_distance">
+</block>
+</value>
+<value name="high">
+<shadow type="math_number">
+<field name="NUM">40</field>
+</shadow>
+</value>
+</block>
+</statement>
+<next>
+<block id="_R5}ypqDGRVwmM@QGFK-" type="controls_if">
+<mutation elseif="0" else="0" />
+<value name="IF0">
+<shadow type="logic_boolean"><field name="BOOL">TRUE</field></shadow>
+<block type="logic_compare">
+<field name="OP">EQ</field>
+<value name="A">
+<shadow type="math_number"><field name="NUM">0</field></shadow>
+<block type="variables_get">
+<field name="VAR">test</field>
+</block>
+</value>
+<value name="B">
+<shadow type="math_number">
+<field name="NUM">4</field>
+</shadow>
+</value>
+</block>
+</value>
+<statement name="DO0">
+<block id="-Jzc[Nkfa;(x{B6-P?r~" type="function_call">
+<mutation name="montrer" >
+<arg name="oui" type="boolean" id="y3a52oi0s0fsj98zyzkxnl" />
+</mutation>
+<value name="y3a52oi0s0fsj98zyzkxnl">
+<block type="mqfr_ligne">
+<field name="cote">CoteRobot.Gauche</field>
+</block>
+</value>
+</block>
+</statement>
+<next>
+<block id="/3cQEp$U[K7%mKVR.?3`" type="controls_if">
+<mutation elseif="0" else="0" />
+<value name="IF0">
+<shadow type="logic_boolean"><field name="BOOL">TRUE</field></shadow>
+<block type="logic_compare">
+<field name="OP">EQ</field>
+<value name="A">
+<shadow type="math_number"><field name="NUM">0</field></shadow>
+<block type="variables_get">
+<field name="VAR">test</field>
+</block>
+</value>
+<value name="B">
+<shadow type="math_number">
+<field name="NUM">5</field>
+</shadow>
+</value>
+</block>
+</value>
+<statement name="DO0">
+<block id="amW[Hw+u~lw_7-q@mnlP" type="function_call">
+<mutation name="montrer" >
+<arg name="oui" type="boolean" id="y3a52oi0s0fsj98zyzkxnl" />
+</mutation>
+<value name="y3a52oi0s0fsj98zyzkxnl">
+<block type="mqfr_ligne">
+<field name="cote">CoteRobot.Droite</field>
+</block>
+</value>
+</block>
+</statement>
+<next>
+<block id="SRolbdvU8XLb,=*~Xr%!" type="device_pause">
+<value name="pause">
+<shadow type="timePicker">
+<field name="ms">50</field>
+</shadow>
+</value>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</statement>
+</block>
+<block id="xRRgvHNlG#rZ^u`HECiY" type="pxt-on-start" x="20" y="20">
+<statement name="HANDLER">
+<block id="!f(xibErSKY6{!$RYfnL" type="mqfr_arreter">
+<next>
+<block id="@w-~xpxc-u?X7aC66EOr" type="mqfr_phares">
+<field name="couleur">CouleurPhares.Eteints</field>
+<next>
+<block id="mcR!p)Jx%505c,?z!7sR" type="basic_show_icon">
+<field name="i">IconNames.Happy</field>
+</block>
+</next>
+</block>
+</next>
+</block>
+</statement>
+</block>
+</xml>

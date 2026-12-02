@@ -5,6 +5,8 @@ SI Papara — page Robots : fabrique contenu/robots.js à partir des fichiers de
   pilote-<robot>.ts        les blocs Robot en français (le pilote du robot), un par robot
   depart.ts                le programme de départ de « Programmer librement » (le même pour les deux robots)
   depart-<robot>.blocks    le même programme en blocs (fait par MakeCode : voir LISEZMOI)
+  test-<robot>.ts          le programme « Tester le robot » (moteurs, phares, capteurs ; A pour passer au test suivant)
+  test-<robot>.blocks      le même programme en blocs (fait par MakeCode : voir LISEZMOI)
   tuto-<nom>.md            un tutoriel MakeCode commun aux robots ; les passages propres à un robot sont entre
                            <!-- robots: keyestudio --> et <!-- /robots --> (plusieurs robots : « keyestudio, maqueen »)
 
@@ -64,12 +66,30 @@ def projet(robot, pilote):
     }
 
 
+def projet_test(robot, pilote):
+    pxt = {
+        "name": "Test du " + NOMS[robot][0].lower() + NOMS[robot][1:],
+        "description": "Tester le robot : moteurs, phares, capteurs (site SI Papara)",
+        "dependencies": {"core": "*", "radio": "*", "microphone": "*"},
+        "files": ["main.blocks", "main.ts", "README.md", "custom.ts"],
+        "preferredEditor": "blocksprj",
+    }
+    return {
+        "pxt.json": json.dumps(pxt, ensure_ascii=False, indent=4),
+        "main.ts": lire("test-%s.ts" % robot),
+        "main.blocks": lire("test-%s.blocks" % robot),
+        "README.md": " ",
+        "custom.ts": pilote,
+    }
+
+
 def main():
     donnees = {}
     for robot in ROBOTS:
         pilote = lire("pilote-%s.ts" % robot)
         donnees[robot] = {
             "projet": projet(robot, pilote),
+            "test": projet_test(robot, pilote),
             "tutos": {t: tutoriel(t, robot, pilote) for t in TUTOS},
         }
     js = ("/* SI Papara — page Robots (entrainements/robots.html) : projets de départ et tutoriels MakeCode.\n"

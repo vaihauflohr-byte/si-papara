@@ -573,6 +573,25 @@ Première et de la Seconde SI. Adresses directes : `robots.html#keyestudio/sumo`
   l'élève d'essai a été supprimé ensuite. Pas encore essayé sur les robots eux-mêmes (envoi par le câble USB).
 - **Il faut Internet**, et que le réseau du lycée laisse passer makecode.microbit.org (au bout de 40 s sans réponse, la
   page le dit).
+- **« Tester le robot » (1er décembre, soir)** : 3e activité de la page, pour vérifier un robot en classe avant de
+  programmer : un programme tout prêt, fait avec les blocs Robot (`outils/robots/test-<robot>.ts`, et ses blocs
+  `test-<robot>.blocks` faits par le décompilateur de MakeCode, blocs du premier niveau placés à la main). La micro:bit
+  sourit, puis chaque appui sur A passe au test suivant (son numéro s'affiche) : 1 moteurs (flèche vers le haut : avance ;
+  vers le bas : recule ; G, D : tourne), 2 phares (rouge, vert, bleu, blanc, éteints), 3 distance (barre de lumières :
+  baisse quand la main approche), 4 et 5 capteurs de sol gauche et droite (coche sur le noir, croix sur le blanc), et sur
+  le Keyestudio 6 et 7 capteurs d'obstacle gauche et droite. Le bouton A est lu dans « toujours » (comme dans le
+  tutoriel), jamais le bouton B. Le programme repart tout prêt à chaque ouverture : rien n'est gardé, ni sur le compte,
+  ni dans « En direct ». Le mode d'emploi s'ouvre avec, l'écran de la micro:bit dessiné pour chaque test (bouton
+  « Envoyer au robot ? » pour le revoir). Compilé et décompilé sans bloc gris avec MakeCode (pxt-microbit 9.0.12).
+- **Banc d'essai des blocs Robot, sans robot** (`outils/robots/tester-pilotes.js`, 1er décembre) : nos blocs tournent sur
+  une micro:bit simulée qui note tout ce qui part vers le robot (I2C, broches) ; 46 vérifications contre les valeurs des
+  extensions officielles, relevées dans leur code (pxt-k-bit de Keyestudio, pxt-maqueen de DFRobot) et la documentation
+  du KS0426 : moteurs (voies et valeurs du PCA9685, registres de la Maqueen), sens, vitesses, phares, réveil du circuit,
+  capteurs d'obstacle et de sol (broches, noir/blanc), ultrason (impulsions, conversion en cm). Tout est conforme ; écarts
+  voulus : en virage, k-bit met 500 sur le sens de la roue qui avance (nous 0, marche avant franche) ; ultrason divisé par
+  58 sur la micro:bit V2 (k-bit divise toujours par 40, correction faite pour la V1) ; 400 cm quand rien ne répond (k-bit
+  rend 0 : « distance < 20 » croirait l'adversaire tout près) ; phares éteints au démarrage (k-bit les laisse allumés).
+  Lancer : `NODE_PATH=<dossier>/node_modules node outils/robots/tester-pilotes.js` (paquet npm « typescript »).
 
 ## 5. Ajouter du contenu
 
@@ -646,7 +665,7 @@ assets/               moteur (notation /20), données, styles, connecteur
                       + dessins.js (les dessins SVG des questions : SIP.dessin, appelés par SIP.des)
 contenu/illus-tsi.js  les dessins et les indices des « questions de cours » de Terminale (SIP.ILLUS), posés par moteur.js
 entrainements/robots.html  page Robots (MakeCode dans le site) + assets/robots.js + assets/makecode-embed.js (MIT, micro:bit Foundation)
-contenu/robots.js     projets de départ et tutoriels des robots (généré par outils/robots/construire.py, sources dans outils/robots/)
+contenu/robots.js     projets de départ, programmes « Tester le robot » et tutoriels des robots (généré par outils/robots/construire.py, sources dans outils/robots/ ; banc d'essai des blocs : outils/robots/tester-pilotes.js)
 outils/hors-ligne/    le dossier des deux ateliers sans internet : construire.py fabrique telechargements/si-papara-ateliers-hors-ligne.zip
                       + figures-apercu.js (figures des signalements dans prof.html) + icones/ (icônes de l'appli)
 contenu/              modules et mini-fiches (1si-*.js, tsi-*.js, bts*.js…) + competences.js + bac-si.js (notions et échéances)
