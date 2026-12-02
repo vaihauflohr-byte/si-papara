@@ -348,7 +348,18 @@
     ["Coefficient de sécurité au basculement", (b) => D("sumo", { d: b[3], xG: nbx(b[3]) / 120, P: "P", F: "F = " + b[0], hc: b[1].replace(/^hc/, "h_c"), AB: true, L: [b[2], "sécurité = ?"] }),
       `Trois étapes, autour du contact A des roues : <b>1.</b> le moment qui le retient (le poids) : P × d, avec P = m × g. <b>2.</b> le moment qui le renverse : F × h<sub>c</sub>. <b>3.</b> coefficient = ${F("P × d", "F × h<sub>c</sub>")}, d et h<sub>c</sub> dans la même unité.`],
     ["On rend la bille folle motrice", (b) => D("sumo", { P: "P", T: "F_max = ?", L: ["robot de " + b[0], b[1], "bille motrice :", "tout le poids", "sur des roues"] }),
-      "Deux étapes : <b>1.</b> tout le poids est porté par des roues motrices : N = m × g. <b>2.</b> F<sub>max</sub> = µ × N."]
+      "Deux étapes : <b>1.</b> tout le poids est porté par des roues motrices : N = m × g. <b>2.</b> F<sub>max</sub> = µ × N."],
+    // QCM de cours : un indice chacun (une question à se poser, un repère du cours)
+    ["« sans unité »", null, `µ = ${F("T", "N")} : quelle est l'unité de chacune des deux grandeurs ? Que reste-t-il quand on divise l'une par l'autre ?`],
+    ["du dossier technique caractérise", null, "µ dépend des deux surfaces qui se touchent et de leur état (propre, poussiéreux, usé). Si on change de piste ou de pneu, µ change-t-il ?"],
+    ["Avec des moteurs deux fois plus puissants, la poussée", null, "La poussée est limitée par la plus petite des deux limites : celle des moteurs, ou l'adhérence µ·N<sub>r</sub>. Laquelle limite déjà ici ?"],
+    ["à quelle exigence se rattache le critère", null, "De quoi parle le critère : pousser l'adversaire, respecter le règlement, rester dans l'aire, trouver l'adversaire, se déplacer ? L'exigence a le même but."],
+    ["Pour conclure sur Ex1, quelle référence", null, `Écart relatif = ${F("|valeur − référence|", "référence")} × 100 : la référence, c'est la valeur imposée par le cahier des charges.`],
+    ["Un élève écrit : « écart =", null, `Écart relatif = ${F("|valeur − référence|", "référence")} × 100 : regarde les barres de part et d'autre de la différence.`],
+    ["Quelle conclusion est rédigée comme on l'attend", null, "Une conclusion complète donne la valeur trouvée, la valeur exigée, la comparaison et la réponse (exigence satisfaite ou non)."],
+    ["Sur quel terme cette modification agit-elle", null, "µ dépend des surfaces en contact ; N est l'effort qui appuie les roues motrices sur le sol. La modification change-t-elle les surfaces, l'appui, ou ni l'un ni l'autre ?"],
+    ["un élève propose d'ajouter", null, "Avant de juger la poussée, relis le règlement (exigence Ex2) : la masse du robot est-elle limitée ?"],
+    ["Reculer la batterie pour ramener G", null, "G se rapproche des roues motrices : l'effort N<sub>r</sub> sur ces roues augmente-t-il ? Et G se rapproche-t-il du point autour duquel le robot pourrait basculer ?"]
   ];
   /* ---------- Robot sumo · chaîne de puissance : moteur, réducteur, rendement, batterie ---------- */
   const expo = (s) => String(s).replace(/−(\d)/g, '<tspan dy="-4" font-size="75%">−$1</tspan><tspan dy="4">​</tspan>');   // « 10−3 », « m·s−1 » : l'exposant en haut
@@ -505,7 +516,22 @@
       `Trois étapes : <b>1.</b> la distance totale, v × t + ${F("v²", "2 × a")}. <b>2.</b> la marge, 25 mm − distance. <b>3.</b> en % : ${F("marge", "25 mm")} × 100.`],
     ["Quel est l'état suivant", (b) => D("plaque", { titre: "PROGRAMME DE COMBAT", cases: b.map((x) => [/^[A-ZÉ]{4,}$/.test(x) ? "état actuel" : "donnée", x]).concat([["état suivant", "?"]]) })],
     ["Que fait le robot", (b) => D("plaque", { titre: "MESURES", cases: [["capteur de ligne", b[0]], ["capteur à ultrasons", b[1]], ["le robot", "?"]] })],
-    ["règle en % les moteurs gauche et droit", (b) => { const m = /\((−?\d+), (−?\d+)\)/.exec(b[0]) || [0, "?", "?"]; return D("plaque", { titre: "INSTRUCTION " + b[0], cases: [["moteur gauche", m[1] + " %"], ["moteur droit", m[2] + " %"], ["mouvement", "?"]] }); }]
+    ["règle en % les moteurs gauche et droit", (b) => { const m = /\((−?\d+), (−?\d+)\)/.exec(b[0]) || [0, "?", "?"]; return D("plaque", { titre: "INSTRUCTION " + b[0], cases: [["moteur gauche", m[1] + " %"], ["moteur droit", m[2] + " %"], ["mouvement", "?"]] }); }],
+    // QCM de cours : un indice chacun (une question à se poser, un repère du cours)
+    ["Robot sumo : quelle fonction assure", null, "Chaîne d'information : acquérir (capter une grandeur), traiter (calculer, décider), communiquer (envoyer les ordres). Que fait ce composant ?"],
+    ["le pont en H est placé", null, "Le pont en H reçoit des ordres (de l'information) et laisse passer l'énergie vers les moteurs (de la puissance) : où se trouve-t-il ?"],
+    ["Un élève calcule le quantum d'un CAN", null, `Pour un CAN de n bits, q = ${F("PE", "2<sup>n</sup>")}, comme dans le cours : combien vaut 2<sup>10</sup> ?`],
+    ["Pourquoi placer le seuil de détection à mi-distance", null, "Une mesure bouge un peu à cause du bruit : où placer le seuil pour que ni le blanc ni le noir ne le franchissent par erreur ?"],
+    ["la détection « clignote »", null, "Au bord de la ligne, la mesure oscille autour du seuil. Avec deux seuils écartés, faut-il un plus grand changement pour basculer ?"],
+    ["Un élève calcule Δt", null, "L'onde va jusqu'à l'adversaire, puis revient : quelle distance parcourt-elle en tout ?"],
+    ["Pourquoi le programme attend-il 10 ms", null, "Une salve peut rebondir plusieurs fois sur les objets autour : que risque-t-on si la salve suivante part trop tôt ?"],
+    ["Le dohyō est poussiéreux", null, "Au freinage, la décélération maximale est d'environ µ·g : si µ diminue, la distance de freinage augmente-t-elle ou diminue-t-elle ?"],
+    ["Pendant le temps de réaction de la chaîne d'information", null, "Pendant le temps de réaction, l'ordre de freiner n'est pas encore arrivé aux moteurs : que fait le robot ?"],
+    ["Programme de combat : if", null, "La bordure est blanche, et le blanc donne une valeur haute : sur la bordure, n est-il plus grand ou plus petit que le seuil ? Un adversaire en vue est-il plus près ou plus loin que la portée ?"],
+    ["est une condition de transition valide", null, "Une condition se vérifie (vrai ou faux) ; une action s'exécute ; un nom en majuscules est un état. Laquelle est une condition ?"],
+    ["On inverse les tests du programme", null, "Avec if … elif, seul le premier test vrai est exécuté. Si l'adversaire est en vue pendant que le robot est sur la bordure, quel bloc s'exécute maintenant ?"],
+    ["Le robot recule au moment précis", null, "Il faut garder la priorité à la bordure, sauf dans un cas précis : quand l'adversaire est déjà au contact. Quelle proposition garde cette sécurité ?"],
+    ["Comment le robot sort-il de l'état RECUL", null, "Regarde l'étiquette de la transition qui part de RECUL : un événement d'un capteur, ou une durée (after) ?"]
   ];
   /* ---------- S9 · Composants : transistor en commutation, diode, relais ---------- */
   const tr = (s) => String(s).replace(/\b([RVI])(CE|BE|CC|OH|V|C|B|E)\b/g, "$1_$2");   // « VCE sat » → « V_CE sat », « RB » → « R_B »
