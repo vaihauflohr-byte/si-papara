@@ -664,6 +664,18 @@ Première et de la Seconde SI. Adresses directes : `robots.html#keyestudio/sumo`
   compilateur MakeCode (programme avec tous les nouveaux blocs, pour chaque robot : décompilé sans bloc gris, compilé ;
   tutoriels toujours bons), le tatami (les accepte, sans effet). **Pas encore essayé sur les robots.**
 
+- **Réglage des roues (2 décembre, demande du professeur : « la vitesse de rotation des roues n'est pas la même »)** :
+  blocs « régler la roue gauche à … % » et « régler la roue droite à … % » (Déplacements, à mettre dans « au
+  démarrage »). Ensuite, tous les blocs de déplacement (avancer, reculer, tourner, roue, roues) multiplient la vitesse
+  de chaque roue par son réglage (`corriger` dans `moteur`), sur le vrai robot seulement : le robot dessiné du
+  simulateur de MakeCode et celui du tatami ont deux roues pareilles. Tutoriel : nouvelle étape « Mission 1 - Aller tout
+  droit » (les deux robots) : le robot tourne vers la droite → la roue gauche va trop vite → la baisser (95 %, 90 %…) ;
+  pause à 3000 ms le temps du réglage ; à refaire si on change de robot. Les indices suivants gardent les deux blocs
+  (dans un tutoriel, MakeCode ne montre que les blocs des indices : « roue » et « roues » n'y apparaissent pas, ils
+  sont dans l'éditeur hors tutoriel). Un tutoriel déjà commencé garde son ancienne version. Vérifié : banc d'essai
+  (124 vérifications, dont 8 sur le réglage), tutoriels avec le compilateur de MakeCode (étape et indices sans bloc
+  gris, programmes compilés), tatami (le programme final, réglages compris, gagne).
+
 ## 5. Ajouter du contenu
 
 Un fichier par groupe de séquences dans `contenu/` (ex. `1si-s3.js`, `tsi-s8.js`). Un module = un chapitre, avec `sequence` (regroupement à l'écran), `competences` (codes de `competences.js`), ses questions et ses mini-fiches :

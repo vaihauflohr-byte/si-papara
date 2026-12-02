@@ -362,6 +362,8 @@
       luminosite: () => { ok(); return x.cede(m.type === "maqueen" ? 128 : 600); },
       pharesRVB: (r, v, b) => { ok(); m.robot.phares = [r, v, b].map((n) => Math.max(0, Math.min(255, +n || 0))); if (m.type === "maqueen") m.robot.phares = m.robot.phares.some((n) => n) ? [255, 0, 0] : [0, 0, 0]; return x.cede(); },
       phares: (c) => robot.pharesRVB(...(COULEURS[c] || COULEURS[6])),
+      // réglage des roues : pour le vrai robot ; le robot dessiné a deux roues pareilles, il va déjà tout droit
+      reglerRoueGauche: () => {}, reglerRoueDroite: () => {},
       // télécommande, lumières, servomoteurs : rien sur le tatami (pas de télécommande, lumières non dessinées)
       surTouche: () => {}, surToucheQuelconque: () => {}, toucheEnfoncee: () => false, codeTouche: () => -1, valeurTouche: (t) => t,
       lumieresCouleur: () => x.cede(), lumiereCouleur: () => x.cede(), lumiereRVB: () => x.cede(), arcEnCiel: () => x.cede(),

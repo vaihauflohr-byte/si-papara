@@ -61,6 +61,28 @@ basic.forever(function () {
 })
 ```
 
+## Mission 1 - Aller tout droit
+
+Ton robot tourne un peu en avançant ? Ses deux moteurs ne vont jamais tout à fait à la même vitesse : on le règle.
+
+- Dans ``||basic:au démarrage||``, au-dessus de ``||robot:arrêter le robot||``, ajoute ``||robot:régler la roue gauche à 100 %||`` et ``||robot:régler la roue droite à 100 %||``.
+- Le robot tourne vers la **droite** ? Sa roue **gauche** va trop vite : baisse-la (95 %, puis 90 %…). Il tourne vers la **gauche** ? Baisse la roue **droite**.
+- Télécharge et recommence jusqu'à ce qu'il aille **tout droit** (pour mieux voir, mets la pause à 3000 ms le temps du réglage). Le réglage vaut pour tout le programme : avancer, reculer, tourner.
+- Chaque robot a ses moteurs : si tu changes de robot, refais le réglage.
+
+```blocks
+robot.reglerRoueGauche(100)
+robot.reglerRoueDroite(100)
+robot.arreter()
+basic.forever(function () {
+    if (input.buttonIsPressed(Button.A)) {
+        robot.avancer(50)
+        basic.pause(1000)
+        robot.arreter()
+    }
+})
+```
+
 ## Mission 2 : rester sur le tatami @showdialog
 
 Sous l'avant du robot, deux **capteurs de sol** regardent le tatami : ils voient le **noir** du milieu ou le **blanc** du bord.
@@ -77,6 +99,8 @@ Après l'appui sur A, le robot doit rouler sans s'arrêter. On le retient dans u
 
 ```blocks
 let enMarche = false
+robot.reglerRoueGauche(100)
+robot.reglerRoueDroite(100)
 robot.arreter()
 basic.forever(function () {
     if (input.buttonIsPressed(Button.A)) {
@@ -94,6 +118,8 @@ basic.forever(function () {
 
 ```blocks
 let enMarche = false
+robot.reglerRoueGauche(100)
+robot.reglerRoueDroite(100)
 robot.arreter()
 basic.forever(function () {
     if (input.buttonIsPressed(Button.A)) {
@@ -128,6 +154,8 @@ Si l'adversaire est à moins de 50 cm, le robot **fonce** sur lui. Sinon, il **t
 
 ```blocks
 let enMarche = false
+robot.reglerRoueGauche(100)
+robot.reglerRoueDroite(100)
 robot.arreter()
 basic.forever(function () {
     if (input.buttonIsPressed(Button.A)) {
@@ -168,6 +196,8 @@ Chaque chiffre reste affiché 0,75 s : avec la pause de 0,25 s, ça fait bien 1 
 
 ```blocks
 let enMarche = false
+robot.reglerRoueGauche(100)
+robot.reglerRoueDroite(100)
 robot.arreter()
 basic.forever(function () {
     if (input.buttonIsPressed(Button.A)) {
@@ -208,6 +238,8 @@ Les deux **capteurs d'obstacle** à l'avant (gauche et droite) prennent le relai
 
 ```blocks
 let enMarche = false
+robot.reglerRoueGauche(100)
+robot.reglerRoueDroite(100)
 robot.arreter()
 basic.forever(function () {
     if (input.buttonIsPressed(Button.A)) {
@@ -249,6 +281,8 @@ Ajoute un bloc ``||robot:phares||`` au début de chaque cas, pour savoir ce que 
 
 ```blocks
 let enMarche = false
+robot.reglerRoueGauche(100)
+robot.reglerRoueDroite(100)
 robot.arreter()
 basic.forever(function () {
     if (input.buttonIsPressed(Button.A)) {

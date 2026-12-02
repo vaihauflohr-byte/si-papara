@@ -213,6 +213,8 @@ namespace robot {
     //% group="Déplacements" weight=60
     export function moteur(cote: CoteRobot, vitesse: number): void {
         vitesse = Math.constrain(Math.round(vitesse), -100, 100)
+        // le réglage des roues : sur le vrai robot seulement (le robot dessiné a deux roues pareilles)
+        if (!enSimulation()) vitesse = corriger(cote, vitesse)
         let buf = pins.createBuffer(3)
         buf[0] = 0x00
         if (cote == CoteRobot.Droite) buf[0] = 0x02
@@ -283,6 +285,51 @@ namespace robot {
     //% group="Déplacements" weight=85
     export function arreter(): void {
         roues(0, 0)
+    }
+
+    // ---------- Réglage des roues ----------
+    // Deux moteurs ne tournent jamais tout à fait à la même vitesse : le robot tourne un peu en avançant. On ralentit la
+    // roue la plus rapide ; tous les blocs de déplacement en tiennent compte. Seulement sur le vrai robot : le robot
+    // dessiné du simulateur a deux roues pareilles.
+    // Pas de valeur initiale ici : ce fichier peut s'exécuter après main.ts (sans réglage : 100 %)
+    let reglageGauche: number
+    let reglageDroite: number
+    let regleGauche: boolean
+    let regleDroite: boolean
+
+    function corriger(cote: CoteRobot, vitesse: number): number {
+        if (cote == CoteRobot.Droite) {
+            if (regleDroite) return Math.round(vitesse * reglageDroite / 100)
+        } else {
+            if (regleGauche) return Math.round(vitesse * reglageGauche / 100)
+        }
+        return vitesse
+    }
+
+    /**
+     * Ralentit la roue gauche quand elle va plus vite que la droite (le robot tourne vers la droite en avançant).
+     * Tous les blocs de déplacement en tiennent compte. À placer dans « au démarrage ».
+     * @param pourcentage de 50 à 100 %, eg: 100
+     */
+    //% blockId=mqfr_regler_gauche block="régler la roue gauche à $pourcentage \\%"
+    //% pourcentage.min=50 pourcentage.max=100 pourcentage.defl=100
+    //% group="Déplacements" weight=50
+    export function reglerRoueGauche(pourcentage: number): void {
+        reglageGauche = Math.constrain(pourcentage, 0, 100)
+        regleGauche = true
+    }
+
+    /**
+     * Ralentit la roue droite quand elle va plus vite que la gauche (le robot tourne vers la gauche en avançant).
+     * Tous les blocs de déplacement en tiennent compte. À placer dans « au démarrage ».
+     * @param pourcentage de 50 à 100 %, eg: 100
+     */
+    //% blockId=mqfr_regler_droite block="régler la roue droite à $pourcentage \\%"
+    //% pourcentage.min=50 pourcentage.max=100 pourcentage.defl=100
+    //% group="Déplacements" weight=49
+    export function reglerRoueDroite(pourcentage: number): void {
+        reglageDroite = Math.constrain(pourcentage, 0, 100)
+        regleDroite = true
     }
 
     // ---------- Capteurs ----------

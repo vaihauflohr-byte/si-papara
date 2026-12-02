@@ -157,6 +157,20 @@ attendu("obstacle = ultrason à moins de 6 cm (écho 290 µs = 5 cm)", MQ("robot
 attendu("pas d'obstacle à 20 cm", MQ("robot.obstacle(CoteRobot.Gauche)", (m) => { m.impulsion = 1180; m.entrees.P2 = 0; }).r, false);
 
 // =====================================================================
+// Le réglage des roues : la vitesse demandée × le réglage de la roue, sur le vrai robot seulement
+console.log("\nRÉGLAGE DES ROUES (une roue plus rapide que l'autre)");
+attendu("Keyestudio : roue gauche à 90 %, avancer 50 % → gauche 45 %, droite 50 %", KS("robot.reglerRoueGauche(90); robot.avancer(50)").voies([0, 1, 2, 3]), [0, 1842, 0, 2047]);
+attendu("Keyestudio : roue droite à 80 %, reculer 60 % → droite 48 % en arrière", KS("robot.reglerRoueDroite(80); robot.reculer(60)").voies([0, 1, 2, 3]), [4095, 2457, 4095, 1965]);
+attendu("Keyestudio : les deux réglées, tourner à gauche 40 %", KS("robot.reglerRoueGauche(90); robot.reglerRoueDroite(95); robot.tourner(CoteRobot.Gauche, 40)").voies([0, 1, 2, 3]), [4095, 1474, 0, 1556]);
+attendu("Keyestudio : sans réglage, rien ne change", KS("robot.avancer(50)").voies([1, 3]), [2047, 2047]);
+attendu("Maqueen : roue gauche à 90 %, avancer 50 % → gauche 45 % (114), droite 50 % (127)", mot(MQ("robot.reglerRoueGauche(90); robot.avancer(50)")), [[0, 114], [0, 127]]);
+attendu("Maqueen : roue droite à 80 %, reculer 60 %", mot(MQ("robot.reglerRoueDroite(80); robot.reculer(60)")), [[1, 153], [1, 122]]);
+for (const [R, F] of [["Keyestudio", PK], ["Maqueen", PM]]) {
+  const m = microbit(F, null, "simulateur"); m.lancer("robot.reglerRoueGauche(70); robot.avancer(50)");
+  attendu(R + " : dans le simulateur, le robot dessiné n'est pas réglé (roues pareilles)", [m.dernier().motorLeft, m.dernier().motorRight], [50, 50]);
+}
+
+// =====================================================================
 // La télécommande (NEC) : début 9 ms + 4,5 ms ; 32 bits poids faible d'abord (0 : 0,56 + 0,565 ms ; 1 : 0,56 + 1,69 ms) ;
 // répétition 9 + 2,25 ms
 const NEC = (adresse, adresse2, code, abime) => {
