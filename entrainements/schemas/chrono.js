@@ -13,7 +13,9 @@
    Grandeur régulée (four, surpresseur, cuve en PID, 1er décembre) : sa ligne est plus haute, à l'échelle de ce qu'on voit ; la
    consigne y est tracée en pointillés, avec ses changements ; pour la dernière réponse (échelon ou perturbation), une fois
    stable : la bande des 5 % autour de la valeur finale, le dépassement, le temps de réponse (ou de retour) et l'erreur
-   statique (calculés par le moteur), résumés sous la ligne. */
+   statique (calculés par le moteur), résumés sous la ligne. « Garder » garde la réponse en cours (3 au plus, avec les
+   réglages de la régulation et ses mesures) : elle est redessinée en couleur sur la réponse suivante, calée sur son début
+   (après « Tout remettre à zéro » ou un nouvel échelon), pour comparer deux réglages ; « Oublier » les efface. */
 (function () {
   "use strict";
   const M = window.SchemasModele;
@@ -27,6 +29,9 @@
   const GARDE = 10 * 60 * 1000;   // on garde 10 minutes d'historique
 
   let P = null;              // { L: les lignes, t: le temps courant de la simulation }
+  let fantomes = [];         // les courbes gardées : { k, t0, pts: [[t − t0, v]], reglages, mesures, n }
+  const RIEN_PERF = "La régulation n'a pas encore démarré.";
+  const COUL_F = ["#e8590c", "#7048e8", "#0c8599"];
   let ouvert = false, souhait = false, fige = null, fen = 20000, repere = null, curseurT = null, dernierDessin = 0, hauteur = 0;
 
   /* ---------- les lignes, d'après le schéma ---------- */
@@ -78,12 +83,13 @@
       else if (t === "potentiometre") ajouter({ k: "v:" + r, lib: r, sous: "potentiomètre", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => nf(v * 100) + " %", lire: (E) => { const a = A(E, r); return a && a.pos != null ? a.pos : null; } });
       else if (t === "chariot") ajouter({ k: "o:" + r, lib: r, sous: "position du chariot (droite en haut)", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => (v < 0.01 ? "à gauche" : v > 0.99 ? "à droite" : nf(v * 100) + " % de la course"), lire: (E) => { const a = A(E, r); return a && a.pos != null ? a.pos : null; } });
       else if (t === "cuve") ajouter({ k: "o:" + r, lib: r, sous: "niveau de la cuve", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => nf(v * 100) + " %", lire: (E) => { const a = A(E, r); return a && a.niv != null ? a.niv : null; },
-        cons: (E) => { const c = consignePID(E, pc, pieces); return c == null ? null : c / 100; }, perf: perf(r), ech: 0.01, unite: "%" });
+        cons: (E) => { const c = consignePID(E, pc, pieces); return c == null ? null : c / 100; }, perf: perf(r), ech: 0.01, unite: "%", reglages: (E) => reglagesPID(E, pc, pieces) });
       else if (t === "four") ajouter({ k: "o:" + r, lib: r, sous: "température (consigne en pointillés)", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => nf(Math.round(v)) + " °C", lire: (E) => { const a = A(E, r); return a && a.temp != null ? a.temp : null; },
-        cons: (E) => { const so = ((M && M.parametres(pc)) || {}).sonde, q = pieces.find((x) => x.type === "regulateur" && E.pieces && E.pieces[x.id] && E.pieces[x.id].sonde === so); return q ? Number(E.pieces[q.id].sp) || 0 : null; }, perf: perf(r), ech: 1, unite: "°C" });
+        cons: (E) => { const so = ((M && M.parametres(pc)) || {}).sonde, q = pieces.find((x) => x.type === "regulateur" && E.pieces && E.pieces[x.id] && E.pieces[x.id].sonde === so); return q ? Number(E.pieces[q.id].sp) || 0 : null; }, perf: perf(r), ech: 1, unite: "°C",
+        reglages: (E) => { const so = ((M && M.parametres(pc)) || {}).sonde, q = pieces.find((x) => x.type === "regulateur" && E.pieces && E.pieces[x.id] && E.pieces[x.id].sonde === so); if (!q) return ""; const Q = M.parametres(q); return `Xp ${nf(Number(Q.xp) || 0, 1)} °C · Ti ${nf(Number(Q.ti) || 0, 1)} s · Td ${nf(Number(Q.td) || 0, 1)} s`; } });
       else if (t === "regulateur") ajouter({ k: "s:" + r, lib: r, sous: "sortie du régulateur (1 = chauffe)", g: "sor", ty: "bin", lire: (E) => { const a = A(E, r); return a ? !!(a.alim && a.sortie) : null; } });
       else if (t === "surpresseur") ajouter({ k: "o:" + r, lib: r, sous: "pression (consigne en pointillés)", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => nf(v, 2) + " bar", lire: (E) => { const a = A(E, r); return a && a.pres != null ? a.pres : null; },
-        cons: (E) => { const c = consignePID(E, pc, pieces), tr = pieces.find((q) => q.type === "transmetteur" && q.ref === ((M && M.parametres(pc)) || {}).transmetteur); return c == null || !tr ? null : (c * (Number(M.parametres(tr).etendue) || 10)) / 100; }, perf: perf(r), ech: 1, unite: "bar" });
+        cons: (E) => { const c = consignePID(E, pc, pieces), tr = pieces.find((q) => q.type === "transmetteur" && q.ref === ((M && M.parametres(pc)) || {}).transmetteur); return c == null || !tr ? null : (c * (Number(M.parametres(tr).etendue) || 10)) / 100; }, perf: perf(r), ech: 1, unite: "bar", reglages: (E) => reglagesPID(E, pc, pieces) });
       else if (t === "tapis" || t === "tri") ajouter({ k: "o:" + r, lib: r, sous: "caisses vues par le capteur", g: "ana", ty: "bus", lire: (E) => { const a = A(E, r); return a && a.vues != null ? String(a.vues) : null; } });
       else if (t === "barriere") ajouter({ k: "o:" + r, lib: r, sous: "lisse (levée en haut)", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => (v < 0.01 ? "baissée" : v > 0.99 ? "levée" : nf(v * 100) + " %"), lire: (E) => { const a = A(E, r); return a && a.pos != null ? a.pos : null; } });
       else if (t === "montecharge") {
@@ -107,6 +113,7 @@
     P = { L: construire(schema), t: (E && E.t) || 0 };
     P.cle = P.L.map((p) => p.k).join("|");
     if (P.cle === cleAvant) for (const p of P.L) { const a = anciens.get(p.k); if (a && a.choix != null) { p.choix = a.choix; p.vue = a.choix; } }   // même schéma relancé : les lignes que l'élève a cochées ou décochées
+    if (cleAvant && P.cle !== cleAvant) fantomes = [];   // un autre schéma : les courbes gardées ne lui vont plus
     fige = null; repere = null; curseurT = null;
     if (souhait) ouvert = true;
     if (E) echantillon(E);
@@ -114,7 +121,12 @@
   }
   function echantillon(E) {
     if (!P || !E) return;
-    const t = E.t || 0; P.t = t;
+    const t = E.t || 0;
+    if (t + 1 < P.t) {   // la simulation est repartie de zéro (« Tout remettre à zéro ») : le tracé aussi (les courbes gardées restent)
+      for (const p of P.L) { p.vals = []; p.consVals = []; p.perfV = null; }
+      repere = null; curseurT = null; fige = null; const bf = $("ch-figer"); if (bf) { bf.setAttribute("aria-pressed", "false"); bf.textContent = "Figer"; }
+    }
+    P.t = t; P.E = E;
     for (const p of P.L) {
       let v; try { v = p.lire(E); } catch (e) { v = null; }
       if (p.cons) {
@@ -155,6 +167,7 @@
         <div class="ch-tete"><b>Chronogramme</b><span class="ch-mesure" id="ch-mesure" aria-live="polite"></span>
           <span class="ch-outils"><label class="ch-fen">Fenêtre <select id="ch-fen">${FENETRES.map(([v, l]) => `<option value="${v}"${v === fen ? " selected" : ""}>${l}</option>`).join("")}</select></label>
           <button type="button" class="ch-b" id="ch-figer" aria-pressed="false">Figer</button><button type="button" class="ch-b" id="ch-effacer">Effacer</button>
+          <button type="button" class="ch-b" id="ch-garder" hidden title="Garder la courbe de la grandeur régulée, pour la comparer avec un autre réglage">Garder</button><button type="button" class="ch-b" id="ch-oublier" hidden title="Effacer les courbes gardées">Oublier</button>
           <button type="button" class="ch-b" id="ch-lignes" aria-expanded="false">Lignes</button><button type="button" class="ch-b" id="ch-image">Image</button>
           <button type="button" class="ch-b ch-x" id="ch-fermer" aria-label="Fermer le chronogramme">✕</button></span></div>
         <div class="ch-choix" id="ch-choix" hidden></div>
@@ -165,6 +178,8 @@
       $("ch-effacer").onclick = () => { if (!P) return; for (const p of P.L) { const d = p.vals[p.vals.length - 1]; p.vals = d ? [[P.t, d[1]]] : []; const dc = p.consVals[p.consVals.length - 1]; p.consVals = dc ? [[P.t, dc[1]]] : []; } repere = null; curseurT = null; fige = null; $("ch-figer").setAttribute("aria-pressed", "false"); $("ch-figer").textContent = "Figer"; dessiner(true); };
       $("ch-lignes").onclick = () => { const c = $("ch-choix"); c.hidden = !c.hidden; $("ch-lignes").setAttribute("aria-expanded", String(!c.hidden)); if (!c.hidden) majLignes(); };
       $("ch-image").onclick = exporterImage;
+      $("ch-garder").onclick = garder;
+      $("ch-oublier").onclick = () => { fantomes = []; P && (P.msg = { t: performance.now() + 4000, txt: "Courbes gardées effacées." }); majCadre(); dessiner(true); };
       $("ch-fermer").onclick = () => basculer(false);
       const tr = $("ch-trace");
       tr.addEventListener("pointermove", (e) => { const t = tempsDe(e); curseurT = t; dessiner(true); });
@@ -183,10 +198,14 @@
   }
   function majCadre() {
     const z = $("sc-chrono"), vue = $("sc-vue");
+    if (z) z.classList.toggle("ch-grand", !!(P && P.L.some((p) => p.perf && p.vue)));   // une grandeur régulée : un peu plus de place
     if (z) { z.hidden = !ouvert; if (hauteur) z.style.height = hauteur + "px"; }
     document.body.classList.toggle("chrono", ouvert);
     if (vue) vue.style.setProperty("--ch-h", ouvert && z ? Math.round(z.getBoundingClientRect().height) + "px" : "0px");
     const b = document.querySelector('#sc-barre [data-a="chrono"]'); if (b) b.setAttribute("aria-pressed", String(ouvert));
+    const g = $("ch-garder"), o = $("ch-oublier");
+    if (g) g.hidden = !(P && P.L.some((p) => p.perf));
+    if (o) { o.hidden = !fantomes.length; o.textContent = fantomes.length > 1 ? `Oublier (${fantomes.length})` : "Oublier"; }
   }
   function basculer(v) {
     ouvert = v == null ? !ouvert : !!v; souhait = ouvert;
@@ -229,6 +248,11 @@
     const pv = pieces.find((q) => q.type === "variateur" && q.ref === m.variateur), o = pv && E.pieces ? E.pieces[pv.id] : null;
     return o && o.pid && o.sp != null ? o.sp : null;
   }
+  function reglagesPID(E, pc, pieces) {   // P, I, D du variateur en PID qui fait tourner la pompe
+    const mo = ((M && M.parametres(pc)) || {}).moteur, m = mo && E.appareils ? E.appareils[mo] : null;
+    const pv = m && m.variateur ? pieces.find((q) => q.type === "variateur" && q.ref === m.variateur) : null; if (!pv) return "";
+    const Q = M.parametres(pv); return `P ${nf(Number(Q.rpg) || 0, 2)} · I ${nf(Number(Q.rig) || 0, 2)} · D ${nf(Number(Q.rdg) || 0, 2)}`;
+  }
   function valeurA(p, t) {   // la valeur d'une ligne à l'instant t (la dernière connue avant)
     let v = null; for (const [ti, vi] of p.vals) { if (ti <= t) v = vi; else break; } return v;
   }
@@ -244,7 +268,10 @@
       const G = L.filter((p) => p.g === g); if (!G.length) continue;
       lab += `<text x="8" y="${y + 11}" font-size="10" font-weight="700" letter-spacing=".08em" fill="${C.encre3}">${esc(nom.toUpperCase())}</text>`;
       y += GH;
-      for (const p of G) { const hl = p.perf ? 118 : HL[p.ty]; lignes.push({ p, y, hl }); y += hl + 6 + (p.perf ? 28 : 0); }
+      for (const p of G) {   // une grandeur régulée : plus haute, avec son résumé (une ou deux lignes) et la légende des courbes gardées
+        const hl = p.perf ? 104 : HL[p.ty]; lignes.push({ p, y, hl });
+        y += hl + 6 + (p.perf ? 4 + 12 * (deuxLignes(txtPerf(p) || RIEN_PERF, x1 - x0).length + fantomes.filter((f) => f.k === p.k).length) : 0);
+      }
     }
     const H = y + 22;
     // la grille du temps
@@ -334,6 +361,8 @@
     for (const [, v] of pts) prendre(v);
     for (const [, c] of cs) prendre(c);
     if (f && f.fini && f.yExt != null && f.tExt >= t0) prendre(f.yExt * k);
+    const G = f ? fantomes.filter((q) => q.k === p.k).map((q) => ({ q, vis: couper(q.pts, t0 - f.t0, tFin - f.t0) })) : [];
+    for (const { vis } of G) for (const [, v] of vis) prendre(v);
     if (!(a <= b)) { a = 0; b = 1; }
     const mini = (p.unite === "°C" ? 10 : p.unite === "bar" ? 0.2 : 5) * k, mil = (a + b) / 2, dem = Math.max((b - a) / 2, mini / 2) * 1.18;
     const mn = mil - dem, mx = mil + dem, Y = (v) => yb - ((v - mn) / (mx - mn)) * (yb - yh);
@@ -347,9 +376,21 @@
       h += `<path d="${dc}" fill="none" stroke="${col}" stroke-width="1.4" stroke-dasharray="6 4" opacity=".8"/>`;
     }
     h += tracePerf(p, { C, col, X, Y: (v) => Y(v * k), x0, x1, t0, tFin, yh, yb });
+    for (const { q, vis } of G) {   // les courbes gardées, calées sur le début de la réponse en cours
+      if (vis.length < 2) continue;
+      let dg = ""; vis.forEach(([dt, v], j) => { dg += (j ? "L" : "M") + Math.min(x1, Math.max(x0, X(f.t0 + dt))).toFixed(1) + " " + Y(v).toFixed(1); });
+      const [dtz, vz] = vis[vis.length - 1], xz = Math.min(x1, X(f.t0 + dtz)), cf = COUL_F[(q.n - 1) % COUL_F.length];
+      h += `<path d="${dg}" fill="none" stroke="${cf}" stroke-width="1.7" stroke-linejoin="round" opacity=".8" data-garde="${q.n}"/>`
+        + `<circle cx="${xz.toFixed(1)}" cy="${Y(vz).toFixed(1)}" r="6" fill="${cf}"/><text x="${xz.toFixed(1)}" y="${(Y(vz) + 3.5).toFixed(1)}" font-size="9" font-weight="700" text-anchor="middle" fill="#fff">${q.n}</text>`;
+    }
     h += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
-    const L2 = deuxLignes(txtPerf(p) || "La régulation n'a pas encore démarré.", x1 - x0);
+    const L2 = deuxLignes(txtPerf(p) || RIEN_PERF, x1 - x0);
     L2.forEach((s, j) => { h += `<text x="${x0}" y="${yb + 13 + 12 * j}" font-size="10" fill="${C.encre2}">${esc(s)}</text>`; });
+    fantomes.filter((q) => q.k === p.k).forEach((q, j) => {   // la légende des courbes gardées
+      const cf = COUL_F[(q.n - 1) % COUL_F.length], yy = yb + 13 + 12 * (L2.length + j);
+      h += `<circle cx="${x0 + 5}" cy="${yy - 3.5}" r="5" fill="${cf}"/><text x="${x0 + 5}" y="${yy}" font-size="8" font-weight="700" text-anchor="middle" fill="#fff">${q.n}</text>`
+        + `<text x="${x0 + 14}" y="${yy}" font-size="10" fill="${cf}">${esc(raccourcir(`gardée${q.reglages ? " (" + q.reglages + ")" : ""} : ${q.mesures}`, x1 - x0 - 14))}</text>`;
+    });
     return h;
   }
   function deuxLignes(s, px) {   // le résumé sur une ligne, ou deux (coupé après « : » ou « · »), pour les écrans étroits
@@ -390,7 +431,36 @@
     const z = $("ch-trace"); if (!z) return;
     const r = svgTrace(Math.max(320, z.clientWidth));
     z.innerHTML = r.svg;
-    const m = $("ch-mesure"); if (m) m.textContent = r.mesure || (fige != null ? "figé à " + nf(fige / 1000, 1) + " s" : "1 = actionné, alimenté ou fermé · clique sur le tracé pour poser un repère");
+    const msg = P.msg && P.msg.t > now ? P.msg.txt : "";
+    const m = $("ch-mesure"); if (m) m.textContent = r.mesure || msg || (fige != null ? "figé à " + nf(fige / 1000, 1) + " s" : "1 = actionné, alimenté ou fermé · clique sur le tracé pour poser un repère");
+  }
+  function couper(pts, a, b) {   // les points d'une courbe entre a et b, avec les bouts interpolés
+    const L = [], at = (k, t) => { const [ta, va] = pts[k], [tb, vb] = pts[k + 1]; return [t, tb > ta ? va + ((vb - va) * (t - ta)) / (tb - ta) : vb]; };
+    for (let k = 0; k < pts.length; k++) {
+      const [t] = pts[k];
+      if (t >= a && t <= b) { if (!L.length && k > 0 && pts[k - 1][0] < a) L.push(at(k - 1, a)); L.push(pts[k]); }
+      if (k + 1 < pts.length && t < b && pts[k + 1][0] > b) { if (!L.length && t < a) L.push(at(k, a)); L.push(at(k, b)); break; }
+    }
+    return L;
+  }
+  function garder() {   // la réponse en cours de chaque grandeur régulée, depuis son début
+    if (!P) return;
+    let n = 0;
+    for (const p of P.L.filter((q) => q.perf)) {
+      const f = p.perfV; if (!f) continue;
+      const v0 = valeurA(p, f.t0), pts = (v0 != null ? [[0, v0]] : []).concat(p.vals.filter(([t]) => t > f.t0).map(([t, v]) => [t - f.t0, v]));
+      const fin = p.vals.length ? p.vals[p.vals.length - 1][1] : null; if (fin != null) pts.push([P.t - f.t0, fin]);
+      if (pts.length < 2) continue;
+      let reglages = ""; try { reglages = p.reglages && P.E ? p.reglages(P.E) : ""; } catch (e) { reglages = ""; }
+      const mes = !f.fini ? "pas encore stable" : f.sans ? "pas de variation" : (f.sorte === "echelon" ? (f.dep < 0.5 ? "pas de dépassement" : `D ${nf(f.dep, f.dep < 10 ? 1 : 0)} %`) + ` · tr5% ${txtDuree(f.tr)}` : `écart ${txtVal(p, Math.abs(f.ecart))} · retour ${txtDuree(f.tr)}`) + ` · ε ${txtVal(p, Math.abs(f.eps))}`;
+      const meme = fantomes.filter((q) => q.k === p.k);
+      if (meme.length >= 3) fantomes.splice(fantomes.indexOf(meme[0]), 1);
+      const libres = [1, 2, 3].filter((x) => !fantomes.some((q) => q.k === p.k && q.n === x));
+      fantomes.push({ k: p.k, lib: p.lib, t0: f.t0, pts, reglages, mesures: mes, n: libres[0] || 1 });
+      n++;
+    }
+    P.msg = { t: performance.now() + 6000, txt: n ? "Courbe gardée : change les réglages, puis « Tout remettre à zéro » (ou change la consigne) pour comparer." : "Rien à garder : la régulation n'a pas encore démarré." };
+    majCadre(); dessiner(true);
   }
   async function exporterImage() {
     if (!P) return;
@@ -407,5 +477,6 @@
 
   window.SchemasChrono = { demarrer, echantillon, tic, arreter, basculer, ouvert: () => ouvert,
     lignes: () => (P ? P.L.map((p) => ({ k: p.k, lib: p.lib, sous: p.sous, g: p.g, ty: p.ty, vue: p.vue, vals: p.vals.slice(), consVals: p.consVals.slice(), perf: p.perfV || null, resume: p.perf ? txtPerf(p) : "" })) : []),
+    garder, fantomes: () => fantomes.map((q) => ({ k: q.k, n: q.n, t0: q.t0, nb: q.pts.length, fin: q.pts[q.pts.length - 1], reglages: q.reglages, mesures: q.mesures })), oublier: () => { fantomes = []; majCadre(); dessiner(true); },
     _test: { construire, valeurA } };
 })();

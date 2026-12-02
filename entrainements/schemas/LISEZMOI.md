@@ -395,7 +395,14 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    temps de réponse (« tr5% = 47 s », ou « retour = … » après une perturbation), le point du dépassement (« D = 1,4 % »,
    ou l'écart d'une perturbation), l'erreur statique à droite (« ε = 0,3 °C ») ; dessous, le résumé (sur deux lignes
    au téléphone). La carte de la partie opérative donne le même résumé (« Échelon 20 → 150 °C · pas de dépassement ·
-   temps de réponse à 5 % 47 s · erreur statique 0 °C »).
+   temps de réponse à 5 % 47 s · erreur statique 0 °C »). Le cadre du chronogramme est alors un peu plus haut
+   (`ch-grand`). **Garder** (bouton du bandeau, s'il y a une grandeur régulée) garde la réponse en cours, depuis son
+   début, avec les réglages de la régulation (« Xp 20 °C · Ti 0 s · Td 0 s », ou « P 1 · I 0,7 · D 0 ») et ses mesures :
+   elle est redessinée en couleur (orange, violet, bleu-vert ; numéro au bout) sur la réponse suivante, calée sur son
+   début, avec sa légende sous la ligne. On change les réglages, puis « Tout remettre à zéro » (ou on change la
+   consigne) : les deux réponses se comparent. Trois au plus (la plus ancienne s'en va) ; **Oublier** les efface ; un
+   autre schéma aussi. Quand la simulation repart de zéro, le tracé repart de 0 s (avant, l'ancien tracé restait et les
+   temps se mélangeaient).
 15. **Repérage du folio** (bouton « Repérage » de la barre d'outils, `folio.js`) : comme sur un vrai folio, des
    **colonnes** de 10 pas numérotées en haut de la feuille ; des **numéros de fils** (une équipotentielle reliée à un
    repère de potentiel ou au réseau garde son nom : L, N, +24, 0V, PE, L1, L2, L3 ; les autres sont numérotées 1, 2, 3…
@@ -414,7 +421,8 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    sa chute s'ajoute à celle des départs) ; « Prendre les moteurs du schéma » ; les **tableaux de la norme** (poses et
    lettres, K1, K2, K3, courants admissibles, calibres, k3 des fusibles gG, chute de tension) ; le **schéma unifilaire**
    (SVG : imprimer, télécharger) et un récapitulatif. Le calcul est gardé avec le schéma (`schema.dim`, relu par
-   `valider`), donc aussi dans le `.json` et sur le compte. **Exercices** (fenêtre « Défis », « Calcul des câbles ») :
+   `valider`), donc aussi dans le `.json` et sur le compte. (`valider` garde un réglage numérique à 0 — Ti = 0, I = 0,
+   robinets fermés — depuis le 1er décembre ; vide ou pas un nombre : la valeur par défaut.) **Exercices** (fenêtre « Défis », « Calcul des câbles ») :
    trois installations toutes faites (`EXERCICES` : l'atelier du lycée ; la station de pompage, 4 câbles à 40 °C et des
    fusibles gG ; le bâtiment et son poste privé, avec un câble d'arrivée) ; les données sont fixées, l'élève remplit Ib,
    In, K, I'z, S, ΔU pour chaque circuit et « Vérifier » (ou Entrée) : ✓ ou ✗ avec une aide (la formule ; « 1,5 mm²
@@ -976,11 +984,15 @@ Dans la page, `window.SchemasAtelier` donne accès au schéma et à la simulatio
 ## Essais
 
 Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
-- `t_perf.js` (Node, dans `/tmp/perf`, 24 contrôles) : le four (échelon de départ, « pas encore stable », 130 s : pas
+- `e2e_garde.py` (dans `/tmp/perf`, PC et téléphone, 28 contrôles) : pas de « Garder » sans grandeur régulée ; un
+  schéma relu garde Ti = 0 et Td = 0 ; garder (réglages, mesures, message, « Oublier ») ; « Tout remettre à zéro » :
+  le tracé repart de 0 s, la courbe gardée est dessinée avec sa légende ; trois au plus ; oublier ; le surpresseur
+  (P 1 · I 0,7 · D 0).
+- `t_perf.js` (Node, dans `/tmp/perf`, 26 contrôles) : le four (échelon de départ, « pas encore stable », 130 s : pas
   de dépassement, temps de réponse de 40 à 55 s ; consigne 180 °C ; porte ouverte puis fermée = une perturbation ;
   proportionnel seul : erreur statique 8,7 °C, dépassement 5,5 %), le surpresseur (rien à l'arrêt, échelon, robinets,
   consigne 4 bar, gain changé, arrêt, redémarrage), la cuve (échelon, vidange), les essais `dep`, `tr5`, `erreur`, les
-  défis 30 à 32. `e2e_perf.py` (dans `/tmp/perf`, PC et téléphone) : la carte du four (échelon, mesures, consigne
+  défis 30 à 32, `M.valider` (un réglage à 0 reste 0). `e2e_perf.py` (dans `/tmp/perf`, PC et téléphone) : la carte du four (échelon, mesures, consigne
   180 °C, perturbation), le chronogramme (résumé, consigne en marches, bande, tr5%, ε, retour, écart), le surpresseur.
 - `t_pid.js` (Node, dans `/tmp/pid`, 25 contrôles) : le transmetteur (type, bornes), la borne AI3 et les réglages PID
   du variateur, l'exemple aller-retour ; au repos 4 mA, pas de LFF ; S1 : 3 bar, 37 Hz, 8,8 mA ; robinets à 60 % :

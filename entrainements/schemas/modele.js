@@ -489,7 +489,10 @@
     for (const q of o.pieces.slice(0, 600)) {
       if (!q || !TYPES[q.type]) continue;
       const T = TYPES[q.type], p = {};
-      for (const k of Object.keys(T.p)) if (q.p && q.p[k] != null) p[k] = typeof T.p[k] === "number" ? Math.max(0, Math.min(1e5, Number(q.p[k]) || T.p[k])) : texte(q.p[k], 16);
+      for (const k of Object.keys(T.p)) if (q.p && q.p[k] != null) {   // un nombre (0 compris : Ti = 0, I = 0…) ; vide ou pas un nombre : la valeur par défaut
+        const x = q.p[k] === "" ? NaN : Number(q.p[k]);
+        p[k] = typeof T.p[k] === "number" ? (Number.isFinite(x) ? Math.max(0, Math.min(1e5, x)) : T.p[k]) : texte(q.p[k], 16);
+      }
       let id = texte(q.id, 20) || "p"; if (!/^p\d+$/.test(id) || ids.has(id)) id = "p" + (ids.size + 1000 + Math.floor(Math.random() * 1e6));
       ids.add(id);
       const pc = { id, type: q.type, x: entier(q.x, -2000, 2000, 0), y: entier(q.y, -2000, 2000, 0), rot: entier(q.rot, 0, 3, 0), ref: texte(q.ref, 12), p };
