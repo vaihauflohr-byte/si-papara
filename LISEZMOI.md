@@ -570,7 +570,11 @@ Première et de la Seconde SI. Adresses directes : `robots.html#keyestudio/sumo`
   dans Supabase (table, fonctions, droits et contrainte de `direct` vérifiés), puis, avec le vrai MakeCode chargé dans la
   page : tutoriel sumo (blocs Robot en français, étapes), programme libre, programme parti sur le compte d'un élève
   d'essai, repris sur un « autre poste », vu dans « En direct » (vignette, en grand, copie ouverte dans MakeCode) ;
-  l'élève d'essai a été supprimé ensuite. Pas encore essayé sur les robots eux-mêmes (envoi par le câble USB).
+  l'élève d'essai a été supprimé ensuite. Le soir, « Tester le robot » essayé de même (Keyestudio et Maqueen : blocs bien
+  placés, le simulateur passe au test 1 quand on clique sur A : 1, flèche, G, D, coche), et « Télécharger » : l'iframe a
+  bien le droit d'utiliser l'USB, l'assistant de MakeCode (« Connectez votre micro:bit », puis « Associer ») s'ouvre dans
+  la page, « Télécharger en tant que fichier » donne le fichier .hex. Pas encore essayé sur les robots eux-mêmes (envoi
+  par le câble USB).
 - **Il faut Internet**, et que le réseau du lycée laisse passer makecode.microbit.org (au bout de 40 s sans réponse, la
   page le dit).
 - **« Tester le robot » (1er décembre, soir)** : 3e activité de la page, pour vérifier un robot en classe avant de
