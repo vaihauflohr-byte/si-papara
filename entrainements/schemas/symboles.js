@@ -179,6 +179,47 @@
         tx.push(T(-14, 1, ref, "end", "ref"), T(4, -21, "X1", "start"), T(4, 25, "X2", "start"), T(13, 1, CODE_VOYANT[p.couleur] || "", "start", "info"));
         break;
       }
+      case "telerupteur": {   // télérupteur : la bobine d'un relais à impulsions (la marche dedans : il garde son état)
+        h += P("M0 -30V-8", c.a) + P("M0 30V8", c.b);
+        h += R(-12, -8, 24, 16, "corps-b" + (sim && E.alim ? " alim" : "") + (sim && E.grille ? " grille" : ""));
+        h += P("M-8 4H-1V-4H8", null, "act");
+        if (sim && E.grille) h += P("M-9 -6L9 6M-9 6L9 -6", null, "barre");
+        tx.push(T(-16, 1, ref, "end", "ref"), T(4, -21, "A1", "start"), T(4, 25, "A2", "start"));
+        if (sim) tx.push(T(16, -12, E.bascule ? "basculé" : "repos", "start", "info"));
+        break;
+      }
+      case "luminaire": {   // luminaire (tube, LED ; EN 60617 11-15-04) : le tube et ses deux extrémités
+        const lit = sim && E.alim;
+        if (lit) h += `<rect x="-26" y="-11" width="52" height="22" rx="11" class="halo" style="fill:#ffd43b"/>`;
+        h += P("M0 -30V-4", c.a) + P("M0 30V4", c.b);
+        h += R(-20, -4, 40, 8, "corps-v", ` rx="1"` + (lit ? ` style="fill:#ffe066"` : ""));
+        h += P("M-20 -9V9M20 -9V9");
+        if (sim && E.grille) h += P("M-14 -8L14 8", null, "barre");
+        const n = Math.max(1, Math.round(Number(p.nb) || 1)), w = Math.max(1, Math.round(Number(p.watts) || 36));
+        tx.push(T(-24, 1, ref, "end", "ref"), T(4, -21, "L", "start"), T(4, 25, "N", "start"), T(-24, 13, (n > 1 ? n + " × " : "") + w + " W", "end", "info"));
+        break;
+      }
+      case "prise": {   // prise de courant 2P+T (EN 60617 11-13) : le boîtier, ses deux alvéoles et la broche de terre ; L, N, PE en haut
+        const on = sim && E.alim, w = Number(p.charge) || 0;
+        h += P("M-20 -30V-14", c.L) + P("M0 -30V-14", c.N) + P("M20 -30V-14", c.PE);
+        h += R(-28, -14, 56, 30, "corps-v", ` rx="3"`);
+        h += `<circle cx="0" cy="3" r="9" class="corps-v"${on && w > 0 ? ` style="fill:#ffe066"` : ""}/><circle cx="-4" cy="3" r="1.7" class="plein"/><circle cx="4" cy="3" r="1.7" class="plein"/>` + P("M0 -6V-2");
+        if (sim && E.grille) h += P("M-9 -6L9 12", null, "barre");
+        tx.push(T(-30, 1, ref, "end", "ref"), T(-18, -22, "L", "start"), T(2, -22, "N", "start"), T(22, -22, "PE", "start"),
+          T(0, 27, sim && on && E.terre === false ? "sans terre !" : w > 0 ? (w >= 1000 ? String(Math.round(w / 100) / 10).replace(".", ",") + " kW" : w + " W") + " branché" : "2P+T 16 A", "middle", sim && on && E.terre === false ? "alerte" : "info"));
+        break;
+      }
+      case "baes": {   // bloc autonome d'éclairage de sécurité : sa lampe et sa batterie ; allumé (vert) quand le secteur disparaît
+        const lit = sim && E.secours;
+        if (lit) h += `<rect x="-28" y="-14" width="56" height="28" rx="7" class="halo" style="fill:#40c057"/>`;
+        h += P("M0 -30V-9", c.a) + P("M0 30V9", c.b);
+        h += R(-22, -9, 44, 18, "corps-v", ` rx="2"` + (lit ? ` style="fill:#d3f9d8"` : ""));
+        h += `<circle cx="-11" cy="0" r="5" class="corps-v"${lit ? ` style="fill:#69db7c"` : ""}/>` + P("M-14.5 -3.5L-7.5 3.5M-14.5 3.5L-7.5 -3.5");
+        h += P("M7 -5V5") + R(10, -2.6, 2.4, 5.2, "plein");   // la batterie (06-15-01) : la plaque longue et la courte, épaisse
+        if (sim && E.grille) h += P("M-18 -7L18 7", null, "barre");
+        tx.push(T(-26, 1, ref, "end", "ref"), T(4, -21, "L", "start"), T(4, 25, "N", "start"), T(26, 1, sim ? (E.secours ? "secours" : E.alim ? "veille" : "BAES") : "BAES", "start", sim && E.secours ? "alerte" : "info"));
+        break;
+      }
       case "fusible": {
         h += P("M0 -30V0", c.a) + P("M0 0V30", c.b);
         h += R(-5, -13, 10, 26, "corps-f" + (sim && E.fondu ? " fondu" : ""));

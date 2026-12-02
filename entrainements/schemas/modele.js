@@ -105,6 +105,9 @@
   def("bobine", { nom: "Bobine de contacteur", court: "Bobine KM", cat: "rel", pref: "KM", p: { nom: "", tension: "230~" }, boite: [-1.4, -3, 1.4, 3], bornes: () => deux("A1", "A2") });
   def("relais", { nom: "Bobine de relais auxiliaire", court: "Relais KA", cat: "rel", pref: "KA", p: { tension: "230~" }, boite: [-1.4, -3, 1.4, 3], bornes: () => deux("A1", "A2") });
   def("tempo_travail", { nom: "Relais temporisé travail (retard à l'enclenchement)", court: "Tempo. travail", cat: "rel", pref: "KA", p: { tension: "230~", delai: 3 }, boite: [-2.4, -3, 2.6, 3], bornes: () => deux("A1", "A2") });
+  // télérupteur (relais à impulsions, 2 décembre) : chaque impulsion sur sa bobine A1-A2 fait changer ses contacts d'état, et ils y
+  // restent (repère TL, l'usage en éclairage) ; ses contacts sont des contacts à fermeture ou à ouverture repérés TL1
+  def("telerupteur", { nom: "Télérupteur (bobine d'un relais à impulsions)", court: "Télérupteur", cat: "rel", pref: "TL", p: { tension: "230~" }, boite: [-1.4, -3, 1.4, 3], bornes: () => deux("A1", "A2") });
   def("tempo_repos", { nom: "Relais temporisé repos (retard au déclenchement)", court: "Tempo. repos", cat: "rel", pref: "KA", p: { tension: "230~", delai: 3 }, boite: [-2.4, -3, 2.6, 3], bornes: () => deux("A1", "A2") });
   // module de sécurité (relais de sécurité) : alimentation A1-A2 ; deux canaux d'entrée (S11-S12, S21-S22 : les deux contacts
   // de l'arrêt d'urgence) ; boucle de réarmement S33-S34 (le bouton de réarmement et les contacts NF des contacteurs commandés :
@@ -134,6 +137,12 @@
   def("chauffage", { nom: "Résistance chauffante", court: "Résistance chauffante", cat: "rec", pref: "E", p: { puissance: 2, tension: "230~" }, boite: [-1.6, -3, 4.2, 3], bornes: () => deux("1", "2") });
   def("electrovanne", { nom: "Électrovanne (bobine de distributeur)", court: "Électrovanne", cat: "rec", pref: "YV", p: { tension: "230~" }, boite: [-1.6, -3, 4.2, 3], bornes: () => deux("A1", "A2") });
   def("voyant", { nom: "Voyant", court: "Voyant", cat: "rec", pref: "H", p: { nom: "", couleur: "vert", tension: "230~" }, boite: [-1.2, -3, 1.6, 3], bornes: () => deux("X1", "X2") });
+  // éclairage du bâtiment (2 décembre, projets U61-U62) : luminaire (LED, tube ; EN 60617 11-15-04), prise de courant 2P+T
+  // (11-13), bloc autonome d'éclairage de sécurité (BAES : il s'allume quand le secteur disparaît, sur sa batterie)
+  def("luminaire", { nom: "Luminaire (LED, tube, plafonnier)", court: "Luminaire", cat: "rec", pref: "E", p: { nom: "", watts: 36, nb: 1, tension: "230~" }, boite: [-2.6, -3, 2.6, 3], bornes: () => deux("L", "N") });
+  def("prise", { nom: "Prise de courant 2P+T", court: "Prise 2P+T", cat: "rec", pref: "XD", p: { nom: "", charge: 0 }, boite: [-3, -3, 3, 3],
+    bornes: () => [{ id: "L", x: -2, y: -3, d: "n", n: "L" }, { id: "N", x: 0, y: -3, d: "n", n: "N" }, { id: "PE", x: 2, y: -3, d: "n", n: "PE" }] });
+  def("baes", { nom: "Bloc autonome d'éclairage de sécurité (BAES)", court: "BAES", cat: "rec", pref: "E", p: { nom: "", autonomie: 1 }, boite: [-2.6, -3, 2.6, 3], bornes: () => deux("L", "N") });
   // avertisseur sonore (klaxon, sirène ; EN 60617 08-10-05) : il sonne quand il reçoit sa tension
   def("avertisseur", { nom: "Avertisseur sonore (klaxon, sirène)", court: "Avertisseur sonore", cat: "rec", pref: "HA", p: { nom: "", tension: "230~" }, boite: [-1.6, -3, 3.6, 3], bornes: () => deux("X1", "X2") });
   // brûleur (fioul ou gaz) et sa boîte de contrôle de flamme : commandé en 230 V (L, N) ; il prébalaye le foyer (« prevent »
@@ -202,8 +211,11 @@
     L.push({ id: "AQ0", x: 9, y: 6, d: "s", n: "AQ0" });
     return L;
   })();
-  def("automate", { nom: "Automate programmable (API)", court: "Automate", cat: "api", pref: "API", boite: [-12.4, -6, 10.4, 6], p: { nom: "" },
-    libre: (id) => id !== "p24" && id !== "m0", bornes: () => BORNES_API });
+  // l'automate en 230 V alternatif (comme un Zelio SR2…FU ou une LOGO! 230RCE, 2 décembre) : L et N à la place de +24V et 0V,
+  // les entrées se câblent en 230 V par rapport à N (pas de COM) ; les sorties à relais ne changent pas
+  const BORNES_API_230 = BORNES_API.filter((b) => b.id !== "COM").map((b) => (b.id === "p24" ? Object.assign({}, b, { n: "L" }) : b.id === "m0" ? Object.assign({}, b, { n: "N" }) : b));
+  def("automate", { nom: "Automate programmable (API)", court: "Automate", cat: "api", pref: "API", boite: [-12.4, -6, 10.4, 6], p: { nom: "", alim: "24" },
+    libre: (id) => id !== "p24" && id !== "m0", bornes: (q) => (q && q.alim === "230" ? BORNES_API_230 : BORNES_API) });
   const BORNES_VAR = [
     { id: "L1", x: -2, y: -5, d: "n", n: "L1" }, { id: "L2", x: 0, y: -5, d: "n", n: "L2" }, { id: "L3", x: 2, y: -5, d: "n", n: "L3" }, { id: "PE", x: 4, y: -5, d: "n", n: "PE" },
     { id: "U", x: -2, y: 17, d: "s", n: "U" }, { id: "V", x: 0, y: 17, d: "s", n: "V" }, { id: "W", x: 2, y: 17, d: "s", n: "W" }, { id: "PE2", x: 4, y: 17, d: "s", n: "PE" },
@@ -294,7 +306,7 @@
 
   /* familles utiles au moteur et à l'éditeur */
   const SOLAIRES = ["panneaux", "sect_cc", "parafoudre", "onduleur", "batterie"];   // dessinés et câblés, pas simulés (la borne « irve », elle, charge)
-  const BOBINES = ["bobine", "relais", "tempo_travail", "tempo_repos"];
+  const BOBINES = ["bobine", "relais", "tempo_travail", "tempo_repos", "telerupteur"];
   const TEMPOS = ["tempo_travail", "tempo_repos"];
   const ORGANES = ["bp_no", "bp_nf", "arret_urgence", "selecteur", "interrupteur", "fdc_no", "fdc_nf", "capteur", "pressostat", "flotteur", "thermostat"];   // organe = son propre contact
   const GRANDEURS = { pressostat: "pression", flotteur: "niveau", thermostat: "temperature" };   // le contact suit cette grandeur de la partie opérative

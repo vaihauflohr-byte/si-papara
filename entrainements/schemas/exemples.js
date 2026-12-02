@@ -171,10 +171,18 @@
     b.f([ax - 9, 18], [ax - 9, 16], [ax - 7, 16], [ax - 7, 18]);
     return pc;
   }
-  // les boutons et capteurs des entrées : le premier droit au-dessus de %I0.0, les autres en escalier (tous les 6 pas)
-  function entrees(b, ax, L) {
+  // l'automate en 230 V (comme un Zelio SR2…FU ou une LOGO! 230RCE, 2 décembre) : L et N ; pas de COM, ses entrées en 230 V
+  function automate230(b, ax, prog) {
+    const pc = b.p("automate", ax, 24, "API1", { alim: "230" }); pc.prog = SA.validerProg(prog);
+    b.p("alim", ax - 9, 14, "", { pot: "N" }, 0);                         // N sur la borne N
+    b.f([ax - 9, 16], [ax - 9, 18]);
+    return pc;
+  }
+  // les boutons et capteurs des entrées : le premier droit au-dessus de %I0.0, les autres en escalier (tous les 6 pas) ;
+  // pot : le potentiel qui les alimente (+24 V, ou la phase L pour l'automate 230 V)
+  function entrees(b, ax, L, pot) {
     const x0 = ax - 5, xs = L.map((_, k) => x0 + 6 * k);
-    b.p("alim", ax - 8, 1, "", { pot: "+24" }, 0);
+    b.p("alim", ax - 8, 1, "", { pot: pot || "+24" }, 0);
     b.f([ax - 11, 18], [ax - 11, 4], [xs[xs.length - 1], 4], [xs[xs.length - 1], 6]).f([ax - 8, 3], [ax - 8, 4]);
     L.forEach(([type, ref, p], k) => {
       const x = xs[k]; b.p(type, x, 9, ref, p);
@@ -189,6 +197,20 @@
     if (sansProg) ap.prog = SA.validerProg({ lang: "ladder", noms: progMA().noms });
     entrees(b, 36, [["bp_nf", "S1", { num: "11-12" }], ["bp_no", "S2", { num: "13-14" }], ["contact_th_nf", "F1", { num: "95-96" }]]);
     // sorties : L → F2 → C0 ; %Q0.0 → KM1 ; %Q0.1 → H1
+    b.p("alim", 19, 19, "", { pot: "L" }, 0); b.p("fusible", 19, 27, "F2", { cal: 2 });
+    b.f([19, 21], [19, 24]).f([19, 30], [25, 30]);
+    b.p("bobine", 33, 36, "KM1", { tension: "230~" }); b.p("voyant", 39, 36, "H1", { couleur: "vert", tension: "230~" });
+    b.f([27, 30], [27, 32], [33, 32], [33, 33]).f([29, 30], [29, 31], [39, 31], [39, 33]);
+    b.p("alim", 36, 45, "", { pot: "N" });
+    b.f([33, 39], [33, 41], [39, 41], [39, 39]).f([36, 43], [36, 41]);
+    return b.s;
+  }
+  // le même marche-arrêt avec l'automate 230 V : ses entrées et son alimentation sur la phase, ses sorties à relais pareilles
+  function exempleApi230() {
+    const b = plan("Marche-arrêt par automate 230 V (type Zelio, LOGO!)");
+    puissanceDirecte(b);
+    automate230(b, 36, progMA());
+    entrees(b, 36, [["bp_nf", "S1", { num: "11-12" }], ["bp_no", "S2", { num: "13-14" }], ["contact_th_nf", "F1", { num: "95-96" }]], "L");
     b.p("alim", 19, 19, "", { pot: "L" }, 0); b.p("fusible", 19, 27, "F2", { cal: 2 });
     b.f([19, 21], [19, 24]).f([19, 30], [25, 30]);
     b.p("bobine", 33, 36, "KM1", { tension: "230~" }); b.p("voyant", 39, 36, "H1", { couleur: "vert", tension: "230~" });
@@ -800,6 +822,9 @@
     { id: "api-ladder", titre: "Marche-arrêt par automate (Ladder)", niveau: "Automate",
       resume: "S1, S2 et F1 sur les entrées de API1, KM1 et H1 sur ses sorties. Le programme en Ladder fait l'auto-maintien.",
       construire() { return exempleApiLadder(); } },
+    { id: "api-230", titre: "Marche-arrêt par automate 230 V (type Zelio, LOGO!)", niveau: "Automate",
+      resume: "Le même marche-arrêt, avec un automate alimenté en 230 V : ses bornes L et N, ses entrées câblées depuis la phase (pas de COM). Ses sorties à relais ne changent pas.",
+      construire() { return exempleApi230(); } },
     { id: "api-grafcet", titre: "Aller-retour d'un chariot (GRAFCET)", niveau: "Automate",
       resume: "dcy (S2) : le chariot va à droite (KM1) jusqu'à b (S4), attend 3 s, revient (KM2) jusqu'à a (S3). Il actionne lui-même ses fins de course.",
       construire() { return exempleApiGrafcet(null, null, true); } },
@@ -845,6 +870,9 @@
     { id: "four", titre: "Four : régulation PID de la température", niveau: "Régulation PID",
       resume: "Le régulateur REG1 lit la température du four par sa sonde PT100 B1 et commande la résistance E1 par le relais statique KS1 : sa sortie s'allume par impulsions, plus ou moins longues (période de 2 s). Consigne 150 °C, bande proportionnelle Xp 10 °C, Ti 40 s, Td 5 s. Ouvre la porte du four (carte du four) : il perd sa chaleur, le régulateur chauffe plus. Change les réglages en marche (carte de REG1) et regarde la température dans le chronogramme : sans Ti, elle reste sous la consigne ; une bande trop étroite la fait osciller.",
       construire() { return exempleFour(); } },
+    { id: "eclairage", titre: "Éclairage d'un magasin : télérupteur, BAES et prises", niveau: "Bâtiment",
+      resume: "Un différentiel 30 mA en tête. Éclairage : S1 et S2 (en parallèle) font basculer le télérupteur TL1, qui allume les luminaires E1 et E2 ; le BAES E3, sur le même départ, s'allume quand Q2 s'ouvre. Prises : XD1 et XD2 2P+T, avec la terre.",
+      construire() { return exempleEclairage(); } },
     { id: "chaudiere", titre: "Chaudière vapeur : commande, sécurités et coffret de surveillance", niveau: "Projet chaudière",
       resume: "S1 : le brûleur E1 prébalaye puis s'allume ; le pressostat B1 le coupe à 8 bar et le rallume à 7 bar. La pompe M1 tient le niveau entre 55 et 70 % (B5). Sécurités en série : B2 (9 bar), B3 et B4 (niveau très bas, 25 et 18 %), à réarmer à la main. Le coffret : voyants (sous tension, brûleur en service, très bas n° 1 et n° 2, préalarme, alarme générale), afficheurs de pression P1, de niveau P2 et de température P3, klaxon HA1 que S2 fait taire. Essaie : ouvre la purge (carte de la chaudière), bloque B1 (panne), coupe la flamme du brûleur.",
       construire() { return exempleChaudiere(); } },
@@ -1106,6 +1134,42 @@
     const po = o.po || [140, 80];   // la partie opérative : en bas à droite, ou plus près dans les petits défis
     b.p("chaudiere", po[0], po[1], "PO1", Object.assign({ bruleur: "E1", pompe: sans.has("pompe") ? "" : "M1", tpression: sans.has("afficheurs") ? "" : "B7", tniveau: sans.has("afficheurs") ? "" : "B8",
       sonde: sans.has("temperature") ? "" : "B9", conso: 40, niveau: 60, depart: 6, soupape: 10, duree: 60 }, o.chaudiere || {}));
+    return b.s;
+  }
+
+  /* ---------- l'éclairage d'un magasin (2 décembre, projet « Coffret et éclairage du magasin ») : un différentiel 30 mA en tête,
+     le départ éclairage (Q2 : les poussoirs S1 et S2 en parallèle sur la bobine du télérupteur TL1 ; son contact allume les
+     luminaires E1 et E2 ; le BAES E3 est pris en amont du contact, sur le même départ), le départ prises (Q3 : XD1, XD2 2P+T,
+     et la terre PE) ---------- */
+  function exempleEclairage(o) {
+    o = o || {};
+    const b = plan(o.titre || "Éclairage d'un magasin : télérupteur, BAES et prises");
+    b.p("alim", 3, -1, "", { pot: "L" }, 0); b.p("alim", 7, -1, "", { pot: "N" }, 0);
+    b.p("differentiel", 4, 6, "Q1", { poles: 2, idn: 30 });
+    b.f([3, 1], [3, 3]).f([7, 1], [7, 2], [5, 2], [5, 3]);
+    b.f([5, 9], [5, 11], [57, 11]).f([3, 9], [3, 13], [55, 13]);   // le neutre (en haut) et la phase, après Q1
+    // le départ éclairage
+    b.p("disjoncteur", 14, 18, "Q2", { poles: 2, cal: 10 });
+    b.f([13, 13], [13, 15]).f([15, 11], [15, 15]);
+    b.p("bp_no", 13, 26, "S1", { nom: "Entrée", num: "13-14" }); b.p("bp_no", 7, 26, "S2", { nom: "Réserve", num: "13-14" });
+    b.p("telerupteur", 13, 34, "TL1", { tension: "230~" });
+    b.p("contact_no", 20, 26, "TL1", { num: "1-2" });
+    b.p("luminaire", 20, 34, "E1", { nom: "Vitrine", watts: 36, nb: 4 }); b.p("luminaire", 30, 34, "E2", { nom: "Magasin", watts: 36, nb: 6 });
+    b.p("baes", 40, 34, "E3", { nom: "Sortie", autonomie: 1 });
+    if (!o.nonCable) {
+      b.f([13, 21], [13, 23]).f([13, 22], [7, 22], [7, 23]).f([13, 29], [13, 31]).f([7, 29], [7, 30], [13, 30]);
+      b.f([13, 22], [40, 22]).f([20, 22], [20, 23]).f([40, 22], [40, 31]);
+      b.f([20, 29], [20, 31]).f([20, 30], [30, 30], [30, 31]);
+      b.f([15, 21], [48, 21], [48, 40], [13, 40]).f([13, 37], [13, 40]).f([20, 37], [20, 40]).f([30, 37], [30, 40]).f([40, 37], [40, 40]);
+    }
+    // le départ prises : L, N et la terre jusqu'aux deux prises
+    b.p("disjoncteur", 56, 18, "Q3", { poles: 2, cal: 16 });
+    b.f([55, 13], [55, 15]).f([57, 11], [57, 15]);
+    b.p("alim", 53, 28, "", { pot: "PE" });
+    b.p("prise", 62, 31, "XD1", { nom: "Caisse", charge: 500 }); b.p("prise", 71, 31, "XD2", { nom: "Atelier", charge: 0 });
+    b.f([55, 21], [55, 25], [69, 25]).f([57, 21], [57, 24], [71, 24]).f([53, 26], [73, 26]);
+    b.f([60, 25], [60, 28]).f([62, 24], [62, 28]).f([64, 26], [64, 28]).f([69, 25], [69, 28]).f([71, 24], [71, 28]);
+    if (!o.sansTerre) b.f([73, 26], [73, 28]);
     return b.s;
   }
 
@@ -1900,7 +1964,7 @@
       { q: "Dans la branche de KM1, clique sur le contact qui empêche KM1 et KM2 de coller ensemble.", bon: [["KM2", "contact_nf"]], expl: "KM2 21-22 au-dessus de la bobine KM1 : le verrouillage électrique, câblé en plus du programme." }] }
   ];
 
-  const API = { DEPANNAGES, EXEMPLES, DEFIS, PARCOURS, LECTURES, inversion, plan, progMA, progChariot, progVariateur, progCuve, progTapisGrafcet, progTapisLadder, progTri, progTriSurveille, exempleApiLadder, exempleApiGrafcet, exempleVariateurApi, exempleVariateurPot, exempleCuve, exempleVaEtVient, exempleTapis, exempleTri, exempleTriSurveille,
+  const API = { DEPANNAGES, EXEMPLES, DEFIS, PARCOURS, LECTURES, inversion, plan, progMA, progChariot, progVariateur, progCuve, progTapisGrafcet, progTapisLadder, progTri, progTriSurveille, exempleApiLadder, exempleApi230, exempleEclairage, exempleApiGrafcet, exempleVariateurApi, exempleVariateurPot, exempleCuve, exempleVaEtVient, exempleTapis, exempleTri, exempleTriSurveille,
     progBarriere, progMonteCharge, progStation, exempleBarriere, exempleMonteCharge, exempleStation, exempleChaudiere,
     puissanceMoteurs, progFeux, exempleFeux, departDeuxPostes, departACoups, departEtoileTriangle, departCascade };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasExemples = API;

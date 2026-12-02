@@ -65,7 +65,10 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    le professeur le voit dans son espace, page « Atelier schémas » (voir « Les défis dans le suivi du professeur »).
 6. **Automate** (catégorie « Automate et variateur ») : on le câble comme un vrai (alimentation 24 V continu,
    boutons et capteurs sur les entrées %I0.0…%I0.7 depuis le +24 V, COM au 0 V ; bobines, voyants ou entrées d'un
-   variateur sur les sorties à relais %Q0.0…%Q0.7, avec leur commun C0 ou C1 ; consigne 0-10 V sur AQ0). Un clic sur
+   variateur sur les sorties à relais %Q0.0…%Q0.7, avec leur commun C0 ou C1 ; consigne 0-10 V sur AQ0). Réglage
+   « Alimentation et entrées » (2 décembre, projets U61-U62) : **230 V alternatif**, comme un Zelio SR2…FU ou une LOGO!
+   230RCE : bornes L et N à la place de +24V et 0V, pas de COM, une entrée vaut 1 quand elle reçoit la phase (230 V par
+   rapport à N) ; 400 V sur l'alimentation ou une entrée la détruit, 24 V continu ne l'allume pas. Un clic sur
    l'automate, puis **Programmer** ouvre l'éditeur :
    - **Ladder** : un réseau par ligne de logique, 5 cases de contacts et une case de sortie par ligne ; toucher une
      case pour y mettre un contact (à fermeture, à ouverture, front montant ou descendant), un fil, ou une sortie
@@ -208,6 +211,18 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
      service : une alarme plutôt qu'une mesure fausse.
    - **Avertisseur sonore** (klaxon, catégorie « Récepteurs », repère HA) : une charge, comme un voyant ; en simulation,
      des ondes rouges montrent qu'il sonne.
+   - **Éclairage du bâtiment** (2 décembre, projets « coffret et éclairage », mise en conformité de coffrets) :
+     - **Télérupteur** (catégorie « Contacteurs et relais », repère TL) : chaque impulsion sur sa bobine A1-A2 fait changer
+       ses contacts d'état (contacts à fermeture ou à ouverture repérés TL1), et ils y restent ; plusieurs poussoirs en
+       parallèle le commandent. Sa manette (clic en simulation, ou bouton « Manette » dans la liste des commandes) le fait
+       basculer à la main.
+     - **Luminaire** (« Récepteurs », repère E, 11-15-04) : il s'allume sous 230 V (réglable) ; sa puissance et le nombre
+       de luminaires qu'il représente (pour la pince et l'analyseur, cos φ 0,95).
+     - **Prise de courant 2P+T** (« Récepteurs », repère XD) : L, N, PE en haut ; l'appareil branché (rien, 60 W à 3,5 kW)
+       compte pour la pince et l'analyseur ; sans PE relié au conducteur de protection : une alerte.
+     - **BAES** (« Récepteurs », repère E) : alimenté, il reste en veille et charge sa batterie ; quand son alimentation
+       disparaît (disjoncteur ouvert), il s'allume (« secours », vert). On le prend sur le circuit d'éclairage du local,
+       en amont de l'interrupteur ou du télérupteur.
    - **Régulation PID du variateur** (réglage « Consigne de vitesse » : « régulation PID », 1er décembre) : la mesure
      arrive sur AI3 ; le variateur compare à sa consigne rPI (en % de l'étendue du transmetteur, les réglages disent
      aussi en bar) et règle la fréquence ; gains P (rPG), I (rIG, en 1/s), D (rdG, en s), comme sur un ATV. Pendant la
@@ -503,6 +518,7 @@ Au doigt : glisser dans le vide déplace la feuille, deux doigts zooment, un app
 | `dahlander` | moteur deux vitesses (Dahlander, 1,5 / 2,2 kW) : Q1, KM1 (petite vitesse, réseau sur 1U 1V 1W) et F1 (3,5 A) ; KM2 (grande vitesse, réseau sur 2U 2V 2W, pris entre Q1 et KM1, même ordre des phases) et F2 (5 A) ; KM3 relie 1U 1V 1W. Commande L-N : F3, F1 95-96, F2 95-96, S1, S2 // KM1 13-14 → KM2 21-22 → KM1 ; S3 // KM2 13-14 → KM1 21-22 → KM2 et KM3 (passage par l'arrêt) |
 | `etoile-triangle` | démarrage étoile-triangle : KM1 ligne, KM2 étoile, KM3 triangle, KA1 temporisé travail 3 s, verrouillage KM2/KM3, commande en 24 V par le transformateur T1 400/24 V |
 | `api-ladder` | marche-arrêt par automate : S1, S2, F1 95-96 sur %I0.0 à %I0.2, KM1 et H1 sur %Q0.0 et %Q0.1 ; programme en Ladder avec auto-maintien |
+| `api-230` | le même marche-arrêt avec l'automate en 230 V (réglage « Alimentation et entrées ») : L et N sur ses bornes L et N, S1, S2 et F1 95-96 câblés depuis la phase (pas de COM) ; les sorties ne changent pas |
 | `api-grafcet` | aller-retour d'un chariot : dcy, a, b sur les entrées, KM1 et KM2 (verrouillage câblé en plus) ; GRAFCET 0 → 1 (KM1) → 2 (pause, `t/X2/3s`) → 3 (KM2) → 0 ; le chariot PO1 (M1, course de 4 s) actionne lui-même S3 (a) et S4 (b) |
 | `va-et-vient` | va-et-vient en logique câblée, sur l'inversion de sens : S2 lance KM1 (à droite), S4 (11-12) coupe KM1 et S4 (13-14) lance KM2 (retour, auto-maintien), S3 (11-12) l'arrête ; chariot PO1 |
 | `cuve` | remplissage d'une cuve : pompe M1 (démarrage direct par KM1), niveaux B1 (bas) et B2 (haut) en détecteurs capacitifs 3 fils PNP sur %I0.2 et %I0.3, S1 et S2 (mise hors service, en service) ; Ladder : `S2 → S AUTO`, `/S1 → R AUTO`, `AUTO · /B1 → S KM1`, `B2 + /AUTO → R KM1`, `KM1 → H1` |
@@ -517,6 +533,7 @@ Au doigt : glisser dans le vide déplace la feuille, deux doigts zooment, un app
 | `surpresseur` | surpresseur, régulation PID de la pression : Q1, U1 (consigne de vitesse « régulation PID », consigne 30 %, P 1, I 0,7, D 0), M1 (la pompe) ; S1 (interrupteur) entre le +24V et LI1 ; le transmetteur de pression B1 (4-20 mA, 0-10 bar), son + au +24V, son − sur AI3 ; PO1 (pmax 6 bar, ballon 2 s, robinets 30 %). S1 : 3 bar en 5 s environ, la pompe vers 37 Hz ; robinets à 60 % : 41 Hz |
 | `niveau` | cuve, régulation PID du niveau : le même câblage que `surpresseur` ; B1 transmetteur de niveau (LT), U1 consigne 50 %, P 4, I 0,5 ; la cuve (remplie en 10 s à 50 Hz, sortie 40 %, départ 20 %, sans flotteurs). S1 : 50 % en 12 s environ, la pompe vers 20 Hz ; sortie à 70 % : 35 Hz |
 | `four` | four, régulation PID de la température : L et N par Q1 (disjoncteur 2 pôles, N à gauche), le relais statique KS1 (sortie 1/L1 – 2/T1) et la résistance E1 (2 kW, 230 V) ; le régulateur REG1 (230 V après Q1 ; consigne 150 °C, Xp 10 °C, Ti 40 s, Td 5 s, période 2 s) : sortie + sur A1+, − sur A2−, la sonde PT100 B1 sur T1 et T2 ; le four PO1 (300 °C chauffé tout le temps, 60 s, inertie 8 s, 20 °C). 150 °C en 80 s environ, sans dépasser |
+| `eclairage` | éclairage d'un magasin (projet « Coffret et éclairage du magasin ») : L, N, l'interrupteur différentiel Q1 (2 pôles, 30 mA) ; départ éclairage Q2 (10 A) : S1 et S2 en parallèle sur la bobine du télérupteur TL1, son contact 1-2 allume E1 (4 × 36 W) et E2 (6 × 36 W) ; le BAES E3 pris en amont du contact ; départ prises Q3 (16 A) : XD1 (500 W branchés) et XD2, avec la terre PE. Une impulsion sur S1 : allumé ; une autre (S1 ou S2) : éteint ; Q2 ouvert : E3 s'allume |
 | `chaudiere` | chaudière vapeur (projets U61-U62) : la pompe alimentaire (Q1, KM1, F1 1,8 A, M1 0,75 kW) ; commande en 230 V par F2 et S1 (marche) ; la chaîne du brûleur E1 : B1 (pressostat de régulation, 11-12, 8 bar, différentiel 1 bar), B2 (pressostat de sécurité, 9 bar, réarmement manuel), B3 et B4 (niveau très bas, 25 % et 18 %, manuels) ; la pompe : F1 95-96, B5 (niveau, 11-12, 70 %, différentiel 15 %), KM1 ; voyants H1 (sous tension), H2 (brûleur, par SERV), H4 et H5 (niveau très bas, par B3 et B4 21-22) ; l'alarme générale KA1 (B2 13-14, B3 et B4 31-32, DEF de E1, en parallèle), H6, le klaxon HA1 par KA1 23-24 et KA2 21-22, l'acquittement S2 avec KA2 en auto-maintien (KA1 33-34) ; les afficheurs P1 (pression, B7 0-16 bar, R1 ≥ 8,7 bar) et P2 (niveau, B8, R1 ≤ 35 %), la préalarme H3 ; P3 (température, sonde PT100 B9) ; PO1 (6 bar au départ, niveau 60 %, vapeur 40 %, soupape 10 bar, chauffe 60 s). S1 : la pression oscille entre 5,7 et 8,1 bar, le niveau entre 55 et 70 % |
 | `demarreur` | démarreur progressif : Q1 (25 A), U1, M1 (11 kW) ; S1 (interrupteur) entre le +24V et RUN ; H1 (vert, « Démarré ») par R2A-R2C, en 230 V (repères L et N). S1 : rampe de 5 s à 3,5 In (85 A), puis H1 |
 | `securite` | arrêt d'urgence sur module de sécurité : Q1 (disjoncteur moteur), KM1 et KM2 en série, M1 ; KA1 (24 V continu, repères +24 et 0V) : S0 (11-12 sur S11-S12, 21-22 sur S21-S22), boucle S33-S34 (S3 « Réarmement », KM1 21-22, KM2 21-22), 13-14 → KM1, 23-24 → KM2, 41-42 → H1 (orange, « AU »). S3 : armé, M1 tourne ; S0 : tout retombe ; « Souder » KM1 puis S0 : KM2 coupe, KA1 refuse de se réarmer |
@@ -722,6 +739,10 @@ la page (« Lire les symboles ») montre chaque symbole avec son numéro.
 | afficheur à seuils | 08-01-01 (appareil indicateur), dans une boîte | écran, unité, voyants des relais R1 et R2 avec leur seuil ; bornes L N, +24V mA (ou T1 T2), 11 14 21 24 |
 | brûleur | pas de symbole normalisé : une boîte | ventilateur (prébalayage) et flamme ; bornes L, N, SERV, DEF |
 | chaudière (partie opérative) | ISO 10628 | corps cylindrique, foyer et tube de fumée, brûleur, manomètre, soupape, verre de niveau, purge, pompe alimentaire et sa bâche ; les instruments PT, TE, LT qu'elle nomme |
+| télérupteur | 07-15-01, avec une marche | la bobine, et dedans la marche d'un relais bistable (pratique QElectroTech) ; en simulation, « basculé » ou « repos » |
+| luminaire | 11-15-04 | le tube et ses deux extrémités ; allumé : jaune |
+| prise de courant 2P+T | 11-13 | le boîtier, ses deux alvéoles et la broche de terre ; L, N, PE en haut |
+| BAES | usage courant | une boîte : la lampe (08-10-01) et la batterie (06-15-01) ; « veille », « secours » (vert) |
 
 | vérin et distributeur (tapis de tri) | ISO 1219-1 | vérin double effet (corps, piston, tige), distributeur 4/2 : deux cases, flèches de passage, pilotage par électroaimant (case barrée) et rappel par ressort, source de pression (cercle et triangle) et échappement |
 
@@ -892,6 +913,16 @@ Une étape : `{ n, init, com, actions: [{ t: "n" | "s" | "r" | "inc" | "ana", v,
   « repos » ou « actionne ») fige le contact : c'est la panne des essais.
 - **Brûleur** (`bruleur`) : prébalayage (`prevent` s), puis flamme. L–SERV est fermé quand la flamme brûle, L–DEF quand
   il est en sécurité. L'action `panne` (s'il est alimenté) le met en sécurité ; `rearmer` relance un cycle.
+- **Automate en 230 V** (`alim: "230"`, 2 décembre) : `majAutomate` lit L–N (230 V alternatif : alimenté ; 300 V ou plus :
+  détruit ; continu : « nature230 ») et chaque entrée par rapport à N (alternatif, de 100 à 300 V : 1 ; 300 V ou plus : entrée
+  détruite). Le programme, les sorties et la sortie analogique ne changent pas. Ses bornes : `BORNES_API_230` (sans COM).
+- **Télérupteur** (`telerupteur`, dans `A_BOBINE` et `M.BOBINES`) : une bobine comme celle d'un relais ; dans `pointFixe`,
+  chaque fois que sa bobine passe sous tension, `bascule` s'inverse ; ses contacts suivent `bascule` (`actionne`).
+  Action `basculer` : la manette. Essai : `TL1: true` (basculé).
+- **Luminaire, prise, BAES** (`RECEPTEURS_SIMPLES`) : jugés après le point fixe, comme les voyants. Le BAES garde `charge`
+  (il a été alimenté) et s'allume (`secours`) quand il ne l'est plus ; la prise regarde sa borne PE (`terre`). Courants :
+  luminaire puissance × nombre / 0,95 VA, cos φ 0,95 ; prise : l'appareil branché ; BAES : 2 VA. Essais : `E1: true`
+  (allumé), `E3: true` (BAES en secours), `XD1: true` (la prise a du courant).
 - **Afficheur** (`afficheur`, `majAfficheur` dans `electronique`, `lireAfficheur` à chaque pas). Il trouve la sonde sur
   T1-T2, ou le transmetteur dont le − est sur mA et le + au +24 de l'afficheur. Valeur = min + (max − min)(mA − 4) / 16 ;
   rien sous 3,6 mA : Err. Relais « haut » ou « bas » avec hystérésis ; en Err, les relais en service sont fermés.
@@ -1344,6 +1375,9 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
     étape.
   - `navig.py` (navigateur, PC et téléphone sombre) : l'exemple, la simulation (flamme, afficheurs, purge par la carte),
     les réglages, la palette, un défi ; aucune erreur dans la page.
+- Éclairage et automate 230 V (2 décembre) : `t_ecl.js` (impulsions, Q2 ouvert puis refermé, manette, pince, prise sans
+  terre, nomenclature), `t_api230.js` (marche-arrêt ; le même câblage sur l'automate 24 V le détruit), `nav_ecl.py`
+  (navigateur, PC et téléphone sombre : S1 au doigt et à la souris, BAES, manette, réglages, palette).
 
 ## Choix et limites
 

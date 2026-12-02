@@ -14,9 +14,9 @@
   "use strict";
   const M = (typeof module === "object" && module.exports) ? require("./modele.js") : g.SchemasModele;
   const W = 10;   // largeur d'une colonne, en pas
-  const BOB = new Set(["bobine", "relais", "tempo_travail", "tempo_repos"]);
+  const BOB = new Set(["bobine", "relais", "tempo_travail", "tempo_repos", "telerupteur"]);
   const LIES = { contact_no: "no", contact_nf: "nf", contact_tno: "no", contact_tnf: "nf", contact_th_nf: "nf", contact_th_no: "no", poles: "poles" };
-  const TERRAIN = new Set(["moteur", "moteur6", "moteur2v", "fdc_no", "fdc_nf", "capteur", "capteur3", "transmetteur", "sonde", "electrovanne", "frein", "chauffage", "panneaux", "irve", "pressostat", "flotteur", "thermostat", "bruleur"]);
+  const TERRAIN = new Set(["moteur", "moteur6", "moteur2v", "fdc_no", "fdc_nf", "capteur", "capteur3", "transmetteur", "sonde", "electrovanne", "frein", "chauffage", "panneaux", "irve", "pressostat", "flotteur", "thermostat", "bruleur", "luminaire", "prise", "baes"]);
   const PO = new Set(["chariot", "cuve", "tapis", "tri", "barriere", "montecharge", "station", "surpresseur", "four", "chaudiere"]);
   const esc = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const nb = (x) => String(x).replace(".", ",");
@@ -104,6 +104,10 @@
       switch (tete.type) {
         case "bobine": d = "Contacteur"; c = [`bobine ${tens(P.tension)}`, poles ? "3 pôles de puissance" : ""]; break;
         case "relais": d = "Relais auxiliaire"; c = [`bobine ${tens(P.tension)}`]; break;
+        case "telerupteur": d = "Télérupteur"; c = [`bobine ${tens(P.tension)}`]; break;
+        case "luminaire": d = "Luminaire"; c = [`${Math.max(1, Number(P.nb) || 1) > 1 ? Math.round(Number(P.nb)) + " × " : ""}${nb(P.watts)} W`, tens(P.tension)]; break;
+        case "prise": d = "Prise de courant 2P+T"; c = ["16 A", Number(P.charge) > 0 ? `appareil branché : ${nb(P.charge)} W` : ""]; break;
+        case "baes": d = "Bloc autonome d'éclairage de sécurité (BAES)"; c = [`autonomie ${nb(P.autonomie)} h`, "230 V"]; break;
         case "tempo_travail": case "tempo_repos": d = `Relais temporisé ${tete.type === "tempo_travail" ? "travail" : "repos"}`; c = [`${nb(P.delai)} s`, `bobine ${tens(P.tension)}`]; break;
         case "thermique": d = "Relais thermique"; c = [`Ir ${nb(P.cal)} A`]; break;
         case "sectionneur": d = "Sectionneur porte-fusibles"; c = [`fusibles ${nb(P.cal)} A`]; break;
@@ -127,7 +131,7 @@
         case "moteur2v": d = "Moteur deux vitesses (Dahlander)"; c = ["petite vitesse : 1U 1V 1W", "grande vitesse : 2U 2V 2W, 1U 1V 1W reliées", `${nb(P.pv)} / ${nb(P.puissance)} kW`]; break;
         case "capteur": d = "Détecteur (contact)"; break;
         case "capteur3": d = `Détecteur ${P.detection} 3 fils`; c = [`${P.type}, sortie ${P.sortie}`]; break;
-        case "automate": d = "Automate programmable"; c = ["8 entrées 24 V", "8 sorties à relais", tete.prog && tete.prog.lang === "grafcet" ? "GRAFCET" : tete.prog && tete.prog.lang === "ladder" ? "Ladder" : ""]; break;
+        case "automate": d = "Automate programmable"; c = [P.alim === "230" ? "alimentation et 8 entrées 230 V ~" : "8 entrées 24 V", "8 sorties à relais", tete.prog && tete.prog.lang === "grafcet" ? "GRAFCET" : tete.prog && tete.prog.lang === "ladder" ? "Ladder" : ""]; break;
         case "variateur": d = "Variateur de vitesse"; c = [`HSP ${nb(P.hsp)} Hz`, `ACC ${nb(P.acc)} s`, `DEC ${nb(P.dec)} s`]; break;
         case "module": d = "Module de sécurité (arrêt d'urgence)"; c = ["deux canaux", "réarmement manuel, boucle de retour", tens(P.tension)]; break;
         case "demarreur": d = "Démarreur progressif"; c = [`ACC ${nb(P.acc)} s`, `ILt ${nb(P.ilt)} In`, Number(P.dec) > 0 ? `DEC ${nb(P.dec)} s` : "arrêt en roue libre"]; break;
