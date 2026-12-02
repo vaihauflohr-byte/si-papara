@@ -571,6 +571,23 @@ dialog.sc-d::backdrop{background:rgba(10,15,25,.45)}
 .aide-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
 .aide-g figure{margin:0;border:1px solid var(--rule);border-radius:10px;padding:10px;background:var(--paper-2)}
 .aide-g figure svg{display:block;width:100%;height:auto;color:var(--ink)}
+.pa figcaption{font-size:.86rem;line-height:1.45;margin-top:6px}
+.pa-svg{font-family:var(--f-body)}
+.pa-ax{fill:none;stroke:var(--ink-3);stroke-width:1.2}
+.pa-cons{fill:none;stroke:var(--ink-3);stroke-width:1.2;stroke-dasharray:5 4}
+.pa-c{fill:none;stroke-width:2.2;stroke-linejoin:round}
+.pa-t{font-size:9px;fill:var(--ink-3);paint-order:stroke;stroke:var(--paper-2);stroke-width:3px}
+.pa-l{font-size:9.5px;font-weight:700;paint-order:stroke;stroke:var(--paper-2);stroke-width:3px}
+.pa-fx{fill:none;stroke:var(--bad);stroke-width:1.6}
+.pa-tr{fill:none;stroke:var(--accent);stroke-width:1.2;stroke-dasharray:3 2}
+.pa-pt{fill:var(--accent)}
+.pa-bande{fill:var(--accent);fill-opacity:.12}
+.pa-b{fill:var(--paper);stroke:var(--ink-2);stroke-width:1.4}
+.pa-bt{font-size:11px;font-weight:700;fill:var(--ink)}
+.pa-f{fill:none;stroke:var(--ink-2);stroke-width:1.4}
+.pa-fm{fill:var(--ink-2)}
+.pa-ol{margin:4px 0 6px 20px;padding:0;line-height:1.5}
+.pa-lien{appearance:none;border:0;background:none;padding:4px 2px;min-height:34px;color:var(--accent);font:inherit;font-size:.8rem;font-weight:600;text-decoration:underline;cursor:pointer}
 .aide-g figcaption{font-size:.88rem;margin-top:6px}
 .sym-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
 .sym-g figure{margin:0;display:flex;gap:8px;align-items:center;border:1px solid var(--rule);border-radius:8px;padding:5px 8px;background:var(--paper-2)}
@@ -1150,6 +1167,7 @@ text.ma-alerte{fill:var(--bad)}
 <dialog class="sc-d sc-dim" id="d-solaire"><div class="d-tete"><h2 id="d-solaire-t">Solaire, batterie et borne de recharge</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-solaire-c"></div></dialog>
 <dialog class="sc-d" id="d-fiche"><div class="d-tete"><h2>Fiche de contrôles</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-fiche-c"></div></dialog>
 <dialog class="sc-d" id="d-aide"><div class="d-tete"><h2>Comment ça marche</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-aide-c"></div></dialog>
+<dialog class="sc-d" id="d-pid"><div class="d-tete"><h2>Le PID en images</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-pid-c"></div></dialog>
 <div id="sc-impression"></div>
 <input type="file" id="sc-import" accept=".json,application/json" hidden>
 

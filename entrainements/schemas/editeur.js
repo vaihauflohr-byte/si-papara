@@ -2274,7 +2274,8 @@
   function modePID(P, lib) {
     const manu = P.mode === "manu";
     return `<div class="pid-m"><span class="seg" role="group" aria-label="Mode de la régulation"><button type="button" data-e="auto" aria-pressed="${!manu}">Auto</button><button type="button" data-e="manu" aria-pressed="${manu}">Manuel</button></span>`
-      + `<label>${lib}<input type="number" data-pid="man" value="${esc(P.man)}" min="0" max="100" step="5" inputmode="decimal"></label></div>`;
+      + `<label>${lib}<input type="number" data-pid="man" value="${esc(P.man)}" min="0" max="100" step="5" inputmode="decimal"></label>`
+      + `<button type="button" class="pa-lien" data-e="aidepid" title="Ce que font P, I et D, en images">Le PID en images</button></div>`;
   }
   // la régulation PID d'un variateur : consigne et gains, réglables pendant la simulation (ils restent dans le schéma)
   function carteePID(pc) {
@@ -2428,6 +2429,7 @@
       else if (b.dataset.e === "coincer") { const A = simE.appareils[ref]; sim.action(ref, "coincer", !(A && A.coince)); majSim(true); }
       else if (b.dataset.e === "voiture") { if (!sim.action(ref, "voiture")) bulle("Il y a déjà 5 voitures sur la voie.", 2500); majSim(true); }
       else if (b.dataset.e === "porte") { sim.action(ref, "porte"); majSim(true); }
+      else if (b.dataset.e === "aidepid") ouvrirAidePID();
       else if (b.dataset.e === "auto" || b.dataset.e === "manu") {   // automatique ou manuel : dans la simulation et dans le schéma
         sim.action(ref, "pid", { k: "mode", v: b.dataset.e });
         for (const q of schema.pieces) if (q.ref === ref && (q.type === "variateur" || q.type === "regulateur")) q.p = Object.assign({}, q.p, { mode: b.dataset.e });
@@ -3500,6 +3502,78 @@
     ["panneaux", {}, "Panneaux photovoltaïques (une chaîne)", "usage courant"], ["sect_cc", {}, "Interrupteur-sectionneur (côté continu)", "07-13-08"], ["parafoudre", { poles: 1 }, "Parafoudre", "07-22-03"],
     ["onduleur", { hybride: "non", phases: 1 }, "Onduleur (continu vers alternatif)", "06-14-05"], ["batterie", {}, "Batterie", "06-15-01"], ["irve", {}, "Borne de recharge", "pas de symbole normalisé"]
   ];
+  /* ---------- « Le PID en images » (1er décembre) : des réponses dessinées, des mots simples ---------- */
+  const FRAC = (n, d) => `<span class="frac"><span class="nu">${n}</span><span class="sr"> sur </span><span class="de">${d}</span></span>`;
+  // la réponse d'un second ordre à un échelon (gain K, amortissement z, pulsation wn), éventuellement retardée
+  const rep2 = (K, z, wn, ret) => (t) => {
+    const s = t - (ret || 0); if (s <= 0) return 0;
+    if (z < 0.9999) { const q = Math.sqrt(1 - z * z), wd = wn * q; return K * (1 - Math.exp(-z * wn * s) * (Math.cos(wd * s) + (z / q) * Math.sin(wd * s))); }
+    if (z < 1.0001) return K * (1 - Math.exp(-wn * s) * (1 + wn * s));
+    const r = Math.sqrt(z * z - 1), p1 = wn * (z - r), p2 = wn * (z + r);
+    return K * (1 - (p2 * Math.exp(-p1 * s) - p1 * Math.exp(-p2 * s)) / (p2 - p1));
+  };
+  function svgReponse(o) {   // o : { courbes: [{ f, c, lib, lt, dy }], tmax, ymax, extra(X, Y), titre, consigne }
+    const W = 280, H = 140 + (o.bas || 0), x0 = 26, x1 = W - 8, yb = H - 20 - (o.bas || 0), yh = 12, tm = o.tmax || 10, ym = o.ymax || 1.45;
+    const X = (t) => x0 + (t / tm) * (x1 - x0), Y = (v) => yb - (v / ym) * (yb - yh);
+    let h = `<svg viewBox="0 0 ${W} ${H}" class="pa-svg" role="img" aria-label="${esc(o.titre || "")}">`
+      + `<path class="pa-ax" d="M${x0} ${yh - 4}V${yb}H${x1}"/><text class="pa-t" x="${x1}" y="${yb + 13}" text-anchor="end">temps</text><text class="pa-t" x="${x0 + 3}" y="${yh - 1}">mesure</text>`;
+    if (o.consigne !== false) h += `<path class="pa-cons" d="M${x0} ${Y(1).toFixed(1)}H${x1}"/><text class="pa-t" x="${x0 + 4}" y="${(Y(1) - 4).toFixed(1)}">consigne</text>`;
+    if (o.avant) h += o.avant(X, Y);
+    for (const c of o.courbes) {
+      let d = ""; for (let k = 0; k <= 160; k++) { const t = (tm * k) / 160; d += (k ? "L" : "M") + X(t).toFixed(1) + " " + Y(Math.max(-0.05, Math.min(ym, c.f(t)))).toFixed(1); }
+      h += `<path class="pa-c" d="${d}" style="stroke:${c.c}"/>`;
+      if (c.lib) { const t = c.lt != null ? c.lt : tm * 0.97; h += `<text class="pa-l" x="${X(t).toFixed(1)}" y="${(Y(c.f(t)) + (c.dy || -5)).toFixed(1)}" text-anchor="${c.ta || "end"}" style="fill:${c.c}">${esc(c.lib)}</text>`; }
+    }
+    if (o.extra) h += o.extra(X, Y);
+    return h + "</svg>";
+  }
+  function svgBoucle() {   // la boucle de régulation du four
+    const b = (x, y, w, h, t1, t2) => `<rect class="pa-b" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/><text class="pa-bt" x="${x + w / 2}" y="${y + (t2 ? h / 2 - 3 : h / 2 + 4)}" text-anchor="middle">${t1}</text>` + (t2 ? `<text class="pa-t" x="${x + w / 2}" y="${y + h / 2 + 10}" text-anchor="middle">${t2}</text>` : "");
+    const fl = (d) => `<path class="pa-f" d="${d}" marker-end="url(#pa-fl)"/>`;
+    return `<svg viewBox="0 0 330 150" class="pa-svg" role="img" aria-label="La boucle de régulation du four"><defs><marker id="pa-fl" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" class="pa-fm"/></marker></defs>`
+      + `<text class="pa-t" x="2" y="38">consigne</text>` + fl("M2 46H38")
+      + `<circle class="pa-b" cx="48" cy="46" r="10"/><text class="pa-bt" x="48" y="50" text-anchor="middle">−</text><text class="pa-t" x="61" y="40">erreur</text>`
+      + fl("M58 46H90") + b(92, 28, 62, 36, "PID", "régulateur") + fl("M154 46H186") + `<text class="pa-t" x="170" y="40" text-anchor="middle">sortie</text>`
+      + b(188, 28, 98, 36, "four", "relais + résistance") + fl("M286 46H328") + `<text class="pa-t" x="328" y="40" text-anchor="end">mesure</text>`
+      + `<path class="pa-f" d="M306 46V106H190"/>` + b(140, 92, 50, 28, "sonde") + fl("M140 106H48V58") + `<text class="pa-t" x="165" y="140" text-anchor="middle">la mesure revient au régulateur</text></svg>`;
+  }
+  function aidePID() {
+    const bleu = "var(--accent)", orange = "#e8590c", vert = "#2f9e44";
+    const p = svgReponse({ titre: "Action proportionnelle seule", courbes: [{ f: rep2(0.55, 1.3, 1.1), c: bleu, lib: "Xp grande : lent", dy: 12 }, { f: rep2(0.8, 0.32, 1.7), c: orange, lib: "Xp petite : vif, oscille", lt: 2.25, dy: -7, ta: "start" }],
+      extra: (X, Y) => `<path class="pa-fx" d="M${X(9.4)} ${Y(0.8)}V${Y(1) + 2}"/><text class="pa-l" x="${X(9.2)}" y="${Y(0.9) + 3}" text-anchor="end" style="fill:var(--bad)">erreur statique</text>` });
+    const i = svgReponse({ titre: "Action intégrale", ymax: 1.65, courbes: [{ f: rep2(0.75, 0.75, 1.2), c: bleu, lib: "sans I", dy: 12 }, { f: rep2(1, 0.7, 1.1), c: vert, lib: "avec I", lt: 9.7, dy: 13 }, { f: rep2(1, 0.22, 1.5), c: orange, lib: "trop de I", lt: 2.3, dy: -6, ta: "start" }] });
+    const d = svgReponse({ titre: "Action dérivée", courbes: [{ f: rep2(1, 0.3, 1.4), c: orange, lib: "PI : dépasse", lt: 2.4, dy: -6, ta: "start" }, { f: rep2(1, 0.78, 1.4), c: vert, lib: "PID : freine avant", lt: 9.7, dy: 13 }] });
+    const f2 = rep2(1, 0.45, 1.2); let tr = 0; for (let t = 12; t > 0; t -= 0.01) if (Math.abs(f2(t) - 1) > 0.05) { tr = t; break; }
+    const tp = Math.PI / (1.2 * Math.sqrt(1 - 0.45 * 0.45));
+    const perf = svgReponse({ titre: "Les mesures d'une réponse", tmax: 12, courbes: [{ f: f2, c: bleu }],
+      avant: (X, Y) => `<rect class="pa-bande" x="${X(0)}" y="${Y(1.05)}" width="${X(12) - X(0)}" height="${Y(0.95) - Y(1.05)}"/>`,
+      extra: (X, Y) => `<path class="pa-fx" d="M${X(tp)} ${Y(1)}V${Y(f2(tp))}"/><text class="pa-l" x="${X(tp) + 4}" y="${Y(f2(tp)) - 3}">D (dépassement)</text>`
+        + `<path class="pa-tr" d="M${X(tr)} ${Y(1.38)}V${Y(0)}"/><text class="pa-l" x="${X(tr) + 3}" y="${Y(0.2)}">tr5%</text><text class="pa-t" x="${X(11.9)}" y="${Y(0.9)}" text-anchor="end">bande ± 5 %</text>` });
+    const d0 = 0.6, fo = (t) => (t <= d0 ? 0 : 1 - (2.6 * Math.exp(-(t - d0) / 2.6) - 0.6 * Math.exp(-(t - d0) / 0.6)) / 2);   // la sortie change à t = 0,6
+    const tA = (fr) => { let a = d0, b = 30; for (let k = 0; k < 50; k++) { const m = (a + b) / 2; if (fo(m) < fr) a = m; else b = m; } return a; };
+    const t28 = tA(0.28), t40 = tA(0.4);
+    const ident = svgReponse({ titre: "Identifier en boucle ouverte", tmax: 11, ymax: 1.3, consigne: false, bas: 10, courbes: [{ f: fo, c: bleu, lib: "mesure", lt: 6, dy: 14 }, { f: (t) => (t > d0 ? 0.22 : 0), c: "var(--ink-3)", lib: "sortie imposée", lt: 10.9, dy: -4 }],
+      extra: (X, Y) => `<path class="pa-cons" d="M${X(0)} ${Y(1)}H${X(11)}"/><text class="pa-t" x="${X(11)}" y="${Y(1) - 4}" text-anchor="end">valeur finale</text>`
+        + [[t28, 0.28, "28 %", "t28", 11, -5, "end"], [t40, 0.4, "40 %", "t40", 21, 5, "start"]].map(([t, fr, l, n, dy, dx, ta]) => `<path class="pa-tr" d="M${X(t)} ${Y(fr)}V${Y(0) + dy - 8}"/><circle cx="${X(t)}" cy="${Y(fr)}" r="3" class="pa-pt"/><text class="pa-l" x="${X(t) + dx}" y="${Y(fr) + (dx < 0 ? 4 : -2)}" text-anchor="${ta}" style="fill:var(--accent)">${l}</text><text class="pa-t" x="${X(t) + (dx < 0 ? -3 : 3)}" y="${Y(0) + dy}" text-anchor="${ta}">${n}</text>`).join("") });
+    return `<p>Une régulation compare sans arrêt la <b>mesure</b> (la température donnée par la sonde) à la <b>consigne</b> (la température voulue). L'<b>erreur</b> est la différence : erreur = consigne − mesure. Le régulateur calcule sa <b>sortie</b> (la part de puissance envoyée à la résistance, de 0 à 100&nbsp;%) à partir de l'erreur. P, I et D sont trois façons de la calculer ; on les additionne.</p>
+      <div class="aide-g pa">
+        <figure>${svgBoucle()}<figcaption><b>La boucle.</b> La sonde ramène la mesure au régulateur : c'est une boucle fermée.</figcaption></figure>
+        <figure>${p}<figcaption><b>P : proportionnelle.</b> La sortie est proportionnelle à l'erreur : grande erreur, beaucoup de puissance ; petite erreur, peu. Sur le régulateur du four, la bande Xp est l'erreur (en °C) qui donne 100&nbsp;% de sortie : le gain vaut Kr = ${FRAC("100", "Xp")} (en % par °C). Plus Xp est petite, plus P est fort : la mesure monte plus vite, mais elle oscille. Seule, l'action P laisse toujours une <b>erreur statique</b> : pour chauffer, il faut une erreur.</figcaption></figure>
+        <figure>${i}<figcaption><b>I : intégrale.</b> Elle additionne l'erreur au fil du temps : tant qu'il reste une erreur, la sortie continue d'augmenter. C'est elle qui <b>supprime l'erreur statique</b>. Ti (le temps d'intégrale) dit à quelle vitesse : plus Ti est petit, plus I est fort. Trop fort : la mesure dépasse la consigne et oscille. Ti = 0 : pas d'intégrale.</figcaption></figure>
+        <figure>${d}<figcaption><b>D : dérivée.</b> Elle regarde la <b>vitesse</b> de la mesure : quand la mesure monte vite, elle réduit la sortie avant d'arriver à la consigne, comme on freine avant un stop. Elle diminue le dépassement. Td (le temps de dérivée) règle sa force ; trop fort, la sortie s'agite.</figcaption></figure>
+        <figure>${perf}<figcaption><b>Les mesures d'une réponse.</b> <b>Précision</b> : l'erreur statique ε = consigne − valeur finale. <b>Rapidité</b> : le temps de réponse à 5&nbsp;% (tr5%), à partir duquel la mesure reste dans la bande de 5&nbsp;% de la variation, autour de sa valeur finale. <b>Stabilité</b> : le dépassement D = ${FRAC("plus haut − valeur finale", "valeur finale − départ")} × 100 (en %). L'atelier les mesure pour toi : carte du four, chronogramme.</figcaption></figure>
+        <figure>${ident}<figcaption><b>Identifier.</b> Passe le régulateur en <b>manuel</b> : il ne régule plus, la sortie est imposée (boucle ouverte). Change-la d'un coup (de 0 à 50&nbsp;% par exemple), puis attends que la mesure ne bouge plus. Gain statique : K = ${FRAC("variation de la mesure", "variation de la sortie")}. Lis t28 et t40, les temps où la mesure a fait 28&nbsp;% et 40&nbsp;% de sa variation.</figcaption></figure>
+      </div>
+      <h3>Régler à la main</h3>
+      <ol class="pa-ol"><li>Mets I et D à zéro (Ti = 0, Td = 0). Règle P (Xp) : la réponse doit être assez rapide, sans trop osciller.</li><li>Ajoute l'intégrale (Ti) pour supprimer l'erreur statique, sans trop de dépassement.</li><li>Si ça dépasse encore, ajoute un peu de dérivée (Td).</li></ol>
+      <p class="discret">Après chaque essai : « Garder » sur le chronogramme, change les réglages, puis « Tout remettre à zéro » : les deux réponses se comparent.</p>
+      <h3>Calculer avec Broïda</h3>
+      <p>Avec t28 et t40 (identifier, ci-dessus) : la constante de temps τ = 5,5 × (t40 − t28) et le retard T = 2,8 × t28 − 1,8 × t40.</p>
+      <p>Le rapport ${FRAC("τ", "T")} dit quel régulateur choisir (en gros) : plus de 20, tout ou rien ; de 10 à 20, P ; de 5 à 10, PI ; de 2 à 5, PID ; moins de 2, c'est difficile.</p>
+      <p>PI de Broïda : Kr = ${FRAC("0,8 × τ", "K × T")} et Ti = τ. Sur le régulateur du four : Xp = ${FRAC("100", "Kr")}.</p>
+      <p class="discret">Sur le variateur (ATV), les réglages sont des gains : P (rPG), I (rIG, en 1/s) et D (rdG, en s) ; plus ils sont grands, plus l'action est forte (I = ${FRAC("P", "Ti")}). Le défi 33 fait tout le chemin : identifier, calculer, vérifier.</p>`;
+  }
+  function ouvrirAidePID() { $("d-pid-c").innerHTML = aidePID(); ouvrirDialogue("d-pid"); }
   function ouvrirAide() {
     const mini = (s) => apercu(s, 130);
     const b1 = X.plan("aide"); b1.p("bp_no", 2, 3, "S1"); b1.p("voyant", 10, 4, "H1"); b1.f([2, 6], [2, 8], [10, 8], [10, 7]);
@@ -3536,6 +3610,7 @@
       <p class="discret"><b>Le frein du treuil</b> (catégorie « Récepteurs », « Frein (levage) ») : un frein à manque de courant, serré par un ressort, desserré quand sa bobine est alimentée. Sur le monte-charge, réglage « Frein du treuil » : frein serré, la cabine ne bouge pas, et le moteur force s'il tourne ; frein desserré moteur arrêté, la cabine glisse vers le bas. On l'alimente donc en même temps que le moteur, dans les deux sens.</p>
       <p class="discret"><b>Le moteur deux vitesses</b> (catégorie « Récepteurs », couplage Dahlander) : petite vitesse, le réseau sur 1U, 1V, 1W (2U, 2V, 2W libres) ; grande vitesse, le réseau sur 2U, 2V, 2W, et 1U, 1V, 1W reliées par un troisième contacteur. Les deux en même temps : il chauffe (verrouillage !). En simulation, le dessin et le chronogramme disent « petite vitesse » ou « grande vitesse ».</p>
       <p class="discret"><b>La régulation PID</b> (réglage « Consigne de vitesse » du variateur : « régulation PID ») : un transmetteur 4-20 mA (catégorie « Commande ») mesure la pression ou le niveau ; son + va au +24V du variateur, son − sur AI3. Le variateur compare la mesure à sa consigne et règle la vitesse de la pompe. Ses gains P, I, D se changent aussi pendant la simulation, sur sa carte ; le chronogramme montre la mesure et la consigne. Fil du transmetteur coupé : le variateur affiche LFF et s'arrête.</p>
+      <p><button class="btn sec" type="button" data-aide="pid">Le PID en images</button> <span class="discret">ce que font P, I et D, les mesures d'une réponse, régler, identifier.</span></p>
       <p class="discret"><b>Le four</b> (catégorie « Partie opérative ») : sa résistance chauffante (« Récepteurs ») le chauffe, sa sonde PT100 (« Commande ») mesure la température. Le régulateur PID (« Automate, variateur… ») lit la sonde sur T1, T2 et commande la résistance par un relais statique (« Contacteurs et relais ») : sa sortie + et − va sur A1+ et A2−. Sur sa carte, pendant la simulation : la consigne, Xp, Ti, Td ; sur celle du four : ouvrir la porte.</p>
       <h3 style="margin-top:14px">La partie opérative et les capteurs 3 fils</h3>
       <p class="discret"><b>La machine et son armoire, en grand</b> : pendant la simulation, la machine du schéma est dessinée en grand et en couleur à côté de la feuille (à droite sur un ordinateur, en bas sur un téléphone). On la voit travailler : la lisse de la barrière qui se lève, le chariot qui roule, l'eau qui monte, les caisses qui avancent, la cabine qui monte ; ses capteurs s'allument en vert et une phrase dit ce qui se passe. Dessous, <b>l'armoire</b> : sur sa porte, les voyants et les boutons du schéma (appuie dessus pour commander la machine) ; par sa vitre, l'automate avec ses entrées et ses sorties qui s'allument, le variateur et les contacteurs. <b>Clique sur une étiquette</b> pour écrire le nom de l'élément (« Marche », « Arrêt », « Feu vert »…) : il est gardé avec le schéma (on le règle aussi dans les propriétés de l'élément, « Nom sur l'armoire »). Pour la barrière : « Une voiture arrive », puis clique sur la borne du badge. « Réduire » range le tout en bas.</p>
@@ -3566,6 +3641,7 @@
       <p class="discret"><b>Fichier → Calcul des câbles</b> : pour chaque départ du tableau (les moteurs du schéma, du chauffage, de l'éclairage…), le courant d'emploi Ib, le calibre de la protection, le coefficient K, la section du câble et la chute de tension, pas à pas, avec les tableaux de la norme et le schéma unifilaire. Trois exercices sont dans <b>Défis</b> ; le professeur peut donner son propre calcul en exercice (un lien).</p>
       <p class="discret">Une bobine et ses contacts portent le <b>même repère</b> (KM1) : c'est comme ça que la simulation sait quels contacts bougent quand KM1 est alimenté. Les numéros des bornes suivent les règles : 13-14 et 43-44 pour les contacts à fermeture, 21-22 et 31-32 pour les contacts à ouverture, 95-96 et 97-98 pour le relais thermique, 55-56 et 67-68 pour les contacts temporisés, A1-A2 pour les bobines.</p>`;
     ouvrirDialogue("d-aide");
+    const bp = $("d-aide-c").querySelector('[data-aide="pid"]'); if (bp) bp.onclick = ouvrirAidePID;
     garder(CLE.aide, 1);
   }
 

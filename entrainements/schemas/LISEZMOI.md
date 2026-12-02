@@ -165,6 +165,11 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
      sortie est imposée : la consigne n'est plus suivie (boucle ouverte) ; c'est l'essai pour **identifier** le procédé.
      Le dessin du régulateur affiche « MAN » et, en bas, la sortie imposée (« 50% ») ; celui du variateur « PID en
      manuel · vitesse 50 % ». Repasser en automatique se fait sans à-coup (l'intégrale a suivi).
+     **Le PID en images** (bouton sur la carte du régulateur et sur celle du variateur en PID, et dans l'aide « Comment
+     ça marche » ; `aidePID` de `editeur.js` ; 1er décembre) : la boucle (dessin), P, I et D (chacun avec des réponses
+     dessinées : second ordre, `rep2`), les mesures d'une réponse (bande des 5 %, D, tr5%), identifier en boucle ouverte
+     (points 28 % et 40 %), régler à la main, calculer avec Broïda (τ, T, rapport τ / T, PI : Kr, Ti, Xp ; les gains de
+     l'ATV). Mots simples, fractions écrites en entier (`.frac`), pas de ÷.
    - **Transmetteur 4-20 mA** (catégorie « Commande », repère B, 1er décembre) : il mesure une pression (PT, de 0 à son
      étendue, en bar) ou un niveau (LT, 0-100 %) et le donne par un courant : 4 mA en bas, 20 mA en haut. Deux fils :
      + au +24V du variateur, − sur AI3. La partie opérative le nomme (réglage « Transmetteur » du surpresseur, ou de la
@@ -649,7 +654,7 @@ rouleaux, magasin, cellule, bacs, volet), pas des symboles.
 | `folio.js` | le **repérage du folio** et la **nomenclature** (sans accès à la page, testé en Node) : `analyser(schéma)` (colonnes, noms des équipotentielles, étiquettes des fils, renvois, nomenclature, bornier X1), `svg(schéma, analyse)` (le dessin par-dessus la feuille), `tableaux(analyse, séparateur)` (texte pour « Copier » et le CSV), `CSS` (pour les images exportées) |
 | `dimensionnement.js` | le **calcul des câbles**, sans la page (marche dans Node) : tableaux (poses, K2, K3, courants admissibles, calibres), `calculer(dim)` (arrivée et départs : Ib, In, K, I'z, section, chute de tension), `etapes` (le calcul pas à pas), `verifierChamp` (les réponses de l'élève, avec une aide), `unifilaire` (SVG), `tableaux` (HTML), `EXERCICES`, lecture sûre (`valider`) |
 | `chrono.js` | le **chronogramme** : les lignes d'après le schéma (`construire`), l'enregistrement des changements (`echantillon`, 10 min gardées), le tracé SVG, l'image PNG |
-| `editeur.js` | l'**éditeur** : dessin de la feuille, souris et doigt, clavier, historique, sauvegarde, panneau, simulation à l'écran, défis, fichiers, aide |
+| `editeur.js` | l'**éditeur** : dessin de la feuille, souris et doigt, clavier, historique, sauvegarde, panneau, simulation à l'écran, défis, fichiers, aide (dont « Le PID en images ») |
 
 Coordonnées : en carreaux de grille (un carreau = 10 px à zoom 100 %). Un schéma est un objet
 `{ format: "schemas-papara", version: 1, titre, pieces: [{ id, type, x, y, rot, ref, p }], fils: [{ id, pts: [[x, y], …] }] }`.
@@ -1005,6 +1010,9 @@ Dans la page, `window.SchemasAtelier` donne accès au schéma et à la simulatio
 ## Essais
 
 Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
+- `e2e_aide.py` (dans `/tmp/perf`, PC et téléphone, 22 contrôles) : « Le PID en images » ouverte depuis la carte de REG1,
+  celle de U1 (surpresseur) et l'aide ; six figures, au moins sept fractions, pas de ÷ ; les mots du cours et les
+  étiquettes des dessins ; elle tient dans l'écran ; elle se ferme.
 - `t_manu.js` (Node, dans `/tmp/perf`, 27 contrôles) : les paramètres, `valider` ; manuel à 0 % puis 50 % (impulsions
   la moitié du temps) ; boucle ouverte stable (K, t28, t40, τ, T) ; retour en automatique sans à-coup (journal,
   échelon, 150 °C) ; manuel sans sonde ; le variateur en manuel (30 Hz, boucle ouverte, retour à 3 bar) ; les essais
