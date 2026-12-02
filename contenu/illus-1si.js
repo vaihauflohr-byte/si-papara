@@ -705,4 +705,63 @@
     ["Quel code binaire sur", (b) => D("formule", { f: "nombre : " + b[1], L: ["code sur " + b[0] + " = ?"] }), "Décompose le nombre en puissances de 2 (8, 4, 2, 1) : 1 pour chaque poids utilisé, 0 sinon."],
     ["Avec 3 bits, les codes vont de", null, "Le plus petit code : 000 ; le plus grand : 111."]
   ];
+  /* ---------- S4 · Réseaux : adresses IP, masques, modèle OSI, trames, débits, topologies ---------- */
+  const ipN = (m) => String(m).split(".").reduce((s, x) => s + (((+x) >>> 0).toString(2).match(/1/g) || []).length, 0);   // « 255.255.255.0 » → 24
+  const ipDe = (b) => { const s = b.join(" "), c = /(\d+\.\d+\.\d+\.\d+)\/(\d+)/.exec(s), m = [...s.matchAll(/\d+\.\d+\.\d+\.\d+/g)].map((x) => x[0]);
+    return c ? { ip: c[1], n: +c[2], masque: null } : { ip: m[0], n: m[1] ? ipN(m[1]) : undefined, masque: m[1] }; };
+  const H_OSI = "De bas en haut : 1 Physique, 2 Liaison de données, 3 Réseau, 4 Transport, 5 Session, 6 Présentation, 7 Application.";
+  I["1si-s4-reseaux"] = [
+    ["Quelle est l'adresse", (b) => { const a = ipDe(b); return D("ip", { rows: [["adresse", a.ip]].concat(a.masque ? [["masque", a.masque]] : []), n: a.n, L: (a.masque ? [] : ["préfixe /" + a.n + " : les " + a.n + " premiers bits"]).concat([/diffusion/.test(b.join(" ")) ? "adresse de diffusion = ?" : "adresse du réseau = ?"]) }); },
+      (b) => (/diffusion/.test(b.join(" ")) ? "Garde les bits du réseau (en orange) et mets à 1 tous les bits des hôtes : un octet d'hôte entier devient 255." : "Garde les bits du réseau (en orange) et mets à 0 tous les bits des hôtes : un octet d'hôte entier devient 0.")],
+    ["Combien de machines (hôtes) peut-on adresser", (b) => { const m = (/(\d+\.\d+\.\d+\.\d+)/.exec(b[0]) || [])[1], p = (/\/(\d+)/.exec(b[0]) || [])[1];
+        return m ? D("ip", { rows: [["masque", m]], n: ipN(m), L: ["machines = ?"] }) : D("ip", { rows: [["masque", "? . ? . ? . ?"]], n: +p || 24, L: ["préfixe " + b[0] + " : les bits en orange sont à 1", "machines = ?"] }); },
+      "Compte les bits à 0 du masque, k : on peut adresser 2<sup>k</sup> − 2 machines (on enlève l'adresse du réseau et celle de diffusion)."],
+    ["Un réseau doit accueillir", (b) => D("formule", { f: b[0] + " à loger", L: ["plus grand préfixe " + b[1] + " = ?"] }), "Il faut k bits d'hôte avec 2<sup>k</sup> − 2 au moins égal au nombre de machines ; alors n = 32 − k."],
+    ["Écris en décimal pointé le masque", (b) => D("ip", { rows: [["masque", "? . ? . ? . ?"]], n: nbx(b[0]), L: ["préfixe " + b[0] + " : les bits en orange sont à 1"] }),
+      "Les n premiers bits valent 1 : un octet plein vaut 255 ; un octet coupé vaut 128, 192, 224, 240, 248, 252 ou 254."],
+    ["en notation CIDR", (b) => D("ip", { rows: [["masque", b[0]]], n: ipN(b[0]), L: ["n = ?"] }), "Compte les bits à 1 du masque : 255 = 8 bits ; 254 = 7 ; 252 = 6 ; 248 = 5 ; 240 = 4…"],
+    ["Quel est son numéro d'hôte", (b) => { const a = ipDe(b); return D("ip", { rows: [["adresse", a.ip], ["masque", a.masque]], n: a.n, L: ["numéro d'hôte = ?"] }); }, "Le numéro d'hôte est la partie de l'adresse en face des 0 du masque (hors de l'orange)."],
+    ["Écris en notation décimale pointée l'adresse", (b) => D("ip", { rows: [["binaire", String(b[0]).trim().split(/\s+/).join(".")]], L: ["en décimal pointé = ?"] }), "Chaque octet se convertit seul, avec les poids 128, 64, 32, 16, 8, 4, 2, 1."],
+    ["À quelle classe appartient l'adresse", (b) => D("ip", { rows: [["adresse", b[0]]], L: ["classe ?"] }), "Regarde le premier octet : de 1 à 126, classe A ; de 128 à 191, classe B ; de 192 à 223, classe C."],
+    ["est une adresse IP privée", null, "Plages privées : 10.x.x.x ; de 172.16.x.x à 172.31.x.x ; 192.168.x.x."],
+    ["Peuvent-ils communiquer directement", (b) => { const c = (s) => /(\d+\.\d+\.\d+\.\d+)\/(\d+)/.exec(s) || [, "?", 24]; return D("ip", { rows: [["PC1", c(b[0])[1]], ["PC2", c(b[1])[1]]], n: +c(b[0])[2], L: ["préfixe /" + c(b[0])[2] + " pour les deux", "même réseau ?"] }); },
+      "Compare les parties réseau (en orange) : identiques, les deux PC sont dans le même réseau et communiquent sans routeur."],
+    ["Une adresse IPv4 est codée sur", null, "Une adresse IPv4 s'écrit avec 4 nombres de 0 à 255 : chacun tient sur un octet."],
+    ["Combien de machines peut-on adresser dans un réseau /16", null, "16 bits restent pour les hôtes : 2<sup>16</sup> − 2 machines."],
+    ["quelle adresse est fournie par le fournisseur", null, "La box a deux côtés : l'adresse publique (côté Internet) vient du fournisseur d'accès ; les adresses privées de la maison viennent de la box."],
+    ["Quelle est la couche n°", (b) => D("osi", { ici: +b[0] || 4, L: ["couche " + b[0] + " : ?"] }), `${H_OSI}`],
+    ["Quelle couche du modèle OSI assure", null, `${H_OSI} « De bout en bout » : de la machine qui envoie jusqu'à celle qui reçoit.`],
+    ["Comment s'appelle l'unité de données (PDU)", (b) => D("osi", { noms: true, ici: +(/\((\d)\)/.exec(b[0]) || [, 7])[1], L: ["couche " + b[0], "unité de données ?"] }),
+      "Chaque couche a son mot : des données en haut, puis des segments, des paquets, des trames, et tout en bas ce qui circule vraiment sur le fil."],
+    ["À quelle couche du modèle OSI appartient le protocole", null, `Que fait ce protocole : relier deux machines voisines par leurs adresses MAC, acheminer des paquets avec les adresses IP, transporter de bout en bout, ou servir une application ? ${"De bas en haut : 1 Physique, 2 Liaison de données, 3 Réseau, 4 Transport, 5 Session, 6 Présentation, 7 Application."}`],
+    ["Taille de la trame", (b, q) => { const s = stx(q), e = (r) => (r.exec(s) || [, "?"])[1] + " o"; return D("trame", { parts: [["Ethernet", e(/Ethernet (\d+) octets/)], ["IP", e(/IP (\d+) octets/)], ["TCP", e(/TCP (\d+) octets/)], ["données", b[0]]], L: ["taille de la trame = ?"] }); },
+      "La trame contient tout : les données, plus chaque en-tête ajouté en descendant les couches (TCP, IP, Ethernet)."],
+    ["correspond aux données utiles", (b) => D("trame", { parts: [["en-têtes", "?"], ["données utiles", b[1]]], L: ["trame entière : " + b[0], "part des données = ? %"] }), `Part des données = ${F("données utiles", "taille de la trame")} × 100.`],
+    ["que fait chaque couche du modèle OSI", null, "En descendant, chaque couche ajoute son en-tête autour de ce qu'elle reçoit : c'est l'encapsulation."],
+    ["Le modèle TCP/IP a 4 couches", null, "Le modèle TCP/IP réunit les trois couches du haut du modèle OSI en une seule."],
+    ["le protocole de couche 2", null, "Couche 2 dans un réseau local : les trames, avec les adresses MAC."],
+    ["À quelle couche du modèle OSI travaille le", null, "Le hub répète les bits sur tous ses ports (couche 1) ; le switch lit les adresses MAC (couche 2) ; le routeur lit les adresses IP (couche 3)."],
+    ["Quel élément du réseau", null, "Carte réseau : l'interface de la machine, avec son adresse MAC. Switch : relie les machines d'un réseau local. Routeur : relie des réseaux, avec les adresses IP."],
+    ["Laquelle de ces écritures est une adresse MAC", null, "Une adresse MAC : 6 octets écrits en hexadécimal, séparés par « : » ou « - »."],
+    ["Un switch reçoit une trame dont l'adresse MAC de destination", null, "Destination inconnue : le switch envoie la trame sur tous ses autres ports."],
+    ["Quand un switch reçoit une trame, qu'enregistre-t-il", null, "Le switch apprend : l'adresse MAC de l'émetteur et le port par lequel elle arrive."],
+    ["Pour relier directement deux ordinateurs entre eux", null, "Sans switch au milieu, l'émission de l'un doit arriver sur la réception de l'autre : les fils sont croisés."],
+    ["Pourquoi un routeur doit-il être connecté", null, "Un routeur fait passer les paquets d'un réseau à un autre."],
+    ["Quel protocole permet de", null, "SMTP : envoyer des courriels. ARP : trouver l'adresse MAC d'une adresse IP. DNS : trouver l'adresse IP d'un nom. DHCP : donner une adresse IP."],
+    ["on préfère souvent UDP à TCP", null, "UDP ne redemande pas les paquets perdus : il est plus rapide, et une image perdue en direct ne sert plus à rien."],
+    ["Sur quel protocole de transport s'appuie HTTP", null, "Une page web doit arriver complète et dans l'ordre : le transport est fiable, avec connexion."],
+    ["Quel service est interrogé d'abord", null, "Avant de joindre le site, il faut trouver son adresse IP à partir de son nom."],
+    ["le navigateur est…", null, "Le navigateur demande les pages ; le serveur les envoie."],
+    ["Durée minimale du transfert", (b) => D("chaine", { entree: "fichier : " + b[0], blocs: [["liaison", b[1]]], sortie: "durée = ?" }), `Deux étapes : <b>1.</b> la taille en bits (1 octet = 8 bits : 1 Mo = 8 Mbit). <b>2.</b> t = ${F("taille en Mbit", "débit en Mbit/s")}.`],
+    ["Débit minimal nécessaire", (b) => D("chaine", { entree: "fichier : " + b[0], blocs: [["liaison", "débit = ?"]], sortie: "en " + b[1] }), `Deux étapes : <b>1.</b> la taille en Mbit (× 8). <b>2.</b> débit = ${F("taille", "durée")}.`],
+    ["Durée d'émission d'une trame", (b) => D("chaine", { entree: "trame : " + b[0], blocs: [["lien", b[1]]], sortie: "durée = ? µs" }), `Deux étapes : <b>1.</b> la taille en bits (× 8). <b>2.</b> t = ${F("nombre de bits", "débit en bit/s")} ; × 1 000 000 pour des µs.`],
+    ["Quantité de données reçue", (b) => D("chaine", { entree: "vidéo", blocs: [["réception", b[0]]], sortie: "en " + b[1] + " : ? Mo" }), "Deux étapes : <b>1.</b> quantité en Mbit = débit × durée. <b>2.</b> en Mo : divise par 8."],
+    ["Réseau maillé où chacun des", (b) => { const n = Math.min(8, nbx(b[1]) || 5), N = Array.from({ length: n }, (_, i) => String(i + 1)), Lk = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) Lk.push([i, j]); return D("graphe", { noeuds: N, liens: Lk, L: [b[1] + ", tous reliés : liaisons = ?"] }); },
+      `Chaque poste est relié aux n − 1 autres, et chaque câble relie deux postes : ${F("n × (n − 1)", "2")}.`],
+    ["Quelle topologie de réseau", null, "Point à point : deux stations seulement ; bus : un câble commun ; étoile : un équipement central ; anneau : une boucle ; maillé : beaucoup de liens."],
+    ["Quel type de réseau est le réseau", null, "Selon la taille : PAN (autour d'une personne), LAN (un local, une maison), MAN (une ville), WAN (un pays, Internet)."],
+    ["Quel support de transmission", null, "Ondes électromagnétiques dans l'air : sans fil (Wi-Fi). Courant dans le cuivre : câble. Lumière : fibre optique."],
+    ["Dans un réseau en étoile", null, "Tout passe par l'équipement central."],
+    ["Dans un réseau en anneau à communication unidirectionnelle", null, "Le message fait le tour dans un seul sens : il doit traverser chaque station."]
+  ];
 })();

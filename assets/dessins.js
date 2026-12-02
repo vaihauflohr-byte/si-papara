@@ -1090,5 +1090,26 @@
       Array.from({ length: 12 }, (_, i) => { const x = x0 + 8 + i * 16; return l(x, y0, x, Y(x), { w: 1.2, d: "2 2" }) + rond(x, Y(x), 3.2, { f: B, c: B }); }).join("") +
       (o.Te ? cote(x0 + 56, 116, x0 + 72, 116, { c: O }) + ec(x0 + 64, 132, o.Te, "middle") : "") + lignes(258, 44, L) + `</svg>`; };
 
+  /* ---------- Première SI, séquence 4 : réseaux (adresses IP, trames, couches OSI) ---------- */
+  // Des adresses IPv4 octet par octet : o.rows = [[nom, "192.168.1.20"], …] (un « ? » par case inconnue) ; o.n : le préfixe (la partie réseau, en orange) ; o.L : lignes dessous.
+  D.ip = (o) => { const R2 = o.rows || [], n = o.n, L = o.L || [], X = (k) => 74 + k * 90, H = 14 + R2.length * 40 + (L.length ? 8 + 17 * L.length : 0);
+    return svg(440, H, `Des adresses IPv4, octet par octet${n !== undefined ? " ; les " + n + " premiers bits (la partie réseau) sont en orange" : ""}. ${R2.map((r) => r[0] + " : " + r[1]).join(" ; ")}. ${L.join(". ")}.`, 490) +
+      R2.map(([nom, v], r) => { const y = 12 + r * 40, oc = String(v).split(/[.\s]+/).filter(Boolean);
+        return t(66, y + 19, nom, { a: "end", t: 10.5 }) + [0, 1, 2, 3].map((k) => { const pl = n === undefined ? 0 : Math.max(0, Math.min(8, n - 8 * k)) / 8;
+          return bo(X(k), y, 82, 28, { f: GRIS, fo: 0.3, r: 3 }) + (pl ? `<rect x="${X(k)}" y="${y}" width="${(82 * pl).toFixed(1)}" height="28" rx="3" fill="${O}" fill-opacity="0.28"/>` : "") +
+            ec(X(k) + 41, y + 19, oc[k] || "?", "middle", null, /^[01]{8}$/.test(oc[k] || "") ? 10.5 : 12.5) + (k < 3 ? t(X(k) + 86, y + 21, ".", { a: "middle", g: 1, t: 13 }) : ""); }).join(""); }).join("") +
+      lignes(20, 14 + R2.length * 40 + 14, L) + `</svg>`; };
+  // Une trame et ses morceaux, de gauche à droite : o.parts = [[nom, taille], …] (les données sont plus larges) ; o.L : lignes dessous.
+  D.trame = (o) => { const P = o.parts || [], L = o.L || [], W = P.map((p) => (/donn/.test(p[0]) ? 150 : 62)), H = 62 + (L.length ? 8 + 17 * L.length : 0); let x = 20;
+    return svg(440, H, `Une trame : ${P.map((p) => p[0] + " (" + p[1] + ")").join(", ")}. ${L.join(". ")}.`, 490) +
+      P.map(([nom, tl], i) => { const x0 = x; x += W[i] + 4; return bo(x0, 10, W[i], 42, { f: /donn/.test(nom) ? B : GRIS, fo: /donn/.test(nom) ? 0.15 : 0.4, r: 3 }) + t(x0 + W[i] / 2, 27, nom, { a: "middle", t: 9.5 }) + ec(x0 + W[i] / 2, 44, tl, "middle"); }).join("") +
+      lignes(20, 76, L) + `</svg>`; };
+  // Les 7 couches du modèle OSI, de 1 (en bas) à 7 (en haut) : o.noms (écrire leurs noms), o.ici (la couche en couleur ; sans nom : « ? ») ; o.L : lignes à droite.
+  D.osi = (o) => { const N = ["Physique", "Liaison de données", "Réseau", "Transport", "Session", "Présentation", "Application"], L = o.L || [];
+    return svg(440, 214, `Les 7 couches du modèle OSI, de 1 en bas à 7 en haut.${o.ici ? " La couche " + o.ici + " est en couleur." : ""} ${L.join(". ")}.`, 490) +
+      [7, 6, 5, 4, 3, 2, 1].map((k, i) => { const y = 8 + i * 28, ici = o.ici === k; return bo(46, y, 200, 24, { f: ici ? O : GRIS, fo: ici ? 0.28 : 0.3, c: ici ? O : undefined, w: ici ? 2.2 : 1.2, r: 3 }) +
+        t(34, y + 17, String(k), { a: "end", g: 1, t: 11.5 }) + (o.noms ? t(146, y + 17, N[k - 1], { a: "middle", t: 10.5 }) : ici ? t(146, y + 17, "?", { a: "middle", t: 12 }) : ""); }).join("") +
+      lignes(264, 40, L) + `</svg>`; };
+
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();
