@@ -741,6 +741,73 @@
     ["la transition RECUL → RECHERCHE", () => stm("Robot sumo")],
     ["prioritaire", () => stm("Robot sumo")]
   ];
+
+  /* ---------- S12 · Algorithmique et intelligence artificielle ---------- */
+  // les nombres du code (les < et > du code sont écrits &lt; et &gt; dans l'énoncé)
+  const cd = (q, re) => (re.exec(aliTxt(q)) || []).slice(1);
+  const AL_BOUCLE = "Suis la boucle tour par tour, en notant les variables à chaque tour, jusqu'à ce que le test devienne faux.";
+  const MAT = "Lignes : la classe réelle ; colonnes : la classe prédite. La diagonale (réel = prédit) compte les bonnes réponses, les deux autres cases les erreurs.";
+  I["tsi-s12-algo-ia"] = [
+    ["Que vaut s à la fin ?", (b, q) => { const r2 = cd(q, /range\((\d+), (\d+)\)/);
+        if (r2.length) return D("algo", { debut: ["s = 0", "i = " + r2[0]], test: `i &lt; ${r2[1]} ?`, corps: ["s = s + i", "i = i + 1"], fin: ["s = ?"] });
+        const [a, n, k] = cd(q, /s = (\d+)\s+for i in range\((\d+)\):\s+s = s \+ (\d+)/); return D("algo", { debut: ["s = " + a, "i = 0"], test: `i &lt; ${n} ?`, corps: ["s = s + " + k, "i = i + 1"], fin: ["s = ?"] }); },
+      (b, q) => (/range\(\d+, \d+\)/.test(q.enonce) ? "range(a, b) donne a, a + 1, … jusqu'à b − 1 (b est exclu) : additionne ces valeurs de i à s." : "range(n) fait n tours (i = 0 à n − 1) : s augmente du même nombre à chaque tour, donc s = départ + n × ce nombre.")],
+    ["Que vaut n à la fin ?", (b, q) => { if (/while/.test(q.enonce)) { const [x0, Lm] = cd(q, /x = (\d+)\s+n = 0\s+while x &lt; (\d+)/); return D("algo", { debut: ["x = " + x0, "n = 0"], test: `x &lt; ${Lm} ?`, corps: ["x = x × 2", "n = n + 1"], fin: ["n = ?"] }); }
+        const [a, bb, p] = cd(q, /range\((\d+), (\d+), (\d+)\)/); return D("algo", { debut: ["n = 0", "i = " + a], test: `i &lt; ${bb} ?`, corps: ["n = n + 1", "i = i + " + p], fin: ["n = ?"] }); },
+      (b, q) => (/while/.test(q.enonce) ? AL_BOUCLE + " Ici x double à chaque tour et n compte les tours." : "i part de la première valeur et avance du pas tant qu'il reste plus petit que la deuxième : compte les tours.")],
+    ["Que vaut x à la fin ?", (b, q) => { const [x0, Lm] = cd(q, /x = (\d+)\s+n = 0\s+while x &lt; (\d+)/); return D("algo", { debut: ["x = " + x0, "n = 0"], test: `x &lt; ${Lm} ?`, corps: ["x = x × 2", "n = n + 1"], fin: ["x = ?"] }); },
+      AL_BOUCLE + " Ici x double à chaque tour : la boucle s'arrête dès que x atteint ou dépasse la limite."],
+    ["que vaut trajets à la fin", (b, q) => { const [B0, S, c] = cd(q, /batterie = (\d+)\s+trajets = 0\s+while batterie &gt; (\d+):\s+batterie = batterie - (\d+)/);
+        return D("algo", { debut: ["batterie = " + B0, "trajets = 0"], test: `batterie &gt; ${S} ?`, corps: ["batterie = batterie − " + c, "trajets = trajets + 1"], fin: ["trajets = ?"] }); },
+      AL_BOUCLE + " La batterie baisse à chaque trajet ; la boucle s'arrête dès que la batterie n'est plus au-dessus du seuil."],
+    ["Commande du chauffage d'un four", (b, q) => { const [t1, t2] = cd(q, /if T &lt; (\d+):[\s\S]*?elif T &lt; (\d+):/);
+        return D("algo", { debut: [b[0]], tests: [[`T &lt; ${t1} ?`, "P = 2000"], [`T &lt; ${t2} ?`, "P = 800"]], sinon: "P = 0", L: ["P = ?"] }); },
+      "Les tests se lisent dans l'ordre : le premier qui est vrai donne P, et les suivants ne sont pas lus. Si aucun n'est vrai, c'est le bloc else."],
+    ["Maison intelligente : T =", (b) => D("algo", { debut: [b[0], b[1]], tests: [["T &gt; 25 et H &lt; 60 ?", "ventilation"], ["T &gt; 25 ?", "climatisation"]], sinon: "veille", L: ["mode = ?"] }),
+      "Avec and, les deux conditions doivent être vraies. Les tests se lisent dans l'ordre : le premier vrai donne le mode."],
+    ["Conditionnement de", (b, q) => { const [a, k] = cd(q, /Conditionnement de (\d+) bouteilles par caisses de (\d+)/), r = /Que vaut reste/.test(aliTxt(q));
+        return D("plaque", { titre: "DIVISION ENTIÈRE", cases: [["bouteilles", "n = " + a], ["par caisse", k], [r ? "reste = n % " + k : "caisses = n // " + k, "?"]] }); },
+      "n // 6 : le nombre de caisses pleines (le quotient entier) ; n % 6 : les bouteilles qui restent. Vérifie : n = 6 × caisses + reste."],
+    ["Validation d'une saisie", (b, q) => D("algo", { debut: ["N = saisie"], test: "N &lt; 0 ou N &gt; 20 ?", corps: ["afficher « erreur »", "N = saisie"], fin: ["afficher N + 17"], L: ["saisies : " + b[0], /Combien de fois/.test(q.enonce) ? "« erreur » : ? fois" : "affiché : ?"] }),
+      "Chaque valeur hors de [0 ; 20] fait afficher « erreur » et redemander. La première valeur correcte arrête la boucle, puis le programme affiche N + 17."],
+    ["l'algorithme de RANSAC traite", (b) => D("plaque", { titre: "RANSAC SUR LE ROBOT DINO", cases: [["rangées", b[0]], ["un tour de boucle", b[1]], ["durée maximale", b[2]], ["Nb_Iterations_max", "?"]] }),
+      `Deux étapes : <b>1.</b> durée = rangées × Nb × durée d'un tour, toutes les durées en µs (1 ms = 1 000 µs). <b>2.</b> Nb = ${F("durée maximale", "rangées × durée d'un tour")}, arrondi à l'entier en dessous.`],
+    ["Que vaut x ?", (b, q) => { const [v, i, j] = cd(q, /L = \[([^\]]*)\]\s+x = L\[(-?\d+)\] \+ L\[(-?\d+)\]/); return D("liste", { v: (v || "").split(", "), neg: true, L: [`x = L[${i}] + L[${j}] = ?`] }); },
+      "Les indices commencent à 0 (la 1<sup>re</sup> case est L[0]) ; L[-1] est la dernière case."],
+    ["Que vaut i_max", (b, q) => { const [v] = cd(q, /scores = \[([^\]]*)\]/); return D("liste", { nom: "scores", v: (v || "").split(", "), L: ["i_​max = ?"] }); },
+      "La boucle garde le plus grand score vu jusque-là (score_max) et son indice (i_max) ; les indices vont de 0 à len − 1."],
+    ["Que vaut y ?", (b, q) => { const [f, p1, p2] = cd(q, /def (\w+)\((\w+), (\w+)\):/), [a1, a2] = cd(q, /y = \w+\(([-\d.]+), ([-\d.]+)\)/);
+        return D("boucle", { ouverte: true, E: `${p1} = ${a1} ; ${p2} = ${a2}`, blocs: [[`${f}(${p1}, ${p2})`]], S: "y = ?" }); },
+      "Les arguments remplacent les paramètres dans l'ordre (le 1<sup>er</sup> argument va dans le 1<sup>er</sup> paramètre), puis on calcule ce que la fonction renvoie (return)."],
+    ["L.append(", (b, q) => { const [n, k] = cd(q, /for i in range\((\d+)\):\s+L\.append\((\d+) \* i\)/), ex = (cd(q, /Que vaut (.*?) à la fin/)[0] || "len(L)");
+        return D("algo", { debut: ["L = [ ]", "i = 0"], test: `i &lt; ${n} ?`, corps: [`ajouter ${k} × i à L`, "i = i + 1"], fin: [ex + " = ?"] }); },
+      "Chaque tour ajoute une case à la fin de L : L = [0, k, 2k, …]. Les indices vont de 0 à len(L) − 1, et L[-1] est la dernière case."],
+    ["POS_MOYENNE", (b, q) => { const [v] = cd(q, /POS_RANGEE = \[([^\]]*)\]/); return D("liste", { nom: "POS_​RANGEE", v: (v || "").split(", "), L: ["POS_​MOYENNE = ?"] }); },
+      `Deux étapes : <b>1.</b> s = la somme des 4 positions. <b>2.</b> POS_MOYENNE = ${F("s", "4")}.`],
+    ["Pixel de composantes", (b) => D("neurone", { x: ["R", "V", "B"], w: ["× 0,11", "× 0,83", "× 0,06"], s: "G = ?", L: [b[0], "pixel : " + b[1]] }),
+      "Multiplie chaque composante par son coefficient, puis additionne les trois produits."],
+    ["Traitement d'image du robot DINO", (b, q) => { const v = cd(q, /R = (\d+), V = (\d+), B = (\d+)/); return D("plaque", { titre: b[0].toUpperCase(), cases: [["R (rouge)", v[0]], ["V (vert)", v[1]], ["B (bleu)", v[2]], ["après traitement", "?"]] }); },
+      "Deux étapes : <b>1.</b> G = 0,11 × R + 0,83 × V + 0,06 × B. <b>2.</b> compare G à 127."],
+    ["Neurone à 2 entrées", (b, q) => { const [x1, x2, w1, w2, bb] = cd(q, /x₁ = ([-\d,]+), x₂ = ([-\d,]+) ; poids w₁ = ([-\d,]+), w₂ = ([-\d,]+) ; biais b = ([-\d,]+)/);
+        return D("neurone", { x: ["x₁ = " + x1, "x₂ = " + x2], w: ["w₁ = " + w1, "w₂ = " + w2], b: "b = " + bb, s: "s = ?" }); },
+      "s = w₁ × x₁ + w₂ × x₂ + b : multiplie chaque entrée par son poids, additionne, puis ajoute le biais (attention aux signes)."],
+    ["Neurone de tri", (b, q) => { const [w1, w2, bb] = cd(q, /s = (\d+)·x₁ \+ (\d+)·x₂ − ([\d,]+)/); return D("neurone", { x: ["x₁", "x₂"], w: ["w₁ = " + w1, "w₂ = " + w2], b: "b = −" + bb, s: "s", act: "s ≥ 0 ?", y: "1 : salade" }); },
+      "Pour chaque plant : calcule s avec ses x₁ et x₂ ; il est classé salade si s ≥ 0. Compte les salades."],
+    ["Neurone à activation", (b, q) => D("neurone", { x: ["x₁", "x₂", "x₃"], w: ["w₁", "w₂", "w₃"], b: "b = " + (cd(q, /Biais b = ([-\d,]+)/)[0] || "?"), s: "s", act: "ReLU", y: "y = ?" }),
+      "Deux étapes : <b>1.</b> s = somme des entrées multipliées par leurs poids, plus le biais. <b>2.</b> ReLU : y = s si s est positif, sinon y = 0."],
+    ["Quel biais b faut-il", (b, q) => { const [w1, w2] = cd(q, /w₁ = ([-\d,]+), w₂ = ([-\d,]+)/), [x1, x2] = cd(q, /quand x₁ = (\d+) et x₂ = (\d+)/);
+        return D("neurone", { x: ["x₁ = " + x1, "x₂ = " + x2], w: ["w₁ = " + w1, "w₂ = " + w2], b: "b = ?", s: "s = 0" }); },
+      "s = w₁ × x₁ + w₂ × x₂ + b doit valoir 0, donc b = −(w₁ × x₁ + w₂ × x₂) : le biais est l'opposé de la somme des produits."],
+    ["images étiquetées :", (b, q) => { const [N, p] = cd(q, /dispose de (\d+) images étiquetées : (\d+) %/), test = /Nombre d'images de test/.test(q.enonce);
+        return D("barre", { total: N + " images étiquetées", parts: [["entraînement : " + p + " %", +p / 100, "#146c43"], ["test", 1 - p / 100, "#f08c00"]], L: [test ? "images de test = ?" : "images d'entraînement = ?"] }); },
+      `Deux étapes : <b>1.</b> entraînement = ${F("pourcentage", "100")} × nombre d'images. <b>2.</b> test = le reste (total − entraînement).`],
+    ["il en classe correctement", (b) => { const N = nbx(b[0]), ok = nbx(b[1]);
+        return D("barre", { total: b[0], parts: [["bien classées : " + b[1], N ? ok / N : 0.9, "#146c43"], ["erreurs", N ? 1 - ok / N : 0.1, "#b42318"]], L: ["taux de réussite = ? %"] }); },
+      `Taux de réussite = ${F("images bien classées", "images de test")} × 100.`],
+    ["Matrice de confusion d'un classifieur", null, (b, q) => (/Taux de réussite/.test(q.enonce) ? `Deux étapes : <b>1.</b> additionne les bonnes prédictions, sur la diagonale (réel = prédit). <b>2.</b> taux = ${F("bonnes prédictions", "total des images")} × 100.` : MAT)],
+    ["que modifie-t-on ?", () => D("neurone", { x: ["x₁", "x₂"], w: ["w₁ ?", "w₂ ?"], b: "b ?", s: "s" })],
+    ["Rôle de la fonction d'activation", () => D("neurone", { x: ["x₁", "x₂"], w: ["w₁", "w₂"], b: "b", s: "s", act: "?", y: "y" })]
+  ];
   // dans les indices, « R_B » s'écrit avec le B en indice (dans les dessins, c'est assets/dessins.js qui le fait)
   I["tsi-s7-statique"].forEach((e) => { if (typeof e[2] === "string") e[2] = e[2].replace(/_([A-Za-z0-9]+)/g, "<sub>$1</sub>"); });
 })();

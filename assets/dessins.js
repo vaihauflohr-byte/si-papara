@@ -699,5 +699,50 @@
       (o.fin || []).map((f) => rond(f.x, f.y, 8.5, { w: 1.6 }) + rond(f.x, f.y, 5, { f: "currentColor", w: 0 }) + fl(f.de[0], f.de[1], f.x - 10, f.y, { w: 1.5, k: 7 })).join("") +
       lignes(o.Lx === undefined ? 14 : o.Lx, o.Ly === undefined ? H - 6 - 17 * (L.length - 1) : o.Ly, L, { t: 10.5 }) + `</svg>`; };
 
+  /* ---------- Terminale, séquence 12 : algorithmique et intelligence artificielle ---------- */
+  // Un organigramme. Boucle (o.test) : le bloc de départ o.debut (lignes), le losange o.test, le bloc répété o.corps (à droite, sur « oui ») et son retour avant le test,
+  // puis o.fin sous le losange (« non »). Choix (o.tests = [[condition, action], …], o.sinon) : des losanges l'un sous l'autre, chaque « oui » mène à son action à droite,
+  // le dernier « non » à o.sinon. o.L : lignes à droite, en bas. Écrire « &lt; » et « &gt; » pour < et >.
+  D.algo = (o) => { const L = o.L || [];
+    const bloc = (x, y, w, T) => { const h = 10 + 14 * T.length; return { h, s: bo(x, y, w, h, { f: GRIS, fo: 0.35, r: 3 }) + T.map((s, k) => t(x + w / 2, y + 16 + 14 * k, s, { a: "middle", t: 10.5, g: 1 })).join("") }; };
+    const los = (cx, cy, s) => che(`M${cx - 94} ${cy} L${cx} ${cy - 25} L${cx + 94} ${cy} L${cx} ${cy + 25} Z`, { f: O, fo: 0.15 }) + t(cx, cy + 4, s, { a: "middle", t: 10.5, g: 1, c: "currentColor" });   // un test, pas une inconnue : pas en rouge
+    let c = "", y = 8, bas;
+    const d = bloc(36, y, 188, o.debut || []); c += d.s; y += d.h;
+    if (o.tests) {
+      o.tests.forEach((tt) => { const cy = y + 45; c += fl(130, y, 130, cy - 26, { w: 1.4, k: 6 }) + los(130, cy, tt[0]);
+        const a = bloc(266, cy - 12, 186, [tt[1]]); c += fl(225, cy, 264, cy, { w: 1.4, k: 6 }) + t(244, cy - 6, "oui", { a: "middle", t: 9.5 }) + a.s + t(124, cy + 40, "non", { a: "end", t: 9.5 }); y = cy + 25; });
+      bas = y + 20; c += fl(130, y, 130, bas - 1, { w: 1.4, k: 6 }) + bloc(36, bas, 188, [o.sinon]).s; bas += 24;
+    } else {
+      const cy = y + 51, cor = bloc(266, cy - (10 + 14 * (o.corps || []).length) / 2, 186, o.corps || []), yJ = y + 13;
+      c += che(`M130 ${y} V${cy - 26}`, { w: 1.4 }) + `<polygon points="130,${cy - 25} 126,${cy - 33} 134,${cy - 33}" fill="currentColor"/>` + los(130, cy, o.test) +
+        fl(225, cy, 264, cy, { w: 1.4, k: 6 }) + t(244, cy - 6, "oui", { a: "middle", t: 9.5 }) + cor.s +
+        che(`M359 ${cy - cor.h / 2} V${yJ} H130`, { w: 1.4 }) + rond(130, yJ, 2.6, { f: "currentColor", w: 0 });
+      const f = bloc(36, cy + 47, 188, o.fin || []); c += fl(130, cy + 25, 130, cy + 46, { w: 1.4, k: 6 }) + t(124, cy + 41, "non", { a: "end", t: 9.5 }) + f.s; bas = cy + 47 + f.h;
+    }
+    const Ly = bas - 8 - 17 * Math.max(0, L.length - 1) + 4, H = Math.max(bas, Ly + 17 * Math.max(0, L.length - 1)) + 8;
+    return svg(460, H, `Un organigramme : ${[].concat(o.debut || [], o.test ? [o.test, "oui : " + (o.corps || []).join(", "), "non : " + (o.fin || []).join(", ")] : (o.tests || []).map((tt) => `${tt[0]} oui : ${tt[1]}`).concat(["sinon : " + o.sinon])).join(" ; ")}. ${L.join(". ")}.`.replace(/&lt;/g, "<").replace(/&gt;/g, ">"), 510) +
+      c + lignes(266, Ly, L, { t: 10.5 }) + `</svg>`; };
+  // Une liste Python : ses cases, leurs indices dessous (o.neg : aussi ceux qui partent de la fin, −1, −2…). o.nom ; o.v (les valeurs) ; o.L : lignes dessous.
+  D.liste = (o) => { const v = o.v || [], n = v.length, w = Math.min(54, 300 / Math.max(n, 1)), x0 = 150, L = o.L || [], H = (o.neg ? 92 : 76) + 17 * L.length;
+    return svg(460, H, `La liste ${o.nom || "L"} : ${v.join(", ")}. Indices de 0 à ${n - 1}${o.neg ? `, ou de −${n} à −1 en partant de la fin` : ""}. ${L.join(". ")}.`, 510) +
+      t(x0 - 10, 40, (o.nom || "L") + " =", { a: "end", g: 1, t: 12 }) +
+      v.map((x, i) => bo(x0 + i * w, 20, w, 30, { f: GRIS, fo: 0.35, r: 0 }) + t(x0 + i * w + w / 2, 40, String(x), { a: "middle", g: 1, t: 12 }) +
+        t(x0 + i * w + w / 2, 66, String(i), { a: "middle", t: 10, c: B }) + (o.neg ? t(x0 + i * w + w / 2, 82, String(i - n), { a: "middle", t: 10, c: V }) : "")).join("") +
+      t(x0 - 10, 66, "indice", { a: "end", t: 9.5, c: B }) + (o.neg ? t(x0 - 10, 82, "depuis la fin", { a: "end", t: 9.5, c: V }) : "") + lignes(14, H - 8 - 17 * Math.max(0, L.length - 1), L, { t: 10.5 }) + `</svg>`; };
+  // Un neurone : les entrées o.x à gauche, leurs poids o.w sur les flèches, la somme Σ, le biais o.b (en haut), la somme pondérée o.s ; o.act : la fonction d'activation (une boîte), o.y : la sortie ;
+  // o.L : lignes dessous (sert aussi pour une somme pondérée qui n'est pas un neurone : le niveau de gris d'un pixel).
+  D.neurone = (o) => { const x = o.x || [], n = x.length, W = o.w || [], Y = (i) => (n === 1 ? 74 : 30 + i * (88 / (n - 1))), cx = 250, cy = 74, L = o.L || [];
+    return svg(460, 140 + 17 * L.length, `Un neurone : ${x.map((s, i) => `entrée ${s}${W[i] ? ", poids " + W[i] : ""}`).join(" ; ")} ; une somme Σ${o.b ? `, le biais ${o.b}` : ""}. ${[o.s, o.act, o.y].filter(Boolean).join(". ")}.`, 510) +
+      x.map((s, i) => { const yb = cy + (Y(i) - cy) * 0.12, yl = Y(i) + (yb - Y(i)) * (60 / 137);
+        return t(84, Y(i) + 4, s, { a: "end", g: 1, t: 10.5 }) + fl(90, Y(i), cx - 23, +yb.toFixed(1), { w: 1.4, k: 6 }) + (W[i] ? t(150, +(yl - 9).toFixed(1), W[i], { a: "middle", t: 10, g: 1, c: rq(W[i], B) }) : ""); }).join("") +
+      rond(cx, cy, 22, { f: GRIS, fo: 0.35, w: 1.6 }) + t(cx, cy + 6, "Σ", { a: "middle", t: 17, g: 1 }) + (o.b ? fl(cx, 10, cx, cy - 23, { w: 1.4, k: 6 }) + t(cx + 8, 22, o.b, { g: 1, t: 10.5, c: rq(o.b, B) }) : "") +
+      (o.act ? fl(cx + 23, cy, 330, cy, { w: 1.4, k: 6 }) + (o.s ? t(300, cy - 8, o.s, { a: "middle", g: 1, t: 10.5 }) : "") + bo(332, cy - 16, 66, 32, { f: O, fo: 0.2 }) + t(365, cy + 4, o.act, { a: "middle", g: 1, t: 10.5, c: o.act === "?" ? undefined : "currentColor" }) +
+          fl(399, cy, 452, cy, { w: 1.4, k: 6 }) + (o.y ? t(452, cy - 8, o.y, { a: "end", g: 1, t: 10.5 }) : "")
+        : fl(cx + 23, cy, 452, cy, { w: 1.4, k: 6 }) + (o.s ? t(452, cy - 8, o.s, { a: "end", g: 1, t: 10.5 }) : "")) + lignes(14, 148, L, { t: 10.5 }) + `</svg>`; };
+  // Une barre partagée : o.total (au-dessus) ; o.parts = [[texte, fraction, couleur], …], le texte sous sa part ; o.L : lignes dessous.
+  D.barre = (o) => { const P = o.parts || [], L = o.L || [], H = 96 + 17 * L.length; let x = 30;
+    return svg(460, H, `${o.total || ""} : ${P.map((p) => p[0]).join(", ")}. ${L.join(". ")}.`, 510) + (o.total ? t(230, 20, o.total, { a: "middle", g: 1, t: 11.5 }) : "") +
+      P.map((p) => { const w = 400 * p[1], s = bo(+x.toFixed(1), 30, +w.toFixed(1), 30, { f: p[2] || GRIS, fo: 0.35, r: 0 }) + t(+(x + w / 2).toFixed(1), 78, p[0], { a: "middle", g: 1, t: 10.5 }); x += w; return s; }).join("") + lignes(30, 104, L, { t: 10.5 }) + `</svg>`; };
+
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();
