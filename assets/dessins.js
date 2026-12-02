@@ -1105,9 +1105,9 @@
             ec(X(k) + 41, y + 19, oc[k] || "?", "middle", null, /^[01]{8}$/.test(oc[k] || "") ? 10.5 : 12.5) + (k < 3 ? t(X(k) + 86, y + 21, ".", { a: "middle", g: 1, t: 13 }) : ""); }).join(""); }).join("") +
       lignes(20, 14 + R2.length * 40 + 14, L) + `</svg>`; };
   // Une trame et ses morceaux, de gauche à droite : o.parts = [[nom, taille], …] (les données sont plus larges) ; o.L : lignes dessous.
-  D.trame = (o) => { const P = o.parts || [], L = o.L || [], W = P.map((p) => (/donn/.test(p[0]) ? 150 : 62)), H = 62 + (L.length ? 8 + 17 * L.length : 0); let x = 20;
+  D.trame = (o) => { const P = o.parts || [], L = o.L || [], W = P.map((p) => (/donn/.test(p[0]) ? (o.etroit ? 90 : 150) : o.etroit ? 50 : 62)), H = 62 + (L.length ? 8 + 17 * L.length : 0); let x = 20;
     return svg(440, H, `Une trame : ${P.map((p) => p[0] + " (" + p[1] + ")").join(", ")}. ${L.join(". ")}.`, 490) +
-      P.map(([nom, tl], i) => { const x0 = x; x += W[i] + 4; return bo(x0, 10, W[i], 42, { f: /donn/.test(nom) ? B : GRIS, fo: /donn/.test(nom) ? 0.15 : 0.4, r: 3 }) + t(x0 + W[i] / 2, 27, nom, { a: "middle", t: 9.5 }) + ec(x0 + W[i] / 2, 44, tl, "middle"); }).join("") +
+      P.map(([nom, tl], i) => { const x0 = x; x += W[i] + 4; return bo(x0, 10, W[i], 42, { f: /donn/.test(nom) ? B : GRIS, fo: /donn/.test(nom) ? 0.15 : 0.4, r: 3 }) + t(x0 + W[i] / 2, 27, nom, { a: "middle", t: o.etroit ? 8.5 : 9.5 }) + ec(x0 + W[i] / 2, 44, tl, "middle"); }).join("") +
       lignes(20, 76, L) + `</svg>`; };
   // Les 7 couches du modèle OSI, de 1 (en bas) à 7 (en haut) : o.noms (écrire leurs noms), o.ici (la couche en couleur ; sans nom : « ? ») ; o.L : lignes à droite.
   D.osi = (o) => { const N = ["Physique", "Liaison de données", "Réseau", "Transport", "Session", "Présentation", "Application"], L = o.L || [];
@@ -1120,7 +1120,7 @@
   // Le tableau des rangs d'un nombre, une case par chiffre : o.ch (le contenu des cases : un chiffre, « ? » ou "") ; o.tc : la taille du texte des cases ;
   // o.haut : ce qu'on écrit au-dessus de chaque case (les poids ; "" : rien), o.tHaut : son titre (« poids ») ; o.bas : dessous (true : les rangs, de n − 1 à 0), o.tBas : son titre (« rang ») ;
   // o.groupe : des paquets de o.groupe cases comptés depuis la droite (un petit écart entre eux), o.gh : ce qu'on écrit au-dessus de chaque paquet (null : rien), o.gici : les paquets en couleur ;
-  // o.ici : les cases en couleur ; o.titre : le nombre, en haut à gauche ; o.acc : un trait sous toutes les cases et son texte (« 9 bits ») ; o.L : lignes dessous.
+  // o.ici : les cases en couleur ; o.titre : le nombre, en haut à gauche ; o.acc : un trait sous toutes les cases et son texte (« 9 bits »), o.accs = [[i0, i1, texte], …] : sous une partie des cases ; o.L : lignes dessous.
   D.cases = (o) => { const C = o.ch || [], n = Math.max(1, C.length), g = o.groupe || 0, G = g ? Math.ceil(n / g) : 1, gap = g ? 10 : 0,
       w = +Math.min(40, (340 - (G - 1) * gap) / n).toFixed(1), gi = (i) => (g ? G - 1 - Math.floor((n - 1 - i) / g) : 0), x0 = +(84 + (340 - n * w - (G - 1) * gap) / 2).toFixed(1),
       X = (i) => +(x0 + i * w + gi(i) * gap).toFixed(1), xm = (i) => +(X(i) + w / 2).toFixed(1), haut = o.haut || [], bas = o.bas === true ? C.map((_, i) => String(n - 1 - i)) : o.bas || [],
@@ -1134,8 +1134,9 @@
     if (haut.length) { s += (o.tHaut === "" ? "" : t(x0 - 8, y + 11, o.tHaut || "poids", { a: "end", t: 9.5, c: B })) + haut.map((h, i) => (vide(h) ? "" : t(xm(i), y + 11, h, { a: "middle", t: tp, g: 1, c: rq(h, B) }))).join(""); y += 16; }
     s += C.map((c, i) => { const k = ici.includes(i); return bo(X(i), y, w, 30, { f: k ? O : GRIS, fo: k ? 0.28 : 0.35, c: k ? O : undefined, w: k ? 2.2 : 1.2, r: 0 }) + (vide(c) ? "" : t(xm(i), y + 20, c, { a: "middle", g: 1, t: tc })); }).join("");
     y += 30;
-    if (bas.length) { s += t(x0 - 8, y + 14, o.tBas || "rang", { a: "end", t: 9.5 }) + bas.map((h, i) => (vide(h) ? "" : t(xm(i), y + 14, h, { a: "middle", t: tp }))).join(""); y += 20; }
-    if (o.acc) { const xa = X(0), xb = X(n - 1) + w; s += l(xa, y + 9, xb, y + 9, { w: 1 }) + l(xa, y + 4, xa, y + 9, { w: 1 }) + l(xb, y + 4, xb, y + 9, { w: 1 }) + t(+((xa + xb) / 2).toFixed(1), y + 24, o.acc, { a: "middle", g: 1, t: 11 }); y += 30; }
+    if (bas.length) { s += (o.tBas === "" ? "" : t(x0 - 8, y + 14, o.tBas || "rang", { a: "end", t: 9.5 })) + bas.map((h, i) => (vide(h) ? "" : t(xm(i), y + 14, h, { a: "middle", t: tp }))).join(""); y += 20; }
+    const A = o.accs || (o.acc ? [[0, n - 1, o.acc]] : []);
+    if (A.length) { A.forEach(([i0, i1, tx]) => { const xa = X(i0) + 1, xb = X(i1) + w - 1; s += l(xa, y + 9, xb, y + 9, { w: 1 }) + l(xa, y + 4, xa, y + 9, { w: 1 }) + l(xb, y + 4, xb, y + 9, { w: 1 }) + t(+((xa + xb) / 2).toFixed(1), y + 24, tx, { a: "middle", g: 1, t: i1 > i0 ? 11 : 9.5 }); }); y += 30; }
     const H = Math.round(y + (L.length ? 10 + 17 * L.length : 4));
     return svg(440, H, `${o.titre ? o.titre + " : " : ""}un tableau de ${n} case${n > 1 ? "s" : ""}${C.some((c) => !vide(c)) ? " (" + C.map((c) => (vide(c) ? "vide" : c)).join(", ") + ")" : ""}${haut.some((h) => !vide(h)) ? " ; au-dessus : " + haut.map((h) => (vide(h) ? "rien" : h)).join(", ") : ""}. ${L.join(". ")}.`, 490) +
       s + lignes(20, y + 18, L) + `</svg>`; };
@@ -1167,6 +1168,40 @@
       Lg.map((s, i) => { const y = 36 + i * 26; return l(x0, y, x0 + wi + m * w, y, { w: i ? 0.8 : 1.4, o: i ? 0.45 : undefined }) + t(x0 + 10, y + 17, s, { t: 11.5, c: "currentColor" }) +
         V2.map((_, j) => (val(i, j) ? t(x0 + wi + j * w + w / 2, y + 18, val(i, j), { a: "middle", g: 1, t: 13 }) : "")).join(""); }).join("") +
       lignes(20, 36 + n * 26 + 24, L) + `</svg>`; };
+
+  /* ---------- Première SI, séquence 5 : transmissions et bus (trame série, série ou parallèle, niveaux d'un signal) ---------- */
+  // Une trame série asynchrone (UART) : le repos à 1, le start, o.d bits de données (D0 d'abord), o.p bit de parité (0 ou 1), o.s bits de stop ; au-dessus, le niveau de la ligne (données : haut ou bas) ;
+  // o.Tbit : la durée d'un bit, cotée sous le start ; o.acc : un texte sous toute la trame ; o.L : lignes dessous.
+  D.uart = (o) => { const d = o.d || 8, p = o.p ? 1 : 0, s2 = o.s || 1, C = ["start"].concat(Array.from({ length: d }, (_, i) => "D_" + i), p ? ["P"] : [], Array(s2).fill("stop")), n = C.length,
+      w = +Math.min(30, 330 / n).toFixed(1), x0 = 70, X = (i) => +(x0 + i * w).toFixed(1), hi = 22, lo = 42, mi = 32, L = o.L || [];
+    let sig = `M20 ${hi} H${x0} V${lo} H${X(1)}`, bus = "";
+    C.forEach((c, i) => { if (i === 0) return; const a = X(i), b2 = X(i + 1); if (c === "stop") { sig += ` M${a} ${hi} H${b2}`; return; }
+      bus += `M${a} ${mi} L${a + 3} ${hi} H${b2 - 3} L${b2} ${mi} L${b2 - 3} ${lo} H${a + 3} Z`; });
+    sig += ` H${X(n) + 16}`;
+    let y = 80, z = "";
+    if (o.Tbit) { z += cote(X(0), y + 9, X(1), y + 9, { c: O }) + t(X(0), y + 24, o.Tbit, { g: 1, t: 10.5 }); y += 30; }
+    if (o.acc) { const xa = X(0), xb = X(n); z += l(xa, y + 9, xb, y + 9, { w: 1 }) + l(xa, y + 4, xa, y + 9, { w: 1 }) + l(xb, y + 4, xb, y + 9, { w: 1 }) + t(+((xa + xb) / 2).toFixed(1), y + 24, o.acc, { a: "middle", g: 1, t: 11 }); y += 30; }
+    const H = Math.round(y + (L.length ? 12 + 17 * L.length : 6));
+    return svg(440, H, `Une trame série asynchrone : la ligne au repos à 1, un bit de start à 0, ${d} bits de données${p ? ", un bit de parité" : ""}, ${s2} bit${s2 > 1 ? "s" : ""} de stop à 1. ${[o.Tbit, o.acc].concat(L).filter(Boolean).join(". ")}.`, 490) +
+      t(22, hi - 6, "repos", { t: 9 }) + che(bus, { c: B, w: 1.4, f: B, fo: 0.08 }) + che(sig, { c: B, w: 2.2 }) +
+      C.map((c, i) => { const k = c === "start" || c === "stop" ? GRIS : c === "P" ? O : B; return bo(X(i), 52, w, 28, { f: k, fo: k === GRIS ? 0.55 : 0.16, r: 0, w: 1.1 }) + t(+(X(i) + w / 2).toFixed(1), 70, c, { a: "middle", t: c.length > 3 ? 8 : 9.5, g: 1 }); }).join("") +
+      z + lignes(20, y + 18, L) + `</svg>`; };
+  // Une liaison série (o.mode = "serie" : un fil, les bits d'un octet l'un après l'autre) ou parallèle (8 fils, les 8 bits ensemble), entre un émetteur et un récepteur ; o.L : lignes dessous.
+  D.liaison = (o) => { const par = o.mode === "parallele", L = o.L || [], Y = (i) => 17 + i * 15, yS = 62, H = (par ? 150 : 104) + (L.length ? 10 + 17 * L.length : 0), xA = 96, xB = 352;
+    const cel = (x, y, s3) => `<rect x="${x}" y="${y - 6}" width="22" height="12" fill="var(--paper, #fff)"/>` + bo(x, y - 6, 22, 12, { f: B, fo: 0.16, r: 1, w: 1 }) + t(x + 11, y + 3.5, s3, { a: "middle", t: 8 });
+    return svg(440, H, `Une liaison ${par ? "parallèle : 8 fils, les 8 bits d'un octet passent en même temps" : "série : 1 fil, les bits d'un octet passent l'un après l'autre"}. ${L.join(". ")}.`, 490) +
+      bo(20, par ? 10 : 40, 76, par ? 120 : 44, { f: GRIS, fo: 0.5 }) + t(58, par ? 74 : 66, "émetteur", { a: "middle", t: 10, g: 1 }) + bo(xB, par ? 10 : 40, 76, par ? 120 : 44, { f: GRIS, fo: 0.5 }) + t(xB + 38, par ? 74 : 66, "récepteur", { a: "middle", t: 10, g: 1 }) +
+      (par ? Array.from({ length: 8 }, (_, i) => l(xA, Y(i) + 3, xB, Y(i) + 3, { w: 1.2 }) + cel(213, Y(i) + 3, "b" + i)).join("") + t(224, 146, "8 fils : les 8 bits passent ensemble", { a: "middle", g: 1, t: 10.5 })
+        : l(xA, yS, xB, yS, { w: 1.4 }) + Array.from({ length: 8 }, (_, i) => cel(118 + i * 26, yS, "b" + i)).join("") + t(224, 96, "1 fil : les bits passent l'un après l'autre", { a: "middle", g: 1, t: 10.5 })) +
+      lignes(20, (par ? 150 : 104) + 14, L) + `</svg>`; };
+  // Un signal à o.M niveaux de tension (2 à 16) : six symboles, un niveau chacun ; o.L : lignes à droite.
+  D.niveaux = (o) => { const M = Math.max(2, Math.min(16, o.M || 4)), Y = (k) => +(112 - k * (90 / (M - 1))).toFixed(1), x0 = 44, w = 38, P2 = [M - 1, 1, Math.floor(M / 2), 0, M - 2, Math.ceil(M / 3)], L = o.L || [];
+    let d = ""; P2.forEach((k, i) => { d += (i ? ` V${Y(k)}` : `M${x0} ${Y(k)}`) + ` H${x0 + (i + 1) * w}`; });
+    return svg(440, 152, `Un signal à ${M} niveaux de tension : chaque symbole prend un des ${M} niveaux. ${L.join(". ")}.`, 490) +
+      Array.from({ length: M }, (_, k) => l(x0, Y(k), x0 + 6 * w, Y(k), { w: 0.8, d: "3 3", c: GRIS })).join("") + Array.from({ length: 7 }, (_, i) => l(x0 + i * w, 16, x0 + i * w, 116, { w: 0.8, d: "2 3", o: 0.5 })).join("") +
+      che(d, { c: B, w: 2.4 }) + l(x0 - 10, Y(0), x0 - 10, Y(M - 1), { w: 1 }) + l(x0 - 14, Y(0), x0 - 6, Y(0), { w: 1 }) + l(x0 - 14, Y(M - 1), x0 - 6, Y(M - 1), { w: 1 }) +
+      t(x0 - 16, 70, M + " niveaux", { a: "middle", g: 1, t: 10 }).replace("<text ", `<text transform="rotate(-90 ${x0 - 16} 70)" `) + cote(x0, 130, x0 + w, 130, { c: O }) + t(x0 + w / 2, 145, "1 symbole", { a: "middle", t: 9.5 }) +
+      lignes(x0 + 6 * w + 18, 40, L, { t: 10.5 }) + `</svg>`; };
 
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();
