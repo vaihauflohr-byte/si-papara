@@ -1,0 +1,102 @@
+/* =====================================================================
+   Les figures des questions « type bac » des flashs (contenu/flashs-bac.js), comme dans entrainements/bac-si.html.
+   FICHIER FABRIQUÉ par outils/flash-bac/construire.py à partir de la feuille de bac-si.html : ne pas le modifier à la main.
+   Les règles sont limitées aux figures (.fl-bac) ; les pointes de flèche (.m-*) sont les marqueurs injectés par assets/flash.js.
+   ===================================================================== */
+:root { --coulomb: #c2410c; --grid: #e3e9ef; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --coulomb: #f29b6b; --grid: #1a242e; } }
+.fl-bac .f { font-family:var(--f-mono);font-weight:600;color:var(--coulomb);white-space:nowrap }
+.fl-bac pre.code { margin:0;background:var(--paper);border:1px solid var(--rule);border-left:3px solid var(--accent);border-radius:4px;padding:12px 14px;font:14px/1.6 var(--f-mono);overflow-x:auto;white-space:pre;color:var(--ink) }
+.fl-bac pre.code .kw { color:var(--accent);font-weight:600 }
+.fl-bac pre.code .bl { background:var(--warn-soft);color:var(--warn);font-weight:600;padding:0 2px;border-radius:2px }
+.fl-bac .v-ink { stroke:var(--ink);stroke-width:1.6;fill:none }
+.fl-bac .v-thin { stroke:var(--ink);stroke-width:1.1;fill:none }
+.fl-bac .fn-b rect { fill:var(--ink);fill-opacity:.055;stroke:none }
+.fl-bac .v-hatch { stroke:var(--ink-3);stroke-width:1 }
+.fl-bac .v-block { fill:var(--paper-2);fill-opacity:.9;stroke:var(--ink);stroke-width:1.5 }
+.fl-bac .v-body { fill:var(--paper-2);stroke:var(--ink);stroke-width:1.5 }
+.fl-bac .v-box { fill:var(--paper);stroke:var(--ink);stroke-width:1.3 }
+.fl-bac .v-boxq { fill:var(--warn-soft);stroke:var(--warn);stroke-width:1.5;stroke-dasharray:4 3 }
+.fl-bac .v-wheel { fill:var(--paper);stroke:var(--ink);stroke-width:2 }
+.fl-bac .v-piv { fill:var(--paper);stroke:var(--ink);stroke-width:1.6 }
+.fl-bac .v-vec { stroke:var(--ink);stroke-width:2.4;fill:none }
+.fl-bac .v-f { stroke:var(--ink-2);stroke-width:2;fill:none }
+.fl-bac .v-n { stroke:var(--accent);stroke-width:2.4;fill:none }
+.fl-bac .v-t { stroke:var(--coulomb);stroke-width:2.6;fill:none }
+.fl-bac .v-r { stroke:var(--coulomb);stroke-width:2.6;fill:none }
+.fl-bac .v-inf { stroke:var(--ink-3);stroke-width:1.6;stroke-dasharray:5 4;fill:none }
+.fl-bac .v-dash { stroke:var(--ink-3);stroke-width:1.2;stroke-dasharray:4 4;fill:none }
+.fl-bac .v-grid { stroke:var(--rule);stroke-width:1 }
+.fl-bac .v-curve { stroke:var(--accent);stroke-width:2.6;fill:none }
+.fl-bac .v-cote { stroke:var(--ink-3);stroke-width:1;fill:none }
+.fl-bac .v-cone { fill:var(--coulomb);fill-opacity:.12;stroke:var(--coulomb);stroke-width:1.3;stroke-dasharray:5 4 }
+.fl-bac .v-lab { fill:var(--ink);font-family:var(--f-mono);font-size:15px;font-weight:600 }
+.fl-bac .v-lab.a { fill:var(--accent) }
+.fl-bac .v-lab.c { fill:var(--coulomb) }
+.fl-bac .v-lab.s { font-size:12.5px;font-weight:500 }
+.fl-bac .v-cap { fill:var(--ink-3);font-family:var(--f-body);font-size:12px }
+.fl-bac .v-sm { fill:var(--ink);font-family:var(--f-body);font-size:10.5px }
+.fl-bac .v-smb { fill:var(--ink);font-family:var(--f-body);font-size:11px;font-weight:600 }
+.fl-bac .v-q { fill:var(--coulomb);font-family:var(--f-mono);font-size:26px;font-weight:600 }
+.fl-bac .v-numc { fill:var(--paper);stroke:var(--ink);stroke-width:1.5 }
+.fl-bac .v-numt { fill:var(--ink);font-family:var(--f-mono);font-size:13px;font-weight:600 }
+.fl-bac .v-pt { fill:var(--ink) }
+.m-k { fill:var(--ink) }
+.m-a { fill:var(--accent) }
+.m-c { fill:var(--coulomb) }
+.m-f { fill:var(--ink-2) }
+.m-d { fill:var(--ink-3) }
+.fl-bac .frac { display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.12;margin:0 .12em }
+.fl-bac .frac>.nu { padding:0 .2em .06em;border-bottom:1.5px solid currentColor }
+.fl-bac .frac>.de { padding:.06em .2em 0 }
+.fl-bac .frac>.sr { position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap }
+.fl-bac .doc { margin:0 0 12px;background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);overflow:hidden;box-shadow:0 1px 2px rgba(21,32,43,.05) }
+.fl-bac .doc:last-child { margin-bottom:0 }
+.fl-bac .doc figcaption { display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-bottom:1px solid var(--rule-2);background:var(--paper-2);font-size:.86rem;line-height:1.3;color:var(--ink-2) }
+.fl-bac .doc figcaption b { font-family:var(--f-disp);font-weight:700;font-size:.92rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);white-space:nowrap }
+.fl-bac .doc figcaption>span { min-width:0 }
+.fl-bac .doc-c { padding:12px;background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:20px 20px }
+.fl-bac .doc-c>svg { display:block;width:100%;height:auto;max-height:340px }
+.fl-bac .doc-c sub { font-size:.72em;line-height:0 }
+.fl-bac .d2-chaine { display:flex;align-items:stretch;justify-content:center;gap:0 }
+.fl-bac .d2-b { flex:1 1 0;min-width:0;max-width:190px;display:flex;flex-direction:column;justify-content:center;background:var(--paper);border:1.5px solid var(--ink);border-radius:5px;padding:7px 9px;text-align:center }
+.fl-bac .d2-b.q { border-style:dashed;border-color:var(--warn);background:var(--warn-soft) }
+.fl-bac .d2-bt { font-weight:700;font-size:.92rem;line-height:1.25 }
+.fl-bac .d2-bl { font-family:var(--f-mono);font-size:.82rem;line-height:1.35;color:var(--ink);margin-top:2px }
+.fl-bac .d2-bl .frac { font-size:.92em }
+.fl-bac .d2-bl { overflow-wrap:anywhere }
+.fl-bac .d2-chaine.n4 .d2-b { padding:7px 6px }
+.fl-bac .d2-chaine.n4 .d2-bt { font-size:.86rem }
+.fl-bac .d2-chaine.n4 .d2-bl { font-size:.74rem }
+.fl-bac .d2-chaine.n4 .d2-l { min-width:26px;padding:0 2px }
+.fl-bac .d2-chaine.n4 .d2-l i { min-width:20px }
+.fl-bac .d2-l { flex:0 0 auto;min-width:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 3px;font-family:var(--f-mono);font-size:.78rem;font-weight:600;color:var(--coulomb);line-height:1.2;white-space:nowrap }
+.fl-bac .d2-l i { display:block;position:relative;width:100%;min-width:26px;height:2px;background:var(--coulomb);margin:3px 0 }
+.fl-bac .d2-l i::after { content:"";position:absolute;right:-1px;top:-4px;border-left:7px solid var(--coulomb);border-top:5px solid transparent;border-bottom:5px solid transparent }
+@media (max-width:560px) { .fl-bac .d2-chaine { flex-direction:column;align-items:stretch } }
+@media (max-width:560px) { .fl-bac .d2-b { max-width:none;flex:none;padding:6px 10px } }
+@media (max-width:560px) { .fl-bac .d2-b .d2-bl { display:inline-block;margin:2px 7px 0 } }
+@media (max-width:560px) { .fl-bac .d2-l { flex-direction:row;min-width:0;gap:8px;padding:3px 0 } }
+@media (max-width:560px) { .fl-bac .d2-l i { width:2px;min-width:2px;height:16px;margin:0 2px } }
+@media (max-width:560px) { .fl-bac .d2-l i::after { right:auto;left:-4px;top:auto;bottom:-1px;border-top:7px solid var(--coulomb);border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:0 } }
+.fl-bac .d2-exig { display:flex;flex-direction:column;align-items:center;gap:0 }
+.fl-bac .d2-reqs { display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;width:100% }
+.fl-bac .d2-req { background:var(--paper);border:1.5px solid var(--ink);border-radius:3px;font-size:.84rem;line-height:1.35;min-width:0 }
+.fl-bac .d2-rh { padding:5px 8px;border-bottom:1.5px solid var(--ink);text-align:center }
+.fl-bac .d2-rh i { display:block;font-size:.76rem;color:var(--ink-3) }
+.fl-bac .d2-rh b { font-weight:700 }
+.fl-bac .d2-rb { padding:6px 9px }
+.fl-bac .d2-rb>div+div { margin-top:2px }
+.fl-bac .d2-fiche { width:100%;border-collapse:collapse;background:var(--paper);border:1.5px solid var(--ink);font-size:.86rem;line-height:1.35 }
+.fl-bac .d2-fiche caption { caption-side:top;text-align:left;font-weight:700;padding:0 0 6px }
+.fl-bac .d2-fiche th, .fl-bac .d2-fiche td { padding:5px 9px;border-bottom:1px solid var(--rule);text-align:left;font-weight:400;vertical-align:top }
+.fl-bac .d2-fiche tr:last-child th, .fl-bac .d2-fiche tr:last-child td { border-bottom:0 }
+.fl-bac .d2-fiche td { font-family:var(--f-mono);font-weight:600;white-space:nowrap;text-align:right }
+@media (max-width:560px) { .fl-bac .d2-chaine.n4 .d2-bt { font-size:.92rem } }
+@media (max-width:560px) { .fl-bac .d2-chaine.n4 .d2-bl { font-size:.82rem } }
+.fl-bac-q { margin: 0 0 8px; }
+.fl-bac-q:last-child { margin-bottom: 0; }
+.fl-bac-choix { margin: 6px 0 0; padding-left: 1.3em; }
+.fl-bac-choix li { margin: 2px 0; }
+.fl-bac .doc-c > svg { max-height: 300px; }
+.fl-bac + .fl-bac { margin-top: 10px; }

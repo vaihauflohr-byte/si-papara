@@ -642,7 +642,10 @@
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && onglet === "direct") tickDirect(); });
   window.SIP_PROF_DIRECT = { tick: () => tickDirect(), etat: () => ({ eleve: DIR.eleve, maj: DIR.maj, erreur: DIR.erreur, n: Object.keys(DIR.rows).length }) };   // pour les essais
 
+  let BAC_DEMANDE = false;
   function vueFlashs() {
+    // les copies de questions type bac ont besoin de leurs questions (contenu/flashs-bac.js, chargé à la demande)
+    if (SIP.flash && SIP.flash.chargerBac && !SIP.FLASH_BAC && !BAC_DEMANDE) { BAC_DEMANDE = true; SIP.flash.chargerBac().then((ok) => { if (ok && onglet === "flashs") afficher(); }); }
     const S = seancesFlash();
     if (!S.length) return cadre(`<div class="carte"><p>Aucune copie de flash${niveau ? " dans cette classe" : ""} pour l'instant.</p></div>`);
     if (!S.some((x) => x.module === FL.module)) FL.module = S[0].module;

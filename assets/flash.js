@@ -17,8 +17,15 @@
    réponse, l'élève la coche lui-même avec le corrigé, une fois la correction montrée : sa note s'affiche alors.
    Durée : 5 minutes (DUREE_FLASH), ou celle donnée par le flash préparé. Pendant le flash, le prof peut ajouter
    une minute (« +1 min » : flash_rallonger) : la fin de chaque copie suit celle du lancement.
-   Sources : « AAAA-MM-JJ » (flash préparé), « alea-<graine> » (tirage, le même chez tous), « q:<réf>,<réf>… »
-   (questions choisies) ; une réf est « AAAA-MM-JJ~<n° de question> » ou « b~<id de la banque> ».
+   Sources : « AAAA-MM-JJ » (flash préparé), « alea-<graine> » (tirage, le même chez tous), « bac-<graine> » (tirage de
+   questions type bac), « q:<réf>,<réf>… » (questions choisies) ; une réf est « AAAA-MM-JJ~<n° de question> », « b~<id de la
+   banque> » ou « t~<id> » (question type bac : contenu/flashs-bac.js, fabriqué par outils/flash-bac/construire.py à partir des
+   générateurs de entrainements/bac-si.html ; chargé à la demande, avec la feuille de ses figures assets/figures-bac.css).
+   Questions type bac : celles de l'étape « Les calculs » de la préparation de chaque DS (contenu/prep-ds.js), avec leurs
+   figures (Figure 1, Figure 2…), de 1 à 3 parties liées (a, b, c : calculs, choix, conclusion à rédiger). Le tirage
+   « bac- » en prend 4 parties au plus (5 minutes), de notions différentes, parmi les notions déjà commencées en classe
+   (date « cours » de contenu/bac-si.js). Chacune a plusieurs jeux de valeurs : le jeu dépend du jour, et le passage suivant
+   prend le jeu suivant.
    Passages : « <source>@<n> » est le n-ième passage du jour, relancé « avec d'autres valeurs » : mêmes questions,
    valeurs tirées au hasard (SIP.FLASH_VARIANTE, les mêmes chez tous), nouvelle copie et nouvelle note pour chaque
    élève (copie et module flash-AAAA-MM-JJ-<n> ; le 1er passage garde flash-AAAA-MM-JJ). Route élève :
@@ -29,6 +36,39 @@ window.SIP = window.SIP || {};
   const esc = SIP.esc;
   const tous = () => SIP.FLASHS || [];
   const banque = () => SIP.FLASH_BANQUE || [];
+  // les questions type bac (contenu/flashs-bac.js, environ 700 ko) ne sont chargées que par les pages de flash de la
+  // Terminale, avec la feuille de leurs figures (assets/figures-bac.css) et les pointes de flèche de ces figures
+  const ICI = (document.currentScript && document.currentScript.src) || location.href;
+  let CHARGE_BAC = null;
+  function chargerBac() {
+    if (SIP.FLASH_BAC) { poserDefs(); return Promise.resolve(true); }
+    if (CHARGE_BAC) return CHARGE_BAC;
+    CHARGE_BAC = new Promise((ok) => {
+      if (!document.querySelector("link[data-fl-bac]")) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = new URL("figures-bac.css", ICI).href; l.setAttribute("data-fl-bac", ""); document.head.appendChild(l); }
+      const sc = document.createElement("script"); sc.src = new URL("../contenu/flashs-bac.js", ICI).href;
+      sc.onload = () => { poserDefs(); ok(!!SIP.FLASH_BAC); };
+      sc.onerror = () => { CHARGE_BAC = null; sc.remove(); ok(false); };
+      document.head.appendChild(sc);
+    });
+    return CHARGE_BAC;
+  }
+  function poserDefs() {
+    if (!SIP.FLASH_BAC || !SIP.FLASH_BAC.defs || document.getElementById("fl-bac-defs") || !document.body) return;
+    document.body.insertAdjacentHTML("afterbegin", `<svg id="fl-bac-defs" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">${SIP.FLASH_BAC.defs}</svg>`);
+  }
+  // une vue qui peut montrer des questions type bac attend leur chargement (une seule fois) ; besoin() : pour qui
+  const avecBac = (fn, besoin) => function (...a) {
+    if (SIP.FLASH_BAC || (besoin && !besoin())) return fn.apply(null, a);
+    const h = location.hash, $app = a[0];
+    if ($app && "innerHTML" in $app) $app.innerHTML = `<p class="discret">Chargement des questions…</p>`;
+    chargerBac().then(() => { if (location.hash === h) fn.apply(null, a); });
+  };
+  const eleveTSI = () => ((SIP.session && SIP.session.get && SIP.session.get()) || {}).niveau === "TSI";
+  const bacs = () => (SIP.FLASH_BAC && SIP.FLASH_BAC.questions) || [];
+  const bacDe = (id) => bacs().find((b) => b.id === id) || null;
+  // une question type bac, avec son jeu de valeurs k (tous les jeux ont les mêmes parties)
+  const qBac = (b, k) => { const n = b.v.length, v = n ? b.v[((k % n) + n) % n] : null;
+    return v ? Object.assign({ id: "t~" + b.id, notion: b.notion, theme: b.theme, ds: b.ds, figAvant: true, minutes: b.parties || 1 }, v) : null; };
   const flashDe = (date) => tous().find((f) => f.date === date) || null;
   const idDe = (jour, p) => (p > 1 ? `${jour}-${p}` : jour);   // une séance : son jour et son numéro de passage
   const lireId = (id) => { const m = /^(\d{4}-\d{2}-\d{2})(?:-(\d{1,3}))?$/.exec(id || ""); return m ? { jour: m[1], passage: m[2] ? Math.max(1, +m[2]) : 0 } : null; };
@@ -56,6 +96,8 @@ window.SIP = window.SIP || {};
 
   // ---------- les questions d'un flash, d'après sa source ----------
   function qRef(ref) {
+    const t = /^t~(.+)$/.exec(ref || "");
+    if (t) { const b = bacDe(t[1]); return b ? qBac(b, 0) : null; }
     const m = /^(\d{4}-\d{2}-\d{2})~(\d+)$/.exec(ref || "");
     if (m) { const f = flashDe(m[1]); return f ? f.questions[+m[2]] || null : null; }
     const b = /^b~(.+)$/.exec(ref || "");
@@ -65,16 +107,21 @@ window.SIP = window.SIP || {};
   const hachage = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   // la question d'un passage : à partir du 2e, d'autres valeurs (les mêmes chez tous : le tirage dépend du jour, du passage et de la question)
   function qVar(ref, jour, p) {
+    const t = /^t~(.+)$/.exec(ref || "");
+    if (t) { const b = bacDe(t[1]); return b ? qBac(b, (hachage(`${jour}|${ref}`) % 997) + (p > 1 ? p - 1 : 0)) : null; }   // le jeu du jour, puis les suivants
     const q = qRef(ref);
     if (!q || p < 2 || !SIP.FLASH_VARIANTE) return q;
     return SIP.FLASH_VARIANTE(q, hasard(hachage(`${jour}|${p}|${ref}`))) || q;
   }
-  const varie = (ref) => { const q = qRef(ref); return !!(q && typeof q.variante === "function"); };
+  const varie = (ref) => { const t = /^t~(.+)$/.exec(ref || ""); if (t) { const b = bacDe(t[1]); return !!(b && b.v.length > 1); }
+    const q = qRef(ref); return !!(q && typeof q.variante === "function"); };
+  // la durée d'un flash : 5 minutes, une minute de plus par question au-delà de 5 (une question type bac compte ses parties)
+  const dureeDe = (qs) => Math.max(DUREE_FLASH, qs.reduce((a, q) => a + ((q && q.minutes) || 1), 0) * DUREE_Q);
   // une séance : les questions posées un jour donné, à un passage donné (id = jour[-passage] : clé de la copie et du module)
   function seance(jour, refs, duree, passage) {
     const p = passage > 1 ? passage : 1, qs = (refs || []).map((ref) => qVar(ref, jour, p));
     if (!qs.length || qs.some((q) => !q)) return null;
-    return { date: jour, passage: p, id: idDe(jour, p), refs, duree_s: duree || Math.max(DUREE_FLASH, qs.length * DUREE_Q), questions: qs };
+    return { date: jour, passage: p, id: idDe(jour, p), refs, duree_s: duree || dureeDe(qs), questions: qs };
   }
   // « ce qui est déjà tombé » : les questions des flashs faits avant ce jour, et la banque des notions déjà vues
   function dejaTombe(jour, niveau) {
@@ -96,11 +143,28 @@ window.SIP = window.SIP || {};
     m.forEach((x) => { if (choix.length < n && !choix.includes(x)) choix.push(x); });
     return choix;
   }
+  // les questions type bac des notions déjà commencées en classe (date « cours » de la notion, calendrier appliqué)
+  function poolBac(jour, niveau) {
+    if (niveau && niveau !== "TSI") return [];
+    const N = (SIP.BAC && SIP.BAC.notions) || [], vu = (id) => { const n = N.find((x) => x.id === id); return !n || !n.cours || n.cours <= jour; };
+    return bacs().filter((b) => vu(b.notion)).map((b) => "t~" + b.id);
+  }
+  const PARTIES_BAC = 4;   // un flash type bac : 4 réponses au plus, en 5 minutes
+  function tirageBac(graine, jour, niveau) {   // de notions différentes autant que possible, 4 parties au plus
+    const m = poolBac(jour, niveau), r = hasard(graine);
+    for (let i = m.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [m[i], m[j]] = [m[j], m[i]]; }
+    const choix = [], vues = new Set(); let n = 0;
+    const parts = (ref) => (bacDe(ref.slice(2)) || {}).parties || 1;
+    for (const passe of [0, 1]) m.forEach((x) => { const k = parts(x), no = (bacDe(x.slice(2)) || {}).notion;
+      if (choix.length < 3 && !choix.includes(x) && n + k <= PARTIES_BAC && (passe || !vues.has(no))) { choix.push(x); vues.add(no); n += k; } });
+    return choix;
+  }
   function seanceDe(source, jour, niveau) {
     const base = sansPassage(source), p = passageDe(source);
     let F = null;
     if (estDate(base)) { const f = flashDe(base); F = f ? seance(jour, refsFlash(f), f.duree_s, p) : null; }
     else if (/^alea-\d{1,9}$/.test(base)) F = seance(jour, tirage(+base.slice(5), jour, niveau), null, p);
+    else if (/^bac-\d{1,9}$/.test(base)) F = seance(jour, tirageBac(+base.slice(4), jour, niveau), null, p);
     else if (/^q:/.test(base)) F = seance(jour, base.slice(2).split(",").filter(Boolean).slice(0, 8), null, p);
     if (F) F.source = source;
     return F;
@@ -200,7 +264,8 @@ window.SIP = window.SIP || {};
 
   // ---------- morceaux d'affichage ----------
   const teteQ = (q, k, droite) => `<div class="fl-q-tete"><span class="fl-num">${k + 1}</span><span class="eyebrow">${esc(q.theme || "")}</span>${droite || ""}</div>`;
-  const corpsQ = (q) => `<div class="fl-enonce">${q.enonce}</div>${q.fig ? `<div class="fl-figw">${q.fig}</div>` : ""}`;
+  const corpsQ = (q) => (q.figAvant && q.fig ? `<div class="fl-figw">${q.fig}</div><div class="fl-enonce">${q.enonce}</div>`
+    : `<div class="fl-enonce">${q.enonce}</div>${q.fig ? `<div class="fl-figw">${q.fig}</div>` : ""}`);
   const retour = () => `<p class="no-print"><a href="#/tableau">← Tableau de bord</a> · <a href="#/flash">Mes flashs</a></p>`;
   const iaInfo = `<p class="discret fl-ia-info">Ta copie est corrigée par une IA (Claude) à partir du corrigé et du barème du prof. Elle ne reçoit que les questions, le corrigé et tes réponses : ni ton nom, ni ton identifiant. Elle peut se tromper : si tu n'es pas d'accord, montre ta réponse au prof.</p>`;
   function messageIA(code) {
@@ -224,6 +289,7 @@ window.SIP = window.SIP || {};
     }
     const P = passagesDe(auj, hist), p = P.length ? P[P.length - 1] : 1, id = idDe(auj, p), base = { id, date: auj };
     const st = lire(base), fait = faits(base, hist)[0], F = seanceDeId(id), pass = p > 1 ? ` · ${eme(p)} passage` : "";
+    if (!F && st && (st.refs || []).some((r) => /^t~/.test(r))) chargerBac();   // copie de questions type bac : pour la prochaine fois
     if ((fait || (st && st.rendu)) && !visible(auj)) {
       const fini = chronoFini(id), n = fini ? noteDe(F, st, fait) : null;
       return `<a class="carte fl-tuile fait" href="#/flash/${auj}"><span class="fl-eclair" aria-hidden="true">⚡</span>
@@ -247,7 +313,7 @@ window.SIP = window.SIP || {};
     const auj = SIP.aujourdhui(), f = flashDe(auj), n = dejaTombe(auj, "TSI").length;
     return `<section class="carte fl-prof"><div class="eyebrow">Mode professeur · flash</div>
       <h2>${f ? `Flash préparé aujourd'hui : ${f.questions.length} questions · ${minutes(f)}` : "Flash du jour"}</h2>
-      <p class="discret">Choisis le flash ${f ? "(celui préparé, " : "("}3 questions au hasard parmi les ${n} déjà tombées, ou celles que tu coches), projette-le puis clique « Lancer » : le chrono des élèves part avec le tien. À la fin du chrono, ils voient leur note ; leur correction reste cachée jusqu'à ce que tu cliques « Montrer la correction aux élèves ».</p>
+      <p class="discret">Choisis le flash ${f ? "(celui préparé, " : "("}des questions type bac avec leurs figures, 3 questions au hasard parmi les ${n} déjà tombées, ou celles que tu coches), projette-le puis clique « Lancer » : le chrono des élèves part avec le tien. À la fin du chrono, ils voient leur note ; leur correction reste cachée jusqu'à ce que tu cliques « Montrer la correction aux élèves ».</p>
       <a class="btn" href="#/flash/projeter">⚡ Choisir et projeter le flash</a></section>`;
   }
 
@@ -624,13 +690,19 @@ window.SIP = window.SIP || {};
 
   // ---------- professeur : choisir le flash ----------
   const NIVEAU_PROF = "TSI";
-  const ligneQ = (ref, coche) => { const q = qRef(ref); if (!q) return ""; const resume = brut(q.enonce);
+  const texteQ = (h) => brut(String(h || "").replace(/<\/(div|li|p)>/g, " $&"));   // l'énoncé en une ligne (parties a, b et choix séparés)
+  const ligneQ = (ref, coche) => { const q = qRef(ref); if (!q) return ""; const resume = texteQ(q.enonce);
     return `<label class="fl-choix-q"><input type="checkbox" value="${esc(ref)}"${coche ? " checked" : ""}><span><b>${esc(q.theme || "")}</b><span class="discret">${esc(resume.length > 140 ? resume.slice(0, 137) + "…" : resume)}</span></span></label>`; };
-  const apercuQ = (refs) => `<ol class="fl-tire">${refs.map((ref) => { const q = qRef(ref); return q ? `<li><b>${esc(q.theme || "")}</b> <span class="discret">${esc(brut(q.enonce))}</span></li>` : ""; }).join("")}</ol>`;
+  const apercuQ = (refs) => `<ol class="fl-tire">${refs.map((ref) => { const q = qRef(ref); return q ? `<li><b>${esc(q.theme || "")}</b> <span class="discret">${esc(texteQ(q.enonce))}</span></li>` : ""; }).join("")}</ol>`;
   const nomNotion = (id) => { const n = SIP.BAC && SIP.BAC.notions ? SIP.BAC.notions.find((x) => x.id === id) : null; return n ? n.lab : id; };
+  const nomDS = (ds) => String(ds || "").replace(/^ds0?(\d+)$/i, "DS $1").replace(/^DS (\d)$/, "DS 0$1");
   function choisir($app) {
-    const auj = SIP.aujourdhui(), prevu = flashDe(auj), pool = dejaTombe(auj, NIVEAU_PROF);
-    let graine = 1 + Math.floor(Math.random() * 999999998);
+    const auj = SIP.aujourdhui(), prevu = flashDe(auj), pool = dejaTombe(auj, NIVEAU_PROF), poolB = poolBac(auj, NIVEAU_PROF);
+    let graine = 1 + Math.floor(Math.random() * 999999998), graineB = 1 + Math.floor(Math.random() * 999999998);
+    // les questions type bac à la carte, rangées par DS (la dernière préparation en tête), puis par notion
+    const parDS = {};
+    poolB.forEach((ref) => { const b = bacDe(ref.slice(2)), d = nomDS(b.ds[b.ds.length - 1]); (parDS[d] = parDS[d] || []).push(ref); });
+    const dsTries = Object.keys(parDS).sort().reverse();
     const groupes = {};
     pool.forEach((ref) => { const q = qRef(ref), g = (q && (q.notion || q.theme)) || "autres"; (groupes[g] = groupes[g] || []).push(ref); });
     const autres = tous().filter((f) => f.date !== auj).sort((a, b) => b.date.localeCompare(a.date));
@@ -642,13 +714,21 @@ window.SIP = window.SIP || {};
         <button class="btn sec" type="button" id="fl-montrer" disabled>…</button> <span class="discret" id="fl-montrer-etat"></span></section>
       ${prevu ? `<section class="carte fl-src"><div class="eyebrow">Préparé pour aujourd'hui</div><h2>${prevu.questions.length} questions · ${minutes(prevu)}</h2>${apercuQ(refsFlash(prevu))}
         <a class="btn" href="#/flash/projeter/${prevu.date}">Projeter ce flash →</a></section>` : ""}
+      ${poolB.length ? `<section class="carte fl-src fl-src-bac"><div class="eyebrow">Type bac · au hasard</div><h2>Des questions comme au bac, avec leurs figures</h2>
+        <p class="discret">Tirées parmi ${poolB.length} questions des préparations de DS (étape « Les calculs », notions déjà commencées) : on relève sur les figures, on enchaîne les calculs, on rédige parfois la conclusion. ${PARTIES_BAC} réponses au plus, de notions différentes, en ${DUREE_FLASH / 60} minutes. Tous les élèves ont les mêmes ; « Nouvelles valeurs » change les valeurs.</p>
+        <div id="fl-tirage-bac"></div><div class="rang"><button class="btn sec" type="button" id="fl-retirer-bac">↻ Tirer d'autres questions</button><a class="btn" id="fl-proj-bac" href="#">Projeter ce flash →</a></div></section>` : ""}
       <section class="carte fl-src"><div class="eyebrow">Au hasard</div><h2>3 questions sur ce qui est déjà tombé</h2>
         <p class="discret">Tirées parmi ${pool.length} question${pool.length > 1 ? "s" : ""} : les flashs des séances passées et la banque des notions déjà vues (une question par notion si possible). Tous les élèves ont les mêmes.</p>
         ${pool.length ? `<div id="fl-tirage"></div><div class="rang"><button class="btn sec" type="button" id="fl-retirer">↻ Tirer d'autres questions</button><a class="btn" id="fl-proj-alea" href="#">Projeter ce flash →</a></div>` : `<p>Pas encore de questions déjà tombées.</p>`}</section>
       <section class="carte fl-src"><div class="eyebrow">À la carte</div><h2>Je choisis les questions</h2>
-        ${pool.length ? `${Object.keys(groupes).map((g) => `<div class="fl-groupe"><div class="eyebrow">${esc(nomNotion(g))}</div>${groupes[g].map((ref) => ligneQ(ref, false)).join("")}</div>`).join("")}
+        ${pool.length || poolB.length ? `${Object.keys(groupes).map((g) => `<div class="fl-groupe"><div class="eyebrow">${esc(nomNotion(g))}</div>${groupes[g].map((ref) => ligneQ(ref, false)).join("")}</div>`).join("")}
+        ${dsTries.map((d) => `<details class="fl-groupe fl-groupe-bac"><summary><b>Type bac · ${esc(d)}</b> <span class="discret">${parDS[d].length} questions avec figures</span></summary>${parDS[d].map((ref) => ligneQ(ref, false)).join("")}</details>`).join("")}
         <p class="rang"><a class="btn" id="fl-proj-carte" href="#" aria-disabled="true">Projeter les questions cochées →</a><span class="discret" id="fl-nb-carte">Coche de 1 à 6 questions.</span></p>` : `<p>Pas encore de questions déjà tombées.</p>`}</section>
       ${autres.length ? `<section class="carte fl-src"><div class="eyebrow">Les flashs préparés</div><div class="nb-liste">${autres.map((x) => `<a class="nb-row fiche-ligne" href="#/flash/projeter/${x.date}"><span class="nb-rk">⚡</span><span class="nb-nm"><b>${esc(jourLong(x.date))}</b><span class="discret">${x.questions.map((q) => esc(q.theme || "")).join(" · ")}</span></span><span class="nb-go" aria-hidden="true">→</span></a>`).join("")}</div></section>` : ""}`;
+    const zoneB = document.getElementById("fl-tirage-bac");
+    const montrerB = () => { if (!zoneB) return; zoneB.innerHTML = apercuQ(tirageBac(graineB, auj, NIVEAU_PROF)); document.getElementById("fl-proj-bac").href = "#/flash/projeter/bac-" + graineB; };
+    montrerB();
+    const reB = document.getElementById("fl-retirer-bac"); if (reB) reB.onclick = () => { graineB = 1 + Math.floor(Math.random() * 999999998); montrerB(); };
     const zone = document.getElementById("fl-tirage");
     const montrer = () => { if (!zone) return; zone.innerHTML = apercuQ(tirage(graine, auj, NIVEAU_PROF)); document.getElementById("fl-proj-alea").href = "#/flash/projeter/alea-" + graine; };
     montrer();
@@ -659,7 +739,7 @@ window.SIP = window.SIP || {};
       const ok = refs.length >= 1 && refs.length <= 6;
       bouton.setAttribute("aria-disabled", String(!ok)); bouton.classList.toggle("sec", !ok);
       bouton.href = ok ? "#/flash/projeter/q:" + refs.join(",") : "#";
-      compte.textContent = refs.length ? `${refs.length} question${refs.length > 1 ? "s" : ""} · ${Math.max(DUREE_FLASH, refs.length * DUREE_Q) / 60} min${refs.length > 6 ? " — 6 au plus" : ""}` : "Coche de 1 à 6 questions.";
+      compte.textContent = refs.length ? `${refs.length} question${refs.length > 1 ? "s" : ""} · ${dureeDe(refs.map(qRef)) / 60} min${refs.length > 6 ? " — 6 au plus" : ""}` : "Coche de 1 à 6 questions.";
     };
     if (bouton) { $app.querySelectorAll(".fl-choix-q input").forEach((i) => (i.onchange = majCarte)); bouton.onclick = (ev) => { if (bouton.getAttribute("aria-disabled") === "true") ev.preventDefault(); }; majCarte(); }
     boutonMontrer(document.getElementById("fl-montrer"), (t) => { const z = document.getElementById("fl-montrer-etat"); if (z) z.textContent = t; });
@@ -810,6 +890,6 @@ window.SIP = window.SIP || {};
     const L = banque().concat(...tous().map((f) => f.questions || []));
     return L.find((q) => q.theme === theme && brut(q.corrige) === d.attendu) || null;
   }
-  SIP.flash = { tuile, carteProf, liste, eleve, projeter, arreter, seanceDe, tirage, dejaTombe, majCorrigees, noteVisible, concerne: flashsPour,
-    questionDeCopie, brut, REGLES_IA, POIDS };
+  SIP.flash = { tuile, carteProf, liste: avecBac(liste, eleveTSI), eleve: avecBac(eleve, eleveTSI), projeter: avecBac(projeter), arreter, seanceDe, tirage, tirageBac, dejaTombe, poolBac,
+    majCorrigees, noteVisible, concerne: flashsPour, questionDeCopie, brut, REGLES_IA, POIDS, chargerBac };
 })(window.SIP);
