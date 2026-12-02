@@ -353,7 +353,7 @@
   const Nr_ = (s) => String(s).replace(/^Nr/, "N_r");
   const MOM_R = `les moments autour du contact de la bille : N<sub>r</sub> × e = P × (e − d), donc N<sub>r</sub> = ${F("P × (e − d)", "e")}`;
   I["tsi-sumo-adherence"] = [
-    ["Coefficient d'adhérence gomme / PVC", (b) => D("sumo", { Nr: Nr_(b[1]), T: "F_max = ?", L: [b[0]] }), "F<sub>max</sub> = µ × N<sub>r</sub>."],
+    ["Coefficient d'adhérence gomme-PVC", (b) => D("sumo", { Nr: Nr_(b[1]), T: "F_max = ?", L: [b[0]] }), "F<sub>max</sub> = µ × N<sub>r</sub>."],
     ["bille folle à l'avant, e =", (b) => D("sumo", { e: b[1], d: b[2], xG: nbx(b[2]) / nbx(b[1]), P: "P", Nr: "N_r", Nb: "N_b", T: "F_max = ?", L: [b[0], b[3]] }),
       `Trois étapes : <b>1.</b> P = m × g. <b>2.</b> ${MOM_R}. <b>3.</b> F<sub>max</sub> = µ × N<sub>r</sub>.`],
     ["pour calculer sa poussée maximale, on multiplie µ par", () => D("sumo", { P: "P", Nr: "N_r", Nb: "N_b", T: "F_max", L: ["F_max = µ × ?"] })],
