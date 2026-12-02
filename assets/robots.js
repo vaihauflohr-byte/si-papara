@@ -234,12 +234,21 @@
     }[quoi] || "";
   }
 
+  // ce que la page garde d'un projet MakeCode : tout, sauf l'historique des modifications (_history), qui grossit à chaque
+  // changement (11 ko après un seul bloc posé) ; sans lui, MakeCode repart simplement d'un historique vide
+  function allege(p) {
+    if (!p || !p.text || !Object.prototype.hasOwnProperty.call(p.text, "_history")) return p;
+    const text = Object.assign({}, p.text);
+    delete text._history;
+    return Object.assign({}, p, { text });
+  }
+
   // le dernier projet reçu de MakeCode, gardé tout de suite ici (en quittant l'éditeur ou la page)
   function garderMaintenant(o) {
     if (!o || !o.dernier || o.copie) return;
     clearTimeout(o.attente); o.attente = null;
     const avant = lireCle(o.cle);
-    garder(o.cle, { quand: Date.now(), robot: o.robot, act: o.act, projet: o.dernier, sale: true, serveur: avant ? avant.serveur : null });
+    garder(o.cle, { quand: Date.now(), robot: o.robot, act: o.act, projet: allege(o.dernier), sale: true, serveur: avant ? avant.serveur : null });
     o.dernier = null;
   }
 
@@ -260,7 +269,7 @@
     o.envoi.enVol = true;
     dire(o, "envoi");
     try {
-      const t = await avecDelai(api().robotGarder(o.robot, o.act, g.projet), 25000);
+      const t = await avecDelai(api().robotGarder(o.robot, o.act, allege(g.projet)), 25000);
       const g2 = lireCle(o.cle);
       if (g2) { g2.serveur = t; if (g2.quand === g.quand) g2.sale = false; garder(o.cle, g2); }
       if (distants) distants[o.robot + ":" + o.act] = t;
@@ -406,7 +415,7 @@
         clearTimeout(o.attente);
         o.dernier = e.project;
         o.attente = setTimeout(() => {
-          const projet = o.dernier; if (!projet) return;
+          const projet = allege(o.dernier); if (!projet) return;
           o.dernier = null; o.attente = null;
           const avant = lireCle(k);
           const ok = garder(k, { quand: Date.now(), robot, act, projet, sale: true, serveur: avant ? avant.serveur : null });
