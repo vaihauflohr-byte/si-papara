@@ -121,7 +121,7 @@
         case "voyant": case "electrovanne": case "frein": case "ssr": case "chauffage": Object.assign(d, { alim: false, grille: false }); break;
         case "regulateur": Object.assign(d, { alim: false, grille: false, sortie: false, u: 0, I: 0, pvPrec: null, derF: 0, pv: null, sonde: null }); break;
         case "sonde": Object.assign(d, { temp: 20 }); break;
-        case "four": { const t0 = clamp(Number(P.depart) || 20, -20, 60); Object.assign(d, { temp: t0, tvue: t0, porte: false, hf: 0, pic: t0, creux: t0, ecart: 0, hist: [], chauffe: false }); break; }
+        case "four": { const t0 = clamp(Number(P.depart) || 20, -20, 60); Object.assign(d, { temp: t0, tvue: t0, porte: false, hf: 0, pic: t0, creux: t0, ecart: 0, hist: [], chauffe: false, perf: null, reg: null }); break; }
         case "condensateurs": d.alim = false; break;   // batterie de condensateurs : alimentée quand ses trois bornes voient les trois phases
         // borne de recharge : alimentée quand la phase et le neutre (ou les trois phases) arrivent ; elle charge si une voiture est
         // branchée ; « sur » = la protection juste en amont, quand son calibre est trop petit (elle déclenche après SEUIL_IRVE)
@@ -137,8 +137,8 @@
         case "tapis": Object.assign(d, { pos: 0, vit: 0, vues: 0, bac: 0, entrees: 0 }); break;
         case "tri": Object.assign(d, { pos: 0, vit: 0, vues: 0, bac: 0, entrees: 0, r: 0, bac1: 0, bac2: 0, cote: 0, tombees: 0, coince: false }); break;
         case "cuve": Object.assign(d, { niv: clamp((Number(P.niveau) || 0) / 100, 0, 1), conso: clamp((Number(P.conso) || 0) / 100, 0, 1), deborde: false, debords: 0, vide: false, envers: false,
-          pic: clamp(Number(P.niveau) || 0, 0, 100), creux: clamp(Number(P.niveau) || 0, 0, 100), ecart: 0, hist: [] }); break;
-        case "surpresseur": Object.assign(d, { pres: 0, conso: clamp((Number(P.conso) || 0) / 100, 0, 1), vitP: 0, envers: false, pic: 0, creux: 0, ecart: 0, hist: [] }); break;
+          pic: clamp(Number(P.niveau) || 0, 0, 100), creux: clamp(Number(P.niveau) || 0, 0, 100), ecart: 0, hist: [], perf: null, reg: null }); break;
+        case "surpresseur": Object.assign(d, { pres: 0, conso: clamp((Number(P.conso) || 0) / 100, 0, 1), vitP: 0, envers: false, pic: 0, creux: 0, ecart: 0, hist: [], perf: null, reg: null }); break;
         case "transmetteur": Object.assign(d, { mA: 4, x: 0, alim: false, envers: false }); break;
         case "station": Object.assign(d, { niv: clamp((Number(P.niveau) || 0) / 100, 0, 1), conso: clamp((Number(P.conso) || 0) / 100, 0, 1), deborde: false, debords: 0, vide: false, envers: false }); break;
         case "barriere": Object.assign(d, { pos: 0, vit: 0, butee: 0, butees: 0, voitures: [], passees: 0, chocs: 0, surVoiture: false }); break;
@@ -1078,6 +1078,73 @@
       s.hist.push([tf, cu ? v / 100 : v]); while (s.hist.length > 2 && s.hist[0][0] < tf - fen) s.hist.shift();
       let a = Infinity, b = -Infinity; for (const q of s.hist) { if (q[1] < a) a = q[1]; if (q[1] > b) b = q[1]; }
       s.ecart = s.hist.length ? (b - a) * (cu ? 100 : 1) : 0;
+      suivrePerf(s, v, tf);
+    }
+    /* les performances d'une régulation (1er décembre). Un « échelon » commence quand la régulation démarre ou que sa consigne
+       change ; une « perturbation » quand la porte du four s'ouvre ou se ferme, ou que les robinets (la vidange) changent (une
+       deuxième perturbation avant que la mesure soit stable continue la même). On garde la réponse (un point par pas, 50 ms au
+       plus) ; quand elle est stable (elle a bougé de moins de 1 % de la variation sur les derniers 40 % du temps écoulé, au
+       moins 2 s pour le surpresseur, 8 s sinon), on calcule : la valeur finale (la moyenne sur ces secondes),
+       l'erreur statique (consigne − valeur finale), le dépassement (au-delà de la valeur finale, en % de la variation), le
+       temps de réponse à 5 % (depuis le début, jusqu'à ce que la mesure reste à moins de 5 % de la variation de sa valeur
+       finale) ; pour une perturbation : l'écart le plus grand avec la valeur d'avant, et le temps de retour (à 5 % de cet écart).
+       Une fois stable, les mesures se précisent ensuite (la valeur finale est toujours la moyenne des dernières secondes). */
+    const TOL_PERF = { four: 0.3, surpresseur: 0.01, cuve: 0.3 }, FEN_PERF = { surpresseur: 2000 };
+    function regulationDe(s) {   // la régulation qui tient cette grandeur : { actif, c : la consigne, dans l'unité de la grandeur }
+      if (s.sorte === "four") {
+        const d = regulateurs.find((r) => r.sonde && r.sonde.pilote === s);
+        return d ? { actif: !!(d.alim && !d.grille), c: Number(M.parametres(d.principal).sp) || 0, ref: d.ref } : null;
+      }
+      if (s.sorte !== "surpresseur" && s.sorte !== "cuve") return null;
+      // le variateur en PID qui lit le transmetteur de cette partie opérative (sinon, celui de sa pompe)
+      const d = variateurs.find((v) => v.tr && v.tr.pilote === s && M.parametres(v.principal).ref === "pid") || (s.mot && s.mot.var);
+      if (!d || d.sorte !== "variateur" || M.parametres(d.principal).ref !== "pid") return null;
+      const sp = clamp(Number(M.parametres(d.principal).rpi) || 0, 0, 100), tr = d.tr && d.tr.pilote === s ? d.tr : s.tr;
+      const c = s.sorte === "cuve" ? sp : (sp * clamp(Number(tr ? M.parametres(tr.principal).etendue : 10) || 10, 0.1, 1000)) / 100;
+      return { actif: !!(d.alim && !d.defaut && !d.grille && d.ordre !== 0 && d.origine === "PID"), c, ref: d.ref };
+    }
+    function suivrePerf(s, v, tf) {
+      const R = regulationDe(s), sig = s.sorte === "four" ? (s.porte ? "o" : "f") : String(Math.round((s.conso || 0) * 1000)), av = s.reg;
+      if (!R || !R.actif) { if (s.perf && s.perf.arret == null) s.perf.arret = tf; s.reg = { actif: false, c: R ? R.c : null, sig }; return; }
+      const quoi = !av || !av.actif || Math.abs(R.c - av.c) > 1e-9 ? "echelon" : sig !== av.sig ? "perturbation" : null;
+      s.reg = { actif: true, c: R.c, sig };
+      let p = s.perf;
+      if (quoi === "perturbation" && p && p.sorte === "perturbation" && !p.fini && p.arret == null) p.n++;
+      else if (quoi) p = s.perf = { sorte: quoi, t0: tf, y0: v, c: R.c, c0: av && av.actif ? av.c : null, reg: R.ref, n: 1, H: [], max: v, tMax: tf, min: v, tMin: tf, dev: 0, devS: 0, tDev: tf, fini: false, arret: null, calc: tf };
+      if (!p || p.arret != null) return;
+      p.c = R.c;
+      const H = p.H, der = H[H.length - 1];
+      if (der && tf - der[0] < 1) der[1] = v; else H.push([tf, v]);
+      if (H.length > 12000) p.H = H.filter((q, k) => k % 2 === 0 || k === H.length - 1);
+      if (v > p.max) { p.max = v; p.tMax = tf; }
+      if (v < p.min) { p.min = v; p.tMin = tf; }
+      if (Math.abs(v - p.y0) > p.dev) { p.dev = Math.abs(v - p.y0); p.devS = v - p.y0; p.tDev = tf; }
+      if (tf - p.calc >= 250) calculerPerf(s, p, tf);
+    }
+    function calculerPerf(s, p, tf) {
+      p.calc = tf;
+      const H = p.H, n = H.length, f0 = FEN_PERF[s.sorte] || 8000, el = tf - p.t0, W = Math.max(f0, 0.4 * el);
+      if (n < 3 || el < 2 * f0) return;
+      let a = Infinity, b = -Infinity, som = 0, m = 0;
+      for (let k = n - 1; k >= 0 && H[k][0] >= tf - W; k--) { const y = H[k][1]; if (y < a) a = y; if (y > b) b = y; som += y; m++; }
+      if (m < 3) return;
+      const yInf = som / m, ech = p.sorte === "echelon", amp = ech ? yInf - p.y0 : p.devS, tolA = TOL_PERF[s.sorte] || 0.01;
+      if (!p.fini && b - a > Math.max(0.01 * Math.abs(ech ? p.c - p.y0 : amp), tolA)) return;
+      p.fini = true; p.yInf = yInf; p.eps = p.c - yInf;   // stable une fois : les mesures, qui se précisent ensuite
+      p.sans = Math.abs(amp) < tolA;   // pas de vraie variation (déjà à la consigne, ou perturbation sans effet)
+      if (p.sans) { p.tr = 0; p.dep = 0; return; }
+      const bande = 0.05 * Math.abs(ech ? amp : p.devS);
+      let kd = -1; for (let k = n - 1; k >= 0; k--) if (Math.abs(H[k][1] - yInf) > bande) { kd = k; break; }
+      p.tr = kd < 0 ? 0 : (kd + 1 < n ? H[kd + 1][0] : tf) - p.t0;
+      if (ech) { const haut = amp >= 0; p.dep = Math.max(0, (((haut ? p.max : p.min) - yInf) / amp) * 100); p.yExt = haut ? p.max : p.min; p.tExt = haut ? p.tMax : p.tMin; }
+      else { p.yExt = p.y0 + p.devS; p.tExt = p.tDev; }
+    }
+    function resumePerf(s) {   // ce que la page lit (sans la courbe)
+      const p = s.perf; if (!p) return null;
+      return { sorte: p.sorte, t0: p.t0, y0: p.y0, c: p.c, c0: p.c0, reg: p.reg, n: p.n, arret: p.arret, fini: !!p.fini, sans: !!(p.fini && p.sans),
+        yInf: p.fini ? p.yInf : null, eps: p.fini ? p.eps : null, tr: p.fini ? p.tr : null, dep: p.fini && p.sorte === "echelon" ? p.dep : null,
+        ecart: p.sorte === "perturbation" ? p.devS : null, yExt: p.fini ? p.yExt : null, tExt: p.fini ? p.tExt : null,
+        unite: s.sorte === "four" ? "°C" : s.sorte === "cuve" ? "%" : "bar" };
     }
     function prochainSysteme(s) {
       if (s.sorte === "surpresseur" || s.sorte === "four") return Infinity;   // continu : avancer() va par petits pas (continu())
@@ -1689,6 +1756,7 @@
         if (d.sorte === "moteur" && d.var) { if (d.var.sorte === "demarreur") o.demarreur = d.var.ref; else o.variateur = d.var.ref; }
         if (d.sorte === "demarreur") { o.fini = finDS(d); o.ilt = limiteDS(d); }
         if (d.sorte === "regulateur") o.sonde = d.sonde ? d.sonde.ref : null;
+        if (d.sorte === "four" || d.sorte === "surpresseur" || d.sorte === "cuve") o.perf = resumePerf(d);
         if (d.sorte === "moteur") o.defauts = [...(isoDef.get(d) || [])];
         if (d.sorte === "irve") { o.branche = d.branche; o.charge = d.alim && d.branche; }
         appareilsEtat[d.ref] = o;
@@ -2050,6 +2118,20 @@
       if (mpr[1] === "creux") return { ok: b.creux >= attendu - 1e-6, dit: `${g} est ${cu ? "descendu" : "descendue"} jusqu'à ${fb(b.creux)}`, attendu: `${g} ne doit pas descendre sous ${fb(attendu)}` };
       const sur = fo ? "10 s" : "3 s";
       return { ok: b.ecart <= attendu + 1e-6, dit: b.ecart > attendu ? `${g} oscille encore (${fb(b.ecart)} d'écart sur ${sur})` : `${g} est stable`, attendu: `${g} doit être stable (moins de ${fb(attendu)} d'écart sur ${sur})` };
+    }
+    const mpf = /^(dep|tr5|erreur):(.+)$/.exec(ref);
+    if (mpf) {   // les performances de la dernière réponse (une fois stable) : « dep:PO1 » dépassement au plus (%) ; « tr5:PO1 » temps de
+      // réponse à 5 % (ou de retour, après une perturbation) au plus (s) ; « erreur:PO1 » erreur statique au plus (dans l'unité)
+      const b = E.appareils[mpf[2]], p = b && b.perf;
+      if (!b || (b.sorte !== "surpresseur" && b.sorte !== "cuve" && b.sorte !== "four")) return { ok: false, dit: `je ne trouve pas le surpresseur, la cuve ou le four ${mpf[2]} dans ton schéma` };
+      const u = " " + (b.sorte === "four" ? "°C" : b.sorte === "cuve" ? "%" : "bar"), fv = (v) => String(Math.round(v * (b.sorte === "surpresseur" ? 100 : 10)) / (b.sorte === "surpresseur" ? 100 : 10)).replace(".", ",") + u;
+      const fs = (ms) => String(Math.round(ms / (ms < 10000 ? 100 : 1000)) / (ms < 10000 ? 10 : 1)).replace(".", ",") + " s";
+      const att = mpf[1] === "dep" ? `le dépassement doit rester sous ${String(attendu).replace(".", ",")} %` : mpf[1] === "tr5" ? `le temps de réponse à 5 % doit rester sous ${String(attendu).replace(".", ",")} s` : `l'erreur statique doit rester sous ${fv(attendu)}`;
+      if (!p) return { ok: false, dit: "la régulation n'a pas démarré", attendu: att };
+      if (!p.fini) return { ok: false, dit: p.arret != null ? "la régulation s'est arrêtée avant d'être stable" : "la mesure n'est pas encore stable", attendu: att };
+      if (mpf[1] === "dep") return { ok: (p.dep || 0) <= attendu + 1e-6, dit: (p.dep || 0) < 0.5 ? "pas de dépassement" : `dépassement de ${String(Math.round(p.dep)).replace(".", ",")} %`, attendu: att };
+      if (mpf[1] === "tr5") return { ok: p.tr <= attendu * 1000 + 1e-6, dit: `${p.sorte === "echelon" ? "temps de réponse à 5 %" : "temps de retour"} : ${fs(p.tr)}`, attendu: att };
+      return { ok: Math.abs(p.eps) <= attendu + 1e-6, dit: `erreur statique : ${fv(Math.abs(p.eps))}`, attendu: att };
     }
     if (ref === "groupe") return { ok: !!E.cale === !!attendu, dit: E.cale ? "le groupe électrogène a calé" : "le groupe électrogène tient", attendu: attendu ? "le groupe électrogène doit caler" : "le groupe électrogène ne doit pas caler" };
     if (!a) return { ok: false, dit: `je ne trouve pas ${ref} dans ton schéma` };

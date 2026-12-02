@@ -389,6 +389,13 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    Fenêtre de 10 s à 2 min, « Figer », « Effacer », « Lignes » (choisir ce qui est tracé), « Image » (PNG pour un
    compte rendu). En bas de la feuille sur PC (poignée pour l'agrandir), en haut au téléphone. Rouvert tout seul à la
    simulation suivante s'il l'était.
+   **Grandeur régulée** (four, surpresseur, cuve en PID, 1er décembre) : sa ligne est plus haute, à l'échelle de ce
+   qu'on voit (valeurs en haut et en bas à gauche) ; la consigne y est tracée en pointillés, avec ses changements ;
+   pour la dernière réponse, une fois la courbe stable : la bande des 5 % autour de la valeur finale, le trait du
+   temps de réponse (« tr5% = 47 s », ou « retour = … » après une perturbation), le point du dépassement (« D = 1,4 % »,
+   ou l'écart d'une perturbation), l'erreur statique à droite (« ε = 0,3 °C ») ; dessous, le résumé (sur deux lignes
+   au téléphone). La carte de la partie opérative donne le même résumé (« Échelon 20 → 150 °C · pas de dépassement ·
+   temps de réponse à 5 % 47 s · erreur statique 0 °C »).
 15. **Repérage du folio** (bouton « Repérage » de la barre d'outils, `folio.js`) : comme sur un vrai folio, des
    **colonnes** de 10 pas numérotées en haut de la feuille ; des **numéros de fils** (une équipotentielle reliée à un
    repère de potentiel ou au réseau garde son nom : L, N, +24, 0V, PE, L1, L2, L3 ; les autres sont numérotées 1, 2, 3…
@@ -756,6 +763,24 @@ Une étape : `{ n, init, com, actions: [{ t: "n" | "s" | "r" | "inc" | "ana", v,
   alternatif, il ne conduit pas, avec une remarque) et un contact 1-2 ; la résistance, une charge comme un voyant
   (courant P / U, cos φ 1, pour la pince et l'analyseur). Essais : `PO1: 150` (à 1 °C près), `"pic:PO1": 155`,
   `"stable:PO1": 2` (sur 10 s), action `porte` ; `REG1: true` (sortie allumée).
+- **Performances d'une régulation** (`suivrePerf`, appelée par `suivre` à chaque pas du four, du surpresseur et de la
+  cuve ; 1er décembre) : `regulationDe` trouve la régulation qui tient la grandeur (le régulateur dont la sonde est
+  dans le four ; le variateur en PID dont le transmetteur sur AI3 est celui de la partie opérative) : en marche ou non,
+  et sa consigne dans l'unité de la grandeur (°C, bar, % de niveau). Un **échelon** commence quand la régulation
+  démarre ou que sa consigne change ; une **perturbation** quand la porte du four change, ou les robinets (la vidange)
+  — une deuxième avant la fin de la mesure continue la même (porte ouverte puis refermée). Un gain changé en marche
+  ne relance pas la mesure. La réponse est gardée (un point par pas, 12 000 au plus) ; elle est **stable** quand elle
+  a bougé de moins de 1 % de la variation (au moins 0,3 °C, 0,01 bar, 0,3 %) sur les derniers 40 % du temps écoulé
+  (au moins 2 s pour le surpresseur, 8 s sinon). Alors (`calculerPerf`, toutes les 250 ms) : valeur finale = moyenne
+  sur ces secondes ; erreur statique = consigne − valeur finale ; dépassement = (plus haut − valeur finale) /
+  (valeur finale − départ), en % ; temps de réponse à 5 % = depuis le début, jusqu'à ce que la courbe reste à moins de
+  5 % de la variation de sa valeur finale ; pour une perturbation : l'écart le plus grand avec la valeur d'avant, et
+  le temps de retour (à 5 % de cet écart). Une fois stable, les mesures se précisent ensuite (la valeur finale suit
+  les dernières secondes). Régulation arrêtée : la dernière mesure reste (`arret`). `etat().appareils.PO1.perf` :
+  `{ sorte: "echelon" | "perturbation", t0, y0, c, c0, reg, n, arret, fini, sans, yInf, eps, tr, dep, ecart, yExt,
+  tExt, unite }`. Essais des défis : `"dep:PO1": 5` (dépassement au plus, %), `"tr5:PO1": 60` (temps de réponse, ou
+  de retour, au plus, s), `"erreur:PO1": 1` (erreur statique au plus) ; tant que ce n'est pas stable : « la mesure
+  n'est pas encore stable ».
 - **Tensions 0-10 V** : calculées à part, après le point fixe : la sortie AQ0 d'un automate, le +10V d'un variateur
   et le curseur d'un potentiomètre (diviseur entre ses bornes 1 et 3) sont des sources ; AI1 lit la tension de son
   nœud par rapport au 0 V (plus de 10 V : remarque).
@@ -951,6 +976,12 @@ Dans la page, `window.SchemasAtelier` donne accès au schéma et à la simulatio
 ## Essais
 
 Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
+- `t_perf.js` (Node, dans `/tmp/perf`, 24 contrôles) : le four (échelon de départ, « pas encore stable », 130 s : pas
+  de dépassement, temps de réponse de 40 à 55 s ; consigne 180 °C ; porte ouverte puis fermée = une perturbation ;
+  proportionnel seul : erreur statique 8,7 °C, dépassement 5,5 %), le surpresseur (rien à l'arrêt, échelon, robinets,
+  consigne 4 bar, gain changé, arrêt, redémarrage), la cuve (échelon, vidange), les essais `dep`, `tr5`, `erreur`, les
+  défis 30 à 32. `e2e_perf.py` (dans `/tmp/perf`, PC et téléphone) : la carte du four (échelon, mesures, consigne
+  180 °C, perturbation), le chronogramme (résumé, consigne en marches, bande, tr5%, ε, retour, écart), le surpresseur.
 - `t_pid.js` (Node, dans `/tmp/pid`, 25 contrôles) : le transmetteur (type, bornes), la borne AI3 et les réglages PID
   du variateur, l'exemple aller-retour ; au repos 4 mA, pas de LFF ; S1 : 3 bar, 37 Hz, 8,8 mA ; robinets à 60 % :
   41 Hz ; consigne changée en marche (4 bar) ; sans I (0,38 bar), trop de gain (oscille) ; transmetteur pas branché ou

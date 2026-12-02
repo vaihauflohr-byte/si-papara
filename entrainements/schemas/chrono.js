@@ -9,7 +9,11 @@
      barrière, cabine et porte du monte-charge, niveau de la station de pompage.
    L'éditeur appelle demarrer(schema, E) au lancement de la simulation, echantillon(E) quand l'état change,
    tic(t) sinon (pour faire défiler), arreter() à la fin. On ne garde que les changements ([t, v]).
-   Un clic sur le tracé pose un repère : le bandeau donne alors l'écart de temps avec le curseur. */
+   Un clic sur le tracé pose un repère : le bandeau donne alors l'écart de temps avec le curseur.
+   Grandeur régulée (four, surpresseur, cuve en PID, 1er décembre) : sa ligne est plus haute, à l'échelle de ce qu'on voit ; la
+   consigne y est tracée en pointillés, avec ses changements ; pour la dernière réponse (échelon ou perturbation), une fois
+   stable : la bande des 5 % autour de la valeur finale, le dépassement, le temps de réponse (ou de retour) et l'erreur
+   statique (calculés par le moteur), résumés sous la ligne. */
 (function () {
   "use strict";
   const M = window.SchemasModele;
@@ -28,7 +32,8 @@
   /* ---------- les lignes, d'après le schéma ---------- */
   function construire(schema) {
     const L = [], pieces = (schema && schema.pieces) || [];
-    const ajouter = (o) => { if (!L.some((x) => x.k === o.k)) L.push(Object.assign({ vals: [], vue: !o.auto, change: false, min: 0, max: 1 }, o)); };
+    const ajouter = (o) => { if (!L.some((x) => x.k === o.k)) L.push(Object.assign({ vals: [], consVals: [], vue: !o.auto, change: false, min: 0, max: 1 }, o)); };
+    const perf = (r) => (E) => { const a = A(E, r); return a ? a.perf || null : null; };
     const A = (E, r) => (E.appareils && E.appareils[r]) || null;
     const contacts = new Set();
     for (const pc of pieces) {
@@ -73,12 +78,12 @@
       else if (t === "potentiometre") ajouter({ k: "v:" + r, lib: r, sous: "potentiomètre", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => nf(v * 100) + " %", lire: (E) => { const a = A(E, r); return a && a.pos != null ? a.pos : null; } });
       else if (t === "chariot") ajouter({ k: "o:" + r, lib: r, sous: "position du chariot (droite en haut)", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => (v < 0.01 ? "à gauche" : v > 0.99 ? "à droite" : nf(v * 100) + " % de la course"), lire: (E) => { const a = A(E, r); return a && a.pos != null ? a.pos : null; } });
       else if (t === "cuve") ajouter({ k: "o:" + r, lib: r, sous: "niveau de la cuve", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => nf(v * 100) + " %", lire: (E) => { const a = A(E, r); return a && a.niv != null ? a.niv : null; },
-        cons: (E) => { const c = consignePID(E, pc, pieces); return c == null ? null : c / 100; } });
+        cons: (E) => { const c = consignePID(E, pc, pieces); return c == null ? null : c / 100; }, perf: perf(r), ech: 0.01, unite: "%" });
       else if (t === "four") ajouter({ k: "o:" + r, lib: r, sous: "température (consigne en pointillés)", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => nf(Math.round(v)) + " °C", lire: (E) => { const a = A(E, r); return a && a.temp != null ? a.temp : null; },
-        cons: (E) => { const so = ((M && M.parametres(pc)) || {}).sonde, q = pieces.find((x) => x.type === "regulateur" && E.pieces && E.pieces[x.id] && E.pieces[x.id].sonde === so); return q ? Number(M.parametres(q).sp) || 0 : null; } });
+        cons: (E) => { const so = ((M && M.parametres(pc)) || {}).sonde, q = pieces.find((x) => x.type === "regulateur" && E.pieces && E.pieces[x.id] && E.pieces[x.id].sonde === so); return q ? Number(E.pieces[q.id].sp) || 0 : null; }, perf: perf(r), ech: 1, unite: "°C" });
       else if (t === "regulateur") ajouter({ k: "s:" + r, lib: r, sous: "sortie du régulateur (1 = chauffe)", g: "sor", ty: "bin", lire: (E) => { const a = A(E, r); return a ? !!(a.alim && a.sortie) : null; } });
       else if (t === "surpresseur") ajouter({ k: "o:" + r, lib: r, sous: "pression (consigne en pointillés)", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => nf(v, 2) + " bar", lire: (E) => { const a = A(E, r); return a && a.pres != null ? a.pres : null; },
-        cons: (E) => { const c = consignePID(E, pc, pieces), tr = pieces.find((q) => q.type === "transmetteur" && q.ref === ((M && M.parametres(pc)) || {}).transmetteur); return c == null || !tr ? null : (c * (Number(M.parametres(tr).etendue) || 10)) / 100; } });
+        cons: (E) => { const c = consignePID(E, pc, pieces), tr = pieces.find((q) => q.type === "transmetteur" && q.ref === ((M && M.parametres(pc)) || {}).transmetteur); return c == null || !tr ? null : (c * (Number(M.parametres(tr).etendue) || 10)) / 100; }, perf: perf(r), ech: 1, unite: "bar" });
       else if (t === "tapis" || t === "tri") ajouter({ k: "o:" + r, lib: r, sous: "caisses vues par le capteur", g: "ana", ty: "bus", lire: (E) => { const a = A(E, r); return a && a.vues != null ? String(a.vues) : null; } });
       else if (t === "barriere") ajouter({ k: "o:" + r, lib: r, sous: "lisse (levée en haut)", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => (v < 0.01 ? "baissée" : v > 0.99 ? "levée" : nf(v * 100) + " %"), lire: (E) => { const a = A(E, r); return a && a.pos != null ? a.pos : null; } });
       else if (t === "montecharge") {
@@ -112,7 +117,14 @@
     const t = E.t || 0; P.t = t;
     for (const p of P.L) {
       let v; try { v = p.lire(E); } catch (e) { v = null; }
-      if (p.cons) { let c = null; try { c = p.cons(E); } catch (e) { c = null; } if (c != null && Number.isFinite(c)) { p.consV = c; if (c > p.max) p.max = c; if (c < p.min) p.min = c; } }
+      if (p.cons) {
+        let c = null; try { c = p.cons(E); } catch (e) { c = null; }
+        if (c != null && Number.isFinite(c)) {
+          p.consV = c; if (c > p.max) p.max = c; if (c < p.min) p.min = c;
+          const dc = p.consVals[p.consVals.length - 1]; if (!dc || Math.abs(dc[1] - c) > 1e-9) p.consVals.push([t, c]);
+        }
+      }
+      if (p.perf) { try { p.perfV = p.perf(E); } catch (e) { p.perfV = null; } }
       if (v == null) continue;
       if (p.ty === "bin") v = !!v;
       const d = p.vals[p.vals.length - 1];
@@ -126,7 +138,7 @@
       if (p.auto && p.choix == null && !p.vue && (p.vals.length > 1 || (p.g === "api" && p.vals.some(([, x]) => x)))) { p.vue = true; P.nouvelles = true; }
     }
     const lim = t - GARDE;
-    if (lim > 0) for (const p of P.L) { let k = 0; while (k < p.vals.length - 1 && p.vals[k + 1][0] < lim) k++; if (k) p.vals.splice(0, k); }
+    if (lim > 0) for (const p of P.L) for (const V of [p.vals, p.consVals]) { let k = 0; while (k < V.length - 1 && V[k + 1][0] < lim) k++; if (k) V.splice(0, k); }
     if (P.nouvelles && ouvert) { P.nouvelles = false; majLignes(); }
     dessiner(false);
   }
@@ -150,7 +162,7 @@
       vue.appendChild(z);
       $("ch-fen").onchange = (e) => { fen = +e.target.value; dessiner(true); };
       $("ch-figer").onclick = () => { fige = fige == null ? P.t : null; $("ch-figer").setAttribute("aria-pressed", String(fige != null)); $("ch-figer").textContent = fige != null ? "Reprendre" : "Figer"; dessiner(true); };
-      $("ch-effacer").onclick = () => { if (!P) return; for (const p of P.L) { const d = p.vals[p.vals.length - 1]; p.vals = d ? [[P.t, d[1]]] : []; } repere = null; curseurT = null; fige = null; $("ch-figer").setAttribute("aria-pressed", "false"); $("ch-figer").textContent = "Figer"; dessiner(true); };
+      $("ch-effacer").onclick = () => { if (!P) return; for (const p of P.L) { const d = p.vals[p.vals.length - 1]; p.vals = d ? [[P.t, d[1]]] : []; const dc = p.consVals[p.consVals.length - 1]; p.consVals = dc ? [[P.t, dc[1]]] : []; } repere = null; curseurT = null; fige = null; $("ch-figer").setAttribute("aria-pressed", "false"); $("ch-figer").textContent = "Figer"; dessiner(true); };
       $("ch-lignes").onclick = () => { const c = $("ch-choix"); c.hidden = !c.hidden; $("ch-lignes").setAttribute("aria-expanded", String(!c.hidden)); if (!c.hidden) majLignes(); };
       $("ch-image").onclick = exporterImage;
       $("ch-fermer").onclick = () => basculer(false);
@@ -232,7 +244,7 @@
       const G = L.filter((p) => p.g === g); if (!G.length) continue;
       lab += `<text x="8" y="${y + 11}" font-size="10" font-weight="700" letter-spacing=".08em" fill="${C.encre3}">${esc(nom.toUpperCase())}</text>`;
       y += GH;
-      for (const p of G) { lignes.push({ p, y, hl: HL[p.ty] }); y += HL[p.ty] + 6; }
+      for (const p of G) { const hl = p.perf ? 118 : HL[p.ty]; lignes.push({ p, y, hl }); y += hl + 6 + (p.perf ? 28 : 0); }
     }
     const H = y + 22;
     // la grille du temps
@@ -268,7 +280,8 @@
           h += `<path d="M${xa} ${ym}L${xa + c} ${yh}H${xb - c}L${xb} ${ym}L${xb - c} ${yb}H${xa + c}Z" fill="${col}" fill-opacity=".14" stroke="${col}" stroke-width="1.5"/>`;
           if (xb - xa > 18) h += `<text x="${(xa + xb) / 2}" y="${ym + 4}" font-size="10.5" font-weight="700" text-anchor="middle" fill="${col}">${esc(raccourcir(String(va), xb - xa - 6))}</text>`;
         }
-      } else {
+      } else if (p.perf) h += traceRegulee(p, pts, { C, col, X, x0, x1, t0, tFin, yh, yb });
+      else {
         const mn = Math.min(p.min, 0), mx = Math.max(p.max, mn + 1e-9), Y = (v) => yb - ((v - mn) / (mx - mn)) * (yb - yh);
         if (mn < 0) h += `<line x1="${x0}" y1="${Y(0)}" x2="${x1}" y2="${Y(0)}" stroke="${C.trait}" stroke-dasharray="3 3"/>`;
         let d = "";
@@ -300,6 +313,76 @@
       + (pourImage ? `<rect width="100%" height="100%" fill="${C.fond}"/>` : "")
       + `<line x1="${LAB}" y1="2" x2="${LAB}" y2="${H - 20}" stroke="${C.trait}"/>${grille}${lab}${h}${vide}</svg>`, mesure: mesure.join(" · "), H };
   }
+  // une grandeur régulée : son échelle (ce qu'on voit, avec un écart minimal pour ne pas grossir le bruit), la consigne en
+  // marches, puis les performances de la dernière réponse et leur résumé
+  function txtVal(p, v, cons) { const u = p.unite || ""; if (v == null) return "—"; return (u === "bar" ? nf(v, 2) : cons ? nf(v) : nf(Math.round(v * 10) / 10, 1)) + " " + u; }
+  function txtDuree(ms) { return ms < 10000 ? nf(ms / 1000, 1) + " s" : nf(Math.round(ms / 1000)) + " s"; }
+  function txtPerf(p) {   // le résumé d'une réponse : « Échelon 20 → 150 °C : … »
+    const f = p.perfV; if (!f) return "";
+    const ech = f.sorte === "echelon", tete = ech ? `Échelon ${txtVal(p, f.y0, true).replace(" " + (p.unite || ""), "")} → ${txtVal(p, f.c, true)}` : `Perturbation (consigne ${txtVal(p, f.c, true)})`;
+    if (!f.fini) return tete + (f.arret != null ? " : régulation arrêtée avant d'être stable" : " : mesures quand la courbe sera stable…");
+    if (f.sans) return tete + ` : pas de variation à mesurer · erreur statique ${txtVal(p, Math.abs(f.eps))}`;
+    const dep = ech ? (f.dep < 0.5 ? "pas de dépassement" : `dépassement ${nf(f.dep, f.dep < 10 ? 1 : 0)} %`) : `écart maximal ${txtVal(p, Math.abs(f.ecart))}`;
+    return `${tete} : ${dep} · ${ech ? "temps de réponse à 5 %" : "temps de retour"} ${txtDuree(f.tr)} · erreur statique ${txtVal(p, Math.abs(f.eps))}`;
+  }
+  function traceRegulee(p, pts, g) {
+    const { C, col, X, x0, x1, t0, tFin, yh, yb } = g, k = p.ech || 1, f = p.perfV;
+    const cDeb = valeurA({ vals: p.consVals }, t0);
+    const cs = p.consVals.length ? [[t0, cDeb != null ? cDeb : p.consVals[0][1]]].concat(p.consVals.filter(([tc]) => tc > t0 && tc <= tFin)) : [];
+    let a = Infinity, b = -Infinity;
+    const prendre = (v) => { if (v == null || !Number.isFinite(v)) return; if (v < a) a = v; if (v > b) b = v; };
+    for (const [, v] of pts) prendre(v);
+    for (const [, c] of cs) prendre(c);
+    if (f && f.fini && f.yExt != null && f.tExt >= t0) prendre(f.yExt * k);
+    if (!(a <= b)) { a = 0; b = 1; }
+    const mini = (p.unite === "°C" ? 10 : p.unite === "bar" ? 0.2 : 5) * k, mil = (a + b) / 2, dem = Math.max((b - a) / 2, mini / 2) * 1.18;
+    const mn = mil - dem, mx = mil + dem, Y = (v) => yb - ((v - mn) / (mx - mn)) * (yb - yh);
+    let h = "", d = "";
+    for (let j = 0; j < pts.length; j++) { const [t, v] = pts[j]; const x = Math.min(x1, Math.max(x0, X(t))); d += (j ? "L" : "M") + x.toFixed(1) + " " + Y(v).toFixed(1); }
+    h += `<text x="${x0 + 2}" y="${yh + 8}" font-size="9" fill="${C.encre3}">${esc(p.fmt ? p.fmt(mx) : nf(mx, 2))}</text><text x="${x0 + 2}" y="${yb - 3}" font-size="9" fill="${C.encre3}">${esc(p.fmt ? p.fmt(mn) : nf(mn, 2))}</text>`;
+    if (cs.length) {
+      let dc = "";
+      for (let j = 0; j < cs.length; j++) { const xa = Math.max(x0, X(cs[j][0])).toFixed(1), yc = Y(cs[j][1]).toFixed(1); dc += j ? `L${xa} ${Y(cs[j - 1][1]).toFixed(1)}L${xa} ${yc}` : `M${xa} ${yc}`; }
+      dc += `L${x1} ${Y(cs[cs.length - 1][1]).toFixed(1)}`;
+      h += `<path d="${dc}" fill="none" stroke="${col}" stroke-width="1.4" stroke-dasharray="6 4" opacity=".8"/>`;
+    }
+    h += tracePerf(p, { C, col, X, Y: (v) => Y(v * k), x0, x1, t0, tFin, yh, yb });
+    h += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
+    const L2 = deuxLignes(txtPerf(p) || "La régulation n'a pas encore démarré.", x1 - x0);
+    L2.forEach((s, j) => { h += `<text x="${x0}" y="${yb + 13 + 12 * j}" font-size="10" fill="${C.encre2}">${esc(s)}</text>`; });
+    return h;
+  }
+  function deuxLignes(s, px) {   // le résumé sur une ligne, ou deux (coupé après « : » ou « · »), pour les écrans étroits
+    const n = Math.max(10, Math.floor(px / 5.4));
+    if (s.length <= n) return [s];
+    let k = -1; for (const sep of [" · ", " : "]) { let i = s.lastIndexOf(sep, n); while (i > 0 && i + (sep === " : " ? 2 : 0) > n) i = s.lastIndexOf(sep, i - 1); if (i > k) k = i; }
+    if (k <= 0) return [raccourcir(s, px)];
+    const a = s.slice(0, k + (s.slice(k, k + 3) === " : " ? 2 : 0)).trim(), b = s.slice(k + 3).trim();
+    return [a, raccourcir(b, px)];
+  }
+  function tracePerf(p, g) {   // les valeurs du moteur (en % pour la cuve : g.Y les remet à l'échelle de la ligne)
+    const f = p.perfV, { C, col, X, Y, x0, x1, t0, tFin, yh, yb } = g;
+    if (!f || f.t0 > tFin) return "";
+    const halo = `stroke="${C.fond}" stroke-width="3" paint-order="stroke"`, xd = Math.max(x0, X(f.t0));
+    let h = f.t0 >= t0 ? `<line x1="${xd.toFixed(1)}" y1="${yh}" x2="${xd.toFixed(1)}" y2="${yb}" stroke="${C.encre3}" stroke-width="1" stroke-dasharray="2 3"/>` : "";
+    if (!f.fini || f.sans) return h;
+    const ech = f.sorte === "echelon", amp = ech ? f.yInf - f.y0 : f.ecart, b = 0.05 * Math.abs(amp), ya = Y(f.yInf + b), yz = Y(f.yInf - b);
+    h += `<rect x="${xd.toFixed(1)}" y="${Math.min(ya, yz).toFixed(1)}" width="${Math.max(0, x1 - xd).toFixed(1)}" height="${Math.max(1, Math.abs(yz - ya)).toFixed(1)}" fill="${col}" fill-opacity=".14"/>`;
+    const tr = f.t0 + f.tr;
+    if (tr >= t0 && tr <= tFin) {
+      const xr = X(tr).toFixed(1);
+      h += `<line x1="${xr}" y1="${yh}" x2="${xr}" y2="${yb}" stroke="${C.cmd}" stroke-width="1.3"/>`
+        + `<text x="${(+xr + 4).toFixed(1)}" y="${yh + 10}" font-size="10" font-weight="700" fill="${C.cmd}" ${halo}>${ech ? "tr5%" : "retour"} = ${esc(txtDuree(f.tr))}</text>`;
+    }
+    if (f.tExt != null && f.tExt >= t0 && f.tExt <= tFin && (ech ? f.dep >= 0.5 : true)) {
+      const xe = X(f.tExt), ye = Y(f.yExt), haut = ye < (yh + yb) / 2;
+      h += `<circle cx="${xe.toFixed(1)}" cy="${ye.toFixed(1)}" r="3" fill="${col}"/>`
+        + `<text x="${(xe + 5).toFixed(1)}" y="${(haut ? ye + 13 : ye - 6).toFixed(1)}" font-size="10" font-weight="700" fill="${col}" ${halo}>${ech ? "D = " + esc(nf(f.dep, f.dep < 10 ? 1 : 0)) + " %" : "écart " + esc(txtVal(p, Math.abs(f.ecart)))}</text>`;
+    }
+    const ye = Y(f.yInf);
+    h += `<text x="${x1 - 2}" y="${(ye - 6).toFixed(1)}" font-size="10" font-weight="700" text-anchor="end" fill="${col}" ${halo}>ε = ${esc(txtVal(p, Math.abs(f.eps)))}</text>`;
+    return h;
+  }
   function raccourcir(s, px) { const n = Math.max(3, Math.floor(px / 5.6)); s = String(s); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
   function dessiner(force) {
     if (!ouvert || !P) return;
@@ -323,6 +406,6 @@
   }
 
   window.SchemasChrono = { demarrer, echantillon, tic, arreter, basculer, ouvert: () => ouvert,
-    lignes: () => (P ? P.L.map((p) => ({ k: p.k, lib: p.lib, sous: p.sous, g: p.g, ty: p.ty, vue: p.vue, vals: p.vals.slice() })) : []),
+    lignes: () => (P ? P.L.map((p) => ({ k: p.k, lib: p.lib, sous: p.sous, g: p.g, ty: p.ty, vue: p.vue, vals: p.vals.slice(), consVals: p.consVals.slice(), perf: p.perfV || null, resume: p.perf ? txtPerf(p) : "" })) : []),
     _test: { construire, valeurA } };
 })();

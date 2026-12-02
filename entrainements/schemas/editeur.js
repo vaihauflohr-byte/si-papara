@@ -2293,16 +2293,30 @@
         + (ba ? `<div class="bt"><button type="button" data-e="voiture" title="Une voiture arrive sur la voie, devant la barrière">Une voiture arrive</button></div>` : "")
         + (mc ? `<div class="bt"><button type="button" data-e="porte" title="Ouvrir ou fermer la porte de la cabine">Ouvrir la porte</button></div>` : "")
         + (pc.type === "four" ? `<div class="bt"><button type="button" data-e="porte" title="Ouvrir ou fermer la porte du four">Ouvrir la porte</button></div>` : "")
-        + (ta ? "" : `<div class="po-jauge${ch || mc ? " ch" : ""}"><i></i></div>`) + `<p class="io-x"></p>`
+        + (ta ? "" : `<div class="po-jauge${ch || mc ? " ch" : ""}"><i></i></div>`) + `<p class="io-x"></p>` + (pc.type === "four" || pc.type === "surpresseur" || pc.type === "cuve" ? `<p class="io-perf" aria-live="polite"></p>` : "")
         + (eau ? `<label class="curseur">Eau consommée (sortie) <input type="range" min="0" max="100" step="5" data-e="conso"><output></output></label>` : "")
         + (pc.type === "surpresseur" ? `<label class="curseur">Robinets ouverts <input type="range" min="0" max="100" step="5" data-e="conso"><output></output></label>` : "") + `</div>`;
     }
     return h + `</div>`;
   }
+  // les performances de la dernière réponse d'une régulation (le moteur les calcule) : un titre, puis les mesures
+  function textePerf(f) {
+    if (!f) return "";
+    const u = f.unite || "", val = (v, c) => (u === "bar" ? SY.frBar(v) : c ? nf(Math.round(v)) : nf(Math.round(v * 10) / 10)) + " " + u;
+    const duree = (ms) => (ms < 10000 ? nf(Math.round(ms / 100) / 10) : nf(Math.round(ms / 1000))) + " s";
+    const ech = f.sorte === "echelon", tete = ech ? `Échelon ${val(f.y0, true).replace(" " + u, "")} → ${val(f.c, true)}` : `Perturbation (consigne ${val(f.c, true)})`;
+    let d;
+    if (!f.fini) d = f.arret != null ? "régulation arrêtée avant d'être stable" : "mesures quand la courbe sera stable…";
+    else if (f.sans) d = `pas de variation à mesurer · erreur statique ${val(Math.abs(f.eps))}`;
+    else d = [ech ? (f.dep < 0.5 ? "pas de dépassement" : `dépassement ${nf(Math.round(f.dep * (f.dep < 10 ? 10 : 1)) / (f.dep < 10 ? 10 : 1))} %`) : `écart maximal ${val(Math.abs(f.ecart))}`,
+      `${ech ? "temps de réponse à 5 %" : "temps de retour"} ${duree(f.tr)}`, `erreur statique ${val(Math.abs(f.eps))}`].join(" · ");
+    return `<span class="pf-t">${esc(tete)}</span> ${esc(d)}`;
+  }
   function majCartesPO() {
     const z = $("sm-po"); if (!z || !simE) return;
     for (const row of z.querySelectorAll(".cmd")) {
       const A = simE.appareils[row.dataset.ref]; if (!A) continue;
+      const pf = row.querySelector(".io-perf"); if (pf) { const t = textePerf(A.perf); if (pf.innerHTML !== t) pf.innerHTML = t; }
       const et = row.querySelector(".etat"), j = row.querySelector(".po-jauge i"), x = row.querySelector(".io-x");
       const capt = (r, on, nom) => (r ? `${r} (${nom}) : ${on ? (A.sorte === "cuve" ? "dans l'eau" : "actionné") : (A.sorte === "cuve" ? "hors de l'eau" : "repos")}` : "");
       if (A.sorte === "tri") {
