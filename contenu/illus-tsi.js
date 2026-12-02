@@ -574,6 +574,78 @@
     ["Intérêt d'un comparateur à hystérésis", () => D("ali", { m: "hyst" })],
     ["Un comparateur à hystérésis se reconnaît", () => D("ali", { m: "hyst" })]
   ];
+  /* ---------- S10 · Les systèmes asservis ---------- */
+  const axeY = (s) => (/tr\/min/.test(s) ? "N (tr/min)" : /°C/.test(s) ? "θ (°C)" : /mm/.test(s) ? "x (mm)" : "sortie");   // le nom de l'axe, d'après l'unité
+  const asvIdx = (s) => String(s).replace(/\b([tU])(1|2|c|n)\b/g, "$1_$2");   // « t1 = 0,8 s » → « t_1 = 0,8 s », « Uc » → « U_c »
+  const enDeux = (s) => { const m = /^(.*? pour) (.*)$/.exec(s); return m ? [m[1], m[2]] : [s]; };   // « 2 V pour 1000 tr/min » sur deux lignes
+  const BOUCLE = { E: "consigne", S: "sortie", blocs: [["correcteur"], ["pré-\nactionneur"], ["actionneur"], ["système"]], retour: ["capteur"] };
+  const ECART_PC = `${F("consigne − valeur finale", "consigne")} × 100`;
+  I["tsi-s10-asserv"] = [
+    ["valeur finale mesurée", (b) => D("reponse", { forme: "ordre1", y: axeY(b[0]), cons: "consigne " + b[0], fin: "finale " + b[1], ecart: "erreur = ?" }),
+      "L'erreur statique est l'écart qui reste à la fin : consigne − valeur finale, dans l'unité de la sortie."],
+    ["Erreur statique en % de la consigne", (b) => D("reponse", { forme: "ordre1", y: axeY(b[0]), cons: "consigne " + b[0], fin: "finale " + b[1], ecart: "erreur = ? %" }),
+      `Deux étapes : <b>1.</b> l'écart, consigne − valeur finale. <b>2.</b> en % de la consigne : ${ECART_PC}.`],
+    ["valeur maximale atteinte", (b) => D("reponse", { forme: "osc", y: axeY(b[0]), fin: "finale " + b[0], max: "max " + b[1], L: ["D = ? %"] }),
+      `D = ${F("S<sub>max</sub> − S<sub>∞</sub>", "S<sub>∞</sub>")} × 100 : ce qui dépasse la valeur finale, en % de la valeur finale.`],
+    ["La consigne est appliquée à", (b) => D("reponse", { forme: "osc", bande: [true, true], t1: asvIdx(b[0]), t2: asvIdx(b[1]), L: ["t_r5% = ?"] }),
+      "t<sub>r5%</sub> = t<sub>2</sub> − t<sub>1</sub> : de l'échelon jusqu'à l'entrée définitive dans la bande ±5 %."],
+    ["de la bande qui sert à mesurer", (b, q) => { const haut = /haute/.test(q.enonce); return D("reponse", { forme: "osc", y: axeY(b[0]), fin: b[0], bande: haut ? ["borne haute = ?", ""] : ["", "borne basse = ?"] }); },
+      (b, q) => (/haute/.test(q.enonce) ? "La bande va de 95 % à 105 % de S<sub>∞</sub> : borne haute = 1,05 × S<sub>∞</sub>." : "La bande va de 95 % à 105 % de S<sub>∞</sub> : borne basse = 0,95 × S<sub>∞</sub>.")],
+    ["Réponse d'un moteur asservi à un échelon", (b, q) => { const fin = (/valeur finale ([\d   ]+tr\/min)/.exec(aliTxt(q)) || [, "valeur finale"])[1], D_ = /Dépassement/.test(q.enonce);
+        return D("reponse", { forme: "osc", y: "N (tr/min)", fin: "finale " + fin, bande: D_ ? null : [true, true], L: [D_ ? "D = ? %" : "t_r5% = ?", "valeurs :", "le tableau"] }); },
+      (b, q) => (/Dépassement/.test(q.enonce) ? `Deux étapes : <b>1.</b> lis le plus grand N du tableau, S<sub>max</sub>. <b>2.</b> D = ${F("S<sub>max</sub> − S<sub>∞</sub>", "S<sub>∞</sub>")} × 100.`
+        : "Deux étapes : <b>1.</b> la bande ±5 % va de 0,95 × S<sub>∞</sub> à 1,05 × S<sub>∞</sub>. <b>2.</b> cherche dans le tableau l'instant à partir duquel N ne sort plus de la bande.")],
+    ["ordre de gain statique", (b) => D("reponse", { forme: "ordre1", y: "N (tr/min)", fin: "N∞ = K × U", tau: ["t = τ", "N = ?"], L: [b[0], "échelon : " + b[1]] }),
+      "Deux étapes : <b>1.</b> la valeur finale, N<sub>∞</sub> = K × U. <b>2.</b> à t = τ, la sortie a fait 63 % du chemin : N = 0,63 × N<sub>∞</sub>."],
+    ["de constante de temps", (b) => D("reponse", { forme: "ordre1", fin: "valeur finale", tau: [b[0], "63 %"], t2: "t_r5% = ?" }), "Pour un 1<sup>er</sup> ordre, t<sub>r5%</sub> ≈ 3τ : à 3τ, la sortie atteint 95 % de sa valeur finale."],
+    ["a un temps de réponse à 5 %", (b) => D("reponse", { forme: "ordre1", fin: "valeur finale", tau: ["τ = ?", "63 %"], t2: "t_r5% = " + b[0] }), `t<sub>r5%</sub> ≈ 3τ, donc τ = ${F("t<sub>r5%</sub>", "3")}.`],
+    ["(1er ordre, valeur finale", (b) => D("reponse", { forme: "ordre1", y: "N (tr/min)", fin: "finale " + b[0], tau: ["τ = ?", "63 %"], L: ["valeurs :", "le tableau"] }),
+      "Deux étapes : <b>1.</b> 63 % de la valeur finale : 0,63 × N<sub>∞</sub>. <b>2.</b> cherche dans le tableau l'instant où N atteint cette valeur : c'est τ."],
+    ["à un moteur à l'arrêt", (b) => D("reponse", { forme: "ordre1", y: "N (tr/min)", fin: "finale " + b[1], L: ["échelon : " + b[0], "K = ?"] }),
+      `K = ${F("variation de la sortie", "variation de l'entrée")} = ${F("N", "U")}, en (tr/min)/V.`],
+    ["Four initialement à", (b) => D("reponse", { forme: "ordre1", y: "θ (°C)", debut: "20 °C", fin: "finale " + b[1], L: ["échelon : " + b[0], "K = ?"] }),
+      `K = ${F("Δθ", "ΔP")} : la variation de température (finale − 20 °C) divisée par la puissance de l'échelon.`],
+    ["chaîne directe de gain", (b) => D("boucle", { E: "consigne", blocs: [["chaîne directe", b[0]]], retour: ["chaîne de retour", b[1]], S: "sortie", L: ["gain de la boucle fermée H = ?"] }),
+      `Formule de Black : H = ${F("A", "1 + A × B")}.`],
+    ["Asservissement de vitesse du cours", (b, q) => { const k = (n) => aliPr(q, new RegExp("K_" + n + " = [\\d,]+"), "K_" + n);
+        return D("boucle", { E: asvIdx(b[0]), eps: "ε", blocs: [["régulateur", k(1) + " V⁻¹"], ["hacheur", "K_2 = 24 V"], ["moteur", "K_3 = 100", "(tr/min)/V"]], retour: ["dynamo tachy", k(4), "V/(tr/min)"], S: "N = ?", M: "U_n" }); },
+      `Deux étapes : <b>1.</b> la chaîne directe A = K<sub>1</sub> × K<sub>2</sub> × K<sub>3</sub>, le retour B = K<sub>4</sub>. <b>2.</b> Black : N = U<sub>c</sub> × ${F("A", "1 + A × B")}.`],
+    ["Écart ε en sortie du comparateur", (b) => D("boucle", { E: asvIdx(b[2]), eps: "ε = ?", blocs: [["régulateur"], ["hacheur"], ["moteur"]], retour: ["dynamo tachy"].concat(enDeux(b[0])), S: "N = " + b[1], M: "U_n" }),
+      `Deux étapes : <b>1.</b> la mesure : U<sub>n</sub> = ${F("N × (tension pour 1000 tr/min)", "1000")}. <b>2.</b> l'écart : ε = U<sub>c</sub> − U<sub>n</sub>.`],
+    ["Une dynamo tachymétrique délivre", (b, q) => { const inv = /Vitesse du moteur/.test(q.enonce);
+        return D("boucle", { ouverte: true, E: inv ? "N = ?" : "N = " + b[1], blocs: [["dynamo tachy"].concat(enDeux(b[0]))], S: inv ? asvIdx(b[1]) : "U_n = ?" }); },
+      (b, q) => (/Vitesse du moteur/.test(q.enonce) ? `N = ${F("U<sub>n</sub> × 1000", "tension pour 1000 tr/min")}.` : `U<sub>n</sub> = ${F("N × (tension pour 1000 tr/min)", "1000")}.`)],
+    ["le gain statique de la boucle ouverte vaut", (b) => D("boucle", { E: "consigne", eps: "ε", blocs: [["correcteur P\net système", b[1]]], S: "sortie", L: ["retour unitaire : erreur statique = ? %"] }),
+      `Retour unitaire, correcteur P : l'erreur statique vaut ${F("consigne", "1 + K")}, soit ${F("100", "1 + K")} % de la consigne.`],
+    ["Gain K minimal", (b) => D("boucle", { E: "consigne", eps: "ε", blocs: [["correcteur P\net système", "K = ?"]], S: "sortie", L: ["retour unitaire : erreur statique ≤ " + b[0]] }),
+      `L'erreur en % vaut ${F("100", "1 + K")}. Elle doit rester sous l'exigence : 1 + K ≥ ${F("100", "exigence en %")}, puis K = ce nombre − 1.`],
+    // QCM
+    ["qu'est-ce qui joue le rôle", () => D("boucle", Object.assign({ pert: "perturbation" }, BOUCLE)),
+      "Suis la boucle : la consigne entre, l'organe de commande (pré-actionneur) dose l'énergie, le capteur mesure la sortie, la perturbation vient de l'extérieur."],
+    ["Quel critère de performance caractérise-t-on par", (b, q) => { const s = aliTxt(q);
+        return /augmente sans cesse/.test(s) ? D("reponse", { forme: "instable", cons: "consigne" }) : /devienne constante/.test(s) ? D("reponse", { forme: "osc", fin: "valeur finale" })
+          : /temps|bande/.test(s) ? D("reponse", { forme: "osc", bande: [true, true], t1: "échelon", t2: "?" }) : D("reponse", { forme: "ordre1", cons: "consigne", fin: "valeur finale", ecart: "écart" }); }],
+    ["Quelle action d'un correcteur PID", () => D("boucle", { E: "consigne", blocs: [["correcteur", "P, I, D"], ["système"]], retour: ["capteur"], S: "sortie", ici: 0 })],
+    ["Cahier des charges d'un asservissement de vitesse", (b, q) => { const s = aliTxt(q), v = (re) => (re.exec(s) || [, "?"])[1];
+        return D("reponse", { forme: "osc", y: "N (tr/min)", fin: "finale " + v(/valeur finale ([\d   ,]+tr\/min)/), max: "max " + v(/maximum ([\d   ,]+tr\/min)/), L: ["consigne " + v(/consigne ([\d   ,]+tr\/min)/), "t_r5% = " + v(/t_r5% = ([\d,]+ s)/)] }); },
+      `Compare chaque mesure à son exigence : erreur = ${ECART_PC} ; D = ${F("max − finale", "finale")} × 100 ; t<sub>r5%</sub> est donné.`],
+    ["Maintenir la sortie constante", () => D("reponse", { forme: "regul", cons: "consigne", pert: "perturbation" })],
+    ["Faire suivre à la sortie", () => D("reponse", { forme: "suivi", L: ["- - consigne", "— sortie"] })],
+    ["Inconvénients d'un système en boucle fermée", () => D("boucle", { E: "consigne", blocs: [["correcteur"], ["système"]], retour: ["capteur"], S: "sortie", pert: "perturbation" })],
+    ["le comparateur élabore", () => D("boucle", { E: "consigne", eps: "?", blocs: [["correcteur"], ["système"]], retour: ["capteur"], M: "mesure", S: "sortie" })],
+    ["Où place-t-on en général le correcteur", () => D("boucle", { E: "consigne", blocs: [["pré-\nactionneur"], ["système"]], retour: ["capteur"], S: "sortie", L: ["où ajouter le correcteur ?"] })],
+    ["la transmittance vaut", () => D("boucle", { ouverte: true, E: "U", blocs: [["moteur", "T = ?"]], S: "N" })],
+    ["la charge du moteur augmente", () => D("boucle", { E: "U_c", eps: "ε", blocs: [["régulateur"], ["hacheur"], ["moteur"]], retour: ["dynamo tachy"], S: "N", M: "U_n", pert: "charge" })],
+    ["Rôle du capteur dans un système asservi", () => D("boucle", { E: "consigne", blocs: [["correcteur"], ["système"]], retour: ["capteur", "rôle ?"], S: "sortie", ici: "retour" })],
+    ["Le temps de réponse à 5 % est", () => D("reponse", { forme: "osc", bande: [true, true], t1: "t_1", t2: "t_2", L: ["t_r5% = ?"] })],
+    ["Un système asservi est stable si", () => D("reponse", { forme: "osc", fin: "valeur finale" })],
+    ["L'erreur statique s'exprime généralement", () => D("reponse", { forme: "ordre1", cons: "consigne", fin: "valeur finale", ecart: "erreur" })],
+    ["Lorsqu'on augmente le gain de l'action proportionnelle", () => D("boucle", { E: "consigne", blocs: [["correcteur", "P"], ["système"]], retour: ["capteur"], S: "sortie", ici: 0 })],
+    ["Lorsqu'on augmente l'action intégrale", () => D("boucle", { E: "consigne", blocs: [["correcteur", "I"], ["système"]], retour: ["capteur"], S: "sortie", ici: 0 })],
+    ["à t = τ, la sortie atteint", () => D("reponse", { forme: "ordre1", fin: "valeur finale", tau: ["t = τ", "? %"] })],
+    ["La réponse indicielle d'un système du 1", () => D("reponse", { forme: "ordre1", fin: "valeur finale" })],
+    ["Formule de Black", () => D("boucle", { E: "E", blocs: [["chaîne directe", "A"]], retour: ["chaîne de retour", "B"], S: "S", L: ["H = ?"] })]
+  ];
   // dans les indices, « R_B » s'écrit avec le B en indice (dans les dessins, c'est assets/dessins.js qui le fait)
   I["tsi-s7-statique"].forEach((e) => { if (typeof e[2] === "string") e[2] = e[2].replace(/_([A-Za-z0-9]+)/g, "<sub>$1</sub>"); });
 })();

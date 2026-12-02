@@ -614,5 +614,63 @@
       fl(146, 60, 170, 60, { w: 1.6, k: 7 }) + che("M176 30 L236 60 L176 90 Z", { f: "#fff", w: 1.8 }) + t(197, 64, "A", { a: "middle", g: 1 }) + fl(242, 60, 266, 60, { w: 1.6, k: 7 }) +
       l(272, 60, 392, 60, { w: 0.8, c: GRIS }) + che(sin(272, 60, 30), { c: O, w: 2 }) + t(332, 114, o.s || "sortie", { a: "middle", g: 1 }) + `</svg>`; };
 
+  /* ---------- Terminale, séquence 10 : les systèmes asservis ---------- */
+  // Un schéma-bloc : la consigne o.E entre dans le comparateur (+), l'écart o.eps traverse les blocs de la chaîne directe o.blocs = [[nom, texte, 3e ligne], …],
+  // la sortie o.S part à droite ; la chaîne de retour o.retour = [nom, texte, 3e ligne] ramène la mesure o.M au « − » (o.retour absent : retour unitaire, un fil).
+  // o.ouverte : ni comparateur ni retour ; o.pert : une perturbation qui tombe sur le dernier bloc ; o.ici : le bloc mis en couleur (son rang, ou "retour") ; o.L : lignes dessous.
+  // les lignes d'un bloc : son nom (sur deux lignes avec « \n »), puis ses valeurs, en gras
+  const ligBloc = (b) => String(b[0]).split("\n").map((z) => [z, 0]).concat(b.slice(1).filter(Boolean).map((z) => [z, 1]));
+  D.boucle = (o = {}) => { const Bl = o.blocs || [["système"]], n = Bl.length, x0 = o.ouverte ? 40 : 108, w = (410 - x0 - (n - 1) * 14) / n, X = (i) => x0 + i * (w + 14);
+    const L = o.L || [], hr = o.retour ? Math.max(30, 14 * ligBloc(o.retour).length + 10) : 30, h = (o.ouverte ? 92 : 108 + hr) + (L.length ? 6 + 17 * L.length : 0);
+    const bloc = (x, y, bw, bh, b, ici) => { const Lb = ligBloc(b), k = Lb.length; return bo(x, y, bw, bh, { f: ici ? O : GRIS, fo: ici ? 0.55 : 0.45, w: ici ? 2.2 : 1.5 }) +
+      Lb.map((z, i) => t(x + bw / 2, y + bh / 2 + 4 + (i - (k - 1) / 2) * 14, z[0], { a: "middle", g: z[1], t: z[1] ? 10.5 : 10 })).join(""); };
+    const yb = 26, hb = 48, yc = 50, yr = 96;
+    return svg(460, h, `Un schéma-bloc${o.ouverte ? " en boucle ouverte" : " en boucle fermée"} : ${o.E ? o.E + ", " : ""}${o.ouverte ? "" : "un comparateur, "}${Bl.map((b) => b.filter(Boolean).join(" ")).join(", ")}${o.S ? ", " + o.S : ""}${o.ouverte ? "" : `, et en retour ${o.retour ? o.retour.filter(Boolean).join(" ") : "un simple fil (retour unitaire)"}`}. ${[o.eps, o.M, o.pert].concat(L).filter(Boolean).join(". ")}.`, 520) +
+      (o.ouverte ? fl(8, yc, x0 - 2, yc, { w: 1.6, k: 7 }) : fl(8, yc, 52, yc, { w: 1.6, k: 7 }) + rond(64, yc, 11, { f: "#fff", w: 1.6 }) + l(56.2, yc - 7.8, 71.8, yc + 7.8, { w: 1.2 }) + l(56.2, yc + 7.8, 71.8, yc - 7.8, { w: 1.2 }) +
+        t(46, yc - 8, "+", { t: 12, g: 1 }) + t(50, yc + 26, "−", { t: 14, g: 1 }) + fl(76, yc, x0 - 2, yc, { w: 1.6, k: 7 }) + (o.eps ? t(92, yc - 10, o.eps, { a: "middle", g: 1, c: rq(o.eps, B) }) : "")) +
+      (o.E ? t(8, o.ouverte ? 16 : yc - 24, o.E, { g: 1, c: rq(o.E, B) }) : "") +
+      Bl.map((b, i) => bloc(X(i), yb, w, hb, b, o.ici === i) + (i < n - 1 ? fl(X(i) + w + 1, yc, X(i) + w + 13, yc, { w: 1.6, k: 6 }) : "")).join("") +
+      fl(X(n - 1) + w + 1, yc, 454, yc, { w: 1.6, k: 7 }) + (o.S ? t(454, 16, o.S, { a: "end", g: 1, c: rq(o.S, B) }) : "") +
+      (o.pert ? fl(X(n - 1) + w / 2, 4, X(n - 1) + w / 2, yb - 2, { c: R, w: 2, k: 7 }) + t(X(n - 1) + w / 2 - 7, 13, o.pert, { a: "end", g: 1, c: R, t: 10 }) : "") +
+      (o.ouverte ? "" : rond(424, yc, 2.6, { f: "currentColor", w: 0 }) + (o.retour
+        ? che(`M424 ${yc} V${yr + hr / 2} H292 M200 ${yr + hr / 2} H64`) + bloc(200, yr, 92, hr, o.retour, o.ici === "retour")
+        : che(`M424 ${yc} V${yr + hr / 2} H64`)) + fl(64, yr + hr / 2, 64, yc + 13, { w: 1.6, k: 7 }) + (o.M ? t(132, yr + hr / 2 - 7, o.M, { a: "middle", g: 1, c: rq(o.M, B) }) : "")) +
+      lignes(8, h - 6 - 17 * (L.length - 1), L) + `</svg>`; };
+
+  // Une réponse à un échelon s(t). o.forme : "ordre1" (montée exponentielle, sans dépassement), "osc" (un dépassement puis des oscillations qui s'éteignent),
+  // "instable" (des oscillations qui grandissent), "regul" (consigne fixe : une perturbation fait chuter la sortie, qui revient), "suivi" (la consigne change, la sortie suit).
+  // Textes, à droite à la hauteur de leur niveau : o.cons (la consigne, en pointillés), o.fin (la valeur finale), o.max (le maximum, marqué d'un point), o.bande : [haut, bas] (la bande ±5 %,
+  // élargie pour se voir), o.ecart (double flèche entre consigne et valeur finale) ; sous l'axe du temps : o.t1 (l'échelon), o.t2 (l'entrée dans la bande, ou 3τ en ordre 1) ;
+  // o.tau = [repère, texte du point à 63 %] ; o.debut : la valeur de départ ; o.y : le nom de l'axe vertical ; o.pert : le nom de la perturbation ; o.L : lignes à droite.
+  D.reponse = (o = {}) => { const f = o.forme || "osc", y0 = 156, yF = f === "instable" ? 92 : 70, A = y0 - yF, xs = o.t1 ? 84 : 52, xe = 312, L = o.L || [];
+    const yD = o.debut ? 128 : y0, Y = (s) => yD - s * (yD - yF), yC = o.ecart ? yF - 20 : yF;
+    const s1 = (u) => 1 - Math.exp(-u), so = (u) => 1 - Math.exp(-0.7 * u) * (Math.cos(2 * u) + 0.35 * Math.sin(2 * u)), si = (u) => 1 - Math.cos(1.8 * u) * (0.45 + 0.55 * Math.exp(-u)) * Math.exp(0.07 * u);
+    let pts = [], cons = "";
+    const trace = (fn) => { for (let x = xs; x <= xe; x += 2) pts.push([x, Math.max(10, Math.min(y0 + 8, fn(x)))]); };
+    if (f === "ordre1") trace((x) => Y(s1((x - xs) / 60)));
+    else if (f === "instable") trace((x) => Y(si((x - xs) / 22)));
+    else if (f === "regul") trace((x) => (x < 150 ? yF : yF + 34 * ((x - 150) / 18) * Math.exp(1 - (x - 150) / 18)));
+    else if (f === "suivi") { const C = [[xs, 0.55], [168, 1.25], [248, 0.35]], c = (x) => C.filter((k) => x >= k[0]).pop()[1];
+      let s = 0; for (let x = xs; x <= xe; x += 2) { s += (c(x) - s) * 0.09; pts.push([x, Y(s)]); }
+      cons = che(`M${xs} ${Y(0.55)} H168 V${Y(1.25)} H248 V${Y(0.35)} H${xe}`, { c: B, w: 1.4, d: "5 4" }); }
+    else trace((x) => Y(so((x - xs) / 28)));
+    const yMax = Math.min(...pts.map((p) => p[1])), pMax = pts.find((p) => p[1] === yMax);
+    let x2 = null; if (o.t2) { if (f === "ordre1") x2 = xs + 180; else { for (let k = pts.length - 1; k > 0; k--) if (Math.abs(pts[k][1] - yF) > 15) { x2 = pts[Math.min(k + 1, pts.length - 1)][0]; break; } } }
+    const rep = (x, y, s) => l(x, y0, x, y, { w: 1, d: "3 3", c: B }) + t(x, y0 + 15, s, { a: "middle", g: 1, c: rq(s, B) });
+    const niveau = (y, s, d) => (d ? l(xs, y, xe, y, { w: 1.2, d: "5 4", c: B }) : "") + t(328, y + 4, s, { g: 1, t: 10.5, c: rq(s, B) });
+    const H = Math.max(176, 112 + 17 * L.length);
+    return svg(470, H, `Une réponse à un échelon : la sortie en fonction du temps${{ ordre1: ", une montée sans dépassement (premier ordre)", osc: ", avec un dépassement puis des oscillations qui s'éteignent", instable: ", avec des oscillations qui grandissent", regul: " ; la consigne reste fixe, une perturbation fait chuter la sortie qui revient", suivi: " ; la consigne change, la sortie la suit" }[f] || ""}. ${[o.cons, o.fin, o.max, o.ecart, o.t1, o.t2, o.debut, o.pert].concat(o.bande || [], o.tau || [], L).filter((x) => x && x !== true).join(". ")}.`, 520) +
+      fl(40, y0, 318, y0, { w: 1.2, k: 7 }) + t(320, y0 + 15, "t", { g: 1 }) + fl(40, y0 + 6, 40, 8, { w: 1.2, k: 7 }) + t(46, 14, o.y || "sortie", { g: 1, t: 10.5 }) +
+      (o.bande ? `<rect x="${xs}" y="${yF - 15}" width="${xe - xs}" height="30" fill="${V}" fill-opacity="0.1"/>` + l(xs, yF - 15, xe, yF - 15, { w: 1, d: "3 3", c: V }) + l(xs, yF + 15, xe, yF + 15, { w: 1, d: "3 3", c: V }) : "") +
+      (o.cons && f !== "suivi" ? niveau(yC, o.cons, true) : "") + cons + (o.fin ? niveau(yF, o.fin, !o.cons || o.ecart) : "") +
+      (o.bande && o.bande[0] && o.bande[0] !== true ? t(328, yF - 15 + 4, o.bande[0], { g: 1, t: 10.5, c: rq(o.bande[0], V) }) : "") + (o.bande && o.bande[1] && o.bande[1] !== true ? t(328, yF + 15 + 4, o.bande[1], { g: 1, t: 10.5, c: rq(o.bande[1], V) }) : "") +
+      (o.ecart ? fl(300, yC + 10, 300, yF - 2, { c: R, w: 1.4, k: 5 }) + fl(300, yC + 10, 300, yC + 2, { c: R, w: 1.4, k: 5 }) + t(296, yC + 14, o.ecart, { a: "end", g: 1, t: 10.5, c: rq(o.ecart, R) }) : "") +
+      che("M" + pts.map((p) => p[0] + " " + p[1].toFixed(1)).join(" L"), { c: O, w: 2.6 }) + (o.debut ? che(`M40 ${yD} H${xs}`, { c: O, w: 2.6 }) + t(34, yD + 4, o.debut, { a: "end", g: 1, t: 10.5 }) : "") +
+      (o.max ? rond(pMax[0], yMax, 3.2, { f: R, c: R }) + l(pMax[0], yMax, xe, yMax, { w: 1, d: "2 3", c: R }) + t(328, yMax + 4, o.max, { g: 1, t: 10.5, c: rq(o.max, R) }) : "") +
+      (o.t1 ? rep(xs, yD, o.t1) : "") + (o.t2 && x2 ? (f === "ordre1" ? rep(x2, Y(0.95), o.t2) + rond(x2, Y(0.95), 3.2, { f: R, c: R }) + t(x2 + 7, Y(0.95) + 15, "95 %", { g: 1, t: 10.5, c: B }) : rep(x2, Math.min(yF + 15, y0), o.t2)) : "") +
+      (o.tau ? rep(xs + 60, Y(0.632), o.tau[0]) + rond(xs + 60, Y(0.632), 3.2, { f: R, c: R }) + l(40, Y(0.632), xs + 60, Y(0.632), { w: 1, d: "3 3", c: B }) + t(xs + 68, Y(0.632) + 14, o.tau[1], { g: 1, t: 10.5, c: rq(o.tau[1], B) }) : "") +
+      (o.pert ? fl(150, 20, 150, yF - 6, { c: R, w: 2, k: 7 }) + t(156, 24, o.pert, { g: 1, t: 10.5, c: R }) : "") +
+      lignes(334, 112, L, { t: 10.5 }) + `</svg>`; };
+
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();
