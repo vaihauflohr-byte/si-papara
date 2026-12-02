@@ -684,7 +684,9 @@
   }
   const classeL = (t) => (/fente de l'aile|fente du stabilisateur|trou du lest/.test(t) && !/matière autour/.test(t) ? "fentes" : /épaisseur multiple/.test(t) ? "ep" : /^L'aile|Envergure|corde/i.test(t) ? "aile" : /^Le stabilisateur/.test(t) ? "stab" : /fuselage|Longueur|matière autour/.test(t) ? "fus" : "masse");          // à quelle mission revient une ligne rouge du contrôle
   const couche = (x) => x >= 0.39 && x <= 1.61 && Math.abs(x / 0.2 - Math.round(x / 0.2)) < 0.01;          // une épaisseur qui s'imprime : des couches de 0,2 mm
-  const rendusDe = (rendus) => (Array.isArray(rendus) ? rendus : []).filter((x) => x && x.v > 0 && x.s && typeof x.s === "object");
+  const rendusDe = (rendus) => (Array.isArray(rendus) ? rendus : []).filter((x) => x && typeof x === "object" && Number.isInteger(x.v) && x.v >= 1 && x.s && typeof x.s === "object" && !Array.isArray(x.s));          // une sauvegarde abîmée ne donne jamais une fausse version
+  const changees = (d, s0) => (s0 && typeof s0 === "object" ? ["fus", "aile", "stab"].filter((k) => sigPiece(d, k) !== sigPiece(s0, k)) : []);          // la version 2 : on change UNE chose (étape 6a), la carte et le professeur voient laquelle
+  const NOMS3 = { fus: "le fuselage", aile: "l'aile", stab: "le stabilisateur" }, listeP = (L) => { const N = L.map((k) => NOMS3[k] || k); return N.length > 1 ? N.slice(0, -1).join(", ") + " et " + N[N.length - 1] : N[0] || ""; };
   function fabrication(d, rendus) {
     const E0 = etude(d), F0 = (d && d.fab) || {}, ko = (c) => E0.L.filter((x) => x[0] === "ko" && classeL(x[1]) === c).map((x) => x[1]);
     const epA = couche(E0.P.aile.ep) ? [] : [`L'aile fait ${fr(E0.P.aile.ep, 1)} mm d'épaisseur : il faut un multiple de 0,2 mm, entre 0,4 et 1,6 mm.`], epS = couche(E0.P.stab.ep) ? [] : [`Le stabilisateur fait ${fr(E0.P.stab.ep, 1)} mm d'épaisseur : il faut un multiple de 0,2 mm, entre 0,4 et 1,6 mm.`];
@@ -693,7 +695,7 @@
       { k: "fentes", nom: "Les fentes et le lest", ko: ko("fentes") }, { k: "ctrl", nom: "Le contrôle avant impression", ko: E0.L.filter((x) => x[0] === "ko").map((x) => x[1]) },
       { k: "rendu", nom: rendu ? `Version ${der.v} rendue` : `Rendre ta version ${der ? der.v + 1 : 1}` }];
     M.forEach((m) => { m.fait = m.k === "rendu" ? rendu : m.k === "fentes" || m.k === "ctrl" ? !m.ko.length : !m.ko.length && (m.k !== "fus" || red) && F0[m.k] === sigPiece(d, m.k); });
-    return { E: E0, M, i: M.findIndex((m) => !m.fait), R, der, h, rendu };
+    return { E: E0, M, i: M.findIndex((m) => !m.fait), R, der, h, rendu, chg: der && !rendu ? changees(d, der.s) : [] };
   }
   /* ---------- les trois STL d'une version dans un seul fichier ZIP (sans compression, écrit ici) : pour le professeur, qui imprime ---------- */
   let TCRC = null;
@@ -709,7 +711,7 @@
   }
   const propreN = (s0) => String(s0 || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w\-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60);
   function zipSTL(d, base) { const M = maillages(d), b = propreN(base) || "planeur"; return zip(Object.keys(M).map((k) => ({ nom: `${b}_${k}.stl`, data: new Uint8Array(stl(M[k])) }))); }
-  window.Planeur3D = { etude, maillages, stl, telecharger, vues, moteur, maillage, props, deplier, demiF, M3, charger3, definition, noteTuto, noteEval, notesEssai, suivreRefs, systeme, definis, fabrication, empreinteP, rendusDe, zipSTL, mesureT: { topo, geomM, proche, coupe3, etendue }, congeT: { analyse3, code3, trouve3, outil3, coin2 } };          // mesureT : pour les essais automatiques de l'outil Mesurer
+  window.Planeur3D = { etude, maillages, stl, telecharger, vues, moteur, maillage, props, deplier, demiF, M3, charger3, definition, noteTuto, noteEval, notesEssai, suivreRefs, systeme, definis, fabrication, empreinteP, rendusDe, zipSTL, changees, listeP, mesureT: { topo, geomM, proche, coupe3, etendue }, congeT: { analyse3, code3, trouve3, outil3, coin2 } };          // mesureT : pour les essais automatiques de l'outil Mesurer
 
   /* ============================== L'ÉCRAN ============================== */
   document.addEventListener("DOMContentLoaded", () => {
@@ -1277,13 +1279,20 @@
   const ctrlQ = (t) => (/nez|avant/.test(t) ? "fus" : /arrière/.test(t) ? "stab" : "aile"), phrase1 = (t) => String(t || "").split(". ")[0].replace(/\.?$/, ".");          // la pièce où corriger une ligne rouge du contrôle ; la première phrase d'une ligne
   const NOMP = { fus: "fuselage", aile: "aile", stab: "stabilisateur" }, VERS = { fus: "au fuselage", aile: "à l'aile", stab: "au stabilisateur" };
   const rendusAT = () => (AT.rendus ? AT.rendus() : []), fabNow = () => fabrication(idee(), rendusAT()), minus = (t) => t.charAt(0).toLowerCase() + t.slice(1);
-  const autreIdee = () => { const ch = AT.choisi ? AT.choisi() : null, n = AT.n ? AT.n() : "ABC".indexOf(AT.lettre()); return ch != null && ch >= 0 && ch <= 2 && ch !== n ? ch : null; };          // l'idée choisie dans « Créer » n'est pas celle qu'on fabrique
+  const autreIdee = () => { const c0 = AT.choisi ? AT.choisi() : null, ch = c0 == null || c0 === "" ? NaN : +c0, n = +(AT.n ? AT.n() : "ABC".indexOf(AT.lettre())); return Number.isInteger(ch) && ch >= 0 && ch <= 2 && ch !== n ? ch : null; };          // l'idée choisie dans « Créer » n'est pas celle qu'on fabrique
   let fabAvant = null;                         // { l : l'idée, i : la mission en cours } : une mission qui vient d'être réussie se fête
+  const envoi = () => { const k = window.PLANEUR_SYNC_ETAT;          // [sur la carte, après « Rendre »] : où part la version, selon l'état de l'enregistrement (sync.js)
+    return k === "hors" ? ["Tu n'es pas connecté : ton professeur ne verra pas ta version. Connecte-toi depuis la page d'accueil du site.", "Mais tu n'es pas connecté : ton professeur ne la voit pas. Connecte-toi depuis la page d'accueil du site, puis reviens ici : elle partira toute seule."]
+      : k === "prof" ? ["Connecté en professeur : la version reste sur cet appareil.", "Connecté en professeur : elle reste sur cet appareil."] : k === "apercu" ? ["Aperçu professeur : rien n'est transmis.", "Aperçu professeur : rien n'est transmis."]
+      : k === "erreur" ? ["Pas de réseau pour l'instant : ta version partira toute seule dès qu'il revient.", "Pas de réseau pour l'instant : elle partira toute seule dès que la connexion revient."]
+      : ["", "Elle part sur ton compte : ton professeur peut l'imprimer, sans que tu lui envoies de fichier."]; };
+  const vuProf = () => { try { const PP = window.PlaneurPoints; return PP && PP.valides ? PP.valides(window.PLANEUR_RETOURS) : {}; } catch (x) { return {}; } };          // ce que le professeur a validé (« Mes points ») : la case « STL v1 »
   function guideF() {
-    if (piece === "fus" && mode === "esquisse" && !dial && outil === "sel" && !sel && !edit && !trace && !pt0 && autreIdee() == null) { const Fb = fabNow(), m = Fb.i >= 0 ? Fb.M[Fb.i] : null;          // mission 1, dans l'esquisse du fuselage : quoi faire du contour
+    let Fb = null; try { Fb = fabNow(); } catch (x) { return null; }          // une pièce impossible à étudier : pas de consigne, l'atelier continue
+    if (piece === "fus" && mode === "esquisse" && !dial && outil === "sel" && !sel && !edit && !trace && !pt0 && autreIdee() == null) { const m = Fb.i >= 0 ? Fb.M[Fb.i] : null;          // mission 1, dans l'esquisse du fuselage : quoi faire du contour
       if (m && m.k === "fus") return m.red ? ["valider", "Fabrication 1/6 · ton fuselage a changé de forme. Continue à tirer ses points, ou clique « Valider » pour le voir en 3D."] : ["", "Fabrication 1/6 · tire un point du contour pour donner à ton fuselage la forme de ton idée : le bout du nez, le haut du dos, la queue. Puis clique « Valider »."]; }
     if (piece === "essai" || dial || choixPlan || mode !== "piece" || mes) return null;          // une boîte ouverte, un plan à choisir, une mesure : leur propre consigne d'abord
-    const Fb = fabNow(), i = Fb.i, N = Fb.M.length, ai = autreIdee(), T = "Fabrication " + (i < 0 ? N : i + 1) + "/" + N + " · ";
+    const i = Fb.i, N = Fb.M.length, ai = autreIdee(), T = "Fabrication " + (i < 0 ? N : i + 1) + "/" + N + " · ";
     if (ai != null) return ['q:#a3-mini [data-o="fab-idee"]', `${T}tu as choisi l'idée ${"ABC"[ai]} dans l'onglet « Créer », mais tu es sur l'idée ${AT.lettre()}. Clique « Fabriquer l'idée ${"ABC"[ai]} ».`];
     if (i < 0) return null;
     const m = Fb.M[i], k = m.k, v = Fb.der ? Fb.der.v : 0;
@@ -1298,21 +1307,22 @@
     if (k === "fentes") return ['q:#a3-mini [data-o="fentes"]', T + phrase1(m.ko[0]) + " Clique « Replacer les fentes » : elles suivent ton aile et ton stabilisateur."];
     if (k === "ctrl") { const t = m.ko[0] || "", q = ctrlQ(t), c = { fus: "Le nez se corrige dans le fuselage.", stab: "L'arrière s'allège dans le stabilisateur (ou la queue du fuselage).", aile: "Le plus simple : une aile moins longue ou plus fine." }[q];          // ce qui reste rouge : la masse et le lest
       return [piece !== q ? `q:#a3-mini [data-piece="${q}"]` : "", T + t + " " + c + (piece !== q ? ` Clique « Aller ${VERS[q]} ».` : "")]; }
-    return ['q:#a3-mini [data-o="fab-rendre"]', T + (v ? `tu as changé ton planeur depuis ta version ${v}, et tout est vert. Clique « Rendre ma version ${v + 1} » : ton professeur pourra l'imprimer. Si on t'a seulement demandé une correction, clique plutôt « Corriger ma version ${v} ».`
+    return ['q:#a3-mini [data-o="fab-rendre"]', T + (v ? `tu as changé ${Fb.chg.length ? listeP(Fb.chg) : "ton planeur"} depuis ta version ${v}, et tout est vert. Clique « Rendre ma version ${v + 1} » : ton professeur pourra l'imprimer. Si on t'a seulement demandé une correction, clique plutôt « Corriger ma version ${v} ».`
       : "tout est vert ! Clique « Rendre ma version 1 » : ton professeur pourra imprimer tes trois pièces, sans que tu lui envoies de fichier.")];
   }
   function fabCarte(Fb) {                      // la carte : le titre, les six missions (✓ faite, ▶ en cours), le bouton du moment, la masse
-    const i = Fb.i, N = Fb.M.length, ai = autreIdee(), m = i < 0 ? null : Fb.M[i], v = Fb.der ? Fb.der.v : 0, E0 = Fb.E, sy = window.PLANEUR_SYNC_ETAT;
+    const i = Fb.i, N = Fb.M.length, ai = autreIdee(), m = i < 0 ? null : Fb.M[i], v = Fb.der ? Fb.der.v : 0, E0 = Fb.E, sy = window.PLANEUR_SYNC_ETAT, v1 = Fb.R.some((r) => r.v === 1), ok1 = v1 && !!vuProf().stl;
     const b = (o, t, cl) => `<button type="button" data-o="${o}"${cl ? ` class="${cl}"` : ""}>${t}</button>`;
     const act = ai != null ? b("fab-idee", `Fabriquer l'idée ${"ABC"[ai]}`) : !m ? "" : NOMP[m.k] ? (piece !== m.k ? `<button type="button" data-piece="${m.k}">Aller ${VERS[m.k]}</button>` : !m.ko.length && (m.k !== "fus" || m.red) ? b("fab-ok", `C'est mon ${NOMP[m.k]} ✓`) : "")
       : m.k === "fentes" ? b("fentes", "Replacer les fentes") : m.k === "ctrl" ? (piece !== ctrlQ(m.ko[0]) ? `<button type="button" data-piece="${ctrlQ(m.ko[0])}">Aller ${VERS[ctrlQ(m.ko[0])]}</button>` : "") : m.k === "rendu" ? b("fab-rendre", `Rendre ma version ${v + 1}`) + (v ? b("fab-corr", `Corriger ma version ${v}`, "sec") : "") : "";
     const cl = (j) => (i < 0 || j < i ? "ok" : "") + (j === i || (i < 0 && j === N - 1) ? " la" : "");
     const pb = !m || ai != null ? "" : NOMP[m.k] ? (piece !== m.k ? "" : m.ko.length ? phrase1(m.ko[0]) : m.k === "fus" && !m.red ? "Encore le fuselage du modèle : redessine-le." : "") : m.k === "fentes" ? phrase1(m.ko[0]) : m.k === "ctrl" ? String(m.ko[0] || "") : "";          // ce qui ne va pas, sous la mission du moment (les lignes de masse et de lest sont courtes : en entier)
-    const hors = sy === "hors" ? "Tu n'es pas connecté : ton professeur ne verra pas ta version. Connecte-toi depuis la page d'accueil du site." : sy === "prof" || sy === "apercu" ? "Aperçu professeur : rien n'est transmis." : "";
+    const hors = envoi()[0], prof = ok1 ? "✓ Ton professeur a validé ta version 1." : v1 && (sy === "ok" || sy === "attente") ? "Ta version 1 attend la validation de ton professeur." : "";
+    const chg = Fb.chg.length ? `Changé depuis ta version ${v} : ${listeP(Fb.chg)}.` + (Fb.chg.length > 1 ? " Pour comparer en vol, une seule chose à la fois." : "") : "";
     const fin = i < 0 && Fb.der ? `Ta version ${Fb.der.v} est rendue : ton professeur peut l'imprimer. Si tu changes ton planeur, tu pourras rendre une nouvelle version.` : "";
     return `<div class="fab-t"><b>Fabriquer ton planeur</b><span>${i < 0 ? "✓ " : ""}${i < 0 ? N : i + 1}/${N}</span></div>`
       + `<ol class="fab-l">${Fb.M.map((x, j) => `<li class="${cl(j).trim()}"><i aria-hidden="true">${i < 0 || j < i ? "✓" : j === i ? "▶" : "·"}</i><span>${x.nom}</span></li>`).join("")}</ol>`
-      + (pb ? `<small class="fab-p">${pb}</small>` : "") + (act ? `<div class="fab-a">${act}</div>` : "") + (fin ? `<small class="fab-m">${fin}</small>` : "")
+      + (pb ? `<small class="fab-p">${pb}</small>` : "") + (act ? `<div class="fab-a">${act}</div>` : "") + (fin ? `<small class="fab-m">${fin}</small>` : "") + (prof ? `<small class="fab-m${ok1 ? " fab-v" : ""}">${prof}</small>` : "") + (chg ? `<small class="fab-m fab-c">${chg}</small>` : "")
       + `<small class="fab-m">Masse ${fr(E0.m, 1)} g${E0.lest > 0.05 ? ` + lest ${fr(E0.lest, 1)} g` : ""} · 30 g au plus</small>` + (hors && (!m || m.k === "rendu" || v) ? `<small class="fab-w">${hors}</small>` : "");
   }
   function fabFeter(titre, suite) {            // comme un défi réussi : la bannière en haut de la vue, quelques secondes
@@ -1334,9 +1344,9 @@
     const d = idee(), Fb = fabrication(d, rendusAT()), m = Fb.i < 0 ? null : Fb.M[Fb.i];
     if (o === "fab-idee") { const ai = autreIdee(); if (ai == null || !AT.aller) return maj(); AT.aller(ai); infoFort = true; dire(`Tu fabriques maintenant l'idée ${"ABC"[ai]}, celle que tu as choisie dans l'onglet « Créer ».`); return maj(); }
     if (o === "fab-ok") { if (!m || !NOMP[m.k] || m.k !== piece || m.ko.length || (m.k === "fus" && !m.red)) return maj(); d.fab = Object.assign({}, d.fab && typeof d.fab === "object" ? d.fab : {}, { [m.k]: sigPiece(d, m.k) }); }
-    else { if (!m || m.k !== "rendu" || !Fb.E.bon) return maj(); const R = AT.rendus(), v = Fb.der ? Fb.der.v : 0, corr = o === "fab-corr" && v, x = { v: corr ? v : v + 1, t: Date.now(), i: "ABC".indexOf(AT.lettre()), h: Fb.h, s: instantane(d) };
-      if (corr) { x.c = (+Fb.der.c || 0) + 1; x.t0 = Fb.der.t0 || Fb.der.t; R.splice(R.indexOf(Fb.der), 1, x); } else { R.push(x); while (R.length > 8) R.shift(); }
-      const sy = window.PLANEUR_SYNC_ETAT; infoFort = true; dire(`Version ${x.v} ${corr ? "corrigée" : "rendue"}. ` + (sy === "hors" ? "Mais tu n'es pas connecté : ton professeur ne la voit pas. Connecte-toi depuis la page d'accueil du site, puis reviens ici : elle partira toute seule." : sy === "prof" || sy === "apercu" ? "Aperçu professeur : rien n'est transmis." : "Elle part sur ton compte : ton professeur peut l'imprimer, sans que tu lui envoies de fichier.")); }
+    else { if (!m || m.k !== "rendu" || !Fb.E.bon) return maj(); const R = AT.rendus(), v = Fb.der ? Fb.der.v : 0, corr = o === "fab-corr" && v, x = { v: corr ? v : v + 1, t: Date.now(), i: "ABC".indexOf(AT.lettre()), h: Fb.h, s: instantane(d) }, avant = Fb.R.find((r) => r.v === x.v - 1); if (avant) x.ch = changees(d, avant.s);          // ch : ce qui a changé depuis la version d'avant
+      const j = corr ? R.indexOf(Fb.der) : -1; if (corr) { x.c = (+Fb.der.c || 0) + 1; x.t0 = Fb.der.t0 || Fb.der.t; } if (j >= 0) R.splice(j, 1, x); else { R.push(x); while (R.length > 8) R.shift(); }
+      infoFort = true; dire(`Version ${x.v} ${corr ? "corrigée" : "rendue"}. ` + envoi()[1]); }
     muet = true; AT.rafraichir(); muet = false; return maj();          // gardé (et envoyé sur le compte) ; les cases des étapes suivent
   }
   function guide() {                            // au doigt, les défis ne parlent pas de la touche Entrée : la boîte de valeur a son bouton ✓, les cases sous le dessin se valident au clavier du téléphone
@@ -1865,6 +1875,7 @@
   if (window.ResizeObserver) { let lg = 0, lh = 0; new ResizeObserver(() => { const w = cv.clientWidth, h = cv.clientHeight; if (w && w !== lg) { lg = w; lh = h; vue.k0 = cadre(vue.a, vue.b); peindre(); } else if (plein && h && Math.abs(h - lh) > 0.5) { lh = h; peindre(); } placerMini(); }).observe(cv); }          // en plein écran, la vue prend la place qui reste : si sa hauteur change (consigne plus longue, barre des cotes), l'image et le dessin sont refaits à la bonne taille, sinon le doigt tomberait à côté du trait
   const temoin = (k) => { const e = $("cao-sync"), T = { ok: ["✓ Enregistré", "", "Ton travail est enregistré sur ton compte : tu le retrouves sur un autre appareil."], attente: ["Enregistrement…", "", "Enregistrement en cours."], hors: ["Non connecté", "av", "Tu n'es pas connecté : ton travail reste sur cet appareil seulement, et ton professeur ne le voit pas. Connecte-toi depuis la page d'accueil du site."], erreur: ["Pas enregistré", "av", "L'enregistrement sur ton compte ne passe pas pour le moment : ton travail reste sur cet appareil. Il partira tout seul dès que le réseau revient."], prof: ["Professeur", "", "Tu es connecté en professeur : ce travail reste sur cet appareil. Pour vérifier l'enregistrement, connecte-toi avec un compte d'élève de Seconde SI."], apercu: ["Aperçu", "", "Aperçu professeur : le travail reste dans ce navigateur, rien n'est transmis."] }[k]; if (!e) return; e.hidden = !T; if (T) { e.textContent = T[0]; e.className = "cao-sync " + T[1]; e.title = T[2]; } };          // témoin d'enregistrement, visible aussi en plein écran
   document.addEventListener("planeur-sync", (ev) => temoin(ev.detail)); temoin(window.PLANEUR_SYNC_ETAT);
+  document.addEventListener("planeur-retours", () => { if (piece !== "essai" && mode === "piece" && !dial) maj(); });          // le professeur a validé la version 1 : la carte le dit
   M3.apres.push(() => { CAND = null; FCAND = null; CAND3 = null; maj(); });          // le moteur 3D vient d'arriver : la pièce est recalculée en vraie 3D
   { const Ah = document.createElement("div"), tb = racine.querySelector(".a3-aide .pl-scroll"); Ah.className = "cao-aidep"; Ah.id = "cao-aidep"; Ah.hidden = true; Ah.setAttribute("role", "dialog"); Ah.setAttribute("aria-label", "Aide-mémoire");
     Ah.innerHTML = `<div class="cao-aidet"><b>Aide-mémoire</b><button type="button" class="btn sec" data-o="aide">Fermer</button></div>` + (tactile ? `<p class="cao-doigts"><b>Au doigt.</b> Un doigt : tourner la pièce, ou poser un point (il se pose quand tu lèves le doigt). Deux doigts : zoomer et déplacer. Appui long sur un point ou un trait : le menu. Les valeurs se valident avec le bouton ✓.</p>` : "") + (tb ? tb.outerHTML : "") + (window.SIP_HORS_LIGNE || location.protocol === "file:" || !ICI ? "" : `<p class="cao-sansnet" id="cao-sansnet" style="margin:10px 0 0;font-size:.9rem"><b>Sans internet.</b> Sur un ordinateur qui a déjà ouvert cette page, l'atelier s'ouvre aussi sans réseau. Pour une salle sans internet, <a href="${new URL("../../telechargements/si-papara-ateliers-hors-ligne.zip", ICI).href}" download>télécharge le dossier des deux ateliers</a> (3D et schémas) : on le décompresse, puis on ouvre « OUVRIR-ICI ».</p>`); $("cao").appendChild(Ah); }          // le même aide-mémoire qu'au-dessus de l'atelier, ouvert par le bouton « ? » de la ligne de consigne

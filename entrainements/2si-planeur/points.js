@@ -125,7 +125,8 @@
   ajoute("diff", "E", 2, 4, "Trois idées vraiment différentes", "Au moins deux choses changent nettement d'une idée à l'autre : envergure, forme de l'aile, flèche, nez, queue…", "creer", (x) => {
     const I = (x.a && Array.isArray(x.a.idees) ? x.a.idees : []).filter(Boolean);
     return I.length >= 3 && differentes(I[0], I[1]) && differentes(I[0], I[2]) && differentes(I[1], I[2]); });
-  ajoute("stl", "B", 2, 4, "Le professeur a reçu les STL de ta version 1, prêts à imprimer", "Atelier 3D : suis la carte « Fabriquer ton planeur » jusqu'à « Rendre ma version 1 ». Ton professeur reçoit tes trois pièces, sans fichier à envoyer.", "cao", null, { prof: "stl" });
+  ajoute("stl", "B", 2, 4, "Le professeur a reçu les STL de ta version 1, prêts à imprimer", "Atelier 3D : suis la carte « Fabriquer ton planeur » jusqu'à « Rendre ma version 1 ». Ton professeur reçoit tes trois pièces, sans fichier à envoyer.", "cao",
+    (x) => ({ fait: false, info: (Array.isArray(x.a.rendus) ? x.a.rendus : []).some((r) => r && r.v === 1 && r.s && typeof r.s === "object") ? "ta version 1 est rendue" : "" }), { prof: "stl" });          // la case du professeur : la version 1 rendue dans l'atelier 3D se voit ici
   SERIE("essais", 2, 5, 15, "Refais la série : les questions et les valeurs changent.");
   ajoute("v2", "C", 2, 6, "Version 2 : la prévision du simulateur, et trois lancers", "Teste ta modification dans le simulateur, puis lance trois fois.", "essais#t-essais", (x) => nombre(x.e(1).prev) != null && lancers(x.d, 1).length === 3);
   ajoute("c4", "D", 2, 4, "Concours : 4 m de moyenne ou plus", "La moyenne de tes trois lancers du concours.", "essais#t-essais", moyD(2, 4), { attend: "concours" });
@@ -254,7 +255,7 @@
   // ce que rapporte chaque mission (une ligne des étapes) : les défis qu'elle fait gagner
   const MISSION_DEFIS = { "1c": ["vol-10"], "2e": ["equipe"], a2: ["atelier"], a3: ["atelier"], a8: ["atelier"], a9: ["atelier"], a13: ["atelier"], a10: ["tuto"], a11: ["eval1"], a12: ["eval2"],
     "3f": ["onshape-10"], "5i": ["idees"], "5j": ["nom"], "5s": ["sim1"], "4d": ["fiche"], "4e": ["stl"], "5a": ["essais-10"], "5p": ["protocole"], "5e": ["v1"], "5g": ["modif"], "6d": ["v2"], "7b": ["concours"], "7o": ["oral"] };
-  const QUAND = { stl: "quand le professeur aura reçu tes fichiers", concours: "quand le professeur aura vu tes lancers" };
+  const QUAND = { stl: "quand le professeur aura validé ta version 1", concours: "quand le professeur aura vu tes lancers" };
   // les défis bonus, un à la fois, du plus facile au plus difficile ; chacun s'ouvre quand la mission qui le prépare est faite
   const BONUS = [["vol-15", "1c"], ["eval1-16", "a11"], ["eval2-16", "a12"], ["onshape-15", "3f"], ["diff", "5i"], ["essais-15", "5a"], ["vol-18", "1c"], ["evals-20", "a12"],
     ["onshape-18", "3f"], ["forme", "a7"], ["essais-18", "5a"], ["regulier", "5e"], ["progres", "6d"], ["series-20", "5a"], ["noir", "a7"], ["prevision", "6d"]];
