@@ -458,4 +458,55 @@
     ["Équation de la position angulaire", null, "Même forme qu'en translation : x devient θ, v devient ω, a devient α."],
     ["les grandeurs qui jouent le rôle de x, v et a", null, "Une position x (m) devient un angle θ (rad), une vitesse v (m/s) une vitesse angulaire ω (rad/s), une accélération a (m/s²) une accélération angulaire α (rad/s²)."]
   ];
+  /* ---------- S6 · Liaisons, schéma cinématique, classes d'équivalence ---------- */
+  const MOB = ["Tx", "Ty", "Tz", "Rx", "Ry", "Rz"], mobDe = (s) => Object.fromEntries(MOB.map((k) => [k, new RegExp("\\b" + k + "\\b").test(s) ? 1 : 0]));   // « Ty et Ry » → { Ty: 1, Ry: 1, les autres : 0 }
+  const H_MOB = "Compte les mouvements que la liaison laisse faire : les 1 de son tableau des mobilités.", H_FORME = "Pense à la forme des surfaces en contact et à leur axe (ou à leur normale) : quels mouvements restent possibles ?";
+  const H_TORS = "Colonne ω : les rotations ; colonne V : les translations. Une composante nulle (0) : ce mouvement est bloqué.";
+  const brideOuNon = (q) => /bride/.test(stx(q));
+  I["1si-s6-liaisons"] = [
+    ["possède un solide totalement libre", null, "Dans l'espace : 3 translations (le long de x, y, z) et 3 rotations (autour de x, y, z)."],
+    ["Un degré de liberté (ddl) d'une liaison est", null, "Un ddl est un mouvement élémentaire que la liaison laisse faire."],
+    ["Dans le tableau des mobilités d'une liaison, la valeur", (b, q) => { const m = /en face de ([TR][xyz])/.exec(stx(q)), k = m ? m[1] : "Rz"; return D("mobilites", { v: Object.fromEntries(MOB.map((x) => [x, x === k ? b[0] : ""])), ici: k }); },
+      "1 : le mouvement est possible ; 0 : il est empêché."],
+    ["Une porte ne peut s'ouvrir que de", null, "Un ddl compte même si le mouvement est limité : la porte tourne, même sur un angle borné."],
+    ["Quelle est la nature du contact d'une liaison", null, "Imagine les deux surfaces en contact : un plan, un cylindre, une sphère, une ligne ou un point ?"],
+    ["Deux pièces sont en contact par", null, "Cherche la liaison dont les surfaces de contact sont celles-ci, puis vérifie les mouvements qu'elles laissent."],
+    ["Combien de degrés de liberté possède une liaison", (b) => D("mobilites", { nom: "liaison " + b[0], L: ["nombre de ddl = ?"] }), H_MOB],
+    ["Combien de mouvements élémentaires une liaison", (b) => D("mobilites", { nom: "liaison " + b[0], L: ["mouvements interdits = ?"] }), "Un solide libre a 6 mouvements : enlève ceux que la liaison autorise."],
+    ["Entre deux pièces,", (b, q) => D("mobilites", { v: mobDe(/aucun mouvement/.test(stx(q)) ? "" : b[0] || ""), L: ["quelle liaison ?"] }), "Compte les translations et les rotations libres, puis cherche la liaison qui a exactement ces mobilités."],
+    ["Quels sont les degrés de liberté d'une liaison", null, H_FORME],
+    ["Quelle liaison a pour mobilités", (b) => D("formule", { f: "mobilités : " + b[0], L: ["T : translations, R : rotations", "quelle liaison ?"] }), "Compte les translations et les rotations de chaque liaison du cours."],
+    ["quelle liaison modélise ce contact", null, H_FORME],
+    ["Quel exemple se modélise par une liaison", null, H_FORME],
+    ["Parmi ces liaisons, laquelle", (b) => D("mobilites", { L: lignesDe("elle " + b[0], 58).concat(["quelle liaison ?"]) }), "Écris le tableau des mobilités de chaque liaison proposée."],
+    ["Une seule de ces affirmations est vraie", null, "Vérifie chaque affirmation avec le tableau des mobilités des liaisons du cours."],
+    ["Exemple du cours : entre les classes 0 et A", (b) => D("mobilites", { v: mobDe(b[0]), L: ["quelle liaison ?"] }), "Deux ddl liés au même axe y : une translation le long de y et une rotation autour de y."],
+    ["Degrés de liberté d'une liaison", null, H_FORME],
+    ["Quelle liaison possède le plus de degrés de liberté", null, "5 ddl : un seul mouvement est empêché. C'est la liaison au plus petit contact."],
+    ["Sur un schéma cinématique, on voit", null, "Les traits d'arrêt (ou leur absence) disent si la translation le long de l'axe est possible."],
+    ["Quel symbole représente une liaison", null, "Un rectangle traversé par l'arbre : la rotation est possible ; des traits d'arrêt bloquent la translation."],
+    ["la pièce de référence (bâti", null, "Le bâti est la référence immobile : on le marque d'un symbole à part, des hachures."],
+    ["Pourquoi utilise-t-on des couleurs", null, "Une couleur par classe d'équivalence : on voit tout de suite ce qui bouge ensemble."],
+    ["les deux petits traits de part et d'autre du rectangle", null, "Ces traits sont des arrêts : ils empêchent l'arbre de glisser le long de son axe."],
+    ["Le torseur cinématique d'une liaison, écrit en O", null, H_TORS],
+    ["Forme du torseur cinématique d'une liaison", null, H_TORS],
+    ["quelle composante peut être non nulle", null, H_TORS],
+    ["une composante ωy non nulle signifie", null, "ω : une vitesse de rotation ; l'indice y : autour de l'axe y."],
+    ["Pourquoi ne compte-t-on qu'un", null, "Dans une liaison hélicoïdale, la rotation et la translation sont liées par le pas : l'une entraîne l'autre."],
+    ["La vis fait", (b) => D("transfo", { type: "visEcrou", T: ["vis : " + b[0], "elle fait " + b[1]], dep: "déplacement = ?" }), "L'écrou avance d'un pas à chaque tour : déplacement = pas × nombre de tours."],
+    ["Vitesse de translation de l'écrou", (b) => D("transfo", { type: "visEcrou", T: ["vis : pas " + vb(b[0]), b[1]], V: "V = ?" }), `L'écrou avance d'un pas à chaque tour : V = p × ${F("N", "60")}, en mm/s.`],
+    ["Nombre de tours de vis", (b) => D("transfo", { type: "visEcrou", T: ["vis : pas " + b[1]], dep: "l'écrou avance de " + b[0], L: ["nombre de tours = ?"] }), `Nombre de tours = ${F("déplacement", "pas")}.`],
+    ["Une classe d'équivalence cinématique (CEC) est", null, "Une classe : toutes les pièces qui ne bougent pas les unes par rapport aux autres."],
+    ["Les ressorts, joints et billes de roulement", null, "Ces pièces se déforment ou roulent : on ne les range dans aucune classe."],
+    ["Ordre des étapes pour réaliser un schéma cinématique", null, "D'abord repérer les classes, puis les liaisons entre elles (le graphe), enfin dessiner."],
+    ["n'ont aucun contact entre elles", null, "Pas de contact, pas de liaison : aucun trait entre elles dans le graphe."],
+    ["Le schéma cinématique d'un mécanisme", null, "Le schéma cinématique montre comment les classes bougent les unes par rapport aux autres, avec les symboles des liaisons, sans la forme réelle des pièces."],
+    ["Assemblages rigides", (b, q) => { const s = stx(q), n = +(/pièces 1 à (\d+)/.exec(s) || [, 9])[1], r = +(/la pièce (\d+) est un ressort/.exec(s) || [, 0])[1];
+        return D("pieces", { n, ressort: r, liens: [...String(b[0]).matchAll(/(\d+)–(\d+)/g)].map((m) => [+m[1], +m[2]]), L: ["arc orange : assemblées sans mouvement", "classes d'équivalence = ?"] }); },
+      "Les pièces reliées par des arcs forment une même classe ; une pièce seule forme sa propre classe ; le ressort ne compte pas."],
+    ["à quelle classe d'équivalence appartient la pièce", (b, q) => { const br = brideOuNon(q); return D("pieces", { n: br ? 11 : 10, ressort: br ? 10 : 8, ici: +b[0], L: ["la pièce " + b[0] + " : dans quelle classe ?"] }); },
+      "Cherche avec quelles pièces elle est fixée (vissée, soudée, goupillée…) : ensemble, elles forment sa classe."],
+    ["Dans le graphe des liaisons de", (b, q) => { const N = brideOuNon(q) ? ["0", "A", "B"] : ["A", "B", "C"]; return D("graphe", { noeuds: N, liens: [[0, 1], [0, 2], [1, 2]], ask: [N.indexOf(b[0]), N.indexOf(b[1])] }); },
+      "Regarde les surfaces de contact entre ces deux classes et les mouvements qu'elles laissent."]
+  ];
 })();

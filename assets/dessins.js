@@ -1038,5 +1038,28 @@
   D.formule = (o) => { const L = o.L || [], H = 60 + (L.length ? 6 + 17 * L.length : 0);
     return svg(420, H, `L'équation : ${o.f}. ${L.join(". ")}.`, 470) + bo(60, 8, 300, 40, { f: GRIS, fo: 0.35 }) + t(210, 33, o.f, { a: "middle", g: 1, t: 13 }) + lignes(20, 72, L) + `</svg>`; };
 
+  /* ---------- Première SI, séquence 6 : liaisons, classes d'équivalence ---------- */
+  // Le tableau des mobilités d'une liaison : o.v = { Tx: 1, Ty: "?", … } (une case vide : « ? ») ; o.ici : la case en couleur ; o.nom : la liaison (titre) ; o.L : lignes dessous.
+  D.mobilites = (o) => { const v = o.v || {}, L = o.L || [], H = 104 + (L.length ? 6 + 17 * L.length : 0), K = [["Tx", "Ty", "Tz"], ["Rx", "Ry", "Rz"]];
+    return svg(420, H, `Le tableau des mobilités${o.nom ? " de la liaison " + o.nom : ""} : ${K.flat().map((k) => k + " = " + (v[k] === undefined ? "?" : v[k])).join(", ")}. ${L.join(". ")}.`, 470) +
+      (o.nom ? t(210, 14, o.nom, { a: "middle", g: 1, t: 11, c: "currentColor" }) : "") +
+      K.map((ligne, i) => t(108, 48 + i * 34, i ? "rotations" : "translations", { a: "end", t: 10 }) + ligne.map((k, j) => { const x = 116 + j * 64, y = 26 + i * 34, ici = o.ici === k, s = v[k] === undefined ? "?" : String(v[k]);
+        return bo(x, y, 60, 30, { f: ici ? O : GRIS, fo: ici ? 0.25 : 0.3, c: ici ? O : undefined, w: ici ? 2.2 : 1.2, r: 2 }) + t(x + 6, y + 12, k.replace(/^(.)(.)$/, "$1_$2"), { t: 9.5 }) + t(x + 42, y + 22, s, { a: "middle", g: 1, t: 12.5 }); }).join("")).join("") +
+      lignes(20, 116, L) + `</svg>`; };
+  // Les pièces d'un mécanisme, numérotées de 1 à o.n : o.ressort (barré : il ne compte pas), o.liens = [[a, b], …] (assemblées sans mouvement, reliées par un arc), o.ici : la pièce en couleur ; o.L : lignes dessous.
+  D.pieces = (o) => { const n = o.n, X = (k) => +(30 + (k - 1) * (380 / Math.max(1, n - 1))).toFixed(1), L = o.L || [], H = 88 + (L.length ? 6 + 17 * L.length : 0);
+    return svg(440, H, `Les pièces 1 à ${n} d'un mécanisme.${o.ressort ? " La pièce " + o.ressort + " est un ressort." : ""}${(o.liens || []).length ? " Assemblées sans mouvement : " + o.liens.map((p) => p.join(" et ")).join(", ") + "." : ""} ${L.join(". ")}.`, 490) +
+      (o.liens || []).map(([a, b]) => { const xa = X(Math.min(a, b)), xb = X(Math.max(a, b)); return che(`M${xa} 44 Q${(xa + xb) / 2} ${(44 - 14 - (xb - xa) * 0.12).toFixed(1)} ${xb} 44`, { c: O, w: 2.2 }); }).join("") +
+      Array.from({ length: n }, (_, i) => { const k = i + 1, x = X(k), res = k === o.ressort, ici = k === o.ici;
+        return rond(x, 58, 13, { f: ici ? O : "#fff", fo: ici ? 0.35 : undefined, w: ici ? 2.4 : 1.5 }).replace("/>", res ? ' stroke-dasharray="3 3"/>' : "/>") + `<text x="${x}" y="62" font-size="11.5" font-weight="700" fill="${INK}" text-anchor="middle">${k}</text>` + (res ? t(x, 84, "ressort", { a: "middle", t: 9 }) : ""); }).join("") +
+      lignes(20, 104, L) + `</svg>`; };
+  // Un graphe des liaisons : o.noeuds = les classes (2 à 4, sur un cercle), o.liens = [[i, j], …] ; o.ask = [i, j] : la liaison cherchée (« ? »). o.L : lignes dessous.
+  D.graphe = (o) => { const N = o.noeuds || [], n = N.length, P = N.map((_, i) => [+(210 + 100 * Math.cos(-Math.PI / 2 + i * 2 * Math.PI / n)).toFixed(1), +(78 + 52 * Math.sin(-Math.PI / 2 + i * 2 * Math.PI / n)).toFixed(1)]), L = o.L || [], H = 150 + (L.length ? 6 + 17 * L.length : 0);
+    const eq = (a, b) => o.ask && ((o.ask[0] === a && o.ask[1] === b) || (o.ask[0] === b && o.ask[1] === a));
+    return svg(420, H, `Un graphe des liaisons entre les classes ${N.join(", ")}.${o.ask ? " La liaison entre " + N[o.ask[0]] + " et " + N[o.ask[1]] + " est à trouver." : ""} ${L.join(". ")}.`, 470) +
+      (o.liens || []).map(([a, b]) => l(P[a][0], P[a][1], P[b][0], P[b][1], { w: eq(a, b) ? 2.4 : 1.4, c: eq(a, b) ? R : undefined }) + (eq(a, b) ? `<rect x="${(P[a][0] + P[b][0]) / 2 - 11}" y="${(P[a][1] + P[b][1]) / 2 - 10}" width="22" height="20" rx="4" fill="var(--paper, #fff)" stroke="${R}" stroke-width="1.2"/>` + t((P[a][0] + P[b][0]) / 2, (P[a][1] + P[b][1]) / 2 + 5, "?", { a: "middle", t: 13 }) : "")).join("") +
+      N.map((s, i) => `<ellipse cx="${P[i][0]}" cy="${P[i][1]}" rx="24" ry="16" fill="${GRIS}" fill-opacity="0.85" stroke="currentColor" stroke-width="1.6"/>` + `<text x="${P[i][0]}" y="${P[i][1] + 5}" font-size="13" font-weight="700" fill="${INK}" text-anchor="middle">${s}</text>`).join("") +
+      lignes(20, 160, L) + `</svg>`; };
+
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();
