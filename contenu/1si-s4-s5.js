@@ -3,6 +3,7 @@
    D'après les cours du professeur : SYNTHESE RESEAUX, APPORTS CONNAISSANCES RESEAUX,
    SYNTHESE NUMERATION, SYNTHESE ALGO, TRANSMISSIONS DE DONNEES, BUS I2C, BUS CAN. */
 (function () {
+  const FR = (n, d) => (SIP.frac ? SIP.frac(n, d) : n + " / " + d);
   const nb = SIP.nb;
   // ---------- helpers ----------
   const ent = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");          // 65534 → 65 534
@@ -167,7 +168,7 @@
             explication: `Chaque couche ajoute ses informations : ${D} + 20 (TCP) + 20 (IP) + 18 (Ethernet) = <b>${T} octets</b>.` }; } },
       { fiche: F1.osi, gen: (r) => { const D = r.pas(40, 1460, 20), T = D + 58, e = D / T * 100;
           return { enonce: `Une trame Ethernet de <b>${T} octets</b> transporte <b>${D} octets</b> de données utiles (le reste = en-têtes TCP, IP et Ethernet). Quel pourcentage de la trame correspond aux données utiles ?`, reponse: e, unite: "%",
-            explication: `${D} / ${T} × 100 = <b>${nb(e, 3)} %</b>. Plus le message est court, plus les en-têtes « coûtent » cher.` }; } },
+            explication: `${FR(`${D}`, `${T}`)} × 100 = <b>${nb(e, 3)} %</b>. Plus le message est court, plus les en-têtes « coûtent » cher.` }; } },
       { type: "qcm", fiche: F1.osi, enonce: "À l'émission d'un message, que fait chaque couche du modèle OSI ?", choix: ["Elle ajoute son en-tête aux données reçues de la couche supérieure", "Elle retire l'en-tête de la couche supérieure", "Elle chiffre systématiquement les données", "Elle transmet les données sans rien modifier"], bonne: 0, explication: "C'est l'encapsulation (la couche liaison ajoute un en-tête et une queue). À la réception, chaque couche retire l'en-tête correspondant." },
       { type: "qcm", fiche: F1.osi, enonce: "Le modèle TCP/IP a 4 couches. Laquelle regroupe les couches Session, Présentation et Application du modèle OSI ?", choix: ["Application", "Transport", "Internet", "Hôte-réseau"], bonne: 0, explication: "TCP/IP : hôte-réseau (OSI 1-2), internet (3), transport (4), application (5-6-7)." },
       { type: "qcm", fiche: F1.osi, enonce: "Dans un réseau local, comment s'appelle le protocole de couche 2 qui fait communiquer les machines entre elles ?", choix: ["Ethernet", "HTTP", "TCP", "DNS"], bonne: 0, explication: "La couche liaison d'un LAN filaire utilise Ethernet (trames avec adresses MAC)." },
@@ -200,19 +201,19 @@
       // ---- Architecture, débit ----
       { fiche: F1.ar, gen: (r) => { const F = r.pick([2, 5, 8, 15, 25, 40, 60, 120, 350, 700]), D = r.pick([8, 10, 20, 50, 100]), t = 8 * F / D;
           return { enonce: `On transfère un fichier de <b>${F} Mo</b> sur une liaison à <b>${D} Mbit/s</b>. Durée minimale du transfert ?`, reponse: t, unite: "s",
-            explication: `t = taille en bits / débit = ${F} × 8 / ${D} = <b>${nb(t)} s</b> (1 octet = 8 bits).` }; } },
+            explication: `t = ${FR("taille en bits", "débit")} = ${F} × ${FR(`8`, `${D}`)} = <b>${nb(t)} s</b> (1 octet = 8 bits).` }; } },
       { fiche: F1.ar, gen: (r) => { const F = r.pick([10, 24, 36, 50, 120, 300]), t = r.pick([2, 4, 5, 8, 10, 20, 30]), D = 8 * F / t;
           return { enonce: `Un fichier de <b>${F} Mo</b> doit être transmis en <b>${t} s</b>. Débit minimal nécessaire (en Mbit/s) ?`, reponse: D, unite: "Mbit/s",
-            explication: `D = taille en bits / durée = ${F} × 8 / ${t} = <b>${nb(D)} Mbit/s</b>.` }; } },
+            explication: `D = ${FR("taille en bits", "durée")} = ${F} × ${FR(`8`, `${t}`)} = <b>${nb(D)} Mbit/s</b>.` }; } },
       { fiche: F1.ar, gen: (r) => { const N = r.pick([64, 128, 256, 512, 1024, 1500, 1518]), D = r.pick([10, 100, 1000]), t = 8 * N / D;
           return { enonce: `Durée d'émission d'une trame Ethernet de <b>${N} octets</b> sur un lien à <b>${D} Mbit/s</b> (en µs) ?`, reponse: t, unite: "µs",
-            explication: `t = ${N} × 8 / (${D} × 10<sup>6</sup>) s = <b>${nb(t)} µs</b>.` }; } },
+            explication: `t = ${N} × ${FR(`8`, `${D} × 10<sup>6</sup>`)} s = <b>${nb(t)} µs</b>.` }; } },
       { fiche: F1.ar, gen: (r) => { const D = r.pick([4, 8, 20, 50, 100]), t = r.pick([10, 30, 60, 90, 120]), Q = D * t / 8;
           return { enonce: `Une vidéo est reçue à <b>${D} Mbit/s</b> pendant <b>${t} s</b>. Quantité de données reçue (en Mo) ?`, reponse: Q, unite: "Mo",
-            explication: `${D} × ${t} = ${D * t} Mbit, et ${D * t} / 8 = <b>${nb(Q)} Mo</b>.` }; } },
+            explication: `${D} × ${t} = ${D * t} Mbit, et ${FR(`${D * t}`, `8`)} = <b>${nb(Q)} Mo</b>.` }; } },
       { fiche: F1.ar, gen: (r) => { const n = r.int(4, 12), L = n * (n - 1) / 2;
           return { enonce: `Réseau <b>maillé</b> où chacun des <b>${n} postes</b> est relié directement à tous les autres. Nombre de liaisons point à point ?`, reponse: L, absolu: 0.5, unite: "liaisons",
-            explication: `Chaque poste a ${n - 1} liaisons, chaque liaison est comptée deux fois : ${n} × ${n - 1} / 2 = <b>${L}</b>. C'est l'inconvénient du maillage.` }; } },
+            explication: `Chaque poste a ${n - 1} liaisons, chaque liaison est comptée deux fois : ${n} × ${FR(`${n - 1}`, `2`)} = <b>${L}</b>. C'est l'inconvénient du maillage.` }; } },
       { fiche: F1.ar, gen: (r) => { const [bon, d] = r.pick(TOPOS);
           return { type: "qcm", enonce: `Quelle topologie de réseau : ${d} ?`, choix: [bon, ...autres(r, bon, TOPOS.map((t) => t[0]))], bonne: 0, explication: `Topologie <b>${bon.toLowerCase()}</b>.` }; } },
       { fiche: F1.ar, gen: (r) => { const E = [[0, "le réseau informatique du lycée"], [0, "le réseau d'une maison (box + ordinateurs + tablettes)"], [1, "le réseau qui relie les sites d'une université dans une même ville"], [2, "Internet"], [2, "le réseau d'un opérateur qui relie Tahiti à la métropole"], [3, "le réseau CAN qui relie les calculateurs d'une voiture"], [3, "le réseau qui relie capteurs et actionneurs à un automate industriel"]];
@@ -571,7 +572,7 @@
             explication: `${n} passage${n > 1 ? "s" : ""} dans le rectangle, A final = ${A} (premier A ≥ ${L}) → <b>${quoi === "A" ? A : n}</b>. La flèche qui remonte vers le losange forme une boucle TANT QUE.` }; } },
       { fiche: F3.org, gen: (r) => { const S = [["un ovale (bords arrondis)", 0], ["un rectangle", 1], ["un losange", 2], ["un parallélogramme", 3]], [s, k] = r.pick(S);
           return { type: "qcm", enonce: `Dans un algorigramme, que représente ${s} ?`, choix: ["Le début ou la fin", "Un traitement (calcul, affectation)", "Un test (condition) avec une sortie oui et une sortie non", "Une entrée ou une sortie de données (lire, afficher)"], bonne: k,
-            explication: "Ovale : DÉBUT / FIN · rectangle : action · losange : condition · parallélogramme : entrée / sortie." }; } },
+            explication: "Ovale : DÉBUT et FIN · rectangle : action · losange : condition · parallélogramme : entrée ou sortie." }; } },
       { type: "qcm", fiche: F3.org, enonce: "Dans l'organisation d'un algorithme, que contient la partie déclarative ?", choix: ["Les constantes (CONST) et les variables (VAR)", "Le nom et la description de l'algorithme", "Les actions entre DEBUT et FIN", "Les résultats affichés"], bonne: 0, explication: "Entête (ALGORITHME nom ; // description) → partie déclarative (CONST, VAR) → partie exécutive (DEBUT … FIN)." },
       { type: "qcm", fiche: F3.org, enonce: "Un algorithme, c'est…", choix: ["Une suite ordonnée d'instructions qui résout une série de problèmes équivalents", "Un programme écrit uniquement en Python", "Un schéma électrique", "Une liste de variables"], bonne: 0, explication: "L'algorigramme en est la représentation graphique normalisée ; le programme Python en est une traduction." }
     ],
@@ -592,7 +593,7 @@
         verso: `<ul><li><b>Entête</b> : ALGORITHME nom ; // description</li>
           <li><b>Partie déclarative</b> : CONST (constantes), VAR (variables)</li>
           <li><b>Partie exécutive</b> : DEBUT … actions … FIN</li></ul>
-          <div class="formule">ovale : début / fin · rectangle : traitement · losange : test (oui / non) · parallélogramme : entrée / sortie</div>
+          <div class="formule">ovale : début et fin · rectangle : traitement · losange : test (oui ou non) · parallélogramme : entrée ou sortie</div>
           <p class="astuce">Une flèche qui remonte vers un losange = une boucle.</p>`,
         quiz: [{ enonce: "Le losange représente…", choix: ["Un test (condition)", "Un traitement", "Le début"], bonne: 0 },
                { enonce: "Les variables sont déclarées dans…", choix: ["La partie déclarative (VAR)", "L'entête", "La partie exécutive"], bonne: 0 }] },
@@ -650,22 +651,22 @@
             explication: `1 (start) + ${d} (données) + ${p} (parité) + ${s} (stop) = <b>${N} bits</b>.` }; } },
       { fiche: F4.ua, gen: (r) => { const D = r.pick(BAUDS), p = r.pick([0, 1]), N = 10 + p, us = D >= 19200, val = N / D * (us ? 1e6 : 1e3), u = us ? "µs" : "ms";
           return { enonce: `Trame UART : 1 start, 8 données, ${p ? "1 parité, " : ""}1 stop, à <b>${ent(D)} bauds</b> (1 bit par symbole). Durée d'une trame ?`, reponse: val, unite: u,
-            explication: `T<sub>bit</sub> = 1 / ${ent(D)} s ; t = ${N} bits × T<sub>bit</sub> = ${N} / ${ent(D)} s = <b>${nb(val)} ${u}</b>.` }; } },
+            explication: `T<sub>bit</sub> = ${FR(`1`, `${ent(D)}`)} s ; t = ${N} bits × T<sub>bit</sub> = ${FR(`${N}`, `${ent(D)}`)} s = <b>${nb(val)} ${u}</b>.` }; } },
       { fiche: F4.ua, gen: (r) => { const msg = r.pick(["Bonjour", "T=25.4C", "START", "Distance=42", "OK", "Vitesse:120"]), k = msg.length, D = r.pick([4800, 9600, 19200, 115200]), t = k * 10 / D * 1000;
           return { enonce: `Une carte à microcontrôleur envoie le texte « ${msg} » (<b>${k} caractères</b>) sur une liaison série à <b>${ent(D)} bauds</b>, format 1 start + 8 données + 1 stop. Durée de l'envoi (en ms) ?`, reponse: t, unite: "ms",
-            explication: `${k} caractères × 10 bits = ${k * 10} bits ; t = ${k * 10} / ${ent(D)} s = <b>${nb(t)} ms</b>.` }; } },
+            explication: `${k} caractères × 10 bits = ${k * 10} bits ; t = ${FR(`${k * 10}`, `${ent(D)}`)} s = <b>${nb(t)} ms</b>.` }; } },
       { fiche: F4.ua, gen: (r) => { const D = r.pick([2400, 4800, 9600, 19200, 115200]), p = r.pick([0, 1]), s = r.pick([1, 2]), N = 9 + p + s, Du = D * 8 / N;
           return { enonce: `Liaison série à <b>${ent(D)} bit/s</b> (débit brut), trames de 1 start + 8 données + ${p ? "1 parité + " : ""}${s} stop. Débit <b>utile</b> (bits de données par seconde) ?`, reponse: Du, unite: "bit/s",
-            explication: `Sur ${N} bits transmis, 8 sont utiles : D<sub>utile</sub> = ${ent(D)} × 8 / ${N} = <b>${nb(Du)} bit/s</b>.` }; } },
+            explication: `Sur ${N} bits transmis, 8 sont utiles : D<sub>utile</sub> = ${ent(D)} × ${FR(`8`, `${N}`)} = <b>${nb(Du)} bit/s</b>.` }; } },
       { fiche: F4.ua, gen: (r) => { const D = r.pick([1200, 2400, 4800, 9600, 19200]), p = r.pick([0, 1]), N = 10 + p, c = D / N;
           return { enonce: `À <b>${ent(D)} bauds</b>, avec des trames de 1 start + 8 données + ${p ? "1 parité + " : ""}1 stop envoyées sans pause, combien de caractères passent en une seconde ?`, reponse: c, unite: "caractères/s",
-            explication: `Chaque caractère occupe ${N} bits : ${ent(D)} / ${N} = <b>${nb(c)} caractères/s</b>.` }; } },
+            explication: `Chaque caractère occupe ${N} bits : ${FR(`${ent(D)}`, `${N}`)} = <b>${nb(c)} caractères/s</b>.` }; } },
       { fiche: F4.ua, gen: (r) => { const d = r.pick([7, 8]), p = r.pick([0, 1]), s = r.pick([1, 2]), N = 1 + d + p + s, e = d / N * 100;
           return { enonce: `Trame série : 1 start, ${d} données, ${p ? "1 parité" : "sans parité"}, ${s} stop. Quel pourcentage des bits transmis sont des bits de données (rendement de la trame) ?`, reponse: e, unite: "%",
-            explication: `${d} / ${N} × 100 = <b>${nb(e, 3)} %</b>. Le reste sert à la synchronisation (start, stop) et au contrôle (parité).` }; } },
+            explication: `${FR(`${d}`, `${N}`)} × 100 = <b>${nb(e, 3)} %</b>. Le reste sert à la synchronisation (start, stop) et au contrôle (parité).` }; } },
       { fiche: F4.ua, gen: (r) => { const D = r.pick(BAUDS), T = +(1e6 / D).toPrecision(3), val = 1e6 / T;
           return { enonce: `À l'oscilloscope, on mesure la durée d'un bit d'une trame UART : <b>T<sub>bit</sub> = ${nb(T)} µs</b>. Débit de la liaison (en bauds) ?`, reponse: val, unite: "bauds",
-            explication: `D = 1 / T<sub>bit</sub> = 1 / (${nb(T)} × 10<sup>−6</sup>) ≈ ${nb(val)} bauds → valeur normalisée <b>${ent(D)} bauds</b>.` }; } },
+            explication: `D = ${FR(`1`, `T<sub>bit</sub>`)} = ${FR(`1`, `${nb(T)} × 10<sup>−6</sup>`)} ≈ ${nb(val)} bauds → valeur normalisée <b>${ent(D)} bauds</b>.` }; } },
       { fiche: F4.ua, gen: (r) => { const d = r.pick([7, 8]), s = bin(r.int(1, 2 ** d - 2), d), u = nbUns(s), paire = r.int(0, 1) === 1, b = paire ? u % 2 : 1 - (u % 2);
           return { type: "texte", enonce: `Données à émettre : <b>${d === 8 ? q4(s) : s}</b>. Parité <b>${paire ? "paire" : "impaire"}</b>. Valeur du bit de parité ?`, reponses: [String(b)],
             explication: `Il y a ${u} bit(s) à 1. En parité ${paire ? "paire" : "impaire"}, le total de 1 (données + parité) doit être ${paire ? "pair" : "impair"} → bit de parité = <b>${b}</b>.` }; } },
@@ -680,7 +681,7 @@
             explication: "Simplex : un seul sens · half-duplex : deux sens, pas en même temps · full-duplex : deux sens simultanément." }; } },
       { fiche: F4.tr, gen: (r) => { const B = [["CAN", "relier les calculateurs d'une automobile"], ["KNX", "la domotique du bâtiment (éclairage, stores, chauffage)"], ["I²C", "relier entre eux des circuits intégrés d'une même carte avec seulement deux fils"], ["USB", "connecter des périphériques (clé, souris, imprimante) à un ordinateur"], ["Ethernet", "relier des ordinateurs en réseau local"]];
           const [bon, dom] = r.pick(B);
-          return { type: "qcm", enonce: `Quel bus est utilisé pour ${dom} ?`, choix: [bon, ...autres(r, bon, B.map((b) => b[0]))], bonne: 0, explication: `<b>${bon}</b>. Repères : CAN → automobile, KNX → bâtiment, I²C / SPI → entre circuits intégrés, USB → périphériques, Ethernet → ordinateurs.` }; } },
+          return { type: "qcm", enonce: `Quel bus est utilisé pour ${dom} ?`, choix: [bon, ...autres(r, bon, B.map((b) => b[0]))], bonne: 0, explication: `<b>${bon}</b>. Repères : CAN → automobile, KNX → bâtiment, ${FR(`I²C`, `SPI`)} → entre circuits intégrés, USB → périphériques, Ethernet → ordinateurs.` }; } },
       { fiche: F4.tr, gen: (r) => { const N = r.pick([10, 50, 100, 250]), T = r.pick([1, 2, 5, 10]), serie = r.int(0, 1) === 1, t = serie ? 8 * N * T : N * T;
           return { enonce: `On transmet <b>${N} octets</b> avec une durée de bit de <b>${T} µs</b>, sans bits de start ni de stop. Durée en liaison <b>${serie ? "série (1 fil de données)" : "parallèle (8 fils de données)"}</b> ?`, reponse: t, unite: "µs",
             explication: serie ? `En série, les 8 bits de chaque octet passent l'un après l'autre : ${N} × 8 × ${T} = <b>${ent(t)} µs</b>.` : `En parallèle, les 8 bits d'un octet passent en même temps : ${N} × ${T} = <b>${ent(t)} µs</b> (mais il faut 8 fils).` }; } },
@@ -701,7 +702,7 @@
             explication: `(1 + ${k}) octets × 9 périodes = ${per} périodes de ${nb(1000 / f)} µs → t = <b>${nb(t)} µs</b>.` }; } },
       { fiche: F4.i2c, gen: (r) => { const k = r.int(1, 8), f = r.pick([100, 400]), Du = 8 * k / (9 * (1 + k)) * f;
           return { enonce: `Bus I²C à <b>${f} kbit/s</b> (1 bit par période de SCL). Un échange = octet de contrôle + <b>${k} octet${k > 1 ? "s" : ""} de données</b>, chaque octet suivi d'un ACK. Débit utile (données seules) ?`, reponse: Du, unite: "kbit/s",
-            explication: `Bits utiles : 8 × ${k} = ${8 * k} ; bits transmis : 9 × ${1 + k} = ${9 * (1 + k)}. D<sub>utile</sub> = ${f} × ${8 * k} / ${9 * (1 + k)} = <b>${nb(Du)} kbit/s</b>.` }; } },
+            explication: `Bits utiles : 8 × ${k} = ${8 * k} ; bits transmis : 9 × ${1 + k} = ${9 * (1 + k)}. D<sub>utile</sub> = ${f} × ${FR(`${8 * k}`, `${9 * (1 + k)}`)} = <b>${nb(Du)} kbit/s</b>.` }; } },
       { fiche: F4.i2c, gen: (r) => { const E = [[0, "SDA passe de 1 à 0 pendant que SCL est à 1"], [1, "SDA passe de 0 à 1 pendant que SCL est à 1"], [2, "le récepteur maintient SDA à 0 pendant la 9<sup>e</sup> période de SCL"], [3, "SDA et SCL restent tous les deux au niveau haut"]], [k, txt] = r.pick(E);
           return { type: "qcm", enonce: `Sur un bus I²C, que signifie : « ${txt} » ?`, choix: ["Condition START (début de communication)", "Condition STOP (fin de communication)", "Acquittement ACK", "Bus libre, au repos"], bonne: k,
             explication: "Pendant l'échange, SDA ne change que lorsque SCL = 0. Un changement de SDA quand SCL = 1 est donc un START (1 → 0) ou un STOP (0 → 1)." }; } },
@@ -714,13 +715,13 @@
             explication: `SOF 1 + arbitrage 12 + commande 6 + données ${8 * n} + CRC 16 + ACK 2 + EOF 7 = <b>${N} bits</b>.` }; } },
       { fiche: F4.can, gen: (r) => { const n = r.int(1, 8), D = r.pick([125, 250, 500, 1000]), N = 44 + 8 * n, t = N / D * 1000;
           return { enonce: `Bus CAN à <b>${D} kbit/s</b>. Durée d'une trame standard de <b>${N} bits</b> (${n} octet${n > 1 ? "s" : ""} de données) ?`, reponse: t, unite: "µs",
-            explication: `t = ${N} / (${D} × 10<sup>3</sup>) s = <b>${nb(t)} µs</b>.` }; } },
+            explication: `t = ${FR(`${N}`, `${D} × 10<sup>3</sup>`)} s = <b>${nb(t)} µs</b>.` }; } },
       { fiche: F4.can, gen: (r) => { const n = r.int(1, 8), N = 44 + 8 * n, e = 8 * n / N * 100;
           return { enonce: `Une trame CAN standard de <b>${N} bits</b> transporte <b>${n} octet${n > 1 ? "s" : ""}</b> de données. Quel pourcentage de la trame est constitué de données utiles ?`, reponse: e, unite: "%",
-            explication: `${8 * n} bits utiles / ${N} bits × 100 = <b>${nb(e, 3)} %</b>.` }; } },
+            explication: `${FR(`${8 * n} bits utiles`, `${N} bits`)} × 100 = <b>${nb(e, 3)} %</b>.` }; } },
       { fiche: F4.can, gen: (r) => { const n = r.int(1, 8), D = r.pick([125, 250, 500, 1000]), N = 47 + 8 * n, Du = D * 8 * n / N;
           return { enonce: `Bus CAN à <b>${D} kbit/s</b>. Des trames standard de ${n} octet${n > 1 ? "s" : ""} de données (${N - 3} bits + 3 bits d'inter-trame = ${N} bits) se suivent sans interruption. Débit utile ?`, reponse: Du, unite: "kbit/s",
-            explication: `D<sub>utile</sub> = ${D} × ${8 * n} / ${N} = <b>${nb(Du)} kbit/s</b>.` }; } },
+            explication: `D<sub>utile</sub> = ${D} × ${FR(`${8 * n}`, `${N}`)} = <b>${nb(Du)} kbit/s</b>.` }; } },
       { fiche: F4.can, gen: (r) => { const n = r.int(1, 8), q = r.pick(["octets", "bits"]);
           return { enonce: `Dans une trame CAN, les 4 bits du DLC valent <b>${bin(n, 4)}</b>. ${q === "octets" ? "Combien d'octets de données contient la trame ?" : "Quelle est la taille du champ de données, en bits ?"}`, reponse: q === "octets" ? n : 8 * n, absolu: 0.5, unite: q,
             explication: `DLC = ${bin(n, 4)} = ${n} → ${n} octet${n > 1 ? "s" : ""}, soit ${8 * n} bits de données.` }; } },
@@ -729,7 +730,7 @@
             explication: "SOF 1 · arbitrage 12 (ID 11 + RTR) · commande 6 · données 0 à 64 · CRC 16 (15 + délimiteur) · ACK 2 · EOF 7 bits." }; } },
       { fiche: F4.can, gen: (r) => { const [bon, , role] = r.pick(CHAMPS_CAN.filter((c) => c[0] !== "Données"));
           return { type: "qcm", enonce: `Quel champ de la trame CAN : « ${role} » ?`, choix: [bon, ...autres(r, bon, CHAMPS_CAN.map((c) => c[0]))], bonne: 0, explication: `Champ <b>${bon}</b>.` }; } },
-      { type: "qcm", fiche: F4.can, enonce: "Quel est le rôle des deux résistances de terminaison placées aux extrémités d'un bus CAN ?", choix: ["Éviter la réflexion (rebond) des signaux aux extrémités", "Limiter le courant dans les calculateurs", "Fixer l'adresse de chaque nœud", "Augmenter le débit"], bonne: 0, explication: "Le bus est une paire torsadée CAN-H / CAN-L terminée par une résistance à chaque bout." },
+      { type: "qcm", fiche: F4.can, enonce: "Quel est le rôle des deux résistances de terminaison placées aux extrémités d'un bus CAN ?", choix: ["Éviter la réflexion (rebond) des signaux aux extrémités", "Limiter le courant dans les calculateurs", "Fixer l'adresse de chaque nœud", "Augmenter le débit"], bonne: 0, explication: "Le bus est une paire torsadée CAN-" + FR("H", "CAN") + "-L terminée par une résistance à chaque bout." },
       { type: "qcm", fiche: F4.can, enonce: "Sur le bus CAN, comment un message atteint-il son destinataire ?", choix: ["Il est diffusé à tous les nœuds ; chacun garde les messages utiles selon l'identificateur", "Il est envoyé à l'adresse IP du calculateur destinataire", "Le maître interroge chaque esclave à tour de rôle", "Un switch l'aiguille vers le bon calculateur"], bonne: 0, explication: "Principe de diffusion : aucun organe n'est adressé ; l'identificateur caractérise le message et son émetteur." },
       { type: "qcm", fiche: F4.can, enonce: "Sur un bus CAN, comment évolue le débit maximal quand la longueur de la ligne augmente ?", choix: ["Il diminue fortement : 1 Mbit/s à 50 m, 10 kbit/s à 5 000 m", "Il augmente", "Il ne dépend pas de la longueur", "Il diminue un peu : 1 Mbit/s à 50 m, 800 kbit/s à 5 000 m"], bonne: 0, explication: "C'est le principal inconvénient du CAN (débit moyen) ; ses atouts : robustesse, peu de câbles, grande longueur possible." },
       { type: "qcm", fiche: F4.can, enonce: "Sur le bus CAN, comment est obtenu le niveau logique d'un bit ?", choix: ["Par la différence de tension entre CAN-H et CAN-L (dominant = 0, récessif = 1)", "Par la tension de CAN-H seul par rapport à la masse", "Par la fréquence du signal", "Par la présence d'un bit de start"], bonne: 0, explication: "Transmission différentielle sur paire torsadée : les perturbations agissent pareil sur les deux fils et s'annulent dans la différence." },
@@ -740,7 +741,7 @@
             explication: `${M} niveaux = 2<sup>${k}</sup> → ${k} bit${k > 1 ? "s" : ""} par symbole. D = ${ent(R)} bauds × ${k} = <b>${ent(D)} bit/s</b>.` }; } },
       { fiche: F4.cod, gen: (r) => { const M = r.pick([4, 8, 16]), k = Math.log2(M), R = r.pick([1200, 2400, 4800, 9600]), D = R * k;
           return { enonce: `Une liaison transmet <b>${ent(D)} bit/s</b> avec des symboles à <b>${M} niveaux</b>. Rapidité de modulation (en bauds) ?`, reponse: R, unite: "bauds",
-            explication: `${M} niveaux → ${k} bits par symbole : R = ${ent(D)} / ${k} = <b>${ent(R)} bauds</b>.` }; } },
+            explication: `${M} niveaux → ${k} bits par symbole : R = ${FR(`${ent(D)}`, `${k}`)} = <b>${ent(R)} bauds</b>.` }; } },
       { fiche: F4.cod, gen: (r) => { const s = bin(r.int(0, 254), 8), z = s.length - nbUns(s);
           return { enonce: `Codage NRZI : le niveau de la ligne <b>change à chaque bit à 0</b> et ne change pas pour un 1. Séquence émise : <b>${q4(s)}</b>. Combien de changements de niveau ?`, reponse: z, absolu: 0.5, unite: "",
             explication: `Un changement par bit à 0 : la séquence contient <b>${z}</b> zéro${z > 1 ? "s" : ""}.` }; } },
@@ -748,7 +749,7 @@
           return { type: "texte", enonce: `Codage NRZ (+V → 1, −V → 0). On relève sur la ligne les niveaux successifs : <b>${niv}</b>. Quelle suite binaire est transmise ?`, reponses: [s, "0b" + s],
             explication: `Chaque niveau correspond à un bit : +V → 1, −V → 0 → <b>${q4(s)}</b>.` }; } },
       { fiche: F4.cod, gen: (r) => { const C = [[0, "le niveau n'est jamais ramené à 0 V : +V pour un 1, −V pour un 0 (bus CAN, RS232)"], [1, "le niveau change d'état à chaque bit à 0 (utilisé par l'USB)"], [2, "OU exclusif entre l'horloge et les données : une transition au milieu de chaque période"]], [k, d] = r.pick(C);
-          return { type: "qcm", enonce: `Quel codage : ${d} ?`, choix: ["NRZ", "NRZI", "Manchester", "ASCII"], bonne: k, explication: "NRZ : non retour à zéro · NRZI : NRZ inversé à chaque 0 · Manchester : XOR horloge / données. ASCII code des caractères, pas un signal." }; } },
+          return { type: "qcm", enonce: `Quel codage : ${d} ?`, choix: ["NRZ", "NRZI", "Manchester", "ASCII"], bonne: k, explication: "NRZ : non retour à zéro · NRZI : NRZ inversé à chaque 0 · Manchester : XOR entre l'horloge et les données. ASCII code des caractères, pas un signal." }; } },
       { type: "qcm", fiche: F4.cod, enonce: "Quel est l'avantage du codage Manchester ?", choix: ["Une transition au milieu de chaque bit : jamais de signal continu, le récepteur reste synchronisé", "Il divise le débit par deux sans perte", "Il n'utilise qu'un seul niveau de tension", "Il corrige les erreurs de transmission"], bonne: 0, explication: "Avec NRZ, une longue suite de bits identiques donne une ligne figée, ce qui complique la synchronisation." },
       { type: "qcm", fiche: F4.cod, enonce: "Différence entre bauds et bit/s ?", choix: ["Bauds = symboles par seconde ; bit/s = bits par seconde (un symbole peut porter plusieurs bits)", "Ce sont toujours deux noms de la même grandeur", "Bauds = octets par seconde", "bit/s = symboles par seconde"], bonne: 0, explication: "Exemple du cours : 4 niveaux → 2 bits par symbole ; 2 symboles/s = 2 bauds = 4 bit/s." }
     ],

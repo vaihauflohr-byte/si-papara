@@ -7,6 +7,7 @@
                              CONNAISSANCES V2, TRANSMISSIONS SYNTHESE)
    ===================================================================== */
 (function () {
+  const FR = (n, d) => (SIP.frac ? SIP.frac(n, d) : n + " / " + d);
   const nb = SIP.nb;
   const E12 = [10, 12, 15, 18, 22, 27, 33, 39, 47, 56, 68, 82];
   const serieE12 = (min, max) => { const out = []; for (let d = 1; d <= 1e5; d *= 10) E12.forEach((v) => { const x = v * d; if (x >= min && x <= max) out.push(x); }); return out; };
@@ -39,23 +40,23 @@
             explication: `Loi d'Ohm : U = R × I = ${nb(R)} × ${nb(I)} = ${nb(U)} V (on convertit d'abord ${ImA} mA = ${nb(I)} A).` }; } },
       { fiche: K.ohm, gen: (r) => { const U = r.pick([3.3, 5, 9, 12, 24, 36]), R = r.pick(serieE12(220, 10000)), I = U / R;
           return { enonce: `On applique <b>U = ${nb(U)} V</b> aux bornes d'une résistance <b>R = ${ohm(R)}</b>. Courant I en <b>mA</b> ?`, reponse: I * 1000, unite: "mA",
-            explication: `I = U / R = ${nb(U)} / ${nb(R)} = ${nb(I)} A = ${nb(I * 1000)} mA (R en Ω, pas en kΩ).` }; } },
+            explication: `I = ${FR(`U`, `R`)} = ${FR(`${nb(U)}`, `${nb(R)}`)} = ${nb(I)} A = ${nb(I * 1000)} mA (R en Ω, pas en kΩ).` }; } },
       { fiche: K.ohm, gen: (r) => { const R = r.pick(serieE12(100, 2200)), ImA = r.pick([2, 4, 5, 8, 10]), U = R * ImA / 1000;
           return { enonce: `Sur une résistance inconnue, le voltmètre indique <b>${nb(U)} V</b> et l'ampèremètre <b>${ImA} mA</b>. Valeur de R (en Ω) ?`, reponse: R, unite: "Ω",
-            explication: `R = U / I = ${nb(U)} / ${nb(ImA / 1000)} = ${nb(R)} Ω.` }; } },
+            explication: `R = ${FR(`U`, `I`)} = ${FR(`${nb(U)}`, `${nb(ImA / 1000)}`)} = ${nb(R)} Ω.` }; } },
       { fiche: K.ohm, gen: (r) => { const R = r.pick([47, 68, 100, 150, 220, 330, 470]), Is = r.pick([[10, 20, 30], [5, 10, 15], [20, 40, 60], [2, 4, 6]]);
           return { enonce: `Relevés sur un dipôle ohmique :${tab([["U (V)", ...Is.map((i) => nb(R * i / 1000))], ["I (mA)", ...Is.map(String)]])}Valeur de sa résistance R ?`, reponse: R, unite: "Ω",
-            explication: `U est proportionnelle à I : R = U / I = ${nb(R * Is[1] / 1000)} / ${nb(Is[1] / 1000)} = ${R} Ω (même résultat pour chaque colonne).` }; } },
+            explication: `U est proportionnelle à I : R = ${FR(`U`, `I`)} = ${FR(`${nb(R * Is[1] / 1000)}`, `${nb(Is[1] / 1000)}`)} = ${R} Ω (même résultat pour chaque colonne).` }; } },
       { fiche: K.ohm, gen: (r) => { const d = r.pick(DELS), E = r.pick([5, 9, 10, 12]), UR = E - d.vf, R = UR * 1000 / d.i;
           return { enonce: `Feu de trottinette : une DEL ${d.c} (<b>V<sub>F</sub> = ${nb(d.vf)} V</b> ; <b>I = ${d.i} mA</b>) est alimentée sous <b>${E} V</b> à travers une résistance R en série. Valeur de R ?`, reponse: R, unite: "Ω",
-            explication: `Loi des mailles : U<sub>R</sub> = ${E} − ${nb(d.vf)} = ${nb(UR)} V. Loi d'Ohm : R = U<sub>R</sub> / I = ${nb(UR)} / ${nb(d.i / 1000)} = ${nb(R)} Ω.` }; } },
+            explication: `Loi des mailles : U<sub>R</sub> = ${E} − ${nb(d.vf)} = ${nb(UR)} V. Loi d'Ohm : R = ${FR(`U<sub>R</sub>`, `I`)} = ${FR(`${nb(UR)}`, `${nb(d.i / 1000)}`)} = ${nb(R)} Ω.` }; } },
       { fiche: K.ohm, gen: (r) => { let d, E, R; do { d = r.pick(DELS); E = r.pick([5, 9, 10, 12]); R = (E - d.vf) * 1000 / d.i; } while (E12_TOUTES.some((v) => Math.abs(v - R) < 1e-6));
           const sup = E12_TOUTES.find((v) => v > R), inf = E12_TOUTES.filter((v) => v < R).pop();
           return { type: "qcm", enonce: `Le calcul de la résistance de protection d'une DEL ${d.c} (I = ${d.i} mA) donne <b>R = ${nb(R)} Ω</b>. Quelle valeur normalisée de la série E12 choisir ?`,
             choix: [ohm(sup), ohm(inf), ohm(sup * 10), ohm(inf / 10)], bonne: 0,
             explication: `On prend la valeur normalisée <b>immédiatement supérieure</b> : ${ohm(sup)}. Le courant sera un peu plus faible (${nb((E - d.vf) / sup * 1000, 3)} mA) et la DEL est protégée ; avec ${ohm(inf)}, il dépasserait ${d.i} mA.` }; } },
       { type: "qcm", fiche: K.ohm, enonce: "Pour mesurer l'intensité du courant qui traverse une lampe, l'ampèremètre se branche…", choix: ["En série avec la lampe", "En parallèle sur la lampe", "En parallèle sur le générateur", "Directement entre la borne + et la borne − du générateur"], bonne: 0, explication: "Le courant à mesurer doit traverser l'appareil : on ouvre la branche et on y insère l'ampèremètre en série. Le voltmètre, lui, se branche en parallèle. Brancher l'ampèremètre directement sur le générateur crée un court-circuit." },
-      { type: "qcm", fiche: K.ohm, enonce: "On double la tension appliquée à une résistance de valeur fixe. Le courant qui la traverse…", choix: ["Double", "Est divisé par 2", "Ne change pas", "Est multiplié par 4"], bonne: 0, explication: "I = U / R : R constante ⇒ I proportionnel à U. (C'est la puissance P = U²/R qui est multipliée par 4.)" },
+      { type: "qcm", fiche: K.ohm, enonce: "On double la tension appliquée à une résistance de valeur fixe. Le courant qui la traverse…", choix: ["Double", "Est divisé par 2", "Ne change pas", "Est multiplié par 4"], bonne: 0, explication: "I = " + FR("U", "R") + " : R constante ⇒ I proportionnel à U. (C'est la puissance P = U²/R qui est multipliée par 4.)" },
 
       // ---------- Loi des nœuds ----------
       { fiche: K.noeuds, gen: (r) => { const I1 = r.pas(0.8, 4, 0.1), I2 = r.pas(0.1, I1 - 0.1, 0.1), I3 = I1 - I2;
@@ -77,7 +78,7 @@
             explication: `Tous fléchés vers le nœud : I<sub>1</sub> + I<sub>2</sub> + I<sub>3</sub> + I<sub>4</sub> = 0 ⇒ I<sub>4</sub> = −(${nb(a)} + ${par(b)} + ${par(c)}) = ${nb(x)} A. ${x < 0 ? "Négatif : ce courant sort en réalité du nœud." : "Positif : il entre réellement dans le nœud."}` }; } },
       { fiche: K.noeuds, gen: (r) => { const V = r.pick([5, 9, 10, 12, 24]), R1 = r.pick([5, 10, 20, 22, 47, 100]), R2 = r.pick([10, 15, 30, 33, 50, 68]), I1 = V / R1, I2 = V / R2;
           return { enonce: `Un générateur de <b>${V} V</b> alimente deux résistances en parallèle : <b>R<sub>1</sub> = ${R1} Ω</b> et <b>R<sub>2</sub> = ${R2} Ω</b>. Courant I<sub>3</sub> débité par le générateur ?`, reponse: I1 + I2, unite: "A",
-            explication: `Même tension sur chaque branche : I<sub>1</sub> = ${V} / ${R1} = ${nb(I1)} A ; I<sub>2</sub> = ${V} / ${R2} = ${nb(I2)} A. Loi des nœuds : I<sub>3</sub> = I<sub>1</sub> + I<sub>2</sub> = ${nb(I1 + I2)} A.` }; } },
+            explication: `Même tension sur chaque branche : I<sub>1</sub> = ${FR(`${V}`, `${R1}`)} = ${nb(I1)} A ; I<sub>2</sub> = ${FR(`${V}`, `${R2}`)} = ${nb(I2)} A. Loi des nœuds : I<sub>3</sub> = I<sub>1</sub> + I<sub>2</sub> = ${nb(I1 + I2)} A.` }; } },
       { fiche: K.noeuds, gen: (r) => { const Ib = r.pas(5, 15, 0.5), Ip = r.pick([0.15, 0.2, 0.25, 0.3, 0.4]), If = r.pick([0.02, 0.05, 0.08, 0.1]), Ic = Ib - Ip - If;
           return { enonce: `Trottinette : la batterie alimente en parallèle le contrôleur du moteur, le phare et le feu arrière. Mesures :${tab([["Branche", "batterie", "phare", "feu arrière"], ["I (A)", nb(Ib), nb(Ip), nb(If)]])}Courant absorbé par le contrôleur ?`, reponse: Ic, unite: "A",
             explication: `Loi des nœuds : I<sub>batterie</sub> = I<sub>contrôleur</sub> + I<sub>phare</sub> + I<sub>feu</sub> ⇒ I<sub>contrôleur</sub> = ${nb(Ib)} − ${nb(Ip)} − ${nb(If)} = ${nb(Ic)} A.` }; } },
@@ -104,7 +105,7 @@
             explication: `Maille 1 : V − V<sub>1</sub> − V<sub>3</sub> − V<sub>5</sub> = 0 ⇒ V<sub>3</sub> = ${nb(V)} − ${nb(V1)} − ${nb(V5)} = ${nb(V3)} V. Maille 2 : V<sub>3</sub> − V<sub>2</sub> − V<sub>4</sub> = 0 ⇒ V<sub>4</sub> = ${nb(V3)} − ${nb(V2)} = ${nb(V4)} V.` }; } },
       { fiche: K.mailles, gen: (r) => { const E = r.pick([9, 12, 15, 24]), Rs = [r.pick([5, 10, 15]), r.pick([10, 22, 33]), r.pick([15, 47, 68])], k = r.int(0, 2), S = Rs[0] + Rs[1] + Rs[2], I = E / S, U = Rs[k] * I;
           return { enonce: `Un générateur de <b>${E} V</b> alimente en série R<sub>1</sub> = ${Rs[0]} Ω, R<sub>2</sub> = ${Rs[1]} Ω et R<sub>3</sub> = ${Rs[2]} Ω. Tension aux bornes de <b>R<sub>${k + 1}</sub></b> ?`, reponse: U, unite: "V",
-            explication: `I = E / (R<sub>1</sub> + R<sub>2</sub> + R<sub>3</sub>) = ${E} / ${S} = ${nb(I)} A ; U<sub>R${k + 1}</sub> = ${Rs[k]} × ${nb(I)} = ${nb(U)} V. Vérification (loi des mailles) : U<sub>R1</sub> + U<sub>R2</sub> + U<sub>R3</sub> = ${E} V.` }; } },
+            explication: `I = ${FR(`E`, `R<sub>1</sub> + R<sub>2</sub> + R<sub>3</sub>`)} = ${FR(`${E}`, `${S}`)} = ${nb(I)} A ; U<sub>R${k + 1}</sub> = ${Rs[k]} × ${nb(I)} = ${nb(U)} V. Vérification (loi des mailles) : U<sub>R1</sub> + U<sub>R2</sub> + U<sub>R3</sub> = ${E} V.` }; } },
       { fiche: K.mailles, gen: (r) => { const E = r.pick([9, 12, 24, 36]), U1 = r.pas(1, E - 2, 0.5), bon = E - U1;
           return { type: "qcm", enonce: `Circuit série : générateur <b>E = ${E} V</b> et deux récepteurs. On mesure <b>U<sub>1</sub> = ${nb(U1)} V</b>. Un élève annonce U<sub>2</sub> = ${nb(E + U1)} V. Son résultat est…`,
             choix: [`Faux : U<sub>2</sub> = ${nb(bon)} V`, "Juste", `Faux : U<sub>2</sub> = ${nb(-bon)} V`, `Faux : U<sub>2</sub> = ${nb(E)} V`], bonne: 0,
@@ -119,36 +120,36 @@
             explication: `En série, on additionne : R<sub>équ</sub> = ${nb(a)} + ${nb(b)} + ${nb(c)} = ${nb(S)} Ω.` }; } },
       { fiche: K.assoc, gen: (r) => { const a = r.pick(serieE12(100, 10000)), b = r.pick(serieE12(100, 10000)), eq = a * b / (a + b);
           return { enonce: `Deux résistances en <b>parallèle</b> : R<sub>1</sub> = ${ohm(a)} et R<sub>2</sub> = ${ohm(b)}. Résistance équivalente (en Ω) ?`, reponse: eq, unite: "Ω",
-            explication: `R<sub>équ</sub> = R<sub>1</sub>·R<sub>2</sub> / (R<sub>1</sub> + R<sub>2</sub>) = ${nb(a)} × ${nb(b)} / ${nb(a + b)} = ${nb(eq)} Ω : plus petite que la plus petite des deux.` }; } },
+            explication: `R<sub>équ</sub> = ${FR(`R<sub>1</sub>·R<sub>2</sub>`, `R<sub>1</sub> + R<sub>2</sub>`)} = ${nb(a)} × ${FR(`${nb(b)}`, `${nb(a + b)}`)} = ${nb(eq)} Ω : plus petite que la plus petite des deux.` }; } },
       { fiche: K.assoc, gen: (r) => { const Rs = [r.pick([10, 15, 22]), r.pick([33, 47, 68]), r.pick([100, 150, 220])], inv = Rs.reduce((s, x) => s + 1 / x, 0), eq = 1 / inv;
           return { enonce: `Trois résistances en <b>parallèle</b> : ${Rs.map((x) => x + " Ω").join(", ")}. Résistance équivalente ?`, reponse: eq, unite: "Ω",
             explication: `1/R<sub>équ</sub> = 1/${Rs[0]} + 1/${Rs[1]} + 1/${Rs[2]} = ${nb(inv)} Ω<sup>−1</sup> ⇒ R<sub>équ</sub> = ${nb(eq)} Ω.` }; } },
       { fiche: K.assoc, gen: (r) => { const R1 = r.pick([5, 10, 20, 47, 100]), R2 = r.pick([10, 15, 30, 68, 100]), R3 = r.pick([10, 22, 30, 47]), p = R1 * R2 / (R1 + R2), eq = R3 + p;
           return { enonce: `R<sub>1</sub> = ${R1} Ω et R<sub>2</sub> = ${R2} Ω sont en parallèle ; l'ensemble est en série avec R<sub>3</sub> = ${R3} Ω. Résistance équivalente ?`, reponse: eq, unite: "Ω",
-            explication: `R<sub>1</sub>//R<sub>2</sub> = ${R1} × ${R2} / ${R1 + R2} = ${nb(p)} Ω, puis R<sub>équ</sub> = R<sub>3</sub> + R<sub>1</sub>//R<sub>2</sub> = ${R3} + ${nb(p)} = ${nb(eq)} Ω.` }; } },
+            explication: `R<sub>1</sub>//R<sub>2</sub> = ${R1} × ${FR(`${R2}`, `${R1 + R2}`)} = ${nb(p)} Ω, puis R<sub>équ</sub> = R<sub>3</sub> + R<sub>1</sub>//R<sub>2</sub> = ${R3} + ${nb(p)} = ${nb(eq)} Ω.` }; } },
       { fiche: K.assoc, gen: (r) => { const n = r.pick([2, 3, 4, 5]), Req = r.pick([50, 75, 100, 150, 200, 250]), R = n * Req;
           return { enonce: `${n} résistances <b>identiques</b> montées en parallèle équivalent à <b>${Req} Ω</b>. Valeur de chacune ?`, reponse: R, unite: "Ω",
-            explication: `n résistances R identiques en parallèle : R<sub>équ</sub> = R / n ⇒ R = n × R<sub>équ</sub> = ${n} × ${Req} = ${R} Ω.` }; } },
+            explication: `n résistances R identiques en parallèle : R<sub>équ</sub> = ${FR(`R`, `n`)} ⇒ R = n × R<sub>équ</sub> = ${n} × ${Req} = ${R} Ω.` }; } },
       { fiche: K.assoc, gen: (r) => { const C1 = r.pick([10, 22, 47, 100]), C2 = r.pick([10, 22, 47, 100, 220]), serie = r.pick([true, false]), eq = serie ? C1 * C2 / (C1 + C2) : C1 + C2;
           return { enonce: `Deux condensateurs C<sub>1</sub> = ${C1} µF et C<sub>2</sub> = ${C2} µF sont montés en <b>${serie ? "série" : "parallèle"}</b>. Capacité équivalente ?`, reponse: eq, unite: "µF",
-            explication: serie ? `Condensateurs en série : 1/C<sub>équ</sub> = 1/C<sub>1</sub> + 1/C<sub>2</sub> ⇒ C<sub>équ</sub> = ${C1} × ${C2} / ${C1 + C2} = ${nb(eq)} µF (règle inverse de celle des résistances).`
+            explication: serie ? `Condensateurs en série : 1/C<sub>équ</sub> = 1/C<sub>1</sub> + 1/C<sub>2</sub> ⇒ C<sub>équ</sub> = ${C1} × ${FR(`${C2}`, `${C1 + C2}`)} = ${nb(eq)} µF (règle inverse de celle des résistances).`
               : `Condensateurs en parallèle : les capacités s'additionnent, C<sub>équ</sub> = ${C1} + ${C2} = ${nb(eq)} µF (règle inverse de celle des résistances).` }; } },
-      { type: "qcm", fiche: K.assoc, enonce: "R<sub>1</sub> = 1 kΩ en parallèle avec R<sub>2</sub> = 10 Ω. Sans calculatrice, R<sub>équ</sub> vaut environ…", choix: ["Un peu moins de 10 Ω", "1 010 Ω", "505 Ω", "Un peu plus de 1 kΩ"], bonne: 0, explication: "En parallèle, R<sub>équ</sub> est toujours plus petite que la plus petite résistance : 1 000 × 10 / 1 010 ≈ 9,9 Ω." },
+      { type: "qcm", fiche: K.assoc, enonce: "R<sub>1</sub> = 1 kΩ en parallèle avec R<sub>2</sub> = 10 Ω. Sans calculatrice, R<sub>équ</sub> vaut environ…", choix: ["Un peu moins de 10 Ω", "1 010 Ω", "505 Ω", "Un peu plus de 1 kΩ"], bonne: 0, explication: "En parallèle, R<sub>équ</sub> est toujours plus petite que la plus petite résistance : 1 000 × " + FR("10", "1") + " 010 ≈ 9,9 Ω." },
       { type: "qcm", fiche: K.assoc, enonce: "Quelle association se calcule avec 1/X<sub>équ</sub> = 1/X<sub>1</sub> + 1/X<sub>2</sub>, comme des résistances en parallèle ?", choix: ["Des condensateurs en série", "Des condensateurs en parallèle", "Des bobines en série", "Des résistances en série"], bonne: 0, explication: "Bobines : même règle que les résistances. Condensateurs : règle inversée (en série : somme des inverses ; en parallèle : somme)." },
       { fiche: K.assoc, gen: (r) => { let V, R1, R2, V2; do { V = r.pick([24, 36, 42, 48]); R1 = r.pick([22, 33, 47, 68, 100]); R2 = r.pick([2.2, 3.3, 4.7, 6.8, 10]); V2 = V * R2 / (R1 + R2); } while (V2 < 1 || V2 > 5);
           return { enonce: `Pour lire la tension de la batterie d'une trottinette (<b>${V} V</b>) sur une entrée analogique 0–5 V, on utilise un pont diviseur à vide : <b>R<sub>1</sub> = ${nb(R1)} kΩ</b> côté +, <b>R<sub>2</sub> = ${nb(R2)} kΩ</b> côté masse. Tension V<sub>2</sub> aux bornes de R<sub>2</sub> ?`, reponse: V2, unite: "V",
-            explication: `Diviseur de tension : V<sub>2</sub> = V × R<sub>2</sub> / (R<sub>1</sub> + R<sub>2</sub>) = ${V} × ${nb(R2)} / ${nb(R1 + R2)} = ${nb(V2)} V (inférieure à 5 V : l'entrée est protégée).` }; } },
+            explication: `Diviseur de tension : V<sub>2</sub> = V × ${FR(`R<sub>2</sub>`, `R<sub>1</sub> + R<sub>2</sub>`)} = ${V} × ${FR(`${nb(R2)}`, `${nb(R1 + R2)}`)} = ${nb(V2)} V (inférieure à 5 V : l'entrée est protégée).` }; } },
       { fiche: K.assoc, gen: (r) => { const V = r.pick([12, 24, 36, 48]), V2 = r.pick([2.5, 4, 5]), R1 = 10 * (V - V2) / V2;
           return { enonce: `On veut <b>V<sub>2</sub> = ${nb(V2)} V</b> à partir de <b>${V} V</b> avec un pont diviseur à vide dont <b>R<sub>2</sub> = 10 kΩ</b> (sortie aux bornes de R<sub>2</sub>). Valeur de R<sub>1</sub> (en kΩ) ?`, reponse: R1, unite: "kΩ",
-            explication: `V<sub>2</sub> = V·R<sub>2</sub> / (R<sub>1</sub> + R<sub>2</sub>) ⇒ R<sub>1</sub> = R<sub>2</sub> × (V − V<sub>2</sub>) / V<sub>2</sub> = 10 × ${nb(V - V2)} / ${nb(V2)} = ${nb(R1)} kΩ.` }; } },
+            explication: `V<sub>2</sub> = ${FR(`V·R<sub>2</sub>`, `R<sub>1</sub> + R<sub>2</sub>`)} ⇒ R<sub>1</sub> = R<sub>2</sub> × ${FR(`V − V<sub>2</sub>`, `V<sub>2</sub>`)} = 10 × ${FR(`${nb(V - V2)}`, `${nb(V2)}`)} = ${nb(R1)} kΩ.` }; } },
       { fiche: K.assoc, gen: (r) => { const I = r.pas(0.5, 3, 0.1), R1 = r.pick([10, 15, 22, 33]), R2 = r.pick([47, 68, 100]), k = r.pick([1, 2]), Ik = k === 1 ? I * R2 / (R1 + R2) : I * R1 / (R1 + R2);
           return { enonce: `Un courant <b>I = ${nb(I)} A</b> se partage entre deux résistances en parallèle : <b>R<sub>1</sub> = ${R1} Ω</b> et <b>R<sub>2</sub> = ${R2} Ω</b>. Courant I<sub>${k}</sub> dans R<sub>${k}</sub> ?`, reponse: Ik, unite: "A",
-            explication: `Diviseur de courant : I<sub>${k}</sub> = I × R<sub>${k === 1 ? 2 : 1}</sub> / (R<sub>1</sub> + R<sub>2</sub>) = ${nb(I)} × ${k === 1 ? R2 : R1} / ${R1 + R2} = ${nb(Ik)} A. Le plus grand courant passe dans la plus petite résistance.` }; } },
+            explication: `Diviseur de courant : I<sub>${k}</sub> = I × ${FR(`R<sub>${k === 1 ? 2 : 1}</sub>`, `R<sub>1</sub> + R<sub>2</sub>`)} = ${nb(I)} × ${FR(`${k === 1 ? R2 : R1}`, `${R1 + R2}`)} = ${nb(Ik)} A. Le plus grand courant passe dans la plus petite résistance.` }; } },
       { fiche: K.assoc, gen: (r) => { const V = r.pick([10, 12, 24]), R3 = r.pick([10, 22, 30]), R1 = r.pick([5, 10, 15]), R2 = r.pick([10, 20, 30]), p = R1 * R2 / (R1 + R2), Req = R3 + p, I3 = V / Req, U12 = p * I3, I1 = U12 / R1;
           return { enonce: `Générateur de <b>${V} V</b> ; R<sub>3</sub> = ${R3} Ω est en série avec l'ensemble R<sub>1</sub> = ${R1} Ω // R<sub>2</sub> = ${R2} Ω. Courant dans <b>R<sub>1</sub></b> ?`, reponse: I1, unite: "A", tolerance: 3,
-            explication: `R<sub>équ</sub> = ${R3} + ${nb(p)} = ${nb(Req)} Ω ; I<sub>R3</sub> = ${V} / ${nb(Req)} = ${nb(I3)} A ; U<sub>R1//R2</sub> = ${V} − ${R3} × ${nb(I3)} = ${nb(U12)} V ; I<sub>R1</sub> = ${nb(U12)} / ${R1} = ${nb(I1)} A.` }; } },
+            explication: `R<sub>équ</sub> = ${R3} + ${nb(p)} = ${nb(Req)} Ω ; I<sub>R3</sub> = ${FR(`${V}`, `${nb(Req)}`)} = ${nb(I3)} A ; U<sub>R1//R2</sub> = ${V} − ${R3} × ${nb(I3)} = ${nb(U12)} V ; I<sub>R1</sub> = ${FR(`${nb(U12)}`, `${R1}`)} = ${nb(I1)} A.` }; } },
       { type: "qcm", fiche: K.assoc, enonce: "Diviseur de courant : I se partage entre R<sub>1</sub> et R<sub>2</sub> en parallèle. Courant I<sub>1</sub> dans R<sub>1</sub> ?", choix: ["I<sub>1</sub> = I × R<sub>2</sub> / (R<sub>1</sub> + R<sub>2</sub>)", "I<sub>1</sub> = I × R<sub>1</sub> / (R<sub>1</sub> + R<sub>2</sub>)", "I<sub>1</sub> = I × (R<sub>1</sub> + R<sub>2</sub>) / R<sub>2</sub>", "I<sub>1</sub> = I × R<sub>1</sub>·R<sub>2</sub> / (R<sub>1</sub> + R<sub>2</sub>)"], bonne: 0, explication: "Le courant passe plus facilement par la plus petite résistance : I<sub>1</sub> est d'autant plus grand que l'<b>autre</b> résistance R<sub>2</sub> est grande. À ne pas confondre avec le diviseur de tension." },
-      { type: "qcm", fiche: K.assoc, enonce: "Pont diviseur : V alimente R<sub>1</sub> et R<sub>2</sub> en série (à vide). Tension V<sub>1</sub> aux bornes de R<sub>1</sub> ?", choix: ["V<sub>1</sub> = V × R<sub>1</sub> / (R<sub>1</sub> + R<sub>2</sub>)", "V<sub>1</sub> = V × R<sub>2</sub> / (R<sub>1</sub> + R<sub>2</sub>)", "V<sub>1</sub> = V × R<sub>1</sub> / R<sub>2</sub>", "V<sub>1</sub> = V × (R<sub>1</sub> + R<sub>2</sub>) / R<sub>1</sub>"], bonne: 0, explication: "Même courant I = V / (R<sub>1</sub> + R<sub>2</sub>) dans les deux résistances, donc V<sub>1</sub> = R<sub>1</sub> × I = V × R<sub>1</sub> / (R<sub>1</sub> + R<sub>2</sub>) : la plus grande résistance prend la plus grande tension." },
+      { type: "qcm", fiche: K.assoc, enonce: "Pont diviseur : V alimente R<sub>1</sub> et R<sub>2</sub> en série (à vide). Tension V<sub>1</sub> aux bornes de R<sub>1</sub> ?", choix: ["V<sub>1</sub> = V × R<sub>1</sub> / (R<sub>1</sub> + R<sub>2</sub>)", "V<sub>1</sub> = V × R<sub>2</sub> / (R<sub>1</sub> + R<sub>2</sub>)", "V<sub>1</sub> = V × R<sub>1</sub> / R<sub>2</sub>", "V<sub>1</sub> = V × (R<sub>1</sub> + R<sub>2</sub>) / R<sub>1</sub>"], bonne: 0, explication: "Même courant I = " + FR("V", "R<sub>1</sub> + R<sub>2</sub>") + " dans les deux résistances, donc V<sub>1</sub> = R<sub>1</sub> × I = V × " + FR("R<sub>1</sub>", "R<sub>1</sub> + R<sub>2</sub>") + " : la plus grande résistance prend la plus grande tension." },
 
       // ---------- Puissance, énergie, conventions ----------
       { fiche: K.puiss, gen: (r) => { const U = r.pick([24, 36, 48]), I = r.pas(2, 15, 0.5), P = U * I;
@@ -159,16 +160,16 @@
             explication: `P<sub>J</sub> = R × I² = ${nb(R)} × ${I}² = ${nb(P)} W.` }; } },
       { fiche: K.puiss, gen: (r) => { const U = r.pick([12, 24]), R = r.pick([4, 6, 8, 12, 24]), P = U * U / R;
           return { enonce: `Une résistance chauffante <b>R = ${R} Ω</b> est alimentée sous <b>U = ${U} V</b> (continu). Puissance dissipée ?`, reponse: P, unite: "W",
-            explication: `P = U² / R = ${U}² / ${R} = ${nb(P)} W.` }; } },
+            explication: `P = ${FR(`U²`, `R`)} = ${FR(`${U}²`, `${R}`)} = ${nb(P)} W.` }; } },
       { fiche: K.puiss, gen: (r) => { const R = r.pick(serieE12(47, 1000)), P = r.pick([0.25, 0.5, 1]), I = Math.sqrt(P / R);
           return { enonce: `Une résistance de <b>${ohm(R)}</b> supporte au maximum <b>${nb(P)} W</b>. Courant maximal admissible (en mA) ?`, reponse: I * 1000, unite: "mA",
-            explication: `P = R × I² ⇒ I = √(P / R) = √(${nb(P)} / ${nb(R)}) = ${nb(I)} A = ${nb(I * 1000)} mA.` }; } },
+            explication: `P = R × I² ⇒ I = √(${FR(`P`, `R`)}) = √(${FR(`${nb(P)}`, `${nb(R)}`)}) = ${nb(I)} A = ${nb(I * 1000)} mA.` }; } },
       { fiche: K.puiss, gen: (r) => { const P = r.pick([3, 5, 10, 15, 20]), t = r.pick([0.5, 1, 1.5, 2, 3]), enWh = r.pick([true, false]), Wh = P * t, kJ = P * t * 3.6;
           return { enonce: `Un phare de <b>${P} W</b> reste allumé <b>${nb(t)} h</b>. Énergie consommée en <b>${enWh ? "Wh" : "kJ"}</b> ?`, reponse: enWh ? Wh : kJ, unite: enWh ? "Wh" : "kJ",
             explication: enWh ? `W = P × t = ${P} × ${nb(t)} = ${nb(Wh)} Wh (P en W, t en h).` : `W = P × t = ${P} W × ${nb(t * 3600)} s = ${nb(P * t * 3600)} J = ${nb(kJ)} kJ (t en secondes).` }; } },
       { fiche: K.puiss, gen: (r) => { const Q = r.pick([7.8, 10, 10.4, 12.5, 15]), I = r.pas(2, 8, 0.5), t = Q / I;
           return { enonce: `Batterie de trottinette de capacité <b>Q = ${nb(Q)} A·h</b> ; courant moyen absorbé <b>I = ${nb(I)} A</b>. Autonomie théorique (en h) ?`, reponse: t, unite: "h",
-            explication: `Q = I × t ⇒ t = Q / I = ${nb(Q)} / ${nb(I)} = ${nb(t)} h.` }; } },
+            explication: `Q = I × t ⇒ t = ${FR(`Q`, `I`)} = ${FR(`${nb(Q)}`, `${nb(I)}`)} = ${nb(t)} h.` }; } },
       { fiche: K.puiss, gen: (r) => { const conv = r.pick(["récepteur", "générateur"]), U = r.pick([12, 24, 36]), I = r.pick([1, -1]) * r.pas(0.5, 10, 0.5), P = U * I, recoit = (conv === "récepteur") === (P > 0);
           return { type: "qcm", enonce: `Un dipôle est fléché en <b>convention ${conv}</b> : U = ${U} V et I = ${nb(I)} A. Que peut-on dire ?`,
             choix: [`Il reçoit ${nb(Math.abs(P))} W : il se comporte en récepteur`, `Il fournit ${nb(Math.abs(P))} W : il se comporte en générateur`, "On ne peut pas conclure sans connaître sa résistance", "Impossible : une puissance ne peut pas être négative"], bonne: recoit ? 0 : 1,
@@ -247,10 +248,10 @@
             explication: `R = N<sub>2</sub>/N<sub>1</sub> = Z<sub>1</sub>/Z<sub>2</sub> = ${Z1}/${Z2} = ${nb(R, 3)} ; N<sub>2</sub> = R × N<sub>1</sub> = ${nb(N2)} tr/min.` }; } },
       { fiche: T.rapport, gen: (r) => { const Z1 = r.pick([10, 12, 15, 17, 20, 25]), Z2 = r.pick([34, 40, 45, 50, 57, 60, 75]), R = Z1 / Z2;
           return { enonce: `Engrenage : pignon menant de <b>${Z1} dents</b>, roue menée de <b>${Z2} dents</b>. Rapport de transmission R (valeur décimale) ?`, reponse: R, unite: "",
-            explication: `R = Z<sub>menant</sub> / Z<sub>mené</sub> = ${Z1} / ${Z2} = ${nb(R, 3)} &lt; 1 : c'est un réducteur.` }; } },
+            explication: `R = ${FR(`Z<sub>menant</sub>`, `Z<sub>mené</sub>`)} = ${FR(`${Z1}`, `${Z2}`)} = ${nb(R, 3)} &lt; 1 : c'est un réducteur.` }; } },
       { fiche: T.rapport, gen: (r) => { const Z1 = r.pick([12, 15, 16, 18, 20]), Z2 = r.pick([36, 40, 45, 48, 54, 60, 64, 72]), N1 = r.pick([1500, 3000]), N2 = N1 * Z1 / Z2;
           return { enonce: `Un moteur tourne à <b>${N1} tr/min</b> avec un pignon de <b>${Z1} dents</b>. On veut que la roue menée tourne à <b>${nb(N2)} tr/min</b>. Nombre de dents Z<sub>2</sub> de la roue ?`, reponse: Z2, unite: "dents",
-            explication: `N<sub>2</sub>/N<sub>1</sub> = Z<sub>1</sub>/Z<sub>2</sub> ⇒ Z<sub>2</sub> = Z<sub>1</sub> × N<sub>1</sub> / N<sub>2</sub> = ${Z1} × ${N1} / ${nb(N2)} = ${Z2} dents.` }; } },
+            explication: `N<sub>2</sub>/N<sub>1</sub> = Z<sub>1</sub>/Z<sub>2</sub> ⇒ Z<sub>2</sub> = Z<sub>1</sub> × ${FR(`N<sub>1</sub>`, `N<sub>2</sub>`)} = ${Z1} × ${FR(`${N1}`, `${nb(N2)}`)} = ${Z2} dents.` }; } },
       { fiche: T.rapport, gen: (r) => { const d1 = r.pick([20, 25, 30, 32, 40]), d2 = r.pick([60, 64, 72, 80, 90]), N1 = r.pick([3000, 4000, 4500, 5000, 6000]), N2 = N1 * d1 / d2;
           return { enonce: `Skateboard électrique : la poulie du moteur (<b>d<sub>1</sub> = ${d1} mm</b>) tourne à <b>${N1} tr/min</b> ; une courroie entraîne la poulie de la roue (<b>d<sub>2</sub> = ${d2} mm</b>). Fréquence de rotation de la roue ?`, reponse: N2, unite: "tr/min",
             explication: `Poulies-courroie : R = d<sub>1</sub>/d<sub>2</sub> = ${d1}/${d2} = ${nb(d1 / d2, 3)} ; N<sub>2</sub> = N<sub>1</sub> × d<sub>1</sub>/d<sub>2</sub> = ${nb(N2)} tr/min.` }; } },
@@ -259,7 +260,7 @@
             explication: `Pignon-chaîne : R = Z<sub>plateau</sub>/Z<sub>pignon</sub> = ${Z1}/${Z2} = ${nb(R, 3)} &gt; 1 (multiplicateur) ; N<sub>roue</sub> = ${N1} × ${Z1}/${Z2} = ${nb(N2)} tr/min.` }; } },
       { fiche: T.rapport, gen: (r) => { const Z = [r.pick([12, 15, 17, 20]), r.pick([40, 45, 51, 60]), r.pick([14, 16, 18, 20]), r.pick([42, 48, 54, 56])], NE = r.pick([1500, 2800, 3000]), R = Z[0] * Z[2] / (Z[1] * Z[3]), NS = NE * R;
           return { enonce: `Réducteur à deux étages : la roue 1 (arbre moteur) mène la roue 2 ; la roue 3, sur le même arbre que la roue 2, mène la roue 4 (arbre de sortie).${tab([["Roue", "1", "2", "3", "4"], ["Z", ...Z.map(String)]])}Le moteur tourne à <b>${NE} tr/min</b>. Fréquence de rotation de sortie ?`, reponse: NS, unite: "tr/min",
-            explication: `R = (Z<sub>1</sub> × Z<sub>3</sub>) / (Z<sub>2</sub> × Z<sub>4</sub>) = (${Z[0]} × ${Z[2]}) / (${Z[1]} × ${Z[3]}) = ${nb(R, 3)} ; N<sub>S</sub> = ${NE} × ${nb(R, 3)} = ${nb(NS)} tr/min.` }; } },
+            explication: `R = ${FR(`Z<sub>1</sub> × Z<sub>3</sub>`, `Z<sub>2</sub> × Z<sub>4</sub>`)} = ${FR(`${Z[0]} × ${Z[2]}`, `${Z[1]} × ${Z[3]}`)} = ${nb(R, 3)} ; N<sub>S</sub> = ${NE} × ${nb(R, 3)} = ${nb(NS)} tr/min.` }; } },
       { fiche: T.rapport, gen: (r) => { const et = [r.pick([[12, 36], [15, 45], [16, 48], [15, 60], [12, 48]]), r.pick([[13, 39], [16, 40], [18, 54], [20, 60], [14, 56]]), r.pick([[10, 30], [12, 30], [15, 45], [17, 51]])];
           const R = et.reduce((p, e) => p * e[0] / e[1], 1), k = 1 / R;
           return { enonce: `Motoréducteur à trois étages :${tab([["Étage", "1", "2", "3"], ["Z menante", ...et.map((e) => String(e[0]))], ["Z menée", ...et.map((e) => String(e[1]))]])}Par combien la fréquence de rotation est-elle divisée entre l'entrée et la sortie ?`, reponse: k, unite: "",
@@ -272,7 +273,7 @@
           return { type: "qcm", enonce: `Un transmetteur reçoit <b>N<sub>E</sub> = ${NE} tr/min</b> et restitue <b>N<sub>S</sub> = ${nb(NS)} tr/min</b>. Conclusion ?`,
             choix: [c(red ? "Réducteur" : "Multiplicateur", R), c(red ? "Multiplicateur" : "Réducteur", R), c(red ? "Réducteur" : "Multiplicateur", 1 / R), c(red ? "Multiplicateur" : "Réducteur", 1 / R)], bonne: 0,
             explication: `R = N<sub>S</sub>/N<sub>E</sub> = ${nb(NS)}/${NE} = ${nb(R, 3)} ${red ? "&lt; 1 : réducteur (la vitesse diminue, le couple augmente)" : "&gt; 1 : multiplicateur (la vitesse augmente, le couple diminue)"}.` }; } },
-      { type: "qcm", fiche: T.rapport, enonce: "Vélo : même plateau, même cadence. On passe du pignon arrière de 28 dents à celui de 14 dents. La fréquence de rotation de la roue…", choix: ["Double", "Est divisée par 2", "Ne change pas", "Augmente de 14 tr/min"], bonne: 0, explication: "N<sub>roue</sub> = N<sub>pédalier</sub> × Z<sub>plateau</sub> / Z<sub>pignon</sub> : Z<sub>pignon</sub> divisé par 2 ⇒ N<sub>roue</sub> multipliée par 2 (mais il faut pédaler avec un couple deux fois plus grand)." },
+      { type: "qcm", fiche: T.rapport, enonce: "Vélo : même plateau, même cadence. On passe du pignon arrière de 28 dents à celui de 14 dents. La fréquence de rotation de la roue…", choix: ["Double", "Est divisée par 2", "Ne change pas", "Augmente de 14 tr/min"], bonne: 0, explication: "N<sub>roue</sub> = N<sub>pédalier</sub> × " + FR("Z<sub>plateau</sub>", "Z<sub>pignon</sub>") + " : Z<sub>pignon</sub> divisé par 2 ⇒ N<sub>roue</sub> multipliée par 2 (mais il faut pédaler avec un couple deux fois plus grand)." },
       { fiche: T.rapport, gen: (r) => { const m = r.pick([1, 1.5, 2, 2.5]), Z1 = r.pick([12, 14, 16, 18, 20]), Z2 = r.pick([26, 32, 40, 48, 56]), N1 = r.pick([1000, 1500, 3000]), d1 = m * Z1, d2 = m * Z2, N2 = N1 * d1 / d2;
           return { enonce: `Engrenage : diamètres primitifs <b>d<sub>1</sub> = ${nb(d1)} mm</b> (pignon moteur, <b>${N1} tr/min</b>) et <b>d<sub>2</sub> = ${nb(d2)} mm</b> (roue). Fréquence de rotation de la roue ?`, reponse: N2, unite: "tr/min",
             explication: `R = N<sub>2</sub>/N<sub>1</sub> = d<sub>1</sub>/d<sub>2</sub> = ${nb(d1)}/${nb(d2)} = ${nb(d1 / d2, 3)} ; N<sub>2</sub> = ${N1} × ${nb(d1)}/${nb(d2)} = ${nb(N2)} tr/min.` }; } },
@@ -287,42 +288,42 @@
             explication: `d = m × Z = ${nb(m)} × ${Z} = ${nb(d, 6)} mm.` }; } },
       { fiche: T.engr, gen: (r) => { const m = r.pick([1, 1.5, 2, 2.5, 3]), Z1 = r.int(12, 25), Z2 = r.int(30, 80), a = m * (Z1 + Z2) / 2;
           return { enonce: `Engrenage : module <b>${nb(m)} mm</b>, pignon <b>Z<sub>1</sub> = ${Z1}</b>, roue <b>Z<sub>2</sub> = ${Z2}</b>. Entraxe a ?`, reponse: a, unite: "mm",
-            explication: `a = r<sub>1</sub> + r<sub>2</sub> = m × (Z<sub>1</sub> + Z<sub>2</sub>) / 2 = ${nb(m)} × ${Z1 + Z2} / 2 = ${nb(a, 6)} mm.` }; } },
+            explication: `a = r<sub>1</sub> + r<sub>2</sub> = m × ${FR(`Z<sub>1</sub> + Z<sub>2</sub>`, `2`)} = ${nb(m)} × ${FR(`${Z1 + Z2}`, `2`)} = ${nb(a, 6)} mm.` }; } },
       { fiche: T.engr, gen: (r) => { const m = r.pick([1, 1.25, 1.5, 2, 2.5, 3, 4]), Z = r.int(15, 60), d = m * Z;
           return { enonce: `Une roue de <b>${Z} dents</b> a un diamètre primitif <b>d = ${nb(d, 6)} mm</b>. Son module ?`, reponse: m, unite: "mm", tolerance: 1,
-            explication: `d = m × Z ⇒ m = d / Z = ${nb(d, 6)} / ${Z} = ${nb(m)} mm.` }; } },
+            explication: `d = m × Z ⇒ m = ${FR(`d`, `Z`)} = ${FR(`${nb(d, 6)}`, `${Z}`)} = ${nb(m)} mm.` }; } },
       { fiche: T.engr, gen: (r) => { const m = r.pick([1, 1.5, 2, 2.5, 3, 4, 5]), p = Math.PI * m;
           return { enonce: `Pas au primitif d'une roue dentée de module <b>m = ${nb(m)} mm</b> ?`, reponse: p, unite: "mm",
             explication: `p = π × m = π × ${nb(m)} = ${nb(p)} mm (même pas pour les deux roues d'un engrenage).` }; } },
       { fiche: T.engr, gen: (r) => { const m = r.pick([1, 1.5, 2, 2.5]), Z1 = r.int(12, 24), Z2 = r.int(30, 70), a = m * (Z1 + Z2) / 2;
           return { enonce: `L'entraxe imposé est <b>a = ${nb(a, 6)} mm</b>. Module <b>${nb(m)} mm</b>, pignon de <b>${Z1} dents</b>. Nombre de dents de la roue ?`, reponse: Z2, unite: "dents", tolerance: 1,
-            explication: `a = m × (Z<sub>1</sub> + Z<sub>2</sub>) / 2 ⇒ Z<sub>2</sub> = 2a/m − Z<sub>1</sub> = 2 × ${nb(a, 6)} / ${nb(m)} − ${Z1} = ${Z2} dents.` }; } },
+            explication: `a = m × ${FR(`Z<sub>1</sub> + Z<sub>2</sub>`, `2`)} ⇒ Z<sub>2</sub> = 2a/m − Z<sub>1</sub> = 2 × ${FR(`${nb(a, 6)}`, `${nb(m)}`)} − ${Z1} = ${Z2} dents.` }; } },
       { type: "qcm", fiche: T.engr, enonce: "Condition pour que deux roues dentées puissent engrener ?", choix: ["Avoir le même module", "Avoir le même nombre de dents", "Avoir le même diamètre primitif", "Tourner à la même vitesse"], bonne: 0, explication: "Les dents doivent avoir la même taille : même pas p = π·m, donc même module." },
       { fiche: T.engr, gen: (r) => { const mods = [1, 1.5, 2, 2.5, 3], m1 = r.pick(mods), meme = r.pick([true, false]), m2 = meme ? m1 : r.pick(mods.filter((x) => x !== m1)), Z1 = r.int(12, 20), Z2 = r.int(30, 60);
           return { type: "qcm", enonce: `Pignon : <b>Z = ${Z1}</b>, <b>d = ${nb(m1 * Z1)} mm</b>. Roue : <b>Z = ${Z2}</b>, <b>d = ${nb(m2 * Z2)} mm</b>. Peuvent-ils engrener ensemble ?`,
             choix: ["Oui : ils ont le même module", "Non : leurs modules sont différents", "Non : leurs nombres de dents sont différents", "Oui : il suffit que la roue soit plus grande que le pignon"], bonne: meme ? 0 : 1,
-            explication: `m = d / Z : pignon ${nb(m1 * Z1)}/${Z1} = ${nb(m1)} mm ; roue ${nb(m2 * Z2)}/${Z2} = ${nb(m2)} mm. ${meme ? "Même module, donc même pas : l'engrènement est possible." : "Modules différents : les dents n'ont pas la même taille, l'engrènement est impossible."}` }; } },
+            explication: `m = ${FR(`d`, `Z`)} : pignon ${nb(m1 * Z1)}/${Z1} = ${nb(m1)} mm ; roue ${nb(m2 * Z2)}/${Z2} = ${nb(m2)} mm. ${meme ? "Même module, donc même pas : l'engrènement est possible." : "Modules différents : les dents n'ont pas la même taille, l'engrènement est impossible."}` }; } },
       { type: "qcm", fiche: T.engr, enonce: "Dans un engrenage, le « pignon » désigne…", choix: ["La plus petite des deux roues dentées", "La plus grande des deux roues dentées", "L'ensemble des deux roues dentées", "Toujours la roue menée"], bonne: 0, explication: "Vocabulaire du cours : pignon = la plus petite roue, roue = la plus grande, engrenage = l'ensemble des deux." },
 
       // ---------- Puissance, couple, rendement ----------
       { fiche: T.puis, gen: (r) => { const N = r.pick([300, 750, 1000, 1440, 1500, 2800, 3000]), om = w(N);
           return { enonce: `Convertis <b>N = ${N} tr/min</b> en vitesse angulaire ω (rad/s).`, reponse: om, unite: "rad/s",
-            explication: `ω = 2π × N / 60 = π × ${N} / 30 = ${nb(om)} rad/s.` }; } },
+            explication: `ω = 2π × ${FR(`N`, `60`)} = π × ${FR(`${N}`, `30`)} = ${nb(om)} rad/s.` }; } },
       { fiche: T.puis, gen: (r) => { const om = r.pas(10, 300, 5), N = om * 30 / Math.PI;
           return { enonce: `Un arbre tourne à <b>ω = ${om} rad/s</b>. Fréquence de rotation N en tr/min ?`, reponse: N, unite: "tr/min",
-            explication: `N = 60 × ω / (2π) = 30 × ${om} / π = ${nb(N)} tr/min.` }; } },
+            explication: `N = 60 × ${FR(`ω`, `2π`)} = 30 × ${FR(`${om}`, `π`)} = ${nb(N)} tr/min.` }; } },
       { fiche: T.puis, gen: (r) => { const C = r.pas(0.5, 20, 0.5), N = r.pick([500, 750, 1000, 1500, 3000]), om = w(N), P = C * om;
           return { enonce: `Un arbre transmet un couple <b>C = ${nb(C)} N·m</b> à <b>N = ${N} tr/min</b>. Puissance transmise ?`, reponse: P, unite: "W",
-            explication: `ω = π × ${N} / 30 = ${nb(om)} rad/s ; P = C × ω = ${nb(C)} × ${nb(om)} = ${nb(P)} W.` }; } },
+            explication: `ω = π × ${FR(`${N}`, `30`)} = ${nb(om)} rad/s ; P = C × ω = ${nb(C)} × ${nb(om)} = ${nb(P)} W.` }; } },
       { fiche: T.puis, gen: (r) => { const P = r.pick([250, 350, 500, 800]), N = r.pick([300, 400, 500, 600]), om = w(N), C = P / om;
           return { enonce: `Le moteur-roue d'une trottinette fournit <b>${P} W</b> à <b>${N} tr/min</b>. Couple sur la roue ?`, reponse: C, unite: "N·m",
-            explication: `ω = π × ${N} / 30 = ${nb(om)} rad/s ; C = P / ω = ${P} / ${nb(om)} = ${nb(C)} N·m.` }; } },
+            explication: `ω = π × ${FR(`${N}`, `30`)} = ${nb(om)} rad/s ; C = ${FR(`P`, `ω`)} = ${FR(`${P}`, `${nb(om)}`)} = ${nb(C)} N·m.` }; } },
       { fiche: T.puis, gen: (r) => { const k = r.pick([4, 5, 10, 20]), eta = r.pick([0.7, 0.75, 0.8, 0.85, 0.9, 0.95]), CE = r.pas(0.5, 4, 0.5), NE = r.pick([1500, 3000]), NS = NE / k, CS = eta * CE * k, PE = CE * w(NE), PS = CS * w(NS);
           return { enonce: `Essai d'un réducteur :${tab([["", "Entrée", "Sortie"], ["Couple (N·m)", nb(CE), nb(CS)], ["N (tr/min)", String(NE), nb(NS)]])}Rendement du réducteur (en %) ?`, reponse: eta * 100, unite: "%",
             explication: `P<sub>E</sub> = C<sub>E</sub>·ω<sub>E</sub> = ${nb(CE)} × ${nb(w(NE))} = ${nb(PE)} W ; P<sub>S</sub> = ${nb(CS)} × ${nb(w(NS))} = ${nb(PS)} W ; η = P<sub>S</sub>/P<sub>E</sub> = ${nb(100 * PS / PE)} %.` }; } },
       { fiche: T.puis, gen: (r) => { const k = r.pick([5, 10, 15, 20, 30]), eta = r.pick([0.8, 0.85, 0.9, 0.95]), CE = r.pas(0.5, 5, 0.5), CS = eta * CE * k;
           return { enonce: `Un réducteur de rapport <b>R = 1/${k}</b> et de rendement <b>η = ${nb(eta)}</b> reçoit un couple moteur <b>C<sub>E</sub> = ${nb(CE)} N·m</b>. Couple de sortie C<sub>S</sub> ?`, reponse: CS, unite: "N·m",
-            explication: `P<sub>S</sub> = η·P<sub>E</sub> ⇒ C<sub>S</sub>·ω<sub>S</sub> = η·C<sub>E</sub>·ω<sub>E</sub> ⇒ C<sub>S</sub> = η × C<sub>E</sub> / R = ${nb(eta)} × ${nb(CE)} × ${k} = ${nb(CS)} N·m.` }; } },
+            explication: `P<sub>S</sub> = η·P<sub>E</sub> ⇒ C<sub>S</sub>·ω<sub>S</sub> = η·C<sub>E</sub>·ω<sub>E</sub> ⇒ C<sub>S</sub> = η × ${FR(`C<sub>E</sub>`, `R`)} = ${nb(eta)} × ${nb(CE)} × ${k} = ${nb(CS)} N·m.` }; } },
       { fiche: T.puis, gen: (r) => { const PE = r.pick([250, 350, 500, 750, 1000, 1500]), eta = r.pick([0.6, 0.7, 0.8, 0.85, 0.9, 0.95]), pertes = PE * (1 - eta);
           return { enonce: `Un réducteur reçoit <b>P<sub>E</sub> = ${PE} W</b> ; son rendement est de <b>${nb(eta * 100)} %</b>. Puissance perdue (dissipée en chaleur) ?`, reponse: pertes, unite: "W",
             explication: `P<sub>S</sub> = η × P<sub>E</sub> = ${nb(eta)} × ${PE} = ${nb(PE * eta)} W ; pertes = P<sub>E</sub> − P<sub>S</sub> = ${nb(pertes)} W.` }; } },
@@ -331,34 +332,34 @@
             explication: `η<sub>global</sub> = ${e.map((x) => nb(x)).join(" × ")} = ${nb(eta, 3)} ; P<sub>roue</sub> = ${P} × ${nb(eta, 3)} = ${nb(PR)} kW.` }; } },
       { fiche: T.puis, gen: (r) => { const PE = r.pick([600, 800, 1000, 1200]), NE = r.pick([2400, 3000, 3600]), k = r.pick([12, 16, 20, 24]), eta = r.pick([0.85, 0.9, 0.95]), NS = NE / k, omS = w(NS), CS = eta * PE / omS;
           return { enonce: `Gyropode : un moteur fournit <b>${PE} W</b> à <b>${NE} tr/min</b> ; un réducteur (<b>R = 1/${k}</b>, <b>η = ${nb(eta)}</b>) entraîne la roue. Couple disponible sur la roue ?`, reponse: CS, unite: "N·m", tolerance: 3,
-            explication: `N<sub>roue</sub> = ${NE} / ${k} = ${nb(NS)} tr/min ⇒ ω<sub>roue</sub> = ${nb(omS)} rad/s ; P<sub>roue</sub> = ${nb(eta)} × ${PE} = ${nb(eta * PE)} W ; C = P / ω = ${nb(CS)} N·m.` }; } },
+            explication: `N<sub>roue</sub> = ${FR(`${NE}`, `${k}`)} = ${nb(NS)} tr/min ⇒ ω<sub>roue</sub> = ${nb(omS)} rad/s ; P<sub>roue</sub> = ${nb(eta)} × ${PE} = ${nb(eta * PE)} W ; C = ${FR(`P`, `ω`)} = ${nb(CS)} N·m.` }; } },
       { fiche: T.puis, gen: (r) => { const C = r.pas(1, 10, 0.5), N = r.pick([600, 900, 1200, 1500, 3000]), Pbon = C * w(N), Pfaux = C * N;
           return { type: "qcm", enonce: `C = ${nb(C)} N·m, N = ${N} tr/min. Un élève écrit : « P = C × N = ${nb(Pfaux)} W ». Son résultat est…`,
             choix: [`Faux : il faut ω en rad/s, P = ${nb(Pbon)} W`, "Juste", `Faux : il faut N en tr/s, P = ${nb(C * N / 60)} W`, `Faux : il faut diviser par 2π, P = ${nb(Pfaux / (2 * Math.PI))} W`], bonne: 0,
-            explication: `ω = π × ${N} / 30 = ${nb(w(N))} rad/s ; P = C × ω = ${nb(Pbon)} W. Avec N en tr/min, on obtient une valeur ${nb(30 / Math.PI, 3)} fois trop grande.` }; } },
+            explication: `ω = π × ${FR(`${N}`, `30`)} = ${nb(w(N))} rad/s ; P = C × ω = ${nb(Pbon)} W. Avec N en tr/min, on obtient une valeur ${nb(30 / Math.PI, 3)} fois trop grande.` }; } },
       { type: "qcm", fiche: T.puis, enonce: "Un réducteur divise la vitesse de rotation par 10. En négligeant les pertes, le couple de sortie est…", choix: ["Multiplié par 10", "Divisé par 10", "Inchangé", "Multiplié par 100"], bonne: 0, explication: "Sans pertes P<sub>S</sub> = P<sub>E</sub> : C<sub>S</sub>·ω<sub>S</sub> = C<sub>E</sub>·ω<sub>E</sub>. Si ω est divisée par 10, C est multiplié par 10." },
-      { type: "qcm", fiche: T.puis, enonce: "Dans la formule P = C × ω, la vitesse angulaire ω s'exprime en…", choix: ["rad/s", "tr/min", "tr/s", "m/s"], bonne: 0, explication: "Unités SI : P en W, C en N·m, ω en rad/s. On convertit : ω = 2π·N / 60 avec N en tr/min." },
+      { type: "qcm", fiche: T.puis, enonce: "Dans la formule P = C × ω, la vitesse angulaire ω s'exprime en…", choix: ["rad/s", "tr/min", "tr/s", "m/s"], bonne: 0, explication: "Unités SI : P en W, C en N·m, ω en rad/s. On convertit : ω = " + FR("2π·N", "60") + " avec N en tr/min." },
       { type: "qcm", fiche: T.puis, enonce: "Un élève trouve un rendement η = 1,05 pour un réducteur. C'est…", choix: ["Impossible : η &lt; 1, une partie de la puissance est perdue en chaleur", "Possible si c'est un multiplicateur", "Possible car le couple de sortie est plus grand que le couple d'entrée", "Possible si le réducteur est bien lubrifié"], bonne: 0, explication: "η = P<sub>S</sub>/P<sub>E</sub> : la sortie ne peut pas fournir plus de puissance qu'elle n'en reçoit. Un couple plus grand en sortie n'est pas une puissance plus grande (la vitesse baisse)." },
 
       // ---------- Transformation de mouvement ----------
       { fiche: T.transfo, gen: (r) => { const m = r.pick([1, 1.5, 2, 2.5]), Z = r.pick([12, 15, 16, 18, 20, 24, 30]), N = r.pick([30, 60, 100, 120, 200]), rr = m * Z / 2, om = w(N), V = om * rr;
           return { enonce: `Pignon-crémaillère : pignon de module <b>${nb(m)} mm</b> et de <b>${Z} dents</b>, tournant à <b>${N} tr/min</b>. Vitesse de la crémaillère (en mm/s) ?`, reponse: V, unite: "mm/s",
-            explication: `r = m × Z / 2 = ${nb(rr)} mm ; ω = π × ${N} / 30 = ${nb(om)} rad/s ; V = ω × r = ${nb(om)} × ${nb(rr)} = ${nb(V)} mm/s.` }; } },
+            explication: `r = m × ${FR(`Z`, `2`)} = ${nb(rr)} mm ; ω = π × ${FR(`${N}`, `30`)} = ${nb(om)} rad/s ; V = ω × r = ${nb(om)} × ${nb(rr)} = ${nb(V)} mm/s.` }; } },
       { fiche: T.transfo, gen: (r) => { const m = r.pick([1, 1.5, 2, 2.5, 3]), Z = r.pick([12, 15, 18, 20, 25]), n = r.pick([2, 3, 5, 10]), L = n * Math.PI * m * Z;
           return { enonce: `Un pignon (<b>m = ${nb(m)} mm</b>, <b>Z = ${Z}</b>) engrène avec une crémaillère et fait <b>${n} tours</b>. Déplacement de la crémaillère ?`, reponse: L, unite: "mm",
             explication: `Un tour = périmètre primitif = π × d = π × ${nb(m * Z)} = ${nb(Math.PI * m * Z)} mm ; pour ${n} tours : ${nb(L)} mm.` }; } },
       { fiche: T.transfo, gen: (r) => { const p = r.pick([1, 1.5, 2, 2.5, 3, 4, 5]), N = r.pick([300, 600, 900, 1200, 1500]), V = p * N / 60;
           return { enonce: `Système vis-écrou : vis de <b>pas ${nb(p)} mm</b> (un filet) tournant à <b>${N} tr/min</b>. Vitesse de translation de l'écrou (mm/s) ?`, reponse: V, unite: "mm/s",
-            explication: `L'écrou avance d'un pas par tour : V = p × N / 60 = ${nb(p)} × ${N} / 60 = ${nb(V)} mm/s.` }; } },
+            explication: `L'écrou avance d'un pas par tour : V = p × ${FR(`N`, `60`)} = ${nb(p)} × ${FR(`${N}`, `60`)} = ${nb(V)} mm/s.` }; } },
       { fiche: T.transfo, gen: (r) => { const p = r.pick([2, 2.5, 4, 5]), N = r.pick([600, 900, 1200, 1500]), L = r.pick([100, 150, 200, 300]), V = p * N / 60, t = L / V;
           return { enonce: `Un vérin électrique à vis (<b>pas ${nb(p)} mm</b>) tourne à <b>${N} tr/min</b>. Durée pour une course de <b>${L} mm</b> ?`, reponse: t, unite: "s",
-            explication: `V = p × N / 60 = ${nb(V)} mm/s ; t = course / V = ${L} / ${nb(V)} = ${nb(t)} s.` }; } },
+            explication: `V = p × ${FR(`N`, `60`)} = ${nb(V)} mm/s ; t = ${FR(`course`, `V`)} = ${FR(`${L}`, `${nb(V)}`)} = ${nb(t)} s.` }; } },
       { fiche: T.transfo, gen: (r) => { const Z1 = r.pick([36, 42, 44]), Z2 = r.pick([14, 16, 18, 21]), N = r.pick([60, 70, 80]), D = r.pick([0.66, 0.7]), NR = N * Z1 / Z2, om = w(NR), V = om * D / 2 * 3.6;
           return { enonce: `Vélo à assistance électrique : plateau <b>${Z1} dents</b>, pignon <b>${Z2} dents</b>, cadence <b>${N} tr/min</b>, roue de <b>${nb(D * 100)} cm</b> de diamètre. Vitesse du vélo (km/h) ?`, reponse: V, unite: "km/h", tolerance: 3,
             explication: `N<sub>roue</sub> = ${N} × ${Z1}/${Z2} = ${nb(NR)} tr/min ⇒ ω = ${nb(om)} rad/s ; V = ω × r = ${nb(om)} × ${nb(D / 2)} = ${nb(om * D / 2)} m/s = ${nb(V)} km/h.` }; } },
       { fiche: T.transfo, gen: (r) => { const F = r.pas(500, 3000, 250), V = r.pick([0.01, 0.02, 0.025, 0.04, 0.05]), eta = r.pick([0.3, 0.4, 0.5, 0.6]), PS = F * V, PE = PS / eta;
           return { enonce: `Un vérin électrique (vis-écrou, rendement <b>η = ${nb(eta)}</b>) pousse avec <b>F = ${F} N</b> à <b>V = ${nb(V * 1000)} mm/s</b>. Puissance mécanique à fournir sur la vis ?`, reponse: PE, unite: "W",
-            explication: `P<sub>S</sub> = F × V = ${F} × ${nb(V)} = ${nb(PS)} W (V en m/s) ; P<sub>E</sub> = P<sub>S</sub> / η = ${nb(PS)} / ${nb(eta)} = ${nb(PE)} W.` }; } },
+            explication: `P<sub>S</sub> = F × V = ${F} × ${nb(V)} = ${nb(PS)} W (V en m/s) ; P<sub>E</sub> = ${FR(`P<sub>S</sub>`, `η`)} = ${FR(`${nb(PS)}`, `${nb(eta)}`)} = ${nb(PE)} W.` }; } },
       { type: "qcm", fiche: T.transfo, enonce: "Quel système transforme une rotation continue en translation continue ?", choix: ["Pignon-crémaillère", "Roue et vis sans fin", "Engrenage conique", "Poulies-courroie"], bonne: 0, explication: "Pignon-crémaillère (comme vis-écrou) : rotation → translation. Les trois autres transmettent une rotation en une autre rotation." },
       { fiche: T.transfo, gen: (r) => { const s = r.pick(SYS);
           return { type: "qcm", enonce: `Quelle transformation de mouvement réalise : <b>${s[0]}</b> ?`, choix: MVTS.slice(), bonne: s[1],
@@ -368,7 +369,7 @@
       // ---------- Choix d'une solution ----------
       { fiche: T.choix, gen: (r) => { const c = r.pick(AXES), autres = r.melange(AXES.filter((x) => x !== c).map((x) => x[1])).slice(0, 3);
           return { type: "qcm", enonce: `${c[0]} : quelle solution de transmission choisir ?`, choix: [c[1], ...autres], bonne: 0,
-            explication: "Synthèse : arbres proches → engrenages (cylindriques si parallèles, coniques si concourants, roue et vis si orthogonaux) ; arbres éloignés → poulies-courroie (adhérence) ou chaîne / courroie crantée (obstacle, sans glissement)." }; } },
+            explication: "Synthèse : arbres proches → engrenages (cylindriques si parallèles, coniques si concourants, roue et vis si orthogonaux) ; arbres éloignés → poulies-courroie (adhérence) ou chaîne ou courroie crantée (obstacle, sans glissement)." }; } },
       { fiche: T.choix, gen: (r) => { const c = r.pick(FONCTIONS), autres = r.melange(FONCTIONS.filter((x) => x !== c).map((x) => x[1]).concat(AUTRES_COMPOSANTS)).slice(0, 3);
           return { type: "qcm", enonce: `Quel composant permet de : <b>${c[0]}</b> ?`, choix: [c[1], ...autres], bonne: 0,
             explication: "Transmission permanente : accouplement (deux sens), roue libre (un seul sens). Transmission temporaire : embrayage (progressive), frein (ralentie), limiteur de couple (couple limité)." }; } },

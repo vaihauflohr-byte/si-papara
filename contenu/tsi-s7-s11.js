@@ -5,6 +5,7 @@
      évaluation « Moment / BAM » (clé, panneau, brouette, benne, bridage, abri suspendu) ;
    - S11 « Dynamique » (PFD, moments d'inertie, énergie cinétique). */
 (function () {
+  const FR = (n, d) => (SIP.frac ? SIP.frac(n, d) : n + " / " + d);
   const G = 9.81;
   const nb = SIP.nb;
   const rad = (d) => (d * Math.PI) / 180;
@@ -58,7 +59,7 @@
       { fiche: "tsi-s7-stat-force", gen: (r) => {
         const P = r.pas(50, 3000, 50), m = P / G;
         return { enonce: `Le poids d'une charge vaut <b>P = ${nb(P)} N</b>. Quelle est sa masse (g = 9,81 m/s²) ?`, reponse: m, unite: "kg",
-          explication: `m = P / g = ${nb(P)} / 9,81 = ${nb(m)} kg.` }; } },
+          explication: `m = ${FR(`P`, `g`)} = ${FR(`${nb(P)}`, `9,81`)} = ${nb(m)} kg.` }; } },
       { fiche: "tsi-s7-stat-force", gen: (r) => {
         const D = r.pick([25, 32, 40, 50, 63]), pb = r.pick([4, 5, 6, 7, 8]);
         const S = (Math.PI * D * D) / 4, F = (pb / 10) * S;
@@ -68,7 +69,7 @@
         const D = r.pick([50, 63, 80]), F = r.pas(300, 1500, 50);
         const S = (Math.PI * D * D) / 4, pM = F / S;
         return { enonce: `On veut un effort de poussée de <b>${nb(F)} N</b> avec un vérin de diamètre <b>${D} mm</b>. Pression d'alimentation nécessaire, en bar ?`, reponse: pM * 10, unite: "bar",
-          explication: `S = π·D²/4 = ${nb(S)} mm² ; p = F / S = ${nb(F)} / ${nb(S)} = ${nb(pM)} N/mm² = ${nb(pM)} MPa = ${nb(pM * 10)} bar (1 bar = 10<sup>5</sup> Pa = 0,1 MPa).` }; } },
+          explication: `S = π·D²/4 = ${nb(S)} mm² ; p = ${FR(`F`, `S`)} = ${FR(`${nb(F)}`, `${nb(S)}`)} = ${nb(pM)} N/mm² = ${nb(pM)} MPa = ${nb(pM * 10)} bar (1 bar = 10<sup>5</sup> Pa = 0,1 MPa).` }; } },
       { fiche: "tsi-s7-stat-force", gen: (r) => {
         const D = r.pick([40, 50, 63, 80, 100]), pM = r.pick([8, 10, 12, 16, 20]);
         const S = (Math.PI * D * D) / 4, F = pM * S;
@@ -82,7 +83,7 @@
         const d = r.pick([1, 1.5, 2, 2.5]), D = r.pick([15, 20, 25, 30]), n = r.int(5, 12);
         const k = (80000 * Math.pow(d, 4)) / (8 * n * Math.pow(D, 3));
         return { enonce: `Ressort de compression : fil <b>d = ${nb(d)} mm</b>, diamètre d'enroulement <b>D = ${D} mm</b>, <b>n = ${n}</b> spires utiles, G = 80 000 N/mm². Raideur k ?`, reponse: k, unite: "N/mm",
-          explication: `k = G·d⁴ / (8·n·D³) = 80 000 × ${nb(d)}⁴ / (8 × ${n} × ${D}³) = ${nb(80000 * Math.pow(d, 4))} / ${nb(8 * n * Math.pow(D, 3))} = ${nb(k)} N/mm.` }; } },
+          explication: `k = ${FR(`G·d⁴`, `8·n·D³`)} = 80 000 × ${FR(`${nb(d)}⁴`, `8 × ${n} × ${D}³`)} = ${FR(`${nb(80000 * Math.pow(d, 4))}`, `${nb(8 * n * Math.pow(D, 3))}`)} = ${nb(k)} N/mm.` }; } },
       { fiche: "tsi-s7-stat-force", gen: (r) => {
         const dist = ["Le poids de la cabine d'ascenseur", "L'attraction d'un électroaimant sur une plaque d'acier", "L'action d'un aimant sur une bille d'acier"];
         const cont = ["L'action du sol sur la roue", "La pression de l'air sur le piston du vérin", "L'action du ressort sur la tige", "L'action de la clé sur l'écrou", "L'action du vent sur le panneau", "L'action du câble sur la cabine"];
@@ -102,11 +103,11 @@
       { fiche: "tsi-s7-stat-moment", gen: (r) => {
         const C = r.pick([30, 45, 60, 80, 100, 120]), F = r.pick([150, 200, 250, 300]), d = (C / F) * 1000;
         return { enonce: `Il faut un moment de <b>${C} N·m</b> pour desserrer un écrou de roue. L'opérateur peut pousser avec <b>${F} N</b> au maximum, perpendiculairement à la clé. Bras de levier minimal, en mm ?`, reponse: d, unite: "mm",
-          explication: `M = F·d → d = M / F = ${C} / ${F} = ${nb(d / 1000)} m = ${nb(d)} mm.` }; } },
+          explication: `M = F·d → d = ${FR(`M`, `F`)} = ${FR(`${C}`, `${F}`)} = ${nb(d / 1000)} m = ${nb(d)} mm.` }; } },
       { fiche: "tsi-s7-stat-moment", gen: (r) => {
         const C = r.pick([20, 35, 50, 70, 90]), L = r.pas(200, 500, 50), F = C / (L / 1000);
         return { enonce: `Clé dynamométrique réglée à <b>${C} N·m</b>. L'effort est appliqué perpendiculairement à la clé, à <b>${L} mm</b> de l'axe. Effort à exercer ?`, reponse: F, unite: "N",
-          explication: `F = M / d = ${C} / ${nb(L / 1000)} = ${nb(F)} N.` }; } },
+          explication: `F = ${FR(`M`, `d`)} = ${FR(`${C}`, `${nb(L / 1000)}`)} = ${nb(F)} N.` }; } },
       { fiche: "tsi-s7-stat-moment", gen: (r) => {
         const F = r.pas(50, 200, 10), L = r.pas(200, 400, 25), b = r.pick([30, 45, 60, 75]);
         const d = L * Math.sin(rad(b)), M = (F * d) / 1000;
@@ -145,7 +146,7 @@
         const F = r.pas(20, 100, 5), a = r.pick([45, 50, 60, 70, 75]), x = r.pas(30, 60, 5), y = r.pas(5, 15, 5);
         const Fx = F * Math.cos(rad(a)), Fy = F * Math.sin(rad(a)), M = Fy * x - Fx * y;
         return { enonce: `F = ${F} N, inclinée de ${a}° sur l'axe x (vers le haut et la droite), support passant par D (${x} ; ${y}) mm. On trouve M<sub>O</sub>(F) = ${nb(M)} N·mm. Distance OM de O au support de F (bras de levier), en mm ?`, reponse: M / F, unite: "mm",
-          explication: `M<sub>O</sub>(F) = F × OM → OM = ${nb(M)} / ${F} = ${nb(M / F)} mm.` }; } },
+          explication: `M<sub>O</sub>(F) = F × OM → OM = ${FR(`${nb(M)}`, `${F}`)} = ${nb(M / F)} mm.` }; } },
       { fiche: "tsi-s7-stat-vecteur", gen: (r) => {
         let xA, yA, Fx, Fy, M;
         do { xA = sym(r, 0.6, 0.1); yA = sym(r, 0.6, 0.1); Fx = sym(r, 200, 20); Fy = sym(r, 200, 20); M = xA * Fy - yA * Fx; } while (Math.abs(M) < 5);
@@ -220,24 +221,24 @@
         const L = r.int(4, 8), c = r.pas(1, L / 2, 0.5), d = r.pas(L / 2 + 0.5, L - 0.5, 0.5), F1 = r.pas(1000, 5000, 500), F2 = r.pas(1000, 5000, 500);
         const RB = (F1 * c + F2 * d) / L;
         return { enonce: `BAM d'une passerelle (pivot en A, appui simple en B) :<table><tr><th>Point</th><th>x (m)</th><th>Action verticale</th></tr><tr><td>A</td><td>0</td><td>R<sub>A</sub> ↑ ?</td></tr><tr><td>C</td><td>${nb(c)}</td><td>${nb(F1)} N ↓</td></tr><tr><td>D</td><td>${nb(d)}</td><td>${nb(F2)} N ↓</td></tr><tr><td>B</td><td>${L}</td><td>R<sub>B</sub> ↑ ?</td></tr></table>Calcule R<sub>B</sub>.`, reponse: RB, unite: "N",
-          explication: `ΣM<sub>A</sub> = 0 : R<sub>B</sub> × ${L} − ${nb(F1)} × ${nb(c)} − ${nb(F2)} × ${nb(d)} = 0 → R<sub>B</sub> = ${nb(F1 * c + F2 * d)} / ${L} = ${nb(RB)} N.` }; } },
+          explication: `ΣM<sub>A</sub> = 0 : R<sub>B</sub> × ${L} − ${nb(F1)} × ${nb(c)} − ${nb(F2)} × ${nb(d)} = 0 → R<sub>B</sub> = ${FR(`${nb(F1 * c + F2 * d)}`, `${L}`)} = ${nb(RB)} N.` }; } },
       { fiche: "tsi-s7-stat-pfs", gen: (r) => {
         const F1 = r.pas(50, 200, 10), d1 = r.pas(120, 200, 10), d2 = r.pas(10, 30, 5), F2 = (F1 * d1) / d2;
         return { enonce: `Pince coupante : la main serre avec <b>F<sub>1</sub> = ${F1} N</b> à <b>${d1} mm</b> de l'axe ; le fil est coupé à <b>${d2} mm</b> de l'axe. Effort exercé sur le fil ?`, reponse: F2, unite: "N",
-          explication: `On isole une branche : ΣM<sub>axe</sub> = 0 → F<sub>1</sub>·d<sub>1</sub> = F<sub>2</sub>·d<sub>2</sub> → F<sub>2</sub> = ${F1} × ${d1} / ${d2} = ${nb(F2)} N.` }; } },
+          explication: `On isole une branche : ΣM<sub>axe</sub> = 0 → F<sub>1</sub>·d<sub>1</sub> = F<sub>2</sub>·d<sub>2</sub> → F<sub>2</sub> = ${F1} × ${FR(`${d1}`, `${d2}`)} = ${nb(F2)} N.` }; } },
       { fiche: "tsi-s7-stat-pfs", gen: (r) => {
         const m = r.pas(200, 1500, 100), d = r.pas(5, 20, 1), dc = r.pas(2, 5, 0.5), mc = (m * d) / dc;
         return { enonce: `Grue à tour : charge de <b>${nb(m)} kg</b> à <b>${d} m</b> de l'axe du mât, contrepoids à <b>${nb(dc)} m</b> de l'autre côté. Masse du contrepoids pour que les moments s'équilibrent sur l'axe ?`, reponse: mc, unite: "kg",
-          explication: `ΣM<sub>axe</sub> = 0 : m<sub>c</sub>·g·${nb(dc)} = ${nb(m)}·g·${d} → m<sub>c</sub> = ${nb(m)} × ${d} / ${nb(dc)} = ${nb(mc)} kg (g se simplifie).` }; } },
+          explication: `ΣM<sub>axe</sub> = 0 : m<sub>c</sub>·g·${nb(dc)} = ${nb(m)}·g·${d} → m<sub>c</sub> = ${nb(m)} × ${FR(`${d}`, `${nb(dc)}`)} = ${nb(mc)} kg (g se simplifie).` }; } },
       { fiche: "tsi-s7-stat-pfs", gen: (r) => {
         const m = r.pas(200, 2000, 100), t = r.pick([15, 20, 30, 40, 45, 60]), T = (m * G) / (2 * Math.cos(rad(t)));
         return { enonce: `Une charge de <b>${nb(m)} kg</b> est suspendue au crochet par <b>2 élingues symétriques</b>, chacune inclinée de <b>${t}°</b> par rapport à la verticale. Tension dans chaque élingue ?`, reponse: T, unite: "N",
-          explication: `3 forces concourantes. ΣF<sub>y</sub> = 0 : 2·T·cos ${t}° = m·g → T = ${nb(m * G)} / (2 × ${nb(Math.cos(rad(t)))}) = ${nb(T)} N.` }; } },
+          explication: `3 forces concourantes. ΣF<sub>y</sub> = 0 : 2·T·cos ${t}° = m·g → T = ${FR(`${nb(m * G)}`, `2 × ${nb(Math.cos(rad(t)))}`)} = ${nb(T)} N.` }; } },
       { fiche: "tsi-s7-stat-pfs", gen: (r) => {
         const P = r.pick([8000, 10000, 12000]), a = r.pas(0.8, 1.4, 0.1), b = r.pas(1.6, 2.4, 0.1), t = r.pick([30, 35, 40, 45]);
         const B = (P * a) / (b * Math.sin(rad(t)));
         return { enonce: `Abri suspendu : le panneau 5 (horizontal, poids <b>${nb(P)} N</b> en G<sub>5</sub>) est articulé au mur en E et tenu en B par la bielle 3 (poids négligé), inclinée de <b>${t}°</b> sur le panneau. <b>EG<sub>5</sub> = ${nb(a)} m</b>, <b>EB = ${nb(b)} m</b>. Norme de B<sub>3/5</sub> ?`, reponse: B, unite: "N",
-          explication: `B<sub>3/5</sub> est portée par la bielle. ΣM<sub>E</sub> = 0 : B·sin ${t}° × ${nb(b)} − ${nb(P)} × ${nb(a)} = 0 → B = ${nb(P * a)} / (${nb(b)} × ${nb(Math.sin(rad(t)))}) = ${nb(B)} N.` }; } },
+          explication: `B<sub>3/5</sub> est portée par la bielle. ΣM<sub>E</sub> = 0 : B·sin ${t}° × ${nb(b)} − ${nb(P)} × ${nb(a)} = 0 → B = ${FR(`${nb(P * a)}`, `${nb(b)} × ${nb(Math.sin(rad(t)))}`)} = ${nb(B)} N.` }; } },
       { fiche: "tsi-s7-stat-pfs", gen: (r) => {
         const CAS = [
           ["Poutre de pont roulant : pivot en A + appui ponctuel en B, charge connue", 0, "2 + 1 = 3 inconnues"],
@@ -309,13 +310,13 @@
       { fiche: "tsi-s7-frot-coulomb", gen: (r) => {
         const m = r.pas(2, 20, 0.5), f0 = r.pick([0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5]), F = Math.round(f0 * m * G * 10) / 10, f = F / (m * G);
         return { enonce: `On tire horizontalement au dynamomètre un bloc de <b>${nb(m)} kg</b> posé sur un plan horizontal : il démarre pour <b>F = ${nb(F)} N</b>. Coefficient d'adhérence f<sub>s</sub> ?`, reponse: f, unite: "",
-          explication: `À la limite : T = F et N = m·g = ${nb(m * G)} N → f<sub>s</sub> = T / N = ${nb(F)} / ${nb(m * G)} = ${nb(f, 3)}.` }; } },
+          explication: `À la limite : T = F et N = m·g = ${nb(m * G)} N → f<sub>s</sub> = ${FR(`T`, `N`)} = ${FR(`${nb(F)}`, `${nb(m * G)}`)} = ${nb(f, 3)}.` }; } },
       { fiche: "tsi-s7-frot-coulomb", gen: (r) => {
         const f0 = r.pick([0.18, 0.2, 0.25, 0.3, 0.4]), ms = [r.pas(1, 3, 0.5), r.pas(3.5, 6, 0.5), r.pas(6.5, 10, 0.5)];
         const Ns = ms.map((m) => Math.round(m * G * 10) / 10), Ts = Ns.map((N) => Math.round(f0 * N * r.pick([0.97, 1, 1.03]) * 10) / 10);
         const fs = Ns.map((N, i) => Ts[i] / N), moy = (fs[0] + fs[1] + fs[2]) / 3;
         return { enonce: `Essais de décollement d'un patin :<table><tr><th>Essai</th><th>N (N)</th><th>T au démarrage (N)</th></tr>${Ns.map((N, i) => `<tr><td>${i + 1}</td><td>${nb(N)}</td><td>${nb(Ts[i])}</td></tr>`).join("")}</table>Valeur moyenne de f<sub>s</sub> ?`, reponse: moy, unite: "", tolerance: 3,
-          explication: `f<sub>s</sub> = T / N pour chaque essai : ${fs.map((x) => nb(x, 3)).join(" ; ")} → moyenne ≈ ${nb(moy, 3)}. Le rapport est constant : T<sub>max</sub> est proportionnel à N.` }; } },
+          explication: `f<sub>s</sub> = ${FR(`T`, `N`)} pour chaque essai : ${fs.map((x) => nb(x, 3)).join(" ; ")} → moyenne ≈ ${nb(moy, 3)}. Le rapport est constant : T<sub>max</sub> est proportionnel à N.` }; } },
       { fiche: "tsi-s7-frot-coulomb", gen: (r) => {
         const N = r.pas(100, 1000, 50), f = r.pick([0.1, 0.2, 0.3, 0.4, 0.5]), k = r.pick([0.5, 0.6, 0.8, 1.25, 1.5, 2]);
         const Tmax = f * N, T = Math.round(k * Tmax), glisse = T > Tmax;
@@ -348,11 +349,11 @@
       { fiche: "tsi-s7-frot-cone", gen: (r) => {
         const N = r.pas(200, 1000, 50), f0 = r.pick([0.1, 0.15, 0.2, 0.3, 0.4, 0.6]), T = Math.round(f0 * N), phi = deg(Math.atan(T / N));
         return { enonce: `Équilibre strict (glissement imminent) : <b>N = ${nb(N)} N</b> et <b>T = ${T} N</b>. Angle d'adhérence φ<sub>s</sub>, en degrés ?`, reponse: phi, unite: "°",
-          explication: `tan φ<sub>s</sub> = T / N = ${T} / ${nb(N)} = ${nb(T / N, 3)} → φ<sub>s</sub> = ${nb(phi, 3)}°.` }; } },
+          explication: `tan φ<sub>s</sub> = ${FR(`T`, `N`)} = ${FR(`${T}`, `${nb(N)}`)} = ${nb(T / N, 3)} → φ<sub>s</sub> = ${nb(phi, 3)}°.` }; } },
       { fiche: "tsi-s7-frot-cone", gen: (r) => {
         const N = r.pas(200, 2000, 100), f = r.pick([0.18, 0.2, 0.3, 0.5, 0.8]), A = N * Math.sqrt(1 + f * f);
         return { enonce: `À la limite du glissement : <b>N = ${nb(N)} N</b>, f<sub>s</sub> = ${nb(f)}. Norme de l'action de contact A<sub>2/1</sub> ?`, reponse: A, unite: "N",
-          explication: `T = f<sub>s</sub>·N = ${nb(f * N)} N ; A = √(N² + T²) = √(${nb(N)}² + ${nb(f * N)}²) = ${nb(A)} N (ou A = N / cos φ<sub>s</sub>).` }; } },
+          explication: `T = f<sub>s</sub>·N = ${nb(f * N)} N ; A = √(N² + T²) = √(${nb(N)}² + ${nb(f * N)}²) = ${nb(A)} N (ou A = ${FR(`N`, `cos`)} φ<sub>s</sub>).` }; } },
       { type: "qcm", fiche: "tsi-s7-frot-cone", enonce: "Pour mettre une armoire en mouvement, il faut pousser plus fort que pour la faire glisser ensuite. Pourquoi ?", choix: ["Le coefficient d'adhérence f<sub>s</sub> est supérieur au coefficient de frottement f", "Le poids de l'armoire diminue quand elle glisse", "L'effort normal augmente pendant le glissement", "La surface de contact augmente au démarrage"], bonne: 0, explication: "φ<sub>s</sub> > φ donc f<sub>s</sub> > f : l'adhérence (sans mouvement) résiste plus que le frottement (en glissement)." },
       { type: "qcm", fiche: "tsi-s7-frot-cone", enonce: "Le cône de frottement au point de contact A a pour axe ___ et pour demi-angle ___.", choix: ["la normale au contact ; φ", "le plan tangent ; φ", "la verticale ; 2φ", "la normale au contact ; 90° − φ"], bonne: 0, explication: "Le cône est centré sur la normale (A,n) ; son demi-angle est φ (tan φ = f)." },
 
@@ -391,7 +392,7 @@
       { fiche: "tsi-s7-frot-adh", gen: (r) => {
         const F = r.pas(5, 25, 1), f = r.pick([0.6, 0.8, 1]), m = F / (f * G);
         return { enonce: `Un robot sumo (toutes roues motrices, f<sub>s</sub> = ${nb(f)}) doit pousser avec <b>${F} N</b> sans patiner. Masse minimale du robot ?`, reponse: m, unite: "kg",
-          explication: `F ≤ f<sub>s</sub>·m·g → m ≥ F / (f<sub>s</sub>·g) = ${F} / (${nb(f)} × 9,81) = ${nb(m)} kg.` }; } },
+          explication: `F ≤ f<sub>s</sub>·m·g → m ≥ ${FR(`F`, `f<sub>s</sub>·g`)} = ${FR(`${F}`, `${nb(f)} × 9,81`)} = ${nb(m)} kg.` }; } },
       { fiche: "tsi-s7-frot-adh", gen: (r) => {
         const m = r.pas(75, 110, 5), pc = r.pick([55, 60, 65, 70]), [sol, f] = r.pick([["terre sèche", 0.6], ["bitume sec", 0.8], ["terre humide", 0.4], ["boue", 0.25]]);
         const N = (pc / 100) * m * G, T = f * N;
@@ -453,11 +454,11 @@
       { fiche: "tsi-s11-dyn-transl", gen: (r) => {
         const m = r.pick([120, 140, 160, 180]), v = r.pick([36, 45, 54, 60, 72]), t = r.int(12, 25), a = v / 3.6 / t, F = (m * 1000 * a) / 1000;
         return { enonce: `Rame de métro de <b>${m} t</b> : elle passe de 0 à <b>${v} km/h</b> en <b>${t} s</b> (accélération constante, résistances négligées). Effort de traction, en kN ?`, reponse: F, unite: "kN",
-          explication: `v = ${v} / 3,6 = ${nb(v / 3.6)} m/s ; a = Δv / Δt = ${nb(a)} m/s² ; F = m·a = ${nb(m * 1000)} × ${nb(a)} = ${nb(F * 1000)} N = ${nb(F)} kN.` }; } },
+          explication: `v = ${FR(`${v}`, `3,6`)} = ${nb(v / 3.6)} m/s ; a = ${FR(`Δv`, `Δt`)} = ${nb(a)} m/s² ; F = m·a = ${nb(m * 1000)} × ${nb(a)} = ${nb(F * 1000)} N = ${nb(F)} kN.` }; } },
       { fiche: "tsi-s11-dyn-transl", gen: (r) => {
         const F = r.pas(100, 300, 10), m = r.pick([120, 140, 160, 180]), a = F / m;
         return { enonce: `Les moteurs d'une rame de métro de <b>${m} t</b> fournissent un effort de traction de <b>${F} kN</b> (résistances négligées). Accélération ?`, reponse: a, unite: "m/s²",
-          explication: `a = F / m = ${nb(F * 1000)} / ${nb(m * 1000)} = ${nb(a)} m/s².` }; } },
+          explication: `a = ${FR(`F`, `m`)} = ${FR(`${nb(F * 1000)}`, `${nb(m * 1000)}`)} = ${nb(a)} m/s².` }; } },
       { fiche: "tsi-s11-dyn-transl", gen: (r) => {
         const m = r.pas(600, 1500, 50), a = r.pick([0.5, 0.8, 1, 1.2]), T = m * (G + a);
         return { enonce: `Cabine d'ascenseur chargée (<b>${nb(m)} kg</b>) : elle démarre <b>vers le haut</b> avec <b>a = ${nb(a)} m/s²</b>. Tension du câble ?`, reponse: T, unite: "N",
@@ -477,7 +478,7 @@
       { fiche: "tsi-s11-dyn-transl", gen: (r) => {
         const v = r.pick([45, 54, 60, 72, 80]), t = r.int(15, 30), a = -(v / 3.6) / t;
         return { enonce: `Une rame de métro roulant à <b>${v} km/h</b> s'arrête en <b>${t} s</b> (décélération constante). Accélération algébrique (négative si freinage) ?`, reponse: a, unite: "m/s²",
-          explication: `a = Δv / Δt = (0 − ${nb(v / 3.6)}) / ${t} = ${nb(a)} m/s² (${v} km/h = ${nb(v / 3.6)} m/s).` }; } },
+          explication: `a = ${FR(`Δv`, `Δt`)} = ${FR(`0 − ${nb(v / 3.6)}`, `${t}`)} = ${nb(a)} m/s² (${v} km/h = ${nb(v / 3.6)} m/s).` }; } },
       { fiche: "tsi-s11-dyn-transl", gen: (r) => {
         const PH = [["le démarrage en montée", 0], ["la montée à vitesse constante", 1], ["le ralentissement en montée, avant l'étage", 2], ["le démarrage en descente", 2], ["le ralentissement en descente, avant l'étage", 0], ["l'arrêt à un étage", 1]];
         const c = r.pick(PH);
@@ -492,25 +493,25 @@
         const Nf = r.pick([1500, 3000]), td = r.pick([1, 1.5, 2]), ts = [0, 0.5, 1, 1.5, 2, 2.5];
         const row = ts.map((t) => Math.round(Math.min(Nf, (Nf * t) / td))), w = omega(Nf), al = w / td;
         return { enonce: `Démarrage d'un moteur :<table><tr><th>t (s)</th>${ts.map((t) => `<td>${nb(t)}</td>`).join("")}</tr><tr><th>N (tr/min)</th>${row.map((n) => `<td>${nb(n)}</td>`).join("")}</tr></table>Accélération angulaire pendant la phase de démarrage ?`, reponse: al, unite: "rad/s²",
-          explication: `La vitesse croît linéairement de 0 à ${nb(Nf)} tr/min en ${nb(td)} s. ω = 2π × ${nb(Nf)} / 60 = ${nb(w)} rad/s ; α = Δω / Δt = ${nb(w)} / ${nb(td)} = ${nb(al)} rad/s².` }; } },
+          explication: `La vitesse croît linéairement de 0 à ${nb(Nf)} tr/min en ${nb(td)} s. ω = 2π × ${FR(`${nb(Nf)}`, `60`)} = ${nb(w)} rad/s ; α = ${FR(`Δω`, `Δt`)} = ${FR(`${nb(w)}`, `${nb(td)}`)} = ${nb(al)} rad/s².` }; } },
       { fiche: "tsi-s11-dyn-rot", gen: (r) => {
         const J = r.pas(0.05, 0.5, 0.05), N = r.pick([1000, 1500, 3000]), t = r.pas(0.5, 3, 0.5), Cr = r.pick([0, 1, 2, 5]);
         const w = omega(N), al = w / t, C = J * al + Cr;
         return { enonce: `Rotor + volant : <b>J = ${nb(J)} kg·m²</b>. On veut atteindre <b>${nb(N)} tr/min</b> en <b>${nb(t)} s</b> (accélération constante). ${Cr ? `Couple résistant : <b>${Cr} N·m</b>.` : "Couple résistant négligé."} Couple moteur nécessaire ?`, reponse: C, unite: "N·m",
-          explication: `ω = ${nb(w)} rad/s ; α = ω / t = ${nb(al)} rad/s² ; PFD : C<sub>m</sub> − C<sub>r</sub> = J·α → C<sub>m</sub> = ${nb(J)} × ${nb(al)} + ${Cr} = ${nb(C)} N·m.` }; } },
+          explication: `ω = ${nb(w)} rad/s ; α = ${FR(`ω`, `t`)} = ${nb(al)} rad/s² ; PFD : C<sub>m</sub> − C<sub>r</sub> = J·α → C<sub>m</sub> = ${nb(J)} × ${nb(al)} + ${Cr} = ${nb(C)} N·m.` }; } },
       { fiche: "tsi-s11-dyn-rot", gen: (r) => {
         const J = r.pas(0.1, 2, 0.1), N = r.pick([750, 1000, 1500]), Cm = r.pas(20, 80, 5), Cr = r.pas(0, Cm - 10, 5);
         const w = omega(N), t = (J * w) / (Cm - Cr);
         return { enonce: `Machine d'inertie <b>J = ${nb(J)} kg·m²</b>, couple moteur <b>${Cm} N·m</b>, couple résistant <b>${Cr} N·m</b> (constants). Temps pour atteindre <b>${nb(N)} tr/min</b> depuis l'arrêt ?`, reponse: t, unite: "s",
-          explication: `α = (C<sub>m</sub> − C<sub>r</sub>) / J = ${Cm - Cr} / ${nb(J)} = ${nb((Cm - Cr) / J)} rad/s² ; ω = ${nb(w)} rad/s ; t = ω / α = ${nb(t)} s.` }; } },
+          explication: `α = ${FR(`C<sub>m</sub> − C<sub>r</sub>`, `J`)} = ${FR(`${Cm - Cr}`, `${nb(J)}`)} = ${nb((Cm - Cr) / J)} rad/s² ; ω = ${nb(w)} rad/s ; t = ${FR(`ω`, `α`)} = ${nb(t)} s.` }; } },
       { fiche: "tsi-s11-dyn-rot", gen: (r) => {
         const J = r.pas(0.02, 0.5, 0.02), Cm = r.pas(5, 40, 1), Cr = r.pas(0, Cm - 2, 1), al = (Cm - Cr) / J;
         return { enonce: `Arbre d'inertie <b>J = ${nb(J)} kg·m²</b> soumis à un couple moteur de <b>${Cm} N·m</b> et à un couple résistant de <b>${Cr} N·m</b>. Accélération angulaire ?`, reponse: al, unite: "rad/s²",
-          explication: `ΣM = J·α : C<sub>m</sub> − C<sub>r</sub> = J·α → α = (${Cm} − ${Cr}) / ${nb(J)} = ${nb(al)} rad/s².` }; } },
+          explication: `ΣM = J·α : C<sub>m</sub> − C<sub>r</sub> = J·α → α = ${FR(`${Cm} − ${Cr}`, `${nb(J)}`)} = ${nb(al)} rad/s².` }; } },
       { fiche: "tsi-s11-dyn-rot", gen: (r) => {
         const J = r.pas(0.5, 5, 0.5), N = r.pick([1500, 2000, 3000]), t = r.int(5, 30), w = omega(N), C = (J * w) / t;
         return { enonce: `Un volant d'inertie (<b>J = ${nb(J)} kg·m²</b>) tourne à <b>${nb(N)} tr/min</b>. Couple de freinage constant pour l'arrêter en <b>${t} s</b> (autres couples négligés) ?`, reponse: C, unite: "N·m",
-          explication: `ω = ${nb(w)} rad/s ; décélération α = ω / t = ${nb(w / t)} rad/s² ; C<sub>f</sub> = J·α = ${nb(J)} × ${nb(w / t)} = ${nb(C)} N·m.` }; } },
+          explication: `ω = ${nb(w)} rad/s ; décélération α = ${FR(`ω`, `t`)} = ${nb(w / t)} rad/s² ; C<sub>f</sub> = J·α = ${nb(J)} × ${nb(w / t)} = ${nb(C)} N·m.` }; } },
       { fiche: "tsi-s11-dyn-rot", gen: (r) => {
         const CAS = [["le chariot d'un pont roulant qui démarre (translation rectiligne)", 0], ["la cabine d'ascenseur qui démarre", 0], ["un volant d'inertie qui accélère autour de son axe fixe", 1], ["le rotor d'un moteur qui démarre", 1], ["la poutre d'une passerelle au repos", 2], ["la benne immobile en position levée", 2], ["une roue de métro qui roule en accélérant", 3]];
         const c = r.pick(CAS);
@@ -518,7 +519,7 @@
           choix: ["ΣF<sub>ext</sub> = m·a et ΣM<sub>G</sub> = 0", "ΣF<sub>ext</sub> = 0 et ΣM<sub>G</sub> = J·α", "ΣF<sub>ext</sub> = 0 et ΣM<sub>G</sub> = 0", "ΣF<sub>ext</sub> = m·a et ΣM<sub>G</sub> = J·α"], bonne: c[1],
           explication: ["Translation : α = 0.", "Rotation autour d'un axe fixe passant par G : a = 0.", "Statique : a = 0 et α = 0.", "Mouvement quelconque (translation + rotation) : les deux équations complètes."][c[1]] }; } },
       { type: "qcm", fiche: "tsi-s11-dyn-rot", enonce: "Dans ΣM = J·α, les unités sont…", choix: ["N·m = kg·m² × rad/s²", "N = kg × m/s²", "N·m = kg·m × rad/s", "W = kg·m² × rad/s"], bonne: 0, explication: "Couples en N·m, moment d'inertie J en kg·m², accélération angulaire α en rad/s²." },
-      { type: "qcm", fiche: "tsi-s11-dyn-rot", enonce: "Un moteur passe de 0 à 1 500 tr/min en 3 s. Un élève écrit α = 1 500 / 3 = 500 rad/s². Où est l'erreur ?", choix: ["Il faut d'abord convertir : ω = 2π × 1 500 / 60 = 157 rad/s, donc α ≈ 52,4 rad/s²", "Il faut multiplier par 3 au lieu de diviser", "Il suffit de diviser par 60 : α = 8,3 rad/s²", "Aucune erreur"], bonne: 0, explication: "α s'exprime en rad/s² : la vitesse doit être en rad/s (× 2π / 60)." },
+      { type: "qcm", fiche: "tsi-s11-dyn-rot", enonce: "Un moteur passe de 0 à 1 500 tr/min en 3 s. Un élève écrit α = 1 500 / 3 = 500 rad/s². Où est l'erreur ?", choix: ["Il faut d'abord convertir : ω = 2π × 1 500 / 60 = 157 rad/s, donc α ≈ 52,4 rad/s²", "Il faut multiplier par 3 au lieu de diviser", "Il suffit de diviser par 60 : α = 8,3 rad/s²", "Aucune erreur"], bonne: 0, explication: "α s'exprime en rad/s² : la vitesse doit être en rad/s (× " + FR("2π", "60") + ")." },
 
       /* ----- Moments d'inertie ----- */
       { fiche: "tsi-s11-dyn-inertie", gen: (r) => {
@@ -555,30 +556,30 @@
       { fiche: "tsi-s11-dyn-equiv", gen: (r) => {
         const Jm = r.pas(0.002, 0.02, 0.002), Jc = r.pas(1, 20, 1), k = r.pick([10, 20, 25, 40, 50]), Jeq = Jm + Jc / (k * k);
         return { enonce: `Moteur (<b>J<sub>m</sub> = ${nb(Jm)} kg·m²</b>) + réducteur de rapport <b>r = 1/${k}</b> + tambour (<b>J<sub>c</sub> = ${nb(Jc)} kg·m²</b>). Inertie équivalente ramenée à l'arbre moteur ?`, reponse: Jeq, unite: "kg·m²",
-          explication: `J<sub>éq</sub> = J<sub>m</sub> + r²·J<sub>c</sub> = ${nb(Jm)} + ${nb(Jc)} / ${k * k} = ${nb(Jm)} + ${nb(Jc / (k * k))} = ${nb(Jeq)} kg·m².` }; } },
+          explication: `J<sub>éq</sub> = J<sub>m</sub> + r²·J<sub>c</sub> = ${nb(Jm)} + ${FR(`${nb(Jc)}`, `${k * k}`)} = ${nb(Jm)} + ${nb(Jc / (k * k))} = ${nb(Jeq)} kg·m².` }; } },
       { fiche: "tsi-s11-dyn-equiv", gen: (r) => {
         const m = r.pas(1000, 8000, 500), v = r.pick([0.5, 0.8, 1, 1.25]), N = r.pick([1440, 1500, 2850, 3000]), w = omega(N), J = m * Math.pow(v / w, 2);
         return { enonce: `Pont roulant : chariot + charge de <b>${nb(m)} kg</b> se déplaçant à <b>${nb(v)} m/s</b> quand le moteur tourne à <b>${nb(N)} tr/min</b>. Inertie de la charge ramenée à l'arbre moteur ?`, reponse: J, unite: "kg·m²",
-          explication: `Égalité des énergies : ½·J·ω<sub>m</sub>² = ½·m·v² → J = m·(v/ω<sub>m</sub>)² ; ω<sub>m</sub> = ${nb(w)} rad/s → J = ${nb(m)} × (${nb(v)} / ${nb(w)})² = ${nb(J)} kg·m².` }; } },
+          explication: `Égalité des énergies : ½·J·ω<sub>m</sub>² = ½·m·v² → J = m·(v/ω<sub>m</sub>)² ; ω<sub>m</sub> = ${nb(w)} rad/s → J = ${nb(m)} × (${FR(`${nb(v)}`, `${nb(w)}`)})² = ${nb(J)} kg·m².` }; } },
       { fiche: "tsi-s11-dyn-equiv", gen: (r) => {
         const m = r.pas(300, 1200, 50), D = r.pick([200, 250, 300, 400]), k = r.pick([20, 25, 30, 40]), Jm = r.pick([0.01, 0.02, 0.05]);
         const R = D / 2000, Jc = m * Math.pow(R / k, 2), Jeq = Jm + Jc;
         return { enonce: `Treuil d'ascenseur : cabine de <b>${nb(m)} kg</b>, tambour de <b>${D} mm</b> de diamètre, réducteur <b>r = 1/${k}</b>, rotor <b>J<sub>m</sub> = ${nb(Jm)} kg·m²</b> (inertie du tambour négligée). Inertie totale ramenée à l'arbre moteur ?`, reponse: Jeq, unite: "kg·m²",
-          explication: `v = R·r·ω<sub>m</sub> → J<sub>cabine</sub> = m·(R·r)² = ${nb(m)} × (${nb(R)} / ${k})² = ${nb(Jc)} kg·m² ; J<sub>éq</sub> = ${nb(Jm)} + ${nb(Jc)} = ${nb(Jeq)} kg·m².` }; } },
+          explication: `v = R·r·ω<sub>m</sub> → J<sub>cabine</sub> = m·(R·r)² = ${nb(m)} × (${FR(`${nb(R)}`, `${k}`)})² = ${nb(Jc)} kg·m² ; J<sub>éq</sub> = ${nb(Jm)} + ${nb(Jc)} = ${nb(Jeq)} kg·m².` }; } },
       { fiche: "tsi-s11-dyn-equiv", gen: (r) => {
         const m = r.pas(300, 1200, 50), D = r.pick([200, 250, 300, 400]), k = r.pick([20, 25, 30, 40]), R = D / 2000, C = (m * G * R) / k;
         return { enonce: `Treuil : charge de <b>${nb(m)} kg</b> suspendue à un tambour de <b>${D} mm</b> de diamètre, réducteur <b>r = 1/${k}</b> (rendement 1). Couple résistant ramené sur l'arbre moteur ?`, reponse: C, unite: "N·m",
-          explication: `Au tambour : C<sub>r</sub> = m·g·R = ${nb(m)} × 9,81 × ${nb(R)} = ${nb(m * G * R)} N·m ; ramené au moteur : C<sub>r</sub>·r = ${nb(m * G * R)} / ${k} = ${nb(C)} N·m.` }; } },
+          explication: `Au tambour : C<sub>r</sub> = m·g·R = ${nb(m)} × 9,81 × ${nb(R)} = ${nb(m * G * R)} N·m ; ramené au moteur : C<sub>r</sub>·r = ${FR(`${nb(m * G * R)}`, `${k}`)} = ${nb(C)} N·m.` }; } },
       { fiche: "tsi-s11-dyn-equiv", gen: (r) => {
         const Jeq = r.pas(0.02, 0.2, 0.01), N = r.pick([1440, 1500, 3000]), t = r.pas(0.5, 2, 0.5), Crm = r.pas(5, 40, 5);
         const w = omega(N), al = w / t, C = Jeq * al + Crm;
         return { enonce: `Ascenseur : inertie ramenée <b>J<sub>éq</sub> = ${nb(Jeq)} kg·m²</b>, couple résistant ramené <b>${Crm} N·m</b>. Le moteur doit atteindre <b>${nb(N)} tr/min</b> en <b>${nb(t)} s</b>. Couple moteur au démarrage ?`, reponse: C, unite: "N·m",
-          explication: `α<sub>m</sub> = ω / t = ${nb(w)} / ${nb(t)} = ${nb(al)} rad/s² ; C<sub>m</sub> = J<sub>éq</sub>·α<sub>m</sub> + C<sub>r</sub> = ${nb(Jeq)} × ${nb(al)} + ${Crm} = ${nb(C)} N·m.` }; } },
+          explication: `α<sub>m</sub> = ${FR(`ω`, `t`)} = ${FR(`${nb(w)}`, `${nb(t)}`)} = ${nb(al)} rad/s² ; C<sub>m</sub> = J<sub>éq</sub>·α<sub>m</sub> + C<sub>r</sub> = ${nb(Jeq)} × ${nb(al)} + ${Crm} = ${nb(C)} N·m.` }; } },
       { fiche: "tsi-s11-dyn-equiv", gen: (r) => {
         const Jeq = r.pas(0.02, 0.2, 0.01), N = r.pick([1440, 1500, 3000]), Crm = r.pas(10, 40, 5), Cm = Crm + r.pas(5, 30, 5);
         const w = omega(N), t = (Jeq * w) / (Cm - Crm);
         return { enonce: `Pont roulant : J<sub>éq</sub> = <b>${nb(Jeq)} kg·m²</b> ramenée au moteur, couple moteur <b>${Cm} N·m</b>, couple résistant ramené <b>${Crm} N·m</b>. Temps de démarrage jusqu'à <b>${nb(N)} tr/min</b> ?`, reponse: t, unite: "s",
-          explication: `α = (C<sub>m</sub> − C<sub>r</sub>) / J<sub>éq</sub> = ${Cm - Crm} / ${nb(Jeq)} = ${nb((Cm - Crm) / Jeq)} rad/s² ; t = ω / α = ${nb(w)} / ${nb((Cm - Crm) / Jeq)} = ${nb(t)} s.` }; } },
+          explication: `α = ${FR(`C<sub>m</sub> − C<sub>r</sub>`, `J<sub>éq</sub>`)} = ${FR(`${Cm - Crm}`, `${nb(Jeq)}`)} = ${nb((Cm - Crm) / Jeq)} rad/s² ; t = ${FR(`ω`, `α`)} = ${FR(`${nb(w)}`, `${nb((Cm - Crm) / Jeq)}`)} = ${nb(t)} s.` }; } },
       { type: "qcm", fiche: "tsi-s11-dyn-equiv", enonce: "Pourquoi l'inertie d'une charge ramenée à l'arbre moteur est-elle multipliée par r² ?", choix: ["On écrit l'égalité des énergies cinétiques : ½·J<sub>c</sub>·ω<sub>s</sub>² = ½·J<sub>ramenée</sub>·ω<sub>m</sub>² avec ω<sub>s</sub> = r·ω<sub>m</sub>", "Parce que le couple est multiplié par r", "Parce que la puissance est divisée par r²", "C'est une convention sans justification physique"], bonne: 0, explication: "Même énergie stockée vue du moteur : J<sub>ramenée</sub> = J<sub>c</sub>·(ω<sub>s</sub>/ω<sub>m</sub>)² = r²·J<sub>c</sub>." },
       { type: "qcm", fiche: "tsi-s11-dyn-equiv", enonce: "Rotor J<sub>m</sub> = 0,01 kg·m², réducteur r = 1/50, tambour J<sub>c</sub> = 10 kg·m². Vue du moteur, quelle inertie est la plus grande ?", choix: ["Celle du rotor : 0,01 contre 10 / 2 500 = 0,004 kg·m²", "Celle du tambour : 10 kg·m², bien plus que 0,01", "Elles sont égales", "Celle du tambour : 10 × 50 = 500 kg·m²"], bonne: 0, explication: "Ramenée au moteur, l'inertie du tambour est divisée par 50² = 2 500 : le rotor pèse plus lourd au démarrage." },
 
@@ -586,15 +587,15 @@
       { fiche: "tsi-s11-dyn-energie", gen: (r) => {
         const m = r.pick([120, 140, 160, 180]), V = r.pick([36, 54, 60, 72, 80]), v = V / 3.6, W = 0.5 * m * 1000 * v * v;
         return { enonce: `Rame de métro de <b>${m} t</b> roulant à <b>${V} km/h</b>. Énergie cinétique, en MJ ?`, reponse: W / 1e6, unite: "MJ",
-          explication: `V = ${V} / 3,6 = ${nb(v)} m/s ; W = ½·m·V² = 0,5 × ${nb(m * 1000)} × ${nb(v)}² = ${nb(W)} J = ${nb(W / 1e6)} MJ.` }; } },
+          explication: `V = ${FR(`${V}`, `3,6`)} = ${nb(v)} m/s ; W = ½·m·V² = 0,5 × ${nb(m * 1000)} × ${nb(v)}² = ${nb(W)} J = ${nb(W / 1e6)} MJ.` }; } },
       { fiche: "tsi-s11-dyn-energie", gen: (r) => {
         const J = r.pas(0.5, 10, 0.5), N = r.pick([1500, 3000, 6000]), w = omega(N), W = 0.5 * J * w * w;
         return { enonce: `Volant d'inertie de <b>J = ${nb(J)} kg·m²</b> tournant à <b>${nb(N)} tr/min</b>. Énergie stockée, en kJ ?`, reponse: W / 1000, unite: "kJ",
-          explication: `Ω = 2π × ${nb(N)} / 60 = ${nb(w)} rad/s ; W<sub>c</sub> = ½·J·Ω² = 0,5 × ${nb(J)} × ${nb(w)}² = ${nb(W)} J = ${nb(W / 1000)} kJ.` }; } },
+          explication: `Ω = 2π × ${FR(`${nb(N)}`, `60`)} = ${nb(w)} rad/s ; W<sub>c</sub> = ½·J·Ω² = 0,5 × ${nb(J)} × ${nb(w)}² = ${nb(W)} J = ${nb(W / 1000)} kJ.` }; } },
       { fiche: "tsi-s11-dyn-energie", gen: (r) => {
         const W = r.pas(50, 500, 50), N = r.pick([3000, 6000]), w = omega(N), J = (2 * W * 1000) / (w * w);
         return { enonce: `On veut stocker <b>${W} kJ</b> dans un volant tournant à <b>${nb(N)} tr/min</b>. Moment d'inertie nécessaire ?`, reponse: J, unite: "kg·m²",
-          explication: `W<sub>c</sub> = ½·J·Ω² → J = 2·W / Ω² = 2 × ${nb(W * 1000)} / ${nb(w)}² = ${nb(J)} kg·m² (Ω = ${nb(w)} rad/s).` }; } },
+          explication: `W<sub>c</sub> = ½·J·Ω² → J = ${FR(`2·W`, `Ω²`)} = 2 × ${FR(`${nb(W * 1000)}`, `${nb(w)}²`)} = ${nb(J)} kg·m² (Ω = ${nb(w)} rad/s).` }; } },
       { type: "qcm", fiche: "tsi-s11-dyn-energie", enonce: "Le métro passe de 40 km/h à 80 km/h. Son énergie cinétique est…", choix: ["Multipliée par 4", "Multipliée par 2", "Multipliée par 8", "Inchangée, car la masse est la même"], bonne: 0, explication: "W = ½·m·V² : vitesse × 2 → énergie × 2² = × 4." },
       { type: "qcm", fiche: "tsi-s11-dyn-energie", enonce: "Au freinage, un métro récupère une partie de son énergie cinétique. Comment ?", choix: ["Les moteurs fonctionnent en génératrices et renvoient de l'énergie électrique", "Les freins à disque stockent la chaleur pour la réutiliser", "Rien n'est récupérable : l'énergie cinétique disparaît", "Les roues patinent pour ralentir"], bonne: 0, explication: "Freinage électrique (récupératif) : l'énergie cinétique est reconvertie en énergie électrique, le reste est dissipé en chaleur." }
     ],

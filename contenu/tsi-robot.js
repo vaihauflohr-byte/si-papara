@@ -7,6 +7,7 @@
                Ex4 portée ≥ 300 mm · Ex5 v ≥ 0,30 m/s et a ≥ 1,0 m/s²
    4 modules = 4 sous-parties de la carte fil rouge : A statique (N7), B puissance (N8), C dynamique (N11), D information (N12). */
 (function () {
+  const FR = (n, d) => (SIP.frac ? SIP.frac(n, d) : n + " / " + d);
   const nb = SIP.nb;
   const g = 9.81;
   const SEQ = "Projet · Robot sumo";
@@ -81,16 +82,16 @@
                    reponse: a, unite: "°", explication: `tan α = µ ⇒ α = arctan ${nb(mu)} = ${nb(a, 3)}°.` }; } },
       { fiche: "tsi-sumo-adh-mesure", gen: (r) => { const m = r.pas(200, 800, 50), mu0 = r.pick([0.6, 0.7, 0.75, 0.8, 0.85, 0.9]), F = Math.round((mu0 * m) / 1000 * g * 20) / 20, mu = F / ((m / 1000) * g);
           return { enonce: `Un patin de <b>${m} g</b> recouvert de la gomme des roues est tiré horizontalement au dynamomètre sur le dohyō. Il décroche pour <b>F = ${nb(F)} N</b>. Coefficient d'adhérence µ ?`,
-                   reponse: mu, unite: "", explication: `À la limite du glissement, F = µ·m·g ⇒ µ = F/(m·g) = ${nb(F)} / (${nb(m / 1000)} × 9,81) = ${nb(mu, 3)}.` }; } },
+                   reponse: mu, unite: "", explication: `À la limite du glissement, F = µ·m·g ⇒ µ = F/(m·g) = ${FR(`${nb(F)}`, `${nb(m / 1000)} × 9,81`)} = ${nb(mu, 3)}.` }; } },
       { fiche: "tsi-sumo-adh-mesure", gen: (r) => { const m = r.pas(300, 600, 50), base = r.pick([0.7, 0.75, 0.8, 0.85]) * (m / 1000) * g, off = r.melange([-0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15]).slice(0, 3), F = off.map((o) => Math.round((base + o) * 20) / 20), Fm = (F[0] + F[1] + F[2]) / 3, mu = Fm / ((m / 1000) * g);
           return { enonce: `Trois essais au dynamomètre sur un patin de <b>${m} g</b> :${tab3("F (N)", F)}Valeur moyenne de µ ?`,
-                   reponse: mu, unite: "", explication: `F<sub>moy</sub> = (${F.map((x) => nb(x)).join(" + ")})/3 = ${nb(Fm)} N ; µ = F<sub>moy</sub>/(m·g) = ${nb(Fm)} / ${nb((m / 1000) * g)} = ${nb(mu, 3)}.` }; } },
+                   reponse: mu, unite: "", explication: `F<sub>moy</sub> = (${F.map((x) => nb(x)).join(" + ")})/3 = ${nb(Fm)} N ; µ = F<sub>moy</sub>/(m·g) = ${FR(`${nb(Fm)}`, `${nb((m / 1000) * g)}`)} = ${nb(mu, 3)}.` }; } },
       { fiche: "tsi-sumo-adh-mesure", gen: (r) => { const b = r.pick([0.72, 0.75, 0.78, 0.8, 0.84]), off = r.melange([-0.04, -0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04]).slice(0, 3), v = off.map((o) => +(b + o).toFixed(2)), moy = (v[0] + v[1] + v[2]) / 3, et = Math.max(...v) - Math.min(...v), disp = (et / moy) * 100;
           return { enonce: `Trois mesures de µ au plan incliné :${tab3("µ", v)}Dispersion relative de la série (en %) ?`,
-                   reponse: disp, unite: "%", tolerance: 3, explication: `Moyenne = ${nb(moy, 3)} ; étendue = ${nb(Math.max(...v))} − ${nb(Math.min(...v))} = ${nb(et)} ; dispersion = étendue / moyenne × 100 = ${nb(disp, 3)} %.` }; } },
+                   reponse: disp, unite: "%", tolerance: 3, explication: `Moyenne = ${nb(moy, 3)} ; étendue = ${nb(Math.max(...v))} − ${nb(Math.min(...v))} = ${nb(et)} ; dispersion = ${FR("étendue", "moyenne")} × 100 = ${nb(disp, 3)} %.` }; } },
       { fiche: "tsi-sumo-adh-mesure", gen: (r) => { const Nr = r.pas(5.2, 6.4, 0.02), F = r.pas(3.8, 5, 0.05), mu = F / Nr;
           return { enonce: `Le robot pousse un dynamomètre fixé à un support ; ses roues patinent quand l'appareil indique <b>${nb(F)} N</b>. Le PFS donne <b>N<sub>r</sub> = ${nb(Nr)} N</b> sur les roues motrices. Coefficient d'adhérence effectif µ ?`,
-                   reponse: mu, unite: "", explication: `Au patinage, F = µ·N<sub>r</sub> ⇒ µ = ${nb(F)} / ${nb(Nr)} = ${nb(mu, 3)}. On divise par N<sub>r</sub>, pas par le poids : la bille folle ne transmet aucun effort moteur.` }; } },
+                   reponse: mu, unite: "", explication: `Au patinage, F = µ·N<sub>r</sub> ⇒ µ = ${FR(`${nb(F)}`, `${nb(Nr)}`)} = ${nb(mu, 3)}. On divise par N<sub>r</sub>, pas par le poids : la bille folle ne transmet aucun effort moteur.` }; } },
       { type: "qcm", fiche: "tsi-sumo-adh-mesure", enonce: "Au plan incliné, le patin commence à glisser pour l'angle α. Le coefficient d'adhérence vaut…", choix: ["tan α", "sin α", "cos α", "1 / tan α"], bonne: 0, explication: "À la limite : T = m·g·sin α et N = m·g·cos α, donc µ = T/N = tan α." },
       // ---- PFS : répartition de la charge ----
       { fiche: "tsi-sumo-adh-pfs", gen: (r) => { const m = r.pas(700, 1000, 10), P = (m / 1000) * g;
@@ -114,14 +115,14 @@
       // ---- Écart relatif et conclusion sur une exigence ----
       { fiche: "tsi-sumo-adh-ecart", gen: (r) => { let F = r.pas(3.5, 7.5, 0.05); if (Math.abs(F - 6) < 0.01) F = 5.5; const ec = ecart(F, 6);
           return { enonce: `Le calcul donne une poussée disponible <b>F<sub>max</sub> = ${nb(F)} N</b>. L'exigence Ex1 demande une poussée ≥ 6,0 N. Écart relatif par rapport au niveau de l'exigence (en %) ?`,
-                   reponse: ec, unite: "%", explication: `écart = |${nb(F)} − 6,00| / 6,00 × 100 = ${nb(ec, 3)} % (référence = niveau de l'exigence). ${F < 6 ? "Poussée inférieure au niveau : l'exigence Ex1 n'est pas satisfaite." : "Poussée supérieure au niveau : l'exigence Ex1 est satisfaite."}` }; } },
+                   reponse: ec, unite: "%", explication: `écart = ${FR(`|${nb(F)} − 6,00|`, `6,00`)} × 100 = ${nb(ec, 3)} % (référence = niveau de l'exigence). ${F < 6 ? "Poussée inférieure au niveau : l'exigence Ex1 n'est pas satisfaite." : "Poussée supérieure au niveau : l'exigence Ex1 est satisfaite."}` }; } },
       { fiche: "tsi-sumo-adh-ecart", gen: (r) => { const Fmod = r.pas(4.3, 5, 0.01), dec = r.pick([0.05, 0.07, 0.09, 0.11]), base = Fmod * (1 - dec), off = r.melange([-0.1, -0.05, 0, 0.05, 0.1]).slice(0, 3), F = off.map((o) => Math.round((base + o) * 100) / 100), moy = (F[0] + F[1] + F[2]) / 3, ec = ecart(moy, Fmod), disp = ((Math.max(...F) - Math.min(...F)) / moy) * 100;
           return { enonce: `Le modèle (µ·N<sub>r</sub>) prévoit <b>${nb(Fmod)} N</b>. Le robot pousse un dynamomètre fixé à un support jusqu'au patinage :${tab3("F (N)", F)}Écart relatif entre la moyenne des mesures et le modèle (en %) ?`,
-                   reponse: ec, unite: "%", tolerance: 5, explication: `Moyenne = ${nb(moy, 3)} N ; écart = |${nb(moy, 3)} − ${nb(Fmod)}| / ${nb(Fmod)} × 100 = ${nb(ec, 2)} %. Dispersion des essais : ${nb(disp, 2)} % → ${ec > disp ? "l'écart la dépasse, il est significatif (état de la gomme, poussière… non modélisés)." : "l'écart est plus petit, il n'est pas significatif."}` }; } },
+                   reponse: ec, unite: "%", tolerance: 5, explication: `Moyenne = ${nb(moy, 3)} N ; écart = ${FR(`|${nb(moy, 3)} − ${nb(Fmod)}|`, `${nb(Fmod)}`)} × 100 = ${nb(ec, 2)} %. Dispersion des essais : ${nb(disp, 2)} % → ${ec > disp ? "l'écart la dépasse, il est significatif (état de la gomme, poussière… non modélisés)." : "l'écart est plus petit, il n'est pas significatif."}` }; } },
       { fiche: "tsi-sumo-adh-ecart", gen: (r) => { const avant = r.pas(4.2, 4.8, 0.02), disp = r.pick([3, 4, 5, 6]), sig = r.int(0, 1) === 1, effet0 = sig ? disp + r.pick([2, 3, 4, 5]) : disp - r.pick([1.5, 2, 2.5]), apres = Number((avant * (1 + effet0 / 100)).toPrecision(3)), effet = ecart(apres, avant);
           return { type: "qcm", enonce: `Après changement de la gomme des roues, la poussée moyenne mesurée passe de <b>${nb(avant)} N</b> à <b>${nb(apres)} N</b>. La dispersion relative des séries d'essais est de <b>${disp} %</b>. Que conclure ?`,
                    choix: ["L'amélioration est réelle : l'effet dépasse la dispersion des essais", "On ne peut pas conclure : l'effet est plus petit que la dispersion des essais", "La nouvelle gomme dégrade la poussée", "Il faut calculer l'écart sans valeur absolue pour conclure"], bonne: sig ? 0 : 1,
-                   explication: `Effet = |${nb(apres)} − ${nb(avant)}| / ${nb(avant)} × 100 = ${nb(effet, 2)} % ${sig ? "&gt;" : "&lt;"} ${disp} % : ${sig ? "l'effet sort du bruit de mesure, il est réel." : "un effet plus petit que la dispersion ne permet pas de conclure."}` }; } },
+                   explication: `Effet = ${FR(`|${nb(apres)} − ${nb(avant)}|`, `${nb(avant)}`)} × 100 = ${nb(effet, 2)} % ${sig ? "&gt;" : "&lt;"} ${disp} % : ${sig ? "l'effet sort du bruit de mesure, il est réel." : "un effet plus petit que la dispersion ne permet pas de conclure."}` }; } },
       { fiche: "tsi-sumo-adh-ecart", gen: (r) => { const cas = r.int(0, 3), okM = cas === 0 || cas === 2, okD = cas === 0 || cas === 1; const m = okM ? r.pas(900, 1000, 5) : r.pas(1005, 1080, 5); const L = okD ? r.pas(170, 200, 5) : r.pas(205, 230, 5), l = r.pas(150, 200, 5); const dims = r.int(0, 1) ? `${L} × ${l}` : `${l} × ${L}`;
           return { type: "qcm", enonce: `Un robot pèse <b>${nb(m)} g</b> et mesure <b>${dims} mm</b> en vue de dessus. Exigence Ex2 : masse ≤ 1,000 kg et encombrement ≤ 200 × 200 mm. Verdict ?`,
                    choix: ["Conforme à Ex2", "Non conforme : masse trop élevée", "Non conforme : encombrement trop grand", "Non conforme : masse et encombrement"], bonne: cas,
@@ -130,15 +131,15 @@
           return { type: "qcm", enonce: `Diagramme des exigences du robot sumo : à quelle exigence se rattache le critère « ${c[0]} » ?`,
                    choix: [lab(EXIG[c[1]]), ...autres.map(lab)], bonne: 0, explication: `Ce critère appartient à ${lab(EXIG[c[1]])}. Toute conclusion doit citer l'identifiant de l'exigence.` }; } },
       { type: "qcm", fiche: "tsi-sumo-adh-ecart", enonce: "Pour conclure sur Ex1, quelle référence prend-on dans le calcul de l'écart relatif ?", choix: ["Le niveau de l'exigence : 6,0 N", "La poussée calculée : 4,54 N", "La moyenne des deux valeurs", "Le poids du robot : 9,32 N"], bonne: 0, explication: "On compare la performance obtenue à ce qui est attendu : la référence, annoncée, est le niveau de l'exigence." },
-      { type: "qcm", fiche: "tsi-sumo-adh-ecart", enonce: "Un élève écrit : « écart = (4,54 − 6,00) / 6,00 × 100 = −24,3 % ». Quelle correction ?", choix: ["L'écart relatif se donne en valeur absolue : 24,3 %", "La référence devait être 4,54 N : −32,2 %", "Il fallait diviser par 100 au lieu de multiplier", "Aucune : un écart négatif signifie que l'exigence est satisfaite"], bonne: 0, explication: "Convention : écart = |valeur − référence| / référence × 100, toujours positif ; le sens se dit en mots (« inférieure de 24,3 % »)." },
+      { type: "qcm", fiche: "tsi-sumo-adh-ecart", enonce: "Un élève écrit : « écart = (4,54 − 6,00) / 6,00 × 100 = −24,3 % ». Quelle correction ?", choix: ["L'écart relatif se donne en valeur absolue : 24,3 %", "La référence devait être 4,54 N : −32,2 %", "Il fallait diviser par 100 au lieu de multiplier", "Aucune : un écart négatif signifie que l'exigence est satisfaite"], bonne: 0, explication: "Convention : écart = " + FR("|valeur − référence|", "référence") + " × 100, toujours positif ; le sens se dit en mots (« inférieure de 24,3 % »)." },
       { type: "qcm", fiche: "tsi-sumo-adh-ecart", enonce: "Quelle conclusion est rédigée comme on l'attend à l'écrit ?", choix: ["« L'exigence Ex1 n'est pas satisfaite : 4,54 N &lt; 6,0 N. »", "« La poussée est trop faible. »", "« Le robot est nul en poussée. »", "« F<sub>max</sub> = 4,54 N. »"], bonne: 0, explication: "Toute conclusion nomme l'exigence et confronte la valeur obtenue à son niveau." },
       // ---- Améliorer la poussée sans basculer ----
       { fiche: "tsi-sumo-adh-ameliorer", gen: (r) => { const m = r.pick([0.9, 0.92, 0.95, 0.98, 1]), mu = r.pick([0.78, 0.8, 0.85, 0.9]), e = r.pick([110, 120, 130]), F = r.pick([5.5, 6]); const P = m * g, k = F / (mu * P), dmax = e * (1 - k);
           return { enonce: `Pour atteindre <b>F = ${nb(F)} N</b> (Ex1), on recule la batterie, masse inchangée. <b>m = ${nb(m)} kg</b>, <b>µ = ${nb(mu)}</b>, <b>e = ${e} mm</b>. Distance maximale d entre G et l'axe des roues motrices ?`,
-                   reponse: dmax, unite: "mm", tolerance: 3, explication: `µ·m·g·(e − d)/e ≥ F ⇒ (e − d)/e ≥ ${nb(F)} / (${nb(mu)} × ${nb(P)}) = ${nb(k)} ⇒ d ≤ ${e} × ${nb(1 - k, 3)} = ${nb(dmax, 3)} mm.` }; } },
+                   reponse: dmax, unite: "mm", tolerance: 3, explication: `µ·m·g·(e − d)/e ≥ F ⇒ (e − d)/e ≥ ${FR(`${nb(F)}`, `${nb(mu)} × ${nb(P)}`)} = ${nb(k)} ⇒ d ≤ ${e} × ${nb(1 - k, 3)} = ${nb(dmax, 3)} mm.` }; } },
       { fiche: "tsi-sumo-adh-ameliorer", gen: (r) => { const mu = r.pick([0.7, 0.75, 0.78, 0.8]), e = r.pick([110, 120, 130]), d = r.pas(35, 55, 5), mn = 6 / ((mu * g * (e - d)) / e);
           return { enonce: `Sans déplacer G (<b>d = ${d} mm</b>, <b>e = ${e} mm</b>, <b>µ = ${nb(mu)}</b>), quelle masse totale faudrait-il pour que la poussée maximale atteigne <b>6,0 N</b> (Ex1) ?`,
-                   reponse: mn, unite: "kg", explication: `F<sub>max</sub> = µ·m·g·(e − d)/e est proportionnelle à m : m = 6,0 / (${nb(mu)} × 9,81 × ${e - d}/${e}) = ${nb(mn, 3)} kg &gt; 1,000 kg : Ex2 serait violée, solution à écarter.` }; } },
+                   reponse: mn, unite: "kg", explication: `F<sub>max</sub> = µ·m·g·(e − d)/e est proportionnelle à m : m = ${FR(`6,0`, `${nb(mu)} × 9,81 × ${e - d}/${e}`)} = ${nb(mn, 3)} kg &gt; 1,000 kg : Ex2 serait violée, solution à écarter.` }; } },
       { fiche: "tsi-sumo-adh-ameliorer", gen: (r) => { const m = r.pas(0.8, 1, 0.05), d = r.pas(20, 50, 5), hc = r.pick([20, 25, 30, 35, 40]), F = (m * g * d) / hc;
           return { enonce: `L'adversaire pousse horizontalement le robot à <b>h<sub>c</sub> = ${hc} mm</b> du sol. Robot : <b>m = ${nb(m)} kg</b>, G à <b>d = ${d} mm</b> en avant de l'axe des roues motrices. Effort qui le ferait basculer vers l'arrière (bille folle décollée) ?`,
                    reponse: F, unite: "N", explication: `Moment au contact des roues, à la limite N<sub>b</sub> = 0 : F·h<sub>c</sub> = m·g·d ⇒ F = ${nb(m * g)} × ${d}/${hc} = ${nb(F)} N.` }; } },
@@ -164,7 +165,7 @@
                { enonce: "Pour pousser plus fort sans patiner, on agit sur…", choix: ["µ ou N<sub>r</sub>", "La puissance des moteurs", "Le rapport de réduction"], bonne: 0 }] },
       { id: "tsi-sumo-adh-mesure", titre: "Mesurer µ et la dispersion",
         recto: "Comment mesure-t-on µ au plan incliné ou au dynamomètre, et comment chiffre-t-on la dispersion d'une série d'essais ?",
-        verso: `<div class="formule">Plan incliné : µ = tan α &nbsp;·&nbsp; Dynamomètre : µ = F / (m·g)</div><ul><li>α : inclinaison au début du glissement ; F : force horizontale de décrochage.</li><li>Série de 3 essais : moyenne ; étendue = max − min.</li></ul><div class="formule">dispersion relative = étendue / moyenne × 100</div><p class="astuce">Calculatrice en degrés : tan 38° = 0,78.</p>`,
+        verso: `<div class="formule">Plan incliné : µ = tan α &nbsp;·&nbsp; Dynamomètre : µ = F / (m·g)</div><ul><li>α : inclinaison au début du glissement ; F : force horizontale de décrochage.</li><li>Série de 3 essais : moyenne ; étendue = max − min.</li></ul><div class="formule">dispersion relative = ${FR("étendue", "moyenne")} × 100</div><p class="astuce">Calculatrice en degrés : tan 38° = 0,78.</p>`,
         quiz: [{ enonce: "Le patin glisse à α = 38° : µ ≈ …", choix: ["0,78", "0,62", "1,28"], bonne: 0 },
                { enonce: "Mesures 0,76 ; 0,80 ; 0,78 : dispersion relative ≈ …", choix: ["5,1 %", "0,04 %", "2,6 %"], bonne: 0 },
                { enonce: "Au dynamomètre, µ = …", choix: ["F / (m·g)", "F × m·g", "m·g / F"], bonne: 0 }] },
@@ -220,7 +221,7 @@
                    explication: "Électrique : U·I ; rotation : C·ω ; translation : F·v. Chaque produit effort × flux est une puissance en watts ; le passage rotation → translation se fait à la roue." }; } },
       { fiche: "tsi-sumo-mot-chaine", gen: (r) => { const vs = r.pas(0.33, 0.42, 0.001), ec0 = r.pick([3, 5, 7, 9, 12, 15]), vm = +(vs * (1 - ec0 / 100)).toFixed(3), ec = ecart(vm, vs);
           return { enonce: `La simulation du modèle multiphysique donne une vitesse de roue de <b>${nb(vs)} ${S1}</b> ; le tachymètre (moyenne de 5 essais) donne <b>${nb(vm)} ${S1}</b>. Écart relatif simulation / mesure (en %) ?`,
-                   reponse: ec, unite: "%", tolerance: 3, explication: `Référence = valeur simulée : écart = |${nb(vm)} − ${nb(vs)}| / ${nb(vs)} × 100 = ${nb(ec, 3)} %.` }; } },
+                   reponse: ec, unite: "%", tolerance: 3, explication: `Référence = valeur simulée : écart = ${FR(`|${nb(vm)} − ${nb(vs)}|`, `${nb(vs)}`)} × 100 = ${nb(ec, 3)} %.` }; } },
       { fiche: "tsi-sumo-mot-chaine", gen: (r) => { const o = casValidation(r);
           return { type: "qcm", enonce: `Vitesse de roue : écart simulation / mesure de <b>${nb(o.ec)} %</b>. Critère d'acceptation du modèle : <b>${o.crit} %</b>. Dispersion relative des mesures : <b>${o.disp} %</b>. Conclusion ?`,
                    choix: VALID.slice(), bonne: o.cas, explication: `Deux comparaisons distinctes : ${o.expl}` }; } },
@@ -231,19 +232,19 @@
                    reponse: C, unite: "mN·m", explication: `F<sub>roue</sub> = ${nb(F)}/2 = ${nb(Fr)} N ; C<sub>roue</sub> = F<sub>roue</sub>·R = ${nb(Fr)} × ${nb(R / 1000)} m = ${nb(C / 1000)} N·m = ${nb(C)} mN·m.` }; } },
       { fiche: "tsi-sumo-mot-transmission", gen: (r) => { const Cr = r.pas(30, 80, 1), i = r.pick([30, 48, 50, 75]), eta = r.pick([0.65, 0.7, 0.72, 0.75, 0.8]), Cm = Cr / (i * eta);
           return { enonce: `Couple à la roue <b>C<sub>roue</sub> = ${Cr} mN·m</b>, réducteur de rapport <b>1/${i}</b>, rendement <b>η<sub>r</sub> = ${nb(eta)}</b>. Couple que doit fournir l'arbre moteur ?`,
-                   reponse: Cm, unite: "mN·m", explication: `C<sub>roue</sub> = C<sub>moteur</sub>·i·η<sub>r</sub> ⇒ C<sub>moteur</sub> = ${Cr} / (${i} × ${nb(eta)}) = ${Cr} / ${nb(i * eta)} = ${nb(Cm, 3)} mN·m.` }; } },
+                   reponse: Cm, unite: "mN·m", explication: `C<sub>roue</sub> = C<sub>moteur</sub>·i·η<sub>r</sub> ⇒ C<sub>moteur</sub> = ${FR(`${Cr}`, `${i} × ${nb(eta)}`)} = ${FR(`${Cr}`, `${nb(i * eta)}`)} = ${nb(Cm, 3)} mN·m.` }; } },
       { fiche: "tsi-sumo-mot-transmission", gen: (r) => { const F = r.pas(3.5, 6, 0.1), R = r.pick([16, 21, 24]), i = r.pick([30, 48, 50]), eta = r.pick([0.7, 0.72, 0.75]); const Cr = (F / 2) * R, Cm = Cr / (i * eta);
           return { enonce: `Poussée totale <b>${nb(F)} N</b> sur deux roues motrices de rayon <b>${R} mm</b> ; réducteur <b>1/${i}</b>, <b>η<sub>r</sub> = ${nb(eta)}</b>. Couple sur l'arbre de chaque moteur (en mN·m) ?`,
-                   reponse: Cm, unite: "mN·m", tolerance: 3, explication: `C<sub>roue</sub> = (${nb(F)}/2) × ${R} mm = ${nb(Cr, 3)} mN·m ; C<sub>moteur</sub> = C<sub>roue</sub>/(i·η<sub>r</sub>) = ${nb(Cr, 3)} / ${nb(i * eta)} = ${nb(Cm, 3)} mN·m.` }; } },
+                   reponse: Cm, unite: "mN·m", tolerance: 3, explication: `C<sub>roue</sub> = (${nb(F)}/2) × ${R} mm = ${nb(Cr, 3)} mN·m ; C<sub>moteur</sub> = C<sub>roue</sub>/(i·η<sub>r</sub>) = ${FR(`${nb(Cr, 3)}`, `${nb(i * eta)}`)} = ${nb(Cm, 3)} mN·m.` }; } },
       { fiche: "tsi-sumo-mot-transmission", gen: (r) => { const N = r.pas(6000, 10000, 200), i = r.pick([30, 48, 50]), R = r.pick([16, 21, 24, 30]); const wm = (2 * Math.PI * N) / 60, wr = wm / i, v = (wr * R) / 1000;
           return { enonce: `Moteur à <b>${nb(N)} tr/min</b>, réducteur <b>1/${i}</b>, roues de rayon <b>R = ${R} mm</b>. Vitesse périphérique de la roue ?`,
                    reponse: v, unite: S1, explication: `ω<sub>m</sub> = 2π × ${nb(N)}/60 = ${nb(wm)} rad/s ; ω<sub>r</sub> = ω<sub>m</sub>/${i} = ${nb(wr)} rad/s ; v = ω<sub>r</sub>·R = ${nb(wr)} × ${nb(R / 1000)} = ${nb(v, 3)} ${S1}.` }; } },
       { fiche: "tsi-sumo-mot-transmission", gen: (r) => { const v = r.pick([0.2, 0.25, 0.3, 0.35, 0.4, 0.5]), i = r.pick([30, 48, 50]), R = r.pick([16, 21, 24, 30]); const wr = v / (R / 1000), wm = wr * i, N = (wm * 60) / (2 * Math.PI);
           return { enonce: `Pour que le robot roule à <b>${nb(v)} ${S1}</b> (roues de rayon ${R} mm, réducteur 1/${i}, sans glissement), à quelle vitesse doit tourner le moteur ?`,
-                   reponse: N, unite: "tr/min", explication: `ω<sub>r</sub> = v/R = ${nb(v)} / ${nb(R / 1000)} = ${nb(wr)} rad/s ; ω<sub>m</sub> = i·ω<sub>r</sub> = ${nb(wm)} rad/s ; N = 60·ω<sub>m</sub>/(2π) = ${nb(N)} tr/min.` }; } },
+                   reponse: N, unite: "tr/min", explication: `ω<sub>r</sub> = v/R = ${FR(`${nb(v)}`, `${nb(R / 1000)}`)} = ${nb(wr)} rad/s ; ω<sub>m</sub> = i·ω<sub>r</sub> = ${nb(wm)} rad/s ; N = 60·ω<sub>m</sub>/(2π) = ${nb(N)} tr/min.` }; } },
       { fiche: "tsi-sumo-mot-transmission", gen: (r) => { const w = r.pas(400, 1000, 5), N = (w * 60) / (2 * Math.PI);
           return { enonce: `Le modèle donne une vitesse moteur <b>ω<sub>m</sub> = ${w} rad/s</b>. Convertis-la en tr/min.`,
-                   reponse: N, unite: "tr/min", explication: `N = 60·ω / (2π) = 60 × ${w} / (2π) = ${nb(N)} tr/min.` }; } },
+                   reponse: N, unite: "tr/min", explication: `N = ${FR(`60·ω`, `2π`)} = 60 × ${FR(`${w}`, `2π`)} = ${nb(N)} tr/min.` }; } },
       { fiche: "tsi-sumo-mot-transmission", gen: (r) => { const i = r.pick([20, 30, 48, 50, 75]), Nr = Math.round(r.pas(6000, 11000, 100) / i), Nm = Nr * i;
           return { enonce: `Au tachymètre : moteur à <b>${nb(Nm)} tr/min</b>, roue à <b>${Nr} tr/min</b>. Rapport de réduction 1/i : que vaut i ?`,
                    reponse: i, unite: "", explication: `i = N<sub>moteur</sub>/N<sub>roue</sub> = ${nb(Nm)}/${Nr} = ${i} : le réducteur divise la vitesse par ${i} et multiplie le couple par ${i}·η<sub>r</sub>.` }; } },
@@ -251,10 +252,10 @@
       // ---- Moteur à courant continu ----
       { fiche: "tsi-sumo-mot-mcc", gen: (r) => { const Cm = r.pas(0.8, 2.5, 0.05), k = r.pick([4.5, 5, 6, 7]), I0 = r.pick([0.05, 0.06, 0.08, 0.1]); const Iu = Cm / k, I = Iu + I0;
           return { enonce: `Un moteur doit fournir <b>C = ${nb(Cm)} mN·m</b>. Constante de couple <b>k = ${nb(k)} × 10<sup>−3</sup> N·m·A<sup>−1</sup></b>, courant à vide <b>I<sub>0</sub> = ${nb(I0)} A</b>. Courant absorbé par ce moteur ?`,
-                   reponse: I, unite: "A", explication: `I<sub>utile</sub> = C/k = ${nb(Cm)} / ${nb(k)} = ${nb(Iu, 3)} A ; I = I<sub>utile</sub> + I<sub>0</sub> = ${nb(Iu, 3)} + ${nb(I0)} = ${nb(I, 3)} A.` }; } },
+                   reponse: I, unite: "A", explication: `I<sub>utile</sub> = C/k = ${FR(`${nb(Cm)}`, `${nb(k)}`)} = ${nb(Iu, 3)} A ; I = I<sub>utile</sub> + I<sub>0</sub> = ${nb(Iu, 3)} + ${nb(I0)} = ${nb(I, 3)} A.` }; } },
       { fiche: "tsi-sumo-mot-mcc", gen: (r) => { const U = r.pick([4.5, 4.8, 6, 7.2]), Ri = r.pick([2.2, 2.5, 2.8, 3.2, 3.5]), I = U / Ri;
           return { enonce: `Roues calées (adhérence supposée infinie) : moteur sous <b>U = ${nb(U)} V</b>, résistance d'induit <b>R<sub>i</sub> = ${nb(Ri)} Ω</b>. Courant de calage ?`,
-                   reponse: I, unite: "A", explication: `Rotor bloqué : ω = 0 donc E = k·ω = 0 ; U = R<sub>i</sub>·I ⇒ I = ${nb(U)} / ${nb(Ri)} = ${nb(I, 3)} A.` }; } },
+                   reponse: I, unite: "A", explication: `Rotor bloqué : ω = 0 donc E = k·ω = 0 ; U = R<sub>i</sub>·I ⇒ I = ${FR(`${nb(U)}`, `${nb(Ri)}`)} = ${nb(I, 3)} A.` }; } },
       { fiche: "tsi-sumo-mot-mcc", gen: (r) => { const U = r.pick([4.8, 6, 7.2]), Ri = r.pick([2.5, 2.8, 3.2]), k = r.pick([5, 6, 7]), i = r.pick([30, 48, 50]), eta = r.pick([0.7, 0.72, 0.75]), R = r.pick([16, 21, 24]); const I = U / Ri, Cc = (k / 1000) * I, Cr = Cc * i * eta, F = Cr / (R / 1000);
           return { enonce: `Rotor bloqué, adhérence supposée infinie : <b>U = ${nb(U)} V</b>, <b>R<sub>i</sub> = ${nb(Ri)} Ω</b>, <b>k = ${nb(k)} × 10<sup>−3</sup> N·m·A<sup>−1</sup></b>, réducteur <b>1/${i}</b> (η<sub>r</sub> = ${nb(eta)}), roue <b>R = ${R} mm</b>. Effort que pourrait développer une roue ?`,
                    reponse: F, unite: "N", tolerance: 3, explication: `I = U/R<sub>i</sub> = ${nb(I, 3)} A ; C = k·I = ${nb(Cc * 1000, 3)} mN·m ; C<sub>roue</sub> = C·i·η<sub>r</sub> = ${nb(Cr, 3)} N·m ; F = C<sub>roue</sub>/R = ${nb(F, 3)} N — très au-dessus de ce que l'adhérence autorise.` }; } },
@@ -263,7 +264,7 @@
                    reponse: E, unite: "V", explication: `U = E + R<sub>i</sub>·I ⇒ E = ${nb(U)} − ${nb(Ri)} × ${nb(I)} = ${nb(E, 3)} V.` }; } },
       { fiche: "tsi-sumo-mot-mcc", gen: (r) => { const U = r.pick([4.8, 6, 7.2]), Ri = r.pick([2.5, 2.8, 3.2]), I = r.pas(0.2, 0.5, 0.01), k = r.pick([5, 6, 7]); const E = U - Ri * I, w = E / (k / 1000);
           return { enonce: `Moteur : <b>U = ${nb(U)} V</b>, <b>R<sub>i</sub> = ${nb(Ri)} Ω</b>, <b>I = ${nb(I)} A</b>, <b>k = ${nb(k)} × 10<sup>−3</sup> V·s·rad<sup>−1</sup></b>. Vitesse de rotation ω<sub>m</sub> du moteur ?`,
-                   reponse: w, unite: "rad/s", explication: `E = U − R<sub>i</sub>·I = ${nb(E, 3)} V ; ω<sub>m</sub> = E/k = ${nb(E, 3)} / ${nb(k / 1000)} = ${nb(w, 3)} rad/s.` }; } },
+                   reponse: w, unite: "rad/s", explication: `E = U − R<sub>i</sub>·I = ${nb(E, 3)} V ; ω<sub>m</sub> = E/k = ${FR(`${nb(E, 3)}`, `${nb(k / 1000)}`)} = ${nb(w, 3)} rad/s.` }; } },
       { fiche: "tsi-sumo-mot-mcc", gen: (r) => { const U = r.pick([4.8, 6, 7.2]), Ri = r.pick([2.5, 2.8, 3.2]), I = r.pas(0.25, 0.45, 0.01), k = r.pick([5, 6, 7]), i = r.pick([30, 48, 50]), R = r.pick([16, 21, 24]); const E = U - Ri * I, wm = E / (k / 1000), wr = wm / i, v = (wr * R) / 1000;
           return { enonce: `<b>U = ${nb(U)} V</b>, <b>R<sub>i</sub> = ${nb(Ri)} Ω</b>, <b>I = ${nb(I)} A</b>, <b>k = ${nb(k)} × 10<sup>−3</sup> V·s·rad<sup>−1</sup></b>, réducteur <b>1/${i}</b>, roue <b>R = ${R} mm</b>. Vitesse périphérique de la roue ?`,
                    reponse: v, unite: S1, tolerance: 3, explication: `E = ${nb(E, 3)} V ; ω<sub>m</sub> = E/k = ${nb(wm, 3)} rad/s ; ω<sub>r</sub> = ω<sub>m</sub>/${i} = ${nb(wr, 3)} rad/s ; v = ω<sub>r</sub>·R = ${nb(v, 3)} ${S1}.` }; } },
@@ -282,7 +283,7 @@
                    reponse: P, unite: "W", explication: `P<sub>utile</sub> = F × v = ${nb(F)} × ${nb(v)} = ${nb(P)} W (force × vitesse de translation du robot).` }; } },
       { fiche: "tsi-sumo-mot-rendement", gen: (r) => { const F = r.pas(3.5, 5, 0.02), v = r.pick([0.25, 0.3, 0.35]), U = 6, I = r.pas(0.28, 0.4, 0.01); const Pu = F * v, Pe = 2 * U * I, eta = (Pu / Pe) * 100;
           return { enonce: `Le robot pousse avec <b>${nb(F)} N</b> à <b>${nb(v)} ${S1}</b> ; chaque moteur absorbe <b>${nb(I)} A</b> sous <b>6,0 V</b>. Rendement global de la chaîne de puissance (en %) ?`,
-                   reponse: eta, unite: "%", explication: `P<sub>utile</sub> = ${nb(F)} × ${nb(v)} = ${nb(Pu, 3)} W ; P<sub>élec</sub> = 2 × 6,0 × ${nb(I)} = ${nb(Pe, 3)} W ; η = ${nb(Pu, 3)} / ${nb(Pe, 3)} = ${nb(eta, 3)} %.` }; } },
+                   reponse: eta, unite: "%", explication: `P<sub>utile</sub> = ${nb(F)} × ${nb(v)} = ${nb(Pu, 3)} W ; P<sub>élec</sub> = 2 × 6,0 × ${nb(I)} = ${nb(Pe, 3)} W ; η = ${FR(`${nb(Pu, 3)}`, `${nb(Pe, 3)}`)} = ${nb(eta, 3)} %.` }; } },
       { fiche: "tsi-sumo-mot-rendement", gen: (r) => { const Ri = r.pick([2.2, 2.5, 2.8, 3.2]), I = r.pas(0.2, 0.6, 0.01), P = 2 * Ri * I * I;
           return { enonce: `Chaque moteur (résistance d'induit <b>R<sub>i</sub> = ${nb(Ri)} Ω</b>) absorbe <b>${nb(I)} A</b>. Pertes par effet Joule dans les induits des deux moteurs ?`,
                    reponse: P, unite: "W", explication: `P<sub>J</sub> = 2 × R<sub>i</sub>·I² = 2 × ${nb(Ri)} × ${nb(I)}² = ${nb(P, 3)} W, dissipés en chaleur.` }; } },
@@ -294,7 +295,7 @@
                    reponse: P, unite: "W", explication: `Vitesse de glissement Δv = ${nb(vr)} − ${nb(vb)} = ${nb(vr - vb)} ${S1} ; P<sub>perdue</sub> = F·Δv = ${nb(F)} × ${nb(vr - vb)} = ${nb(P, 3)} W.` }; } },
       { fiche: "tsi-sumo-mot-rendement", gen: (r) => { const vr = r.pas(0.33, 0.42, 0.001), vb = r.pas(0.25, 0.32, 0.01), eta = (vb / vr) * 100;
           return { enonce: `Vitesse périphérique des roues <b>${nb(vr)} ${S1}</b>, vitesse du robot <b>${nb(vb)} ${S1}</b>. Rendement du contact roue-sol (en %) ?`,
-                   reponse: eta, unite: "%", explication: `L'effort est le même des deux côtés du contact : η<sub>contact</sub> = v<sub>robot</sub>/v<sub>roue</sub> = ${nb(vb)} / ${nb(vr)} = ${nb(eta, 3)} % (taux de glissement ${nb(100 - eta, 2)} %).` }; } },
+                   reponse: eta, unite: "%", explication: `L'effort est le même des deux côtés du contact : η<sub>contact</sub> = v<sub>robot</sub>/v<sub>roue</sub> = ${FR(`${nb(vb)}`, `${nb(vr)}`)} = ${nb(eta, 3)} % (taux de glissement ${nb(100 - eta, 2)} %).` }; } },
       { fiche: "tsi-sumo-mot-rendement", gen: (r) => { const em = r.pick([0.55, 0.6, 0.65, 0.7, 0.75]), er = r.pick([0.65, 0.72, 0.8]), ec = r.pick([0.75, 0.8, 0.85, 0.9]), eg = em * er * ec * 100;
           return { enonce: `Rendements : moteur <b>${nb(em)}</b>, réducteur <b>${nb(er)}</b>, contact roue-sol <b>${nb(ec)}</b>. Rendement global de la chaîne (en %) ?`,
                    reponse: eg, unite: "%", explication: `Étages en série : η = η<sub>m</sub> × η<sub>r</sub> × η<sub>c</sub> = ${nb(em)} × ${nb(er)} × ${nb(ec)} = ${nb(eg, 3)} %.` }; } },
@@ -309,7 +310,7 @@
                    reponse: E, unite: "W·h", explication: `E = U × Q = ${nb(U)} V × ${nb(Q / 1000)} A·h = ${nb(E)} W·h.` }; } },
       { fiche: "tsi-sumo-mot-energie", gen: (r) => { const Q = r.pick([1300, 1600, 2000, 2200, 2500]), I = r.pick([0.6, 0.8, 1, 1.2, 1.5]), t = (Q / 1000 / I) * 60;
           return { enonce: `Batterie de <b>${nb(Q)} mA·h</b> ; courant moyen absorbé par le robot (moteurs + électronique) <b>${nb(I)} A</b>. Autonomie estimée (en min) ?`,
-                   reponse: t, unite: "min", explication: `t = Q / I = ${nb(Q / 1000)} A·h / ${nb(I)} A = ${nb(Q / 1000 / I, 3)} h = ${nb(t, 3)} min.` }; } },
+                   reponse: t, unite: "min", explication: `t = ${FR(`Q`, `I`)} = ${nb(Q / 1000)} ${FR(`A·h`, `${nb(I)}`)} A = ${nb(Q / 1000 / I, 3)} h = ${nb(t, 3)} min.` }; } },
       { fiche: "tsi-sumo-mot-energie", gen: (r) => { const P = r.pick([3.72, 4.5, 5, 6, 7.5]), t = r.pick([1, 2, 3]), E = P * t * 60;
           return { enonce: `Pendant un combat de <b>${t} min</b>, les moteurs absorbent en moyenne <b>${nb(P)} W</b>. Énergie consommée (en J) ?`,
                    reponse: E, unite: "J", explication: `E = P × t = ${nb(P)} × ${t * 60} s = ${nb(E)} J.` }; } },
@@ -367,7 +368,7 @@
       // ---- PFD : accélération maximale ----
       { fiche: "tsi-sumo-dem-pfd", gen: (r) => { const m = r.pas(0.8, 1, 0.01), mu = r.pick([0.6, 0.7, 0.78, 0.8, 0.9]), Nr = Math.round(r.pas(0.55, 0.7, 0.01) * m * g * 100) / 100, a = (mu * Nr) / m;
           return { enonce: `Robot de <b>${nb(m)} kg</b> ; effort normal sur les roues motrices <b>N<sub>r</sub> = ${nb(Nr)} N</b> ; <b>µ = ${nb(mu)}</b>. Accélération maximale au démarrage sans patinage (résistances négligées) ?`,
-                   reponse: a, unite: S2, explication: `PFD : T = m·a avec T ≤ µ·N<sub>r</sub> ⇒ a<sub>max</sub> = µ·N<sub>r</sub>/m = ${nb(mu)} × ${nb(Nr)} / ${nb(m)} = ${nb(a, 3)} ${S2}.` }; } },
+                   reponse: a, unite: S2, explication: `PFD : T = m·a avec T ≤ µ·N<sub>r</sub> ⇒ a<sub>max</sub> = µ·N<sub>r</sub>/m = ${nb(mu)} × ${FR(`${nb(Nr)}`, `${nb(m)}`)} = ${nb(a, 3)} ${S2}.` }; } },
       { fiche: "tsi-sumo-dem-pfd", gen: (r) => { const m = r.pas(0.8, 1, 0.01), e = r.pick([100, 110, 120, 130]), d = r.pas(20, 55, 5), mu = r.pick([0.6, 0.7, 0.78, 0.8, 0.9]), a = (mu * g * (e - d)) / e;
           return { enonce: `Robot de <b>${nb(m)} kg</b>, <b>e = ${e} mm</b>, G à <b>d = ${d} mm</b> en avant de l'axe des roues motrices, <b>µ = ${nb(mu)}</b>. Accélération maximale sans patinage ?`,
                    reponse: a, unite: S2, explication: `N<sub>r</sub> = m·g·(e − d)/e ⇒ a<sub>max</sub> = µ·N<sub>r</sub>/m = µ·g·(e − d)/e = ${nb(mu)} × 9,81 × ${e - d}/${e} = ${nb(a, 3)} ${S2} : la masse se simplifie.` }; } },
@@ -376,10 +377,10 @@
                    reponse: T, unite: "N", explication: `PFD en projection sur l'axe du déplacement : T = m·a = ${nb(m)} × ${nb(a)} = ${nb(T)} N.` }; } },
       { fiche: "tsi-sumo-dem-pfd", gen: (r) => { const m = r.pas(0.8, 1, 0.01), T = r.pas(3.5, 5, 0.02), f = r.pick([0.2, 0.3, 0.4, 0.5]), a = (T - f) / m;
           return { enonce: `Démarrage : effort tangentiel du sol sur les roues motrices <b>T = ${nb(T)} N</b>, résistances au roulement <b>f = ${nb(f)} N</b>, masse <b>${nb(m)} kg</b>. Accélération du robot ?`,
-                   reponse: a, unite: S2, explication: `T − f = m·a ⇒ a = (${nb(T)} − ${nb(f)}) / ${nb(m)} = ${nb(a, 3)} ${S2}.` }; } },
+                   reponse: a, unite: S2, explication: `T − f = m·a ⇒ a = ${FR(`${nb(T)} − ${nb(f)}`, `${nb(m)}`)} = ${nb(a, 3)} ${S2}.` }; } },
       { fiche: "tsi-sumo-dem-pfd", gen: (r) => { const m = r.pas(0.8, 1, 0.01), a = r.pick([4, 5, 5.5, 6]), mu = r.pick([0.7, 0.78, 0.8, 0.9]), N = (m * a) / mu;
           return { enonce: `On veut <b>${nb(a)} ${S2}</b> au démarrage, sans patinage, pour un robot de <b>${nb(m)} kg</b> avec <b>µ = ${nb(mu)}</b>. Effort normal minimal sur les roues motrices ?`,
-                   reponse: N, unite: "N", explication: `m·a ≤ µ·N<sub>r</sub> ⇒ N<sub>r</sub> ≥ m·a/µ = ${nb(m)} × ${nb(a)} / ${nb(mu)} = ${nb(N, 3)} N.` }; } },
+                   reponse: N, unite: "N", explication: `m·a ≤ µ·N<sub>r</sub> ⇒ N<sub>r</sub> ≥ m·a/µ = ${nb(m)} × ${FR(`${nb(a)}`, `${nb(mu)}`)} = ${nb(N, 3)} N.` }; } },
       { fiche: "tsi-sumo-dem-pfd", gen: (r) => { const m = r.pas(80, 110, 5), e = r.pas(800, 900, 10), d = r.pas(380, 460, 10), mu = r.pick([0.7, 0.75, 0.8, 0.85, 0.9]); const P = m * g, N = (P * (e - d)) / e, T = mu * N, a = T / m;
           return { enonce: `Trottinette électrique : <b>${m} kg</b> en charge, empattement <b>${e} mm</b>, G à <b>${d} mm</b> en avant de l'axe de la roue arrière (seule motrice), <b>µ = ${nb(mu)}</b>. Accélération maximale sans patinage ?`,
                    reponse: a, unite: S2, explication: `P = ${nb(P)} N ; N<sub>ar</sub> = P·(e − d)/e = ${nb(N)} N ; T = µ·N<sub>ar</sub> = ${nb(T)} N ; a = T/m = ${nb(a, 3)} ${S2}. Même raisonnement que le robot sumo.` }; } },
@@ -389,10 +390,10 @@
       // ---- Démarrage et arrêt uniformément variés ----
       { fiche: "tsi-sumo-dem-horaires", gen: (r) => { const a = r.pick([2.5, 3, 3.5, 4, 4.5, 4.78, 5, 5.5]), v = r.pick([0.25, 0.3, 0.35, 0.4, 0.5]), t = (v / a) * 1000;
           return { enonce: `Départ arrêté, accélération constante <b>a = ${nb(a)} ${S2}</b>. Durée pour atteindre <b>${nb(v)} ${S1}</b> (en ms) ?`,
-                   reponse: t, unite: "ms", explication: `v = a·t ⇒ t = v/a = ${nb(v)} / ${nb(a)} = ${nb(t / 1000, 3)} s = ${nb(t, 3)} ms.` }; } },
+                   reponse: t, unite: "ms", explication: `v = a·t ⇒ t = v/a = ${FR(`${nb(v)}`, `${nb(a)}`)} = ${nb(t / 1000, 3)} s = ${nb(t, 3)} ms.` }; } },
       { fiche: "tsi-sumo-dem-horaires", gen: (r) => { const a = r.pick([2.5, 3, 3.5, 4, 4.5, 4.78, 5, 5.5]), v = r.pick([0.25, 0.3, 0.35, 0.4, 0.5]), x = ((v * v) / (2 * a)) * 1000;
           return { enonce: `Départ arrêté, accélération constante <b>a = ${nb(a)} ${S2}</b>. Distance parcourue pour atteindre <b>${nb(v)} ${S1}</b> (en mm) ?`,
-                   reponse: x, unite: "mm", explication: `v² = 2·a·x ⇒ x = v²/(2a) = ${nb(v)}² / (2 × ${nb(a)}) = ${nb(x / 1000, 3)} m = ${nb(x, 3)} mm.` }; } },
+                   reponse: x, unite: "mm", explication: `v² = 2·a·x ⇒ x = v²/(2a) = ${FR(`${nb(v)}²`, `2 × ${nb(a)}`)} = ${nb(x / 1000, 3)} m = ${nb(x, 3)} mm.` }; } },
       { fiche: "tsi-sumo-dem-horaires", gen: (r) => { const a = r.pick([2, 3, 4, 4.78, 5]), t = r.pick([20, 30, 40, 50, 60, 80]), v = (a * t) / 1000;
           return { enonce: `Départ arrêté, <b>a = ${nb(a)} ${S2}</b>. Vitesse atteinte au bout de <b>${t} ms</b> ?`,
                    reponse: v, unite: S1, explication: `v = a·t = ${nb(a)} × ${nb(t / 1000)} = ${nb(v, 3)} ${S1}.` }; } },
@@ -401,10 +402,10 @@
                    reponse: x, unite: "mm", explication: `x = ½·a·t² = 0,5 × ${nb(a)} × ${nb(t / 1000)}² = ${nb(x / 1000, 3)} m = ${nb(x, 3)} mm.` }; } },
       { fiche: "tsi-sumo-dem-horaires", gen: (r) => { const m = r.pas(0.85, 1, 0.01), mu = r.pick([0.6, 0.7, 0.78, 0.85]), Nr = Math.round(0.625 * m * g * 100) / 100, v = r.pick([0.25, 0.3, 0.35, 0.4]); const a = (mu * Nr) / m, x = ((v * v) / (2 * a)) * 1000;
           return { enonce: `Freinage roues motrices bloquées : <b>m = ${nb(m)} kg</b>, <b>N<sub>r</sub> = ${nb(Nr)} N</b>, <b>µ = ${nb(mu)}</b>, robot lancé à <b>${nb(v)} ${S1}</b>. Distance de freinage (en mm) ?`,
-                   reponse: x, unite: "mm", explication: `Décélération limitée par l'adhérence : a = µ·N<sub>r</sub>/m = ${nb(a, 3)} ${S2} ; x = v²/(2a) = ${nb(v)}² / (2 × ${nb(a, 3)}) = ${nb(x, 3)} mm.` }; } },
+                   reponse: x, unite: "mm", explication: `Décélération limitée par l'adhérence : a = µ·N<sub>r</sub>/m = ${nb(a, 3)} ${S2} ; x = v²/(2a) = ${FR(`${nb(v)}²`, `2 × ${nb(a, 3)}`)} = ${nb(x, 3)} mm.` }; } },
       { fiche: "tsi-sumo-dem-horaires", gen: (r) => { const v = r.pick([0.25, 0.3, 0.35, 0.4]), x = r.pick([10, 12, 15, 20, 25]), a = (v * v) / (2 * (x / 1000));
           return { enonce: `Le robot doit atteindre <b>${nb(v)} ${S1}</b> en <b>${x} mm</b> depuis l'arrêt. Accélération constante minimale ?`,
-                   reponse: a, unite: S2, explication: `v² = 2·a·x ⇒ a = v²/(2x) = ${nb(v)}² / (2 × ${nb(x / 1000)}) = ${nb(a, 3)} ${S2}.` }; } },
+                   reponse: a, unite: S2, explication: `v² = 2·a·x ⇒ a = v²/(2x) = ${FR(`${nb(v)}²`, `2 × ${nb(x / 1000)}`)} = ${nb(a, 3)} ${S2}.` }; } },
       { fiche: "tsi-sumo-dem-horaires", gen: (r) => { const acc = r.int(0, 1) === 1; let val, ok, crit, unite;
           if (acc) { val = r.pick([0.6, 0.8, 0.9, 1.2, 2.1, 3.5, 4.78, 6]); crit = `accélération au démarrage ≥ 1,0 ${S2}`; unite = S2; ok = val >= 1; }
           else { val = r.pick([0.22, 0.26, 0.28, 0.31, 0.34, 0.37, 0.45]); crit = `vitesse de translation ≥ 0,30 ${S1}`; unite = S1; ok = val >= 0.3; }
@@ -419,10 +420,10 @@
                    reponse: J * 1e6, unite: "× 10<sup>−6</sup> kg·m<sup>2</sup>", explication: `J = ½·m<sub>r</sub>·R² = 0,5 × ${nb(mr / 1000)} × ${nb(R / 1000)}² = ${nb(J * 1e6, 3)} × 10<sup>−6</sup> kg·m².` }; } },
       { fiche: "tsi-sumo-dem-inertie", gen: (r) => { const R = r.pick([16, 20, 21, 24, 30]), J = r.pas(2, 8, 0.1), meq = ((2 * J * 1e-6) / (R / 1000) ** 2) * 1000;
           return { enonce: `Les deux roues motrices ont chacune un moment d'inertie <b>J = ${nb(J)} × 10<sup>−6</sup> kg·m²</b> et un rayon <b>R = ${R} mm</b>. Masse équivalente 2·J/R² qu'elles ajoutent en translation (en g) ?`,
-                   reponse: meq, unite: "g", explication: `Roulement sans glissement (v = ω·R) : m<sub>éq</sub> = 2·J/R² = 2 × ${nb(J)}×10<sup>−6</sup> / ${nb(R / 1000)}² = ${nb(meq / 1000, 3)} kg = ${nb(meq, 3)} g.` }; } },
+                   reponse: meq, unite: "g", explication: `Roulement sans glissement (v = ω·R) : m<sub>éq</sub> = 2·J/R² = 2 × ${nb(J)}×${FR(`10<sup>−6</sup>`, `${nb(R / 1000)}²`)} = ${nb(meq / 1000, 3)} kg = ${nb(meq, 3)} g.` }; } },
       { fiche: "tsi-sumo-dem-inertie", gen: (r) => { const m = r.pas(0.85, 1, 0.01), mr = r.pick([15, 18, 20, 22, 25, 30]), T = r.pas(3.8, 5, 0.02); const ap = T / (m + mr / 1000);
           return { enonce: `Effort tangentiel du sol <b>T = ${nb(T)} N</b>, robot de <b>${nb(m)} kg</b>. Les deux roues motrices (disques de <b>${mr} g</b> chacun) ajoutent une masse équivalente 2·J/R² = <b>${mr} g</b>. Accélération en tenant compte de leur inertie ?`,
-                   reponse: ap, unite: S2, tolerance: 1, explication: `m<sub>éq</sub> = ${nb(m)} + ${nb(mr / 1000)} = ${nb(m + mr / 1000)} kg ; a' = T/m<sub>éq</sub> = ${nb(T)} / ${nb(m + mr / 1000)} = ${nb(ap, 3)} ${S2} (au lieu de ${nb(T / m, 3)} sans inertie).` }; } },
+                   reponse: ap, unite: S2, tolerance: 1, explication: `m<sub>éq</sub> = ${nb(m)} + ${nb(mr / 1000)} = ${nb(m + mr / 1000)} kg ; a' = T/m<sub>éq</sub> = ${FR(`${nb(T)}`, `${nb(m + mr / 1000)}`)} = ${nb(ap, 3)} ${S2} (au lieu de ${nb(T / m, 3)} sans inertie).` }; } },
       { fiche: "tsi-sumo-dem-inertie", gen: (r) => { const m = r.pas(0.85, 1, 0.01), mr = r.pick([15, 18, 20, 22, 25, 30]), T = r.pas(3.8, 5, 0.02); const a = T / m, ap = T / (m + mr / 1000), err = ecart(ap, a);
           return { enonce: `<b>T = ${nb(T)} N</b>, robot de <b>${nb(m)} kg</b>, masse équivalente des roues <b>${mr} g</b>. Erreur relative (en %) commise sur l'accélération si l'on néglige l'inertie des roues ?`,
                    reponse: err, unite: "%", tolerance: 3, explication: `a = T/m = ${nb(a, 4)} ${S2} ; a' = T/(m + m<sub>éq</sub>) = ${nb(ap, 4)} ${S2} ; erreur = |a' − a|/a = ${nb(err, 3)} %, à comparer à la dispersion des mesures.` }; } },
@@ -437,10 +438,10 @@
                    reponse: dN, unite: "N", explication: `ΔN<sub>r</sub> = m·a·h<sub>G</sub>/e = ${nb(m)} × ${nb(a)} × ${hG}/${e} = ${nb(dN, 3)} N.` }; } },
       { fiche: "tsi-sumo-dem-transfert", gen: (r) => { const m = r.pick([0.9, 0.95, 1]), e = 120, d = r.pick([40, 45, 50]), hG = r.pick([30, 35, 40]), mu = r.pick([0.75, 0.78, 0.8]), am = r.pick([5, 5.2, 5.4, 5.6]); const N0 = (m * g * (e - d)) / e, N = N0 + (m * am * hG) / e, ac = (mu * N) / m;
           return { enonce: `Mesure : <b>a = ${nb(am)} ${S2}</b>. Robot : <b>m = ${nb(m)} kg</b>, <b>e = 120 mm</b>, <b>d = ${d} mm</b>, <b>h<sub>G</sub> = ${hG} mm</b>, <b>µ = ${nb(mu)}</b>. Accélération permise par l'adhérence avec N<sub>r</sub> corrigé du transfert de charge (calculé à a = ${nb(am)}) ?`,
-                   reponse: ac, unite: S2, tolerance: 3, explication: `N<sub>r</sub> = ${nb(N0)} + ${nb(m)} × ${nb(am)} × ${hG}/120 = ${nb(N)} N ; a = µ·N<sub>r</sub>/m = ${nb(mu)} × ${nb(N)} / ${nb(m)} = ${nb(ac, 3)} ${S2} : le modèle corrigé encadre la mesure.` }; } },
+                   reponse: ac, unite: S2, tolerance: 3, explication: `N<sub>r</sub> = ${nb(N0)} + ${nb(m)} × ${nb(am)} × ${hG}/120 = ${nb(N)} N ; a = µ·N<sub>r</sub>/m = ${nb(mu)} × ${FR(`${nb(N)}`, `${nb(m)}`)} = ${nb(ac, 3)} ${S2} : le modèle corrigé encadre la mesure.` }; } },
       { fiche: "tsi-sumo-dem-transfert", gen: (r) => { const as = r.pick([4.2, 4.5, 4.78, 5]), am = +(as * (1 + r.pick([0.06, 0.1, 0.13, 0.16, 0.2]))).toFixed(1), ec = ecart(am, as);
           return { enonce: `Modèle statique : <b>a<sub>max</sub> = ${nb(as)} ${S2}</b>. Mesure au démarrage : <b>${nb(am)} ${S2}</b>. Écart relatif mesure / modèle (en %) ?`,
-                   reponse: ec, unite: "%", explication: `écart = |${nb(am)} − ${nb(as)}| / ${nb(as)} × 100 = ${nb(ec, 3)} %. S'il dépasse la dispersion, il doit être expliqué (ici : transfert de charge).` }; } },
+                   reponse: ec, unite: "%", explication: `écart = ${FR(`|${nb(am)} − ${nb(as)}|`, `${nb(as)}`)} × 100 = ${nb(ec, 3)} %. S'il dépasse la dispersion, il doit être expliqué (ici : transfert de charge).` }; } },
       { fiche: "tsi-sumo-dem-transfert", gen: (r) => { const m = r.pas(0.85, 1, 0.01), e = r.pick([110, 120, 130]), d = r.pas(30, 50, 5), hG = r.pick([25, 30, 35, 40]), a = r.pick([2, 3, 4, 4.5]); const N0 = (m * g * (e - d)) / e, dN = (m * a * hG) / e, N = N0 - dN;
           return { enonce: `Freinage à <b>${nb(a)} ${S2}</b> (décélération) : <b>m = ${nb(m)} kg</b>, <b>e = ${e} mm</b>, <b>d = ${d} mm</b>, <b>h<sub>G</sub> = ${hG} mm</b>. Effort normal N<sub>r</sub> sur les roues motrices arrière pendant le freinage ?`,
                    reponse: N, unite: "N", explication: `Au freinage la charge part vers l'avant : N<sub>r</sub> = m·g·(e − d)/e − m·a·h<sub>G</sub>/e = ${nb(N0)} − ${nb(dN)} = ${nb(N)} N.` }; } },
@@ -501,18 +502,18 @@
                    reponse: Um, unite: "V", explication: `U<sub>moy</sub> = α·U = ${nb(p / 100)} × ${nb(U)} = ${nb(Um)} V.` }; } },
       { fiche: "tsi-sumo-cmd-chaine", gen: (r) => { const U = r.pick([4.5, 6, 7.2]), Um = r.pick([1.5, 2, 2.5, 3, 3.6, 4]), a = (Um / U) * 100;
           return { enonce: `Batterie <b>U = ${nb(U)} V</b>. Quel rapport cyclique α (en %) faut-il imposer au pont en H pour appliquer en moyenne <b>${nb(Um)} V</b> aux moteurs ?`,
-                   reponse: a, unite: "%", explication: `α = U<sub>moy</sub>/U = ${nb(Um)} / ${nb(U)} = ${nb(a, 3)} %.` }; } },
+                   reponse: a, unite: "%", explication: `α = U<sub>moy</sub>/U = ${FR(`${nb(Um)}`, `${nb(U)}`)} = ${nb(a, 3)} %.` }; } },
       { type: "qcm", fiche: "tsi-sumo-cmd-chaine", enonce: "Dans l'architecture du robot, le pont en H est placé…", choix: ["À la frontière entre chaîne d'information et chaîne de puissance", "Dans la fonction Acquérir", "Entre le moteur et le réducteur", "Entre la roue et le sol"], bonne: 0, explication: "Il reçoit des signaux logiques (MLI) du microcontrôleur et module l'énergie de la batterie vers les moteurs." },
       // ---- CAN et seuil ----
       { fiche: "tsi-sumo-cmd-can", gen: (r) => { const n = r.pick([8, 10, 12]), V = r.pick([3.3, 5]), q = (V / 2 ** n) * 1000;
           return { enonce: `Un CAN <b>${n} bits</b> a une tension de référence <b>V<sub>ref</sub> = ${nb(V)} V</b>. Quantum q (en mV) ?`,
-                   reponse: q, unite: "mV", explication: `q = V<sub>ref</sub>/2<sup>n</sup> = ${nb(V)} / ${2 ** n} = ${nb(q, 3)} mV (2<sup>${n}</sup> = ${2 ** n}, pas ${2 ** n - 1}).` }; } },
+                   reponse: q, unite: "mV", explication: `q = V<sub>ref</sub>/2<sup>n</sup> = ${FR(`${nb(V)}`, `${2 ** n}`)} = ${nb(q, 3)} mV (2<sup>${n}</sup> = ${2 ** n}, pas ${2 ** n - 1}).` }; } },
       { fiche: "tsi-sumo-cmd-can", gen: (r) => { const n = r.pick([8, 10, 12]), N = 2 ** n - 1;
           return { enonce: `Plus grande valeur numérique que peut renvoyer un CAN <b>${n} bits</b> ?`,
                    reponse: N, unite: "", absolu: 0.5, explication: `2<sup>${n}</sup> = ${2 ** n} valeurs possibles, numérotées de 0 à ${N}.` }; } },
       { fiche: "tsi-sumo-cmd-can", gen: (r) => { const U = r.pas(0.3, 3.2, 0.05), q = 3.3 / 1024, N = Math.floor(U / q + 1e-9);
           return { enonce: `Le capteur de réflectance délivre <b>${nb(U)} V</b> sur une entrée analogique (CAN 10 bits, V<sub>ref</sub> = 3,30 V, comme la carte micro:bit). Valeur numérique N lue par le programme ?`,
-                   reponse: N, unite: "", absolu: 1, explication: `q = 3,30/1024 = 3,22 mV ; N = partie entière de (U/q) = E(${nb(U)} × 1024 / 3,30) = E(${nb(U / q, 5)}) = ${N}.` }; } },
+                   reponse: N, unite: "", absolu: 1, explication: `q = 3,30/1024 = 3,22 mV ; N = partie entière de (U/q) = E(${nb(U)} × ${FR(`1024`, `3,30`)}) = E(${nb(U / q, 5)}) = ${N}.` }; } },
       { fiche: "tsi-sumo-cmd-can", gen: (r) => { const N = r.int(80, 1000), U = (N * 3.3) / 1024;
           return { enonce: `CAN 10 bits, V<sub>ref</sub> = 3,30 V : le programme lit <b>N = ${N}</b>. Tension correspondante en entrée ?`,
                    reponse: U, unite: "V", explication: `U ≈ N·q = ${N} × 3,30/1024 = ${nb(U, 3)} V.` }; } },
@@ -528,10 +529,10 @@
       // ---- Capteur ultrasonore ----
       { fiche: "tsi-sumo-cmd-ultrason", gen: (r) => { const d = r.pas(100, 700, 10), t = ((2 * d) / 1000 / 343) * 1000;
           return { enonce: `Adversaire à <b>${d} mm</b> du capteur ultrasonore (c = 343 ${S1}). Durée entre l'émission de la salve et la réception de l'écho (en ms) ?`,
-                   reponse: t, unite: "ms", explication: `Δt = 2·d/c = 2 × ${nb(d / 1000)} / 343 = ${nb(t, 3)} ms (facteur 2 : aller-retour).` }; } },
+                   reponse: t, unite: "ms", explication: `Δt = 2·d/c = 2 × ${FR(`${nb(d / 1000)}`, `343`)} = ${nb(t, 3)} ms (facteur 2 : aller-retour).` }; } },
       { fiche: "tsi-sumo-cmd-ultrason", gen: (r) => { const t = r.pas(400, 4000, 20), d = ((343 * t * 1e-6) / 2) * 1000;
           return { enonce: `Le capteur ultrasonore mesure un écho au bout de <b>${nb(t)} µs</b> (c = 343 ${S1}). Distance de l'adversaire (en mm) ?`,
-                   reponse: d, unite: "mm", explication: `d = c·Δt/2 = 343 × ${nb(t)}×10<sup>−6</sup> / 2 = ${nb(d / 1000, 3)} m = ${nb(d, 3)} mm.` }; } },
+                   reponse: d, unite: "mm", explication: `d = c·Δt/2 = 343 × ${nb(t)}×${FR(`10<sup>−6</sup>`, `2`)} = ${nb(d / 1000, 3)} m = ${nb(d, 3)} mm.` }; } },
       { fiche: "tsi-sumo-cmd-ultrason", gen: (r) => { const d = r.pas(200, 600, 50), w = r.pick([5, 10, 15, 20]), t = ((2 * d) / 1000 / 343) * 1000, f = 1000 / (t + w);
           return { enonce: `Adversaire à <b>${d} mm</b> (c = 343 ${S1}). Le programme attend <b>${w} ms</b> entre deux salves. Fréquence de rafraîchissement de la mesure de distance ?`,
                    reponse: f, unite: "Hz", explication: `Δt = 2d/c = ${nb(t, 3)} ms ; T = ${nb(t, 3)} + ${w} = ${nb(t + w, 3)} ms ; f = 1/T = ${nb(f, 3)} Hz.` }; } },
@@ -540,7 +541,7 @@
                    reponse: x, unite: "mm", explication: `x = v·T = ${nb(v)} × ${nb(T / 1000)} = ${nb(x / 1000, 3)} m = ${nb(x, 3)} mm : négligeable devant la dynamique du combat.` }; } },
       { fiche: "tsi-sumo-cmd-ultrason", gen: (r) => { const t = r.pick([1, 1.5, 2, 2.5, 3, 5]), d = ((343 * t) / 1000 / 2) * 1000;
           return { enonce: `Le programme abandonne l'attente de l'écho au bout de <b>${nb(t)} ms</b>. Portée maximale de détection (c = 343 ${S1}, en mm) ?`,
-                   reponse: d, unite: "mm", explication: `d<sub>max</sub> = c·t/2 = 343 × ${nb(t / 1000)} / 2 = ${nb(d, 3)} mm ${d >= 300 ? "≥ 300 mm : Ex4 satisfaite." : "&lt; 300 mm : Ex4 n'est pas satisfaite."}` }; } },
+                   reponse: d, unite: "mm", explication: `d<sub>max</sub> = c·t/2 = 343 × ${FR(`${nb(t / 1000)}`, `2`)} = ${nb(d, 3)} mm ${d >= 300 ? "≥ 300 mm : Ex4 satisfaite." : "&lt; 300 mm : Ex4 n'est pas satisfaite."}` }; } },
       { fiche: "tsi-sumo-cmd-ultrason", gen: (r) => { const th = r.pick([28, 30, 32, 35]), c = Math.round(331.4 + 0.6 * th), d = r.pick([200, 250, 300, 400]), dc = (d * 343) / c;
           return { enonce: `À Papara, il fait <b>${th} °C</b> : le son se propage à <b>${c} ${S1}</b>, mais le programme calcule avec 343 ${S1}. Adversaire réellement à <b>${d} mm</b> : quelle distance le programme calcule-t-il ?`,
                    reponse: dc, unite: "mm", tolerance: 0.5, explication: `Δt = 2d/c<sub>réel</sub> ; d<sub>calc</sub> = 343·Δt/2 = ${d} × 343/${c} = ${nb(dc)} mm, soit un écart de ${nb(ecart(dc, d), 2)} % : sans conséquence pour le combat.` }; } },
@@ -555,7 +556,7 @@
                    reponse: x, unite: "mm", tolerance: 3, explication: `x<sub>1</sub> = v·t = ${nb(x1, 3)} mm ; a = µ·N<sub>r</sub>/m = ${nb(a, 3)} ${S2} ; x<sub>2</sub> = v²/(2a) = ${nb(x2, 3)} mm ; total = ${nb(x, 3)} mm ${x <= 25 ? "≤ 25 mm : Ex3 satisfaite." : "&gt; 25 mm : Ex3 non satisfaite."}` }; } },
       { fiche: "tsi-sumo-cmd-arret", gen: (r) => { const v = r.pick([0.25, 0.3, 0.35]), a = r.pick([4, 4.5, 4.78, 5, 5.5]), x2 = ((v * v) / (2 * a)) * 1000, tmax = (25 - x2) / v;
           return { enonce: `Robot à <b>${nb(v)} ${S1}</b>, décélération de freinage <b>${nb(a)} ${S2}</b>. Ex3 impose au plus 25 mm entre la détection de la bordure et l'arrêt. Retard de traitement maximal admissible (en ms) ?`,
-                   reponse: tmax, unite: "ms", tolerance: 3, explication: `Freinage : x<sub>2</sub> = v²/(2a) = ${nb(x2, 3)} mm ; il reste ${nb(25 - x2, 3)} mm à vitesse constante : t<sub>max</sub> = ${nb(25 - x2, 3)} / ${nb(v)} = ${nb(tmax, 3)} ms.` }; } },
+                   reponse: tmax, unite: "ms", tolerance: 3, explication: `Freinage : x<sub>2</sub> = v²/(2a) = ${nb(x2, 3)} mm ; il reste ${nb(25 - x2, 3)} mm à vitesse constante : t<sub>max</sub> = ${FR(`${nb(25 - x2, 3)}`, `${nb(v)}`)} = ${nb(tmax, 3)} ms.` }; } },
       { fiche: "tsi-sumo-cmd-arret", gen: (r) => { let v, t, a, x; do { v = r.pick([0.25, 0.3, 0.35]); t = r.pick([15, 20, 25, 30, 35]); a = r.pick([4, 4.5, 4.78, 5, 5.5]); x = v * t + ((v * v) / (2 * a)) * 1000; } while (x >= 24); const mg = ((25 - x) / 25) * 100;
           return { enonce: `Robot à <b>${nb(v)} ${S1}</b>, retard <b>${t} ms</b>, décélération <b>${nb(a)} ${S2}</b>. Ex3 : distance ≤ 25 mm. Marge restante, en % du niveau de l'exigence ?`,
                    reponse: mg, unite: "%", tolerance: 3, explication: `x = v·t + v²/(2a) = ${nb(v * t, 3)} + ${nb(x - v * t, 3)} = ${nb(x, 3)} mm ; marge = (25 − ${nb(x, 3)})/25 × 100 = ${nb(mg, 3)} %.` }; } },
@@ -588,7 +589,7 @@
                    choix: ["Avance en ligne droite", "Recule en ligne droite", "Tourne sur place", "Avance en décrivant un virage"], bonne: x[1],
                    explication: "Mêmes commandes positives : avance ; négatives : recul ; opposées : rotation sur place (recherche) ; différentes de même signe : virage." }; } },
       { type: "qcm", fiche: "tsi-sumo-cmd-etats", enonce: "Diagramme états-transitions du combat : laquelle de ces étiquettes est une condition de transition valide ?", choix: ["distance &lt; 300 mm", "moteurs(100, 100)", "ATTAQUE", "reculer pendant 200 ms"], bonne: 0, explication: "Une transition porte une condition (un événement, un test), jamais une action : les actions sont associées aux états." },
-      { type: "qcm", fiche: "tsi-sumo-cmd-etats", enonce: "On inverse les tests du programme : <code>if d &lt; PORTEE</code> puis <code>elif n &gt; SEUIL_LIGNE</code>. Conséquence ?", choix: ["Le robot peut sortir de l'aire pendant une attaque", "Aucune : l'ordre des tests est indifférent", "Le robot ne verra plus l'adversaire", "Le robot reculera en permanence"], bonne: 0, explication: "Le premier test vrai l'emporte : l'ordre if / elif traduit la priorité de la bordure." },
+      { type: "qcm", fiche: "tsi-sumo-cmd-etats", enonce: "On inverse les tests du programme : <code>if d &lt; PORTEE</code> puis <code>elif n &gt; SEUIL_LIGNE</code>. Conséquence ?", choix: ["Le robot peut sortir de l'aire pendant une attaque", "Aucune : l'ordre des tests est indifférent", "Le robot ne verra plus l'adversaire", "Le robot reculera en permanence"], bonne: 0, explication: "Le premier test vrai l'emporte : l'ordre if puis elif traduit la priorité de la bordure." },
       { type: "qcm", fiche: "tsi-sumo-cmd-etats", enonce: "Le robot recule au moment précis où il allait pousser l'adversaire hors du dohyō. Quelle évolution reste sûre ?", choix: ["Ne donner la priorité au recul que si l'adversaire n'est pas au contact (d &gt; 80 mm)", "Supprimer la détection de bordure pendant l'attaque", "Mettre le seuil de ligne à 0", "Rouler plus vite pour franchir la ligne"], bonne: 0, explication: "On garde la détection de bordure (sûreté) mais on l'assouplit dans le seul cas du contact avec l'adversaire (ou un état POUSSEE_FINALE limité dans le temps)." },
       { type: "qcm", fiche: "tsi-sumo-cmd-etats", enonce: "Comment le robot sort-il de l'état RECUL ?", choix: ["Après une temporisation (400 ms de recul et de rotation)", "Dès que le capteur ne voit plus la ligne", "Dès que l'adversaire est détecté", "Jamais : RECUL mène toujours à ARRET"], bonne: 0, explication: "Le retour est temporisé, pas conditionné à un capteur : le robot doit s'éloigner franchement de la bordure." }
     ],

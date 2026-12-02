@@ -1111,7 +1111,6 @@
     ["Le signal est-il transmis correctement", null, "Place le spectre du signal et la bande passante du canal sur le même axe des fréquences : le spectre est-il tout entier dedans, en partie, ou complètement à côté ?"],
     ["de quoi s'agit-il", null, "Suis le trajet de l'information : quel signal la contient au départ, lequel la transporte, quelle opération les combine, et par où passe le résultat ? La définition parle de laquelle de ces étapes ?"],
     ["quel support de transmission", null, "Le signal est-il guidé par un câble, ou part-il dans l'air ? Et dans un câble, voyage-t-il sous forme de lumière ou de courant électrique ?"],
-    ["La porteuse est émise pour un 1 et coupée", null, "C'est un cas particulier de l'ASK : l'amplitude vaut soit le maximum, soit zéro. Le cours lui donne un nom à part : lequel ?"],
     ["Quelle constante de temps", null, `τ doit être bien plus grand que la période de la porteuse, Tp = ${F(1, "fp")}, pour lisser les arches, mais bien plus petit que la durée d'un bit, Tb = ${F(1, "débit")}, pour suivre les données. Calcule Tp et Tb, puis choisis τ entre les deux.`],
     ["Quelle technologie sans fil choisir", null, "Note les besoins : portée (quelques mètres, une maison, des kilomètres), débit, consommation, vue directe ou non. Quelle technologie du tableau du cours les remplit tous ?"],
     ["de quelle technologie s'agit-il", null, "Compare au tableau du cours : quelle technologie a le plus gros débit ? Laquelle porte le plus loin ? Laquelle consomme le moins ?"],

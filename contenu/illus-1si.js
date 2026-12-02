@@ -125,8 +125,7 @@
     ["Le wattheure (Wh) est une unité de", null, "Wh = W × h : une puissance multipliée par une durée."],
     ["Quelle formule donne l'énergie", null, `Potentielle : m × g × h ; cinétique : ${F("1", "2")} × m × V² ; ressort : ${F("1", "2")} × k × x² ; condensateur : ${F("1", "2")} × C × U² ; bobine : ${F("1", "2")} × L × I² ; batterie ou pile : Q × U ; chaleur : m × c × ΔT.`],
     ["avec Q en Ah et U en V", null, "Ici, les unités ne sont pas celles du système international : multiplie-les comme des nombres, A·h × V. Que donnent des A × V ? Il reste les heures."],
-    ["la capacité d'une batterie dans E", null, "La capacité d'une batterie est écrite sur son étiquette, par exemple « 2 000 mAh » : un courant multiplié par une durée. Quelle unité ?"],
-    ["Quelle est l'unité de", null, "Dans les formules d'énergie, tout est en unités du système international (mètres, kilogrammes, secondes, henrys, farads…) pour obtenir des joules."],
+    ["Quelle est l'unité de", null, (b, q) => (/capacité d'une batterie/.test(q.enonce) ? "La capacité d'une batterie est écrite sur son étiquette, par exemple « 2 000 mAh » : un courant multiplié par une durée. Quelle unité ?" : "Dans les formules d'énergie, tout est en unités du système international (mètres, kilogrammes, secondes, henrys, farads…) pour obtenir des joules.")],
     ["la vitesse V doit être exprimée en", null, "Unités du système international : la vitesse en m/s."],
     ["Un élève calcule l'énergie cinétique", null, "La vitesse doit être en m/s : divise les km/h par 3,6 avant de la mettre au carré."],
     ["Ordre de grandeur de l'énergie stockée dans une batterie", null, "E = Q × U, en wattheures."],
@@ -905,7 +904,7 @@
     ["Algorigramme décrit en mots", (b, q) => { const s2 = stx(q), [X, Lm] = cdv(q, /A ← (\d+)[\s\S]*?A &lt; (\d+)/), P = (/A ← A \+ (\d+)/.exec(s2) || [])[1];
         return D("algo", { debut: ["A ← " + X], test: `A &lt; ${Lm} ?`, corps: [P ? "A ← A + " + P : "A ← A × 2"], fin: ["afficher A"], L: [/Quelle valeur est affichée/.test(s2) ? "valeur affichée = ?" : "passages dans le rectangle = ?"] }); },
       "Suis l'algorigramme : tant que la réponse au losange est oui, on fait le rectangle et on remonte. Compte les passages et note A à chaque fois."],
-    ["Dans un algorigramme, que représente", null, "Un algorigramme commence et finit par un ovale, et le losange y pose une question (oui / non). Il reste deux formes : l'une fait un calcul, l'autre lit ou affiche des données."],
+    ["Dans un algorigramme, que représente", null, "Un algorigramme commence et finit par un ovale, et le losange y pose une question (oui ou non). Il reste deux formes : l'une fait un calcul, l'autre lit ou affiche des données."],
     ["que contient la partie déclarative", null, "Déclarer, c'est annoncer ce qu'on va utiliser, avant de commencer les actions."],
     ["Un algorithme, c'est", null, "Un algorithme ne dépend d'aucun langage : c'est une méthode, une suite d'étapes dans un ordre précis."]
   ];

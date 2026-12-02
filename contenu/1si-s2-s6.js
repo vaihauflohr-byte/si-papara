@@ -2,6 +2,7 @@
    Cours du professeur : « Les bases de la cinématique : mouvements – trajectoires », « Équations de mouvement »
    + « Formulaire : équations de mouvement », « Modélisation d'un système mécanique : le schéma cinématique » + synthèse. */
 (function () {
+  const FR = (n, d) => (SIP.frac ? SIP.frac(n, d) : n + " / " + d);
   const nb = (x, s) => SIP.nb(x, s);
   const PI = Math.PI;
   const txt = (h) => String(h).replace(/<[^>]+>/g, "");
@@ -95,11 +96,11 @@
       { fiche: C.vit, gen: (r) => {
         const d = r.pas(10, 40, 2), t = r.int(Math.ceil(d / 1.8), Math.ceil(d / 0.6)), v = d / t;
         return { enonce: `Un fauteuil roulant électrique parcourt <b>${d} m</b> en <b>${t} s</b> dans un couloir. Vitesse moyenne ?`, reponse: v, unite: "m/s",
-          explication: `v<sub>moy</sub> = Δx / Δt = ${d} / ${t} = ${nb(v)} m/s.` }; } },
+          explication: `v<sub>moy</sub> = ${FR(`Δx`, `Δt`)} = ${FR(`${d}`, `${t}`)} = ${nb(v)} m/s.` }; } },
       { fiche: C.vit, gen: (r) => {
         const V = r.pas(30, 130, 5), v = V / 3.6;
         return { enonce: `Une ambulance roule à <b>${V} km/h</b>. Sa vitesse en m/s ?`, reponse: v, unite: "m/s",
-          explication: `1 km/h = 1000 m / 3600 s = 1/3,6 m/s → v = ${V} / 3,6 = ${nb(v)} m/s.` }; } },
+          explication: `1 km/h = 1000 ${FR(`m`, `3600`)} s = 1/3,6 m/s → v = ${FR(`${V}`, `3,6`)} = ${nb(v)} m/s.` }; } },
       { fiche: C.vit, gen: (r) => {
         const v = r.pas(0.4, 1.6, 0.1), V = v * 3.6;
         return { enonce: `Une patiente en rééducation marche avec son déambulateur à <b>${nb(v)} m/s</b>. Sa vitesse en km/h ?`, reponse: V, unite: "km/h",
@@ -107,53 +108,53 @@
       { fiche: C.vit, gen: (r) => {
         const V = r.pas(2, 8, 0.5), t = r.pas(5, 30, 5), d = V / 3.6 * t * 60;
         return { enonce: `Un tapis de marche de rééducation est réglé à <b>${nb(V)} km/h</b> pendant <b>${t} min</b>. Distance parcourue (en m) ?`, reponse: d, unite: "m",
-          explication: `On passe en unités SI : v = ${nb(V)} / 3,6 = ${nb(V / 3.6)} m/s et Δt = ${t} × 60 = ${t * 60} s. d = v·Δt = ${nb(V / 3.6)} × ${t * 60} = ${nb(d)} m.` }; } },
+          explication: `On passe en unités SI : v = ${FR(`${nb(V)}`, `3,6`)} = ${nb(V / 3.6)} m/s et Δt = ${t} × 60 = ${t * 60} s. d = v·Δt = ${nb(V / 3.6)} × ${t * 60} = ${nb(d)} m.` }; } },
       { fiche: C.vit, gen: (r) => {
         const h = r.pas(3, 24, 3), v = r.pick([0.5, 0.63, 0.8, 1, 1.6]), t = h / v;
         return { enonce: `L'ascenseur d'un hôpital monte de <b>${h} m</b> à la vitesse moyenne de <b>${nb(v)} m/s</b>. Durée du trajet ?`, reponse: t, unite: "s",
-          explication: `v = Δx / Δt → Δt = Δx / v = ${h} / ${nb(v)} = ${nb(t)} s.` }; } },
+          explication: `v = ${FR(`Δx`, `Δt`)} → Δt = ${FR(`Δx`, `v`)} = ${FR(`${h}`, `${nb(v)}`)} = ${nb(t)} s.` }; } },
       { fiche: C.vit, gen: (r) => {
         const N = r.pick([750, 1000, 1450, 1500, 2800, 3000, 3600]), w = PI * N / 30;
         return { enonce: `Le moteur d'un lève-personne tourne à <b>N = ${N} tr/min</b>. Vitesse angulaire ω ?`, reponse: w, unite: "rad/s",
-          explication: `ω = π·N / 30 = π × ${N} / 30 = ${nb(w)} rad/s (1 tour = 2π rad, 1 min = 60 s).` }; } },
+          explication: `ω = ${FR(`π·N`, `30`)} = π × ${FR(`${N}`, `30`)} = ${nb(w)} rad/s (1 tour = 2π rad, 1 min = 60 s).` }; } },
       { fiche: C.vit, gen: (r) => {
         const w = r.pas(5, 150, 5), N = 30 * w / PI;
         return { enonce: `Un arbre tourne à <b>ω = ${w} rad/s</b>. Fréquence de rotation N en tr/min ?`, reponse: N, unite: "tr/min",
-          explication: `ω = π·N / 30 → N = 30·ω / π = 30 × ${w} / π = ${nb(N)} tr/min.` }; } },
+          explication: `ω = ${FR(`π·N`, `30`)} → N = ${FR(`30·ω`, `π`)} = 30 × ${FR(`${w}`, `π`)} = ${nb(N)} tr/min.` }; } },
       { fiche: C.vit, gen: (r) => {
         const a = r.pick([15, 30, 45, 60, 75, 90, 120, 135, 150, 180, 270]), th = a * PI / 180;
         return { enonce: `Le bras d'un robot de rééducation tourne de <b>${a}°</b>. Angle en radians ?`, reponse: th, unite: "rad",
-          explication: `360° = 2π rad, donc θ = ${a} × π / 180 = ${nb(th)} rad.` }; } },
+          explication: `360° = 2π rad, donc θ = ${a} × ${FR(`π`, `180`)} = ${nb(th)} rad.` }; } },
       { fiche: C.vit, gen: (r) => {
         const a = r.pick([30, 40, 45, 50, 60, 70]), t = r.int(8, 30), th = a * PI / 180, w = th / t;
         return { enonce: `Le dossier d'un lit médicalisé se relève de <b>0°</b> à <b>${a}°</b> en <b>${t} s</b>. Vitesse angulaire moyenne en rad/s ?`, reponse: w, unite: "rad/s",
-          explication: `Δθ = ${a} × π / 180 = ${nb(th)} rad ; ω<sub>moy</sub> = Δθ / Δt = ${nb(th)} / ${t} = ${nb(w)} rad/s.` }; } },
+          explication: `Δθ = ${a} × ${FR(`π`, `180`)} = ${nb(th)} rad ; ω<sub>moy</sub> = ${FR(`Δθ`, `Δt`)} = ${FR(`${nb(th)}`, `${t}`)} = ${nb(w)} rad/s.` }; } },
       { fiche: C.vit, gen: (r) => {
         const ts = [0, 2, 4, 6, 8], xs = [0];
         for (let i = 1; i < 5; i++) xs.push(+(xs[i - 1] + 2 * r.pas(0.4, 1.2, 0.1)).toFixed(2));
         const i = r.int(0, 3), j = r.int(i + 1, 4), v = (xs[j] - xs[i]) / (ts[j] - ts[i]);
         const tab = `<table><tr><th>t (s)</th>${ts.map((t) => `<td>${t}</td>`).join("")}</tr><tr><th>x (m)</th>${xs.map((x) => `<td>${nb(x)}</td>`).join("")}</tr></table>`;
         return { enonce: `Un robot de livraison de médicaments avance dans un couloir d'hôpital. Relevé de sa position :${tab}Vitesse moyenne entre <b>t = ${ts[i]} s</b> et <b>t = ${ts[j]} s</b> ?`, reponse: v, unite: "m/s",
-          explication: `v<sub>moy</sub> = Δx / Δt = (${nb(xs[j])} − ${nb(xs[i])}) / (${ts[j]} − ${ts[i]}) = ${nb(v)} m/s.` }; } },
-      { type: "qcm", fiche: C.vit, enonce: "Ordre de grandeur de la vitesse de marche d'une personne ?", choix: ["1,4 m/s (≈ 5 km/h)", "14 m/s", "0,14 m/s", "5 m/s (≈ 18 km/h)"], bonne: 0, explication: "Un piéton marche à environ 5 km/h, soit 5 / 3,6 ≈ 1,4 m/s. 5 m/s correspond déjà à une course rapide." },
+          explication: `v<sub>moy</sub> = ${FR(`Δx`, `Δt`)} = ${FR(`${nb(xs[j])} − ${nb(xs[i])}`, `${ts[j]} − ${ts[i]}`)} = ${nb(v)} m/s.` }; } },
+      { type: "qcm", fiche: C.vit, enonce: "Ordre de grandeur de la vitesse de marche d'une personne ?", choix: ["1,4 m/s (≈ 5 km/h)", "14 m/s", "0,14 m/s", "5 m/s (≈ 18 km/h)"], bonne: 0, explication: "Un piéton marche à environ 5 km/h, soit " + FR("5", "3,6") + " ≈ 1,4 m/s. 5 m/s correspond déjà à une course rapide." },
       { fiche: C.vit, gen: (r) => {
         const V = r.pick([18, 36, 45, 54, 72, 90, 108]);
         return qcm(`Quelle est la bonne conversion de <b>${V} km/h</b> en m/s ?`, [`${nb(V / 3.6)} m/s`, `${nb(V * 3.6)} m/s`, `${nb(V / 60)} m/s`, `${nb(V * 1000 / 60)} m/s`, `${nb(V / 36)} m/s`],
-          `1 km/h = 1000 m / 3600 s : on divise par 3,6 → ${V} / 3,6 = ${nb(V / 3.6)} m/s. Multiplier par 3,6 ou diviser par 60 sont les erreurs classiques.`); } },
+          `1 km/h = ${FR("1 000 m", "3 600 s")} : on divise par 3,6 → ${FR(V, "3,6")} = ${nb(V / 3.6)} m/s. Multiplier par 3,6 ou diviser par 60 sont les erreurs classiques.`); } },
 
       // ---------- Vitesse d'un point d'un solide en rotation ----------
       { fiche: C.rot, gen: (r) => {
         const D = r.pick([300, 350, 400, 500, 600]), N = r.pas(20, 100, 5), w = PI * N / 30, R = D / 2000, V = w * R;
         return { enonce: `La roue d'un fauteuil roulant (diamètre <b>${D} mm</b>) tourne à <b>${N} tr/min</b> autour de son axe. Vitesse d'un point de sa périphérie par rapport au cadre du fauteuil ?`, reponse: V, unite: "m/s",
-          explication: `ω = π·N / 30 = π × ${N} / 30 = ${nb(w)} rad/s ; R = D / 2 = ${nb(R)} m ; V = ω·R = ${nb(w)} × ${nb(R)} = ${nb(V)} m/s.` }; } },
+          explication: `ω = ${FR(`π·N`, `30`)} = π × ${FR(`${N}`, `30`)} = ${nb(w)} rad/s ; R = ${FR(`D`, `2`)} = ${nb(R)} m ; V = ω·R = ${nb(w)} × ${nb(R)} = ${nb(V)} m/s.` }; } },
       { fiche: C.rot, gen: (r) => {
         const v = r.pick([3, 4, 5, 6, 8, 10]), D = r.pick([300, 350, 400, 500, 600]), vs = v / 3.6, R = D / 2000, w = vs / R, N = 30 * w / PI;
         return { enonce: `On veut que le fauteuil avance à <b>${v} km/h</b>, avec des roues de <b>${D} mm</b> de diamètre (roulement sans glissement : vitesse de la périphérie = vitesse du fauteuil). Fréquence de rotation N des roues ?`, reponse: N, unite: "tr/min",
-          explication: `V = ${v} / 3,6 = ${nb(vs)} m/s ; ω = V / R = ${nb(vs)} / ${nb(R)} = ${nb(w)} rad/s ; N = 30·ω / π = ${nb(N)} tr/min.` }; } },
+          explication: `V = ${FR(`${v}`, `3,6`)} = ${nb(vs)} m/s ; ω = ${FR(`V`, `R`)} = ${FR(`${nb(vs)}`, `${nb(R)}`)} = ${nb(w)} rad/s ; N = ${FR(`30·ω`, `π`)} = ${nb(N)} tr/min.` }; } },
       { fiche: C.rot, gen: (r) => {
         const OM = r.pas(0.3, 1.2, 0.1), VM = r.pas(0.5, 3, 0.1), [a, b, mot] = r.pick(FRACS), VP = VM * a / b, w = VM / OM;
         return { enonce: `Le bras OM d'un robot tourne autour de O. Le point M (<b>OM = ${nb(OM)} m</b>) a une vitesse <b>V<sub>M</sub> = ${nb(VM)} m/s</b>. Vitesse du point P situé ${mot} du bras en partant de O ?`, reponse: VP, unite: "m/s",
-          explication: `Même ω pour tous les points : ω = V<sub>M</sub> / OM = ${nb(w)} rad/s. OP = ${a}/${b} × OM = ${nb(OM * a / b)} m, donc V<sub>P</sub> = ω·OP = ${nb(VP)} m/s (V varie linéairement avec la distance à l'axe).` }; } },
+          explication: `Même ω pour tous les points : ω = ${FR(`V<sub>M</sub>`, `OM`)} = ${nb(w)} rad/s. OP = ${a}/${b} × OM = ${nb(OM * a / b)} m, donc V<sub>P</sub> = ω·OP = ${nb(VP)} m/s (V varie linéairement avec la distance à l'axe).` }; } },
       { type: "qcm", fiche: C.rot, enonce: "Un solide tourne autour de l'axe (O, z). Le vecteur vitesse V⃗<sub>A</sub> d'un point A du solide est…", choix: ["perpendiculaire à OA, tangent à la trajectoire (cercle de centre O)", "porté par OA, dirigé vers O", "porté par OA, dirigé vers l'extérieur", "parallèle à l'axe de rotation"], bonne: 0, explication: "La trajectoire de A est le cercle de centre O et de rayon OA ; la vitesse est tangente à ce cercle, donc perpendiculaire au rayon OA, de norme V<sub>A</sub> = ω·OA." },
       { type: "qcm", fiche: C.rot, enonce: "Pour un solide en rotation autour d'un axe fixe, les points situés <b>sur l'axe</b>…", choix: ["ont une vitesse nulle", "ont la vitesse la plus grande", "décrivent les plus grands cercles", "décrivent des segments de droite"], bonne: 0, explication: "V = ω·R avec R = 0 sur l'axe : ces points restent immobiles. La vitesse augmente linéairement quand on s'éloigne de l'axe." },
       { fiche: C.rot, gen: (r) => {
@@ -164,7 +165,7 @@
       { fiche: C.rot, gen: (r) => {
         const V = r.pick([0.8, 1, 1.2, 1.5, 2, 2.5]), N = r.pick([150, 200, 240, 300, 400]), w = PI * N / 30, D = 2 * V / w * 1000;
         return { enonce: `La bande d'un tapis de marche défile à <b>${nb(V)} m/s</b>. Elle est entraînée sans glissement par un rouleau qui tourne à <b>${N} tr/min</b>. Diamètre du rouleau ?`, reponse: D, unite: "mm",
-          explication: `ω = π × ${N} / 30 = ${nb(w)} rad/s ; R = V / ω = ${nb(V)} / ${nb(w)} = ${nb(V / w)} m ; D = 2R = ${nb(D)} mm.` }; } },
+          explication: `ω = π × ${FR(`${N}`, `30`)} = ${nb(w)} rad/s ; R = ${FR(`V`, `ω`)} = ${FR(`${nb(V)}`, `${nb(w)}`)} = ${nb(V / w)} m ; D = 2R = ${nb(D)} mm.` }; } },
       { fiche: C.rot, gen: (r) => {
         const D = r.pick([300, 350, 400, 500, 600]), n = r.int(5, 40), d = n * PI * D / 1000;
         return { enonce: `La roue d'un fauteuil roulant (diamètre <b>${D} mm</b>) fait <b>${n} tours</b> sans glisser. Distance parcourue par le fauteuil ?`, reponse: d, unite: "m",
@@ -179,15 +180,15 @@
       { fiche: C.acc, gen: (r) => {
         const v = r.pick([4, 6, 8, 10]), t = r.pick([1, 1.5, 2, 2.5, 3, 4]), a = v / 3.6 / t;
         return { enonce: `Un fauteuil roulant électrique passe de l'arrêt à <b>${v} km/h</b> en <b>${nb(t)} s</b>. Accélération moyenne ?`, reponse: a, unite: "m/s<sup>2</sup>",
-          explication: `Δv = ${v} / 3,6 = ${nb(v / 3.6)} m/s ; a<sub>moy</sub> = Δv / Δt = ${nb(v / 3.6)} / ${nb(t)} = ${nb(a)} m/s².` }; } },
+          explication: `Δv = ${FR(`${v}`, `3,6`)} = ${nb(v / 3.6)} m/s ; a<sub>moy</sub> = ${FR(`Δv`, `Δt`)} = ${FR(`${nb(v / 3.6)}`, `${nb(t)}`)} = ${nb(a)} m/s².` }; } },
       { fiche: C.acc, gen: (r) => {
         const V1 = r.pick([50, 60, 70, 80, 90]), V2 = r.pick([0, 20, 30]), t = r.int(3, 8), dv = (V2 - V1) / 3.6, a = dv / t;
         return { enonce: `Une ambulance ralentit de <b>${V1} km/h</b> à <b>${V2} km/h</b> en <b>${t} s</b>. Accélération moyenne (avec son signe) ?`, reponse: a, unite: "m/s<sup>2</sup>",
-          explication: `Δv = (${V2} − ${V1}) / 3,6 = ${nb(dv)} m/s ; a<sub>moy</sub> = Δv / Δt = ${nb(dv)} / ${t} = ${nb(a)} m/s² (négative : la vitesse diminue).` }; } },
+          explication: `Δv = ${FR(`${V2} − ${V1}`, `3,6`)} = ${nb(dv)} m/s ; a<sub>moy</sub> = ${FR(`Δv`, `Δt`)} = ${FR(`${nb(dv)}`, `${t}`)} = ${nb(a)} m/s² (négative : la vitesse diminue).` }; } },
       { fiche: C.acc, gen: (r) => {
         const R = r.pick([8, 10, 12, 15]), N = r.pick([1500, 2000, 2500, 3000, 4000]), w = PI * N / 30, an = w * w * R / 100;
         return { enonce: `Une centrifugeuse de laboratoire tourne à <b>${N} tr/min</b>. Accélération normale d'un tube situé à <b>${R} cm</b> de l'axe ?`, reponse: an, unite: "m/s<sup>2</sup>",
-          explication: `ω = π × ${N} / 30 = ${nb(w)} rad/s ; a<sub>n</sub> = ω²·R = ${nb(w)}² × ${nb(R / 100)} = ${nb(an)} m/s², soit environ ${nb(an / 9.81, 3)} fois g.` }; } },
+          explication: `ω = π × ${FR(`${N}`, `30`)} = ${nb(w)} rad/s ; a<sub>n</sub> = ω²·R = ${nb(w)}² × ${nb(R / 100)} = ${nb(an)} m/s², soit environ ${nb(an / 9.81, 3)} fois g.` }; } },
       { fiche: C.acc, gen: (r) => {
         const al = r.pick([2, 4, 5, 8, 10, 12]), R = r.pick([5, 8, 10, 15, 20]), at = al * R / 100;
         return { enonce: `Au démarrage, le plateau d'une centrifugeuse a une accélération angulaire <b>α = ${al} rad/s²</b>. Accélération tangentielle d'un point situé à <b>${R} cm</b> de l'axe ?`, reponse: at, unite: "m/s<sup>2</sup>",
@@ -195,7 +196,7 @@
       { fiche: C.acc, gen: (r) => {
         const V = r.pas(0.8, 2, 0.1), R = r.pas(1.5, 5, 0.5), an = V * V / R;
         return { enonce: `Un fauteuil roulant prend un virage de rayon <b>${nb(R)} m</b> à vitesse constante <b>${nb(V)} m/s</b>. Accélération normale ?`, reponse: an, unite: "m/s<sup>2</sup>",
-          explication: `a<sub>n</sub> = V² / R = ${nb(V)}² / ${nb(R)} = ${nb(an)} m/s², dirigée vers le centre du virage (même à vitesse constante !).` }; } },
+          explication: `a<sub>n</sub> = ${FR(`V²`, `R`)} = ${FR(`${nb(V)}²`, `${nb(R)}`)} = ${nb(an)} m/s², dirigée vers le centre du virage (même à vitesse constante !).` }; } },
       { type: "qcm", fiche: C.acc, enonce: "L'accélération normale a<sub>n</sub> d'un point en mouvement circulaire est dirigée…", choix: ["vers le centre de courbure de la trajectoire", "selon la tangente à la trajectoire", "vers l'extérieur de la courbe", "parallèlement à l'axe de rotation"], bonne: 0, explication: "a⃗<sub>n</sub> est portée par la normale n⃗, orientée vers l'intérieur de la courbure (vers O) ; a⃗<sub>t</sub> est portée par la tangente." },
       { type: "qcm", fiche: C.acc, enonce: "Un point A d'un disque tourne à <b>ω constante</b> (rotation uniforme). Son accélération…", choix: ["est normale, dirigée vers O, et vaut ω²·R (a<sub>t</sub> = 0)", "est nulle car ω est constante", "est tangentielle et vaut α·R", "est dirigée vers l'extérieur du disque"], bonne: 0, explication: "α = 0 donc a<sub>t</sub> = α·R = 0, mais la direction de la vitesse change sans cesse : a<sub>n</sub> = ω²·R = V²/R ≠ 0." }
     ],
@@ -254,7 +255,7 @@
     ["on connaît v<sub>0</sub>, a et la durée t ; on cherche la vitesse v", 0, "v = a·t + v<sub>0</sub> donne directement la vitesse à l'instant t."],
     ["on connaît v<sub>0</sub>, a et la durée t ; on cherche la distance parcourue", 1, "L'équation de position x = ½·a·t² + v<sub>0</sub>·t + x<sub>0</sub> donne la distance x − x<sub>0</sub>."],
     ["on connaît v<sub>0</sub>, v et a, mais pas la durée ; on cherche la distance parcourue", 2, "Sans la durée, la « formule utile » v² = v<sub>0</sub>² + 2·a·(x − x<sub>0</sub>) relie directement vitesses, accélération et distance."],
-    ["on connaît v<sub>0</sub>, v et la durée t ; on cherche l'accélération", 3, "De v = a·t + v<sub>0</sub>, on tire a = (v − v<sub>0</sub>) / t."]
+    ["on connaît v<sub>0</sub>, v et la durée t ; on cherche l'accélération", 3, "De v = a·t + v<sub>0</sub>, on tire a = " + FR("v − v<sub>0</sub>", "t") + "."]
   ];
   const FORMULES = ["v = a·t + v<sub>0</sub>", "x − x<sub>0</sub> = ½·a·t² + v<sub>0</sub>·t", "v² = v<sub>0</sub>² + 2·a·(x − x<sub>0</sub>)", "a = (v − v<sub>0</sub>) / t"];
 
@@ -275,19 +276,19 @@
       { fiche: E.mru, gen: (r) => {
         const x0 = r.int(2, 10), v0 = r.pas(0.5, 1.5, 0.1), dx = r.pas(10, 60, 5), x = x0 + dx, t = dx / v0;
         return { enonce: `Un robot de livraison part de <b>x<sub>0</sub> = ${x0} m</b> à la vitesse constante <b>v<sub>0</sub> = ${nb(v0)} m/s</b>. À quel instant atteint-il la chambre située en <b>x = ${x} m</b> ?`, reponse: t, unite: "s",
-          explication: `x = v<sub>0</sub>·t + x<sub>0</sub> → t = (x − x<sub>0</sub>) / v<sub>0</sub> = (${x} − ${x0}) / ${nb(v0)} = ${nb(t)} s.` }; } },
+          explication: `x = v<sub>0</sub>·t + x<sub>0</sub> → t = ${FR(`x − x<sub>0</sub>`, `v<sub>0</sub>`)} = ${FR(`${x} − ${x0}`, `${nb(v0)}`)} = ${nb(t)} s.` }; } },
       { fiche: E.mru, gen: (r) => {
         const d = mruTab(r);
         return { enonce: `Un brancard motorisé se déplace en MRU. Relevé de position :${d.tab}Vitesse v<sub>0</sub> du brancard ?`, reponse: d.v0, unite: "m/s",
-          explication: `En MRU, v = Δx / Δt = (${nb(d.x2)} − ${nb(d.x1)}) / (${d.t2} − ${d.t1}) = ${nb(d.v0)} m/s (pente de la droite x(t)).` }; } },
+          explication: `En MRU, v = ${FR(`Δx`, `Δt`)} = ${FR(`${nb(d.x2)} − ${nb(d.x1)}`, `${d.t2} − ${d.t1}`)} = ${nb(d.v0)} m/s (pente de la droite x(t)).` }; } },
       { fiche: E.mru, gen: (r) => {
         const d = mruTab(r);
         return { enonce: `Un brancard motorisé se déplace en MRU. Relevé de position :${d.tab}Position initiale x<sub>0</sub> (à t = 0) ?`, reponse: d.x0, unite: "m",
-          explication: `v<sub>0</sub> = (${nb(d.x2)} − ${nb(d.x1)}) / (${d.t2} − ${d.t1}) = ${nb(d.v0)} m/s ; x<sub>0</sub> = x − v<sub>0</sub>·t = ${nb(d.x1)} − ${nb(d.v0)} × ${d.t1} = ${nb(d.x0)} m.` }; } },
+          explication: `v<sub>0</sub> = ${FR(`${nb(d.x2)} − ${nb(d.x1)}`, `${d.t2} − ${d.t1}`)} = ${nb(d.v0)} m/s ; x<sub>0</sub> = x − v<sub>0</sub>·t = ${nb(d.x1)} − ${nb(d.v0)} × ${d.t1} = ${nb(d.x0)} m.` }; } },
       { fiche: E.mru, gen: (r) => {
         const V = r.pick([50, 60, 70, 80]), d = r.pas(5, 40, 5), t = d / V * 60;
         return { enonce: `Une ambulance roule à <b>${V} km/h</b> constants sur la route de ceinture. Durée pour parcourir <b>${d} km</b> (en minutes) ?`, reponse: t, unite: "min",
-          explication: `MRU : t = d / V = ${d} / ${V} = ${nb(d / V)} h, soit × 60 = ${nb(t)} min.` }; } },
+          explication: `MRU : t = ${FR(`d`, `V`)} = ${FR(`${d}`, `${V}`)} = ${nb(d / V)} h, soit × 60 = ${nb(t)} min.` }; } },
       { type: "qcm", fiche: E.mru, enonce: "En MRU, le graphe de position x(t) est…", choix: ["un segment de droite de pente v<sub>0</sub>", "une portion de parabole", "un segment horizontal", "une droite passant forcément par l'origine"], bonne: 0, explication: "x = v<sub>0</sub>·t + x<sub>0</sub> est une fonction affine : droite de pente v<sub>0</sub> et d'ordonnée à l'origine x<sub>0</sub> (pas forcément nulle). C'est v(t) qui est horizontal." },
       { type: "qcm", fiche: E.mru, enonce: "Un mouvement rectiligne uniforme (MRU) est caractérisé par…", choix: ["a = 0 et v = constante", "a = constante non nulle", "v = 0", "une vitesse qui augmente régulièrement"], bonne: 0, explication: "MRU : trajectoire droite, accélération nulle, vitesse constante v = v<sub>0</sub>." },
       { fiche: E.mru, gen: (r) => {
@@ -316,16 +317,16 @@
       { fiche: E.mruv, gen: (r) => {
         const v0 = r.pas(0, 2, 0.5), v = v0 + r.pas(1, 5, 0.5), a = r.pas(0.5, 2, 0.25), t = (v - v0) / a;
         return { enonce: `Un véhicule passe de <b>${nb(v0)} m/s</b> à <b>${nb(v)} m/s</b> avec une accélération constante <b>a = ${nb(a)} m/s²</b>. Durée de cette phase ?`, reponse: t, unite: "s",
-          explication: `v = a·t + v<sub>0</sub> → t = (v − v<sub>0</sub>) / a = (${nb(v)} − ${nb(v0)}) / ${nb(a)} = ${nb(t)} s.` }; } },
+          explication: `v = a·t + v<sub>0</sub> → t = ${FR(`v − v<sub>0</sub>`, `a`)} = ${FR(`${nb(v)} − ${nb(v0)}`, `${nb(a)}`)} = ${nb(t)} s.` }; } },
       { fiche: E.mruv, gen: (r) => {
         const t = r.pick([8, 9, 10, 11, 12, 14]), a = 100 / 3.6 / t;
         return { enonce: `Une ambulance passe de 0 à <b>100 km/h</b> en <b>${t} s</b>, avec une accélération supposée constante. Valeur de a ?`, reponse: a, unite: "m/s<sup>2</sup>",
-          explication: `v = 100 / 3,6 = ${nb(100 / 3.6)} m/s ; a = (v − v<sub>0</sub>) / t = ${nb(100 / 3.6)} / ${t} = ${nb(a)} m/s².` }; } },
+          explication: `v = ${FR(`100`, `3,6`)} = ${nb(100 / 3.6)} m/s ; a = ${FR(`v − v<sub>0</sub>`, `t`)} = ${FR(`${nb(100 / 3.6)}`, `${t}`)} = ${nb(a)} m/s².` }; } },
       { fiche: E.mruv, gen: (r) => {
         const a = r.pas(0.2, 2, 0.2), ts = [0, 1, 2, 3, 4], xs = ts.map((t) => 0.5 * a * t * t);
         const tab = `<table><tr><th>t (s)</th>${ts.map((t) => `<td>${t}</td>`).join("")}</tr><tr><th>x (m)</th>${xs.map((x) => `<td>${nb(x)}</td>`).join("")}</tr></table>`;
         return { enonce: `Un chariot part du repos (x<sub>0</sub> = 0, v<sub>0</sub> = 0) avec une accélération constante. Relevé :${tab}Accélération a ?`, reponse: a, unite: "m/s<sup>2</sup>",
-          explication: `x = ½·a·t² → a = 2·x / t². Avec t = 4 s : a = 2 × ${nb(xs[4])} / 16 = ${nb(a)} m/s² (x est multiplié par 4 quand t double : c'est une parabole).` }; } },
+          explication: `x = ½·a·t² → a = ${FR(`2·x`, `t²`)}. Avec t = 4 s : a = 2 × ${FR(`${nb(xs[4])}`, `16`)} = ${nb(a)} m/s² (x est multiplié par 4 quand t double : c'est une parabole).` }; } },
       { type: "qcm", fiche: E.mruv, enonce: "En MRUV, le graphe de vitesse v(t) est…", choix: ["un segment de droite de pente a", "une portion de parabole", "un segment horizontal", "une hyperbole"], bonne: 0, explication: "v = a·t + v<sub>0</sub> est affine : droite de pente a. C'est x(t) qui est une parabole et a(t) qui est horizontal." },
       { type: "qcm", fiche: E.mruv, enonce: "Un mobile a une vitesse <b>v &gt; 0</b> et une accélération <b>a &lt; 0</b>. Il…", choix: ["ralentit (décélération)", "accélère", "recule forcément", "est à l'arrêt"], bonne: 0, explication: "a &lt; 0 alors que v &gt; 0 : la vitesse diminue, c'est une décélération (freinage)." },
       { fiche: E.mruv, gen: (r) => {
@@ -341,7 +342,7 @@
       { fiche: E.frein, gen: (r) => {
         const V = r.pick([30, 50, 70, 90, 110, 130]), a = r.pick([5, 6, 7, 8]), v0 = V / 3.6, d = v0 * v0 / (2 * a);
         return { enonce: `Une voiture roule à <b>${V} km/h</b> et freine avec une décélération constante <b>a = −${a} m/s²</b>. Distance de freinage jusqu'à l'arrêt ?`, reponse: d, unite: "m",
-          explication: `v<sub>0</sub> = ${V} / 3,6 = ${nb(v0)} m/s. 0 = v<sub>0</sub>² + 2·a·d → d = v<sub>0</sub>² / (2·|a|) = ${nb(v0)}² / ${2 * a} = ${nb(d)} m.` }; } },
+          explication: `v<sub>0</sub> = ${FR(`${V}`, `3,6`)} = ${nb(v0)} m/s. 0 = v<sub>0</sub>² + 2·a·d → d = ${FR(`v<sub>0</sub>²`, `2·|a|`)} = ${FR(`${nb(v0)}²`, `${2 * a}`)} = ${nb(d)} m.` }; } },
       { fiche: E.frein, gen: (r) => {
         const a = r.pas(0.2, 1, 0.1), d = r.pas(1, 10, 0.5), v = Math.sqrt(2 * a * d);
         return { enonce: `Un chariot de brancardage part du repos avec <b>a = ${nb(a)} m/s²</b>. Vitesse atteinte après <b>${nb(d)} m</b> ?`, reponse: v, unite: "m/s",
@@ -349,11 +350,11 @@
       { fiche: E.frein, gen: (r) => {
         const V = r.pick([4, 6, 8, 10]), d = r.pick([0.5, 1, 1.5, 2]), v0 = V / 3.6, a = -v0 * v0 / (2 * d);
         return { enonce: `Un fauteuil roulant électrique roulant à <b>${V} km/h</b> doit s'arrêter sur <b>${nb(d)} m</b>. Accélération constante nécessaire (avec son signe) ?`, reponse: a, unite: "m/s<sup>2</sup>",
-          explication: `v<sub>0</sub> = ${nb(v0)} m/s ; 0 = v<sub>0</sub>² + 2·a·d → a = −v<sub>0</sub>² / (2·d) = −${nb(v0 * v0)} / ${nb(2 * d)} = ${nb(a)} m/s².` }; } },
+          explication: `v<sub>0</sub> = ${nb(v0)} m/s ; 0 = v<sub>0</sub>² + 2·a·d → a = −${FR(`v<sub>0</sub>²`, `2·d`)} = −${FR(`${nb(v0 * v0)}`, `${nb(2 * d)}`)} = ${nb(a)} m/s².` }; } },
       { fiche: E.frein, gen: (r) => {
         const V = r.pick([30, 50, 70, 90, 110]), a = r.pick([4, 5, 6, 7, 8]), v0 = V / 3.6, t = v0 / a;
         return { enonce: `Une voiture à <b>${V} km/h</b> freine avec <b>a = −${a} m/s²</b> (constante). Durée du freinage jusqu'à l'arrêt ?`, reponse: t, unite: "s",
-          explication: `0 = a·t + v<sub>0</sub> → t = v<sub>0</sub> / |a| = ${nb(v0)} / ${a} = ${nb(t)} s.` }; } },
+          explication: `0 = a·t + v<sub>0</sub> → t = ${FR(`v<sub>0</sub>`, `|a|`)} = ${FR(`${nb(v0)}`, `${a}`)} = ${nb(t)} s.` }; } },
       { fiche: E.frein, gen: (r) => {
         const V = r.pick([50, 70, 90, 110, 130]), tr = r.pick([0.75, 1, 1.5, 2]), a = r.pick([5, 6, 7, 8]), v0 = V / 3.6, dr = v0 * tr, df = v0 * v0 / (2 * a);
         return { enonce: `Un conducteur roule à <b>${V} km/h</b>. Temps de réaction : <b>${nb(tr)} s</b> (MRU), puis freinage à <b>a = −${a} m/s²</b>. Distance d'arrêt totale ?`, reponse: dr + df, unite: "m", tolerance: 3,
@@ -369,11 +370,11 @@
       { fiche: E.trap, gen: (r) => {
         const V = r.pick([0.2, 0.25, 0.3, 0.4, 0.5]), a = r.pick([0.1, 0.2, 0.25, 0.5]), t = V / a;
         return { enonce: `Le plateau d'une table d'examen médicale est déplacé par un axe motorisé. Phase 1 : il accélère de 0 à <b>${nb(V)} m/s</b> avec <b>a = ${nb(a)} m/s²</b>. Durée de la phase d'accélération ?`, reponse: t, unite: "s",
-          explication: `MRUV : V = a·t<sub>1</sub> → t<sub>1</sub> = V / a = ${nb(V)} / ${nb(a)} = ${nb(t)} s.` }; } },
+          explication: `MRUV : V = a·t<sub>1</sub> → t<sub>1</sub> = ${FR(`V`, `a`)} = ${FR(`${nb(V)}`, `${nb(a)}`)} = ${nb(t)} s.` }; } },
       { fiche: E.trap, gen: (r) => {
         const V = r.pick([0.2, 0.25, 0.3, 0.4, 0.5]), a = r.pick([0.1, 0.2, 0.25, 0.5]), d = V * V / (2 * a) * 100;
         return { enonce: `Le plateau d'une table d'examen accélère de 0 à <b>${nb(V)} m/s</b> avec <b>a = ${nb(a)} m/s²</b>. Distance parcourue pendant cette phase (en cm) ?`, reponse: d, unite: "cm",
-          explication: `d<sub>1</sub> = V² / (2·a) = ${nb(V)}² / (2 × ${nb(a)}) = ${nb(d / 100)} m = ${nb(d)} cm (ou ½·a·t<sub>1</sub>² avec t<sub>1</sub> = ${nb(V / a)} s).` }; } },
+          explication: `d<sub>1</sub> = ${FR(`V²`, `2·a`)} = ${FR(`${nb(V)}²`, `2 × ${nb(a)}`)} = ${nb(d / 100)} m = ${nb(d)} cm (ou ½·a·t<sub>1</sub>² avec t<sub>1</sub> = ${nb(V / a)} s).` }; } },
       { fiche: E.trap, gen: (r) => {
         const V = r.pick([0.63, 1, 1.6]), ta = r.pick([1.5, 2, 2.5]), tp = r.int(3, 15), td = r.pick([1.5, 2, 2.5]), d = V * (ta / 2 + tp + td / 2);
         return { enonce: `L'ascenseur d'un hôpital : accélération de 0 à <b>${nb(V)} m/s</b> en <b>${nb(ta)} s</b>, palier à ${nb(V)} m/s pendant <b>${tp} s</b>, puis décélération jusqu'à l'arrêt en <b>${nb(td)} s</b>. Hauteur parcourue ?`, reponse: d, unite: "m",
@@ -381,11 +382,11 @@
       { fiche: E.trap, gen: (r) => {
         const V = r.pick([0.5, 1, 1.5]), a = r.pick([0.5, 1]), D = r.int(5, 30), da = V * V / (2 * a), tp = (D - 2 * da) / V;
         return { enonce: `Un robot de livraison doit parcourir <b>${D} m</b> : accélération <b>a = ${nb(a)} m/s²</b> jusqu'à <b>V = ${nb(V)} m/s</b>, palier, puis décélération symétrique (−${nb(a)} m/s²). Durée du palier ?`, reponse: tp, unite: "s",
-          explication: `d<sub>acc</sub> = d<sub>déc</sub> = V²/(2a) = ${nb(da)} m. Palier : d<sub>2</sub> = ${D} − 2 × ${nb(da)} = ${nb(D - 2 * da)} m, à V constante : t<sub>2</sub> = d<sub>2</sub> / V = ${nb(tp)} s.` }; } },
+          explication: `d<sub>acc</sub> = d<sub>déc</sub> = V²/(2a) = ${nb(da)} m. Palier : d<sub>2</sub> = ${D} − 2 × ${nb(da)} = ${nb(D - 2 * da)} m, à V constante : t<sub>2</sub> = ${FR(`d<sub>2</sub>`, `V`)} = ${nb(tp)} s.` }; } },
       { fiche: E.trap, gen: (r) => {
         const V = r.pick([0.5, 1, 1.5]), a = r.pick([0.5, 1]), D = r.int(5, 30), da = V * V / (2 * a), tp = (D - 2 * da) / V, T = 2 * V / a + tp;
         return { enonce: `Un robot de livraison parcourt <b>${D} m</b> avec un profil en trapèze : <b>a = ±${nb(a)} m/s²</b>, vitesse de palier <b>V = ${nb(V)} m/s</b>. Durée totale du déplacement ?`, reponse: T, unite: "s",
-          explication: `t<sub>acc</sub> = t<sub>déc</sub> = V/a = ${nb(V / a)} s ; d<sub>acc</sub> = d<sub>déc</sub> = ${nb(da)} m ; t<sub>palier</sub> = (${D} − ${nb(2 * da)}) / ${nb(V)} = ${nb(tp)} s ; T = ${nb(2 * V / a)} + ${nb(tp)} = ${nb(T)} s.` }; } },
+          explication: `t<sub>acc</sub> = t<sub>déc</sub> = V/a = ${nb(V / a)} s ; d<sub>acc</sub> = d<sub>déc</sub> = ${nb(da)} m ; t<sub>palier</sub> = ${FR(`${D} − ${nb(2 * da)}`, `${nb(V)}`)} = ${nb(tp)} s ; T = ${nb(2 * V / a)} + ${nb(tp)} = ${nb(T)} s.` }; } },
       { fiche: E.trap, gen: (r) => {
         const V = r.pick([0.2, 0.25, 0.3]), ta = r.pick([1, 1.5, 2]), tp = r.int(4, 12), td = r.pick([0.5, 1, 1.5]);
         const tab = `<table><tr><th>Phase</th><th>Durée</th><th>Vitesse</th></tr><tr><td>1 · accélération</td><td>${nb(ta)} s</td><td>0 → ${nb(V)} m/s</td></tr><tr><td>2 · palier</td><td>${tp} s</td><td>${nb(V)} m/s</td></tr><tr><td>3 · décélération</td><td>${nb(td)} s</td><td>${nb(V)} → 0 m/s</td></tr></table>`;
@@ -394,7 +395,7 @@
             explication: `Phase 3 : MRUV de ${nb(V)} m/s à 0 → d<sub>3</sub> = ½·V·t<sub>3</sub> = 0,5 × ${nb(V)} × ${nb(td)} = ${nb(d3 / 100)} m = ${nb(d3)} cm (aire du triangle sous v(t)).` }; }
         const a3 = -V / td;
         return { enonce: `Déplacement du chariot d'un lève-personne sur son rail :${tab}Accélération pendant la phase 3 (avec son signe) ?`, reponse: a3, unite: "m/s<sup>2</sup>",
-          explication: `a<sub>3</sub> = (v − v<sub>0</sub>) / t<sub>3</sub> = (0 − ${nb(V)}) / ${nb(td)} = ${nb(a3)} m/s² (négative : décélération).` }; } },
+          explication: `a<sub>3</sub> = ${FR(`v − v<sub>0</sub>`, `t<sub>3</sub>`)} = ${FR(`0 − ${nb(V)}`, `${nb(td)}`)} = ${nb(a3)} m/s² (négative : décélération).` }; } },
       { type: "qcm", fiche: E.trap, enonce: "Dans un profil de vitesse en trapèze, pendant quelle phase l'accélération est-elle nulle ?", choix: ["Le palier (vitesse constante, MRU)", "La phase d'accélération", "La phase de décélération", "Aucune : a n'est jamais nulle"], bonne: 0, explication: "Au palier la vitesse est constante : c'est un MRU, a = 0. Les phases 1 et 3 sont des MRUV (a > 0 puis a < 0)." },
       { type: "qcm", fiche: E.trap, enonce: "Sur un graphe v(t), la distance parcourue correspond à…", choix: ["l'aire sous la courbe v(t)", "la pente de la courbe v(t)", "la valeur maximale de v", "la durée totale du mouvement"], bonne: 0, explication: "Distance = aire sous v(t) (rectangle au palier, triangles pour les phases d'accélération et de décélération). La pente de v(t), c'est l'accélération." },
       { type: "qcm", fiche: E.trap, enonce: "Accélération et décélération valent ±a. Si la distance à parcourir est <b>inférieure à V²/a</b>…", choix: ["la vitesse V n'est jamais atteinte : profil triangulaire, sans palier", "le palier dure plus longtemps", "l'accélération devient nulle", "le mouvement devient uniforme"], bonne: 0, explication: "Accélérer jusqu'à V puis freiner demande V²/(2a) + V²/(2a) = V²/a. Si la distance est plus courte, on doit freiner avant d'atteindre V." },
@@ -403,19 +404,19 @@
       { fiche: E.rot, gen: (r) => {
         const N = r.pick([30, 45, 60, 90, 120]), t = r.int(5, 30), w = PI * N / 30, th = w * t;
         return { enonce: `Le plateau d'un agitateur de laboratoire tourne à <b>${N} tr/min</b> constants. Angle parcouru en <b>${t} s</b> (en rad) ?`, reponse: th, unite: "rad",
-          explication: `MCU : θ = ω·t avec ω = π × ${N} / 30 = ${nb(w)} rad/s → θ = ${nb(w)} × ${t} = ${nb(th)} rad (soit ${nb(th / (2 * PI))} tours).` }; } },
+          explication: `MCU : θ = ω·t avec ω = π × ${FR(`${N}`, `30`)} = ${nb(w)} rad/s → θ = ${nb(w)} × ${t} = ${nb(th)} rad (soit ${nb(th / (2 * PI))} tours).` }; } },
       { fiche: E.rot, gen: (r) => {
         const al = r.pick([20, 25, 40, 50]), N = r.pick([1500, 2000, 3000, 4000]), w = PI * N / 30, t = w / al;
         return { enonce: `Une centrifugeuse démarre avec <b>α = ${al} rad/s²</b> (constante). Durée pour atteindre <b>${N} tr/min</b> ?`, reponse: t, unite: "s",
-          explication: `ω = π × ${N} / 30 = ${nb(w)} rad/s ; ω = α·t (ω<sub>0</sub> = 0) → t = ω / α = ${nb(w)} / ${al} = ${nb(t)} s.` }; } },
+          explication: `ω = π × ${FR(`${N}`, `30`)} = ${nb(w)} rad/s ; ω = α·t (ω<sub>0</sub> = 0) → t = ${FR(`ω`, `α`)} = ${FR(`${nb(w)}`, `${al}`)} = ${nb(t)} s.` }; } },
       { fiche: E.rot, gen: (r) => {
         const al = r.pick([10, 20, 25, 40]), t = r.int(2, 8), th = 0.5 * al * t * t, n = th / (2 * PI);
         return { enonce: `Une centrifugeuse démarre de l'arrêt avec <b>α = ${al} rad/s²</b>. Nombre de tours effectués pendant les <b>${t} premières secondes</b> ?`, reponse: n, unite: "tours",
-          explication: `MCUV : θ = ½·α·t² = 0,5 × ${al} × ${t}² = ${nb(th)} rad ; nombre de tours = θ / 2π = ${nb(n)} tours.` }; } },
+          explication: `MCUV : θ = ½·α·t² = 0,5 × ${al} × ${t}² = ${nb(th)} rad ; nombre de tours = ${FR(`θ`, `2π`)} = ${nb(n)} tours.` }; } },
       { fiche: E.rot, gen: (r) => {
         const N = r.pick([1500, 2000, 3000]), n = r.pick([50, 80, 100, 150, 200]), w0 = PI * N / 30, th = 2 * PI * n, al = -w0 * w0 / (2 * th);
         return { enonce: `Une centrifugeuse tournant à <b>${N} tr/min</b> s'arrête en <b>${n} tours</b> (décélération constante). Accélération angulaire α (avec son signe) ?`, reponse: al, unite: "rad/s<sup>2</sup>",
-          explication: `ω<sub>0</sub> = ${nb(w0)} rad/s ; θ − θ<sub>0</sub> = 2π × ${n} = ${nb(th)} rad. 0 = ω<sub>0</sub>² + 2·α·(θ − θ<sub>0</sub>) → α = −ω<sub>0</sub>² / (2·Δθ) = ${nb(al)} rad/s².` }; } },
+          explication: `ω<sub>0</sub> = ${nb(w0)} rad/s ; θ − θ<sub>0</sub> = 2π × ${n} = ${nb(th)} rad. 0 = ω<sub>0</sub>² + 2·α·(θ − θ<sub>0</sub>) → α = −${FR(`ω<sub>0</sub>²`, `2·Δθ`)} = ${nb(al)} rad/s².` }; } },
       { fiche: E.rot, gen: (r) => {
         const al = r.pick([2, 4, 5, 8]), n = r.pick([1, 2, 3, 5]), th = 2 * PI * n, w = Math.sqrt(2 * al * th);
         return { enonce: `Un plateau tournant démarre de l'arrêt avec <b>α = ${al} rad/s²</b>. Vitesse angulaire atteinte après <b>${n} tour${n > 1 ? "s" : ""}</b> ?`, reponse: w, unite: "rad/s",
@@ -423,7 +424,7 @@
       { fiche: E.rot, gen: (r) => {
         const N = r.pick([60, 80, 100, 120]), al = r.pick([2, 3, 4, 5]), w0 = PI * N / 30, t = w0 / al;
         return { enonce: `Les roues d'un fauteuil tournent à <b>${N} tr/min</b>. On freine avec <b>α = −${al} rad/s²</b>. Durée jusqu'à l'arrêt ?`, reponse: t, unite: "s",
-          explication: `ω<sub>0</sub> = π × ${N} / 30 = ${nb(w0)} rad/s ; 0 = α·t + ω<sub>0</sub> → t = ω<sub>0</sub> / |α| = ${nb(t)} s.` }; } },
+          explication: `ω<sub>0</sub> = π × ${FR(`${N}`, `30`)} = ${nb(w0)} rad/s ; 0 = α·t + ω<sub>0</sub> → t = ${FR(`ω<sub>0</sub>`, `|α|`)} = ${nb(t)} s.` }; } },
       { fiche: E.rot, gen: (r) => {
         const th0 = r.pas(0.2, 1, 0.1), w = r.pas(0.2, 1.5, 0.1), t = r.int(2, 10), th = w * t + th0;
         return { enonce: `Le bras d'un robot part de <b>θ<sub>0</sub> = ${nb(th0)} rad</b> et tourne à <b>ω = ${nb(w)} rad/s</b> constante. Position angulaire à <b>t = ${t} s</b> ?`, reponse: th, unite: "rad",
@@ -483,7 +484,7 @@
       surf: null, ex: ["une roue fixée par ses écrous sur le moyeu", "deux pièces soudées entre elles", "le guidon serré sur la potence d'un vélo"],
       symb: "les traits des deux pièces réunis par un petit triangle noirci (pièces soudées)" },
     { k: "piv", nom: "Pivot", T: [], R: ["x"], code: "0T + 1R", tc: 3, axe: "d'axe (O, {a})",
-      surf: "cylindre / cylindre, avec deux arrêts axiaux (épaulements)", ex: ["la roue d'un fauteuil roulant sur son axe", "une charnière de porte", "le levier A de la perforatrice sur le bâti B"],
+      surf: "cylindre-cylindre, avec deux arrêts axiaux (épaulements)", ex: ["la roue d'un fauteuil roulant sur son axe", "une charnière de porte", "le levier A de la perforatrice sur le bâti B"],
       symb: "vu de côté : un rectangle traversé par l'arbre, avec un petit trait d'arrêt perpendiculaire à l'arbre de chaque côté" },
     { k: "gli", nom: "Glissière", T: ["x"], R: [], code: "1T + 0R", tc: 3, axe: "d'axe (O, {a})",
       surf: "surfaces prismatiques (section non circulaire, par exemple en queue d'aronde)", ex: ["un tiroir dans son meuble", "le coulisseau d'un pied à coulisse sur sa règle"],
@@ -492,25 +493,25 @@
       surf: "filetage d'une vis dans le taraudage d'un écrou", ex: ["une vis dans son écrou", "la vis de serrage d'un étau", "la vis d'un cric de voiture"],
       symb: "un rectangle traversé par l'arbre, avec un trait en zigzag (le filet) dessiné à l'intérieur" },
     { k: "pg", nom: "Pivot glissant", T: ["x"], R: ["x"], code: "1T + 1R", tc: 3, axe: "d'axe (O, {a})",
-      surf: "cylindre / cylindre, sans arrêt axial", ex: ["la tige d'un vérin dans son corps", "le poinçon C de la perforatrice dans le bâti B"],
+      surf: "cylindre-cylindre, sans arrêt axial", ex: ["la tige d'un vérin dans son corps", "le poinçon C de la perforatrice dans le bâti B"],
       symb: "vu de côté : un rectangle traversé par l'arbre, sans aucun trait d'arrêt" },
     { k: "sad", nom: "Sphérique à doigt", T: [], R: ["y", "z"], code: "0T + 2R", tc: 3, axe: "de centre O (rotation autour de {a} bloquée)",
       surf: null, ex: ["le levier de vitesses d'une voiture", "le joystick d'un fauteuil roulant électrique (le manche ne tourne pas sur lui-même)"],
       symb: "le symbole de la rotule, avec en plus un petit doigt engagé dans une rainure" },
     { k: "rot", nom: "Rotule (sphérique)", T: [], R: ["x", "y", "z"], code: "0T + 3R", tc: 3, axe: "de centre O",
-      surf: "sphère / sphère (boule dans une cage sphérique)", ex: ["la boule d'attelage d'une remorque", "l'articulation de la hanche (modèle simplifié)"],
+      surf: "sphère-sphère (boule dans une cage sphérique)", ex: ["la boule d'attelage d'une remorque", "l'articulation de la hanche (modèle simplifié)"],
       symb: "un cercle (la sphère) enveloppé par un arc de cercle (la cage)" },
     { k: "ap", nom: "Appui plan", T: ["x", "y"], R: ["z"], code: "2T + 1R", tc: 3, axe: "de normale (O, {c})",
-      surf: "plan / plan", ex: ["un fer à repasser sur sa planche", "un livre posé à plat sur une table"],
+      surf: "plan-plan", ex: ["un fer à repasser sur sa planche", "un livre posé à plat sur une table"],
       symb: "deux traits parallèles (deux plaques) accolés l'un à l'autre" },
     { k: "lr", nom: "Linéaire rectiligne", T: ["x", "y"], R: ["x", "z"], code: "2T + 2R", tc: 1, axe: "de ligne de contact (O, {a}) et de normale {c}",
-      surf: "cylindre / plan (contact le long d'une ligne droite)", ex: ["un rouleau à pâtisserie posé sur une table", "un crayon rond posé à plat sur un bureau"],
+      surf: "cylindre-plan (contact le long d'une ligne droite)", ex: ["un rouleau à pâtisserie posé sur une table", "un crayon rond posé à plat sur un bureau"],
       symb: "un dièdre (triangle) dont l'arête repose sur un trait (le plan)" },
     { k: "la", nom: "Linéaire annulaire", T: ["x"], R: ["x", "y", "z"], code: "1T + 3R", tc: 2, axe: "de centre O et d'axe (O, {a})",
-      surf: "sphère / cylindre (sphère dans un alésage)", ex: ["une bille enfermée dans un tube", "une boule en bout de tige coulissant dans un alésage"],
+      surf: "sphère-cylindre (sphère dans un alésage)", ex: ["une bille enfermée dans un tube", "une boule en bout de tige coulissant dans un alésage"],
       symb: "un cercle (la sphère) placé entre deux traits parallèles (le cylindre)" },
     { k: "pon", nom: "Ponctuelle", T: ["x", "y"], R: ["x", "y", "z"], code: "2T + 3R", tc: 0, axe: "de normale (O, {c})",
-      surf: "sphère / plan", ex: ["une bille posée sur une table", "le levier A appuyant sur la tête du poinçon C de la perforatrice"],
+      surf: "sphère-plan", ex: ["une bille posée sur une table", "le levier A appuyant sur la tête du poinçon C de la perforatrice"],
       symb: "une pointe (ou un petit arc de sphère) posée sur un trait (le plan)" }
   ];
   LI.forEach((l) => { l.nT = l.T.length; l.nR = l.R.length; l.ddl = l.comb ? 1 : l.nT + l.nR; l.nomc = l.nom.toLowerCase(); });
@@ -624,7 +625,7 @@
         const faux = (l) => { const d = l.ddl === 0 ? 1 : l.ddl === 5 ? 4 : l.ddl + r.pick([-1, 1]); return `La liaison ${l.nomc} possède ${d} ddl`; };
         return qcm("Une seule de ces affirmations est vraie. Laquelle ?", [`La liaison ${ls[0].nomc} possède ${ls[0].ddl} ddl`, ...ls.slice(1).map(faux)],
           `${ls.map((l) => `${l.nom} : ${l.ddl} ddl (${l.code})`).join(" ; ")}.`); } },
-      { type: "qcm", fiche: L.noms, enonce: "Exemple du cours : entre les classes 0 et A, les surfaces de contact sont cylindriques d'axe y et les ddl sont <b>Ty et Ry</b>. Liaison ?", choix: ["Pivot glissant d'axe y", "Pivot d'axe y", "Glissière d'axe y", "Linéaire annulaire d'axe y"], bonne: 0, explication: "Une translation et une rotation indépendantes le long / autour du même axe : pivot glissant d'axe (O, y). Le pivot n'a que Ry, la glissière que Ty." },
+      { type: "qcm", fiche: L.noms, enonce: "Exemple du cours : entre les classes 0 et A, les surfaces de contact sont cylindriques d'axe y et les ddl sont <b>Ty et Ry</b>. Liaison ?", choix: ["Pivot glissant d'axe y", "Pivot d'axe y", "Glissière d'axe y", "Linéaire annulaire d'axe y"], bonne: 0, explication: "Une translation et une rotation indépendantes le long du même axe et autour de lui : pivot glissant d'axe (O, y). Le pivot n'a que Ry, la glissière que Ty." },
       { type: "qcm", fiche: L.noms, enonce: "Degrés de liberté d'une liaison <b>sphérique à doigt</b> ?", choix: ["2 rotations (0T + 2R)", "3 rotations (0T + 3R)", "1 translation et 1 rotation (1T + 1R)", "2 translations (2T + 0R)"], bonne: 0, explication: "C'est une rotule dont le doigt, engagé dans une rainure, bloque une des trois rotations : il en reste 2." },
       { type: "qcm", fiche: L.noms, enonce: "Quelle liaison possède le plus de degrés de liberté (5) ?", choix: ["La ponctuelle (sphère / plan)", "La rotule", "La linéaire annulaire", "L'appui plan"], bonne: 0, explication: "Ponctuelle : 2T + 3R = 5 ddl. Seule la translation selon la normale au plan est interdite. Plus la zone de contact est petite, plus il y a de ddl." },
 
@@ -669,11 +670,11 @@
       { fiche: L.tors, gen: (r) => {
         const p = r.pick([2, 3, 4, 5]), N = r.pick([300, 600, 900, 1200, 1500]), V = p * N / 60;
         return { enonce: `La vis d'un vérin électrique (pas <b>p = ${p} mm</b>) tourne à <b>${N} tr/min</b>. Vitesse de translation de l'écrou ?`, reponse: V, unite: "mm/s",
-          explication: `N = ${N} / 60 = ${nb(N / 60)} tr/s ; à chaque tour l'écrou avance de ${p} mm : V = p × N = ${p} × ${nb(N / 60)} = ${nb(V)} mm/s.` }; } },
+          explication: `N = ${FR(`${N}`, `60`)} = ${nb(N / 60)} tr/s ; à chaque tour l'écrou avance de ${p} mm : V = p × N = ${p} × ${nb(N / 60)} = ${nb(V)} mm/s.` }; } },
       { fiche: L.tors, gen: (r) => {
         const p = r.pick([2, 2.5, 4, 5]), c = r.pas(40, 200, 20), n = c / p;
         return { enonce: `Pour relever le dossier d'un lit médicalisé, l'écrou d'un vérin à vis doit avancer de <b>${c} mm</b>. Pas de la vis : <b>${nb(p)} mm</b>. Nombre de tours de vis ?`, reponse: n, unite: "tours",
-          explication: `d = n × p → n = d / p = ${c} / ${nb(p)} = ${nb(n)} tours.` }; } },
+          explication: `d = n × p → n = ${FR(`d`, `p`)} = ${FR(`${c}`, `${nb(p)}`)} = ${nb(n)} tours.` }; } },
 
       // ---------- Classes d'équivalence, graphe, schéma ----------
       { type: "qcm", fiche: L.sch, enonce: "Une <b>classe d'équivalence cinématique</b> (CEC) est…", choix: ["un ensemble de pièces sans mouvement les unes par rapport aux autres (liées par encastrement)", "l'ensemble des pièces qui tournent", "l'ensemble des pièces faites dans la même matière", "une liaison entre deux pièces"], bonne: 0, explication: "Les pièces d'une même CEC sont rigidement liées : elles se déplacent ensemble. On les note par exemple A = {1 ; 2 ; 3}." },
