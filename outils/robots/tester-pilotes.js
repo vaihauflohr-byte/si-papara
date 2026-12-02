@@ -12,8 +12,18 @@ const vm = require("vm");
 const BROCHES = {}; for (let i = 0; i <= 20; i++) BROCHES["P" + i] = 100 + i;
 const nomBroche = (b) => Object.keys(BROCHES).find((k) => BROCHES[k] === b) || String(b);
 
-function microbit(fichier, preparer) {
-  const M = { journal: [], pca: new Array(256).fill(0), pointeur: {}, maqueen: {}, entrees: {}, sorties: {}, impulsion: 0, version: "2", attentePulse: null };
+// « shim=TD_NOOP » : sur le robot, ces fonctions n'existent pas (MakeCode enlève leurs appels) ; dans le simulateur, elles
+// marchent. Mode « robot » : on vide leur corps, comme sur la vraie micro:bit.
+function source(fichier, mode) {
+  let src = fs.readFileSync(fichier, "utf8");
+  if (mode === "robot") src = src.replace(/(\/\/% shim=TD_NOOP\n\s*function \w+\([^)]*\): void \{)[\s\S]*?\n    \}/g, "$1 }");
+  return src;
+}
+
+function microbit(fichier, preparer, mode) {
+  mode = mode || "robot";
+  const M = { journal: [], pca: new Array(256).fill(0), pointeur: {}, maqueen: {}, entrees: {}, sorties: {}, impulsion: 0, version: "2", attentePulse: null,
+    envois: [], surReception: null };
   M.pca[0x00] = 0x11;   // PCA9685 au démarrage : en veille (SLEEP), comme le vrai circuit
   const g = {
     DigitalPin: BROCHES, AnalogPin: BROCHES,
@@ -34,23 +44,34 @@ function microbit(fichier, preparer) {
       pulseIn: (b, niveau, max) => { M.journal.push("pulseIn " + nomBroche(b) + " " + (niveau ? "haut" : "bas") + " max " + max); return M.impulsion; },
       setPull: () => {}
     },
-    control: { waitMicros: (us) => M.journal.push("attend " + us + " µs"), hardwareVersion: () => M.version },
+    control: {
+      waitMicros: (us) => M.journal.push("attend " + us + " µs"), hardwareVersion: () => M.version,
+      deviceSerialNumber: () => 4242, inBackground: () => {},
+      simmessages: {
+        send: (canal, buf) => M.envois.push({ canal, json: JSON.parse(buf.toString()) }),
+        onReceived: (canal, f) => { if (canal === "robot") M.surReception = f; }
+      }
+    },
+    Buffer: { fromUTF8: (t) => ({ toString: () => t }) },
     basic: { pause: (ms) => M.journal.push("pause " + ms + " ms") },
     input: { lightLevel: () => 128 },
     Math: Object.assign(Object.create(Math), {
       map: (v, a, b, c, d) => ((v - a) * (d - c)) / (b - a) + c,
       constrain: (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v),
-      idiv: (a, b) => (a / b) | 0
+      idiv: (a, b) => (a / b) | 0,
+      randomRange: (a, b) => a + Math.floor(Math.random() * (b - a + 1))
     })
   };
   const ctx = vm.createContext(g);
-  const js = ts.transpileModule(fs.readFileSync(fichier, "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2017, module: ts.ModuleKind.None } }).outputText;
+  const js = ts.transpileModule(source(fichier, mode), { compilerOptions: { target: ts.ScriptTarget.ES2017, module: ts.ModuleKind.None } }).outputText;
   vm.runInContext(js, ctx, { filename: fichier });
   if (preparer) preparer(M);
   M.lancer = (code) => vm.runInContext(code, ctx);
   M.voie = (n) => M.pca[0x08 + 4 * n] | ((M.pca[0x09 + 4 * n] & 0x0f) << 8);
   M.voies = (L) => L.map((n) => M.voie(n));
   M.ecrits = () => M.journal.filter((l) => /^(ecrit|attend|pause|pulseIn)/.test(l)).join(" ; ");
+  M.dernier = () => (M.envois.length ? M.envois[M.envois.length - 1].json : null);
+  M.repondre = (sol, distance) => M.surReception({ toString: () => JSON.stringify({ type: "sensors", id: "x", deviceId: 4242, lineDetectors: sol, obstacleDistance: distance }) });
   return M;
 }
 
@@ -126,6 +147,36 @@ attendu("sol blanc à gauche quand P13 = 1", MQ("robot.solBlanc(CoteRobot.Gauche
   attendu("distance sans écho (rien devant)", MQ("robot.distance()", (m) => { m.impulsion = 0; m.entrees.P2 = 0; }).r >= 400, true, "l'extension officielle rend 500 : loin dans les deux cas"); }
 attendu("obstacle = ultrason à moins de 6 cm (écho 290 µs = 5 cm)", MQ("robot.obstacle(CoteRobot.Gauche)", (m) => { m.impulsion = 290; m.entrees.P2 = 0; }).r, true);
 attendu("pas d'obstacle à 20 cm", MQ("robot.obstacle(CoteRobot.Gauche)", (m) => { m.impulsion = 1180; m.entrees.P2 = 0; }).r, false);
+
+// =====================================================================
+console.log("\nDANS LE SIMULATEUR DE MAKECODE (canal « robot », protocole de l'extension microbit-robot de Microsoft)");
+for (const [R, F, produit, contact] of [["Keyestudio", PK, 0x3c767e02, 8], ["Maqueen", PM, 0x325e1e40, 6]]) {
+  const S = (ordres) => { const m = microbit(F, null, "simulateur"); m.r = m.lancer(ordres); return m; };
+  const roues = (j) => j && [j.motorLeft, j.motorRight];
+  { const m = S("robot.avancer(50)"); const j = m.dernier();
+    attendu(R + " : avancer 50 % → message « state » au simulateur", j && [j.type, j.productId, j.motorLeft, j.motorRight, typeof j.id], ["state", produit, 50, 50, "string"]);
+    attendu(R + " : rien sur les broches du robot n'est changé par le simulateur", R === "Keyestudio" ? m.voies([0, 1, 2, 3]) : m.maqueen[0x00], R === "Keyestudio" ? [0, 2047, 0, 2047] : [0, 127]); }
+  attendu(R + " : reculer 60 %", roues(S("robot.reculer(60)").dernier()), [-60, -60]);
+  attendu(R + " : tourner à gauche 40 %", roues(S("robot.tourner(CoteRobot.Gauche, 40)").dernier()), [-40, 40]);
+  attendu(R + " : arrêter", roues(S("robot.avancer(50); robot.arreter()").dernier()), [0, 0]);
+  attendu(R + " : phares rouges → couleur 0xFF0000", S("robot.phares(CouleurPhares.Rouge)").dernier().color, 0xff0000);
+  attendu(R + " : phares éteints → couleur 0", S("robot.phares(CouleurPhares.Rouge); robot.phares(CouleurPhares.Eteints)").dernier().color, 0);
+  { const m = S("robot.avancer(30)");
+    attendu(R + " : avant la 1re réponse du simulateur, sol noir (sur le tatami)", m.lancer("robot.ligne(CoteRobot.Gauche)"), true);
+    attendu(R + " : les capteurs de sol sont annoncés au simulateur", m.dernier().sensors & 1, 1);
+    m.repondre([-1, 1023, -1, 0, -1], 12.4);
+    attendu(R + " : réponse « ligne noire sous le capteur gauche » → sol noir à gauche", m.lancer("robot.ligne(CoteRobot.Gauche)"), true);
+    attendu(R + " : … tapis clair sous le capteur droit → sol blanc à droite", m.lancer("robot.solBlanc(CoteRobot.Droite)"), true);
+    attendu(R + " : distance du simulateur (12,4 cm → 12)", m.lancer("robot.distance()"), 12);
+    attendu(R + " : l'ultrason est annoncé au simulateur", m.dernier().sensors, 3);
+    attendu(R + " : pas d'obstacle à 12 cm", m.lancer("robot.obstacle(CoteRobot.Gauche)"), false);
+    m.repondre([-1, 0, -1, 0, -1], contact - 1);
+    attendu(R + " : obstacle à " + (contact - 1) + " cm (contact)", m.lancer("robot.obstacle(CoteRobot.Droite)"), true);
+    m.repondre([-1, 0, -1, 0, -1], -1);
+    attendu(R + " : rien devant → 400", m.lancer("robot.distance()"), 400); }
+}
+{ const m = microbit(PK, null, "robot"); m.lancer("robot.avancer(50); robot.ligne(CoteRobot.Gauche); robot.distance()");
+  attendu("sur le robot : aucun message au simulateur", m.envois.length, 0); }
 
 console.log(`\n${ok} vérifications conformes, ${ko} écart${ko > 1 ? "s" : ""}`);
 process.exit(ko ? 1 : 0);

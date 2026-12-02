@@ -8,6 +8,7 @@
  *   capteurs obstacle : gauche P2, droite P11 (= bouton B !)
  *   capteurs de ligne : gauche P13, droite P12
  *   luminosité        : P1
+ * Dans le simulateur de MakeCode, un robot dessiné apparaît sous la micro:bit (voir « Dans le simulateur » plus bas).
  */
 
 enum CoteRobot {
@@ -39,6 +40,107 @@ enum CouleurPhares {
 namespace robot {
     // Pas de valeur initiale ici : ce fichier peut s'exécuter après main.ts
     let pret: boolean
+    // le robot que le simulateur de robots de MakeCode reconnaît (numéro du KS0426 dans l'extension microbit-robot)
+    const SIM_PRODUIT = 0x3c767e02
+
+    // ---------- Dans le simulateur de MakeCode : le robot dessiné sous la micro:bit ----------
+    // MakeCode a un simulateur de robots (canal « robot », celui de l'extension microbit-robot de Microsoft) : il dessine
+    // le robot sur un tapis (gris clair, une ligne noire, des caisses à pousser). Les blocs lui envoient la vitesse des
+    // roues et la couleur des phares ; il renvoie ce que voient les capteurs de sol (1023 sur la ligne noire, 0 sur le
+    // tapis) et l'ultrason (en cm). « shim=TD_NOOP » : ces fonctions ne marchent que dans le simulateur, elles
+    // n'existent pas dans le programme envoyé au robot.
+    // Pas de valeur initiale ici non plus : ce fichier peut s'exécuter après main.ts
+    let simId: string
+    let simGauche: number
+    let simDroite: number
+    let simCouleur: number
+    let simCapteurs: number        // 1 : capteurs de sol, 2 : ultrason
+    let simSol: number[]           // les 5 capteurs de sol du simulateur ; on lit 1 (gauche) et 3 (droite)
+    let simDistance: number        // cm ; rien encore : -1
+
+    let simActif: boolean
+
+    // vrai dans le simulateur : simReperer n'existe que là (sur le robot, l'appel est enlevé et simActif reste faux)
+    //% shim=TD_NOOP
+    function simReperer(): void {
+        simActif = true
+    }
+    function enSimulation(): boolean {
+        simReperer()
+        return !!simActif
+    }
+
+    // le premier bloc Robot lance l'échange avec le simulateur de robots (toutes les 40 ms)
+    //% shim=TD_NOOP
+    function simDemarrer(): void {
+        if (simId) return
+        simId = "sip" + Math.randomRange(0, 999999999)
+        control.simmessages.onReceived("robot", function (msg: Buffer) {
+            const s = msg.toString()
+            if (s.indexOf("\"sensors\"") < 0) return
+            const i = s.indexOf("\"lineDetectors\":[")
+            if (i >= 0) {
+                const j = s.indexOf("]", i)
+                const lu: number[] = []
+                for (const v of s.substr(i + 17, j - i - 17).split(",")) lu.push(parseFloat(v))
+                simSol = lu
+            }
+            const k = s.indexOf("\"obstacleDistance\":")
+            if (k >= 0) simDistance = parseFloat(s.substr(k + 19, 12))
+        })
+        control.inBackground(function () {
+            while (true) {
+                simEnvoyer()
+                basic.pause(40)
+            }
+        })
+    }
+
+    //% shim=TD_NOOP
+    function simEnvoyer(): void {
+        simDemarrer()
+        const g = simGauche || 0
+        const d = simDroite || 0
+        control.simmessages.send("robot", Buffer.fromUTF8("{\"type\":\"state\",\"id\":\"" + simId + "\",\"deviceId\":"
+            + control.deviceSerialNumber() + ",\"productId\":" + SIM_PRODUIT + ",\"motorSpeed\":" + Math.round((g + d) / 2)
+            + ",\"motorTurnRatio\":0,\"motorLeft\":" + g + ",\"motorRight\":" + d + ",\"armAperture\":0,\"color\":"
+            + (simCouleur || 0) + ",\"assists\":0,\"sensors\":" + (simCapteurs || 0) + "}"), false)
+    }
+
+    //% shim=TD_NOOP
+    function simRoue(cote: CoteRobot, vitesse: number): void {
+        if (cote == CoteRobot.Droite) simDroite = vitesse
+        else simGauche = vitesse
+        simEnvoyer()
+    }
+
+    //% shim=TD_NOOP
+    function simPhares(couleur: number): void {
+        simCouleur = couleur
+        simEnvoyer()
+    }
+
+    //% shim=TD_NOOP
+    function simCapteur(quoi: number): void {
+        if (((simCapteurs || 0) & quoi) == 0) {
+            simCapteurs = (simCapteurs || 0) | quoi
+            simEnvoyer()
+        }
+    }
+
+    // ce que voit un capteur de sol dans le simulateur ; avant la première réponse : du noir (le robot est sur le tatami)
+    function simSolNoir(cote: CoteRobot): boolean {
+        simCapteur(1)
+        if (!simSol || simSol.length < 4) return true
+        return simSol[cote == CoteRobot.Droite ? 3 : 1] > 200
+    }
+
+    // la distance dans le simulateur ; rien devant (ou pas encore de réponse) : 400
+    function simDistanceCm(): number {
+        simCapteur(2)
+        if (!(simDistance >= 0)) return 400
+        return Math.min(400, Math.round(simDistance))
+    }
 
     // ---------- Circuit PCA9685 (adresse I2C 0x43) ----------
     function ecrireRegistre(registre: number, valeur: number): void {
@@ -108,6 +210,7 @@ namespace robot {
             sortie(canalSens, 4095)
         }
         sortie(canalVitesse, Math.idiv(Math.abs(vitesse) * 4095, 100))
+        simRoue(cote, vitesse)
     }
 
     /**
@@ -174,6 +277,8 @@ namespace robot {
         sortie(1, 0)
         sortie(2, 0)
         sortie(3, 0)
+        simRoue(CoteRobot.Gauche, 0)
+        simRoue(CoteRobot.Droite, 0)
     }
 
     // ---------- Capteurs ----------
@@ -184,6 +289,7 @@ namespace robot {
     //% blockId=ks0426_distance block="distance devant (cm)"
     //% group="Capteurs" weight=100
     export function distance(): number {
+        if (enSimulation()) return simDistanceCm()
         pins.digitalWritePin(DigitalPin.P14, 0)
         control.waitMicros(2)
         pins.digitalWritePin(DigitalPin.P14, 1)
@@ -205,6 +311,8 @@ namespace robot {
     //% blockId=ks0426_obstacle block="obstacle à $cote"
     //% group="Capteurs" weight=90
     export function obstacle(cote: CoteRobot): boolean {
+        // simulateur : pas de capteur infrarouge dessiné, l'ultrason à moins de 8 cm le remplace
+        if (enSimulation()) return simDistanceCm() < 8
         let broche = DigitalPin.P2
         if (cote == CoteRobot.Droite) broche = DigitalPin.P11
         pins.setPull(broche, PinPullMode.PullNone)
@@ -218,6 +326,7 @@ namespace robot {
     //% blockId=ks0426_ligne block="sol noir à $cote"
     //% group="Capteurs" weight=80
     export function ligne(cote: CoteRobot): boolean {
+        if (enSimulation()) return simSolNoir(cote)
         let broche = DigitalPin.P13
         if (cote == CoteRobot.Droite) broche = DigitalPin.P12
         pins.setPull(broche, PinPullMode.PullNone)
@@ -261,6 +370,7 @@ namespace robot {
         sortie(6, 4095 - Math.idiv(Math.constrain(rouge, 0, 255) * 4095, 255))
         sortie(5, 4095 - Math.idiv(Math.constrain(vert, 0, 255) * 4095, 255))
         sortie(4, 4095 - Math.idiv(Math.constrain(bleu, 0, 255) * 4095, 255))
+        simPhares((Math.constrain(rouge, 0, 255) << 16) | (Math.constrain(vert, 0, 255) << 8) | Math.constrain(bleu, 0, 255))
     }
 
     /**
