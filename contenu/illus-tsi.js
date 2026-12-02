@@ -602,7 +602,32 @@
     ["Puissance consommée par la bobine", (b) => D("serie", { E: b[0], el: [["bobine", "R = " + b[1]]], L: ["P = ?"] }), `P = ${F("U²", "R")}.`],
     ["Circuit série : générateur", (b) => D("serie", { E: b[0], el: [["diode", "seuil " + b[1]], ["R", b[2]]], I: "I = ?" }), `La diode garde sa tension de seuil : I = ${F("E − U<sub>seuil</sub>", "R")}.`],
     ["Pont en H : T1 et T2 sur le bras gauche", (b) => { const m = /T(\d) et T(\d)/.exec(b[0]); return D("pontH", { fermes: m ? ["T" + m[1], "T" + m[2]] : [], L: coupe(b[0], 20).concat(["que se passe-t-il ?"]) }); }],
-    ["Résistance de protection à placer en série", (b) => D("serie", { E: b[2], el: [["R", "R = ?"], ["del", "seuil " + b[0]]], I: "I = " + b[1] }), `R = ${F("E − U<sub>seuil</sub>", "I")}, avec I en ampères.`]
+    ["Résistance de protection à placer en série", (b) => D("serie", { E: b[2], el: [["R", "R = ?"], ["del", "seuil " + b[0]]], I: "I = " + b[1] }), `R = ${F("E − U<sub>seuil</sub>", "I")}, avec I en ampères.`],
+    // QCM de cours : un indice chacun (une question à se poser, un repère du cours)
+    ["Le transistor est-il saturé", null, "Calcule β × IB : c'est le plus grand courant que le transistor peut laisser passer avec ce courant de base. Est-il plus grand que le courant IC demandé par la charge ?"],
+    ["Mesures sur un transistor NPN commandant une charge", null, "Le transistor reçoit-il un courant de base ? Et VCE est-elle proche de 0 (interrupteur fermé) ou proche de la tension d'alimentation (interrupteur ouvert) ?"],
+    ["alimente une résistance et une diode en série", null, "La diode laisse passer le courant de l'anode vers la cathode. Ici, le courant sort par la borne + : entre-t-il dans la diode par l'anode ou par la cathode ?"],
+    ["Quel pré-actionneur choisir", null, "Que faut-il : seulement mettre en marche et arrêter, inverser le sens, régler la vitesse ? Un relais ou un contacteur ne fait que fermer ou ouvrir ; des transistors peuvent découper la tension et l'inverser."],
+    ["Une diode à jonction laisse passer le courant", null, "Sur le symbole, le triangle montre le sens du courant : de quelle borne vers quelle borne ?"],
+    ["Modèle de la diode idéale : quand elle est passante", null, "Idéale veut dire parfaite : une diode parfaite passante, c'est un simple fil. Quelle tension aux bornes d'un fil ?"],
+    ["Une diode bloquée est équivalente à", null, "Bloquée : aucun courant ne passe. Quel interrupteur ne laisse passer aucun courant ?"],
+    ["Une diode est constituée", null, "Diode « à jonction » : la jonction de deux zones de silicium. Comment s'appellent ces deux zones, et quelles bornes forment-elles ?"],
+    ["Rôle de la diode de roue libre montée sur la bobine", null, "Quand le transistor s'ouvre, le courant de la bobine ne peut pas s'arrêter d'un coup : sans chemin, la tension monte très haut. Quel chemin la diode lui offre-t-elle ?"],
+    ["Sans diode de roue libre, que risque le transistor", null, "Au blocage, la bobine veut garder son courant : sans chemin, sa tension monte très haut, et c'est le transistor qui la reçoit. Que peut-il lui arriver ?"],
+    ["que devient l'énergie stockée dans la bobine", null, "Le courant tourne en rond dans la boucle bobine + diode, coupée de l'alimentation : dans quels composants de la boucle l'énergie peut-elle se transformer en chaleur ?"],
+    ["Comment branche-t-on la diode de roue libre", null, "Quand le transistor conduit, la diode ne doit pas conduire, sinon elle court-circuite la bobine. De quel côté mettre sa cathode pour qu'elle soit bloquée à ce moment-là ?"],
+    ["Transistor bloqué : quelles valeurs relève-t-on", null, "Bloqué = interrupteur ouvert : quels courants passent ? Sans courant, aucune tension ne chute dans la charge : où se retrouve toute la tension VCC ?"],
+    ["Un transistor saturé est équivalent à", null, "Saturé : il laisse passer tout le courant que la charge demande. Quel interrupteur fait cela, et quelle tension reste-t-il à ses bornes ?"],
+    ["Dans un transistor bipolaire NPN", null, "IC = β × IB, avec β de l'ordre de 100 : qui commande qui, et lequel des deux courants est le plus fort ?"],
+    ["Un interrupteur parfait ouvert", null, "Ouvert : le circuit est coupé. Quel courant passe ? Et la tension à ses bornes, est-ce l'interrupteur qui la fixe, ou le reste du circuit ?"],
+    ["Pour calculer IB minimal, on prend", null, `IB = ${F("IC", "β")} : quelle valeur de β donne le plus grand IB ? Le transistor doit saturer même si son β est le plus faible de la plage.`],
+    ["Quelle valeur normalisée choisir", null, "Plus RB est grande, plus IB est petit. Il faut au moins le IB calculé : prend-on la valeur normalisée juste au-dessus ou juste en dessous ?"],
+    ["Le point de départ du calcul de la résistance de base", null, "On remonte le calcul depuis le besoin : qu'est-ce que la charge impose, dont tout le reste découle ?"],
+    ["Un relais électromécanique est constitué au moins", null, "Électro : une bobine qui attire. Mécanique : une pièce qui bouge, un contact, et quelque chose qui la ramène au repos. Quelle réponse contient tout cela ?"],
+    ["Bobine d'un relais non alimentée : le contact", null, "Le contact « travail » se ferme quand la bobine travaille, c'est-à-dire quand elle est alimentée. Et au repos, qui tient la palette ?"],
+    ["Pourquoi une carte à microcontrôleur ne commande-t-elle pas directement", null, "Une sortie de carte donne quelques milliampères ; combien de courant demande un moteur ? Quel composant fait l'intermédiaire ?"],
+    ["Démarrage d'un moteur triphasé par contacteur", null, "Quand le contacteur est fermé, un de ses contacts est câblé en parallèle sur S2 : que se passe-t-il quand on relâche S2 ?"],
+    ["Distribution de l'énergie en tout ou rien", null, "Tout ou rien : l'actionneur reçoit toute l'énergie, ou rien du tout. Y a-t-il des valeurs intermédiaires ?"]
   ];
   /* ---------- S9 · Hacheur, redresseur, onduleur ---------- */
   const vb = (s) => String(s).replace(/^[^=]*=\s*/, "");   // « UC = 43,2 V » → « 43,2 V »
@@ -632,7 +657,28 @@
     ["Vitesse de synchronisme en tr/min", (b) => D("plaque", { titre: "MOTEUR ASYNCHRONE SUR ONDULEUR", cases: [["pôles", b[0]], ["fréquence", b[1]], ["synchronisme", "? tr/min"]] }), `n<sub>s</sub> = ${F("60 × f", "p")}, en tr/min.`],
     ["Fréquence à régler sur l'onduleur", (b) => D("plaque", { titre: "MOTEUR ASYNCHRONE SUR ONDULEUR", cases: [["pôles", b[0]], ["synchronisme", b[1]], ["fréquence", "? Hz"]] }), `f = ${F("p × n<sub>s</sub>", "60")}.`],
     ["on mesure aux bornes du moteur", (b) => D("mcc", { U: b[0], I: b[1], L: ["(convention récepteur)", "fonctionnement ?"] })],
-    ["Commande MLI intersective", (b) => D("plaque", { titre: "MLI INTERSECTIVE", cases: [["modulante", b[0]], ["porteuse", b[1]], ["transistor", "?"]] })]
+    ["Commande MLI intersective", (b) => D("plaque", { titre: "MLI INTERSECTIVE", cases: [["modulante", b[0]], ["porteuse", b[1]], ["transistor", "?"]] })],
+    // QCM de cours : un indice chacun (une question à se poser, un repère du cours)
+    ["Quel convertisseur faut-il pour", null, "Note la forme de l'énergie au départ (continue ou alternative) et celle qu'il faut à l'arrivée : quel convertisseur passe de l'une à l'autre, en une ou deux étapes ?"],
+    ["Dans un variateur de vitesse, quel étage", null, "Suis l'énergie dans le variateur, du réseau jusqu'au moteur : quel étage rend la tension continue, lequel la lisse, lequel la rend alternative, et où va l'énergie au freinage ?"],
+    ["Un hacheur est un convertisseur", null, "Hacher, c'est découper : on découpe une tension continue en morceaux. La moyenne obtenue est-elle continue ou alternative ?"],
+    ["rapport cyclique α d'un hacheur est", null, "Sur une période T, l'interrupteur est fermé pendant Ton. Le rapport cyclique dit quelle part de la période il est fermé : quelle fraction ?"],
+    ["Pour calculer la valeur moyenne d'une tension découpée", null, "La valeur moyenne est la hauteur du rectangle qui a la même aire que la courbe sur une période : comment trouve-t-on cette hauteur à partir de l'aire ?"],
+    ["Le rapport cyclique α peut varier", null, "α est une part de la période : peut-il être négatif ? Peut-il dépasser la période entière ?"],
+    ["Pourquoi moduler l'énergie électrique avec un hacheur", null, "Une résistance en série chauffe : P = R·I². Un interrupteur parfait, ouvert (I = 0) ou fermé (U = 0), dissipe combien ?"],
+    ["quand le transistor s'ouvre, le courant du moteur", null, "Le moteur contient une bobine : son courant peut-il s'arrêter d'un coup ? Par quel composant peut-il continuer à circuler ?"],
+    ["On double la fréquence de découpage sans changer", null, "La tension moyenne vaut α × V : dépend-elle de la fréquence ? Et entre deux commutations, le courant a-t-il plus ou moins de temps pour monter ou descendre ?"],
+    ["se comporte comme un interrupteur fermé quand", null, "Un transistor est commandé par une tension : à partir de quelle valeur de cette commande se met-il à conduire ?"],
+    ["Un hacheur quatre quadrants (pont en H) est réversible", null, "Quatre quadrants : U positive ou négative, I positif ou négatif. Qu'est-ce que le pont peut donc inverser ?"],
+    ["À quoi servent les diodes D1 à D4", null, "Au freinage, le moteur renvoie du courant dans l'autre sens. Un transistor le laisse-t-il passer à l'envers ? Par où ce courant peut-il passer ?"],
+    ["fonctionne en génératrice quand", null, "En génératrice, la machine fournit de l'énergie au lieu d'en recevoir : P = U × I devient négative. Que faut-il pour les signes de U et I, et qui fait alors tourner le moteur ?"],
+    ["à pont de Graetz", null, "À chaque alternance, deux diodes conduisent en même temps ; à l'alternance suivante, ce sont deux autres. Combien en tout ?"],
+    ["Filtrage par condensateur en sortie d'un redresseur", null, "Le condensateur est un réservoir qui se vide dans la charge entre deux arches : se vide-t-il moins vite s'il est gros, ou si la charge prend peu de courant ?"],
+    ["Au freinage d'un moteur asynchrone sur variateur", null, "L'énergie de freinage remonte vers le bus continu. Pour aller jusqu'au réseau, elle devrait traverser le pont de diodes à l'envers : est-ce possible ?"],
+    ["Pour faire varier la vitesse d'un moteur asynchrone", null, "Un moteur asynchrone tourne un peu moins vite que le champ tournant, et la vitesse de ce champ dépend de la fréquence : que faut-il changer ?"],
+    ["Dans un onduleur MLI, on obtient un courant quasi sinusoïdal", null, "MLI : modulation de largeur d'impulsion. Le moteur lisse le courant : si les impulsions sont plus larges là où la sinusoïde voulue est haute, que suit le courant ?"],
+    ["Un IGBT est", null, "IGBT : Insulated Gate Bipolar Transistor. Le dernier mot dit sa famille : à quoi sert ce composant dans un onduleur ?"],
+    ["Plage usuelle de fréquence de commutation", null, "Au-dessus de 20 kHz, l'oreille n'entend plus le sifflement ; mais plus on commute vite, plus les transistors chauffent. Entre quelles valeurs se place-t-on ?"]
   ];
   /* ---------- S9 · L'amplificateur linéaire intégré (ALI) ---------- */
   // les valeurs de l'énoncé recopiées telles quelles (« R<sub>1</sub> = 4,7 kΩ » → « R_1 = 4,7 kΩ ») ; le gras « Ve = 1,5 V » → « V_e = 1,5 V »
