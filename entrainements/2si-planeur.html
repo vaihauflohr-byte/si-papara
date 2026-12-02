@@ -208,11 +208,11 @@ table.pl th.pl-pg{background:var(--accent);color:var(--accent-ink);text-align:le
 .a3-mini.fab .fab-a{flex:none;display:flex;flex-wrap:wrap;gap:6px}
 .a3-mini.fab .fab-a button{font:inherit;font-size:.86rem;font-weight:700;line-height:1.2;min-height:36px;padding:7px 12px;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
 .a3-mini.fab .fab-a button.sec{background:var(--paper);color:var(--ink);border-color:var(--rule);font-weight:600}
-.a3-mini.fab .fab-p{display:block;flex:none;color:var(--bad);font-size:.8rem;font-weight:600;line-height:1.25}.a3-mini.fab .fab-m{display:block;flex:none;color:var(--ink-2);font-size:.76rem}.a3-mini.fab .fab-w{display:block;flex:none;color:var(--bad);font-size:.76rem;font-weight:600}
+.a3-mini.fab .fab-p{display:block;flex:none;color:var(--bad);font-size:.8rem;font-weight:600;line-height:1.25}.a3-mini.fab .fab-m.fab-v{color:var(--good);font-weight:700}.a3-mini.fab .fab-m.fab-c{color:var(--ink);font-weight:600}.a3-mini.fab .fab-m{display:block;flex:none;color:var(--ink-2);font-size:.76rem}.a3-mini.fab .fab-w{display:block;flex:none;color:var(--bad);font-size:.76rem;font-weight:600}
 .a3-mini.fab.serre .fab-m{display:none}
 @media (max-width:600px){.a3-mini.fab:not([hidden]){display:flex;flex-flow:row wrap;align-items:center;gap:3px 8px;left:6px;right:6px;bottom:6px;width:auto;padding:5px 8px 6px;max-height:none!important}
 .a3-mini.fab .fab-t{flex:1 0 100%}.a3-mini.fab .fab-l{flex:1 1 9em;min-width:9em;overflow:visible}.a3-mini.fab .fab-l li:not(.la){display:none}.a3-mini.fab .fab-l li span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.a3-mini.fab .fab-a button{min-height:40px;padding:7px 10px}.a3-mini.fab .fab-m{display:none}.a3-mini.fab .fab-w,.a3-mini.fab .fab-p{flex:1 0 100%}.a3-mini.fab .fab-p{order:3}.a3-mini.fab .fab-a{order:2}.a3-mini.fab .fab-w{order:4}}
+.a3-mini.fab .fab-a button{min-height:40px;padding:7px 10px}.a3-mini.fab .fab-m:not(.fab-v):not(.fab-c){display:none}.a3-mini.fab .fab-v,.a3-mini.fab .fab-c{flex:1 0 100%;order:5}.a3-mini.fab .fab-c{order:3}.a3-mini.fab .fab-w,.a3-mini.fab .fab-p{flex:1 0 100%}.a3-mini.fab .fab-p{order:3}.a3-mini.fab .fab-a{order:2}.a3-mini.fab .fab-w{order:4}}
 #a3-svg text{pointer-events:none;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
 .a3-dl{stroke:var(--ink-2);stroke-width:1;pointer-events:none}.a3-fl{fill:var(--ink-2);pointer-events:none}.a3-dh{stroke:transparent;stroke-width:14;fill:none}#a3-svg .a3-dim.flot,#a3-svg .a3-dim.flot *{pointer-events:none}.a3-dim{cursor:pointer}#a3-svg .a3-dim text{pointer-events:auto;fill:var(--ink);font-weight:600}
 .a3-dim:hover .a3-dl,.a3-dim.on .a3-dl{stroke:#f08c00}.a3-dim:hover .a3-fl,.a3-dim.on .a3-fl{fill:#f08c00}.a3-dim.on .a3-dl{stroke-width:1.7}#a3-svg .a3-dim.on text,#a3-svg .a3-dim:hover text{fill:#c46a00}
@@ -1323,7 +1323,7 @@ function depuisDonnees() {          // ce que la page voit déjà rempli se coch
   const plein = (x) => String(x == null ? "" : x).trim() !== "", nb = (x) => plein(x) && isFinite(parseFloat(pt(x))), E = D.essais || {}, e = (i) => E[i] || {}, trois = (i) => ["d1", "d2", "d3"].every((k) => nb(e(i)[k]));
   let A = null; try { A = JSON.parse(localStorage.getItem("sip_2si_planeur_atelier")); } catch (x) { A = null; }
   const ch = A && Array.isArray(A.idees) && A.choisi != null ? A.idees[A.choisi] : null;
-  const cf = ch || (A && Array.isArray(A.idees) ? A.idees[A.n || 0] : null), P3 = window.Planeur3D, RV = (A && Array.isArray(A.rendus) ? A.rendus : []).filter((x) => x && x.v > 0 && x.s);          // l'atelier 3D : « Fabriquer ton planeur », ses trois premières missions et les versions rendues
+  const cf = ch || (A && Array.isArray(A.idees) ? A.idees[A.n || 0] : null), P3 = window.Planeur3D, RV = A && P3 && P3.rendusDe ? P3.rendusDe(A.rendus) : [];          // l'atelier 3D : « Fabriquer ton planeur », ses trois premières missions et les versions rendues
   let fab = null; try { fab = cf && P3 && P3.fabrication ? P3.fabrication(cf, RV) : null; } catch (x) { fab = null; }
   const V = ["vf", "va", "vs"].map(nv), env = nv("env"), ep = nv("ep"), lon = nv("lon"), m = V.every((x) => x != null) ? V.reduce((t, x) => t + x, 0) * LIMITES.pla + (nv("lest") || 0) : null, n = ep == null ? NaN : ep / LIMITES.couche;
   const faits = { "1o": ["A", "B", "C"].every((x) => plein(D.f["obs" + x]) && nb(D.f["eq" + x])), "2e": plein(D.f.eqNom) && plein(D.f.eqMb),
