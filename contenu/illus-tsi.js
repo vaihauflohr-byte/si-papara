@@ -105,6 +105,19 @@
     ["La tension composée U d'un réseau triphasé est mesurée", () => D("tri", { U: "U", V: "V" })],
     ["Un élève calcule la puissance d'un four triphasé", () => D("tri", { U: "U = 400 V", I: "I = 10 A", charge: { type: "boite", L: ["four", "cos φ = 1", "P = ?"] } })],
     ["Réseau de distribution français", () => D("tri", { U: "U = ?", V: "V = ?" })],
+    // QCM de cours : un indice chacun (une question à se poser, un repère du cours)
+    ["est une énergie finale", null, "L'énergie primaire est prise dans la nature ; l'énergie finale est celle livrée à l'utilisateur, prête à servir chez lui. Laquelle arrive chez toi ?"],
+    ["Parmi ces sources d'énergie, laquelle est", null, "Une source renouvelable se reconstitue à l'échelle d'une vie humaine (soleil, vent, eau, chaleur de la Terre) ; le charbon, le pétrole, le gaz ou l'uranium, une fois utilisés, ne reviennent pas."],
+    ["Stockage de l'électricité : avec ", null, "Que change-t-il dans l'objet quand il se charge : une réaction chimique, des charges accumulées sur des plaques, une masse montée en hauteur, de l'air comprimé ?"],
+    ["la part non souhaitée (les « pertes »)", null, "Touche un moteur ou un chargeur qui a fonctionné longtemps : que sens-tu ?"],
+    ["la plus grande part de l'électricité produite en France", null, "Relis le tableau de la production d'électricité en France : une source y est très largement majoritaire, et elle n'est pas renouvelable."],
+    ["Dans la chaîne de puissance, la fonction Alimenter", null, "Alimenter, c'est le début de la chaîne de puissance : d'où vient l'énergie ?"],
+    ["Que représente l'indication", null, "Ah : des ampères multipliés par des heures, c'est-à-dire un courant pendant une durée. Est-ce une puissance, une énergie, une tension, ou une quantité d'électricité ?"],
+    ["Pour obtenir une tension continue à partir du secteur", null, "Le secteur donne 230 V alternatif ; le téléphone veut quelques volts continus. Dans quel ordre : baisser la tension, la rendre toujours de même signe, puis l'aplatir ?"],
+    ["En régime sinusoïdal, pour un", null, "Résistance : u = R·i à chaque instant. Bobine : le courant a du mal à s'établir. Condensateur : il faut le charger avant que sa tension monte. Qui est en avance, qui est en retard ?"],
+    ["Sur une prise de courant, l'indication", null, "Les plaques et les multimètres donnent la valeur qui chauffe une résistance autant qu'une tension continue de même valeur : comment l'appelle-t-on ?"],
+    ["Méthode de Boucherot : pour un groupement de récepteurs, on additionne", null, "Les puissances apparentes S ne s'additionnent pas, à cause des déphasages : quelles puissances se conservent, chacune de son côté ?"],
+    ["Un récepteur capacitif (φ", null, "Q = U·I·sin φ : quel est le signe de sin φ quand φ est négatif ?"]
   ];
   /* ---------- S8 · Machines électriques : MCC et MAS ---------- */
   const TR = (s) => String(s).replace(/\s*tr\/min$/, "");
@@ -140,6 +153,21 @@
     ["convention récepteur", (b) => D("mcc", { U: b[0], I: b[1] })],
     ["freinée jusqu'à l'arrêt par sa machine", (b) => D("vehicule", { m: b[0], v: b[1] + " → 0", L: [b[2] + " de l'énergie", "revient à la batterie", "énergie récupérée = ? Wh"] }), `Quatre étapes : <b>1.</b> la vitesse en m/s (les km/h divisés par 3,6). <b>2.</b> E<sub>c</sub> = ${F("1", "2")} × m × V², en joules. <b>3.</b> La part récupérée (le pourcentage, en nombre). <b>4.</b> 1 Wh = 3 600 J.`],
     ["la machine du treuil fonctionne en génératrice", (b) => D("monteCharge", { m: "m = " + b[0], v: "v = " + b[1], descente: true, notes: ["rendement global : " + b[2], "g = 9,81 m/s²", "P renvoyée = ? kW"] }), "Trois étapes : <b>1.</b> la puissance mécanique de la charge qui descend, m × g × V. <b>2.</b> En génératrice, on en récupère une partie : multiplie par le rendement. <b>3.</b> Divise par 1 000 pour des kW."],
+    // QCM de cours : un indice chacun (une question à se poser, un repère du cours)
+    ["Dans un moteur à courant continu, que désigne", null, "Pense au moteur démonté : ce qui tourne (rotor), ce qui est fixe (stator), l'espace entre les deux, les pièces qui amènent le courant au rotor et celle qui l'inverse."],
+    ["Pour faire varier la vitesse d'un MCC", null, "La vitesse d'un MCC est presque proportionnelle à la tension à ses bornes : quel convertisseur fait varier une tension moyenne ?"],
+    ["voit son couple résistant augmenter", null, "C = k·I : si le couple demandé augmente, que fait le courant ? Puis E = U − R·I, et la vitesse suit E."],
+    ["Un pont en H sert à", null, "Le pont en H peut croiser les fils du moteur : que change le signe de la tension pour un moteur à courant continu ?"],
+    ["Quelles pertes d'un moteur varient comme le carré", null, "Quelle formule de pertes contient I au carré ?"],
+    ["Pourquoi le stator et le rotor sont-ils constitués de tôles", null, "Le fer du moteur est traversé par un champ qui varie : il s'y crée des courants qui chauffent. Comment des tôles isolées les unes des autres les gênent-elles ?"],
+    ["Quelle machine convient ?", null, "Qu'exige l'application : des positions précises sans capteur, une vitesse liée à la fréquence, un moteur robuste et simple, ou une variation de vitesse facile ?"],
+    ["Quelle machine correspond à cette description", null, "Repère les mots clés de la description : collecteur et balais, cage, aimants, bobines décalées de 120°, alimentation alternative ou continue. Quelle machine les réunit ?"],
+    ["Principal atout du moteur à courant continu", null, "Pour changer la vitesse d'un MCC, il suffit de changer la tension à ses bornes : en quoi est-ce un avantage ?"],
+    ["Quel inconvénient du MCC le moteur brushless", null, "Brushless veut dire « sans balais » : quelle pièce frotte et s'use dans un MCC ?"],
+    ["Un moteur synchrone branché directement sur le réseau", null, "Un moteur synchrone tourne exactement à la vitesse du champ tournant. À l'arrêt, peut-il suivre d'un coup un champ qui tourne déjà très vite ?"],
+    ["Comment fonctionne la machine électrique ?", null, "Qui fournit l'énergie, et qui la reçoit ? Si la machine reçoit de l'électricité et entraîne quelque chose, c'est un moteur ; si elle est entraînée et produit de l'électricité, c'est une génératrice."],
+    ["Phase de récupération : si le variateur", null, "L'énergie ne peut pas disparaître : si elle ne repart pas vers le réseau, en quoi peut-on la transformer sans danger ?"],
+    ["peut fonctionner dans les quatre quadrants", null, "Les quatre quadrants : la vitesse dans un sens ou dans l'autre, et le couple dans le même sens que la vitesse ou contre elle. Que veut dire un couple opposé à la vitesse ?"]
   ];
   /* ---------- S7 · Statique : forces, moments, torseurs, équilibre ---------- */
   const nb = (v) => parseFloat(String(v).replace(/[^\d,.-]/g, "").replace(",", ".")) || 0;
@@ -172,7 +200,7 @@
     ["Leurs supports", (b) => D("troisForces", { L: [b[0]] })],
     ["Brouette à l'arrêt", (b) => brouette(b, [{ x: 0.22, t: b[0] }, { x: 1, t: "T = ?", s: "haut", c: "#1c7ed6" }]), `Moments autour de A : T × distance des mains = F × distance de la charge, donc T = ${F("F × distance de la charge", "distance des mains")}.`],
     ["Action verticale du sol", (b) => brouette(b, [{ x: 0.22, t: b[0] }, { x: 1, t: "T", s: "haut", c: "#1c7ed6" }, { x: 0, t: "sol = ?", s: "haut" }], " "), "Les forces verticales s'équilibrent : sol + T = F, donc sol = F − T."],
-    ["Poutre de pont roulant", (b) => { const k = Math.min(0.85, Math.max(0.15, nb(b[2]) / (nb(b[0].replace(/^[^=]*=/, "")) || 1)));
+    ["Poutre de pont roulant (poids propre négligé)", (b) => { const k = Math.min(0.85, Math.max(0.15, nb(b[2]) / (nb(b[0].replace(/^[^=]*=/, "")) || 1)));
       return D("levier", { nom: "La poutre du pont roulant", axe: { x: 0, t: "A" }, appui: { x: 1, t: "B" }, F: [{ x: k, t: b[1] }], cotes: [{ a: 0, b: k, t: b[2] }, { a: 0, b: 1, t: b[0] }], L: ["réaction en " + b[3], "= ?"] }); },
       `Deux étapes : <b>1.</b> moments autour de A : R_B × AB = F × d, donc R_B = ${F("F × d", "AB")}. <b>2.</b> les forces verticales s'équilibrent : R_A = F − R_B.`],
     ["BAM d'une passerelle", null, `Moments autour de A : R_B × distance de A à B = la somme de chaque force multipliée par sa distance à A. Donc R_B = ${F("somme des (force × distance à A)", "distance de A à B")}.`],
@@ -180,7 +208,26 @@
     ["Grue à tour", (b) => D("levier", { nom: "La flèche de la grue", axe: { x: 0.24, t: "mât" }, F: [{ x: 1, t: b[0] }, { x: 0, t: "contrepoids = ?", c: "#1c7ed6" }], cotes: [{ a: 0.24, b: 1, t: b[1] }, { a: 0, b: 0.24, t: b[2] }] }), `Les moments s'équilibrent sur l'axe du mât : masse du contrepoids × sa distance = masse de la charge × sa distance, donc contrepoids = ${F("charge × distance de la charge", "distance du contrepoids")}.`],
     ["élingues symétriques", (b) => D("elingues", { m: b[0], a: b[2], T: "T = ?", L: [b[1]] }), `Deux étapes : <b>1.</b> le poids, P = m × g. <b>2.</b> les deux élingues se partagent le poids, en biais : T = ${F("P", "2 × cos α")}.`],
     ["Abri suspendu : le panneau 5 (horizontal", (b) => D("levier", { nom: "Le panneau 5", axe: { x: 0, t: "E (mur)" }, F: [{ x: 0.42, t: b[0] }, { x: 0.92, t: "B_3/5 = ?", s: "haut", c: "#1c7ed6" }], cotes: [{ a: 0, b: 0.42, t: b[2] }, { a: 0, b: 0.92, t: b[3] }], L: ["bielle inclinée", "de " + b[1], "sur le panneau"] }),
-      `Moments autour de E : seule la partie verticale de l'effort de la bielle retient le panneau. B × sin(angle) × EB = P × EG5, donc B = ${F("P × EG5", "EB × sin(angle)")}.`]
+      `Moments autour de E : seule la partie verticale de l'effort de la bielle retient le panneau. B × sin(angle) × EB = P × EG5, donc B = ${F("P × EG5", "EB × sin(angle)")}.`],
+    // QCM de cours : un indice chacun (une question à se poser, un repère du cours)
+    ["Laquelle de ces actions mécaniques", null, "Une action à distance agit sans que les deux solides se touchent (aimant, électroaimant, pesanteur) ; les autres agissent au contact."],
+    ["Contact sans frottement entre le sol", null, "Sans frottement, l'action de contact n'a pas de composante tangentielle : quelle direction lui reste-t-il ?"],
+    ["1 MPa correspond à", null, "1 Pa = 1 N/m², et 1 m² = 1 000 000 mm². Combien de N/m² dans 1 MPa, et donc combien de newtons sur 1 mm² ?"],
+    ["Un élève trouve M =", null, "Le moment vaut F × d, où d est le bras de levier : la distance entre le point et le support de la force, mesurée perpendiculairement à ce support."],
+    ["Le moment d'une force F en un point situé sur son support", null, "M = F × d : si le point est sur le support de la force, que vaut la distance d ?"],
+    ["n'arrive pas à desserrer un écrou", null, "M = F × d : sans augmenter F, sur quoi peut-il agir ?"],
+    ["que représentent L, M et N", null, "Un torseur a deux parties : la résultante (X, Y, Z, en N) et le moment en un point. À laquelle appartiennent L, M et N ?"],
+    ["la résultante est un champ", null, "La résultante dépend-elle du point où l'on écrit le torseur ? Et le moment, qui dépend d'un bras de levier ?"],
+    ["Quand peut-on ramener l'étude à un problème plan", null, "Pour travailler dans un plan, il faut que tout soit symétrique par rapport à ce plan : la forme du mécanisme, mais aussi… ?"],
+    ["Quelle liaison parfaite transmet ce torseur", null, "Chaque composante nulle du torseur laisse un mouvement possible : une force nulle selon x laisse la translation Tx, un moment nul autour de x laisse la rotation Rx. Quels mouvements restent ?"],
+    ["Quelle liaison a pour mobilités", null, "Compte les mobilités et regarde leur type (translations, rotations) : quelle liaison du tableau du cours les laisse ?"],
+    ["Combien d'inconnues apporte", null, "En problème plan, une liaison apporte autant d'inconnues que de mouvements qu'elle empêche dans le plan (Tx, Ty, Rz) : que bloque-t-elle ?"],
+    ["Quelle action ne peut-elle pas transmettre", null, "Une liaison parfaite ne transmet aucune action selon ses mobilités : autour de quel axe le pivot laisse-t-il tourner ?"],
+    ["Une liaison parfaite possède", null, "Un torseur a 6 composantes, et chaque mobilité de la liaison en annule une."],
+    ["Le PFS suffit-il pour trouver toutes les actions inconnues", null, "Compte les inconnues de chaque liaison en problème plan, puis compare au nombre d'équations du PFS dans le plan : 3."],
+    ["la biellette 7 (poids négligé) est articulée", null, "Un solide soumis à deux actions seulement : à quelles conditions peut-il rester en équilibre ? Pense à une corde tendue entre deux points."],
+    ["Abri suspendu : on isole le panneau", null, "N'écris dans le bilan que les actions des pièces qui touchent le panneau isolé, plus son poids : par où le panneau est-il tenu ?"],
+    ["Dans quel ordre mène-t-on une étude de dimensionnement", null, "On ne calcule la résistance d'une pièce qu'après avoir trouvé les actions qu'elle subit, et on ne les trouve qu'après l'avoir isolée et avoir modélisé ses liaisons : par quoi commence-t-on ?"]
   ];
   /* ---------- S7 · Statique : frottement et adhérence (lois de Coulomb) ---------- */
   const fsub = (s) => String(s).replace(/\bfs\b/, "f_s").replace(/φs/, "φ_s");   // « fs = 0,8 » : le s en indice
