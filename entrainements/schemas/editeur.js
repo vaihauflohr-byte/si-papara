@@ -1706,6 +1706,13 @@
   function statsDefi(id) { const S = statsDefis(); return S[id] || { rates: 0, indice: false, debut: Date.now() }; }
   function garderStatsDefi(id, o) { const S = statsDefis(); S[id] = o; garder(CLE.defiStats, S); }
   const noteDefi = (st) => Math.max(10, 20 - 2 * Math.min(5, st.rates || 0) - (st.indice ? 3 : 0));
+  // la note s'affiche à chaque fois (demande d'Olivier, 1er décembre) : sur la carte du défi, après chaque « Vérifier », dans la liste.
+  // Défi réussi : la note de la première réussite (celle qui part au professeur) ; défi en cours : la note s'il réussit maintenant.
+  const noteReussie = (id) => { const p = progres()[id]; return p ? noteDefi({ rates: p.rates || 0, indice: !!p.indice }) : null; };   // comme à l'envoi : réussi avant le suivi des essais → 20
+  const pourquoiNote = (st) => { const r = st.rates || 0, L = [r ? `${r} vérification${r > 1 ? "s" : ""} ratée${r > 1 ? "s" : ""}` : "", st.indice ? "indice ouvert" : ""].filter(Boolean); return L.length ? ` (${L.join(", ")})` : " (du premier coup, sans indice)"; };
+  const texteNoteDefi = (D) => { const p = progres()[D.id];
+    return p ? `Défi réussi : ta note est <b>${nf(noteReussie(D.id))} / 20</b>${p.rates == null ? "" : pourquoiNote(p)}. Tu peux le refaire pour t'entraîner, elle ne change plus.`
+      : `<b>Si tu réussis maintenant : ${nf(noteDefi(statsDefi(D.id)))} / 20.</b> −2 par vérification ratée, −3 si tu ouvres l'indice, jamais moins de 10.`; };
   let envoiDefis = false;
   async function envoyerDefis() {   // tous les défis réussis qui ne sont pas encore partis (réussis avant de se connecter, hors ligne…)
     if (envoiDefis || !session) return;
@@ -2898,10 +2905,13 @@
     let res = "";
     if (resultatDefi) {
       res = `<ul class="res">${resultatDefi.etapes.map((e) => `<li class="${e.ok ? "" : "ko"}"><span>${esc(e.texte)}</span>${e.ok ? "" : `${e.constat ? `<span class="constat">Ce que je vois : ${esc(e.constat.replace(/[.!\s]+$/, ""))}.</span>` : ""}<span class="pourquoi">${esc(e.detail)}</span>`}</li>`).join("")}</ul>`;
-      if (resultatDefi.ok) res += `<div class="bravo">Bravo, défi réussi !</div><p class="discret">${session ? "Ton professeur le voit dans son suivi." : "Connecte-toi au site (Mon espace) : ton professeur verra tes défis réussis."}</p>${k + 1 < X.DEFIS.length ? `<div class="rang"><button class="btn" type="button" id="df-suivant">Défi suivant →</button></div>` : ""}`;
+      const pd = progres()[D.id];
+      if (!resultatDefi.ok) res += `<p class="df-prochain" id="df-prochain">${pd ? `Ce défi est déjà réussi : ta note reste <b>${nf(noteReussie(D.id))} / 20</b>.` : `Pas encore. Si ton prochain essai est le bon, ta note sera <b>${nf(noteDefi(statsDefi(D.id)))} / 20</b>.`}</p>`;
+      if (resultatDefi.ok) res += `<div class="bravo">Bravo, défi réussi ! Note : ${nf(noteReussie(D.id))} / 20${pd && pd.rates != null ? pourquoiNote(pd) : ""}.</div><p class="discret">${session ? "Ton professeur le voit dans son suivi." : "Connecte-toi au site (Mon espace) : ton professeur verra tes défis réussis."}</p>${k + 1 < X.DEFIS.length ? `<div class="rang"><button class="btn" type="button" id="df-suivant">Défi suivant →</button></div>` : ""}`;
     }
-    return `<div class="pn-carte pn-defi"><div class="eyebrow">Défi ${k + 1} sur ${X.DEFIS.length} · ${"●".repeat(D.niveau)}${"○".repeat(3 - D.niveau)}${fait ? " · réussi ✓" : ""}</div>
+    return `<div class="pn-carte pn-defi"><div class="eyebrow">Défi ${k + 1} sur ${X.DEFIS.length} · ${"●".repeat(D.niveau)}${"○".repeat(3 - D.niveau)}${fait ? ` · réussi ✓ · ${nf(noteReussie(D.id))}/20` : ""}</div>
       <h2>${esc(D.titre)}</h2>${D.consigne}
+      <p class="df-note" id="df-note">${texteNoteDefi(D)}</p>
       <div class="rang"><button class="btn" type="button" id="df-verif">Vérifier</button><button class="btn sec" type="button" id="df-indice">Un indice</button></div>
       <div id="df-indice-z"${indiceVu ? "" : " hidden"}><p>${esc(D.indice)}</p>${D.aide ? `<div style="background:var(--sc-feuille);border:1px solid var(--rule);border-radius:8px;padding:4px">${apercu(D.aide(), 150)}</div>` : ""}</div>
       ${res}
@@ -2915,7 +2925,9 @@
       indiceVu = !indiceVu; $("df-indice-z").hidden = !indiceVu;
       const D = defiParId(doc.defi);
       if (indiceVu && D && D.prof) { const E = cpltEtat(D.id); if (!E.ok && !E.indice) { E.indice = true; garderCplt(D.id, E); } }
-      else if (indiceVu && D && !progres()[D.id]) { const st = statsDefi(D.id); if (!st.indice) { st.indice = true; garderStatsDefi(D.id, st); } }
+      else if (indiceVu && D && !progres()[D.id]) { const st = statsDefi(D.id); if (!st.indice) { st.indice = true; garderStatsDefi(D.id, st); }
+        const z = $("df-note"); if (z) z.innerHTML = texteNoteDefi(D);
+        const zp = $("df-prochain"); if (zp) zp.innerHTML = `Pas encore. Si ton prochain essai est le bon, ta note sera <b>${nf(noteDefi(st))} / 20</b>.`; }
     };
     const rv = $("cp-renvoyer"); if (rv) rv.onclick = () => { const D = defiParId(doc.defi); if (!D) return; const E = cpltEtat(D.id); E.envoi = ""; garderCplt(D.id, E); envoyerCplt(); };
     const raz = $("df-raz");
@@ -3012,7 +3024,7 @@
   function ouvrirDefis() {
     const P = progres(), n = X.DEFIS.filter((d) => P[d.id]).length;
     $("d-defis-c").innerHTML = `<p class="discret">Chaque défi part d'un schéma à compléter. « Vérifier » rejoue des essais sur ton schéma (appuyer sur S2, surcharge…) et te dit ce qui ne va pas. ${n ? `<b>${n} défi${n > 1 ? "s" : ""} réussi${n > 1 ? "s" : ""} sur ${X.DEFIS.length}.</b>` : ""} Ta progression reste dans ce navigateur${QUI !== "local" ? ` (${esc(QUI)})` : ""}.</p>
-      <div class="cartes">${X.DEFIS.map((d, k) => `<button class="carte-x" type="button" data-df="${d.id}"><div class="ap">${apercu(d.depart())}</div><span class="etq${P[d.id] ? " fait" : ""}">${P[d.id] ? "Réussi ✓" : "Défi " + (k + 1)} · ${"●".repeat(d.niveau)}${"○".repeat(3 - d.niveau)}</span><b>${esc(d.titre)}</b><span>${esc(d.resume)}</span></button>`).join("")}</div>`;
+      <div class="cartes">${X.DEFIS.map((d, k) => `<button class="carte-x" type="button" data-df="${d.id}"><div class="ap">${apercu(d.depart())}</div><span class="etq${P[d.id] ? " fait" : ""}">Défi ${k + 1} · ${"●".repeat(d.niveau)}${"○".repeat(3 - d.niveau)}${P[d.id] ? ` · ${nf(noteReussie(d.id))}/20 ✓` : ""}</span><b>${esc(d.titre)}</b><span>${esc(d.resume)}</span></button>`).join("")}</div>`;
     const PD = lire(CLE.depProgres) || {};
     $("d-defis-c").insertAdjacentHTML("beforeend", `<h3 style="margin-top:18px">Dépannage : trouve la panne</h3><p class="discret">Un schéma juste, avec une panne cachée au hasard (fil coupé, contact, bobine, fusible…). Les fils ne montrent pas la tension : on cherche avec le <b>voltmètre</b>, comme en vrai.</p>
       <div class="cartes">${X.DEPANNAGES.map((d, k) => `<button class="carte-x" type="button" data-dp="${d.id}"><div class="ap">${apercu(d.base())}</div><span class="etq${PD[d.id] ? " fait" : ""}">${PD[d.id] ? "Trouvé ✓" : "Dépannage " + (k + 1)} · ${"●".repeat(d.niveau)}${"○".repeat(3 - d.niveau)}</span><b>${esc(d.titre)}</b><small>${esc(d.resume)}</small></button>`).join("")}</div>`);

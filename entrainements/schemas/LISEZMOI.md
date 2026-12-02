@@ -591,6 +591,16 @@ l'arrivée de ce suivi) partent à l'ouverture suivante de l'atelier (`schemas:e
 ceux d'avant le suivi portent `ancien: true` (« essais pas comptés »). Un élève pas connecté est prévenu sous le
 « Bravo » : « Connecte-toi au site (Mon espace) : ton professeur verra tes défis réussis. »
 
+**La note s'affiche aussi à l'élève, à chaque fois (1er décembre, demande d'Olivier : « c'est bien si on affiche à chaque
+fois les notes »).** Sous la consigne de chaque défi, une ligne dit la note en jeu : « Si tu réussis maintenant : 20 / 20 »,
+avec le barème (−2 par vérification ratée, −3 si tu ouvres l'indice, jamais moins de 10). Après une vérification ratée :
+« Pas encore. Si ton prochain essai est le bon, ta note sera 18 / 20. » ; ouvrir l'indice met les deux lignes à jour tout de
+suite. À la réussite : « Bravo, défi réussi ! Note : 15 / 20 (1 vérification ratée, indice ouvert). » Un défi déjà réussi
+garde sa note de première réussite (celle qui est partie au professeur) : en-tête « réussi ✓ · 15/20 », et « ta note reste
+15 / 20 » si on le rate en le refaisant. Dans la fenêtre « Défis », chaque carte garde son numéro et ajoute la note
+(« Défi 6 · ●●● · 15/20 ✓ »). Un défi réussi avant le suivi des essais compte 20, comme à l'envoi. Fonctions
+`noteReussie`, `texteNoteDefi`, `pourquoiNote` (`editeur.js`). Essai : `/tmp/defis/e2e_notes.py` (12 contrôles).
+
 Côté professeur (`assets/prof.js`, page **Atelier schémas** de chaque espace) : un tableau élèves × défis de la classe
 (✓ vert : du premier coup, sans indice ; ✓ orange : après des essais ratés ou avec l'indice ; l'info-bulle donne la
 date et le détail), le nombre de défis réussis, les pannes d'entraînement trouvées et leur moyenne, et une ligne
