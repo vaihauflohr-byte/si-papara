@@ -782,5 +782,20 @@
       fl(26, 112, 26, 46, { c: B, w: 1.6, k: 6 }) + t(20, 82, o.Ve || "V_e", { a: "end", g: 1, t: 10.5, c: rq(o.Ve || "", B) }) + fl(306, 112, 306, 46, { c: B, w: 1.6, k: 6 }) + t(314, 82, o.Vs || "V_s", { g: 1, t: 10.5, c: rq(o.Vs || "", B) }) +
       lignes(o.Lx || 330, o.Ly || 112, L, { t: 10.5 }) + `</g></svg>`; };
 
+  /* ---------- Terminale, séquence 13 : modulations numériques ---------- */
+  // Le chronogramme d'une modulation : une case par bit, la valeur du bit au-dessus (o.haut, sinon o.bits), le signal modulé dans la case, un texte dessous (o.bas).
+  // o.type : "ask" (bit 0 : amplitude moitié), "ook" (bit 0 : rien), "fsk" (bit 0 : f_p, bit 1 : 2·f_p), "psk" (bit 1 : phase retournée) ; o.ici : le rang (à partir de 1) de la case en couleur ; o.L : lignes dessous.
+  D.modul = (o) => { const bits = String(o.bits || "").replace(/[^01]/g, ""), n = bits.length || 1, w = 400 / n, ty = o.type || "ask", L = o.L || [], H = 138 + (L.length ? 6 + 17 * L.length : 0), y0 = 80;
+    let d = "";
+    [...bits].forEach((b, i) => { const x0 = 40 + i * w, A = ty === "ook" ? (b === "1" ? 30 : 0) : ty === "ask" ? (b === "1" ? 30 : 15) : 26, cyc = ty === "fsk" ? (b === "1" ? 4 : 2) : 3, ph = ty === "psk" && b === "1" ? Math.PI : 0;
+      for (let k = 0; k <= 48; k++) { const x = x0 + (w * k) / 48, y = y0 - A * Math.sin(2 * Math.PI * cyc * k / 48 + ph); d += `${d ? " L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`; } });
+    const haut = o.haut || [...bits], bas = o.bas || [];
+    return svg(460, H, `Le chronogramme d'une modulation ${ty.toUpperCase()} : une case par bit. Bits : ${haut.join(" ")}.${bas.length ? " Dessous : " + bas.filter(Boolean).join(", ") + "." : ""} ${L.join(". ")}.`, 510) +
+      (o.ici ? `<rect x="${(40 + (o.ici - 1) * w).toFixed(1)}" y="8" width="${w.toFixed(1)}" height="${y0 + 56}" fill="${O}" fill-opacity="0.15"/>` : "") +
+      [...Array(n + 1)].map((_, i) => l(+(40 + i * w).toFixed(1), 8, +(40 + i * w).toFixed(1), y0 + 40, { w: 1, d: "3 3", c: GRIS })).join("") +
+      t(34, 24, "bits", { a: "end", t: 9.5 }) + haut.map((s, i) => t(+(40 + (i + 0.5) * w).toFixed(1), 24, s, { a: "middle", g: 1, t: 12 })).join("") +
+      l(40, y0, 440, y0, { w: 0.8, c: GRIS }) + t(34, y0 + 4, "signal", { a: "end", t: 9.5 }) + che(d, { c: B, w: 1.8 }) +
+      bas.map((s, i) => (s ? t(+(40 + (i + 0.5) * w).toFixed(1), y0 + 52, s, { a: "middle", g: 1, t: 10 }) : "")).join("") + lignes(14, 152, L, { t: 10.5 }) + `</svg>`; };
+
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();

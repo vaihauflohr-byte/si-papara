@@ -862,6 +862,50 @@
     ["comparé à un filtre du 1", (b) => D("gain", { type: "bas", n: 2, Gmax: "G_max", fc: "f_c", L: [b[0], "pente : ? dB par décade"] })],
     ["entre dans un", (b) => D("spectre", { R: [[0.08, 0.6, "? V", "0"], [1, 0.85, "", "1 kHz"], [3, 0.3, "", "3 kHz"], [5, 0.18, "", "5 kHz"], [7, 0.13, "", "7 kHz"]], fmax: 8, L: ["carré de 0 à 6 V, 1 kHz ;", fcx(b[0])] })]
   ];
+
+  /* ---------- S13 · Transmettre : supports, modulations, débits ---------- */
+  const rangBit = (s) => +(/(\d+)e bit/.exec(String(s)) || [, 1])[1];
+  const bitsDe = (s) => String(s).replace(/[^01]/g, "");
+  I["tsi-s13-modulation"] = [
+    ["Une antenne quart d'onde mesure λ/4", (b, q) => { const s = aliTxt(q), f = (/\(f = ([^)]*)\)/.exec(s) || [, "?"])[1]; return D("plaque", { titre: "ANTENNE QUART D'ONDE", cases: [["fréquence", f], ["vitesse c", "3×10⁸ m/s"], ["longueur λ/4", "?"]] }); },
+      `Deux étapes : <b>1.</b> λ = ${F("c", "f")}, avec f en hertz (1 GHz = 1 000 000 000 Hz). <b>2.</b> l'antenne mesure ${F("λ", "4")}, en mètres ; × 100 pour des cm.`],
+    ["Une antenne quart d'onde mesure", (b) => D("plaque", { titre: "ANTENNE QUART D'ONDE", cases: [["longueur λ/4", b[0]], ["vitesse c", "3×10⁸ m/s"], ["fréquence", "? MHz"]] }),
+      `Deux étapes : <b>1.</b> λ = 4 × la longueur, en mètres (1 cm = 0,01 m). <b>2.</b> f = ${F("c", "λ")}, en hertz ; divise par 1 000 000 pour des MHz.`],
+    ["Un canal transmet sans trop d'atténuation", (b) => D("gain", { type: "bande", Gmax: "G_max", fc: b[0], fc2: b[1], bp: "largeur : ?" }),
+      "Largeur de la bande passante = fréquence haute − fréquence basse, dans la même unité (1 kHz = 1 000 Hz)."],
+    ["Amplitude du signal modulé pendant le", (b) => { const k = rangBit(b[3]), bits = bitsDe(b[2]);
+        return D("modul", { type: b[0] === "OOK" ? "ook" : "ask", bits, ici: k, bas: [...bits].map((_, i) => (i === k - 1 ? "? V" : "")), L: [fcx(b[1]).replace(/Ap/, "A_p") + " ; données : " + b[2], "amplitude pendant le " + b[3] + " : ?"] }); },
+      (b) => (b[0] === "OOK" ? "OOK : un bit à 1 envoie la porteuse (amplitude A<sub>p</sub>), un bit à 0 n'envoie rien (0 V). Compte les bits depuis la gauche." : `ASK : un bit à 1 donne l'amplitude A<sub>p</sub>, un bit à 0 une amplitude plus petite (ici ${F("A<sub>p</sub>", "2")}). Compte les bits depuis la gauche.`)],
+    ["Fréquence du signal pendant le", (b) => { const k = rangBit(b[3]), bits = bitsDe(b[2]);
+        return D("modul", { type: "fsk", bits, ici: k, bas: [...bits].map((_, i) => (i === k - 1 ? "? kHz" : "")), L: [fcx(b[1]).replace(/fp/, "f_p") + " ; données : " + b[2], "fréquence pendant le " + b[3] + " : ?"] }); },
+      "FSK du cours : un bit à 0 donne f<sub>0</sub> = f<sub>p</sub>, un bit à 1 donne f<sub>1</sub> = 2 × f<sub>p</sub>. Compte les bits depuis la gauche."],
+    ["Amplitude relevée sur chaque durée de bit", (b, q) => { const Ap = nbx((/A_p = ([\d,]+) V/.exec(aliTxt(q)) || [, "1"])[1]), amp = String(b[1]).split(" | ").map(nbx), bits = amp.map((a) => (a >= Ap - 1e-9 ? "1" : "0")).join("");
+        return D("modul", { type: b[0] === "OOK" ? "ook" : "ask", bits, haut: [...bits].map(() => "?"), bas: String(b[1]).split(" | "), L: ["relevé : " + b[1]] }); },
+      "Une amplitude égale à A<sub>p</sub> correspond à un bit à 1 ; une amplitude plus petite (ou nulle en OOK) à un bit à 0. Lis les cases de gauche à droite."],
+    ["Fréquence mesurée sur chaque durée de bit", (b, q) => { const fp = nbx((/f_p = ([\d,]+) kHz/.exec(aliTxt(q)) || [, "1"])[1]), fr = String(b[1]).split(" | ").map(nbx), bits = fr.map((f) => (f > fp + 1e-9 ? "1" : "0")).join("");
+        return D("modul", { type: "fsk", bits, haut: [...bits].map(() => "?"), bas: String(b[1]).split(" | "), L: ["relevé : " + b[1]] }); },
+      "La fréquence f<sub>p</sub> correspond à un bit à 0, la fréquence 2 × f<sub>p</sub> à un bit à 1. Lis les cases de gauche à droite."],
+    ["Combien de périodes de sinusoïde", (b, q) => { const s = aliTxt(q), fp = (/f_p = ([^,]*),/.exec(s) || [, "?"])[1], deb = (/débit ([^.]*)\./.exec(s) || [, "?"])[1];
+        return D("plaque", { titre: /^FSK/.test(s) ? "MODULATION FSK" : "MODULATION ASK", cases: [["porteuse f_p", fp], ["débit", deb], ["périodes : un bit " + b[0], "?"]] }); },
+      `Deux étapes : <b>1.</b> durée d'un bit : T<sub>b</sub> = ${F("1", "D")}. <b>2.</b> nombre de périodes = T<sub>b</sub> × la fréquence pendant ce bit (en FSK, un bit à 1 est à 2 × f<sub>p</sub>).`],
+    ["Chaque bit dure", (b) => D("plaque", { titre: "TRANSMISSION NUMÉRIQUE", cases: [["durée d'un bit T_b", vb(b[0])], ["débit D", "? bit/s"]] }), `D = ${F("1", "T<sub>b</sub>")}, avec T<sub>b</sub> en secondes (1 µs = 0,000 001 s).`],
+    ["Débit binaire D ?", (b) => D("plaque", { titre: "MODULATION À PLUSIEURS ÉTATS", cases: [["états M", vb(b[0])], ["rapidité R", vb(b[1])], ["débit D", "? bit/s"]] }),
+      "Deux étapes : <b>1.</b> bits par symbole : n tel que 2<sup>n</sup> = M (M = 64 donne n = 6). <b>2.</b> D = n × R."],
+    ["Rapidité de modulation R ?", (b) => D("plaque", { titre: "MODULATION À PLUSIEURS ÉTATS", cases: [["débit D", vb(b[0])], ["états M", vb(b[1])], ["rapidité R", "? bauds"]] }),
+      `Deux étapes : <b>1.</b> bits par symbole : n tel que 2<sup>n</sup> = M. <b>2.</b> R = ${F("D", "n")}.`],
+    ["Nombre d'états M de la modulation", (b) => D("plaque", { titre: "MODULATION À PLUSIEURS ÉTATS", cases: [["débit D", vb(b[0])], ["rapidité R", vb(b[1])], ["états M", "?"]] }),
+      `Deux étapes : <b>1.</b> bits par symbole : n = ${F("D", "R")}. <b>2.</b> M = 2<sup>n</sup>.`],
+    ["Combien de bits transporte chaque symbole", (b) => D("plaque", { titre: "MODULATION À PLUSIEURS ÉTATS", cases: [["états M", vb(b[0])], ["bits par symbole", "?"]] }), "Cherche n tel que 2<sup>n</sup> = M : chaque symbole transporte n bits."],
+    ["Combien d'états M faut-il", (b) => D("plaque", { titre: "MODULATION À PLUSIEURS ÉTATS", cases: [["à transporter", b[0]], ["états M", "?"]] }), "M = 2<sup>n</sup> : avec n bits par symbole, il faut 2 × 2 × … (n fois) états."],
+    ["Durée de transmission (en-têtes négligés)", (b) => D("plaque", { titre: "ENVOI D'UN MESSAGE", cases: [["message", b[0]], ["débit", b[1]], ["durée", "? s"]] }),
+      `Deux étapes : <b>1.</b> le message en bits : 1 octet = 8 bits. <b>2.</b> durée = ${F("nombre de bits", "débit")}.`],
+    ["Capacité maximale C selon Shannon", (b) => D("plaque", { titre: "CANAL DE TRANSMISSION", cases: [["bande passante B", vb(b[0])], ["rapport S/B", b[1]], ["capacité C", "? bit/s"]] }),
+      `Deux étapes : <b>1.</b> le rapport en puissances : S/B = 10 puissance ${F("dB", "10")} (30 dB donne 1 000). <b>2.</b> Shannon : C = B × log<sub>2</sub>(1 + S/B).`],
+    ["fois plus grande que celle du bruit. Rapport", (b) => D("plaque", { titre: "SIGNAL ET BRUIT", cases: [["puissance du signal", b[0]], ["rapport S/B", "? dB"]] }), "Rapport en dB = 10 × log(rapport des puissances)."],
+    ["Combien de fois la puissance du signal", (b) => D("plaque", { titre: "SIGNAL ET BRUIT", cases: [["rapport S/B", b[0]], ["signal / bruit", "? fois"]] }), `Rapport des puissances = 10 puissance ${F("dB", "10")}.`],
+    ["Capteur LoRa sur pile de", (b) => D("plaque", { titre: "CAPTEUR LORA", cases: [["pile", b[0]], ["émissions par jour", nbx(b[1]) + " × " + b[2]], ["à l'émission", b[3]], ["en veille", b[4]], ["autonomie", "? jours"]] }),
+      `Trois étapes : <b>1.</b> charge par jour à l'émission : nombre × durée × courant (en mA·h : les secondes divisées par 3 600). <b>2.</b> en veille : 0,01 mA × 24 h. <b>3.</b> autonomie = ${F("capacité de la pile", "charge par jour")}.`]
+  ];
   // dans les indices, « R_B » s'écrit avec le B en indice (dans les dessins, c'est assets/dessins.js qui le fait)
   I["tsi-s7-statique"].forEach((e) => { if (typeof e[2] === "string") e[2] = e[2].replace(/_([A-Za-z0-9]+)/g, "<sub>$1</sub>"); });
 })();
