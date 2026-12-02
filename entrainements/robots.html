@@ -49,6 +49,38 @@ body.rb-plein #editeur{display:block}
 .rb-legende th span{display:inline-block;min-width:1.5em;text-align:center;font-family:var(--f-disp);font-size:1.1rem;line-height:1.5;color:#fff;background:var(--accent);border-radius:6px}
 .rb-legende tr+tr td,.rb-legende tr+tr th{border-top:1px solid var(--rule)}
 .rb-legende td{padding:4px 0 8px 10px;line-height:1.55}
+.rb-barre .btn.actif{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+/* le tatami (assets/robots-tatami.js) : par-dessus MakeCode, sous la barre */
+.tt{position:fixed;left:0;right:0;top:48px;bottom:0;z-index:5;background:var(--ground);overflow:auto}
+.tt[hidden]{display:none}
+.tt-corps{display:flex;gap:16px;padding:12px;box-sizing:border-box;align-items:flex-start;justify-content:center}
+.tt-terrain{position:relative;flex:0 1 auto;width:min(calc(100vh - 72px),calc(100vw - 390px));min-width:300px}
+.tt-terrain canvas{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:10px;touch-action:none;background:#c9d2dc}
+.tt-msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--paper);color:var(--ink);padding:14px 18px;border-radius:10px;font-size:1.15rem;line-height:1.4;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.4);max-width:86%;border:3px solid var(--rule)}
+.tt-msg[hidden]{display:none}
+.tt-msg.tt-gagne{border-color:var(--good)}
+.tt-msg.tt-perdu{border-color:var(--warn)}
+.tt-msg.tt-erreur{border-color:var(--bad);font-size:1rem;text-align:left}
+.tt-cote{flex:0 0 350px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.tt-haut{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tt-titre{font-family:var(--f-disp);text-transform:uppercase;font-size:1.25rem}
+.tt-haut .btn{padding:4px 10px;min-height:0}
+.tt-etat{font-size:.92rem;color:var(--ink-2);min-height:1.4em}
+.tt-microbit{display:flex;align-items:center;justify-content:center;gap:16px;background:#15181d;border-radius:14px;padding:12px}
+.tt-leds{display:grid;grid-template-columns:repeat(5,18px);gap:7px}
+.tt-leds i{width:18px;height:18px;border-radius:4px;background:#3a3f47}
+.tt-leds i.on{background:#ff3b2f;box-shadow:0 0 10px #ff3b2f}
+.tt-bouton{width:48px;height:48px;border-radius:50%;border:3px solid #6b7480;background:#2b3038;color:#fff;font-family:var(--f-disp);font-weight:700;font-size:1.2rem;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.tt-bouton.tt-appui{background:#e8a317;border-color:#ffd27a;color:#111}
+.tt-bouton.tt-b-force{box-shadow:0 0 0 3px #ff5a4f}
+.tt-btns{display:flex;flex-wrap:wrap;gap:8px}
+.tt-btns .btn{padding:6px 12px;min-height:0}
+.tt-ligne{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:.92rem}
+.tt-ligne select{font:inherit;padding:3px 6px;margin-left:4px}
+.tt-tourner .btn{padding:1px 10px;min-height:0;margin-left:4px}
+.tt-capteurs{font-size:.88rem;line-height:1.55;background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:8px 10px}
+.tt-aide{font-size:.86rem;margin:0}
+@media (max-width:760px){.tt-corps{flex-direction:column;align-items:stretch}.tt-terrain{width:100%;min-width:0}.tt-cote{flex:none}}
 @media (max-width:640px){.rb-barre .rb-etat,.rb-barre .rb-long{display:none}.rb-barre .rb-titre{font-size:.95rem}.rb-barre .btn{padding:6px 10px}}
 </style>
 </head>
@@ -61,7 +93,8 @@ body.rb-plein #editeur{display:block}
 <main id="choix">
   <div class="eyebrow">Lycée SI · robots</div>
   <h1>Programmer ton robot</h1>
-  <p class="rb-intro">Tu programmes ton robot ici, avec les blocs de MakeCode. Les blocs de ton robot sont déjà là, en français : tu n'as rien à installer. Dans le simulateur, un robot dessiné fait ce que dit ton programme : tu vois s'il avance avant de l'envoyer au vrai robot.</p>
+  <p class="rb-intro">Tu programmes ton robot ici, avec les blocs de MakeCode. Les blocs de ton robot sont déjà là, en français : tu n'as rien à installer. Dans le simulateur, un robot dessiné fait ce que dit ton programme : tu vois s'il avance avant de l'envoyer au vrai robot.
+    Et avec le bouton <b>tatami</b>, ton programme combat sur un vrai tatami de sumo dessiné, contre un adversaire à pousser dehors.</p>
 
   <h2>1. Ton robot</h2>
   <div class="rb-choix" id="robots"></div>
@@ -78,7 +111,8 @@ body.rb-plein #editeur{display:block}
     <a class="btn sec" href="#" id="retour" title="Choisir un autre robot ou une autre activité">←<span class="rb-long"> Changer</span></a>
     <span class="rb-titre" id="titre-ed"></span>
     <span class="rb-etat" id="etat"></span>
-    <span class="rb-d"><button class="btn sec" id="btn-aide" type="button" title="Envoyer ton programme au robot"><span class="rb-long">Envoyer au robot </span>?</button></span>
+    <span class="rb-d"><button class="btn sec" id="btn-tatami" type="button" title="Essayer ton programme sur un tatami de sumo dessiné, avec un adversaire à pousser"><span class="rb-long">Essayer sur le </span>tatami</button>
+      <button class="btn sec" id="btn-aide" type="button" title="Envoyer ton programme au robot"><span class="rb-long">Envoyer au robot </span>?</button></span>
   </div>
   <div id="cadre"></div>
   <div class="carte" id="aide" hidden></div>
@@ -95,6 +129,7 @@ body.rb-plein #editeur{display:block}
 <script src="../assets/appli.js" onerror="void 0"></script>
 <script src="../contenu/robots.js"></script>
 <script src="../assets/makecode-embed.js"></script>
+<script src="../assets/robots-tatami.js"></script>
 <script src="../assets/robots.js"></script>
 </body>
 </html>

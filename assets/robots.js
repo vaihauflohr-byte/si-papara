@@ -214,7 +214,10 @@
     return `<p><b>Le simulateur</b> : dans MakeCode, à gauche, sous la micro:bit dessinée, un <b>robot dessiné</b> fait ce que dit ton
       programme. Clique sur les boutons de la micro:bit dessinée (A pour démarrer) et regarde si le robot avance, recule, tourne.
       Le bouton <b>⤢</b> sous le simulateur l'agrandit. Le tapis est clair, avec une ligne noire et des caisses à pousser :
-      pour les capteurs de sol, le tapis est du <b>blanc</b> (le vrai tatami, lui, est noir avec un bord blanc).</p>`;
+      pour les capteurs de sol, le tapis est du <b>blanc</b> (le vrai tatami, lui, est noir avec un bord blanc).</p>
+      <p><b>Le tatami</b> : le bouton <b>tatami</b>, en haut, fait combattre ton programme sur un tatami de sumo dessiné (77 cm,
+      noir avec un bord blanc), contre un adversaire rouge à pousser dehors. Clique sur ▶, puis sur <b>A</b>. Tu peux déplacer
+      les robots avec la souris et choisir comment bouge l'adversaire.</p>`;
   }
 
   function aideEnvoi() {
@@ -346,6 +349,7 @@
 
   function fermerEditeur() {
     ouverture = null;
+    if (window.SIP_TATAMI) SIP_TATAMI.fermer();
     if (!ouvert) return;
     const o = ouvert; ouvert = null;
     garderMaintenant(o);
@@ -490,7 +494,7 @@
     oui: ecran(".....|....#|...#.|#.#..|.#...", "une coche"),
     non: ecran("#...#|.#.#.|..#..|.#.#.|#...#", "une croix"),
     loin: ecran("#####|#####|#####|#####|#####", "toutes les lumières"),
-    pres: ecran(".....|.....|.....|.....|##...", "presque rien")
+    pres: ecran(".....|.....|.....|.....|.###.", "presque rien")
   };
   function aideTest(robot) {
     const ks = robot === "keyestudio";
@@ -527,6 +531,26 @@
     if (!a.hidden) { a.hidden = true; return; }
     montrerAide(ouvert ? ouvert.robot : robotChoisi, !!(ouvert && ouvert.fixe));
   };
+
+  // ---------- Le tatami (assets/robots-tatami.js) : le programme ouvert dans MakeCode, sur un tatami de sumo dessiné ----------
+  async function basculerTatami() {
+    const T = window.SIP_TATAMI, b = $("btn-tatami");
+    if (!T) return;
+    if (T.ouvert()) { T.fermer(); return; }
+    const o = ouvert;
+    if (!o || b.disabled) return;
+    $("aide").hidden = true;
+    // MakeCode garde le projet tout de suite (le dernier changement arrive avec) ; sans réponse en 2 s : le dernier reçu
+    b.disabled = true;
+    try { await avecDelai(o.pilote.saveProject(), 2000); } catch (e) { /* le dernier reçu */ }
+    b.disabled = false;
+    if (ouvert !== o) return;
+    const R = MK[o.robot], p = o.courant && o.courant.text;
+    const code = (p && p["main.ts"]) || ((o.fixe ? R.test : R.projet) || {})["main.ts"] || "";
+    T.ouvrir({ robot: o.robot, code, quand: () => b.classList.remove("actif") });
+    b.classList.add("actif");
+  }
+  $("btn-tatami").onclick = basculerTatami;
 
   // ---------- Navigation : robots.html#<robot>/<activité>, #copie ----------
   function route() {

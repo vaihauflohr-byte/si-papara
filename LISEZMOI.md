@@ -618,6 +618,27 @@ Première et de la Seconde SI. Adresses directes : `robots.html#keyestudio/sumo`
   58 sur la micro:bit V2 (k-bit divise toujours par 40, correction faite pour la V1) ; 400 cm quand rien ne répond (k-bit
   rend 0 : « distance < 20 » croirait l'adversaire tout près) ; phares éteints au démarrage (k-bit les laisse allumés).
   Lancer : `NODE_PATH=<dossier>/node_modules node outils/robots/tester-pilotes.js` (paquet npm « typescript »).
+- **Le tatami dans la page (2 décembre)** : le tapis du simulateur de MakeCode est clair, la mission 2 (rester sur le
+  tatami) ne s'y vérifiait pas. Bouton **« tatami »** dans la barre de l'éditeur (`assets/robots-tatami.js`) : MakeCode
+  garde le projet (`saveproject`), et son `main.ts` tourne dans la page, sur un tatami de mini-sumo dessiné (77 cm, bord
+  blanc de 2,5 cm), contre un adversaire rouge (immobile, tourne sur place, se promène, attaque, ou aucun ; il part 5 s
+  après le premier appui sur A, comme au sumo). L'élève lance, clique sur A et B de la micro:bit dessinée, voit l'écran
+  5 × 5, ce que lisent les capteurs (sol, distance, obstacle, roues), fait glisser et tourner les robots ; « gagné ! »
+  quand l'adversaire sort, « ton robot est sorti » sinon. Comment le programme tourne : TypeScript (5.6.3, chargé à la
+  demande depuis jsDelivr, version réduite à 3,4 Mo, gardée par le navigateur) le traduit ; chaque fonction devient
+  `async`, chaque appel `await`, chaque boucle cède la main : « pause », « toujours », « lorsque le bouton est pressé »
+  marchent sans bloquer la page. Les blocs sont refaits comme dans pxt-microbit (durées de showNumber, showIcon…, police
+  et icônes, barre de plotBarGraph, clic = appuyé puis relâché en moins d'1 s) ; nos blocs Robot pilotent le robot
+  dessiné (mêmes couleurs de phares, Maqueen : phares rouges) ; radio, série, broches, musique ne font rien ; un bloc
+  inconnu arrête le programme avec un message (« Le bloc « game.createSprite » ne marche pas sur le tatami… »).
+  Le monde : deux roues (30 cm/s à 100 %), capteurs de sol, ultrason (cône de ± 12°, 400 si rien), capteurs d'obstacle
+  du Keyestudio (8 cm ; le droit « appuie » sur B, broche P11, comme sur le vrai robot), chocs entre rectangles avec
+  frottement (celui qui pousse de biais entraîne l'autre). Essais : `outils/robots/tester-tatami.js` (Node, 39
+  vérifications : le programme final du tutoriel cherche l'adversaire et le pousse dehors, la mission 2 rebondit 20 s sur
+  le bord sans sortir, « Tester le robot » fait avancer puis revenir le robot, écran, boutons, bloc inconnu, boucle sans
+  pause) ; la page dans Chrome avec une fausse page MakeCode (25 vérifications, téléphone compris). Tutoriel (missions 2
+  et 3) et aide de la page disent « Sans robot ? Clique sur tatami ». Le vrai robot reste le juge : moteurs pas tous
+  égaux, sol plus ou moins brillant, adversaire réel.
 
 ## 5. Ajouter du contenu
 

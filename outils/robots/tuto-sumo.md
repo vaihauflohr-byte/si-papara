@@ -90,7 +90,7 @@ basic.forever(function () {
 - Sous le premier ``||logic:si||``, ajoute un deuxième ``||logic:si||`` avec ``||variables:enMarche||``.
 - Dedans, place un ``||logic:si sinon||`` : **si** ``||robot:sol blanc à gauche||`` ``||logic:ou||`` ``||robot:sol blanc à droite||``, le robot recule 300 ms puis tourne 400 ms ; **sinon**, il avance à 40 %.
 - **Teste sur le tatami :** le robot doit rebondir sur le bord blanc sans sortir. Pour l'arrêter, appuie sur le bouton au dos de la micro:bit.
-- **Dans le simulateur**, le tapis est clair : pour les capteurs de sol, c'est du blanc (sauf sur la ligne noire). Le robot dessiné recule et tourne sans arrêt : c'est normal, cette mission se vérifie sur le vrai tatami.
+- **Sans robot ?** Clique sur **tatami**, en haut de la page : ton programme roule sur un tatami dessiné, noir avec un bord blanc. Clique sur ▶, puis sur **A**. (Dans le simulateur de MakeCode, à gauche, le tapis est clair : pour les capteurs de sol, c'est du blanc, et le robot recule et tourne sans arrêt.)
 
 ```blocks
 let enMarche = false
@@ -124,7 +124,7 @@ Si l'adversaire est à moins de 50 cm, le robot **fonce** sur lui. Sinon, il **t
 - Dans le **sinon si** : ``||robot:distance devant (cm)||`` **< 50** → ``||robot:avancer vitesse 100 %||``.
 - Dans le **sinon** : remplace « avancer 40 % » par ``||robot:tourner à droite vitesse 40 %||``.
 - **Teste :** pose une boîte sur le tatami, c'est l'adversaire. Le robot doit la trouver, la pousser dehors et rester sur le tatami.
-- **Dans le simulateur**, les deux caisses du milieu jouent l'adversaire : tu peux les déplacer avec la souris.
+- **Sans robot ?** Clique sur **tatami**, en haut de la page : un adversaire rouge attend ton robot. Tu peux déplacer les robots avec la souris, et faire bouger l'adversaire.
 
 ```blocks
 let enMarche = false
