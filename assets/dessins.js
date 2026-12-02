@@ -989,5 +989,32 @@
       G.map(([x, nom, F]) => l(220, 32, x, 52, { w: 1.3 }) + bo(x - 62, 52, 124, 24, { f: GRIS, fo: 0.3 }) + t(x, 68, nom, { a: "middle", g: 1, t: 10.5 }) + F.map((f, k) => t(x, 94 + 15 * k, f, { a: "middle", t: 10 })).join("")).join("") +
       lignes(20, 158, L) + `</svg>`; };
 
+  /* ---------- Première SI, séquence 2 : cinématique (trajet, solide en rotation) ---------- */
+  // Un trajet en ligne droite de A à B : o.nom (le mobile, dans sa boîte en A), o.A et o.B (les textes sous les repères), o.d (la distance, cotée au-dessus), o.v (la vitesse, flèche bleue) ; o.L : lignes dessous.
+  D.trajet = (o) => { const L = o.L || [], H = 132 + (L.length ? 6 + 17 * L.length : 0);
+    return svg(420, H, `Un trajet en ligne droite de A à B${o.nom ? " : " + o.nom : ""}. ${[o.A && "en A : " + o.A, o.B && "en B : " + o.B, o.d && "distance : " + o.d, o.v && "vitesse : " + o.v].concat(L).filter(Boolean).join(". ")}.`, 470) +
+      l(24, 90, 396, 90, { w: 2 }) + Array.from({ length: 26 }, (_, i) => l(30 + i * 14, 90, 24 + i * 14, 97, { w: 1, o: 0.45 })).join("") +
+      [[70, "A", o.A], [350, "B", o.B]].map(([x, n, s]) => l(x, 84, x, 98, { w: 2 }) + t(x, 112, n, { a: "middle", g: 1, t: 11.5 }) + ec(x, 127, s, "middle")).join("") +
+      bo(38, 62, 64, 24, { f: GRIS, fo: 0.75 }) + t(70, 78, o.nom || "mobile", { a: "middle", t: 9.5, c: INK }) +
+      (o.v ? fl(110, 70, 170, 70, { c: B, w: 2.4, k: 9 }) + ec(176, 74, o.v, "start", B) : "") +
+      (o.d ? l(70, 44, 70, 60, { w: 1, d: "3 3" }) + l(350, 44, 350, 84, { w: 1, d: "3 3" }) + cote(70, 48, 350, 48) + ec(210, 40, o.d, "middle") : "") + lignes(20, 150, L) + `</svg>`; };
+  // Un solide qui tourne autour de O (disque, roue, poulie, bras) : o.N (sa rotation, flèche bleue en haut), o.R (un rayon, de O vers la droite), o.diam (un diamètre), o.V (la vitesse d'un point du bord) ;
+  // o.pts = [[fraction du rayon, nom, vitesse], …] : des points sur le rayon ; o.an, o.at : l'accélération normale (vers O) et tangentielle d'un point du bord ;
+  // o.sol : la roue roule sur le sol (o.Vaxe : la vitesse de son axe ; o.dsol : la distance parcourue, cotée) ; o.trajet : seulement le cercle de la trajectoire ; o.L : lignes à droite.
+  D.disque = (o) => { const L = o.L || [], cx = 130, cy = 88, r = 56, P = o.pts || [], qx = +(cx + r * Math.SQRT1_2).toFixed(1), qy = +(cy + r * Math.SQRT1_2).toFixed(1), H = o.sol ? (o.dsol ? 196 : 172) : 160;
+    return svg(440, H, `${o.trajet ? "Une trajectoire circulaire de centre O" : o.sol ? "Une roue qui roule sur le sol, de centre O" : "Un solide qui tourne autour de O"}. ${[o.N, o.R, o.diam, o.V, o.an, o.at, o.Vaxe, o.dsol].concat(P.map((p) => p[1] + (p[2] ? " : " + p[2] : "")), L).filter(Boolean).join(". ")}.`, 490) +
+      (o.trajet ? rond(cx, cy, r, { w: 1.4, d: "5 4" }).replace("/>", ' stroke-dasharray="5 4"/>') : rond(cx, cy, r, { f: GRIS, fo: 0.35, w: 1.6 })) + rond(cx, cy, 3, { f: "currentColor", w: 0 }) + (P.length ? t(cx - 10, cy + 4, "O", { a: "end", g: 1, t: 11 }) + (o.R || o.diam ? "" : l(cx, cy, cx + r, cy, { w: 1, d: "3 3" })) : t(cx - 6, cy + 16, "O", { a: "end", g: 1, t: 11 })) +
+      (o.N ? tourne(cx, cy, r + 10, !!o.sol) + ec(cx - 40, 16, o.N, "end", B) : "") +
+      (o.diam ? l(cx - r, cy, cx + r, cy, { w: 1.3 }) + ec(cx, cy - 6, o.diam, "middle", INK) : o.R ? l(cx, cy, cx + r, cy, { w: 1.3 }) + ec(cx + r / 2 - 4, cy - 7, o.R, "middle", INK, 10) : "") +
+      (o.V ? rond(cx + r, cy, 2.6, { f: B, c: B }) + fl(cx + r, cy, cx + r, cy - 46, { c: B, w: 2.2, k: 8 }) + ec(cx + r + 8, cy - 34, o.V, "start", B) : "") +
+      P.map(([f, n, v], i) => { const x = +(cx + r * f).toFixed(1), h = 46 * f; return rond(x, cy, 2.6, { f: "currentColor", w: 0 }) + ec(f > 0.95 ? x + 6 : x, cy + 15, n, f > 0.95 ? "start" : "middle") +
+        (v ? fl(x, cy, x, +(cy - h).toFixed(1), { c: B, w: 2, k: 7 }) + ec(i === P.length - 1 ? x + 6 : x - 5, +(cy - h + 6).toFixed(1), v, i === P.length - 1 ? "start" : "end", B) : ""); }).join("") +
+      (o.an || o.at ? rond(qx, qy, 2.6, { f: "currentColor", w: 0 }) : "") + (o.an ? fl(qx, qy, qx - 26, qy - 26, { c: AC, w: 2.2, k: 8 }) + ec(qx - 14, qy + 16, o.an, "end", AC) : "") +
+      (o.at ? fl(qx, qy, qx + 26, qy - 26, { c: AC, w: 2.2, k: 8 }) + ec(qx + 30, qy - 22, o.at, "start", AC) : "") +
+      (o.sol ? l(30, cy + r + 1, 420, cy + r + 1, { w: 2 }) + Array.from({ length: 28 }, (_, i) => l(36 + i * 14, cy + r + 1, 30 + i * 14, cy + r + 8, { w: 1, o: 0.45 })).join("") +
+        (o.Vaxe ? fl(cx, cy, cx + 90, cy, { c: B, w: 2.4, k: 9 }) + ec(cx + 96, cy + 4, o.Vaxe, "start", B) : "") +
+        (o.dsol ? l(cx, cy + r + 10, cx, cy + r + 26, { w: 1, d: "3 3" }) + l(400, cy + r + 10, 400, cy + r + 26, { w: 1, d: "3 3" }) + cote(cx, cy + r + 22, 400, cy + r + 22) + ec(265, cy + r + 38, o.dsol, "middle") : "") : "") +
+      lignes(272, 40, L) + `</svg>`; };
+
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();
