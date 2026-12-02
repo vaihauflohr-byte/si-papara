@@ -271,16 +271,17 @@
       (p > 1 ? l(x0 - 12, 28, x0 - 12, 28 + (p - 1) * 24, { w: 1.3 }) + l(x0 + n * 40 + 4, 28, x0 + n * 40 + 4, 28 + (p - 1) * 24, { w: 1.3 }) : "") + t(x0 - 26, 32, "−", { g: 1, t: 13 }) + t(x0 + n * 40 + 10, 32, "+", { g: 1, t: 13 }) +
       t(x0, yb + 12, "chaque élément : " + o.elem, { g: 1 }) + lignes(x0, yb + 29, L) + `</svg>`; };
   // Un signal périodique : o.forme "sinus" (par défaut) ou "carre". o.T : la période ; o.max : l'amplitude ; o.dt : un second signal décalé ;
-  // o.haut, o.bas : les deux niveaux d'un signal rectangulaire ; o.L : lignes à droite.
+  // o.haut, o.bas : les deux niveaux d'un signal rectangulaire ; o.zero : le niveau bas est 0 V, sur l'axe (une MLI) ; o.moy : la valeur moyenne, en pointillés ; o.L : lignes à droite.
   D.onde = (o) => { const car = o.forme === "carre", P = 96, x0 = 30, y0 = 64, A = 34; let d = "", d2 = "";
     const wh = car ? Math.max(14, Math.min(82, 96 * (+o.th || 3) / ((+o.th || 3) + (+o.tl || 1)))) : 0;   // rectangulaire : la durée du niveau haut, à l'échelle
     if (car) d = `M${x0} ${y0 - A} H${x0 + wh} V${y0 + A} H${x0 + 96} V${y0 - A} H${x0 + 96 + wh} V${y0 + A} H${x0 + 192}`;
     else for (let i = 0; i <= 96; i++) { const x = x0 + i * 2, a = (i * 2 / P) * 2 * Math.PI; d += (i ? " L" : "M") + x + " " + (y0 - A * Math.sin(a)).toFixed(1); d2 += (i ? " L" : "M") + x + " " + (y0 - A * Math.sin(a - Math.PI / 2)).toFixed(1); }
     return svg(400, car ? 146 : 134, `Un signal ${car ? "rectangulaire" : "sinusoïdal"}. ${[o.T, o.max, o.dt, o.haut, o.bas].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) +
-      fl(x0, y0, 244, y0, { w: 1.2, k: 7 }) + fl(x0, 114, x0, 8, { w: 1.2, k: 7 }) + t(246, y0 + 14, "t", { t: 10, a: "end" }) + (o.dt && !car ? che(d2, { c: O, w: 2, d: "5 3" }) : "") + che(d, { c: B, w: 2.4 }) +
+      fl(x0, o.zero ? y0 + A : y0, 244, o.zero ? y0 + A : y0, { w: 1.2, k: 7 }) + fl(x0, 114, x0, 8, { w: 1.2, k: 7 }) + t(246, (o.zero ? y0 + A : y0) + 14, "t", { t: 10, a: "end" }) +
+      (car && o.moy ? (() => { const ym = +(y0 + A - 2 * A * wh / 96).toFixed(1); return l(x0, ym, x0 + 192, ym, { c: O, w: 2, d: "6 4" }) + t(x0 + 196, ym + 4, o.moy, { g: 1, t: 10, c: rq(o.moy, "#8a5a00") }); })() : "") + (o.dt && !car ? che(d2, { c: O, w: 2, d: "5 3" }) : "") + che(d, { c: B, w: 2.4 }) +
       (car ? (o.haut ? t(x0 + 6, y0 - A - 7, o.haut, { g: 1, t: 10 }) : "") + (o.bas ? t(x0 + Math.max(6, wh - 10), y0 + A + 13, o.bas, { g: 1, t: 10 }) : "") + (o.T ? cote(x0, 126, x0 + 96, 126) + t(x0 + 48, 141, o.T, { a: "middle", g: 1, t: 10 }) : "")
            : (o.max ? cote(x0 + 24, y0, x0 + 24, y0 - A) + t(x0 + 30, y0 - A - 5, o.max, { g: 1, t: 10.5 }) : "") + (o.dt ? cote(x0 + 24, 20, x0 + 48, 20, { c: "#8a5a00" }) + t(x0 + 54, 18, o.dt, { g: 1, t: 10.5, c: /\?/.test(o.dt) ? undefined : "#8a5a00" }) : "") + (o.T ? cote(x0 + 24, 112, x0 + 120, 112) + t(x0 + 72, 127, o.T, { a: "middle", g: 1, t: 10.5 }) : "")) +
-      lignes(258, 44, o.L) + `</svg>`; };
+      lignes(o.zero && o.moy ? 300 : 258, 44, o.L) + `</svg>`; };
   // Des récepteurs en parallèle sous la même tension : o.R = [[nom, ligne, ligne], …] (2 ou 3) ; o.U ; o.I : le courant total ; o.L : lignes dessous.
   D.paralleles = (o) => { const n = o.R.length, w = n > 2 ? 84 : 104, X = (i) => 124 + i * (w + 14), L = o.L || [];
     return svg(410, 130 + L.length * 17, `Des récepteurs branchés en parallèle sous la même tension. ${[o.U, o.I].filter(Boolean).join(". ")}. ${o.R.map((x) => x.join(" ")).join(" ; ")}. ${L.join(". ")}.`, 460) +
@@ -479,6 +480,7 @@
     h += (o.trott ? bo(46, 87, 180, 7, { f: GRIS, fo: 0.85, r: 2 }) + l(216, 88, 202, 28, { w: 3 }) + l(190, 28, 214, 28, { w: 3 }) + rond(xB, 94, 18, { f: "#fff", w: 2.4 }) + rond(xB, 94, 3, { f: "currentColor" })
         : bo(36, 58, 190, 34, { f: GRIS, fo: 0.6 }) + che("M226 60 L242 106 H226 Z", { f: GRIS, fo: 0.9 }) + l(xB, 92, xB, 100, { w: 2 }) + rond(xB, 106, 6, { f: "#fff", w: 1.8 })) +
       rond(xA, 94, 18, { f: "#fff", w: 2.4 }) + rond(xA, 94, 3, { f: "currentColor" }) + rond(xG, yG, 5, { f: "#fff", w: 1.6 }) + l(xG - 5, yG, xG + 5, yG, { w: 1 }) + l(xG, yG - 5, xG, yG + 5, { w: 1 }) + t(xG - 8, yG - 6, "G", { a: "end", g: 1, t: 10.5 });
+    if (o.bord) h += bo(256, yS - 5, 34, 5, { f: "#fff", r: 0, w: 1.2 }) + l(292, yS, 292, yS + 16, { w: 2 }) + t(273, yS - 10, "bordure", { a: "middle", t: 9.5 });
     if (o.AB) h += t(xA - 14, yS - 3, "A", { a: "end", g: 1, t: 10.5 }) + t(xB - 12, yS - 3, "B", { a: "end", g: 1, t: 10.5 });
     if (o.e) h += l(xA, 26, xA, 76, { w: 1, d: "3 3", o: 0.6 }) + l(xB, 26, xB, 99, { w: 1, d: "3 3", o: 0.6 }) + cote(xA, 30, xB, 30) + t((xA + xB) / 2, 24, o.e, { a: "middle", g: 1 });
     if (o.d) h += l(xA, 44, xA, 76, { w: 1, d: "3 3", o: 0.6 }) + l(xG, 44, xG, yG - 6, { w: 1, d: "3 3", o: 0.6 }) + cote(xA, 48, xG, 48) + (xG - xA < 64 ? t(xG + 6, 53, o.d, { g: 1 }) : t((xA + xG) / 2, 42, o.d, { a: "middle", g: 1 }));
@@ -499,6 +501,26 @@
       bo(x0, y0, c, c, { d: "5 4", w: 1.2, r: 0 }) + bo(x0, y0, w, hh, { f: GRIS, fo: 0.6, r: 6 }) +
       cote(x0, yb + 10, x0 + w, yb + 10) + t(x0 + w / 2, yb + 26, v[0] + " mm", { a: "middle", g: 1 }) + cote(x0 - 12, y0, x0 - 12, y0 + hh) + t(x0 - 18, y0 + hh / 2 + 4, v[1] + " mm", { a: "end", g: 1 }) +
       lignes(Math.max(x0 + w, x0 + c) + 18, 34, o.L) + `</svg>`; };
+
+  /* ---------- Terminale, robot sumo : commande, capteurs, programme ---------- */
+  // Un convertisseur analogique-numérique : la tension d'entrée (o.Ue), le nombre de bits (o.bits), la référence (o.Vref), la valeur lue (o.N) ; o.L : lignes à droite.
+  D.can = (o) => svg(400, 104, `Un convertisseur analogique-numérique (CAN). ${[o.Ue, o.bits, o.Vref, o.N].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) +
+    fl(16, 50, 118, 50, { c: B, w: 2.4 }) + (o.Ue ? t(20, 42, o.Ue, { g: 1, c: rq(o.Ue, B) }) : "") + t(20, 66, "tension", { t: 9.5 }) + bo(120, 24, 96, 52, { f: GRIS, fo: 0.6 }) +
+    t(168, 46, "CAN", { a: "middle", g: 1, t: 13 }) + (o.bits ? t(168, 64, o.bits, { a: "middle", g: 1, c: rq(o.bits) }) : "") + fl(216, 50, 296, 50, { c: V, w: 2.4 }) +
+    (o.N ? t(222, 42, o.N, { g: 1, c: rq(o.N, V) }) : "") + t(222, 66, "nombre lu", { t: 9.5 }) + (o.Vref ? t(168, 94, o.Vref, { a: "middle", g: 1 }) : "") + lignes(306, 30, o.L) + `</svg>`;
+  // Les valeurs lues par le capteur de ligne, sur la règle de 0 à 1023 : o.noir, o.blanc, o.seuil ; o.bas : une ligne dessous.
+  D.seuil = (o) => { const nbx = (v) => parseFloat(String(v).replace(/[^\d,]/g, "").replace(",", ".")) || 0, X = (n) => +(30 + 340 * Math.min(1, Math.max(0, n / 1023))).toFixed(1), xn = X(nbx(o.noir)), xs = X(nbx(o.seuil)), xb = X(nbx(o.blanc));
+    return svg(400, 116, `Les valeurs lues par le capteur de ligne, de 0 à 1023. Noir : ${o.noir}. Seuil : ${o.seuil}. Blanc : ${o.blanc}.`, 450) + l(30, 60, 370, 60, { w: 2 }) + t(30, 78, "0", { a: "middle", t: 9.5 }) + t(370, 78, "1023", { a: "middle", t: 9.5 }) +
+      l(xn, 52, xn, 68, { w: 2.4 }) + t(xn, 84, "noir : " + o.noir, { a: "middle", g: 1 }) + l(xb, 52, xb, 68, { w: 2.4 }) + t(xb, 30, "blanc : " + o.blanc, { a: "middle", g: 1 }) +
+      l(xs, 48, xs, 72, { c: R, w: 2.6 }) + t(xs, 44, "seuil : " + o.seuil, { a: "middle", g: 1, c: R }) + (o.bas ? t(200, 108, o.bas, { a: "middle", g: 1, t: 12 }) : "") + `</svg>`; };
+  // Le capteur à ultrasons du robot et l'adversaire : la salve part, l'écho revient. o.d (la distance), o.t (la durée de l'aller-retour), o.c (la vitesse du son), o.L (lignes dessous).
+  D.ultrason = (o) => { const L = o.L || [];
+    return svg(420, L.length ? 130 + L.length * 16 : 124, `Le capteur à ultrasons du robot envoie une salve vers l'adversaire et reçoit l'écho. ${[o.d, o.t, o.c].concat(L).filter(Boolean).join(". ")}.`, 470) +
+      bo(16, 46, 76, 44, { f: GRIS, fo: 0.6 }) + t(54, 72, "robot", { a: "middle", t: 10 }) + rond(98, 58, 6, { f: "#fff", w: 1.6 }) + rond(98, 78, 6, { f: "#fff", w: 1.6 }) +
+      bo(316, 36, 60, 54, { f: "#ffe3e3", fo: 0.9 }) + t(346, 67, "adversaire", { a: "middle", t: 9.5 }) +
+      fl(106, 58, 314, 58, { c: B, w: 2, d: "6 4" }) + t(210, 52, "salve", { a: "middle", t: 9.5, c: B }) + fl(314, 78, 106, 78, { c: O, w: 2, d: "6 4" }) + t(210, 92, "écho", { a: "middle", t: 9.5, c: "#8a5a00" }) +
+      (o.t ? t(210, 30, o.t, { a: "middle", g: 1 }) : "") + (o.c ? t(16, 30, o.c, { g: 1, t: 10 }) : "") + l(104, 96, 104, 112, { w: 1, o: 0.6 }) + l(316, 92, 316, 112, { w: 1, o: 0.6 }) + cote(104, 106, 316, 106) +
+      (o.d ? t(210, 120, o.d, { a: "middle", g: 1 }) : "") + L.map((s, i) => t(16, 140 + i * 16, s, { g: 1 })).join("") + `</svg>`; };
 
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();

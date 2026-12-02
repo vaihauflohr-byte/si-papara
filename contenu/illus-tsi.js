@@ -426,6 +426,43 @@
     ["(décélération)", (b) => D("sumo", { e: b[2], d: b[3], xG: nbx(b[3]) / nbx(b[2]), hG: hG_(b[4]), a: "freinage " + expo(b[0]), aRecul: true, Nr: "N_r = ?", Nb: "N_b", L: [b[1]] }),
       `Deux étapes : <b>1.</b> à l'arrêt, N<sub>r</sub> = m × g × ${F("e − d", "e")}. <b>2.</b> au freinage, la charge part vers l'avant : enlève ${MOM_TR}.`]
   ];
+  /* ---------- Robot sumo · commande : MLI, CAN, capteur de ligne, ultrasons, réaction, programme ---------- */
+  const C343 = "c = 343 " + expo("m·s−1");
+  const NDE = `N = ${F("U × 1 024", "3,30")}, partie entière`;
+  I["tsi-sumo-commande"] = [
+    ["impose au pont en H un rapport cyclique", (b) => { const a = Math.min(95, Math.max(5, nbx(b[1]))); return D("onde", { forme: "carre", zero: true, haut: b[2], th: a, tl: 100 - a, T: "une période", moy: "U moy = ?", L: [b[0], b[1]] }); },
+      "U<sub>moy</sub> = α × U, avec α en nombre (30 % = 0,30)."],
+    ["Quel rapport cyclique α (en %) faut-il imposer", (b) => { const r = Math.min(95, Math.max(5, 100 * nbx(b[1]) / (nbx(b[0]) || 1))); return D("onde", { forme: "carre", zero: true, haut: b[0], th: r, tl: 100 - r, T: "une période", moy: b[1], L: ["voulue : " + b[1], "α = ? %"] }); },
+      `α = ${F("U<sub>moy</sub>", "U")} ; × 100 pour l'avoir en %.`],
+    ["a une tension de référence", (b) => D("can", { bits: b[0], Vref: b[1].replace(/^Vref/, "V_ref"), L: ["quantum q = ? mV"] }), `q = ${F("V<sub>ref</sub>", "2<sup>n</sup>")}, avec n le nombre de bits ; × 1 000 pour des mV.`],
+    ["Plus grande valeur numérique que peut renvoyer un CAN", (b) => D("can", { bits: b[0], N: "N max = ?" }), "Avec n bits, on compte de 0 à 2<sup>n</sup> − 1."],
+    ["Le capteur de réflectance délivre", (b) => D("can", { Ue: b[0], bits: "10 bits", Vref: "V_ref = 3,30 V", N: "N = ?" }), NDE + "."],
+    ["le programme lit N =", (b) => D("can", { Ue: "U_e = ?", bits: "10 bits", Vref: "V_ref = 3,30 V", N: b[0] }), `U = N × q, avec q = ${F("3,30", "1 024")} V.`],
+    ["Valeur numérique du seuil placé à mi-distance", (b) => D("can", { bits: "10 bits", Vref: "V_ref = 3,30 V", N: "seuil = ?", L: ["blanc : " + b[0], "noir : " + b[1], "seuil au milieu"] }),
+      `Deux étapes : <b>1.</b> chaque tension en nombre : ${NDE}. <b>2.</b> le seuil au milieu, ${F("N<sub>blanc</sub> + N<sub>noir</sub>", "2")}.`],
+    ["Plus petite marge de bruit", (b) => D("seuil", { blanc: b[0], noir: b[1], seuil: b[2], bas: "plus petite marge = ? points" }),
+      "Les deux marges : seuil − N<sub>noir</sub>, et N<sub>blanc</sub> − seuil. Garde la plus petite."],
+    ["du capteur ultrasonore (c", (b) => D("ultrason", { d: "d = " + b[0], t: "aller-retour : Δt = ? ms", c: C343 }), `Le son fait l'aller et le retour : Δt = ${F("2 × d", "c")}, avec d en mètres ; × 1 000 pour des ms.`],
+    ["Le capteur ultrasonore mesure un écho au bout de", (b) => D("ultrason", { d: "d = ? mm", t: "écho au bout de " + b[0], c: C343 }),
+      `d = ${F("c × Δt", "2")}, avec Δt en secondes (1 µs = 0,000 001 s) ; × 1 000 pour des mm.`],
+    ["Fréquence de rafraîchissement", (b) => D("ultrason", { d: "d = " + b[0], t: "aller-retour : Δt", c: C343, L: ["attente entre deux salves : " + b[1], "fréquence des mesures = ?"] }),
+      `Trois étapes : <b>1.</b> l'aller-retour, Δt = ${F("2 × d", "c")}. <b>2.</b> une mesure dure Δt + l'attente. <b>3.</b> f = ${F("1", "durée d'une mesure")}, la durée en secondes.`],
+    ["Distance qu'il parcourt entre deux mesures", (b) => D("ultrason", { t: "une mesure toutes les " + b[0], L: ["l'adversaire avance à " + expo(b[1]), "entre deux mesures : ? mm"] }), "x = v × T, avec T en secondes ; × 1 000 pour des mm."],
+    ["Portée maximale de détection", (b) => D("ultrason", { d: "portée max = ? mm", t: "attente de l'écho : " + b[0] + " au plus", c: C343 }),
+      `L'écho doit revenir avant la fin de l'attente : d = ${F("c × t", "2")}, avec t en secondes ; × 1 000 pour des mm.`],
+    ["À Papara, il fait", (b) => D("ultrason", { d: "réellement " + b[2], c: "à " + b[0] + " : c = " + expo(b[1]), L: ["le programme calcule avec 343 " + expo("m·s−1"), "distance calculée = ? mm"] }),
+      `Deux étapes : <b>1.</b> la vraie durée de l'aller-retour, Δt = ${F("2 × d", "c réelle")}. <b>2.</b> le programme en tire d = ${F("343 × Δt", "2")}.`],
+    ["Distance parcourue pendant ce retard", (b) => D("sumo", { bord: true, L: ["lancé à " + expo(b[1]), "retard " + b[0], "pendant le retard :", "? mm"] }), "d = v × t, avec t en secondes ; × 1 000 pour des mm."],
+    ["Distance totale entre détection et arrêt", (b) => D("sumo", { bord: true, Nr: Nr_(b[3]), L: ["lancé à " + expo(b[0]), "retard " + b[1], b[2], b[4], "arrêt après ? mm"] }),
+      `Trois étapes : <b>1.</b> pendant le retard, d<sub>1</sub> = v × t. <b>2.</b> la décélération, a = ${F("µ × N<sub>r</sub>", "m")}, puis le freinage, d<sub>2</sub> = ${F("v²", "2 × a")}. <b>3.</b> total = d<sub>1</sub> + d<sub>2</sub>, en mm.`],
+    ["Retard de traitement maximal admissible", (b) => D("sumo", { bord: true, a: "freinage " + expo(b[1]), aRecul: true, L: ["lancé à " + expo(b[0]), "Ex3 : arrêt en", "25 mm au plus", "retard max = ? ms"] }),
+      `Trois étapes : <b>1.</b> le freinage, d<sub>2</sub> = ${F("v²", "2 × a")}. <b>2.</b> il reste 25 mm − d<sub>2</sub> pour le retard. <b>3.</b> t = ${F("25 mm − d<sub>2</sub>", "v")}, en secondes ; × 1 000 pour des ms.`],
+    ["Marge restante, en % du niveau de l'exigence", (b) => D("sumo", { bord: true, a: "freinage " + expo(b[2]), aRecul: true, L: ["lancé à " + expo(b[0]), "retard " + b[1], "Ex3 : 25 mm au plus", "marge = ? %"] }),
+      `Trois étapes : <b>1.</b> la distance totale, v × t + ${F("v²", "2 × a")}. <b>2.</b> la marge, 25 mm − distance. <b>3.</b> en % : ${F("marge", "25 mm")} × 100.`],
+    ["Quel est l'état suivant", (b) => D("plaque", { titre: "PROGRAMME DE COMBAT", cases: b.map((x) => [/^[A-ZÉ]{4,}$/.test(x) ? "état actuel" : "donnée", x]).concat([["état suivant", "?"]]) })],
+    ["Que fait le robot", (b) => D("plaque", { titre: "MESURES", cases: [["capteur de ligne", b[0]], ["capteur à ultrasons", b[1]], ["le robot", "?"]] })],
+    ["règle en % les moteurs gauche et droit", (b) => { const m = /\((−?\d+), (−?\d+)\)/.exec(b[0]) || [0, "?", "?"]; return D("plaque", { titre: "INSTRUCTION " + b[0], cases: [["moteur gauche", m[1] + " %"], ["moteur droit", m[2] + " %"], ["mouvement", "?"]] }); }]
+  ];
   // dans les indices, « R_B » s'écrit avec le B en indice (dans les dessins, c'est assets/dessins.js qui le fait)
   I["tsi-s7-statique"].forEach((e) => { if (typeof e[2] === "string") e[2] = e[2].replace(/_([A-Za-z0-9]+)/g, "<sub>$1</sub>"); });
 })();
