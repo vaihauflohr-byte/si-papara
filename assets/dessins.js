@@ -1062,5 +1062,24 @@
       N.map((s, i) => `<ellipse cx="${P[i][0]}" cy="${P[i][1]}" rx="24" ry="16" fill="${GRIS}" fill-opacity="0.85" stroke="currentColor" stroke-width="1.6"/>` + `<text x="${P[i][0]}" y="${P[i][1] + 5}" font-size="13" font-weight="700" fill="${INK}" text-anchor="middle">${s}</text>`).join("") +
       lignes(20, 160, L) + `</svg>`; };
 
+  /* ---------- Première SI, séquence 3 : signaux (signal logique, oscilloscope) ---------- */
+  // Un signal logique, un bit par case : o.bits = [1, 0, …] ; o.haut, o.bas : les tensions des deux niveaux ; o.haut2 : ce qu'on écrit au-dessus de chaque case (« ? ») ; o.L : lignes dessous.
+  D.bits = (o) => { const B2 = o.bits || [], n = B2.length || 1, w = Math.min(60, 300 / n), x0 = 70, L = o.L || [], H = 120 + (L.length ? 6 + 17 * L.length : 0), Y = (b) => (b ? 40 : 90);
+    let d = `M${x0} ${Y(B2[0])}`; B2.forEach((b, i) => { const x = +(x0 + i * w).toFixed(1); if (i) d += ` V${Y(b)}`; d += ` H${+(x + w).toFixed(1)}`; });
+    return svg(440, H, `Un signal logique, un bit par case : ${B2.map((b) => (b ? o.haut : o.bas)).join(", ")}. ${L.join(". ")}.`, 490) +
+      fl(x0, 104, x0 + n * w + 24, 104, { w: 1.2, k: 7 }) + t(x0 + n * w + 24, 118, "t", { a: "end", t: 10 }) + l(x0, 104, x0, 26, { w: 1.2 }) +
+      ec(x0 - 6, 44, o.haut, "end") + ec(x0 - 6, 94, o.bas, "end") + Array.from({ length: n + 1 }, (_, i) => l(+(x0 + i * w).toFixed(1), 26, +(x0 + i * w).toFixed(1), 104, { w: 1, d: "3 3", c: GRIS })).join("") +
+      che(d, { c: B, w: 2.6 }) + B2.map((b, i) => ec(+(x0 + (i + 0.5) * w).toFixed(1), 20, o.haut2 || "?", "middle", null, 11)).join("") + lignes(20, 134, L) + `</svg>`; };
+  // L'écran d'un oscilloscope (10 × 8 divisions) et une sinusoïde : o.divT (une période, en divisions), o.divV (du creux à la crête, en divisions) ; o.base, o.sens : les réglages ; o.L : lignes à droite.
+  D.oscillo = (o) => { const x0 = 20, y0 = 14, c = 20, P = (o.divT || 4) * c, a = (o.divV || 5) * c / 2, ym = y0 + 4 * c, L = o.L || [];
+    let d = ""; for (let k = 0; k <= 100; k++) { const x = x0 + 2 * k, y = ym - a * Math.sin(2 * Math.PI * (x - x0) / P); d += (k ? " L" : "M") + x + " " + y.toFixed(1); }
+    return svg(440, 194, `L'écran d'un oscilloscope, 10 divisions sur 8, et une sinusoïde.${o.base ? " Base de temps : " + o.base + "." : ""}${o.sens ? " Calibre : " + o.sens + "." : ""} ${L.join(". ")}.`, 490) +
+      `<rect x="${x0}" y="${y0}" width="200" height="160" fill="${GRIS}" fill-opacity="0.18" stroke="currentColor" stroke-width="1.4"/>` +
+      Array.from({ length: 9 }, (_, i) => l(x0 + (i + 1) * c, y0, x0 + (i + 1) * c, y0 + 160, { w: 0.8, d: "2 3", o: 0.6 })).join("") + Array.from({ length: 7 }, (_, i) => l(x0, y0 + (i + 1) * c, x0 + 200, y0 + (i + 1) * c, { w: 0.8, d: "2 3", o: 0.6 })).join("") +
+      l(x0, ym, x0 + 200, ym, { w: 1.1 }) + che(d, { c: B, w: 2.2 }) +
+      (o.divT ? cote(x0, y0 + 170, x0 + P, y0 + 170, { c: O }) : "") +
+      (o.base ? t(236, 30, "base de temps : " + o.base, { g: 1, t: 10.5 }) : "") + (o.sens ? t(236, o.base ? 48 : 30, "calibre : " + o.sens, { g: 1, t: 10.5 }) : "") +
+      lignes(236, (o.base ? 18 : 0) + (o.sens ? 18 : 0) + 40, L, { t: 10.5 }) + `</svg>`; };
+
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();
