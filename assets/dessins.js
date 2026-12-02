@@ -594,7 +594,7 @@
       (o.eps ? fl(198, 75, 198, 105, { c: B, w: 1.8, k: 6 }) + t(191, 94, o.eps, { a: "end", g: 1, c: rq(o.eps, B) }) : "") +
       (o.Ie ? fl(186, 62, 206, 62, { c: B, w: 1.6, k: 5 }) + t(195, 54, o.Ie[0], { a: "middle", g: 1, c: rq(o.Ie[0], B) }) + fl(186, 118, 206, 118, { c: B, w: 1.6, k: 5 }) + t(195, 134, o.Ie[1], { a: "middle", g: 1, c: rq(o.Ie[1], B) }) : ""); h = 150; }
     if (o.L && o.L.length) h = Math.max(h, 130 + 17 * (o.L.length - 1));
-    const tri = che("M220 50 L290 90 L220 130 Z", { f: "#fff", w: 1.8 }) + t(225, 76, "−", { t: 15, g: 1 }) + t(225, 116, "+", { t: 14, g: 1 }) + t(253, 95, o.A || "∞", { a: "middle", t: o.A ? 9.5 : 14 });
+    const tri = che("M220 50 L290 90 L220 130 Z", { f: "#fff", w: 1.8 }) + t(225, 76, "−", { t: 15, g: 1, c: "#15202b" }) + t(225, 116, "+", { t: 14, g: 1, c: "#15202b" }) + t(253, 95, o.A || "∞", { a: "middle", t: o.A ? 9.5 : 14, c: rq(o.A, "#15202b") });
     return svg(440, h, `Un montage à ALI : ${DESC[m] || DESC.nu}. ${[o.Ve, o.Ve1, o.Ve2, o.R1, o.R2, o.sat, o.em, o.ep, o.eps, o.i1, o.i2, o.Vs].concat(o.Ie || [], o.alim || [], o.L || []).filter(Boolean).join(". ")}.`, 500) +
       haut + c + tri + che("M290 90 H356.5") + borne(360, 90) + t(368, 94, o.Vs || "V_s", { g: 1 }) + (o.sat ? t(316, 16, o.sat, { g: 1 }) : "") +
       (o.alim ? l(245, 64, 245, 40) + t(251, 44, o.alim[0], { g: 1 }) + l(245, 116, 245, 140) + t(251, 144, o.alim[1], { g: 1 }) : "") + lignes(350, 122, o.L) + `</svg>`; };
@@ -611,7 +611,7 @@
   D.ampliSignal = (o = {}) => { const sin = (x0, y0, a) => { let d = `M${x0} ${y0}`; for (let i = 1; i <= 48; i++) d += ` L${(x0 + i * 2.5).toFixed(1)} ${(y0 - a * Math.sin(i / 24 * 2 * Math.PI)).toFixed(1)}`; return d; };
     return svg(420, 122, `Un amplificateur : un petit signal sinusoïdal entre, il ressort plus grand, avec la même fréquence. ${[o.e, o.s].filter(Boolean).join(". ")}.`, 470) +
       l(20, 60, 140, 60, { w: 0.8, c: GRIS }) + che(sin(20, 60, 10), { c: B, w: 2 }) + t(80, 98, o.e || "entrée", { a: "middle", g: 1 }) +
-      fl(146, 60, 170, 60, { w: 1.6, k: 7 }) + che("M176 30 L236 60 L176 90 Z", { f: "#fff", w: 1.8 }) + t(197, 64, "A", { a: "middle", g: 1 }) + fl(242, 60, 266, 60, { w: 1.6, k: 7 }) +
+      fl(146, 60, 170, 60, { w: 1.6, k: 7 }) + che("M176 30 L236 60 L176 90 Z", { f: "#fff", w: 1.8 }) + t(197, 64, "A", { a: "middle", g: 1, c: "#15202b" }) + fl(242, 60, 266, 60, { w: 1.6, k: 7 }) +
       l(272, 60, 392, 60, { w: 0.8, c: GRIS }) + che(sin(272, 60, 30), { c: O, w: 2 }) + t(332, 114, o.s || "sortie", { a: "middle", g: 1 }) + `</svg>`; };
 
   /* ---------- Terminale, séquence 10 : les systèmes asservis ---------- */
@@ -671,6 +671,33 @@
       (o.tau ? rep(xs + 60, Y(0.632), o.tau[0]) + rond(xs + 60, Y(0.632), 3.2, { f: R, c: R }) + l(40, Y(0.632), xs + 60, Y(0.632), { w: 1, d: "3 3", c: B }) + t(xs + 68, Y(0.632) + 14, o.tau[1], { g: 1, t: 10.5, c: rq(o.tau[1], B) }) : "") +
       (o.pert ? fl(150, 20, 150, yF - 6, { c: R, w: 2, k: 7 }) + t(156, 24, o.pert, { g: 1, t: 10.5, c: R }) : "") +
       lignes(334, 112, L, { t: 10.5 }) + `</svg>`; };
+
+  /* ---------- Terminale, séquence 12 : diagrammes d'états-transitions ---------- */
+  // Un diagramme d'états-transitions (stm), placé à la main. o.E = [{ n, x, y (centre), w, ici (en couleur), c (couleur de fond), l: ["entry / …", …] (compartiment sous le nom) }] ;
+  // o.T = [{ de, vers, e (étiquette, « \n » pour deux lignes), d (décalage de côté : deux flèches entre les mêmes états), pts: [[x, y], …] (trajet coudé), b: "haut" | "bas" (transition réflexive),
+  // lx, ly, la (où écrire l'étiquette ; la : "start", "middle", "end") }] ; o.init = [{ x, y, vers: [x, y] }] (disque plein) ; o.fin = [{ x, y, de: [x, y] }] (disque cerclé) ;
+  // o.cadres = [{ x, y, w, h, n (nom en haut à gauche), d (tirets) }] (état composite ou groupe) ; o.sep = [[x1, y1, x2, y2]] (pointillés) ; o.W, o.H ; o.L (lignes, à o.Lx, o.Ly).
+  D.etats = (o) => { const W = o.W || 460, H = o.H || 180, E = {}, nu = (s) => String(s).replace(/_/g, "_\u200b"), L = (o.L || []).map(nu);   // nu : « ticket_valide » garde son « _ » (pas d'indice)
+    (o.E || []).forEach((e) => { E[e.n] = Object.assign({ w: 96 }, e, { h: e.l && e.l.length ? 32 + 13 * e.l.length : 30 }); });
+    const bord = (e, ux, uy) => Math.min(ux ? e.w / 2 / Math.abs(ux) : 1e9, uy ? e.h / 2 / Math.abs(uy) : 1e9);
+    const etiq = (tr) => (tr.e ? String(tr.e).split("\n").map((s, k, A) => t(tr.lx, tr.ly + (k - (A.length - 1) / 2) * 13, nu(s), { a: tr.la || "middle", t: 10, c: rq(s, B) })).join("") : "");
+    const trans = (tr) => { const a = E[tr.de], b = E[tr.vers];
+      if (tr.b) { const s = tr.b === "bas" ? 1 : -1, y = a.y + s * a.h / 2, x = a.x, k = s * 26;
+        return che(`M${x - 14} ${y} C${x - 14} ${y + k} ${x + 14} ${y + k} ${x + 14} ${y + s * 7}`, { c: B, w: 1.5 }) + `<polygon points="${x + 14},${y} ${x + 10},${y + s * 8} ${x + 18},${y + s * 8}" fill="${B}"/>` + etiq(tr); }
+      if (tr.pts) { const P = tr.pts, n = P.length; return che("M" + P.slice(0, n - 1).map((p) => p.join(" ")).join(" L"), { c: B, w: 1.5 }) + fl(P[n - 2][0], P[n - 2][1], P[n - 1][0], P[n - 1][1], { c: B, w: 1.5, k: 7 }) + etiq(tr); }
+      const dx = b.x - a.x, dy = b.y - a.y, Lg = Math.hypot(dx, dy), ux = dx / Lg, uy = dy / Lg, d = tr.d || 0, nx = -uy * d, ny = ux * d, ta = bord(a, ux, uy), tb = bord(b, ux, uy) + 2;
+      return fl(+(a.x + nx + ux * ta).toFixed(1), +(a.y + ny + uy * ta).toFixed(1), +(b.x + nx - ux * tb).toFixed(1), +(b.y + ny - uy * tb).toFixed(1), { c: B, w: 1.5, k: 7 }) + etiq(tr); };
+    const etat = (e) => { const x0 = e.x - e.w / 2, y0 = e.y - e.h / 2, c = e.l && e.l.length;
+      return bo(x0, y0, e.w, e.h, { r: 10, f: e.ici ? O : e.c || GRIS, fo: e.ici ? 0.55 : e.c ? 0.3 : 0.35, w: e.ici ? 2.2 : 1.6 }) + t(e.x, c ? y0 + 18 : e.y + 4, nu(e.n), { a: "middle", g: 1, t: 10.5 }) +
+        (c ? l(x0, y0 + 25, x0 + e.w, y0 + 25, { w: 1 }) + e.l.map((s, k) => t(x0 + 7, y0 + 38 + 13 * k, nu(s), { t: 9.5 })).join("") : ""); };
+    const desc = `Un diagramme d'états-transitions : ${(o.E || []).map((e) => e.n).join(", ")}. ${(o.T || []).map((tr) => `${tr.de} vers ${tr.vers} sur ${String(tr.e || "").replace(/\n/g, " ")}`).join(" ; ")}.${L.length ? " " + L.join(". ") + "." : ""}`;
+    return svg(W, H, desc, W + 50) +
+      (o.cadres || []).map((c) => bo(c.x, c.y, c.w, c.h, { r: 14, d: c.d ? "6 4" : undefined, w: 1.5 }) + (c.n ? t(c.x + 10, c.y + 17, nu(c.n), { g: 1, t: 10.5 }) : "")).join("") +
+      (o.sep || []).map((s) => l(s[0], s[1], s[2], s[3], { w: 1.2, d: "6 4" })).join("") +
+      (o.T || []).map(trans).join("") + Object.values(E).map(etat).join("") +
+      (o.init || []).map((i) => rond(i.x, i.y, 6, { f: "currentColor", w: 0 }) + fl(i.x + (i.vers[0] - i.x) * 0.2, i.y + (i.vers[1] - i.y) * 0.2, i.vers[0], i.vers[1], { w: 1.5, k: 7 })).join("") +
+      (o.fin || []).map((f) => rond(f.x, f.y, 8.5, { w: 1.6 }) + rond(f.x, f.y, 5, { f: "currentColor", w: 0 }) + fl(f.de[0], f.de[1], f.x - 10, f.y, { w: 1.5, k: 7 })).join("") +
+      lignes(o.Lx === undefined ? 14 : o.Lx, o.Ly === undefined ? H - 6 - 17 * (L.length - 1) : o.Ly, L, { t: 10.5 }) + `</svg>`; };
 
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();

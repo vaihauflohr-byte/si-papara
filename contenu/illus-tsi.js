@@ -646,6 +646,101 @@
     ["La réponse indicielle d'un système du 1", () => D("reponse", { forme: "ordre1", fin: "valeur finale" })],
     ["Formule de Black", () => D("boucle", { E: "E", blocs: [["chaîne directe", "A"]], retour: ["chaîne de retour", "B"], S: "S", L: ["H = ?"] })]
   ];
+
+  /* ---------- S12 · Diagrammes d'états-transitions ---------- */
+  // Les automates des questions (AUTOS dans contenu/tsi-s12-s13.js), dessinés à la main : la place des états et des étiquettes.
+  const ST = (n, x, y, w, plus) => Object.assign({ n, x, y, w: w || 96 }, plus || {});
+  const STM = {
+    "Tourniquet de métro": { H: 178, E: [ST("Verrouillé", 230, 62), ST("Déverrouillé", 385, 62), ST("Maintenance", 78, 62), ST("Alarme", 230, 150)], init: [{ x: 230, y: 18, vers: [230, 46] }],
+      T: [{ de: "Verrouillé", vers: "Déverrouillé", e: "ticket_valide", d: -6, lx: 307, ly: 40 }, { de: "Déverrouillé", vers: "Verrouillé", e: "passage", d: -6, lx: 307, ly: 94 },
+        { de: "Déverrouillé", vers: "Déverrouillé", b: "haut", e: "ticket_valide / rendre_ticket", lx: 385, ly: 13 },
+        { de: "Maintenance", vers: "Verrouillé", e: "clé_maintenance", d: -6, lx: 153, ly: 40 }, { de: "Verrouillé", vers: "Maintenance", e: "clé_maintenance", d: -6, lx: 153, ly: 94 },
+        { de: "Verrouillé", vers: "Alarme", e: "passage_forcé", d: -6, lx: 242, ly: 112, la: "start" }, { de: "Alarme", vers: "Verrouillé", e: "reset", d: -6, lx: 218, ly: 112, la: "end" }] },
+    "Portail automatique": { H: 196, E: [ST("Fermé", 95, 48), ST("Ouverture", 365, 48), ST("Ouvert", 365, 150), ST("Fermeture", 95, 150)], init: [{ x: 18, y: 48, vers: [46, 48] }],
+      T: [{ de: "Fermé", vers: "Ouverture", e: "bip", lx: 230, ly: 40 }, { de: "Ouverture", vers: "Ouvert", e: "fdc_ouvert", lx: 357, ly: 103, la: "end" },
+        { de: "Ouvert", vers: "Fermeture", e: "after(30 s)", d: 6, lx: 230, ly: 134 }, { de: "Ouvert", vers: "Fermeture", e: "bip", d: -6, lx: 230, ly: 178 },
+        { de: "Fermeture", vers: "Fermé", e: "fdc_fermé", lx: 87, ly: 103, la: "end" },
+        { de: "Fermeture", vers: "Ouverture", e: "obstacle / bip_sonore", d: -6, lx: 214, ly: 88, la: "end" }, { de: "Fermeture", vers: "Ouverture", e: "bip", d: 6, lx: 248, ly: 116, la: "start" }] },
+    "Alarme de maison intelligente": { H: 212, E: [ST("Désarmée", 58, 105, 92), ST("Armée", 222, 56), ST("Pré-alarme", 392, 56), ST("Sirène", 306, 152)],
+      cadres: [{ x: 152, y: 16, w: 300, h: 172, d: 1 }], init: [{ x: 30, y: 160, vers: [30, 122] }],
+      T: [{ de: "Désarmée", vers: "Armée", pts: [[58, 90], [58, 56], [173, 56]], e: "code_ok", lx: 112, ly: 48 },
+        { de: "Sirène", vers: "Désarmée", pts: [[152, 105], [106, 105]], e: "code_ok", lx: 129, ly: 97 },
+        { de: "Désarmée", vers: "Sirène", pts: [[80, 120], [80, 152], [257, 152]], e: "panique", lx: 180, ly: 144 },
+        { de: "Armée", vers: "Pré-alarme", e: "détection", lx: 307, ly: 46 }, { de: "Armée", vers: "Sirène", e: "panique", lx: 250, ly: 112, la: "end" },
+        { de: "Pré-alarme", vers: "Sirène", e: "after(30 s) /\nenvoyer_SMS", lx: 362, ly: 112, la: "start" }],
+      L: ["cadre : code_ok part des trois états qu'il entoure"], Lx: 152, Ly: 206 },
+    "Robot sumo": { H: 196, E: [ST("RECHERCHE", 95, 50, 100), ST("ATTAQUE", 240, 50), ST("RECUL", 168, 150), ST("ARRET", 395, 100)],
+      cadres: [{ x: 8, y: 14, w: 290, h: 172, d: 1 }], init: [{ x: 22, y: 50, vers: [44, 50] }],
+      T: [{ de: "RECHERCHE", vers: "ATTAQUE", e: "adversaire_vu", d: -6, lx: 168, ly: 29 }, { de: "ATTAQUE", vers: "RECHERCHE", e: "adversaire_perdu", d: -6, lx: 168, ly: 83 },
+        { de: "RECHERCHE", vers: "RECUL", e: "ligne_blanche", lx: 168, ly: 104 }, { de: "RECUL", vers: "RECHERCHE", pts: [[119, 150], [62, 150], [62, 66]], e: "after(400 ms)", lx: 68, ly: 134, la: "start" },
+        { de: "ATTAQUE", vers: "RECUL", e: "ligne_blanche", lx: 214, ly: 124, la: "start" },
+        { de: "ARRET", vers: "ARRET", pts: [[298, 100], [345, 100]], e: "arrêt_urgence", lx: 395, ly: 74 }],
+      L: ["arrêt_urgence : depuis les", "trois états du cadre"], Lx: 316, Ly: 150 },
+    "Machine à café": { H: 132, E: [ST("Veille", 52, 50, 84), ST("Chauffe", 165, 50, 84), ST("Prêt", 278, 50, 84), ST("Préparation", 395, 50, 84)], init: [{ x: 52, y: 12, vers: [52, 34] }],
+      T: [{ de: "Veille", vers: "Chauffe", e: "marche", d: -6, lx: 109, ly: 26 }, { de: "Chauffe", vers: "Veille", e: "marche", d: -6, lx: 109, ly: 82 },
+        { de: "Chauffe", vers: "Prêt", e: "when(T ≥ 90 °C)", lx: 221, ly: 26 }, { de: "Prêt", vers: "Préparation", e: "café", d: -6, lx: 336, ly: 26 },
+        { de: "Préparation", vers: "Prêt", e: "after(25 s)", d: -6, lx: 336, ly: 82 }, { de: "Prêt", vers: "Veille", pts: [[278, 65], [278, 104], [40, 104], [40, 66]], e: "marche", lx: 165, ly: 118 }] }
+  };
+  const stm = (nom, plus) => (STM[nom] ? D("etats", Object.assign({}, STM[nom], plus || {})) : "");
+  const autoDe = (b) => (STM[b[0]] ? b[0] : "");
+  // deux états et une transition : l'étiquette au-dessus de la flèche (« \n » : deux lignes)
+  const deuxEtats = (S, C, e, plus) => D("etats", Object.assign({ H: 96, E: [ST(S, 82, 48, 132), ST(C, 378, 48, 132)], T: [{ de: S, vers: C, e, lx: 230, ly: e.includes("\n") ? 30 : 38 }] }, plus || {}));
+  const feuStm = (q, L) => { const v = [...String(q.enonce).matchAll(/after\((\d+) s\)/g)].map((m) => m[1]);
+    return D("etats", { H: 172, E: [ST("Vert", 80, 40, 90, { c: "#146c43" }), ST("Orange", 380, 40, 90, { c: "#f08c00" }), ST("Rouge", 230, 132, 90, { c: "#b42318" })], init: [{ x: 14, y: 40, vers: [34, 40] }],
+      T: [{ de: "Vert", vers: "Orange", e: `after(${v[0]} s)`, lx: 230, ly: 32 }, { de: "Orange", vers: "Rouge", e: `after(${v[1]} s)`, lx: 322, ly: 96, la: "start" }, { de: "Rouge", vers: "Vert", e: `after(${v[2]} s)`, lx: 138, ly: 96, la: "end" }],
+      L, Lx: 300, Ly: 150 }); };
+  // un état composite : l'état d'avant, le super-état et ses sous-états (le premier est l'initial), l'état visé depuis le bord
+  const composite = (K) => { const n = K.sous.length, slot = 308 / n;
+    return D("etats", { H: 186, E: [ST(K.avant, 90, 26, 120), ...K.sous.map((s, i) => ST(s, 14 + slot * (i + 0.5), 130, Math.min(96, slot - 12))), ST(K.cible, 400, 120, 100)],
+      cadres: [{ x: 14, y: 62, w: 308, h: 112, n: K.sup }], init: [{ x: 14 + slot / 2, y: 92, vers: [14 + slot / 2, 113] }],
+      T: [{ de: K.avant, vers: K.avant, pts: [[90, 42], [90, 61]], e: K.entrer, lx: 98, ly: 55, la: "start" }, { de: K.cible, vers: K.cible, pts: [[322, 120], [349, 120]], e: K.ext, lx: 400, ly: 96 }] }); };
+  const comp = (q) => { const s = String(q.enonce).replace(/<[^>]+>/g, ""), m = /^(.*?) : le super-état (.*?) contient (.*?) \(sous-état initial.*?\)\. (.*?) → .*? sur (.*?) ; une flèche part du bord de .*? vers (.*?) sur (.*?)\./.exec(s);
+    return m ? composite({ avant: m[4], sup: m[2], sous: m[3].split(", "), entrer: m[5], cible: m[6], ext: m[7] }) : ""; };
+  const orthogonal = () => D("etats", { H: 186, E: [ST("Arrêt", 215, 60, 90), ST("Marche", 385, 60, 90), ST("Éteint", 215, 140, 90), ST("Allumé", 385, 140, 90)],
+    cadres: [{ x: 8, y: 8, w: 444, h: 170, n: "Confort" }], sep: [[8, 100, 452, 100]], init: [{ x: 140, y: 60, vers: [168, 60] }, { x: 140, y: 140, vers: [168, 140] }],
+    T: [{ de: "Arrêt", vers: "Marche", e: "froid", d: -6, lx: 300, ly: 44 }, { de: "Marche", vers: "Arrêt", e: "chaud", d: -6, lx: 300, ly: 90 },
+      { de: "Éteint", vers: "Allumé", e: "présence", d: -6, lx: 300, ly: 124 }, { de: "Allumé", vers: "Éteint", e: "absence", d: -6, lx: 300, ly: 170 }],
+    L: ["Chauffage", "", "", "", "", "Éclairage"], Lx: 22, Ly: 64 });
+  const chaine = (plus) => D("etats", Object.assign({ H: 70, E: [ST("État 1", 120, 35, 110), ST("État 2", 300, 35, 110)], init: [{ x: 22, y: 35, vers: [63, 35] }], fin: [{ x: 430, y: 35, de: [357, 35] }],
+    T: [{ de: "État 1", vers: "État 2", e: "événement", lx: 210, ly: 26 }] }, plus || {}));
+  const ENTREE = "Un événement non prévu dans l'état actif est ignoré.";
+  I["tsi-s12-etats"] = [
+    ["Combien de transitions sont franchies", (b) => stm(autoDe(b)), "Suis la séquence depuis l'état initial, un événement à la fois : un événement qui ne part pas de l'état actif est ignoré et ne franchit rien ; compte les flèches suivies."],
+    ["combien de fois l'action", (b) => stm(autoDe(b)), "entry s'exécute à chaque entrée dans l'état, y compris par une transition réflexive (une flèche qui revient sur le même état). Suis la séquence et compte les arrivées dans cet état."],
+    ["Séquence d'événements", (b) => stm(autoDe(b)), `Pars de l'état initial (le disque plein) et suis les flèches, un événement à la fois. ${ENTREE}`],
+    ["Quelle séquence amène le système", (b) => stm(autoDe(b)), "Essaie chaque séquence en suivant les flèches depuis l'état initial."],
+    ["Quel événement fait passer le système", (b) => stm(autoDe(b)), "Cherche la flèche qui part du premier état et arrive dans le second : son étiquette est l'événement."],
+    ["survient. Quel est l'état actif ensuite", (b) => stm(autoDe(b)), `Cherche une flèche qui part de l'état actif avec cet événement. S'il n'y en a pas, l'événement est ignoré : l'état ne change pas.`],
+    ["Programme du robot sumo", (b) => D("plaque", { titre: "MESURES DU ROBOT", cases: [["capteur de ligne", b[0]], ["distance", b[1]], ["état", "?"]] }), "Les tests se lisent dans l'ordre : if d'abord (la bordure), puis elif, puis else."],
+    ["Quelle est sa couleur à", (b, q) => feuStm(q, [b[0] + " : couleur ?"]), `Deux étapes : <b>1.</b> la durée d'un cycle, T = vert + orange + rouge. <b>2.</b> retire de t autant de cycles entiers que possible, puis regarde où tombe le reste.`],
+    ["passe-t-il au rouge pour la", (b, q) => feuStm(q, ["rouge pour la " + b[0], "t = ? s"]), "Deux étapes : <b>1.</b> le premier passage au rouge, à vert + orange. <b>2.</b> ensuite un passage à chaque cycle, tous les T = vert + orange + rouge."],
+    ["Que se passe-t-il ?", (b, q) => { const m = /transition (.*?) → (.*?) étiquetée/.exec(String(q.enonce).replace(/<[^>]+>/g, "")); return m ? deuxEtats(m[1], m[2], b[1], { H: 112, L: [b[0], "quand " + b[1].split(" [")[0] + " arrive : " + b[2]] }) : ""; },
+      "Une garde [condition] est vérifiée au moment où l'événement arrive : vraie, la transition est franchie ; fausse, l'événement est perdu."],
+    ["Pendant combien de secondes la sirène", (b, q) => D("etats", { H: 172, E: [ST("Armée", 70, 40), ST("Pré-alarme", 230, 40), ST("Sirène", 390, 40), ST("Désarmée", 310, 128)],
+        T: [{ de: "Armée", vers: "Pré-alarme", e: b[0], lx: 150, ly: 30 }, { de: "Pré-alarme", vers: "Sirène", e: b[1], lx: 310, ly: 30 },
+          { de: "Pré-alarme", vers: "Désarmée", e: "code_ok", lx: 256, ly: 96, la: "end" }, { de: "Sirène", vers: "Désarmée", e: "code_ok", lx: 366, ly: 96, la: "start" }],
+        L: ["intrus : t = 0", "code saisi : " + b[2], "sirène : ? s"], Lx: 14, Ly: 118 }),
+      "Deux étapes : <b>1.</b> la sirène part 30 s après l'entrée en Pré-alarme, si le code n'est pas arrivé avant. <b>2.</b> elle sonne jusqu'au code : durée = instant du code − 30 s (0 si le code arrive avant)."],
+    ["Quel est l'événement déclencheur", (b, q) => { const m = /étiquetée « (.*?) \[(.*?)\] \/ (.*?) »/.exec(String(q.enonce).replace(/<[^>]+>/g, "")); return m ? deuxEtats(b[0], b[1], `${m[1]} [${m[2]}]\n/ ${m[3]}`) : ""; }],
+    ["Quel est la condition de garde", (b, q) => { const m = /étiquetée « (.*?) \[(.*?)\] \/ (.*?) »/.exec(String(q.enonce).replace(/<[^>]+>/g, "")); return m ? deuxEtats(b[0], b[1], `${m[1]} [${m[2]}]\n/ ${m[3]}`) : ""; }],
+    ["Quel est l'effet", (b, q) => { const m = /étiquetée « (.*?) \[(.*?)\] \/ (.*?) »/.exec(String(q.enonce).replace(/<[^>]+>/g, "")); return m ? deuxEtats(b[0], b[1], `${m[1]} [${m[2]}]\n/ ${m[3]}`) : ""; }],
+    ["De quel type d'événement s'agit-il", (b) => D("etats", { H: 84, E: [ST("A", 40, 48, 50), ST("B", 420, 48, 50)], T: [{ de: "A", vers: "B", e: b[0], lx: 230, ly: 38 }] })],
+    ["Dans quel ordre ces actions", (b, q) => { const s = String(q.enonce).replace(/<[^>]+>/g, ""), m = /l'état (.*?) possède « exit \/ (.*?) »\. La transition « (.*?) \/ (.*?) » mène à (.*?), qui possède « entry \/ (.*?) »/.exec(s);
+        return m ? D("etats", { H: 108, E: [ST(m[1], 90, 52, 150, { l: ["exit / " + m[2]] }), ST(m[5], 370, 52, 150, { l: ["entry / " + m[6]] })], T: [{ de: m[1], vers: m[5], e: `${m[3]}\n/ ${m[4]}`, lx: 230, ly: 36 }] }) : ""; }],
+    ["Qu'est-ce qui devient actif", (b, q) => comp(q)],
+    ["survient. Quel est l'état actif ?", (b, q) => comp(q)],
+    ["l'état orthogonal", () => orthogonal()],
+    ["Un état devient", () => chaine({ E: [ST("État 1", 120, 35, 110), ST("État 2", 300, 35, 110, { ici: 1 })], L: [], fin: [] })],
+    ["Comment représente-t-on l'", () => chaine()],
+    ["L'état final correspond", () => chaine()],
+    ["à événements discrets", () => stm("Portail automatique")],
+    ["est en cours quand une transition externe", () => D("etats", { H: 96, E: [ST("État 1", 110, 48, 170, { l: ["entry / action_1", "do / activité", "exit / action_2"] }), ST("État 2", 380, 48, 110)], T: [{ de: "État 1", vers: "État 2", e: "événement", lx: 270, ly: 38 }] })],
+    ["où placer « couper_résistance »", () => D("etats", { H: 96, E: [ST("Chauffe", 110, 48, 170, { l: ["entry / …", "do / …", "exit / …"] }), ST("Maintien", 380, 48, 110)], T: [{ de: "Chauffe", vers: "Maintien", e: "when(T ≥ 200 °C)", lx: 270, ly: 38 }], L: ["couper_résistance : où ?"], Lx: 230, Ly: 90 })],
+    ["transition réflexive", () => D("etats", { H: 100, E: [ST("État", 230, 62, 170, { l: ["entry / action_1", "exit / action_2"] })], T: [{ de: "État", vers: "État", b: "haut", e: "événement", lx: 252, ly: 18, la: "start" }] })],
+    ["Que signifie une transition étiquetée", () => deuxEtats("État 1", "État 2", "after(2 s)")],
+    ["la transition RECUL → RECHERCHE", () => stm("Robot sumo")],
+    ["prioritaire", () => stm("Robot sumo")]
+  ];
   // dans les indices, « R_B » s'écrit avec le B en indice (dans les dessins, c'est assets/dessins.js qui le fait)
   I["tsi-s7-statique"].forEach((e) => { if (typeof e[2] === "string") e[2] = e[2].replace(/_([A-Za-z0-9]+)/g, "<sub>$1</sub>"); });
 })();
