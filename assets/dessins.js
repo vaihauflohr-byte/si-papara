@@ -1111,5 +1111,46 @@
         t(34, y + 17, String(k), { a: "end", g: 1, t: 11.5 }) + (o.noms ? t(146, y + 17, N[k - 1], { a: "middle", t: 10.5 }) : ici ? t(146, y + 17, "?", { a: "middle", t: 12 }) : ""); }).join("") +
       lignes(264, 40, L) + `</svg>`; };
 
+  /* ---------- Première SI, séquence 5 : numération (rangs et poids, opérations posées, décalage) ---------- */
+  // Le tableau des rangs d'un nombre, une case par chiffre : o.ch (le contenu des cases : un chiffre, « ? » ou "") ; o.tc : la taille du texte des cases ;
+  // o.haut : ce qu'on écrit au-dessus de chaque case (les poids ; "" : rien), o.tHaut : son titre (« poids ») ; o.bas : dessous (true : les rangs, de n − 1 à 0), o.tBas : son titre (« rang ») ;
+  // o.groupe : des paquets de o.groupe cases comptés depuis la droite (un petit écart entre eux), o.gh : ce qu'on écrit au-dessus de chaque paquet (null : rien), o.gici : les paquets en couleur ;
+  // o.ici : les cases en couleur ; o.titre : le nombre, en haut à gauche ; o.acc : un trait sous toutes les cases et son texte (« 9 bits ») ; o.L : lignes dessous.
+  D.cases = (o) => { const C = o.ch || [], n = Math.max(1, C.length), g = o.groupe || 0, G = g ? Math.ceil(n / g) : 1, gap = g ? 10 : 0,
+      w = +Math.min(40, (340 - (G - 1) * gap) / n).toFixed(1), gi = (i) => (g ? G - 1 - Math.floor((n - 1 - i) / g) : 0), x0 = +(84 + (340 - n * w - (G - 1) * gap) / 2).toFixed(1),
+      X = (i) => +(x0 + i * w + gi(i) * gap).toFixed(1), xm = (i) => +(X(i) + w / 2).toFixed(1), haut = o.haut || [], bas = o.bas === true ? C.map((_, i) => String(n - 1 - i)) : o.bas || [],
+      ici = o.ici || [], L = o.L || [], tc = o.tc || (w < 26 ? 12 : 14), tp = w < 26 ? 8.5 : 10, vide = (s) => s === "" || s === null || s === undefined;
+    let y = 8, s = "";
+    if (o.titre) { s += t(20, 24, o.titre, { g: 1, t: 13 }); y = 36; }
+    if (o.gh) { for (let k = 0; k < G; k++) { if (o.gh[k] === null) continue; const I2 = C.map((_, i) => i).filter((i) => gi(i) === k), xa = X(I2[0]), xb = X(I2[I2.length - 1]) + w, xc = +((xa + xb) / 2).toFixed(1), c = (o.gici || []).includes(k);
+        s += bo(xa + 4, y, xb - xa - 8, 24, { f: c ? O : GRIS, fo: c ? 0.28 : 0.35, c: c ? O : undefined, w: c ? 2 : 1.2, r: 3 }) + t(xc, y + 17, o.gh[k], { a: "middle", g: 1, t: 13 }) +
+          l(xc, y + 24, xc, y + 31, { w: 1 }) + l(xa + 1, y + 31, xb - 1, y + 31, { w: 1 }) + l(xa + 1, y + 31, xa + 1, y + 36, { w: 1 }) + l(xb - 1, y + 31, xb - 1, y + 36, { w: 1 }); }
+      y += 40; }
+    if (haut.length) { s += (o.tHaut === "" ? "" : t(x0 - 8, y + 11, o.tHaut || "poids", { a: "end", t: 9.5, c: B })) + haut.map((h, i) => (vide(h) ? "" : t(xm(i), y + 11, h, { a: "middle", t: tp, g: 1, c: rq(h, B) }))).join(""); y += 16; }
+    s += C.map((c, i) => { const k = ici.includes(i); return bo(X(i), y, w, 30, { f: k ? O : GRIS, fo: k ? 0.28 : 0.35, c: k ? O : undefined, w: k ? 2.2 : 1.2, r: 0 }) + (vide(c) ? "" : t(xm(i), y + 20, c, { a: "middle", g: 1, t: tc })); }).join("");
+    y += 30;
+    if (bas.length) { s += t(x0 - 8, y + 14, o.tBas || "rang", { a: "end", t: 9.5 }) + bas.map((h, i) => (vide(h) ? "" : t(xm(i), y + 14, h, { a: "middle", t: tp }))).join(""); y += 20; }
+    if (o.acc) { const xa = X(0), xb = X(n - 1) + w; s += l(xa, y + 9, xb, y + 9, { w: 1 }) + l(xa, y + 4, xa, y + 9, { w: 1 }) + l(xb, y + 4, xb, y + 9, { w: 1 }) + t(+((xa + xb) / 2).toFixed(1), y + 24, o.acc, { a: "middle", g: 1, t: 11 }); y += 30; }
+    const H = Math.round(y + (L.length ? 10 + 17 * L.length : 4));
+    return svg(440, H, `${o.titre ? o.titre + " : " : ""}un tableau de ${n} case${n > 1 ? "s" : ""}${C.some((c) => !vide(c)) ? " (" + C.map((c) => (vide(c) ? "vide" : c)).join(", ") + ")" : ""}${haut.some((h) => !vide(h)) ? " ; au-dessus : " + haut.map((h) => (vide(h) ? "rien" : h)).join(", ") : ""}. ${L.join(". ")}.`, 490) +
+      s + lignes(20, y + 18, L) + `</svg>`; };
+  // La colonne j d'une opération posée, comptée depuis la droite (q4 : un petit écart tous les 4 bits)
+  const colX = (j, q4) => +(352 - j * 24 - (q4 ? Math.floor(j / 4) * 10 : 0)).toFixed(1);
+  const chiffres = (s, y, q4, c, d0) => String(s).split("").reverse().map((d, j) => t(colX(j + (d0 || 0), q4), y, d, { a: "middle", g: 1, t: 16, c })).reverse().join("");
+  // Une opération posée en colonnes, alignée à droite : o.a, o.b (deux nombres binaires ; les espaces ne comptent pas), o.op (« + », « ET », « OU ») ; o.q4 : un petit écart tous les 4 bits ;
+  // o.retenues : une ligne de cases pour les retenues ; o.res = "cols" : un « ? » par colonne (sinon un seul « ? ») ; o.L : lignes dessous.
+  D.pose = (o) => { const A = String(o.a).replace(/\s/g, ""), Bb = String(o.b).replace(/\s/g, ""), m = Math.max(A.length, Bb.length), q4 = !!o.q4, L = o.L || [], y0 = o.retenues ? 30 : 6,
+      xg = colX(m, q4) + 2, H = y0 + (L.length ? 112 + 17 * L.length : 104);
+    return svg(440, H, `L'opération posée en colonnes : ${A} ${o.op} ${Bb}.${o.retenues ? " Une ligne de cases pour les retenues." : ""} ${L.join(". ")}.`, 490) +
+      (o.retenues ? Array.from({ length: m }, (_, j) => bo(colX(j + 1, q4) - 7, 8, 14, 14, { d: "2 2", w: 1, r: 2 })).join("") + t(colX(m, q4) - 14, 19, "retenues", { a: "end", t: 9.5 }) : "") +
+      chiffres(A, y0 + 24, q4) + chiffres(Bb, y0 + 54, q4) + t(xg, y0 + 54, o.op, { a: "end", g: 1, t: String(o.op).length > 1 ? 13 : 18, c: B }) + l(xg - 34, y0 + 66, colX(0, q4) + 14, y0 + 66, { w: 2 }) +
+      (o.res === "cols" ? chiffres("?".repeat(m), y0 + 92, q4) : t(colX(0, q4) + 6, y0 + 92, "?", { a: "end", t: 18 })) + lignes(20, y0 + 122, L) + `</svg>`; };
+  // Un décalage vers la gauche : o.a (les bits de départ), o.k (le nombre de rangs), o.titre ; chaque bit descend de o.k colonnes vers la gauche, les zéros ajoutés à droite sont en orange ; o.L : lignes dessous.
+  D.decale = (o) => { const A = String(o.a).replace(/\s/g, ""), k = o.k || 1, n = A.length, L = o.L || [], y1 = o.titre ? 52 : 26, y2 = y1 + 56, xl = colX(n + k) + 6, H = y2 + (L.length ? 22 + 17 * L.length : 14);
+    return svg(440, H, `${o.titre ? o.titre + " : " : ""}les bits ${A} décalés de ${k} rang${k > 1 ? "s" : ""} vers la gauche ; ${k > 1 ? k + " zéros sont ajoutés" : "un zéro est ajouté"} à droite. ${L.join(". ")}.`, 490) +
+      (o.titre ? t(20, 22, o.titre, { g: 1, t: 13 }) : "") + t(xl, y1, "avant", { a: "end", t: 10 }) + t(xl, y2, "après", { a: "end", t: 10 }) + chiffres(A, y1, false) +
+      A.split("").map((_, i) => { const j = n - 1 - i; return fl(colX(j), y1 + 7, colX(j + k) + 3, y2 - 19, { w: 1.2, k: 6, c: B }); }).join("") +
+      chiffres(A, y2, false, undefined, k) + chiffres("0".repeat(k), y2, false, O) + lignes(20, y2 + 32, L) + `</svg>`; };
+
   SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
 })();

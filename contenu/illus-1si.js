@@ -764,4 +764,74 @@
     ["Dans un réseau en étoile", null, "Tout passe par l'équipement central."],
     ["Dans un réseau en anneau à communication unidirectionnelle", null, "Le message fait le tour dans un seul sens : il doit traverser chaque station."]
   ];
+  /* ---------- S5 · Numération : bases, conversions, bits et octets, opérations en binaire ---------- */
+  const nbDe = (s) => { const v = String(s).trim(), m = /^\(([^)]*)\)\s*(\d+)$/.exec(v), h = /^(?:0x|\$|#)([0-9A-F]+)$/i.exec(v);
+    return m ? { s: m[1].replace(/\s+/g, ""), b: +m[2] } : h ? { s: h[1].toUpperCase(), b: 16 } : { s: v.replace(/\s+/g, ""), b: 2 }; };   // « (1A3)16 » → { s: "1A3", b: 16 } ; « 0x3F » → { s: "3F", b: 16 }
+  const POIDS = (b, n) => Array.from({ length: n }, (_, i) => String(b ** (n - 1 - i)));   // les poids de n cases, de gauche à droite
+  const P4 = (n) => Array.from({ length: n }, (_, i) => String(2 ** ((n - 1 - i) % 4)));   // 8, 4, 2, 1 dans chaque paquet de 4 bits
+  const HEXA = "A = 10, B = 11, C = 12, D = 13, E = 14, F = 15";
+  const versDec = (b, q) => { const v = nbDe(b[0]), ch = v.s.split(""); return D("cases", { titre: gs(q)[0], ch, haut: POIDS(v.b, ch.length), bas: true, groupe: /\s/.test(b[0]) ? 4 : 0,
+    L: (v.b === 16 && /[A-F]/.test(v.s) ? [HEXA] : []).concat(["en décimal = ?"]) }); };
+  const H_DEC = (b) => { const v = nbDe(b[0]); return v.b === 2 ? "Additionne les poids des cases qui contiennent un 1."
+    : (v.b === 16 ? "Deux étapes : <b>1.</b> les lettres en nombres : " + HEXA + ". <b>2.</b> multiplie" : "Multiplie") + " chaque chiffre par le poids écrit au-dessus de sa case, puis additionne."; };
+  const H_RETIRE = (fin) => "Trois étapes : <b>1.</b> prends le plus grand poids qui tient dans le nombre : mets 1 dans sa case et retire-le. <b>2.</b> recommence avec ce qui reste ; un poids trop grand reçoit 0. <b>3.</b> lis les cases de gauche à droite." +
+    (fin || "") + " Autre méthode : divise par 2 jusqu'à 0, puis lis les restes du dernier au premier.";
+  const lettre = (q) => (/de «\s*([A-Z])\s*»/.exec(stx(q)) || [, "?"])[1];
+  const ASCII = (q, hexa) => { const L = lettre(q), k = L.charCodeAt(0) - 65, c = (i) => (hexa ? (65 + i).toString(16).toUpperCase() : String(65 + i)),
+      lettres = k <= 4 ? "ABCDE".slice(0, k + 1).split("") : ["A", "B", "C", "…", L];
+    return D("cases", { ch: lettres, ici: [lettres.indexOf(L)], bas: lettres.map((x, i) => (x === L ? "?" : x === "…" ? "" : c(i))), tBas: hexa ? "code (hexa)" : "code", L: ["code " + (hexa ? "hexadécimal" : "décimal") + " de « " + L + " » = ?"] }); };
+  I["1si-s5-numeration"] = [
+    ["Convertis en décimal : ", versDec, H_DEC],
+    ["Convertis en décimal l'octet", versDec, H_DEC],
+    ["Convertis en décimal le nombre hexadécimal", versDec, (b) => (/^(0x|\$)/i.test(b[0]) ? "« 0x » et « $ » annoncent un nombre écrit en base 16. " : "") + H_DEC(b)],
+    ["est écrit en base", versDec, H_DEC],
+    ["quel est le poids d'un chiffre situé au", (b, q, x) => { const B2 = +x[0], r = +x[1], n = r + 1;
+        return D("cases", { titre: "base " + B2, ch: Array(n).fill(""), haut: Array.from({ length: n }, (_, i) => (n - 1 - i === r ? "?" : n - 1 - i === 0 ? "1" : n - 1 - i === 1 ? String(B2) : "")), bas: true, ici: [0], L: ["poids du rang " + r + " = ?"] }); },
+      (b, q, x) => `Chaque rang vers la gauche multiplie le poids par ${x[0]} : le poids du rang r vaut ${x[0]}<sup>r</sup>.`],
+    ["Quelle écriture est impossible en base", null, (b, q, x) => (x[0] === "2" ? "En base 2, il n'y a que deux chiffres : 0 et 1. Cherche l'écriture qui utilise un autre chiffre." : "En base 16, les chiffres sont 0 à 9, puis A à F. Cherche l'écriture qui utilise une autre lettre.")],
+    ["Dans (1A3)", () => D("cases", { titre: "(1A3)_16", ch: ["1", "A", "3"], haut: ["?", "16", "1"], bas: true, ici: [0], L: ["poids du chiffre 1 = ?"] }), "Le chiffre de droite est au rang 0 ; en base 16, le poids du rang r vaut 16<sup>r</sup>."],
+    ["Que désignent les écritures 0x3F", null, "Regarde les symboles : le F n'existe ni en base 2, ni en base 10."],
+    [")10 en binaire.", (b, q) => D("cases", { titre: gs(q)[0], ch: Array(8).fill(""), haut: POIDS(2, 8), bas: true, L: ["en binaire = ?"] }), H_RETIRE()],
+    ["en binaire sur 8 bits", (b, q) => D("cases", { titre: gs(q)[0], ch: Array(8).fill(""), haut: POIDS(2, 8), acc: "8 bits", L: ["en binaire " + b[1] + " = ?"] }), H_RETIRE(" Les 8 cases doivent être remplies : des 0 à gauche s'il le faut.")],
+    [")10 en hexadécimal.", (b, q) => D("cases", { titre: gs(q)[0], ch: ["", "", ""], haut: ["256", "16", "1"], bas: true, L: ["de 10 à 15, on écrit A à F", "en hexadécimal = ?"] }),
+      "Trois étapes : <b>1.</b> combien de fois 256 tient dans le nombre : c'est le chiffre de gauche. <b>2.</b> avec le reste, combien de fois 16 : le chiffre du milieu. <b>3.</b> ce qui reste encore est le chiffre de droite. De 10 à 15, écris A à F."],
+    [")10 en base", (b, q) => D("cases", { titre: gs(q)[0], ch: ["", "", ""], haut: POIDS(+b[1], 3), bas: true, L: ["en base " + b[1] + " = ?"] }),
+      (b) => `Trois étapes : <b>1.</b> combien de fois ${b[1] * b[1]} tient dans le nombre : c'est le chiffre de gauche. <b>2.</b> avec le reste, combien de fois ${b[1]} : le chiffre du milieu. <b>3.</b> ce qui reste est le chiffre de droite.`],
+    ["comment lit-on les restes", null, "Le premier reste dit si le nombre est pair ou impair : c'est le bit de droite, celui de poids 1."],
+    [")16 en binaire", (b, q) => { const v = nbDe(b[0]), n = 4 * v.s.length; return D("cases", { titre: gs(q)[0], ch: Array(n).fill(""), groupe: 4, gh: v.s.split(""), haut: P4(n), L: ["en binaire = ?"] }); },
+      "Chaque chiffre hexadécimal donne 4 bits, avec les poids 8, 4, 2, 1 (par exemple, A = 10 = 8 + 2 donne 1010)."],
+    [")2 en hexadécimal.", (b, q) => { const v = nbDe(b[0]), n = v.s.length;
+        return /\s/.test(b[0]) ? D("cases", { titre: gs(q)[0], ch: v.s.split(""), groupe: 4, gh: Array(Math.ceil(n / 4)).fill("?"), haut: P4(n), L: ["de 10 à 15, on écrit A à F"] })
+          : D("cases", { titre: gs(q)[0], ch: v.s.split(""), bas: true, L: ["en hexadécimal = ?"] }); },
+      (b) => (/\s/.test(b[0]) ? "Chaque paquet de 4 bits donne un chiffre : additionne les poids de ses bits à 1 ; de 10 à 15, écris A à F."
+        : "Fais des paquets de 4 bits en partant de la droite ; complète celui de gauche par des 0. Chaque paquet donne un chiffre (poids 8, 4, 2, 1 ; de 10 à 15 : A à F).")],
+    ["Quelle est l'écriture hexadécimale de", (b, q) => D("cases", { titre: gs(q)[0], ch: nbDe(b[0]).s.split(""), bas: true, L: ["en hexadécimal = ?"] }),
+      "Fais des paquets de 4 bits en partant de la droite ; complète celui de gauche par des 0. Chaque paquet donne un chiffre hexadécimal."],
+    ["Pourquoi utilise-t-on l'hexadécimal", null, "Combien de bits faut-il pour écrire un chiffre de 0 à F ? Et combien de chiffres hexadécimaux pour un octet ?"],
+    ["Combien de combinaisons (valeurs) différentes", (b) => D("cases", { ch: Array(nbx(b[0])).fill("0|1"), tc: 10, acc: b[0], L: ["chaque bit vaut 0 ou 1", "combinaisons = ?"] }),
+      "Chaque bit a 2 valeurs : avec n bits, on a 2 × 2 × … × 2 (n fois) = 2<sup>n</sup> combinaisons."],
+    ["fournit un résultat sur", (b) => D("can", { bits: b[0], N: "N max = ?" }), "Avec n bits, les nombres vont de 0 à 2<sup>n</sup> − 1 : le 0 compte parmi les 2<sup>n</sup> valeurs."],
+    ["Nombre minimal de bits nécessaires", (b) => D("formule", { f: "2ⁿ ≥ " + b[0].replace(/\s*(positions|objets)$/, ""), L: [b[0] + (/positions/.test(b[0]) ? " par tour" : "") + " : un code différent pour chacun", "n = ? bits"] }),
+      "Cherche le plus petit n tel que 2<sup>n</sup> atteigne le nombre à coder : 2, 4, 8, 16, 32, 64, 128, 256, 512, 1 024, 2 048, 4 096…"],
+    ["quel est le poids du bit de", (b) => { const n = nbx(b[0]); return D("cases", { ch: Array(n).fill(""), haut: Array.from({ length: n }, (_, i) => (i === 0 ? "?" : i === n - 1 ? "1" : "")), bas: true, ici: [0], acc: b[0], L: ["bit de poids fort (MSB) : poids = ?"] }); },
+      "Le bit de droite (rang 0) a le poids 1, et chaque rang vers la gauche double le poids : avec n bits, le bit de poids fort est au rang n − 1."],
+    ["son quartet de", (b) => { const fort = /fort/.test(b[1]); return D("cases", { titre: "octet " + b[0], ch: b[0].replace(/\s/g, "").split(""), groupe: 4, gh: fort ? ["?", null] : [null, "?"], gici: [fort ? 0 : 1], haut: P4(8), L: ["quartet de " + b[1] + " en hexadécimal = ?"] }); },
+      (b) => `Le quartet de ${b[1]}, ce sont les 4 bits de ${/fort/.test(b[1]) ? "gauche" : "droite"} : additionne les poids de ses bits à 1 (8, 4, 2, 1) ; de 10 à 15, écris A à F.`],
+    ["que vaut le bit de poids faible", (b, q, x) => { const n = (+x[0]).toString(2).length; return D("cases", { titre: "(" + x[0] + ")_10 en binaire", ch: Array.from({ length: n }, (_, i) => (i === n - 1 ? "?" : "")), haut: POIDS(2, n), ici: [n - 1], L: ["bit de poids faible (LSB) = ?"] }); },
+      "Toutes les autres cases ont un poids pair (2, 4, 8…) : seule la case de poids 1 peut rendre le nombre impair."],
+    ["a pour code 65", (b, q) => ASCII(q, false), (b, q) => `Compte de combien de lettres « ${lettre(q)} » est après « A » dans l'alphabet, puis ajoute ce nombre à 65.`],
+    [")16 et les majuscules", (b, q) => ASCII(q, true),
+      (b, q) => `Deux étapes : <b>1.</b> compte de combien de lettres « ${lettre(q)} » est après « A », et ajoute ce nombre à 65 : c'est son code décimal. <b>2.</b> écris ce code en hexadécimal : combien de fois 16 (le chiffre de gauche), puis le reste (de 10 à 15 : A à F).`],
+    ["Un octet est composé de", null, "Un octet s'écrit avec 2 chiffres hexadécimaux (de 00 à FF), et chaque chiffre hexadécimal vaut 4 bits."],
+    ["Quelle est la plus grande valeur codable sur un octet", null, "Mets les 8 bits à 1 et additionne leurs poids : 128 + 64 + 32 + 16 + 8 + 4 + 2 + 1."],
+    ["Calcule en binaire", (b) => { const [a, c] = b[0].split("+").map((s) => s.trim()); return D("pose", { a, b: c, op: "+", retenues: true, L: ["résultat en binaire = ?"] }); },
+      "Pose l'addition et pars de la droite, colonne par colonne : 0 + 1 = 1 ; 1 + 1 = 10 (on pose 0 et on retient 1) ; 1 + 1 + 1 = 11 (on pose 1 et on retient 1). Pour vérifier, refais le calcul en décimal."],
+    ["Calcule le ET logique", (b) => D("pose", { a: b[1], b: b[2], op: "ET", q4: true, res: "cols" }), "Colonne par colonne : le bit du résultat vaut 1 seulement si les deux bits valent 1."],
+    ["Calcule le OU logique", (b) => D("pose", { a: b[1], b: b[2], op: "OU", q4: true, res: "cols" }), "Colonne par colonne : le bit du résultat vaut 1 dès qu'au moins un des deux bits vaut 1."],
+    ["vers la gauche (on ajoute", (b, q, x) => D("decale", { titre: gs(q)[0] + " décalé de " + x[2] + " rang" + (+x[2] > 1 ? "s" : "") + " vers la gauche", a: nbDe(b[0]).s, k: +x[2], L: ["valeur décimale = ?"] }),
+      "Deux étapes : <b>1.</b> convertis le nombre de départ en décimal. <b>2.</b> chaque rang de décalage vers la gauche multiplie la valeur par 2."],
+    ["Quel est le plus grand de ces nombres", null, "Convertis chaque nombre en décimal (le petit nombre en bas à droite donne la base), puis compare."],
+    ["En binaire, 1 + 1", null, "Le chiffre 2 n'existe pas en base 2 : que fait-on en décimal quand on calcule 9 + 1 ?"],
+    ["Ajouter un 0 à droite d'un nombre binaire", null, "En décimal, ajouter un 0 à droite multiplie par 10, la base. Et en base 2 ?"]
+  ];
 })();
