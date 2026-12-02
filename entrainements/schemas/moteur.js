@@ -694,7 +694,8 @@
       const fo = d.sonde && d.sonde.pilote && d.sonde.pilote.sorte === "four" ? d.sonde.pilote : null;
       d.pv = d.sonde ? (fo ? fo.tvue : 20) : null;
       const Tc = clamp(Number(M.parametres(pc).cycle) || 2, 0.2, 60) * 1000, ph = ((t % Tc) + Tc) % Tc;
-      d.sortie = !!(d.alim && !d.grille && d.sonde && d.u > 0 && (d.u >= 100 || ph + 1e-6 < (d.u / 100) * Tc));
+      const manuR = M.parametres(d.principal).mode === "manu";   // en manuel, la sortie est imposée, même sans sonde
+      d.sortie = !!(d.alim && !d.grille && (d.sonde || manuR) && d.u > 0 && (d.u >= 100 || ph + 1e-6 < (d.u / 100) * Tc));
     }
     /* module de sécurité : un canal est fermé quand ses deux bornes sont reliées (le contact de l'arrêt d'urgence fermé) ;
        il s'arme au front montant de la boucle S33-S34 (réarmement et boucle de retour), les deux canaux fermés ; il désarme dès
@@ -1093,7 +1094,9 @@
     function regulationDe(s) {   // la régulation qui tient cette grandeur : { actif, c : la consigne, dans l'unité de la grandeur }
       if (s.sorte === "four") {
         const d = regulateurs.find((r) => r.sonde && r.sonde.pilote === s);
-        return d ? { actif: !!(d.alim && !d.grille), c: Number(M.parametres(d.principal).sp) || 0, ref: d.ref } : null;
+        if (!d) return null;
+        const Q = M.parametres(d.principal), en = !!(d.alim && !d.grille);
+        return { actif: en && Q.mode !== "manu", manu: en && Q.mode === "manu", c: Number(Q.sp) || 0, u: d.u || 0, ref: d.ref };
       }
       if (s.sorte !== "surpresseur" && s.sorte !== "cuve") return null;
       // le variateur en PID qui lit le transmetteur de cette partie opérative (sinon, celui de sa pompe)
@@ -1101,25 +1104,36 @@
       if (!d || d.sorte !== "variateur" || M.parametres(d.principal).ref !== "pid") return null;
       const sp = clamp(Number(M.parametres(d.principal).rpi) || 0, 0, 100), tr = d.tr && d.tr.pilote === s ? d.tr : s.tr;
       const c = s.sorte === "cuve" ? sp : (sp * clamp(Number(tr ? M.parametres(tr.principal).etendue : 10) || 10, 0.1, 1000)) / 100;
-      return { actif: !!(d.alim && !d.defaut && !d.grille && d.ordre !== 0 && d.origine === "PID"), c, ref: d.ref };
+      const en = !!(d.alim && !d.defaut && !d.grille && d.ordre !== 0 && d.origine === "PID"), manu = M.parametres(d.principal).mode === "manu";
+      return { actif: en && !manu, manu: en && manu, c, u: d.pidU || 0, ref: d.ref };
     }
     function suivrePerf(s, v, tf) {
       const R = regulationDe(s), sig = s.sorte === "four" ? (s.porte ? "o" : "f") : String(Math.round((s.conso || 0) * 1000)), av = s.reg;
-      if (!R || !R.actif) { if (s.perf && s.perf.arret == null) s.perf.arret = tf; s.reg = { actif: false, c: R ? R.c : null, sig }; return; }
+      if (R && R.manu) {   // manuel : la réponse en boucle ouverte, à chaque changement de la sortie imposée
+        let p = s.perf;
+        if (!av || !av.manu || Math.abs(R.u - av.u) > 1e-9) p = s.perf = { sorte: "bo", t0: tf, y0: v, u0: av ? av.u : 0, u1: R.u, c: R.c, reg: R.ref, n: 1, H: [], max: v, tMax: tf, min: v, tMin: tf, dev: 0, devS: 0, tDev: tf, fini: false, arret: null, calc: tf };
+        s.reg = { actif: false, manu: true, c: R.c, u: R.u, sig };
+        noterPerf(p, v, tf); if (tf - p.calc >= 250) calculerPerf(s, p, tf);
+        return;
+      }
+      if (!R || !R.actif) { if (s.perf && s.perf.arret == null) s.perf.arret = tf; s.reg = { actif: false, c: R ? R.c : null, u: R ? R.u : 0, sig }; return; }
       const quoi = !av || !av.actif || Math.abs(R.c - av.c) > 1e-9 ? "echelon" : sig !== av.sig ? "perturbation" : null;
-      s.reg = { actif: true, c: R.c, sig };
+      s.reg = { actif: true, c: R.c, u: R.u, sig };
       let p = s.perf;
       if (quoi === "perturbation" && p && p.sorte === "perturbation" && !p.fini && p.arret == null) p.n++;
       else if (quoi) p = s.perf = { sorte: quoi, t0: tf, y0: v, c: R.c, c0: av && av.actif ? av.c : null, reg: R.ref, n: 1, H: [], max: v, tMax: tf, min: v, tMin: tf, dev: 0, devS: 0, tDev: tf, fini: false, arret: null, calc: tf };
       if (!p || p.arret != null) return;
       p.c = R.c;
+      noterPerf(p, v, tf);
+      if (tf - p.calc >= 250) calculerPerf(s, p, tf);
+    }
+    function noterPerf(p, v, tf) {   // un point de la réponse, le plus haut, le plus bas, l'écart le plus grand avec le départ
       const H = p.H, der = H[H.length - 1];
       if (der && tf - der[0] < 1) der[1] = v; else H.push([tf, v]);
       if (H.length > 12000) p.H = H.filter((q, k) => k % 2 === 0 || k === H.length - 1);
       if (v > p.max) { p.max = v; p.tMax = tf; }
       if (v < p.min) { p.min = v; p.tMin = tf; }
       if (Math.abs(v - p.y0) > p.dev) { p.dev = Math.abs(v - p.y0); p.devS = v - p.y0; p.tDev = tf; }
-      if (tf - p.calc >= 250) calculerPerf(s, p, tf);
     }
     function calculerPerf(s, p, tf) {
       p.calc = tf;
@@ -1129,6 +1143,22 @@
       for (let k = n - 1; k >= 0 && H[k][0] >= tf - W; k--) { const y = H[k][1]; if (y < a) a = y; if (y > b) b = y; som += y; m++; }
       if (m < 3) return;
       const yInf = som / m, ech = p.sorte === "echelon", amp = ech ? yInf - p.y0 : p.devS, tolA = TOL_PERF[s.sorte] || 0.01;
+      if (p.sorte === "bo") {   // boucle ouverte : stable, puis le gain statique K et le modèle de Broïda (t28, t40 → τ, T)
+        // (pas de dépassement en boucle ouverte : il suffit que la courbe ne bouge presque plus sur les dernières secondes, 10 % du
+        // temps écoulé, au moins deux fois la fenêtre de base ; la valeur finale se précise ensuite)
+        let a2 = Infinity, b2 = -Infinity, s2 = 0, m2 = 0;
+        for (let k = n - 1; k >= 0 && H[k][0] >= tf - Math.max(2 * f0, 0.1 * el); k--) { const y = H[k][1]; if (y < a2) a2 = y; if (y > b2) b2 = y; s2 += y; m2++; }
+        if (m2 < 3 || (!p.fini && b2 - a2 > Math.max(0.01 * Math.abs(s2 / m2 - p.y0), tolA))) return;
+        p.fini = true; p.yInf = s2 / m2;   // la valeur finale : la moyenne des dernières secondes (elle se précise ensuite)
+        const du = p.u1 - p.u0, dy = p.yInf - p.y0;
+        p.sans = Math.abs(du) < 0.5 || Math.abs(dy) < tolA;
+        if (p.sans) return;
+        p.K = dy / du;
+        const passe = (fr) => { const yc = p.y0 + fr * dy; for (let k = 1; k < n; k++) { const [ta, ya] = H[k - 1], [tb, yb] = H[k]; if ((ya - yc) * (yb - yc) <= 0 && ya !== yb) return ta + ((tb - ta) * (yc - ya)) / (yb - ya) - p.t0; } return null; };
+        p.t28 = passe(0.28); p.t40 = passe(0.4); p.t63 = passe(0.632);
+        if (p.t28 != null && p.t40 != null) { p.tau = 5.5 * (p.t40 - p.t28); p.T = Math.max(0, 2.8 * p.t28 - 1.8 * p.t40); }
+        return;
+      }
       if (!p.fini && b - a > Math.max(0.01 * Math.abs(ech ? p.c - p.y0 : amp), tolA)) return;
       p.fini = true; p.yInf = yInf; p.eps = p.c - yInf;   // stable une fois : les mesures, qui se précisent ensuite
       p.sans = Math.abs(amp) < tolA;   // pas de vraie variation (déjà à la consigne, ou perturbation sans effet)
@@ -1141,6 +1171,9 @@
     }
     function resumePerf(s) {   // ce que la page lit (sans la courbe)
       const p = s.perf; if (!p) return null;
+      if (p.sorte === "bo") return { sorte: "bo", t0: p.t0, y0: p.y0, u0: p.u0, u1: p.u1, c: p.c, reg: p.reg, fini: !!p.fini, sans: !!(p.fini && p.sans), arret: null,
+        yInf: p.fini ? p.yInf : null, K: p.fini && !p.sans ? p.K : null, t28: p.fini ? p.t28 : null, t40: p.fini ? p.t40 : null, t63: p.fini ? p.t63 : null,
+        tau: p.fini ? p.tau : null, T: p.fini ? p.T : null, unite: s.sorte === "four" ? "°C" : s.sorte === "cuve" ? "%" : "bar" };
       return { sorte: p.sorte, t0: p.t0, y0: p.y0, c: p.c, c0: p.c0, reg: p.reg, n: p.n, arret: p.arret, fini: !!p.fini, sans: !!(p.fini && p.sans),
         yInf: p.fini ? p.yInf : null, eps: p.fini ? p.eps : null, tr: p.fini ? p.tr : null, dep: p.fini && p.sorte === "echelon" ? p.dep : null,
         ecart: p.sorte === "perturbation" ? p.devS : null, yExt: p.fini ? p.yExt : null, tExt: p.fini ? p.tExt : null,
@@ -1285,11 +1318,15 @@
       const kp = clamp(Number(P.rpg) || 0, 0, 100), ki = clamp(Number(P.rig) || 0, 0, 100), kd = clamp(Number(P.rdg) || 0, 0, 100), e = sp - pv;
       if (d.pvPrec != null && s > 0) { const a = Math.min(1, s / 0.1); d.derF += a * ((pv - d.pvPrec) / Math.max(s, 1e-6) - d.derF); }
       d.pvPrec = pv;
+      if (P.mode === "manu") {   // manuel : la vitesse imposée ; l'intégrale suit, pour repasser en automatique sans à-coup
+        d.pidU = clamp(Number(P.man) || 0, 0, 100); d.pidI = clamp(d.pidU - kp * e + kd * d.derF, -100, 200);
+      } else {
       let I = d.pidI + ki * e * s;
       const u0 = kp * e + I - kd * d.derF;
       if ((u0 > 100 && e > 0) || (u0 < 0 && e < 0)) I = d.pidI;
       d.pidI = clamp(I, -100, 200);
       d.pidU = clamp(kp * e + d.pidI - kd * d.derF, 0, 100);
+      }
       if (d.origine === "PID") {
         const hsp = clamp(Number(P.hsp) || 50, 1, 100), lsp = clamp(Number(P.lsp) || 0, 0, hsp);
         d.fRef = clamp((hsp * d.pidU) / 100, lsp, hsp); d.cible = d.ordre * d.fRef;
@@ -1308,10 +1345,17 @@
     function regPID(d, dt) {
       const P = M.parametres(d.principal), s = dt / 1000, so = d.sonde, f = so && so.pilote && so.pilote.sorte === "four" ? so.pilote : null;
       d.pv = so ? (f ? f.tvue : 20) : null;
-      if (!(d.alim && !d.grille && so)) { d.u = 0; d.I = 0; d.pvPrec = null; d.derF = 0; return; }
+      const manu = P.mode === "manu";
+      if (!(d.alim && !d.grille && (so || manu))) { d.u = 0; d.I = 0; d.pvPrec = null; d.derF = 0; return; }
+      if (manu && !so) { d.u = clamp(Number(P.man) || 0, 0, 100); return; }   // manuel sans sonde : la sortie imposée, rien à mesurer
       const sp = Number(P.sp) || 0, xp = clamp(Number(P.xp) || 20, 0.1, 1000), ti = Math.max(0, Number(P.ti) || 0), td = Math.max(0, Number(P.td) || 0), e = sp - d.pv;
       if (d.pvPrec != null && s > 0) { const a = Math.min(1, s / 2); d.derF += a * ((d.pv - d.pvPrec) / Math.max(s, 1e-6) - d.derF); }   // dérivée filtrée sur 2 s
       d.pvPrec = d.pv;
+      if (manu) {   // manuel (boucle ouverte) : la sortie imposée ; l'intégrale suit, pour repasser en automatique sans à-coup
+        d.u = clamp(Number(P.man) || 0, 0, 100);
+        d.I = ti > 0 ? clamp((d.u * xp) / 100 - e + td * d.derF, -2 * xp, 2 * xp) : 0;
+        return;
+      }
       let I = ti > 0 ? d.I + (e * s) / ti : 0;
       const u0 = (100 / xp) * (e + I - td * d.derF);
       if ((u0 > 100 && e > 0) || (u0 < 0 && e < 0)) I = d.I;
@@ -1434,7 +1478,7 @@
       }
       if (GROUPE && !cale && !coupe && courantGroupe() > GROUPE.imax) e = Math.min(e, t + Math.max(1, 300 - GROUPE.trop));
       for (const s of systemes) e = Math.min(e, prochainSysteme(s));
-      for (const d of regulateurs) if (d.alim && !d.grille && d.sonde) {   // le prochain front de la sortie (tout de suite si elle est en retard)
+      for (const d of regulateurs) if (d.alim && !d.grille && (d.sonde || M.parametres(d.principal).mode === "manu")) {   // le prochain front de la sortie (tout de suite si elle est en retard)
         const Tc = clamp(Number(M.parametres(d.principal).cycle) || 2, 0.2, 60) * 1000, deb = Math.floor(t / Tc) * Tc, fin = deb + (d.u / 100) * Tc;
         const veut = d.u > 0 && (d.u >= 100 || t - deb + 1e-6 < fin - deb);
         if (veut !== d.sortie) e = Math.min(e, t + 1);
@@ -1510,8 +1554,12 @@
       }
       else if (quoi === "pid") {   // régler la consigne ou un gain de la régulation, en marche : { k: "rpi" | "rpg" | "rig" | "rdg", v }
         const o = valeur || {}, x = Number(o.v);
-        if (S === "regulateur" && /^(sp|xp|ti|td)$/.test(o.k) && Number.isFinite(x)) { d.principal.p = Object.assign({}, d.principal.p, { [o.k]: clamp(x, 0, o.k === "sp" ? 1500 : 3600) }); }
-        else if (S !== "variateur" || !/^(rpi|rpg|rig|rdg)$/.test(o.k) || !Number.isFinite(x)) return false;
+        if ((S === "regulateur" || S === "variateur") && o.k === "mode" && (o.v === "auto" || o.v === "manu")) {   // automatique ou manuel
+          if (M.parametres(d.principal).mode !== o.v) log("info", `${d.ref} passe en ${o.v === "manu" ? "manuel : sa sortie est imposée (boucle ouverte)" : "automatique : il régule de nouveau"}.`, { refs: [d.ref] });
+          d.principal.p = Object.assign({}, d.principal.p, { mode: o.v });
+        }
+        else if (S === "regulateur" && /^(sp|xp|ti|td|man)$/.test(o.k) && Number.isFinite(x)) { d.principal.p = Object.assign({}, d.principal.p, { [o.k]: clamp(x, 0, o.k === "sp" ? 1500 : o.k === "man" ? 100 : 3600) }); }
+        else if (S !== "variateur" || !/^(rpi|rpg|rig|rdg|man)$/.test(o.k) || !Number.isFinite(x)) return false;
         else d.principal.p = Object.assign({}, d.principal.p, { [o.k]: clamp(x, 0, 100) });
       }
       else if (quoi === "mesurer") {   // surpresseur : on repart de la pression actuelle pour noter le plus haut et le plus bas
@@ -2128,6 +2176,7 @@
       const fs = (ms) => String(Math.round(ms / (ms < 10000 ? 100 : 1000)) / (ms < 10000 ? 10 : 1)).replace(".", ",") + " s";
       const att = mpf[1] === "dep" ? `le dépassement doit rester sous ${String(attendu).replace(".", ",")} %` : mpf[1] === "tr5" ? `le temps de réponse à 5 % doit rester sous ${String(attendu).replace(".", ",")} s` : `l'erreur statique doit rester sous ${fv(attendu)}`;
       if (!p) return { ok: false, dit: "la régulation n'a pas démarré", attendu: att };
+      if (p.sorte === "bo") return { ok: false, dit: `${p.reg || "la régulation"} est en manuel (boucle ouverte) : repasse-le en automatique`, attendu: att };
       if (!p.fini) return { ok: false, dit: p.arret != null ? "la régulation s'est arrêtée avant d'être stable" : "la mesure n'est pas encore stable", attendu: att };
       if (mpf[1] === "dep") return { ok: (p.dep || 0) <= attendu + 1e-6, dit: (p.dep || 0) < 0.5 ? "pas de dépassement" : `dépassement de ${String(Math.round(p.dep)).replace(".", ",")} %`, attendu: att };
       if (mpf[1] === "tr5") return { ok: p.tr <= attendu * 1000 + 1e-6, dit: `${p.sorte === "echelon" ? "temps de réponse à 5 %" : "temps de retour"} : ${fs(p.tr)}`, attendu: att };
@@ -2248,7 +2297,7 @@
       for (const mot of e.terre || []) { const a = sim.etat().appareils[mot]; const c = !!(a && a.terre); res.push({ ok: c, dit: c ? `la carcasse de ${mot} est à la terre` : `la borne PE de ${mot} n'est pas reliée au PE` }); if (!c) bon = false; }
       if (e.verifier || e.protege || e.terre) {
         const rate = res.filter((r) => !r.ok);
-        out.push({ texte: e.texte || "", ok: bon, detail: bon ? "" : (e.si || rate.map((r) => r.attendu || r.dit).join(" ; ")), constat: rate.map((r) => r.dit).join(" ; ") });
+        out.push({ texte: e.texte || "", ok: bon, detail: bon ? "" : (e.si || [...new Set(rate.map((r) => r.attendu || r.dit))].join(" ; ")), constat: [...new Set(rate.map((r) => r.dit))].join(" ; ") });
         if (!bon) { ok = false; break; }
       }
     }

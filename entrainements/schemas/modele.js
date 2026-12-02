@@ -195,7 +195,8 @@
   def("variateur", { nom: "Variateur de vitesse (ATV)", court: "Variateur", cat: "api", pref: "U",
     // ref « pid » : la consigne de vitesse vient de sa régulation PID (retour sur AI3, consigne interne rpi en % de l'étendue du
     // transmetteur ; gains rpg, rig en 1/s, rdg en s, comme rPG, rIG, rdG d'un ATV)
-    p: { nom: "", hsp: 50, lsp: 0, acc: 3, dec: 3, sp2: 10, sp3: 25, sp4: 50, ref: "AI1", rpi: 30, rpg: 1, rig: 1, rdg: 0 }, boite: [-3.4, -5, 8, 17],
+    // mode « manu » (régulation PID) : la vitesse est imposée (man, en % de HSP), la mesure n'est plus suivie (boucle ouverte)
+    p: { nom: "", hsp: 50, lsp: 0, acc: 3, dec: 3, sp2: 10, sp3: 25, sp4: 50, ref: "AI1", rpi: 30, rpg: 1, rig: 1, rdg: 0, mode: "auto", man: 50 }, boite: [-3.4, -5, 8, 17],
     libre: (id) => !/^(L1|L2|L3|U|V|W)$/.test(id), bornes: () => BORNES_VAR });
   // potentiomètre : les trois bornes à gauche (1 en haut, 2 = curseur, 3 en bas), à poser contre +10V, AI1, COM d'un variateur
   // démarreur progressif (ATS) : 1/L1, 3/L2, 5/L3 en haut, 2/T1, 4/T2, 6/T3 en bas ; commande deux fils : RUN reçoit son +24V,
@@ -214,7 +215,7 @@
   const BORNES_REG = [
     { id: "L", x: 0, y: -4, d: "n", n: "L" }, { id: "N", x: 2, y: -4, d: "n", n: "N" },
     { id: "OP", x: -4, y: -2, d: "o", n: "+" }, { id: "OM", x: -4, y: 4, d: "o", n: "−" }, { id: "T1", x: 6, y: 2, d: "e", n: "T1" }, { id: "T2", x: 6, y: 4, d: "e", n: "T2" }];
-  def("regulateur", { nom: "Régulateur de température PID", court: "Régulateur PID", cat: "api", pref: "REG", p: { sp: 150, xp: 20, ti: 60, td: 10, cycle: 2 }, boite: [-4, -4, 6, 4.8],
+  def("regulateur", { nom: "Régulateur de température PID", court: "Régulateur PID", cat: "api", pref: "REG", p: { sp: 150, xp: 20, ti: 60, td: 10, cycle: 2, mode: "auto", man: 50 }, boite: [-4, -4, 6, 4.8],
     libre: (id) => id !== "L" && id !== "N", bornes: () => BORNES_REG });
   def("potentiometre", { nom: "Potentiomètre de consigne", court: "Potentiomètre", cat: "api", pref: "R", p: { pos: 50 }, boite: [-2, -2.8, 2.4, 2.8],
     bornes: () => [{ id: "1", x: -2, y: -2, d: "o", n: "1" }, { id: "2", x: -2, y: 0, d: "o", n: "2" }, { id: "3", x: -2, y: 2, d: "o", n: "3" }] });

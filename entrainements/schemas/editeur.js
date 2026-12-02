@@ -2268,12 +2268,18 @@
   // le régulateur de température : consigne et réglages, changés pendant la simulation (ils restent dans le schéma)
   function carteReg(pc) {
     const P = M.parametres(pc), ch = (k, lib, pas) => `<label>${lib}<input type="number" data-pid="${k}" value="${esc(P[k])}" min="0" max="1500" step="${pas}" inputmode="decimal"></label>`;
-    return `<div class="pid-r"><div class="pid-g">${ch("sp", "Consigne (°C)", 1)}${ch("xp", "Xp (°C)", 1)}${ch("ti", "Ti (s)", 1)}${ch("td", "Td (s)", 0.5)}</div></div>`;
+    return `<div class="pid-r">${modePID(P, "Sortie en manuel (%)")}<div class="pid-g">${ch("sp", "Consigne (°C)", 1)}${ch("xp", "Xp (°C)", 1)}${ch("ti", "Ti (s)", 1)}${ch("td", "Td (s)", 0.5)}</div></div>`;
+  }
+  // automatique ou manuel (boucle ouverte : la sortie est imposée), et la sortie en manuel
+  function modePID(P, lib) {
+    const manu = P.mode === "manu";
+    return `<div class="pid-m"><span class="seg" role="group" aria-label="Mode de la régulation"><button type="button" data-e="auto" aria-pressed="${!manu}">Auto</button><button type="button" data-e="manu" aria-pressed="${manu}">Manuel</button></span>`
+      + `<label>${lib}<input type="number" data-pid="man" value="${esc(P.man)}" min="0" max="100" step="5" inputmode="decimal"></label></div>`;
   }
   // la régulation PID d'un variateur : consigne et gains, réglables pendant la simulation (ils restent dans le schéma)
   function carteePID(pc) {
     const P = M.parametres(pc), ch = (k, lib, pas) => `<label>${lib}<input type="number" data-pid="${k}" value="${esc(P[k])}" min="0" max="100" step="${pas}" inputmode="decimal"></label>`;
-    return `<div class="pid-r"><p class="io-pid"></p><div class="pid-g">${ch("rpi", "Consigne (%)", 1)}${ch("rpg", "P", 0.1)}${ch("rig", "I (1/s)", 0.1)}${ch("rdg", "D (s)", 0.05)}</div></div>`;
+    return `<div class="pid-r"><p class="io-pid"></p>${modePID(P, "Vitesse en manuel (%)")}<div class="pid-g">${ch("rpi", "Consigne (%)", 1)}${ch("rpg", "P", 0.1)}${ch("rig", "I (1/s)", 0.1)}${ch("rdg", "D (s)", 0.05)}</div></div>`;
   }
   /* parties opératives : où est le chariot, combien d'eau dans la cuve ; la consommation d'eau se règle ici */
   function cartesPO() {
@@ -2304,6 +2310,13 @@
     if (!f) return "";
     const u = f.unite || "", val = (v, c) => (u === "bar" ? SY.frBar(v) : c ? nf(Math.round(v)) : nf(Math.round(v * 10) / 10)) + " " + u;
     const duree = (ms) => (ms < 10000 ? nf(Math.round(ms / 100) / 10) : nf(Math.round(ms / 1000))) + " s";
+    if (f.sorte === "bo") {   // manuel : la réponse en boucle ouverte, et le modèle de Broïda
+      const tete = `Boucle ouverte (manuel) : sortie ${nf(Math.round(f.u0))} → ${nf(Math.round(f.u1))} %`;
+      if (!f.fini) return `<span class="pf-t">${esc(tete)}</span> ${esc("mesures quand la courbe sera stable…")}`;
+      if (f.sans) return `<span class="pf-t">${esc(tete.replace(/ : sortie .*/, ` : sortie ${nf(Math.round(f.u1))} %`))}</span> ${esc("change la sortie en manuel pour mesurer la réponse")}`;
+      const kk = Math.abs(f.K) >= 10 ? nf(Math.round(f.K)) : Math.abs(f.K) >= 1 ? nf(Math.round(f.K * 100) / 100) : nf(Math.round(f.K * 1000) / 1000);
+      return `<span class="pf-t">${esc(tete)}</span> ${esc([`de ${val(f.y0)} à ${val(f.yInf)}`, `K = ${kk} ${u}/%`, f.tau != null ? `Broïda : t28 = ${duree(f.t28)}, t40 = ${duree(f.t40)}, τ = ${duree(f.tau)}, T = ${duree(f.T)}` : ""].filter(Boolean).join(" · "))}`;
+    }
     const ech = f.sorte === "echelon", tete = ech ? `Échelon ${val(f.y0, true).replace(" " + u, "")} → ${val(f.c, true)}` : `Perturbation (consigne ${val(f.c, true)})`;
     let d;
     if (!f.fini) d = f.arret != null ? "régulation arrêtée avant d'être stable" : "mesures quand la courbe sera stable…";
@@ -2415,6 +2428,11 @@
       else if (b.dataset.e === "coincer") { const A = simE.appareils[ref]; sim.action(ref, "coincer", !(A && A.coince)); majSim(true); }
       else if (b.dataset.e === "voiture") { if (!sim.action(ref, "voiture")) bulle("Il y a déjà 5 voitures sur la voie.", 2500); majSim(true); }
       else if (b.dataset.e === "porte") { sim.action(ref, "porte"); majSim(true); }
+      else if (b.dataset.e === "auto" || b.dataset.e === "manu") {   // automatique ou manuel : dans la simulation et dans le schéma
+        sim.action(ref, "pid", { k: "mode", v: b.dataset.e });
+        for (const q of schema.pieces) if (q.ref === ref && (q.type === "variateur" || q.type === "regulateur")) q.p = Object.assign({}, q.p, { mode: b.dataset.e });
+        sauver(); majSim(true);
+      }
       else if (b.dataset.e === "voir") { const pc = schema.pieces.find((q) => q.ref === ref && q.type === "automate"); if (pc) { if (PR.live.ref() === ref) PR.live.fermer(); else PR.live.ouvrir(pc, simE); } }
     });
     z.addEventListener("change", (e) => {   // la consigne ou un gain du PID, en marche : dans la simulation et dans le schéma
@@ -2462,17 +2480,21 @@
         const cons = A.origine === "AI1" ? `AI1 = ${nf(A.ai1 || 0)} V` : A.origine === "molette" ? "molette" : A.origine === "PID" ? "régulation PID" : `vitesse présélectionnée ${A.origine}`;
         x.textContent = A.alim ? `Ordre : ${ord} · consigne : ${cons} → ${nf(A.fRef || 0)} Hz` : "";
         const pp = row.querySelector(".io-pid");
-        if (pp) pp.textContent = A.origine === "PID" ? `PID · mesure ${nf(Math.round((A.pv || 0) * 10) / 10)} % (AI3 = ${SY.frBar(A.ai3 || 0)} mA) · erreur ${nf(Math.round((A.pidE || 0) * 10) / 10)} % · sortie ${nf(Math.round(A.pidU || 0))} %` : "";
-        for (const ip of row.querySelectorAll("input[data-pid]")) if (document.activeElement !== ip) { const pcV = schema.pieces.find((q) => q.ref === row.dataset.ref && q.type === "variateur"); if (pcV) ip.value = M.parametres(pcV)[ip.dataset.pid]; }
+        const pcV = schema.pieces.find((q) => q.ref === row.dataset.ref && q.type === "variateur"), PV_ = pcV ? M.parametres(pcV) : {}, manV = PV_.mode === "manu";
+        if (pp) pp.textContent = A.origine === "PID" ? (manV ? `PID en manuel : vitesse imposée ${nf(Math.round(A.pidU || 0))} % · mesure ${nf(Math.round((A.pv || 0) * 10) / 10)} % (AI3 = ${SY.frBar(A.ai3 || 0)} mA)` : `PID · mesure ${nf(Math.round((A.pv || 0) * 10) / 10)} % (AI3 = ${SY.frBar(A.ai3 || 0)} mA) · erreur ${nf(Math.round((A.pidE || 0) * 10) / 10)} % · sortie ${nf(Math.round(A.pidU || 0))} %`) : "";
+        for (const ip of row.querySelectorAll("input[data-pid]")) if (document.activeElement !== ip) { if (pcV) ip.value = PV_[ip.dataset.pid]; }
+        for (const bm of row.querySelectorAll('.pid-m [data-e]')) bm.setAttribute("aria-pressed", String((bm.dataset.e === "manu") === manV));
         const i = row.querySelector('input[data-e="molette"]'); if (i && document.activeElement !== i) { i.value = Math.round((A.molette || 0) * 100); i.parentElement.querySelector("output").textContent = i.value + " %"; }
       } else if (row.dataset.type === "regulateur") {
         const pcR = schema.pieces.find((q) => q.ref === row.dataset.ref && q.type === "regulateur"), PR_ = pcR ? M.parametres(pcR) : {};
         const ecran = A.grille ? "----" : !A.alim ? "·" : A.sonde ? String(Math.round(A.pv == null ? 0 : A.pv)) : "----";
         row.querySelector(".ecran-v").textContent = ecran;
-        et.textContent = A.grille ? "détruit" : !A.alim ? "pas alimenté" : !A.sonde ? "pas de sonde !" : A.sortie ? `chauffe (sortie ${Math.round(A.u || 0)} %)` : `sortie ${Math.round(A.u || 0)} %`;
-        et.className = "etat " + (A.alim && A.sonde && !A.grille ? "ok" : "ko");
-        x.textContent = A.alim && A.sonde ? `mesure ${nf(Math.round((A.pv || 0) * 10) / 10)} °C · consigne ${nf(Number(PR_.sp) || 0)} °C · sonde ${A.sonde}` : "";
+        const manR = PR_.mode === "manu";
+        et.textContent = A.grille ? "détruit" : !A.alim ? "pas alimenté" : !A.sonde && !manR ? "pas de sonde !" : (manR ? "manuel : " : "") + (A.sortie ? `chauffe (sortie ${Math.round(A.u || 0)} %)` : `sortie ${Math.round(A.u || 0)} %`);
+        et.className = "etat " + (A.alim && (A.sonde || manR) && !A.grille ? "ok" : "ko");
+        x.textContent = A.alim && A.sonde ? `mesure ${nf(Math.round((A.pv || 0) * 10) / 10)} °C · consigne ${nf(Number(PR_.sp) || 0)} °C${manR ? " (pas suivie en manuel)" : ""} · sonde ${A.sonde}` : "";
         for (const ip of row.querySelectorAll("input[data-pid]")) if (document.activeElement !== ip && pcR) ip.value = M.parametres(pcR)[ip.dataset.pid];
+        for (const bm of row.querySelectorAll('.pid-m [data-e]')) bm.setAttribute("aria-pressed", String((bm.dataset.e === "manu") === manR));
       } else if (row.dataset.type === "demarreur") {
         const pcD = schema.pieces.find((q) => q.ref === row.dataset.ref && q.type === "demarreur"), PD = pcD ? M.parametres(pcD) : {}, r = Math.round(Math.min(1, (A.fs || 0) / 50) * 100);
         row.querySelector(".ecran-v").textContent = A.grille ? "----" : A.defaut ? A.defaut : !A.alim ? "·" : A.fini ? "rUn" : (A.fs || 0) > 0.05 ? "dEM" : "rdY";
@@ -2661,6 +2683,7 @@
       h += `<label class="ch" for="pc-vref">Consigne de vitesse</label><select id="pc-vref" data-ch="ref">${option("AI1", "entrée AI1 (0-10 V : potentiomètre ou automate)", P.ref)}${option("molette", "molette du variateur (réglée pendant la simulation)", P.ref)}${option("pid", "régulation PID (retour : transmetteur 4-20 mA sur AI3)", P.ref)}</select>
         ${P.ref === "pid" ? (() => { const tr = schema.pieces.find((q) => q.type === "transmetteur"), PT = tr ? M.parametres(tr) : null, ech = PT ? (PT.mesure === "niveau" ? ` (${nf(Number(P.rpi) || 0)} % de niveau)` : ` (${nf(((Number(P.rpi) || 0) * (Number(PT.etendue) || 10)) / 100)} bar avec ${esc(tr.ref)}, 0-${nf(Number(PT.etendue) || 10)} bar)`) : "";
           return `<div class="deux">${nb("rpi", "Consigne rPI (% de l'étendue)", 0, 100, 1)}${nb("rpg", "Gain proportionnel P (rPG)", 0, 100, 0.1)}</div><div class="deux">${nb("rig", "Gain intégral I (rIG, en 1/s)", 0, 100, 0.1)}${nb("rdg", "Gain dérivé D (rdG, en s)", 0, 100, 0.05)}</div>
+          <div class="deux"><div><label class="ch" for="pc-vmode">Mode</label><select id="pc-vmode" data-ch="mode">${option("auto", "automatique (il régule)", P.mode)}${option("manu", "manuel (vitesse imposée)", P.mode)}</select></div><div>${nb("man", "Vitesse en manuel (% de HSP)", 0, 100, 5)}</div></div>
           <p class="discret">Consigne : ${nf(Number(P.rpi) || 0)} %${ech}. La sortie du PID (en % de HSP) = P × erreur + I × l'erreur accumulée chaque seconde − D × la vitesse de la mesure. Sans I, il reste une erreur ; trop de I, la mesure dépasse ; trop de P, elle oscille. Tu peux aussi les changer pendant la simulation, sur la carte du variateur.</p>`; })() : ""}
         <div class="deux">${nb("hsp", "Grande vitesse HSP (Hz)", 1, 100, 1)}${nb("lsp", "Petite vitesse LSP (Hz)", 0, 100, 1)}</div>
         <div class="deux">${nb("acc", "Accélération ACC (s)", 0.1, 600, 0.1, "temps pour aller de 0 à 50 Hz")}${nb("dec", "Décélération DEC (s)", 0.1, 600, 0.1, "temps pour aller de 50 Hz à 0")}</div>
@@ -2669,8 +2692,9 @@
     }
     if (pc.type === "regulateur") {
       const nbR = (k, lib, min, max, pas) => `<label class="ch" for="pc-${k}">${lib}</label><input type="number" id="pc-${k}" data-ch="${k}" value="${esc(P[k])}" min="${min}" max="${max}" step="${pas}" inputmode="decimal">`;
-      h += nbR("sp", "Consigne (°C)", 0, 1500, 1) + `<div class="deux">${nbR("xp", "Bande proportionnelle Xp (°C)", 0.5, 1000, 0.5)}${nbR("ti", "Temps d'intégrale Ti (s, 0 : sans)", 0, 3600, 1)}</div><div class="deux">${nbR("td", "Temps de dérivée Td (s)", 0, 3600, 0.5)}${nbR("cycle", "Période de la sortie (s)", 0.2, 60, 0.1)}</div>
-        <p class="discret">Sortie (%) = 100 / Xp × (erreur + l'erreur accumulée / Ti − Td × la vitesse de la mesure). Plus Xp est petite, plus la régulation est vive ; sans Ti, il reste une erreur ; Td freine avant la consigne. La sortie s'allume, sur chaque période, une part égale à la sortie du PID.</p>`;
+      h += nbR("sp", "Consigne (°C)", 0, 1500, 1) + `<div class="deux"><div><label class="ch" for="pc-rmode">Mode</label><select id="pc-rmode" data-ch="mode">${option("auto", "automatique (il régule)", P.mode)}${option("manu", "manuel (sortie imposée)", P.mode)}</select></div><div>${nbR("man", "Sortie en manuel (%)", 0, 100, 5)}</div></div>`
+        + `<div class="deux">${nbR("xp", "Bande proportionnelle Xp (°C)", 0.5, 1000, 0.5)}${nbR("ti", "Temps d'intégrale Ti (s, 0 : sans)", 0, 3600, 1)}</div><div class="deux">${nbR("td", "Temps de dérivée Td (s)", 0, 3600, 0.5)}${nbR("cycle", "Période de la sortie (s)", 0.2, 60, 0.1)}</div>
+        <p class="discret">Sortie (%) = 100 / Xp × (erreur + l'erreur accumulée / Ti − Td × la vitesse de la mesure). Plus Xp est petite, plus la régulation est vive ; sans Ti, il reste une erreur ; Td freine avant la consigne. La sortie s'allume, sur chaque période, une part égale à la sortie du PID. En manuel, la sortie est imposée (boucle ouverte) : c'est l'essai pour identifier le four (gain, constante de temps, retard).</p>`;
     }
     if (pc.type === "chauffage") h += `<label class="ch" for="pc-puissance">Puissance (kW)</label><input type="number" id="pc-puissance" data-ch="puissance" value="${esc(P.puissance)}" min="0.06" max="400" step="0.1" inputmode="decimal"><p class="discret">Courant : ${nf(Math.round((((Number(P.puissance) || 2) * 1000) / (parseFloat(P.tension) || 230)) * 10) / 10)} A sous sa tension.</p>`;
     if (pc.type === "transmetteur") h += `<label class="ch" for="pc-tmes">Il mesure</label><select id="pc-tmes" data-ch="mesure">${option("pression", "une pression (PT)", P.mesure)}${option("niveau", "un niveau (LT), de 0 à 100 %", P.mesure)}</select>`
@@ -2763,10 +2787,11 @@
     else if (k === "ra" || k === "rn") { const x = Number(String(v).replace(",", ".")); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p[k] = clamp(Math.round(x * 10) / 10, 0.1, 1000); }
     else if (k === "puissance" || k === "pv") { const x = Number(String(v).replace(",", ".")); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p[k] = clamp(Math.round(x * 100) / 100, 0.06, 400); }
     else if (T.cat === "po" && /^(moteur|gauche|droite|bas|haut|capteur|verin|rentre|sorti|amont|aval|ralbas|ralhaut|porte|frein|pompe1|pompe2|pompe3|tbas|thaut|badge|vert|rouge|transmetteur|chauffage|sonde)$/.test(k)) pc.p[k] = String(v).trim().toUpperCase().replace(/[^A-Z0-9_.\-]/g, "").slice(0, 12);
-    else if (pc.type === "regulateur" && /^(sp|xp|ti|td|cycle)$/.test(k)) {
+    else if ((pc.type === "regulateur" || pc.type === "variateur") && k === "mode") pc.p.mode = v === "manu" ? "manu" : "auto";
+    else if (pc.type === "regulateur" && /^(sp|xp|ti|td|cycle|man)$/.test(k)) {
       const x = Number(String(v).replace(",", "."));
       if (!Number.isFinite(x)) { majPanneau(); return; }
-      const [a, b] = { sp: [0, 1500], xp: [0.5, 1000], ti: [0, 3600], td: [0, 3600], cycle: [0.2, 60] }[k];
+      const [a, b] = { sp: [0, 1500], xp: [0.5, 1000], ti: [0, 3600], td: [0, 3600], cycle: [0.2, 60], man: [0, 100] }[k];
       pc.p[k] = clamp(Math.round(x * 10) / 10, a, b);
     }
     else if (pc.type === "four" && /^(tmax|duree|retard|depart)$/.test(k)) {
@@ -2781,7 +2806,7 @@
       const [a, b] = { pmax: [1, 16], duree: [0.2, 60], conso: [0, 100] }[k];
       pc.p[k] = clamp(Math.round(x * 10) / 10, a, b);
     }
-    else if (pc.type === "variateur" && /^(rpi|rpg|rig|rdg)$/.test(k)) {
+    else if (pc.type === "variateur" && /^(rpi|rpg|rig|rdg|man)$/.test(k)) {
       const x = Number(String(v).replace(",", "."));
       if (!Number.isFinite(x)) { majPanneau(); return; }
       pc.p[k] = clamp(Math.round(x * 100) / 100, 0, 100);

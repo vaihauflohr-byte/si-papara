@@ -374,7 +374,7 @@
       }
       case "variateur": {
         h += R(-30, -40, 100, 200, "corps-a" + (sim && E.grille ? " grille" : ""), ` rx="4"`) + R(40, 158, 30, 21, "corps-a" + (sim && E.grille ? " grille" : ""), ` rx="3"`);   // le bornier AI3 (4-20 mA)
-        if (p.ref === "pid") tx.push(T(10, 86, "régulation PID", "middle", "info"), T(10, 98, `consigne ${Math.round(Number(p.rpi) || 0)} %`, "middle", "info"), T(10, 110, `retour : AI3`, "middle", "info"));
+        if (p.ref === "pid") tx.push(T(10, 86, p.mode === "manu" ? "PID en manuel" : "régulation PID", "middle", "info"), T(10, 98, p.mode === "manu" ? `vitesse ${Math.round(Number(p.man) || 0)} %` : `consigne ${Math.round(Number(p.rpi) || 0)} %`, "middle", "info"), T(10, 110, `retour : AI3`, "middle", "info"));
         for (const b of M.bornesLocales(pc)) {
           const x = b.x * 10, y = b.y * 10;
           if (b.d === "n") { h += P(`M${x} ${y}V-40`, c[b.id]); tx.push(T(x, -33, b.n, "middle", "num")); }
@@ -582,7 +582,9 @@
         h += R(-14, -14, 44, 18, "ecran", ` rx="2"`) + R(-14, 8, 44, 12, "ecran", ` rx="2"`);
         const pv = !on ? "" : E.sonde ? String(Math.round(E.pv == null ? 0 : E.pv)) : "----";
         h += `<text x="8" y="-4.5" class="ecran-t" text-anchor="middle" dominant-baseline="central" style="fill:#ff6b6b" data-pvr="${esc(pc.id)}">${pv}</text>`;
-        h += `<text x="8" y="14.5" class="ecran-t" text-anchor="middle" dominant-baseline="central">${on ? Math.round(Number(p.sp) || 0) : ""}</text>`;
+        const manu = p.mode === "manu";   // en manuel : l'afficheur du bas donne la sortie imposée, et « MAN »
+        h += `<text x="8" y="14.5" class="ecran-t" text-anchor="middle" dominant-baseline="central"${manu ? ' style="fill:#ffd43b"' : ""}>${on ? (manu ? Math.round(Number(p.man) || 0) + "%" : Math.round(Number(p.sp) || 0)) : ""}</text>`;
+        if (manu) tx.push(T(46, -24, "MAN", "end", "num"));
         h += `<circle cx="-6" cy="33" r="3.2" class="led${on && E.sortie ? " on-s" : ""}" data-out="${esc(pc.id)}"/>`;
         tx.push(T(0, 33, "OUT", "start", "num"), T(-34, 6, ref, "end", "ref"), T(-34, 18, "régulateur PID", "end", "info"));
         if (!sim) tx.push(T(-30, 58, `consigne ${Math.round(Number(p.sp) || 0)} °C`, "start", "info"));

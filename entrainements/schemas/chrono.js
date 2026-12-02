@@ -25,7 +25,7 @@
   const GROUPES = [["cmd", "Commandes"], ["bob", "Bobines"], ["pro", "Protections"], ["sor", "Sorties"], ["api", "Automate"], ["ana", "Grandeurs"]];
   const SOUS = { bp_no: "bouton", bp_nf: "bouton", arret_urgence: "arrêt d'urgence", selecteur: "sélecteur", interrupteur: "interrupteur",
     fdc_no: "fin de course", fdc_nf: "fin de course", capteur: "capteur", capteur3: "capteur" };
-  const FENETRES = [[10000, "10 s"], [20000, "20 s"], [60000, "1 min"], [120000, "2 min"]];
+  const FENETRES = [[10000, "10 s"], [20000, "20 s"], [60000, "1 min"], [120000, "2 min"], [300000, "5 min"]];
   const GARDE = 10 * 60 * 1000;   // on garde 10 minutes d'historique
 
   let P = null;              // { L: les lignes, t: le temps courant de la simulation }
@@ -275,7 +275,8 @@
     }
     const H = y + 22;
     // la grille du temps
-    const pas = fen <= 10000 ? 1000 : fen <= 20000 ? 2000 : fen <= 60000 ? 5000 : 10000;
+    // le pas de la grille du temps : le plus petit qui laisse au moins 44 px entre deux étiquettes (téléphone, fenêtre de 5 min)
+    const pas = [1000, 2000, 5000, 10000, 20000, 30000, 60000, 120000].find((q) => (q * (x1 - x0)) / fen >= 44) || 120000;
     let grille = "";
     for (let t = Math.ceil(t0 / pas) * pas; t <= tFin + 1e-6; t += pas) {
       const x = X(t); if (x < x0 - 0.5) continue;
@@ -346,6 +347,13 @@
   function txtDuree(ms) { return ms < 10000 ? nf(ms / 1000, 1) + " s" : nf(Math.round(ms / 1000)) + " s"; }
   function txtPerf(p) {   // le résumé d'une réponse : « Échelon 20 → 150 °C : … »
     const f = p.perfV; if (!f) return "";
+    if (f.sorte === "bo") {   // manuel : la réponse en boucle ouverte, et le modèle de Broïda
+      const tete = `Boucle ouverte (manuel) : sortie ${nf(Math.round(f.u0))} → ${nf(Math.round(f.u1))} %`;
+      if (!f.fini) return tete + " : mesures quand la courbe sera stable…";
+      if (f.sans) return `Manuel : sortie ${nf(Math.round(f.u1))} % (change-la pour mesurer la réponse)`;
+      const kk = Math.abs(f.K) >= 10 ? nf(Math.round(f.K)) : Math.abs(f.K) >= 1 ? nf(f.K, 2) : nf(f.K, 3);
+      return `${tete} : de ${txtVal(p, f.y0)} à ${txtVal(p, f.yInf)} · K = ${kk} ${p.unite}/%` + (f.tau != null ? ` · Broïda : t28 = ${txtDuree(f.t28)}, t40 = ${txtDuree(f.t40)}, τ = ${txtDuree(f.tau)}, T = ${txtDuree(f.T)}` : "");
+    }
     const ech = f.sorte === "echelon", tete = ech ? `Échelon ${txtVal(p, f.y0, true).replace(" " + (p.unite || ""), "")} → ${txtVal(p, f.c, true)}` : `Perturbation (consigne ${txtVal(p, f.c, true)})`;
     if (!f.fini) return tete + (f.arret != null ? " : régulation arrêtée avant d'être stable" : " : mesures quand la courbe sera stable…");
     if (f.sans) return tete + ` : pas de variation à mesurer · erreur statique ${txtVal(p, Math.abs(f.eps))}`;
@@ -407,6 +415,18 @@
     const halo = `stroke="${C.fond}" stroke-width="3" paint-order="stroke"`, xd = Math.max(x0, X(f.t0));
     let h = f.t0 >= t0 ? `<line x1="${xd.toFixed(1)}" y1="${yh}" x2="${xd.toFixed(1)}" y2="${yb}" stroke="${C.encre3}" stroke-width="1" stroke-dasharray="2 3"/>` : "";
     if (!f.fini || f.sans) return h;
+    if (f.sorte === "bo") {   // la valeur finale (pointillés), les points à 28 % et 40 % de la variation (Broïda)
+      const yf = Y(f.yInf);
+      h += `<line x1="${xd.toFixed(1)}" y1="${yf.toFixed(1)}" x2="${x1}" y2="${yf.toFixed(1)}" stroke="${col}" stroke-width="1" stroke-dasharray="2 3"/>`
+        + `<text x="${x1 - 2}" y="${(yf - 6).toFixed(1)}" font-size="10" font-weight="700" text-anchor="end" fill="${col}" ${halo}>K = ${esc(Math.abs(f.K) >= 10 ? nf(Math.round(f.K)) : nf(f.K, 2))} ${esc(p.unite)}/%</text>`;
+      for (const [tt, fr, lib] of [[f.t28, 0.28, "28 %"], [f.t40, 0.4, "40 %"]]) {
+        if (tt == null || f.t0 + tt < t0 || f.t0 + tt > tFin) continue;
+        const xp_ = X(f.t0 + tt), yp_ = Y(f.y0 + fr * (f.yInf - f.y0));
+        h += `<line x1="${xp_.toFixed(1)}" y1="${yp_.toFixed(1)}" x2="${xp_.toFixed(1)}" y2="${yb}" stroke="${C.cmd}" stroke-width="1" stroke-dasharray="3 2"/><circle cx="${xp_.toFixed(1)}" cy="${yp_.toFixed(1)}" r="3" fill="${C.cmd}"/>`
+          + `<text x="${(xp_ - 4).toFixed(1)}" y="${(yp_ - 5).toFixed(1)}" font-size="10" font-weight="700" text-anchor="end" fill="${C.cmd}" ${halo}>${lib}</text>`;
+      }
+      return h;
+    }
     const ech = f.sorte === "echelon", amp = ech ? f.yInf - f.y0 : f.ecart, b = 0.05 * Math.abs(amp), ya = Y(f.yInf + b), yz = Y(f.yInf - b);
     h += `<rect x="${xd.toFixed(1)}" y="${Math.min(ya, yz).toFixed(1)}" width="${Math.max(0, x1 - xd).toFixed(1)}" height="${Math.max(1, Math.abs(yz - ya)).toFixed(1)}" fill="${col}" fill-opacity=".14"/>`;
     const tr = f.t0 + f.tr;

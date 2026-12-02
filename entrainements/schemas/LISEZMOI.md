@@ -160,6 +160,11 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
      période (2 s), une part égale à la sortie du PID (voyant OUT). Réglages : consigne (°C), bande proportionnelle Xp
      (°C), Ti et Td (s), la période ; sur sa carte, pendant la simulation, consigne, Xp, Ti et Td se changent en marche.
      La **sonde PT100** (« Commande », B) se branche sur T1 et T2, dans un sens ou dans l'autre.
+     **Mode manuel** (régulateur, et variateur en PID ; 1er décembre) : boutons « Auto » / « Manuel » sur la carte, et la
+     sortie (ou la vitesse) en manuel, en % ; aussi dans les réglages (« Mode », « Sortie en manuel »). En manuel, la
+     sortie est imposée : la consigne n'est plus suivie (boucle ouverte) ; c'est l'essai pour **identifier** le procédé.
+     Le dessin du régulateur affiche « MAN » et, en bas, la sortie imposée (« 50% ») ; celui du variateur « PID en
+     manuel · vitesse 50 % ». Repasser en automatique se fait sans à-coup (l'intégrale a suivi).
    - **Transmetteur 4-20 mA** (catégorie « Commande », repère B, 1er décembre) : il mesure une pression (PT, de 0 à son
      étendue, en bar) ou un niveau (LT, 0-100 %) et le donne par un courant : 4 mA en bas, 20 mA en haut. Deux fils :
      + au +24V du variateur, − sur AI3. La partie opérative le nomme (réglage « Transmetteur » du surpresseur, ou de la
@@ -386,7 +391,8 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    voyants, électrovannes, moteurs (vitesse avec son sens, couplage étoile ou triangle), automate (entrées et sorties
    qui ont servi, étapes actives du GRAFCET), variateur (fréquence), potentiomètre, position du chariot, niveau de la
    cuve, caisses du tapis. Un clic sur le tracé pose un repère : le bandeau donne l'écart de temps avec le curseur.
-   Fenêtre de 10 s à 2 min, « Figer », « Effacer », « Lignes » (choisir ce qui est tracé), « Image » (PNG pour un
+   Fenêtre de 10 s à 5 min (5 min : pour les réponses lentes, le four en boucle ouverte ; les étiquettes du temps
+   restent espacées, même au téléphone), « Figer », « Effacer », « Lignes » (choisir ce qui est tracé), « Image » (PNG pour un
    compte rendu). En bas de la feuille sur PC (poignée pour l'agrandir), en haut au téléphone. Rouvert tout seul à la
    simulation suivante s'il l'était.
    **Grandeur régulée** (four, surpresseur, cuve en PID, 1er décembre) : sa ligne est plus haute, à l'échelle de ce
@@ -555,6 +561,7 @@ les mesures et les erreurs sont gardées (`schemas:dep:<élève>:<id>`, la panne
 | `d30-surpresseur` | Régler le PID du surpresseur (l'exemple `surpresseur`, sans I) | S1 : 3 bar (à 0,15 près) en 15 s, jamais plus de 3,3 bar, stable (moins de 0,15 bar d'écart sur 3 s) ; robinets à 60 % : jamais sous 2,5 bar, 3 bar en 10 s, stable. Réussissent par exemple : P 1 et I 0,7 ; P 2 et I 1 ; échouent : sans I (0,38 bar), P 1 et I 1 (3,5 bar), P 5 et I 8 (oscille) |
 | `d31-niveau` | Le niveau de la cuve (l'exemple `niveau`, P 2 sans I) | S1 : 50 % (à 4 % près) en 30 s, jamais plus de 55 %, stable (moins de 2 % sur 3 s) ; sortie à 70 % : jamais sous 42 %, 50 % en 30 s, stable. Réussissent : P 4 et I 0,5, P 4 et I 1, P 8 et I 1 ; échouent : sans I (le niveau reste à 1 − sortie / P), P 0,5 et I 0,5 (dépasse, oscille), P 2 et I 0,5 (dépasse) |
 | `d32-four` | Régler le régulateur du four (l'exemple `four`, Xp 20 °C, ni Ti ni Td) | 150 °C (à 1 °C près) en 2 minutes, jamais plus de 155 °C, stable (moins de 2 °C sur 10 s) ; porte ouverte 5 s puis fermée : 150 °C en une minute, stable. Réussissent par exemple : Xp 10 Ti 40 Td 5, Xp 20 Ti 40 Td 5, Xp 5 Ti 20 ; échouent : sans Ti (141 °C ; 148 °C avec Xp 5), Xp 40 Ti 120 (trop lent) |
+| `d33-identifier` | Identifier puis régler le four (l'exemple `four`, REG1 en manuel à 0 %, Xp 50 °C, ni Ti ni Td) | REG1 en automatique : 150 °C (à 1 °C près) au bout de 5 minutes ; la consigne passe à 170 °C (action `pid` du scénario) : dépassement au plus 15 %, temps de réponse à 5 % au plus 60 s, erreur statique au plus 1 °C (essais `dep`, `tr5`, `erreur`). La consigne guide l'identification en boucle ouverte (manuel à 50 %, K, t28, t40, Broïda τ = 5,5 (t40 − t28), T = 2,8 t28 − 1,8 t40) et le calcul d'un PI (Kr = 0,8 τ / (K T), Xp = 100 / Kr, Ti = τ), fractions écrites en entier. Réussissent : Xp 41 Ti 61 (Broïda avec les relevés de la carte, 14 %), Xp 48 Ti 58, Xp 44 Ti 61 Td 3, Xp 10 Ti 40 Td 5 ; échouent : le départ (manuel), sans Ti (130 °C), Xp 5 Ti 20 (17 %), resté en manuel |
 
 Le défi 8 (GRAFCET) garde des fins de course actionnés à la main (sans chariot) : ses essais cliquent sur S3 et S4.
 
@@ -788,7 +795,21 @@ Une étape : `{ n, init, com, actions: [{ t: "n" | "s" | "r" | "inc" | "ana", v,
   `{ sorte: "echelon" | "perturbation", t0, y0, c, c0, reg, n, arret, fini, sans, yInf, eps, tr, dep, ecart, yExt,
   tExt, unite }`. Essais des défis : `"dep:PO1": 5` (dépassement au plus, %), `"tr5:PO1": 60` (temps de réponse, ou
   de retour, au plus, s), `"erreur:PO1": 1` (erreur statique au plus) ; tant que ce n'est pas stable : « la mesure
-  n'est pas encore stable ».
+  n'est pas encore stable » (dit une seule fois par étape).
+- **Mode manuel** (paramètres `mode` : `"auto"` | `"manu"`, et `man` en %, à la fin de ceux du régulateur et du
+  variateur ; 1er décembre) : `regPID` et `pid` donnent la sortie imposée (le régulateur, même sans sonde ; sa sortie
+  par impulsions aussi) et recalculent l'intégrale pour que, repassé en automatique, la sortie continue sans à-coup
+  (régulateur : I = u × Xp / 100 − erreur + Td × dérivée ; variateur : I = u − P × erreur + D × dérivée). Action
+  `pid` : `{ k: "mode", v: "auto" | "manu" }` (une ligne au journal) et `{ k: "man", v }`. En manuel, `regulationDe`
+  n'est plus « en marche » : pas d'échelon de régulation ; `suivrePerf` mesure à la place la **réponse en boucle
+  ouverte** (`sorte: "bo"`, à chaque changement de la sortie imposée u0 → u1) : stable quand elle bouge de moins de
+  1 % de sa variation sur les dernières secondes (10 % du temps écoulé, au moins 16 s pour le four : il n'y a pas de
+  dépassement en boucle ouverte) ; valeur finale = moyenne de ces secondes (elle se précise) ; K = (valeur finale −
+  départ) / (u1 − u0) ; t28, t40, t63 (passages à 28, 40, 63 % de la variation, interpolés) ; Broïda : τ = 5,5 (t40 −
+  t28), T = 2,8 t28 − 1,8 t40. Le four (1er ordre de 60 s, résistance de 8 s) donne K ≈ 2,8 °C/%, τ ≈ 60 s, T ≈ 7 s
+  (τ / T ≈ 8 : un PI d'après Broïda). La carte de la partie opérative et le chronogramme (points 28 % et 40 %,
+  valeur finale, « K = … ») le montrent. Essais des défis en manuel : « REG1 est en manuel (boucle ouverte) : repasse-le
+  en automatique ».
 - **Tensions 0-10 V** : calculées à part, après le point fixe : la sortie AQ0 d'un automate, le +10V d'un variateur
   et le curseur d'un potentiomètre (diviseur entre ses bornes 1 et 3) sont des sources ; AI1 lit la tension de son
   nœud par rapport au 0 V (plus de 10 V : remarque).
@@ -984,6 +1005,12 @@ Dans la page, `window.SchemasAtelier` donne accès au schéma et à la simulatio
 ## Essais
 
 Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
+- `t_manu.js` (Node, dans `/tmp/perf`, 27 contrôles) : les paramètres, `valider` ; manuel à 0 % puis 50 % (impulsions
+  la moitié du temps) ; boucle ouverte stable (K, t28, t40, τ, T) ; retour en automatique sans à-coup (journal,
+  échelon, 150 °C) ; manuel sans sonde ; le variateur en manuel (30 Hz, boucle ouverte, retour à 3 bar) ; les essais
+  des défis en manuel ; le défi 33 (départ, fractions, six réglages). `e2e_manu.py` (dans `/tmp/perf`, PC et téléphone,
+  28 contrôles) : le défi 33 dans la page (fractions, MAN, réglages, fenêtre de 5 min, cartes, boucle ouverte, points
+  28 % et 40 %, retour en Auto), le variateur du surpresseur en manuel.
 - `e2e_garde.py` (dans `/tmp/perf`, PC et téléphone, 28 contrôles) : pas de « Garder » sans grandeur régulée ; un
   schéma relu garde Ti = 0 et Td = 0 ; garder (réglages, mesures, message, « Oublier ») ; « Tout remettre à zéro » :
   le tracé repart de 0 s, la courbe gardée est dessinée avec sa légende ; trois au plus ; oublier ; le surpresseur

@@ -995,6 +995,8 @@
 
   // four à résistance : Q1 (disjoncteur 2 pôles, N à gauche), le relais statique KS1 et la résistance E1 (2 kW, 230 V) ; le
   // régulateur REG1 (230 V par Q1) lit la sonde PT100 B1 (T1, T2) et commande KS1 par sa sortie logique (+ sur A1, − sur A2)
+  // une fraction écrite en entier (numérateur au-dessus du trait), pour les consignes des défis
+  const FR = (n, d) => `<span class="frac"><span class="nu">${n}</span><span class="sr"> sur </span><span class="de">${d}</span></span>`;
   function exempleFour(o) {
     o = o || {};
     const b = plan(o.titre || "Four : régulation PID de la température");
@@ -1523,6 +1525,24 @@
         { texte: "On ouvre la porte 5 secondes", faire: [["porte", "PO1"]], attendre: 5000 },
         { texte: "Porte fermée : le four revient à 150 °C en moins d'une minute", faire: [["porte", "PO1"]], attendre: 60000, verifier: { PO1: 150, "stable:PO1": 2 },
           si: "Pour rattraper vite la chaleur perdue, la régulation doit être assez vive : resserre un peu la bande Xp." }
+      ] },
+    { id: "d33-identifier", titre: "Identifier puis régler le four", niveau: 3,
+      resume: "Identifier le four en boucle ouverte (méthode de Broïda), puis calculer les réglages du régulateur.",
+      consigne: "<p>Le régulateur <b>REG1</b> du four est en <b>manuel</b>, sortie 0 % : il ne régule pas. Avant de le régler, on <b>identifie</b> le four : comment sa température répond quand on lui donne de la puissance.</p>"
+        + "<p>1 · Lance la simulation et ouvre le chronogramme (fenêtre 5 min). Sur la carte de REG1, mets la sortie en manuel à <b>50 %</b>, puis attends que la température ne bouge plus (environ 4 minutes).</p>"
+        + `<p>2 · Relève le gain statique K = ${FR("variation de la température (°C)", "variation de la sortie (%)")}, puis t28 et t40 : les temps où la température a fait 28 % et 40 % de sa variation. Broïda : τ = 5,5 × (t40 − t28) et T = 2,8 × t28 − 1,8 × t40.</p>`
+        + `<p>3 · Calcule les réglages d'un PI : Kr = ${FR("0,8 × τ", "K × T")} (en % par °C), Xp = ${FR("100", "Kr")} (en °C), Ti = τ et Td = 0.</p>`
+        + "<p>4 · Arrête la simulation, entre Xp, Ti et Td dans les réglages de REG1 et repasse-le en <b>automatique</b>.</p>"
+        + "<p>Le four doit tenir 150 °C ; puis, quand la consigne passe à 170 °C : un dépassement de moins de 15 %, un temps de réponse à 5 % de moins d'une minute et une erreur statique de moins de 1 °C.</p>",
+      indice: "En manuel à 50 %, la température monte puis se stabilise : K est la variation de la température pour 1 % de sortie (autour de 3 °C par %). Sur le chronogramme, pose un repère au début de l'échelon, puis lis t28 et t40 avec le curseur. La carte du four donne aussi K, t28, t40, τ et T, pour vérifier ta lecture. Tu dois trouver Xp autour de 50 °C et Ti autour d'une minute.",
+      depart() { return exempleFour({ titre: "Défi · Identifier puis régler le four", reglages: { xp: 50, ti: 0, td: 0, mode: "manu", man: 0 } }); },
+      exige: { REG1: "regulateur", KS1: "ssr", E1: "chauffage", B1: "sonde", PO1: "four" },
+      etapes: [
+        { texte: "REG1 en automatique : le four chauffe et tient 150 °C (5 minutes)", attendre: 300000, verifier: { PO1: 150 },
+          si: "REG1 est-il repassé en automatique ? Avec une action proportionnelle seule (Ti = 0), le four reste sous la consigne : il faut le Ti trouvé (Ti = τ)." },
+        { texte: "La consigne passe à 170 °C : dépassement de moins de 15 %, temps de réponse à 5 % de moins d'une minute, erreur statique de moins de 1 °C",
+          faire: [["pid", "REG1", { k: "sp", v: 170 }]], attendre: 150000, verifier: { "dep:PO1": 15, "tr5:PO1": 60, "erreur:PO1": 1 },
+          si: "Trop de dépassement : élargis la bande Xp (ou allonge Ti). Trop lent : resserre Xp. Reprends le calcul de Broïda avec tes relevés." }
       ] }
   ];
 
