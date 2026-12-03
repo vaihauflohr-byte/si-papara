@@ -5,7 +5,9 @@
    - LA MACHINE, redessinée en couleur et en relief (perspective cavalière) : la barrière (voie, boucles, lisse qui se lève,
      voitures, borne du badge sur laquelle on clique, feux), le chariot sur ses rails, la cuve et la station de pompage (l'eau
      monte, les pompes tournent), le tapis et le tapis de tri (les caisses avancent et tombent dans les bacs), le monte-charge
-     (la cabine, sa porte, ses capteurs). Les capteurs s'allument en vert, une phrase dit ce qui se passe ;
+     (la cabine, sa porte, ses capteurs) ; depuis le 2 décembre aussi le four, le surpresseur, la chaudière vapeur, l'injection
+     de produit, le silo à drêche, la station de pompage du labo (SPBE-C) et la salle de spectacle (3SA), avec ce qu'on
+     manœuvre à la main cliquable (porte, robinets, vannes, purge, bidon, remorque, le public de la salle). Les capteurs s'allument en vert, une phrase dit ce qui se passe ;
    - L'ARMOIRE, sous la machine (ou à côté), dessinée comme une vraie et remplie avec ce que le schéma contient : sur sa
      porte, la poignée du sectionneur, les afficheurs, les voyants, les boutons avec leur vraie couleur (on clique dessus) ;
      par sa vitre, les rails : protections, contacteurs et relais thermiques, relais, automate (ses entrées et ses sorties
@@ -27,9 +29,10 @@
   const r1 = (v) => Math.round(v * 10) / 10;
   const c01 = (v) => Math.min(1, Math.max(0, Number(v) || 0));
   const net = (v) => String(v == null ? "" : v).trim();
-  const RE_PO = /^(chariot|cuve|tapis|tri|barriere|montecharge|station)$/, RE_BOUTON = /^(bp_no|bp_nf|arret_urgence|selecteur|interrupteur|commutateur)$/;
-  const NOMS = { chariot: "Le chariot", cuve: "La cuve", tapis: "Le tapis", tri: "Le tapis de tri", barriere: "La barrière", montecharge: "Le monte-charge", station: "La station de pompage" };
-  const ACTIONS = { barriere: ["voiture", "Une voiture arrive"], montecharge: ["porte", "Ouvrir la porte"], tri: ["coincer", "Bloquer la tige"] };
+  const RE_PO = /^(chariot|cuve|tapis|tri|barriere|montecharge|station|four|surpresseur|chaudiere|injection|silo|spbe|salle)$/, RE_BOUTON = /^(bp_no|bp_nf|arret_urgence|selecteur|interrupteur|commutateur)$/;
+  const NOMS = { chariot: "Le chariot", cuve: "La cuve", tapis: "Le tapis", tri: "Le tapis de tri", barriere: "La barrière", montecharge: "Le monte-charge", station: "La station de pompage", four: "Le four", surpresseur: "Le surpresseur", chaudiere: "La chaudière vapeur", injection: "L'injection de produit", silo: "Le silo à drêche", spbe: "La station de pompage du labo", salle: "La salle de spectacle" };
+  const ACTIONS = { barriere: ["voiture", "Une voiture arrive"], montecharge: ["porte", "Ouvrir la porte"], tri: ["coincer", "Bloquer la tige"],
+    four: ["porte", "Ouvrir la porte"], chaudiere: ["purge", "Ouvrir la purge"], silo: ["remorque", "Une remorque arrive"], injection: ["bidon", "Bidon plein"] };
   const NOM_BOUTON = { bp_no: "bouton poussoir", bp_nf: "bouton poussoir (arrêt)", arret_urgence: "arrêt d'urgence", selecteur: "sélecteur", interrupteur: "interrupteur", commutateur: "commutateur (chaque clic : la position suivante)" };
 
   let S = null;              // la vue ouverte : { schema, api, L : les machines, i : celle qu'on montre, el, E, sig, k, t, tenus, tard }
@@ -361,6 +364,405 @@
     }
   };
 
+  /* ---------- les machines du 2 décembre (« continue sur tous les systèmes ») : le four, le surpresseur, la chaudière vapeur,
+     l'injection de produit, le silo à drêche, la station de pompage du labo (SPBE-C) et la salle de spectacle (3SA). Même
+     dessin que les autres (des pièces en relief, vues un peu de côté ; les cuves et les silos coupés pour voir dedans), ce
+     qui bouge suit la simulation, et on clique sur ce qu'on manœuvre à la main : la porte du four, les robinets, la vanne
+     de vapeur et la purge, le bidon, la remorque, les vannes V1 à V3, le public de la salle. ---------- */
+  const qq = (x, y, p) => q(x, y, p).replace(",", " ");
+  const at = (p) => ` transform="translate(${r1(PX * p)} ${r1(PY * p)})"`;
+  const clic = (quoi, v, titre, h) => `<g data-ma="po" data-quoi="${quoi}"${v != null ? ` data-v="${v}"` : ""} class="ma-clic" tabindex="0" role="button" aria-label="${esc(titre)}"><title>${esc(titre)}</title>${h}</g>`;
+  // la zone qu'on touche (invisible ; cerclée au survol) : assez grande pour le doigt au téléphone
+  const zone = (x, y, p, r) => `<circle cx="${r1(x + PX * p)}" cy="${r1(y + PY * p)}" r="${r || 16}" class="ma-zone-clic"/>`;
+  // un manomètre : le cadran, ses graduations, l'aiguille (fr de 0 à 1, de 135° à 405°)
+  const cadran = (x, y, r, k) => {
+    let h = `<circle cx="${x}" cy="${y}" r="${r}" class="ma-cadran"/>`;
+    for (let i = 0; i <= 8; i++) { const a = ((135 + (270 * i) / 8) * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a); h += `<path d="M${r1(x + (r - 3.5) * c)} ${r1(y + (r - 3.5) * s)}L${r1(x + (r - 1.2) * c)} ${r1(y + (r - 1.2) * s)}" class="ma-grad"/>`; }
+    return h + `<path data-aig="${k}" class="ma-aig" d="M${x} ${y}"/><circle cx="${x}" cy="${y}" r="1.8" class="ma-axe"/>`;
+  };
+  const aiguille = (g, k, x, y, r, fr) => { const el = g.querySelector(`[data-aig="${k}"]`); if (!el) return; const a = ((135 + 270 * c01(fr)) * Math.PI) / 180; el.setAttribute("d", `M${x} ${y}L${r1(x + (r - 4) * Math.cos(a))} ${r1(y + (r - 4) * Math.sin(a))}`); };
+  // une hauteur de liquide : le rectangle data-… monte du bas (y0 + h) jusqu'à fr × h
+  const remplir = (g, sel, y0, h, fr) => { const el = g.querySelector(sel); if (!el) return; const hh = r1(h * c01(fr)); el.setAttribute("y", r1(y0 + h - hh)); el.setAttribute("height", hh); };
+  const voir = (g, sel, on) => { for (const el of g.querySelectorAll(sel)) el.style.display = on ? "" : "none"; };
+  // une vanne (deux triangles) vue de face, sur une conduite verticale (V) ou horizontale (H), à la profondeur p
+  const vanneV = (x, y, p, k) => `<path${k ? ` data-vanne="${k}"` : ""} d="M${qq(x - 6, y - 5, p)}L${qq(x + 6, y + 5, p)}L${qq(x + 6, y - 5, p)}L${qq(x - 6, y + 5, p)}Z" class="ma-vanne"/>`;
+  const vanneH = (x, y, p, k) => `<path${k ? ` data-vanne="${k}"` : ""} d="M${qq(x - 5, y - 6, p)}L${qq(x + 5, y + 6, p)}L${qq(x - 5, y + 6, p)}L${qq(x + 5, y - 6, p)}Z" class="ma-vanne"/>`;
+  // une pompe (cercle vert ; le triangle montre le refoulement, vers le haut) et son moteur à droite
+  const pompeM = (x, y, p, k, ref, r) => { const cx = r1(x + PX * p), cy = r1(y + PY * p), rr = r || 10;
+    return `<g data-pompe="${k}" class="ma-pompe">${teinte("#3aa6a0", `<circle cx="${cx}" cy="${cy}" r="${rr}" class="ma-s"/>`)}<path d="M${cx} ${r1(cy - rr)}l-5.5 9.5h11z" class="ma-axe"/></g>`
+      + `<path d="M${r1(cx + rr)} ${cy}H${r1(cx + 17)}" class="ma-arbre"/>` + moteurM(r1(cx + 25), cy, 7.5, k) + (ref ? `<text x="${r1(cx + 25)}" y="${r1(cy + 17)}" class="ma-tm ma-ref">${esc(ref)}</text>` : ""); };
+  const ref0 = (pc, k) => net(M.parametres(pc)[k]);
+  const appareil = (ref) => ((S && S.E && S.E.appareils) || {})[ref] || {};
+  const nbFr = (x, d) => (Number(x) || 0).toFixed(d).replace(".", ",");
+  const etatPo = (pc) => (S && S.E && S.E.pieces && S.E.pieces[pc.id]) || {};
+  // un dégradé pour les corps ronds (cylindres) : clair d'un côté, sombre de l'autre (h : de gauche à droite ; v : de haut en bas)
+  const degrade = (id, sens) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="${sens === "v" ? 0 : 1}" y2="${sens === "v" ? 1 : 0}"><stop offset="0" stop-color="#f1f3f5"/><stop offset=".45" stop-color="#d5dbe1"/><stop offset="1" stop-color="#7b8794"/></linearGradient></defs>`;
+  // une cuve en verre, vue un peu de côté : son fond, son plancher, sa paroi de gauche, puis ce qu'elle contient (une boîte qui
+  // monte et descend), puis ses deux parois de devant
+  const verreFond = (x0, y0, x1, y1, p0, p1) => `<polygon points="${q(x0, y0, p1)} ${q(x1, y0, p1)} ${q(x1, y1, p1)} ${q(x0, y1, p1)}" class="ma-verre f"/><polygon points="${q(x0, y1, p0)} ${q(x1, y1, p0)} ${q(x1, y1, p1)} ${q(x0, y1, p1)}" class="ma-verre f"/><polygon points="${q(x0, y0, p0)} ${q(x0, y0, p1)} ${q(x0, y1, p1)} ${q(x0, y1, p0)}" class="ma-verre f"/>`;
+  const verreAvant = (x0, y0, x1, y1, p0, p1) => `<polygon points="${q(x1, y0, p0)} ${q(x1, y0, p1)} ${q(x1, y1, p1)} ${q(x1, y1, p0)}" class="ma-verre"/><polygon points="${q(x0, y0, p0)} ${q(x1, y0, p0)} ${q(x1, y1, p0)} ${q(x0, y1, p0)}" class="ma-verre"/>`;
+  const contenu = (x0, y, x1, y1, p0, p1, cls, c) => (y1 - y > 0.4 ? teinte(c, pave(x0 + 1, y, x1 - 1, y1 - 0.5, p0 + 1.5, p1 - 1.5, cls)) : "");
+  const majContenu = (g, k, x0, y, x1, y1, p0, p1, cls, c) => { const z = g.querySelector(`[data-ct="${k}"]`); if (!z) return; const v = String(r1(y)); if (z.dataset.y === v) return; z.dataset.y = v; z.innerHTML = contenu(x0, +v, x1, y1, p0, p1, cls, c); };
+
+  /* ---------- le four (étuve) ---------- */
+  SCENES.four = {
+    cadre: [-180, -128, 396, 228],
+    dessin(pc) {
+      const p = M.parametres(pc), id = esc(pc.id), tmax = Math.max(30, Number(p.tmax) || 300);
+      let h = sol(-170, 158, 70) + teinte("#5b6773", pave(-112, 60, 92, 70, 6, 54)) + teinte("#d5dbe1", pave(-112, -66, 92, 60, 0, 60));
+      // l'intérieur, qu'on voit par l'ouverture : le fond, les arêtes, la lueur de la chaleur, la résistance, la sonde
+      let z = ""; for (let i = 0; i <= 22; i++) z += (i ? "L" : "M") + qq(-92 + 6 * i, i % 2 ? 36 : 44, 24);
+      h += `<clipPath id="ma-cl-${id}"><rect x="-100" y="-54" width="154" height="102"/></clipPath><g clip-path="url(#ma-cl-${id})"><rect x="-100" y="-54" width="154" height="102" class="ma-four-c"/>`
+        + `<polygon points="${q(-100, -54, 46)} ${q(54, -54, 46)} ${q(54, 48, 46)} ${q(-100, 48, 46)}" class="ma-four-f"/>`
+        + `<path d="M${qq(-100, -54, 0)}L${qq(-100, -54, 46)}M${qq(54, -54, 0)}L${qq(54, -54, 46)}M${qq(54, 48, 0)}L${qq(54, 48, 46)}M${qq(-100, 48, 0)}L${qq(-100, 48, 46)}" class="ma-four-a"/>`
+        + `<rect data-lueur x="-110" y="-70" width="190" height="130" class="ma-lueur"/><path data-resist d="${z}" class="ma-resist"/>` + ligne([[24, -70, 30], [24, -24, 30]], "ma-sonde") + `</g>`;
+      h += `<g${at(30)}><rect x="19" y="-78" width="10" height="12" rx="2" class="ma-sonde-t"/></g>` + etq(r1(32 + PX * 30), r1(-74 + PY * 30), ref0(pc, "sonde") || "?", "sonde", "g");
+      // la porte (on clique dessus) : fermée, avec son hublot ; ouverte vers la gauche
+      const fermee = `<g data-porte="f"><path d="M-106 -60h166v114h-166zM-90 -44v80h134v-80z" fill-rule="evenodd" class="ma-four-p"/><rect x="-90" y="-44" width="134" height="80" rx="3" class="ma-hublot"/><rect x="48" y="-26" width="5" height="52" rx="2" class="ma-poignee"/></g>`;
+      const ouverte = `<g data-porte="o" style="display:none"><path d="M-106 -60L-152 -78V72L-106 54Z" class="ma-four-p"/><path d="M-112 -46L-142 -58V48L-112 40Z" class="ma-hublot"/></g>`;
+      h += clic("porte", null, "Ouvrir ou fermer la porte du four", fermee + ouverte);
+      h += `<g data-chaleur style="display:none"><path d="M-112 -66q-6 -8 0 -16t0 -16M-126 -70q-6 -8 0 -16t0 -16M-140 -74q-6 -8 0 -16t0 -16" class="ma-chaleur"/></g>`;
+      // le thermomètre, à droite : la température jusqu'au maximum du four
+      h += `<rect x="150" y="-56" width="10" height="98" rx="5" class="ma-thermo"/><rect data-th x="153" y="38" width="4" height="0" class="ma-thermo-r"/><circle cx="155" cy="46" r="8" class="ma-thermo-b"/>`
+        + `<text x="166" y="-50" class="ma-tg ma-nom">${Math.round(tmax)} °C</text><text x="166" y="-4" class="ma-tg ma-nom">${Math.round(tmax / 2)}</text><text x="166" y="36" class="ma-tg ma-nom">0</text>`
+        + `<text data-n="temp" x="155" y="-74" class="ma-tm ma-gros"></text>`;
+      h += `<text x="-112" y="86" class="ma-tg"><tspan class="ma-ref">${esc(ref0(pc, "chauffage") || "?")}</tspan><tspan data-n="resist" class="ma-nom" dx="4">résistance</tspan></text>`;
+      return h + `<text data-n="al" x="-10" y="-104" class="ma-tm ma-alerte"></text>`;
+    },
+    maj(g, pc, e) {
+      const t = Number(e.temp) || 20, tmax = Math.max(30, Number(e.tmax) || 300), ouvert = !!e.porte, ch = !!e.chauffe;
+      const l = g.querySelector("[data-lueur]"); if (l) l.style.fillOpacity = String(r1(c01((t - 40) / 260) * 85) / 100);
+      pose(g, "[data-resist]", ch); voir(g, '[data-porte="f"]', !ouvert); voir(g, '[data-porte="o"]', ouvert); voir(g, "[data-chaleur]", ouvert && t > 60);
+      ecrire(g, '[data-n="temp"]', Math.round(t) + " °C"); ecrire(g, '[data-n="resist"]', ch ? "résistance : elle chauffe" : "résistance"); pose(g, '[data-n="resist"]', ch, "ma-chaud");
+      remplir(g, "[data-th]", -52, 90, t / tmax);
+      ecrire(g, '[data-n="al"]', t >= tmax ? "trop chaud !" : ouvert && t > 60 ? "porte ouverte : la chaleur s'en va" : "");
+      if (t >= tmax) return { txt: `Trop chaud : ${Math.round(t)} °C ; ce four est fait pour ${Math.round(tmax)} °C au plus !`, ko: true };
+      if (ouvert && t > 60) return { txt: `La porte est ouverte : le four perd sa chaleur (${Math.round(t)} °C).`, ko: true };
+      const po = ouvert ? " (porte ouverte)" : "";
+      return { txt: ch ? `La résistance chauffe${po} : ${Math.round(t)} °C.` : t > 35 ? `La résistance ne chauffe pas : le four refroidit${po} (${Math.round(t)} °C).` : `Le four est froid${po} : ${Math.round(t)} °C.` };
+    }
+  };
+
+  /* ---------- le surpresseur ---------- */
+  SCENES.surpresseur = {
+    cadre: [-172, -122, 344, 200],
+    dessin(pc) {
+      const p = M.parametres(pc), id = esc(pc.id), B = { x: -64, y: -86, w: 32, h: 106 };
+      let h = sol(-162, 168, 66);
+      h += tuyau([[-162, 44, 20], [-110, 44, 20]], "a") + `<text x="-160" y="28" class="ma-tg ma-nom">eau</text>`;
+      h += tuyau([[-98, 34, 20], [-98, -28, 20], [-64, -28, 20]], "r") + pompeM(-98, 44, 20, "p0") + `<text x="${r1(-80 + PX * 20)}" y="58" class="ma-td ma-nom">pompe</text>`
+        + `<text x="${r1(-79 + PX * 20)}" y="58" class="ma-tg ma-ref">${esc(net(p.moteur) || "?")}</text>`;
+      // le ballon (coupé) : l'eau y monte quand la pression monte, l'air du haut se comprime
+      h += degrade(`ma-gr-${id}`, "h") + `<clipPath id="ma-cl-${id}"><rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" rx="16"/></clipPath>`
+        + `<g${at(20)}><rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" rx="16" fill="url(#ma-gr-${id})" class="ma-cyl"/><g clip-path="url(#ma-cl-${id})"><rect data-ballon x="${B.x}" y="${B.y + B.h}" width="${B.w}" height="0" class="ma-eau-p"/></g>`
+        + `<rect x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" rx="16" class="ma-cyl-c"/><text x="${B.x + B.w / 2}" y="${B.y + B.h + 12}" class="ma-tm ma-nom">ballon</text></g>`;
+      // la conduite, le manomètre, le transmetteur de pression, trois robinets (on clique dessus)
+      h += tuyau([[-32, -28, 20], [152, -28, 20]], "d") + ligne([[-8, -28, 20], [-8, -51, 20]], "ma-tuyau f") + `<g${at(20)}>${cadran(-8, -64, 13, "p")}<text data-n="bar" x="-8" y="-88" class="ma-tm ma-gros"></text></g>`;
+      const tr = net(p.transmetteur);
+      if (tr) h += ligne([[28, -28, 20], [28, -50, 20]], "ma-tuyau f") + `<g data-pt class="ma-instr"${at(20)}><circle cx="28" cy="-60" r="10"/><text x="28" y="-59.6" class="ma-tm ma-pt">PT</text></g>` + etq(r1(42 + PX * 20), r1(-60 + PY * 20), tr, "4-20 mA", "g");
+      [78, 106, 134].forEach((x, k) => {
+        h += ligne([[x, -28, 20], [x, -10, 20]], "ma-tuyau") + clic("robinet", k, `Ouvrir ou fermer le robinet ${k + 1}`, `<g data-robinet="${k}">${vanneV(x, -4, 20)}${zone(x, -4, 20, 14)}</g>`)
+          + ligne([[x, 1, 20], [x, 6, 20]], "ma-tuyau") + `<path data-jet="${k}" class="ma-jet" style="display:none" d="M${qq(x, 9, 20)}v16"/>`;
+      });
+      return h + `<text data-n="conso" x="${r1(106 + PX * 20)}" y="48" class="ma-tm ma-nom"></text>` + fleche("m");
+    },
+    maj(g, pc, e) {
+      const pm = Math.max(1, Number(e.pm) || 6), pr = Math.max(0, Number(e.pres) || 0), fr = pr / pm, vit = Number(e.vit) || 0, tourne = vit > 0.001, n = Math.round(c01(e.conso) * 3), plein = pr > 0.05;
+      remplir(g, "[data-ballon]", -86, 106, 0.08 + 0.84 * c01(fr)); aiguille(g, "p", -8, -64, 13, fr); ecrire(g, '[data-n="bar"]', nf1(pr) + " bar");
+      pose(g, '[data-pompe="p0"]', tourne); pose(g, '[data-mot="p0"]', tourne); pose(g, '[data-flux="a"]', tourne); pose(g, '[data-flux="r"]', tourne); pose(g, '[data-flux="d"]', plein && n > 0);
+      for (let k = 0; k < 3; k++) { pose(g, `[data-robinet="${k}"]`, k < n); voir(g, `[data-jet="${k}"]`, k < n && plein); }
+      const tr = net(M.parametres(pc).transmetteur); if (tr) pose(g, "[data-pt]", !!appareil(tr).alim);
+      ecrire(g, '[data-n="conso"]', n ? `${n} robinet${n > 1 ? "s" : ""} ouvert${n > 1 ? "s" : ""}` : "robinets fermés");
+      sens(g, "m", r1(-98 + PX * 20) - 18, r1(30 + PY * 20), tourne ? "h" : "");
+      if (e.envers) return { txt: "La pompe tourne à l'envers : la pression ne monte pas !", ko: true };
+      const v = tourne ? `La pompe tourne${vit < 0.98 ? ` à ${Math.round(vit * 100)} %` : ""}` : "La pompe est à l'arrêt";
+      return { txt: `${v} : ${nf1(pr)} bar${n ? (plein ? `, l'eau coule à ${n} robinet${n > 1 ? "s" : ""}` : ", les robinets n'ont plus d'eau") : ""}.`, ko: pr >= pm * 0.98 };
+    }
+  };
+
+  /* ---------- la chaudière vapeur ---------- */
+  SCENES.chaudiere = {
+    cadre: [-182, -140, 384, 244],
+    dessin(pc) {
+      const p = M.parametres(pc), id = esc(pc.id), MQ = etatPo(pc).marques || [];
+      let h = sol(-172, 188, 80) + teinte("#7b8794", pave(-66, 30, -46, 80, 10, 38)) + teinte("#7b8794", pave(36, 30, 56, 80, 10, 38));
+      // le corps (coupé pour voir dedans) : l'eau, le foyer et sa flamme, les tubes de fumée
+      const C = `x="-96" y="-42" width="180" height="76" rx="38"`;
+      h += degrade(`ma-gr-${id}`, "v") + `<clipPath id="ma-cl-${id}"><rect ${C}/></clipPath><rect ${C} fill="url(#ma-gr-${id})" class="ma-cyl"/>`
+        + `<g clip-path="url(#ma-cl-${id})"><rect x="-96" y="-42" width="180" height="76" class="ma-vap-f"/><rect data-eau-ch x="-96" y="34" width="180" height="0" class="ma-eau-p"/></g>`
+        + `<rect x="-90" y="8" width="88" height="18" rx="9" class="ma-foyer"/><path data-flamme d="M-88 17c15 -12 38 -10 60 -1c-20 9 -44 12 -60 1z" class="ma-flamme"/>`
+        + [30, 42, 54, 66].map((x) => `<circle cx="${x}" cy="12" r="3.2" class="ma-tube"/>`).join("") + `<rect ${C} class="ma-cyl-c"/>`;
+      // le brûleur, devant le foyer
+      h += teinte("#3d4652", pave(-144, 2, -102, 30, 4, 28)) + `<circle cx="${r1(-130 + PX * 4)}" cy="${r1(16 + PY * 4)}" r="7" class="ma-ventil"/>`
+        + etq2(-120, -26, net(p.bruleur) || "?", "brûleur") + `<text data-n="br" x="-144" y="42" class="ma-tg ma-nom"></text>`;
+      // le tube de niveau, ses repères, les électrodes des interrupteurs de niveau (deux au même niveau : l'un sous l'autre)
+      h += `<path d="M78 -24H96M79 14H96" class="ma-tuyau f"/><rect x="96" y="-34" width="9" height="54" rx="2" class="ma-glace-n"/><rect data-eau-v x="97.5" y="20" width="6" height="0" class="ma-eau-p"/><text data-n="niv" x="109" y="-40" class="ma-tg ma-ref"></text>`;
+      const pris = [];
+      MQ.forEach((m, k) => { if (m.g !== "niveau") return; const y = r1(Math.max(-34, Math.min(20, 12 - 36 * c01(m.seuil / 100)))), dy = pris.filter((v) => Math.abs(v - y) < 9).length * 10; pris.push(y);
+        h += `<g data-mq="${k}" class="ma-mq"><path d="M105 ${y}H114" class="ma-electrode"/><text x="116" y="${y + dy}" class="ma-tg ma-nom">${esc(m.ref)}</text></g>`; });
+      // en haut : la soupape, le manomètre, les mesures (PT, TE) ; la sortie de vapeur ; les pressostats et thermostats sur leur rampe
+      h += ligne([[-88, -28, 24], [-88, -50, 24]], "ma-tuyau f") + `<g${at(24)}>${vanneV(-88, -54, 0)}<path d="M-88 -60l-4 -2l8 -3l-8 -3l8 -3l-4 -2" class="ma-ressort"/><path data-jet="soup" class="ma-vapeur" style="display:none" d="M-88 -76v-24"/>`
+        + `<text data-n="soup" x="-98" y="-56" class="ma-td ma-nom"></text></g>`;
+      h += ligne([[-58, -42, 24], [-58, -53, 24]], "ma-tuyau f") + `<g${at(24)}>${cadran(-58, -64, 11, "p")}<text data-n="bar" x="-58" y="-88" class="ma-tm ma-gros"></text></g>`;
+      const inst = (x, k, txt, ref) => (ref ? ligne([[x, -42, 24], [x, -52, 24]], "ma-tuyau f") + `<g class="ma-instr"${at(24)}><circle cx="${x}" cy="-60" r="8"/><text x="${x}" y="-59.6" class="ma-tm ma-pt">${txt}</text><text x="${x}" y="-75" class="ma-tm ma-ref">${esc(ref)}</text>${k ? `<text data-n="${k}" x="${x}" y="-87" class="ma-tm ma-nom"></text>` : ""}</g>` : "");
+      h += inst(-32, "", "PT", net(p.tpression)) + inst(-8, "temp", "TE", net(p.sonde));
+      h += tuyau([[18, -42, 20], [18, -108, 20], [168, -108, 20]], "v") + clic("vapeur", null, "La vanne de vapeur : en demander plus ou moins", vanneH(126, -108, 20) + zone(126, -108, 20))
+        + `<path data-jet="v" class="ma-vapeur" style="display:none" d="M${qq(171, -108, 20)}h14"/><text data-n="vap" x="${r1(168 + PX * 20)}" y="${r1(-122 + PY * 20)}" class="ma-td ma-nom"></text>`;
+      const R = MQ.map((m, k) => [m, k]).filter(([m]) => m.g !== "niveau");
+      if (R.length) { const xn = 38.5 + 28 * (R.length - 1);
+        h += ligne([[38.5, -42, 24], [38.5, -50, 24]], "ma-tuyau f") + (R.length > 1 ? ligne([[38.5, -50, 24], [xn, -50, 24]], "ma-tuyau f") : "");
+        R.forEach(([m, k], i) => { const xs = 32 + 28 * i, u = m.g === "pression" ? "bar" : "°C";
+          h += `<g data-mq="${k}" class="ma-mq"${at(24)}><rect x="${xs}" y="-60" width="13" height="10" rx="2"/><text x="${xs + 6.5}" y="-68" class="ma-tm ma-ref">${esc(m.ref)}</text><text x="${xs + 6.5}" y="-80" class="ma-tm ma-nom">${nf1(m.seuil)} ${u}</text></g>`; }); }
+      // la bâche, la pompe alimentaire et son moteur ; la purge, en bas (on clique dessus)
+      h += teinte("#9cc4e4", pave(150, 30, 178, 80, 6, 32)) + `<text x="${r1(164 + PX * 6)}" y="90" class="ma-tm ma-nom">bâche</text>`
+        + tuyau([[150, 66, 20], [104, 66, 20], [104, 64, 20]], "as") + tuyau([[104, 46, 20], [104, 40, 20], [56, 40, 20], [56, 32, 20]], "al") + pompeM(104, 56, 20, "p0", "", 9)
+        + `<text x="${r1(122 + PX * 20)}" y="80" class="ma-td ma-nom">pompe</text><text x="${r1(123 + PX * 20)}" y="80" class="ma-tg ma-ref">${esc(net(p.pompe) || "—")}</text>`;
+      h += tuyau([[-30, 34, 20], [-30, 62, 20]], "pu") + clic("purge", null, "Ouvrir ou fermer la vanne de purge", vanneV(-30, 54, 20) + zone(-30, 54, 20))
+        + `<path data-jet="purge" class="ma-jet" style="display:none" d="M${qq(-30, 64, 20)}v14"/><text x="${r1(-18 + PX * 20)}" y="${r1(54 + PY * 20)}" class="ma-tg ma-nom">purge</text><text data-n="purge" x="${r1(-18 + PX * 20)}" y="${r1(65 + PY * 20)}" class="ma-tg ma-nom"></text>`;
+      return h + `<text data-n="al" x="-6" y="-10" class="ma-tm ma-alerte"></text>`;
+    },
+    maj(g, pc, e) {
+      const P = M.parametres(pc), pr = Math.max(0, Number(e.pres) || 0), niv = Number(e.niv) || 0, ys = r1(Math.max(-44, Math.min(34, 12 - 36 * niv)));
+      const fl = !!e.flamme, pompe = !!e.pompe, conso = c01(e.conso), coule = conso > 0 && pr > 0.05;
+      const w = g.querySelector("[data-eau-ch]"); if (w) { w.setAttribute("y", ys); w.setAttribute("height", r1(34 - ys)); }
+      const yv = Math.max(-34, Math.min(20, ys)), v = g.querySelector("[data-eau-v]"); if (v) { v.setAttribute("y", yv); v.setAttribute("height", r1(20 - yv)); }
+      pose(g, "[data-flamme]", fl); aiguille(g, "p", -58, -64, 11, pr / 16);
+      ecrire(g, '[data-n="bar"]', nf1(pr) + " bar"); ecrire(g, '[data-n="niv"]', Math.round(niv * 100) + " %"); ecrire(g, '[data-n="temp"]', Math.round(Number(e.temp) || 0) + " °C");
+      ecrire(g, '[data-n="br"]', fl ? "flamme" : e.brDefaut ? "en sécurité !" : e.prevent ? "prébalayage" : "éteint"); pose(g, '[data-n="br"]', !!e.brDefaut, "ma-alerte");
+      pose(g, '[data-pompe="p0"]', pompe); pose(g, '[data-mot="p0"]', pompe); pose(g, '[data-flux="al"]', pompe); pose(g, '[data-flux="as"]', pompe);
+      pose(g, '[data-flux="v"]', coule); voir(g, '[data-jet="v"]', coule); voir(g, '[data-jet="soup"]', !!e.soupape); voir(g, '[data-jet="purge"]', !!e.purge); pose(g, '[data-flux="pu"]', !!e.purge);
+      ecrire(g, '[data-n="vap"]', `vers l'usine : ${Math.round(conso * 100)} %`); ecrire(g, '[data-n="purge"]', e.purge ? "ouverte" : ""); pose(g, '[data-n="purge"]', !!e.purge, "ma-ref");
+      ecrire(g, '[data-n="soup"]', e.soupape ? "elle souffle !" : `soupape ${nf1(Number(P.soupape) || Number(e.ps) || 10)} bar`); pose(g, '[data-n="soup"]', !!e.soupape, "ma-alerte");
+      (e.marques || []).forEach((m, k) => { pose(g, `[data-mq="${k}"]`, !!m.on); pose(g, `[data-mq="${k}"]`, !!m.verrou, "ko"); });
+      ecrire(g, '[data-n="al"]', e.asec ? "elle chauffe sans eau !" : e.noye ? "trop d'eau !" : "");
+      const etat = `${nf1(pr)} bar, niveau ${Math.round(niv * 100)} %`;
+      if (e.asec) return { txt: `Plus assez d'eau : la chaudière chauffe à sec (${etat}) !`, ko: true };
+      if (e.noye) return { txt: `Trop d'eau : la vapeur emporte de l'eau vers l'usine (${etat}).`, ko: true };
+      if (e.soupape) return { txt: `La soupape souffle : la pression est trop haute (${nf1(pr)} bar) !`, ko: true };
+      if (e.brDefaut) return { txt: "Le brûleur est en sécurité : sa flamme s'est éteinte. Il faut le réarmer.", ko: true };
+      if (e.envers) return { txt: "La pompe alimentaire tourne à l'envers : elle ne remplit pas !", ko: true };
+      return { txt: (fl ? "Le brûleur chauffe" : e.prevent ? "Prébalayage avant l'allumage" : "Brûleur éteint") + ` : ${etat}${pompe ? " ; la pompe remplit" : ""}.` };
+    }
+  };
+
+  /* ---------- l'injection de produit ---------- */
+  SCENES.injection = {
+    cadre: [-176, -122, 362, 214],
+    dessin(pc) {
+      const p = M.parametres(pc), MQ = etatPo(pc).marques || [];
+      let h = sol(-166, 172, 80) + ligne([[-150, -30, 20], [-150, 80, 20]], "ma-pied") + ligne([[50, -30, 20], [50, 80, 20]], "ma-pied");
+      h += tuyau([[-166, -34, 20], [68, -34, 20], [68, -80, 20], [104, -80, 20]], "e") + `<text x="-164" y="-50" class="ma-tg ma-nom">eau</text>`;
+      // le compteur d'eau, sur la conduite : son cadran, sa lampe qui s'allume à chaque impulsion
+      h += teinte("#d4a73b", pave(-126, -46, -94, -22, 10, 30)) + `<g${at(10)}><circle cx="-110" cy="-34" r="7" class="ma-cadran"/></g><circle data-imp cx="${r1(-104 + PX * 20)}" cy="${r1(-46 + PY * 20)}" r="3" class="ma-imp"/>`
+        + `<text x="${r1(-110 + PX * 20)}" y="-86" class="ma-tm ma-ref">${esc(net(p.compteur) || "?")}</text><text data-n="vol" x="${r1(-110 + PX * 20)}" y="-75" class="ma-tm ma-nom"></text>`;
+      // le point d'injection, la pompe doseuse sur son bidon (on clique sur le bidon pour en mettre un plein)
+      h += ligne([[-16, -8, 20], [-16, -34, 20]], "ma-tuyau f") + ligne([[-16, -8, 20], [-16, -34, 20]], "ma-prod", " data-prod");
+      h += teinte("#2b6cb0", pave(-34, -8, -2, 8, 10, 30)) + `<circle data-pd cx="${r1(-26 + PX * 10)}" cy="${r1(0 + PY * 10)}" r="3" class="ma-imp b"/>`
+        + etq(-40, -2, net(p.pompe) || "?", "pompe doseuse", "d") + `<text data-n="coups" x="-40" y="10" class="ma-td ma-nom"></text>`;
+      let bidon = verreFond(-40, 12, 4, 70, 6, 34) + `<g data-ct="b"></g>` + verreAvant(-40, 12, 4, 70, 6, 34);
+      MQ.forEach((m, k) => { const y = r1(70 - 58 * c01(m.seuil / 100)); bidon += `<g data-mq="${k}" class="ma-mq"><path d="M${qq(-50, y, 6)}H${r1(-40 + PX * 6)}" class="ma-electrode"/><text x="${r1(-52 + PX * 6)}" y="${r1(y + PY * 6)}" class="ma-td ma-nom">${esc(m.ref)}</text></g>`; });
+      bidon += `<text data-n="b" x="${r1(-18 + PX * 6)}" y="${r1(44 + PY * 6)}" class="ma-tm ma-ref"></text>` + `<polygon points="${q(-44, 8, 0)} ${q(8, 8, 0)} ${q(8, 74, 0)} ${q(-44, 74, 0)}" class="ma-zone-clic"/>`;
+      h += clic("bidon", 100, "Mettre un bidon plein", bidon);
+      // la tour de ruissellement et son bassin
+      h += teinte("#c3ccd6", pave(84, -72, 136, 44, 4, 40)) + `<g data-pluie style="display:none">${[96, 108, 120].map((x) => `<path d="M${qq(x, -64, 4)}v104" class="ma-jet"/>`).join("")}</g>`
+        + teinte("#4aa3e8", pave(78, 44, 142, 60, 4, 44, "ma-eau")) + `<text x="${r1(110 + PX * 4)}" y="74" class="ma-tm ma-nom">tour de ruissellement</text>`;
+      return h + `<text data-n="q" x="184" y="-111" class="ma-td ma-ref"></text><text data-n="dos" x="184" y="-98" class="ma-td ma-nom"></text><text data-n="al" x="${r1(-18 + PX * 6)}" y="88" class="ma-tm ma-alerte"></text>`;
+    },
+    maj(g, pc, e) {
+      const q0 = Number(e.debit) || 0, coule = q0 > 0.01, P = M.parametres(pc), cible = Number(e.cible) || Number(P.cible) || 0, b = c01((Number(e.bidon) || 0) / 100);
+      pose(g, '[data-flux="e"]', coule); pose(g, "[data-imp]", !!e.cptOn); pose(g, "[data-pd]", !!e.pompeOn); pose(g, "[data-prod]", !!e.pompeOn); voir(g, "[data-pluie]", coule);
+      majContenu(g, "b", -40, 70 - 58 * b, 4, 70, 6, 34, "ma-produit", "#fab005");
+      (e.marques || []).forEach((m, k) => pose(g, `[data-mq="${k}"]`, !!m.on));
+      ecrire(g, '[data-n="vol"]', `compteur : ${nbFr(e.vol, 3)} m³`); ecrire(g, '[data-n="coups"]', `${e.coups || 0} coup${(e.coups || 0) > 1 ? "s" : ""}`); ecrire(g, '[data-n="b"]', `${Math.round(b * 100)} %`);
+      ecrire(g, '[data-n="q"]', `débit ${nbFr(q0, 1)} m³/h`); ecrire(g, '[data-n="dos"]', `dosage ${e.dosage == null ? "—" : nbFr(e.dosage, 1)} mL/m³ (cible ${nbFr(cible, 1)})`);
+      const vide = !!e.sec || b <= 0.001;
+      ecrire(g, '[data-n="al"]', vide ? "bidon vide !" : "");
+      if (vide) return { txt: "Le bidon est vide : la pompe doseuse n'injecte plus de produit !", ko: true };
+      if (!coule) return { txt: "Pas d'eau dans la conduite : le compteur ne compte pas, la pompe doseuse attend." };
+      return { txt: `L'eau passe à ${nbFr(q0, 1)} m³/h ; ${e.pompeOn ? "la pompe doseuse injecte le produit" : "la pompe doseuse attend la prochaine impulsion du compteur"}.` };
+    }
+  };
+
+  /* ---------- le silo à drêche ---------- */
+  SCENES.silo = {
+    cadre: [-180, -138, 354, 248],
+    dessin(pc) {
+      const p = M.parametres(pc), id = esc(pc.id), F = "-124,-122 -64,-122 -64,4 -88,30 -100,30 -124,4";
+      let h = sol(-166, 166, 104) + [[-122, 8], [-66, 8]].map(([x, d]) => ligne([[x, 2, d], [x, 104, d]], "ma-pied")).join("");
+      // le silo (coupé pour voir la drêche), le capteur de niveau bas sur le cône
+      h += degrade(`ma-gr-${id}`, "h") + `<clipPath id="ma-cl-${id}"><polygon points="${F}"/></clipPath><polygon points="${F}" fill="url(#ma-gr-${id})" class="ma-cyl"/>`
+        + `<g clip-path="url(#ma-cl-${id})"><rect data-dreche x="-124" y="30" width="60" height="0" class="ma-dreche"/></g><polygon points="${F}" class="ma-cyl-c"/><text data-n="niv" x="-94" y="-106" class="ma-tm ma-gros"></text>`;
+      if (net(p.bas)) h += `<g data-f="bas" class="ma-fdc"><rect x="-70" y="10" width="9" height="8" rx="2"/>${etq(-57, 14, net(p.bas), "niveau bas", "g")}</g>`;
+      // la vis d'extraction : son tube, son hélice qui avance, son moteur, le capteur de rotation
+      let hel = ""; for (let x = -118; x <= 50; x += 12) hel += `M${x} 46L${x + 6} 34`;
+      h += teinte("#9aa5b1", pave(-104, 34, 38, 46, 8, 32)) + `<clipPath id="ma-cv-${id}"><rect x="-104" y="34" width="142" height="12"/></clipPath><g${at(8)}><g clip-path="url(#ma-cv-${id})"><path data-helice d="${hel}" class="ma-helice"/></g></g>`
+        + `<path d="M${qq(-104, 40, 20)}H${r1(-118 + PX * 20)}" class="ma-arbre"/>` + moteurM(r1(-126 + PX * 20), r1(40 + PY * 20), 8, "v") + etq(-128, 34, net(p.vis) || "?", "vis", "d");
+      // le capteur de rotation donne une impulsion par tour : on compte les tours à côté de lui
+      h += net(p.rotation) ? `<g data-f="rot" class="ma-fdc"><rect x="-118" y="44" width="9" height="7" rx="2"/><text x="-122" y="50" class="ma-td"><tspan class="ma-ref">${esc(net(p.rotation))}</tspan><tspan data-n="tours" class="ma-nom" dx="4"></tspan></text></g>`
+        : `<text data-n="tours" x="-128" y="48" class="ma-td ma-nom"></text>`;
+      // la goulotte, la vanne guillotine et son vérin, ses deux fins de course
+      h += teinte("#b4bcc5", pave(24, 46, 40, 64, 10, 30)) + `<g${at(16)}><rect data-lame x="22" y="60" width="18" height="4" class="ma-lame"/></g>` + teinte("#c3ccd6", pave(46, 56, 72, 66, 14, 26))
+        + ligne([[40, 61, 16], [46, 61, 16]], "ma-tige") + etq(r1(80 + PX * 20), 36, net(p.vanne) || "?", "vanne", "m");
+      if (net(p.fermee)) h += `<g data-f="fe" class="ma-fdc"><rect x="8" y="50" width="8" height="7" rx="2"/>${etq(4, 54, net(p.fermee), "fermée", "d")}</g>`;
+      if (net(p.ouverte)) h += `<g data-f="ou" class="ma-fdc"><rect x="90" y="42" width="8" height="7" rx="2"/>${etq(102, 49, net(p.ouverte), "ouverte", "g")}</g>`;
+      // la remorque, sous la goulotte (on clique pour la faire venir ou partir), son détecteur ; la drêche tombée par terre
+      const rem = `<g data-rem>${teinte("#2f9e44", pave(-6, 76, 76, 94, 6, 46))}<g${at(6)}><rect data-charge x="-5" y="94" width="80" height="0" class="ma-dreche"/><text data-n="kg" x="35" y="86" class="ma-tm ma-plaque"></text></g>`
+        + [8, 60].map((x) => `<circle cx="${x}" cy="98" r="7" class="ma-roue"/><circle cx="${x}" cy="98" r="2.2" class="ma-moyeu"/>`).join("") + ligne([[-6, 90, 26], [-22, 94, 26]], "ma-tige") + `</g>`
+        + `<g data-sans style="display:none"><polygon points="${q(-6, 76, 6)} ${q(76, 76, 6)} ${q(76, 94, 6)} ${q(-6, 94, 6)}" class="ma-absent"/><text x="${r1(35 + PX * 6)}" y="${r1(86 + PY * 6)}" class="ma-tm ma-nom">pas de remorque</text></g>`;
+      h += clic("remorque", null, "Une remorque arrive, ou repart avec sa charge", rem + `<polygon points="${q(-10, 66, 0)} ${q(80, 66, 0)} ${q(80, 108, 0)} ${q(-10, 108, 0)}" class="ma-zone-clic"/>`);
+      if (net(p.remorque)) h += `<g data-f="rm" class="ma-fdc"><rect x="-24" y="96" width="9" height="8" rx="2"/>${etq(-28, 101, net(p.remorque), "", "d")}</g>`;
+      h += `<path data-tas d="M${qq(16, 104, 4)}q16 -14 32 0z" class="ma-dreche" style="display:none"/><path data-chute d="M${qq(32, 66, 20)}V${r1(104 + PY * 20)}" class="ma-chute" style="display:none"/>`;
+      return h + `<text data-n="al" x="${r1(30 + PX * 20)}" y="-50" class="ma-tm ma-alerte"></text>`;
+    },
+    maj(g, pc, e) {
+      const niv = c01(e.niv), r = c01(e.r), tourne = !!e.tourne, ouvre = r > 0.04, rm = !!e.remorque, kg = Math.round(Number(e.charge) || 0), kgT = kg.toLocaleString("fr-FR");
+      remplir(g, "[data-dreche]", -122, 152, niv); ecrire(g, '[data-n="niv"]', Math.round(niv * 100) + " %");
+      const hel = g.querySelector("[data-helice]"); if (hel) hel.setAttribute("transform", `translate(${r1(((Number(e.tour) || 0) % 1) * 12)} 0)`);
+      const lame = g.querySelector("[data-lame]"); if (lame) lame.setAttribute("transform", `translate(${r1(r * 20)} 0)`);
+      pose(g, '[data-mot="v"]', tourne); pose(g, '[data-f="bas"]', niv >= 0.1); pose(g, '[data-f="rot"]', tourne && ((Number(e.tour) || 0) % 1) < 0.5);
+      pose(g, '[data-f="fe"]', r <= 0.04); pose(g, '[data-f="ou"]', r >= 0.96); pose(g, '[data-f="rm"]', rm);
+      voir(g, "[data-rem]", rm); voir(g, "[data-sans]", !rm); voir(g, "[data-chute]", tourne && ouvre && niv > 0.001); voir(g, "[data-tas]", !!e.sol);
+      const ch = g.querySelector("[data-chute]"); if (ch) ch.setAttribute("d", `M${qq(32, 66, 20)}V${r1((rm ? 77 : 104) + PY * 20)}`);   // dans la remorque, ou par terre
+      remplir(g, "[data-charge]", 80, 14, kg / 2000);
+      ecrire(g, '[data-n="kg"]', `${kgT} kg`); ecrire(g, '[data-n="tours"]', `${e.tours || 0} tour${(e.tours || 0) > 1 ? "s" : ""}`);
+      ecrire(g, '[data-n="al"]', e.sol ? "la drêche tombe par terre !" : e.force ? "la vis force !" : "");
+      if (e.sol) return { txt: "La drêche tombe par terre : il n'y a pas de remorque sous la goulotte !", ko: true };
+      if (e.force) return { txt: "La vis force : la drêche bourre (la vanne est-elle ouverte ?).", ko: true };
+      if (tourne && ouvre) return { txt: `La vis tourne, la vanne est ouverte : la remorque se remplit (${kgT} kg).` };
+      if (tourne) return { txt: "La vis tourne, mais la vanne est fermée." };
+      if (ouvre) return { txt: "La vanne est ouverte, la vis est à l'arrêt." };
+      return { txt: niv < 0.02 ? "Le silo est vide." : `Silo plein à ${Math.round(niv * 100)} % ; ${rm ? `remorque : ${kgT} kg` : "pas de remorque"}.` };
+    }
+  };
+
+  /* ---------- la station de pompage du labo (SPBE-C) ---------- */
+  const SPBE_G = { puits: [-178, 46, -104, 112, 4, 40], bassin: [-64, -38, 4, 34, 4, 44], res: [92, -118, 168, -54, 4, 40] };
+  // où écrire le niveau et le nom de chaque réserve (x, ancrage, y du niveau, lignes du nom) : loin des électrodes et des tuyaux
+  const SPBE_T = { puits: [-128, "m", 58, ["puits"]], bassin: [-60, "g", -14, ["bassin", "de reprise"]], res: [97, "g", -100, ["réservoir"]] };
+  SCENES.spbe = {
+    cadre: [-188, -154, 380, 280],
+    dessin(pc) {
+      const p = M.parametres(pc);
+      let h = sol(-178, 178, 34, -16, 74) + `<rect x="-178" y="34" width="356" height="92" class="ma-terre"/>`;
+      // les trois réserves, coupées pour voir l'eau : le puits (sous terre), le bassin de reprise, le château d'eau (sur ses pieds)
+      h += ligne([[96, -54, 36], [96, 34, 36]], "ma-pied f") + ligne([[164, -54, 36], [164, 34, 36]], "ma-pied f");
+      for (const [k, [x0, y0, x1, y1, p0, p1]] of Object.entries(SPBE_G)) {
+        const [tx, a, ty, L] = SPBE_T[k];
+        h += verreFond(x0, y0, x1, y1, p0, p1) + `<g data-ct="${k}"></g>` + verreAvant(x0, y0, x1, y1, p0, p1)
+          + `<text data-n="${k}" x="${tx}" y="${ty}" class="ma-t${a} ma-gros"></text>` + L.map((t, i) => `<text x="${tx}" y="${ty + 12 + 11 * i}" class="ma-t${a} ma-nom">${t}</text>`).join("");
+      }
+      h += ligne([[96, -54, 8], [96, 34, 8]], "ma-pied") + ligne([[164, -54, 8], [164, 34, 8]], "ma-pied");
+      // les électrodes des relais de niveau : NBB, NBH dans le bassin ; NRB, NRI, NRH dans le château d'eau
+      // (à droite de la cuve, la plus longue à gauche : le nom s'écrit à droite du bout de chaque électrode sans en croiser une autre)
+      [["bb", "NBB", -11, "bassin", 0.2, -2], ["bh", "NBH", -5, "bassin", 0.8, 3], ["rb", "NRB", 143, "res", 0.2, -3], ["ri", "NRI", 150, "res", 0.5, 3], ["rh", "NRH", 157, "res", 0.8, 3]].forEach(([k, nom, x, c, L, dy]) => {
+        const [, y0, , y1] = SPBE_G[c], ye = r1(y1 - L * (y1 - y0));
+        h += `<g data-el="${k}" class="ma-fdc">${ligne([[x, y0, 8], [x, ye, 8]], "ma-electrode")}<circle cx="${r1(x + PX * 8)}" cy="${r1(ye + PY * 8)}" r="2" class="ma-axe"/><text x="${r1(x + 4 + PX * 8)}" y="${r1(ye + dy + PY * 8)}" class="ma-tg ma-nom">${nom}</text></g>`;
+      });
+      // P1 : du puits au bassin
+      h += tuyau([[-166, 32, 20], [-166, 104, 20]], "p0a") + tuyau([[-166, 12, 20], [-166, -58, 20], [-48, -58, 20], [-48, -42, 20]], "p0") + pompeM(-166, 22, 20, "p0", net(p.pompe1))
+        + `<text x="${r1(-180 + PX * 20)}" y="${r1(22 + PY * 20)}" class="ma-td ma-ref">P1</text><path data-jet="p0" class="ma-jet" style="display:none" d="M${qq(-48, -40, 20)}v14"/><text data-n="sec0" x="${r1(-166 + PX * 20)}" y="${r1(-2 + PY * 20)}" class="ma-tm ma-alerte"></text>`;
+      // P2, P3 : du bassin au château d'eau, par le clapet C4
+      h += tuyau([[4, 30, 20], [76, 30, 20]], "a23") + tuyau([[20, 12, 20], [20, -138, 20], [128, -138, 20], [128, -120, 20]], "p1") + tuyau([[64, 12, 20], [64, -138, 20]], "p2")
+        + pompeM(20, 22, 20, "p1", net(p.pompe2)) + pompeM(64, 22, 20, "p2", net(p.pompe3))
+        + `<text x="${r1(20 + PX * 20)}" y="${r1(4 + PY * 20)}" class="ma-tm ma-ref">P2</text><text x="${r1(64 + PX * 20)}" y="${r1(4 + PY * 20)}" class="ma-tm ma-ref">P3</text>`
+        + `<g${at(20)}><circle cx="96" cy="-138" r="6" class="ma-clapet"/><path d="M92.5 -142L99.5 -134" class="ma-tige"/><text x="96" y="-126" class="ma-tm ma-nom">C4</text></g>`
+        + `<path data-jet="r" class="ma-jet" style="display:none" d="M${qq(128, -118, 20)}v14"/><text data-n="sec1" x="${r1(42 + PX * 20)}" y="${r1(-8 + PY * 20)}" class="ma-tm ma-alerte"></text>`;
+      // les vannes (on clique dessus) : V1, V2 sous le château d'eau (la consommation), V3 sous le bassin (la vidange) ; l'eau rentre au puits
+      h += tuyau([[108, -54, 20], [108, 52, 20]], "v1") + tuyau([[148, -54, 20], [148, 52, 20]], "v2") + tuyau([[-30, 34, 20], [-30, 52, 20]], "v3") + tuyau([[148, 52, 20], [-122, 52, 20]], "ret");
+      [["v1", 108, 0, "V1"], ["v2", 148, 0, "V2"], ["v3", -30, 44, "V3"]].forEach(([k, x, y, nom]) => {
+        h += clic("vanne", k, `Ouvrir ou fermer ${nom}`, vanneV(x, y, 20, k) + zone(x, y, 20, 18)) + `<text x="${r1(x + 10 + PX * 20)}" y="${r1(y + PY * 20)}" class="ma-tg ma-ref">${nom}</text>`;
+      });
+      return h + `<text data-n="al" x="${r1(-30 + PX * 4)}" y="-78" class="ma-tm ma-alerte"></text><text data-n="env" x="${r1(40 + PX * 20)}" y="70" class="ma-tm ma-alerte"></text>`;
+    },
+    maj(g, pc, e) {
+      const N = { puits: c01(e.puits), bassin: c01(e.bassin), res: c01(e.res) }, P = e.pompes || [], V = { v1: !!e.v1, v2: !!e.v2, v3: !!e.v3 }, sec = e.aSec || [];
+      for (const [k, [x0, y0, x1, y1, p0, p1]] of Object.entries(SPBE_G)) { majContenu(g, k, x0, y1 - N[k] * (y1 - y0), x1, y1, p0, p1, "ma-eau", "#4aa3e8"); ecrire(g, `[data-n="${k}"]`, Math.round(N[k] * 100) + " %"); }
+      [["bb", "bassin", 0.2], ["bh", "bassin", 0.8], ["rb", "res", 0.2], ["ri", "res", 0.5], ["rh", "res", 0.8]].forEach(([k, c, L]) => pose(g, `[data-el="${k}"]`, N[c] >= L));
+      [0, 1, 2].forEach((k) => { const on = !!P[k]; pose(g, `[data-pompe="p${k}"]`, on); pose(g, `[data-mot="p${k}"]`, on); pose(g, `[data-flux="p${k}"]`, on); });
+      pose(g, '[data-flux="p0a"]', !!P[0]); pose(g, '[data-flux="a23"]', !!(P[1] || P[2])); voir(g, '[data-jet="p0"]', !!P[0] && !sec[0]); voir(g, '[data-jet="r"]', !!(P[1] || P[2]) && !(sec[1] && sec[2]));
+      for (const k of ["v1", "v2", "v3"]) { pose(g, `[data-vanne="${k}"]`, V[k], "ouverte"); pose(g, `[data-flux="${k}"]`, V[k] && (k === "v3" ? N.bassin : N.res) > 0.002); }
+      pose(g, '[data-flux="ret"]', ((V.v1 || V.v2) && N.res > 0.002) || (V.v3 && N.bassin > 0.002));
+      ecrire(g, '[data-n="sec0"]', sec[0] ? "à sec !" : ""); ecrire(g, '[data-n="sec1"]', sec[1] || sec[2] ? "à sec !" : "");
+      ecrire(g, '[data-n="al"]', e.deborde ? "le bassin déborde !" : ""); ecrire(g, '[data-n="env"]', e.envers ? "une pompe tourne à l'envers" : "");
+      const qui = P.map((on, k) => (on ? "P" + (k + 1) : "")).filter(Boolean), niv = `bassin ${Math.round(N.bassin * 100)} %, réservoir ${Math.round(N.res * 100)} %`;
+      if (e.deborde) return { txt: "Le bassin de reprise déborde : l'eau coule par terre !", ko: true };
+      const s = sec.map((x, k) => (x ? "P" + (k + 1) : "")).filter(Boolean);
+      if (s.length) return { txt: `${s.join(" et ")} tourne${s.length > 1 ? "nt" : ""} à sec : il faut l'arrêter !`, ko: true };
+      if (e.envers) return { txt: "Une pompe tourne à l'envers : elle remonte très mal l'eau.", ko: true };
+      return { txt: `${qui.length ? `${qui.join(" et ")} pompe${qui.length > 1 ? "nt" : ""}` : "Aucune pompe ne tourne"} : ${niv}.` };
+    }
+  };
+
+  /* ---------- la salle de spectacle du labo (3SA), en coupe sur sa longueur : les gradins et le public à gauche, la scène à
+     droite ; sur le toit, le caisson du soufflage (son moteur, les résistances du chauffage) et celui de l'extraction ---------- */
+  const SAL = { X0: -122, X1: 112, Y0: -56, Y1: 50, P: 40 };   // l'intérieur de la salle (le mur du fond à la profondeur P)
+  const listeRefs = (t, n) => String(t || "").split(/[,;\s]+/).filter(Boolean).slice(0, n);
+  SCENES.salle = {
+    cadre: [-190, -124, 380, 224],
+    dessin(pc) {
+      const p = M.parametres(pc), { X0, X1, Y0, Y1, P } = SAL, lum = listeRefs(p.eclairage, 4), chauf = listeRefs(p.chauffage, 4);
+      let h = sol(-186, 186, Y1 + 8) + teinte("#c8a27a", pave(X0 - 8, Y1, X1 + 8, Y1 + 8, 0, P));   // le sol dehors, la dalle
+      // le mur du fond, le mur de gauche (coupé : on voit sa face intérieure), la scène et le rideau du fond de scène
+      h += `<polygon points="${q(X0, Y0, P)} ${q(X1, Y0, P)} ${q(X1, Y1, P)} ${q(X0, Y1, P)}" class="ma-mur f"/>` + teinte("#b8b0a4", pave(X0 - 8, Y0 - 8, X0, Y1 + 8, 0, P));
+      h += `<polygon points="${q(34, -44, P - 1)} ${q(X1, -44, P - 1)} ${q(X1, 26, P - 1)} ${q(34, 26, P - 1)}" class="ma-rideau"/>`
+        + teinte("#8d6e63", pave(28, 26, X1, Y1, 0, P)) + `<text x="70" y="42" class="ma-tm ma-blanc">scène</text>`;
+      // le thermomètre de la salle (la sonde PT100 et son transmetteur), sur le mur du fond ; la température, en grand
+      h += `<g${at(P)}><rect x="-44.5" y="-40" width="9" height="44" rx="4.5" class="ma-thermo"/><rect data-th x="-42" y="4" width="4" height="0" class="ma-thermo-r"/><circle cx="-40" cy="10" r="7" class="ma-thermo-b"/>`
+        + `<text x="-49" y="-34" class="ma-td ma-ref ma-sur">${esc(net(p.transmetteur) || "")}</text>`
+        + `<text data-n="temp" x="-30" y="-20" class="ma-tg ma-gros ma-sur"></text><text x="-30" y="-8" class="ma-tg ma-nom ma-sur">dans la salle</text></g>`;
+      // les lampes, qui pendent du plafond
+      const LX = [[-10], [-70, 60], [-80, -10, 60], [-90, -30, 30, 90]][Math.max(0, lum.length - 1)];
+      lum.forEach((r, k) => { const x = LX[k]; h += ligne([[x, Y0, 20], [x, -50, 20]], "ma-fil") + `<g data-lum="${k}" class="ma-lum"${at(20)}><circle cx="${x}" cy="-44" r="16" class="h"/><circle cx="${x}" cy="-44" r="6" class="b"/></g>`; });
+      // les gradins et le public : 5 rangs de 4 places (une personne = 10 spectateurs), tournés vers la scène ; le premier rang se
+      // remplit d'abord. On clique dessus pour faire entrer ou sortir le public.
+      let pub = "";
+      for (let r = 0; r < 4; r++) pub += teinte("#c9c2b8", pave(-112 + 28 * r, Y1 - 6 * (4 - r), -84 + 28 * r, Y1, 0, P));
+      for (let j = 3; j >= 0; j--) for (let r = 0; r < 5; r++) {
+        const x = -112 + 28 * r, y = Y1 - 6 * (4 - r), pp = 5 + 9 * j, k = 4 * (4 - r) + j;
+        pub += teinte("#a61e4d", pave(x + 6, y - 15, x + 9, y, pp, pp + 6))
+          + `<g data-tete="${k}" style="display:none"${at(pp + 3)}><rect x="${x + 9}" y="${y - 18}" width="8" height="13" rx="3" class="ma-habit"/><circle cx="${x + 13.5}" cy="${y - 22.5}" r="4.8" class="ma-tete"/></g>`
+          + teinte("#a61e4d", pave(x + 9, y - 6, x + 20, y - 3, pp, pp + 6));
+      }
+      h += clic("public", null, "Faire entrer ou sortir le public (vide, à moitié, pleine)", pub + `<rect x="-114" y="-10" width="160" height="62" class="ma-zone-clic"/>`);
+      // l'air soufflé, qui sort du plafond (orange quand il est chauffé)
+      h += [-100, -80].map((x) => `<path data-air="s" class="ma-air" style="display:none" d="M${qq(x, Y0 + 1, 20)}v32"/>`).join("");
+      // le toit, le mur de droite (coupés)
+      h += teinte("#c3ccd6", pave(X0 - 8, Y0 - 8, X1 + 8, Y0, 0, P)) + teinte("#b8b0a4", pave(X1, Y0, X1 + 8, Y1 + 8, 0, P));
+      // sur le toit : le soufflage (son moteur, les résistances), l'extraction (son moteur deux vitesses, l'air qui sort : un jet en PV, trois en GV)
+      h += teinte("#ced4da", pave(-110, -84, -40, -64, 8, 30)) + moteurM(r1(-96 + PX * 8), r1(-74 + PY * 8), 7, "s");
+      chauf.forEach((r, k) => { const x = -78 + 11 * k; let z = ""; for (let i = 0; i <= 6; i++) z += (i ? "L" : "M") + qq(x + (i % 2 ? 3 : -3), -81 + 2.2 * i, 8); h += `<path data-r="${k}" d="${z}" class="ma-resist"/>`; });
+      h += `<text x="${r1(-110 + PX * 8)}" y="${r1(-112 + PY * 8)}" class="ma-tg"><tspan class="ma-ref">${esc(net(p.soufflage) || "?")}</tspan><tspan class="ma-nom" dx="4">soufflage</tspan></text>`
+        + (chauf.length ? `<text x="${r1(-110 + PX * 8)}" y="${r1(-101 + PY * 8)}" class="ma-tg ma-nom">chauffage ${chauf.map(esc).join(" ")}</text>` : "");
+      h += teinte("#9aa5b1", pave(10, -80, 40, -64, 8, 30)) + moteurM(r1(52 + PX * 8), r1(-72 + PY * 8), 7, "x")
+        + [[25, 1], [17, 2], [33, 2]].map(([x, k]) => `<path data-air="x${k}" class="ma-air" style="display:none" d="M${qq(x, -82, 19)}v-20"/>`).join("")
+        + `<text x="${r1(64 + PX * 8)}" y="${r1(-97 + PY * 8)}" class="ma-tg"><tspan class="ma-ref">${esc(net(p.extraction) || "?")}</tspan><tspan class="ma-nom" dx="4">extraction</tspan></text>`
+        + `<text data-n="vit" x="${r1(64 + PX * 8)}" y="${r1(-86 + PY * 8)}" class="ma-tg ma-nom"></text>`;
+      h += `<text data-n="al" x="-106" y="-38" class="ma-tg ma-alerte"></text><text data-n="ext" x="-186" y="-96" class="ma-tg ma-nom"></text>`;
+      // en bas : le public ; le pupitre opérateur (ce que lit l'automate, la consigne)
+      h += `<text data-n="pub" x="${X0 - 8}" y="78" class="ma-tg ma-nom"></text>`
+        + `<text x="100" y="79" class="ma-td ma-nom">pupitre</text><rect x="106" y="63" width="80" height="28" rx="3" class="ma-ecran"/><text data-n="lu" x="111" y="74" class="ma-ecran-t"></text><text data-n="cons" x="111" y="86" class="ma-ecran-t"></text>`;
+      return h;
+    },
+    maj(g, pc, e) {
+      const t = Number(e.temp), cons = Math.round(Number(e.consigne) || 0), pub = Math.max(0, Math.min(200, Math.round(Number(e.public) || 0))), v = e.vitesse || "arret";
+      const souf = !!e.souffle, ch = c01(e.chauffe), fT = (x) => (Number.isFinite(x) ? nf1(x) + " °C" : "—");
+      remplir(g, "[data-th]", -38, 42, (Number.isFinite(t) ? t : 0) / 40); ecrire(g, '[data-n="temp"]', fT(t));
+      const n = Math.round(pub / 10); for (let k = 0; k < 20; k++) voir(g, `[data-tete="${k}"]`, k < n);
+      ecrire(g, '[data-n="pub"]', pub ? `${pub} spectateur${pub > 1 ? "s" : ""}` : "salle vide");
+      pose(g, '[data-mot="x"]', v !== "arret"); voir(g, '[data-air="x1"]', v !== "arret"); voir(g, '[data-air="x2"]', v === "gv");
+      ecrire(g, '[data-n="vit"]', v === "gv" ? "grande vitesse" : v === "pv" ? "petite vitesse" : "arrêtée");
+      pose(g, '[data-mot="s"]', souf); voir(g, '[data-air="s"]', souf); pose(g, '[data-air="s"]', souf && ch > 0, "chaud");
+      const nr = g.querySelectorAll("[data-r]").length, on = Math.round(ch * nr); for (let k = 0; k < nr; k++) pose(g, `[data-r="${k}"]`, k < on);
+      const nl = Number(e.lampes) || 0; for (const el of g.querySelectorAll("[data-lum]")) el.classList.toggle("on", +el.dataset.lum < nl);
+      ecrire(g, '[data-n="al"]', e.sansAir ? "chauffe sans air !" : ""); ecrire(g, '[data-n="ext"]', "dehors " + fT(Number(e.ext)));
+      ecrire(g, '[data-n="lu"]', "θ " + (e.apiActif && e.tLue != null ? fT(Number(e.tLue)) : "—")); ecrire(g, '[data-n="cons"]', `C  ${cons} °C`);
+      if (e.sansAir) return { txt: "Les résistances chauffent sans soufflage : la chaleur reste sur elles, elles risquent de griller !", ko: true };
+      const vx = v === "gv" ? "l'extraction tourne en grande vitesse" : v === "pv" ? "l'extraction tourne en petite vitesse" : "l'extraction est arrêtée";
+      const cx = ch > 0 ? "le chauffage chauffe" : souf ? "le soufflage tourne sans chauffer" : "";
+      return { txt: `${fT(t)} dans la salle (consigne ${cons} °C) : ${[vx, cx].filter(Boolean).join(", ")} ; ${pub ? pub + " spectateurs" : "la salle est vide"}.` };
+    }
+  };
+
   /* =====================================================================
      LE PANNEAU
      ===================================================================== */
@@ -641,12 +1043,23 @@
         else S.api.action(r, "basculer");
       }
       else if (q === "pot") { const a = (S.E.appareils || {})[b.dataset.ref] || {}, x = Number(a.pos) || 0; S.api.action(b.dataset.ref, "regler", x >= 0.999 ? 0 : Math.min(1, Math.round(x * 4 + 1) / 4)); }
+      else if (q === "po" && pc) {   // dans la scène : un robinet, une vanne, la porte, la remorque, le bidon…
+        const e = ((S.E && S.E.pieces) || {})[pc.id] || {}, quoi = b.dataset.quoi, v = b.dataset.v;
+        if (quoi === "robinet") { const n = Math.round(c01(e.conso) * 3), k = +v || 0; S.api.action(pc.ref, "regler", (k < n ? k : k + 1) / 3); }
+        else if (quoi === "public") { const n = Number(e.public) || 0, v2 = n < 50 ? 100 : n < 150 ? 200 : 0, c = carte(pc.ref), bb = c && c.querySelector(`button[data-e="public"][data-v="${v2}"]`); if (bb) bb.click(); else S.api.action(pc.ref, "public", v2); }
+        else if (quoi === "vapeur") { const c = c01(e.conso); S.api.action(pc.ref, "regler", c < 0.25 ? 0.5 : c < 0.75 ? 1 : 0); }
+        else {
+          const c = carte(pc.ref), bb = c && [...c.querySelectorAll(`button[data-e="${quoi}"]`)].find((x) => v == null || x.dataset.v === v);
+          if (bb) bb.click(); else S.api.action(pc.ref, quoi, v == null ? undefined : isNaN(+v) ? v : +v);
+        }
+      }
       else if (q === "agir" && pc) { const c = carte(pc.ref), bb = c && c.querySelector(`button[data-e="${b.dataset.quoi}"]`); if (bb) bb.click(); else S.api.action(pc.ref, b.dataset.quoi); }
     });
     // un bouton poussoir (ou le badge) reste appuyé tant qu'on appuie dessus
     el.addEventListener("pointerdown", (ev) => { const b = ev.target.closest("[data-tenir]"); if (!b) return; ev.preventDefault(); try { b.setPointerCapture(ev.pointerId); } catch (x) { /* rien */ } tenir(b.getAttribute("data-tenir")); });
     for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(n, (ev) => { const b = ev.target.closest("[data-tenir]"); if (b) lacher(b.getAttribute("data-tenir")); });
     el.addEventListener("keydown", (ev) => { const pl = ev.target.closest("[data-nom]"); if (pl && ev.target === pl && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); editer(pl); return; }
+      const po = ev.target.closest && ev.target.closest('[data-ma="po"]'); if (po && ev.target === po && (ev.key === "Enter" || ev.key === " ") && !ev.repeat) { ev.preventDefault(); po.dispatchEvent(new MouseEvent("click", { bubbles: true })); return; }
       const b = ev.target.closest("[data-tenir]"); if (b && (ev.key === " " || ev.key === "Enter") && !ev.repeat) { ev.preventDefault(); tenir(b.getAttribute("data-tenir")); } });
     el.addEventListener("keyup", (ev) => { const b = ev.target.closest("[data-tenir]"); if (b && (ev.key === " " || ev.key === "Enter")) lacher(b.getAttribute("data-tenir")); });
     el.addEventListener("focusout", (ev) => { const b = ev.target.closest && ev.target.closest("[data-tenir]"); if (b) lacher(b.getAttribute("data-tenir")); });

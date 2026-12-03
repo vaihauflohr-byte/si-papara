@@ -47,6 +47,19 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    - contacteur, quand le schéma a un module de sécurité (sa carte dans « Commandes ») : « Souder (panne) » soude ses pôles :
      ils restent fermés, et son contact NF reste ouvert (contact miroir) ; « Réparer » les remet en état.
    Le panneau de droite donne les mêmes commandes en gros boutons, « ce qui se passe » (alertes) et un journal daté.
+   **La machine en grand** (`machine.js`) : quand le schéma a une partie opérative, la simulation la redessine en grand,
+   en relief, à côté de la feuille (en bas sur une tablette ou un téléphone), avec une phrase qui dit ce qui se passe.
+   Toutes les parties opératives l'ont : barrière, chariot, cuve, tapis, tri, monte-charge, station de pompage et, depuis
+   le 2 décembre (demande d'Olivier : « continue sur tous les systèmes »), le four, le surpresseur, la chaudière vapeur,
+   l'injection de produit, le silo à drêche, la station de pompage du labo et la salle de spectacle (3SA, en coupe : les
+   gradins et le public, la scène, le thermomètre ; sur le toit, le soufflage avec ses résistances et l'extraction). Ce
+   qui bouge suit la simulation (la porte et la chaleur du four, l'eau dans le ballon, la flamme et le niveau de la
+   chaudière, les impulsions du compteur et les coups de la pompe doseuse, la vis et la drêche qui tombe, l'eau des trois
+   réserves et les électrodes qui s'allument, l'air soufflé, chaud ou non, et l'air extrait en PV ou en GV). On clique
+   sur le dessin ce qu'on manœuvre à la main : la porte du four, les trois robinets du surpresseur, la purge et la vanne
+   de vapeur de la chaudière, le bidon de produit (un plein), la remorque du silo (elle arrive ou repart), les vannes V1,
+   V2 et V3 du labo, le public de la salle (vide, à moitié, pleine) — aussi au clavier (Tab, puis Entrée). Le bouton du haut fait l'action principale
+   (« Ouvrir la porte », « Ouvrir la purge », « Une remorque arrive », « Bidon plein »).
    **L'armoire** (`machine.js`, 2 décembre, demande d'Olivier : « les boutons, l'armoire en fonction de ce que l'on met ») :
    pendant la simulation, l'armoire est dessinée en grand, remplie avec ce que le schéma contient — à droite de la feuille
    sur PC, en bas sur une tablette ou un téléphone (« Réduire » la plie). Sous une partie opérative, elle accompagne la
@@ -889,7 +902,7 @@ rouleaux, magasin, cellule, bacs, volet), pas des symboles.
 | `exemples.js` | les exemples et les défis, construits sur la grille (puissance à gauche, commande à droite) |
 | `folio.js` | le **repérage du folio** et la **nomenclature** (sans accès à la page, testé en Node) : `analyser(schéma)` (colonnes, noms des équipotentielles, étiquettes des fils, renvois, nomenclature, bornier X1), `svg(schéma, analyse)` (le dessin par-dessus la feuille), `tableaux(analyse, séparateur)` (texte pour « Copier » et le CSV), `CSS` (pour les images exportées) |
 | `dimensionnement.js` | le **calcul des câbles**, sans la page (marche dans Node) : tableaux (poses, K2, K3, courants admissibles, calibres), `calculer(dim)` (arrivée et départs : Ib, In, K, I'z, section, chute de tension), `etapes` (le calcul pas à pas), `verifierChamp` (les réponses de l'élève, avec une aide), `unifilaire` (SVG), `tableaux` (HTML), `EXERCICES`, lecture sûre (`valider`) |
-| `machine.js` | la **machine en grand et son armoire** pendant la simulation : la partie opérative redessinée en relief (barrière, chariot, cuve, tapis, tri, monte-charge, station) et l'**armoire** remplie avec ce que le schéma contient (porte, poignée, rails, bornier ; le tableau électrique dans l'habitat) ; `demarrer(schema, E, api)` rend `true` (une machine), `"armoire"` ou `"tableau"` (seuls) ou `false` (rien à montrer) |
+| `machine.js` | la **machine en grand et son armoire** pendant la simulation : la partie opérative redessinée en relief (barrière, chariot, cuve, tapis, tri, monte-charge, station ; depuis le 2 décembre four, surpresseur, chaudière, injection, silo, station du labo, salle de spectacle : `SCENES[type] = { cadre, dessin(pc), maj(g, pc, e) }`, ce qu'on clique porte `data-ma="po"`) et l'**armoire** remplie avec ce que le schéma contient (porte, poignée, rails, bornier ; le tableau électrique dans l'habitat) ; `demarrer(schema, E, api)` rend `true` (une machine), `"armoire"` ou `"tableau"` (seuls) ou `false` (rien à montrer) |
 | `chrono.js` | le **chronogramme** : les lignes d'après le schéma (`construire`), l'enregistrement des changements (`echantillon`, 10 min gardées), le tracé SVG, l'image PNG |
 | `editeur.js` | l'**éditeur** : dessin de la feuille, souris et doigt, clavier, historique, sauvegarde, panneau, simulation à l'écran, défis, fichiers, aide (dont « Le PID en images ») |
 
@@ -1402,6 +1415,14 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
   sécurité (réarmement, coup de poing) ; la borne de recharge du solaire (débranchée d'un clic) et « Q4 est ouvert » ; la
   bulle posée sur l'armoire au téléphone, l'analyseur (l'armoire s'efface au téléphone, l'afficheur à sa gauche sur PC) ;
   pas d'armoire seule en mise en service ; une machine (cuve) ; un schéma vide (pas d'armoire) ; aucune erreur.
+- `e2e_machines2.py` (dans `/tmp/arm`, PC et téléphone, 118 contrôles) : les sept machines du 2 décembre. Chacune s'ouvre en
+  grand avec son armoire (pas seule), rien ne déborde, ce qu'on clique fait au moins 24 px (26 au téléphone) et se
+  manœuvre au clavier ; le four (température, résistance, porte ouverte puis refermée d'un clic), le surpresseur
+  (robinets, pompe en marche, pression), la chaudière (pressostats sur leur rampe et électrodes, pression et niveau,
+  purge et vanne de vapeur d'un clic, flamme), l'injection (débit, compteur, coups, bidon vide puis plein d'un clic), le
+  silo (remorque d'un clic, vis, tours, chute de drêche, kilos), la station du labo (niveaux, électrodes, V1 d'un clic,
+  V2 au clavier), la salle de spectacle (température, public d'un clic, extraction et soufflage en automatique,
+  résistances, air chaud, pupitre) ; aucune erreur.
 - `e2e_aide.py` (dans `/tmp/perf`, PC et téléphone, 22 contrôles) : « Le PID en images » ouverte depuis la carte de REG1,
   celle de U1 (surpresseur) et l'aide ; six figures, au moins sept fractions, pas de ÷ ; les mots du cours et les
   étiquettes des dessins ; elle tient dans l'écran ; elle se ferme.

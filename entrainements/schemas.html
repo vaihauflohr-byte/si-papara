@@ -1176,6 +1176,89 @@ button.ar-mod:disabled{opacity:1;cursor:default}
 .ma-porte.ouverte{stroke:var(--bad)}
 text.ma-alerte{fill:var(--bad)}
 @media (prefers-reduced-motion:reduce){.ma-flux.on,.ma-jet,.ma-mo.on .ma-mot-t{animation:none}}
+/* les machines du 2 décembre : four, surpresseur, chaudière, injection, silo, station du labo */
+.ma-clic{cursor:pointer;outline:none}
+.ma-clic:hover .ma-vanne,.ma-clic:focus-visible .ma-vanne{stroke:var(--accent);stroke-width:2.2}
+.ma-clic:focus-visible .ma-zone-clic,.ma-clic:hover .ma-zone-clic{stroke:var(--accent);stroke-opacity:.8}
+.ma-zone-clic{fill:transparent;stroke:transparent;stroke-width:2;stroke-dasharray:3 3}
+.ma-vanne.ouverte,[data-robinet].on .ma-vanne{fill:#4aa3e8}
+.ma-arbre{stroke:#5b6773;stroke-width:3;fill:none}
+.ma-pied.f{opacity:.5}
+.ma-cadran{fill:#fff;stroke:#1f2d3d;stroke-width:1.5}
+.ma-grad{stroke:#1f2d3d;stroke-width:1.1}
+.ma-aig{stroke:#e03131;stroke-width:2;stroke-linecap:round;fill:none}
+.ma-instr circle{fill:#fff;stroke:#1f2d3d;stroke-width:1.4}
+.ma-instr.on circle{stroke:#2fb344;stroke-width:2.4}
+.ma-pt{font-size:7.5px;font-weight:700;fill:var(--ink)}
+.ma-eau-p{fill:#4aa3e8;fill-opacity:.75}
+.ma-four-c{fill:#2b3038}
+.ma-four-f{fill:#3d4652;stroke:#1f2d3d;stroke-width:.8}
+.ma-four-a{stroke:#59606b;stroke-width:1;fill:none}
+.ma-lueur{fill:#e8590c;fill-opacity:0;pointer-events:none}
+.ma-resist{stroke:#868e96;stroke-width:2.6;fill:none;stroke-linejoin:round}
+.ma-resist.on{stroke:#ff6b6b;filter:drop-shadow(0 0 3px #ff922b)}
+.ma-sonde{stroke:#5b6773;stroke-width:2.4;fill:none}
+.ma-sonde-t{fill:#adb5bd;stroke:#1f2d3d;stroke-width:1}
+.ma-four-p{fill:#c3ccd6;stroke:#1f2d3d;stroke-width:1.2;stroke-linejoin:round}
+.ma-hublot{fill:#cfe6fb;fill-opacity:.18;stroke:#1f2d3d;stroke-width:1.4}
+.ma-poignee{fill:#5b6773;stroke:#1f2d3d;stroke-width:.8}
+.ma-chaleur{stroke:#e8590c;stroke-width:1.8;fill:none;stroke-linecap:round;opacity:.75;animation:ma-monte 1.2s ease-in-out infinite alternate}
+@keyframes ma-monte{from{transform:translateY(2px)}to{transform:translateY(-4px)}}
+.ma-thermo{fill:#fff;stroke:#1f2d3d;stroke-width:1.2}
+.ma-thermo-r,.ma-thermo-b{fill:#e03131}
+.ma-thermo-b{stroke:#1f2d3d;stroke-width:1.2}
+.ma-chaud{fill:#e8590c;font-weight:700;font-size:11px}
+.ma-cyl{stroke:none}
+.ma-cyl-c{fill:none;stroke:#1f2d3d;stroke-width:1.6;stroke-linejoin:round}
+.ma-vap-f{fill:#f1f3f5;fill-opacity:.9}
+.ma-foyer{fill:#343a40;stroke:#1f2d3d;stroke-width:1}
+.ma-flamme{fill:#ff922b;opacity:0}
+.ma-flamme.on{opacity:1;filter:drop-shadow(0 0 4px #ff922b)}
+.ma-tube{fill:#495057;stroke:#1f2d3d;stroke-width:.8}
+.ma-ventil{fill:#868e96;stroke:#1f2d3d;stroke-width:1}
+.ma-glace-n{fill:#fff;stroke:#1f2d3d;stroke-width:1.2}
+.ma-mq rect{fill:#fff;stroke:var(--ink-2);stroke-width:1.3}
+.ma-mq.on rect{fill:#2fb344;stroke:var(--good)}
+.ma-mq.on .ma-electrode{stroke:#146c43;stroke-width:2.8}
+.ma-mq.on .ma-nom,.ma-mq.on .ma-ref{fill:var(--good)}
+.ma-mq.ko rect{fill:#ffc9c9;stroke:var(--bad);stroke-width:2}
+.ma-mq.ko .ma-ref,.ma-mq.ko .ma-nom{fill:var(--bad)}
+.ma-vapeur{stroke:#adb5bd;stroke-width:5;fill:none;stroke-linecap:round;stroke-dasharray:3 5;animation:ma-coule .4s linear infinite}
+.ma-flux[data-flux="v"]{stroke:#ced4da}
+.ma-ressort{stroke:#1f2d3d;stroke-width:1.2;fill:none}
+.ma-imp{fill:#59606b;stroke:#1f2d3d;stroke-width:.8}
+.ma-imp.on{fill:#2fb344;filter:drop-shadow(0 0 3px #2fb344)}
+.ma-imp.b.on{fill:#4dabf7;filter:drop-shadow(0 0 3px #4dabf7)}
+.ma-prod{stroke:#fab005;stroke-width:2.6;stroke-dasharray:4 4;fill:none;opacity:0}
+.ma-prod.on{opacity:1;animation:ma-coule .5s linear infinite}
+.ma-produit{fill:var(--c);fill-opacity:.85;stroke:#b07d00;stroke-width:.8;stroke-linejoin:round}
+.ma-dreche{fill:#a47148;stroke:#6b4423;stroke-width:.6}
+.ma-helice{stroke:#343a40;stroke-width:2;fill:none}
+.ma-lame{fill:#5b6773;stroke:#1f2d3d;stroke-width:.8}
+.ma-chute{stroke:#a47148;stroke-width:6;stroke-dasharray:3 3;fill:none;animation:ma-coule .4s linear infinite}
+.ma-absent{fill:none;stroke:var(--ink-3);stroke-width:1.2;stroke-dasharray:5 4}
+.ma-plaque{fill:#fff;font-weight:700;font-size:11px;paint-order:stroke;stroke:#1f6f30;stroke-width:2px}
+.ma-terre{fill:#e8dccb;fill:color-mix(in srgb,#a47148 22%,var(--sc-feuille))}
+.ma-clapet{fill:#fff;stroke:#1f2d3d;stroke-width:1.3}
+@media (prefers-reduced-motion:reduce){.ma-chaleur,.ma-vapeur,.ma-prod.on,.ma-chute{animation:none}}
+/* la salle de spectacle (3SA) */
+.ma-mur{fill:#f1ece4;stroke:#1f2d3d;stroke-width:.8;stroke-linejoin:round}
+.ma-mur.f{fill:#f8f5ef}
+.ma-rideau{fill:#c92a2a;stroke:#7d1a1a;stroke-width:.8}
+.ma-tete{fill:#e8b98f;stroke:#5c3d2e;stroke-width:.8}
+.ma-habit{fill:#495a73;stroke:#1f2d3d;stroke-width:.6}
+.ma-fil{stroke:#495057;stroke-width:1;fill:none}
+.ma-lum .b{fill:#e9ecef;stroke:#1f2d3d;stroke-width:.8}
+.ma-lum .h{fill:#ffe066;opacity:0}
+.ma-lum.on .b{fill:#ffd43b}
+.ma-lum.on .h{opacity:.5}
+.ma-air{stroke:#74c0fc;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-dasharray:4 4;animation:ma-coule .45s linear infinite}
+.ma-air.chaud{stroke:#ff922b}
+.ma-ecran{fill:#1b2330;stroke:#1f2d3d;stroke-width:1}
+.ma-ecran-t{fill:#69db7c;font-size:10.5px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.ma-sur{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+.ma-blanc{fill:#fff;font-weight:700;font-size:11px}
+@media (prefers-reduced-motion:reduce){.ma-air{animation:none}}
 /* la scène de la barrière */
 .ma-svg text{font-family:var(--f-body);dominant-baseline:central}
 .ma-herbe{fill:var(--good-soft)}
