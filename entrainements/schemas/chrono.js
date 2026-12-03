@@ -25,7 +25,7 @@
   const nf = (x, d) => { const k = 10 ** (d || 0); return String(Math.round(x * k) / k).replace(".", ","); };
   const GROUPES = [["cmd", "Commandes"], ["bob", "Bobines"], ["pro", "Protections"], ["sor", "Sorties"], ["api", "Automate"], ["ana", "Grandeurs"]];
   const SOUS = { bp_no: "bouton", bp_nf: "bouton", arret_urgence: "arrêt d'urgence", selecteur: "sélecteur", interrupteur: "interrupteur",
-    fdc_no: "fin de course", fdc_nf: "fin de course", capteur: "capteur", capteur3: "capteur", pressostat: "pressostat", flotteur: "interrupteur de niveau", thermostat: "thermostat" };
+    fdc_no: "fin de course", fdc_nf: "fin de course", capteur: "capteur", capteur3: "capteur", pressostat: "pressostat", flotteur: "interrupteur de niveau", thermostat: "thermostat", compteur: "compteur d'eau (impulsions)" };
   const FENETRES = [[10000, "10 s"], [20000, "20 s"], [60000, "1 min"], [120000, "2 min"], [300000, "5 min"]];
   const GARDE = 10 * 60 * 1000;   // on garde 10 minutes d'historique
 
@@ -47,6 +47,7 @@
       if (SOUS[t]) ajouter({ k: "a:" + r, lib: r, sous: SOUS[t], g: "cmd", ty: "bin", lire: (E) => { const a = A(E, r); return a ? !!a.actionne : null; } });
       else if (t === "bobine" || t === "relais") ajouter({ k: "a:" + r, lib: r, sous: t === "bobine" ? "bobine du contacteur" : "bobine du relais", g: "bob", ty: "bin", lire: (E) => { const a = A(E, r); return a ? !!a.alim : null; } });
       else if (t === "telerupteur") ajouter({ k: "a:" + r, lib: r, sous: "télérupteur (1 = basculé)", g: "bob", ty: "bin", lire: (E) => { const a = A(E, r); return a ? !!a.bascule : null; } });
+      else if (t === "pompedos") ajouter({ k: "a:" + r, lib: r, sous: "pompe doseuse (coups)", g: "sor", ty: "bus", lire: (E) => { const a = A(E, r); return a ? (a.alim ? String(a.coups || 0) : "arrêt") : null; } });
       else if (t === "luminaire") ajouter({ k: "a:" + r, lib: r, sous: "luminaire (1 = allumé)", g: "sor", ty: "bin", lire: (E) => { const a = A(E, r); return a ? !!a.alim : null; } });
       else if (t === "baes") ajouter({ k: "a:" + r, lib: r, sous: "BAES (1 = allumé, sur sa batterie)", g: "sor", ty: "bin", lire: (E) => { const a = A(E, r); return a ? !!a.secours : null; } });
       else if (t === "tempo_travail" || t === "tempo_repos") ajouter({ k: "a:" + r, lib: r, sous: t === "tempo_travail" ? "bobine (retard à la mise sous tension)" : "bobine (retard à la coupure)", g: "bob", ty: "bin", lire: (E) => { const a = A(E, r); return a ? !!a.alim : null; } });
@@ -113,6 +114,12 @@
         ajouter({ k: "o:" + r, lib: r, sous: "pression de la chaudière", g: "ana", ty: "ana", min: 0, max: Number(Q.soupape) || 10, fmt: (v) => nf(v, 2) + " bar", lire: (E) => { const a = A(E, r); return a && a.pres != null ? a.pres : null; } });
         ajouter({ k: "n:" + r, lib: r, sous: "niveau d'eau", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => nf(v * 100) + " %", lire: (E) => { const a = A(E, r); return a && a.niv != null ? a.niv : null; } });
         ajouter({ k: "t:" + r, lib: r, sous: "température de l'eau", g: "ana", ty: "ana", auto: true, min: 0, max: 200, fmt: (v) => nf(v) + " °C", lire: (E) => { const a = A(E, r); return a && a.temp != null ? a.temp : null; } });
+      } else if (t === "silo") {
+        ajouter({ k: "o:" + r, lib: r, sous: "vanne (ouverte en haut)", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => (v < 0.01 ? "fermée" : v > 0.99 ? "ouverte" : nf(v * 100) + " %"), lire: (E) => { const a = A(E, r); return a && a.r != null ? a.r : null; } });
+        ajouter({ k: "n:" + r, lib: r, sous: "drêche dans la remorque", g: "ana", ty: "ana", min: 0, max: 2000, fmt: (v) => nf(v) + " kg", lire: (E) => { const a = A(E, r); return a ? (a.remorque ? a.chargeKg || 0 : 0) : null; } });
+      } else if (t === "injection") {
+        ajouter({ k: "o:" + r, lib: r, sous: "dosage (mL de produit par m³ d'eau)", g: "ana", ty: "ana", min: 0, max: Math.max(1, Number(((M && M.parametres(pc)) || {}).cible) || 20) * 1.5, fmt: (v) => nf(v, 1) + " mL/m³", lire: (E) => { const a = A(E, r); return a && a.dosage != null ? a.dosage : null; } });
+        ajouter({ k: "n:" + r, lib: r, sous: "bidon de produit", g: "ana", ty: "ana", min: 0, max: 100, fmt: (v) => nf(v) + " %", lire: (E) => { const a = A(E, r); return a && a.bidon != null ? a.bidon : null; } });
       } else if (t === "station") ajouter({ k: "o:" + r, lib: r, sous: "niveau de la bâche", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => nf(v * 100) + " %", lire: (E) => { const a = A(E, r); return a && a.niv != null ? a.niv : null; } });
     }
     // la pince ampèremétrique, si on la pose : le courant qu'elle mesure (jusqu'à 6 In du plus gros moteur)

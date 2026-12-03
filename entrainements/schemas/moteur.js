@@ -33,7 +33,7 @@
     barriere: "barriere", montecharge: "montecharge", station: "station", differentiel: "differentiel", cpi: "cpi", condensateurs: "condensateurs", irve: "irve", module: "module", frein: "frein", transmetteur: "transmetteur", surpresseur: "surpresseur",
     sonde: "sonde", ssr: "ssr", chauffage: "chauffage", regulateur: "regulateur", four: "four",
     pressostat: "pressostat", flotteur: "flotteur", thermostat: "thermostat", bruleur: "bruleur", afficheur: "afficheur", avertisseur: "klaxon", chaudiere: "chaudiere",
-    telerupteur: "telerupteur", luminaire: "luminaire", prise: "prise", baes: "baes" };
+    telerupteur: "telerupteur", luminaire: "luminaire", prise: "prise", baes: "baes", compteur: "compteur", pompedos: "pompedos", injection: "injection", silo: "silo" };
   // plusieurs contacts pour un même appareil (un pressostat peut avoir un contact à ouverture et un à fermeture, même repère)
   const MULTI = new Set(["bouton", "au", "selecteur", "interrupteur", "fdc", "capteur", "pressostat", "flotteur", "thermostat"]);
   const GRANDEUR = { pressostat: "pression", flotteur: "niveau", thermostat: "temperature" };   // ce que suit le contact
@@ -48,11 +48,14 @@
     barriere: "la barrière", montecharge: "le monte-charge", station: "la station de pompage", module: "le module de sécurité", frein: "le frein", transmetteur: "le transmetteur", surpresseur: "le surpresseur",
     sonde: "la sonde", ssr: "le relais statique", chauffage: "la résistance chauffante", regulateur: "le régulateur", four: "le four",
     pressostat: "le pressostat", flotteur: "l'interrupteur de niveau", thermostat: "le thermostat", bruleur: "le brûleur", afficheur: "l'afficheur", klaxon: "l'avertisseur sonore", chaudiere: "la chaudière",
-    telerupteur: "le télérupteur", luminaire: "le luminaire", prise: "la prise de courant", baes: "le bloc de secours (BAES)" };
+    telerupteur: "le télérupteur", luminaire: "le luminaire", prise: "la prise de courant", baes: "le bloc de secours (BAES)",
+    compteur: "le compteur d'eau", pompedos: "la pompe doseuse", injection: "l'injection de produit", silo: "le silo à drêche" };
   const T_DS = { U: "2/T1", V: "4/T2", W: "6/T3" };   // les sorties d'un démarreur progressif
   // récepteurs simples de l'éclairage du bâtiment (2 décembre) : jugés après le point fixe, comme les voyants
-  const RECEPTEURS_SIMPLES = new Set(["luminaire", "prise", "baes"]);
-  const NOM_RECEPTEUR = { luminaire: "Le luminaire", prise: "La prise", baes: "Le BAES" };
+  const RECEPTEURS_SIMPLES = new Set(["luminaire", "prise", "baes", "pompedos"]);
+  const NOM_RECEPTEUR = { luminaire: "Le luminaire", prise: "La prise", baes: "Le BAES", pompedos: "La pompe doseuse" };
+  const BIDON_L = 20;   // le bidon de produit de l'injection : 20 litres
+  const SILO_KG = 20000, REMORQUE_KG = 2000;   // le silo à drêche : 20 t ; la remorque : 2 t
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // vapeur saturée (chaudière) : la pression relative (bar) d'après la température de l'eau, et l'inverse. Approximation
   // (T/100)⁴ − 1 : 100 °C → 0 bar, 151 °C → 4,2 bar (vrai : 3,9), 175 °C → 8,4 bar (vrai : 7,9)
@@ -148,6 +151,14 @@
           break;
         }
         case "bruleur": Object.assign(d, { alim: false, grille: false, defaut: false, depuis: -1e12, jamais: true }); break;
+        case "silo": Object.assign(d, { niv: clamp((P.stock == null ? 60 : Number(P.stock) || 0) / 100, 0, 1), r: 0, tour: 0, remorque: false, charge: 0, parTerre: 0, bourrages: 0, force: false, forceAvant: false,
+          tombe: false, deborde: false, videDit: false, charges: 0 }); break;   // niv : fraction du silo (20 t) ; r : la vanne (0 fermée, 1 ouverte) ; tour : tours de vis
+        case "pompedos": Object.assign(d, { alim: false, grille: false, entree: false, coups: 0, dernier: -1e12, ko: false, sec: false, trop: false }); break;
+        case "injection": {   // le débit d'eau (m³/h), l'eau passée (m³), le produit injecté (mL), le bidon (% de 20 L), les impulsions
+          const b0 = clamp(P.bidon == null ? 60 : Number(P.bidon) || 0, 0, 100);
+          Object.assign(d, { debit: clamp(Number(P.debit) || 0, 0, 200), vol: 0, prod: 0, bidon: b0, imp: 0, vol0: 0, prod0: 0, sec: false });
+          break;
+        }
         case "afficheur": Object.assign(d, { alim: false, grille: false, val: null, mA: 0, err: false, r1: false, r2: false, tr: null, sonde: null }); break;
         case "klaxon": Object.assign(d, { alim: false, grille: false }); break;
         case "pressostat": case "flotteur": case "thermostat": Object.assign(d, { actionne: false, verrou: false, coince: false }); break;
@@ -387,6 +398,7 @@
       else if (pc.type === "luminaire") charges.push({ pc, d, n1: nd(pc, "a"), n2: nd(pc, "b"), b1: "a", b2: "b", cote: lireTension(P.tension), sorte: "luminaire" });
       else if (pc.type === "baes") charges.push({ pc, d, n1: nd(pc, "a"), n2: nd(pc, "b"), b1: "a", b2: "b", cote: lireTension("230~"), sorte: "baes" });
       else if (pc.type === "prise") charges.push({ pc, d, n1: nd(pc, "L"), n2: nd(pc, "N"), b1: "L", b2: "N", cote: lireTension("230~"), sorte: "prise" });
+      else if (pc.type === "pompedos") charges.push({ pc, d, n1: nd(pc, "L"), n2: nd(pc, "N"), b1: "L", b2: "N", cote: lireTension("230~"), sorte: "pompedos" });
     }
     if (panne && panne.piece && !panne.sorte) for (const ch of charges) if (ch.pc.id === panne.piece) ch.coupee = true;   // bobine ou voyant coupé
     if (panne && panne.sorte === "court") for (const ch of charges) if (ch.pc.id === panne.piece) {   // spires en court-circuit : elle n'attire plus, et relie ses bornes
@@ -574,6 +586,17 @@
       for (const d of bloques) vibrent.add(d.cle);
       return { uf, m };
     }
+    // le dosage mesuré depuis « mesurer » (ou le départ) : mL de produit par m³ d'eau ; rien tant que l'eau n'a pas coulé
+    const dosageDe = (s) => { const v = s.vol - s.vol0; return v > 1e-6 ? (s.prod - s.prod0) / v : null; };
+    function coupPompe(d) {   // un coup de la pompe doseuse : « dose » mL pris dans le bidon de son injection, au plus « cadence » par minute
+      const P = M.parametres(d.principal), cad = clamp(Number(P.cadence) || 120, 1, 600), dose = clamp(Number(P.dose) || 0, 0, 1000);
+      if (t - d.dernier < 60000 / cad - 1e-6) { if (!d.trop) { d.trop = true; log("alerte", `La pompe doseuse ${d.ref} reçoit plus de ${cad} impulsions par minute : elle ne suit pas, des coups sont perdus.`, { refs: [d.ref] }); } return; }
+      d.dernier = t; d.coups++;
+      const s = d.inj; if (!s) return;
+      if (s.bidon <= 1e-9) { if (!s.sec) { s.sec = true; log("alerte", `La pompe doseuse ${d.ref} pompe à vide : le bidon de produit de ${s.ref} est vide. L'eau n'est plus traitée.`, { refs: [d.ref, s.ref] }); } return; }
+      const l = Math.min(dose / 1000, (s.bidon / 100) * BIDON_L);
+      s.prod += l * 1000; s.bidon = Math.max(0, s.bidon - (l / BIDON_L) * 100);
+    }
     let oscilleAvant = false;
     function evaluer() {
       sale = false;
@@ -604,6 +627,16 @@
             if (ch.d.secours !== avant) log(ch.d.secours ? "info" : "info", ch.d.secours ? `${ch.d.ref} : le secteur a disparu, le BAES s'allume sur sa batterie (éclairage d'évacuation).` : `${ch.d.ref} : le secteur est revenu, le BAES s'éteint et recharge sa batterie.`, { refs: [ch.d.ref] });
           }
           if (ch.sorte === "prise") ch.d.terre = potDe(uf, m, nd(ch.pc, "PE")) === "PE";
+          if (ch.sorte === "pompedos") {
+            const d = ch.d, x = nd(ch.pc, "I1"), y = nd(ch.pc, "I2");
+            if (!d.ko) for (const n of [x, y]) {
+              const pn = n >= 0 ? potDe(uf, m, n) : null, i = pn ? info(pn) : null;
+              if (i && i.chaud) { d.ko = true; log("erreur", `L'entrée impulsions de la pompe doseuse ${d.ref} reçoit ${nomPot(pn)} : elle est détruite ! Elle attend un contact sec, sans tension : le contact du compteur d'eau, entre IMP et COM.`, { refs: [d.ref] }); break; }
+            }
+            const e = !d.ko && x >= 0 && y >= 0 && uf.find(x) === uf.find(y);
+            if (e && !d.entree && d.alim) coupPompe(d);
+            d.entree = e;
+          }
           continue;
         }
         if (j.grille && !ch.d.grille) { ch.d.grille = true; log("erreur", `${ch.sorte === "ev" ? "La bobine de l'électrovanne" : ch.sorte === "frein" ? "La bobine du frein" : ch.sorte === "chauffage" ? "La résistance chauffante" : ch.sorte === "klaxon" ? "L'avertisseur sonore" : "Le voyant"} ${ch.d.ref} (${txtTension(ch.cote)}) reçoit ${txtTension(j.u)} : ${ch.sorte === "ev" ? "elle grille" : "il grille"} !`, { refs: [ch.d.ref] }); }
@@ -895,8 +928,8 @@
 
     /* ----- partie opérative animée : chariot sur rail, cuve et pompe, tapis et caisses ----- */
     // Elle lit l'état d'un moteur (sens, vitesse) et actionne des fins de course ou des capteurs, par leurs repères.
-    const systemes = appareils.filter((d) => /^(chariot|cuve|tapis|tri|barriere|montecharge|station|surpresseur|four|chaudiere)$/.test(d.sorte) && d.principal);
-    const NOM_PO = { chariot: "Le chariot", cuve: "La cuve", tapis: "Le tapis", tri: "Le tapis de tri", barriere: "La barrière", montecharge: "Le monte-charge", station: "La station de pompage", surpresseur: "Le surpresseur", four: "Le four", chaudiere: "La chaudière" };
+    const systemes = appareils.filter((d) => /^(chariot|cuve|tapis|tri|barriere|montecharge|station|surpresseur|four|chaudiere|injection|silo)$/.test(d.sorte) && d.principal);
+    const NOM_PO = { chariot: "Le chariot", cuve: "La cuve", tapis: "Le tapis", tri: "Le tapis de tri", barriere: "La barrière", montecharge: "Le monte-charge", station: "La station de pompage", surpresseur: "Le surpresseur", four: "Le four", chaudiere: "La chaudière", injection: "L'injection de produit", silo: "Le silo à drêche" };
     // barrière : la lisse va de 0 (fermée) à 1 (levée) en « duree » secondes. Les voitures roulent sur une voie (x : de −1 à 1,6 ;
     // la lisse en 0 ; x est l'avant de la voiture, longue de 0,4). Une voiture attend au pied de la lisse (avant en −0,06) tant que
     // la lisse n'est pas levée à 90 % ; une fois engagée, elle passe. Sous la lisse (de −0,02 à 0,02), elle l'empêche de descendre
@@ -955,7 +988,7 @@
         if (!d) remarques.push({ niveau: "alerte", texte: `${nom} : aucun appareil ne porte le repère ${r} (${quoi}).`, refs: [s.ref] });
         return d || null;
       };
-      const m = s.sorte === "four" ? null : s.sorte === "chaudiere" ? lien(P.pompe, "sa pompe alimentaire") : lien(P.moteur, cu || s.sorte === "surpresseur" ? "sa pompe" : "son moteur");
+      const m = s.sorte === "four" ? null : s.sorte === "chaudiere" ? lien(P.pompe, "sa pompe alimentaire") : s.sorte === "silo" ? lien(P.vis, "le moteur de sa vis") : lien(P.moteur, cu || s.sorte === "surpresseur" ? "sa pompe" : "son moteur");
       s.mot = m && m.sorte === "moteur" ? m : null;
       if (m && !s.mot) remarques.push({ niveau: "alerte", texte: `${nom} : ${m.ref} n'est pas un moteur.`, refs: [s.ref] });
       const capt = (r, quoi) => {
@@ -994,6 +1027,23 @@
         if (so && !s.so) remarques.push({ niveau: "alerte", texte: `${nom} : ${so.ref} n'est pas une sonde PT100.`, refs: [s.ref] });
         if (s.so) { if (s.so.pilote && s.so.pilote !== s) remarques.push({ niveau: "alerte", texte: `${s.so.ref} mesure pour deux parties opératives.`, refs: [s.so.ref] }); s.so.pilote = s; s.so.piloteRef = s.ref; }
       }
+      else if (s.sorte === "silo") {   // la vanne (électrovanne) et ses fins de course, la rotation de la vis, la remorque, la drêche en bas
+        const v = lien(P.vanne, "l'électrovanne de sa vanne");
+        s.ev = v && v.sorte === "electrovanne" ? v : null;
+        if (v && !s.ev) remarques.push({ niveau: "alerte", texte: `${nom} : ${v.ref} n'est pas une électrovanne (la vanne du silo).`, refs: [s.ref] });
+        s.cO = capt(P.ouverte, "vanne ouverte"); s.cF = capt(P.fermee, "vanne fermée"); s.cR = capt(P.rotation, "rotation de la vis");
+        s.cRm = capt(P.remorque, "remorque présente"); s.cB = capt(P.bas, "drêche en bas du silo");
+      }
+      else if (s.sorte === "injection") {   // le compteur d'eau (son contact), la pompe doseuse
+        const c = lien(P.compteur, "son compteur d'eau");
+        s.cpt = c && c.sorte === "compteur" ? c : null;
+        if (c && !s.cpt) remarques.push({ niveau: "alerte", texte: `${nom} : ${c.ref} n'est pas un compteur d'eau à émetteur d'impulsions.`, refs: [s.ref] });
+        if (s.cpt) { if (s.cpt.pilote && s.cpt.pilote !== s) remarques.push({ niveau: "alerte", texte: `${s.cpt.ref} compte l'eau de deux parties opératives.`, refs: [s.cpt.ref] }); s.cpt.pilote = s; s.cpt.piloteRef = s.ref; }
+        const pd = lien(P.pompe, "sa pompe doseuse");
+        s.pd = pd && pd.sorte === "pompedos" ? pd : null;
+        if (pd && !s.pd) remarques.push({ niveau: "alerte", texte: `${nom} : ${pd.ref} n'est pas une pompe doseuse.`, refs: [s.ref] });
+        if (s.pd) s.pd.inj = s;
+      }
       else if (s.sorte === "barriere") { s.cH = capt(P.haut, "barrière ouverte"); s.cB = capt(P.bas, "barrière fermée"); s.cA = capt(P.amont, "boucle amont"); s.cV = capt(P.aval, "boucle aval"); }
       else if (s.sorte === "montecharge") {
         s.cB = capt(P.bas, "cabine en bas"); s.cH = capt(P.haut, "cabine en haut"); s.cRB = capt(P.ralbas, "ralentissement en bas"); s.cRH = capt(P.ralhaut, "ralentissement en haut");
@@ -1021,11 +1071,11 @@
     }
     /* pressostats, interrupteurs de niveau, thermostats : la partie opérative dont ils suivent la grandeur (réglage « po » ; vide :
        la seule qui a cette grandeur). Sans partie opérative, on les actionne à la main. */
-    const DONNE = { pression: /^(chaudiere|surpresseur)$/, niveau: /^(chaudiere|cuve|station)$/, temperature: /^(chaudiere|four)$/ };
+    const DONNE = { pression: /^(chaudiere|surpresseur)$/, niveau: /^(chaudiere|cuve|station|injection)$/, temperature: /^(chaudiere|four)$/ };
     function valeurGrandeur(s, g) {   // bar, % du tube de niveau (de la cuve), °C
       if (!s) return null;
       if (g === "pression") return s.sorte === "chaudiere" || s.sorte === "surpresseur" ? s.pres : null;
-      if (g === "niveau") return /^(chaudiere|cuve|station)$/.test(s.sorte) ? s.niv * 100 : null;
+      if (g === "niveau") return /^(chaudiere|cuve|station)$/.test(s.sorte) ? s.niv * 100 : s.sorte === "injection" ? s.bidon : null;   // injection : le bidon de produit
       if (g === "temperature") return s.sorte === "chaudiere" || s.sorte === "four" ? s.temp : null;
       return null;
     }
@@ -1081,6 +1131,18 @@
           if (s.cB) poser(s.cB, s.cB.actionne ? s.pos < 0.05 - E : s.pos <= 0.04 + E);
           if (s.cA) poser(s.cA, surZone(s, VOIE.amont[0], VOIE.amont[1]));
           if (s.cV) poser(s.cV, surZone(s, VOIE.aval[0], VOIE.aval[1]));
+        } else if (s.sorte === "silo") {
+          if (s.cO) poser(s.cO, s.cO.actionne ? s.r > 0.95 + E : s.r >= 0.96 - E);
+          if (s.cF) poser(s.cF, s.cF.actionne ? s.r < 0.05 - E : s.r <= 0.04 + E);
+          if (s.cR) poser(s.cR, s.tour - Math.floor(s.tour) < 0.5);
+          if (s.cRm) poser(s.cRm, !!s.remorque);
+          if (s.cB) poser(s.cB, s.cB.actionne ? s.niv > 0.08 + E : s.niv >= 0.1 - E);
+        } else if (s.sorte === "injection") {
+          if (s.cpt && !s.cpt.coince) {
+            const per = clamp(Number(M.parametres(s.cpt.principal).litres) || 10, 0.1, 100000), r = (s.vol * 1000) % per, av = !!s.cpt.actionne;
+            poser(s.cpt, r >= 0.7 * per - 1e-6);
+            if (!av && s.cpt.actionne) s.imp++;
+          }
         } else if (s.sorte === "montecharge") {
           const hAv = !!(s.cH && s.cH.actionne), bAv = !!(s.cB && s.cB.actionne);
           if (s.cB) poser(s.cB, s.cB.actionne ? s.pos < 0.05 - E : s.pos <= 0.04 + E);
@@ -1207,6 +1269,10 @@
           suivre(s, s.temp, t + dt);
         } else if (s.sorte === "chaudiere") {
           integrerChaudiere(s, dt);
+        } else if (s.sorte === "injection") {
+          s.vol += (s.debit / 3600) * (dt / 1000);   // m³
+        } else if (s.sorte === "silo") {
+          integrerSilo(s, dt);
         } else if (s.sorte === "surpresseur") {
           // pompe centrifuge : à la vitesse x (1 à 50 Hz), pression à débit nul pmax·x², débit x·√(1 − p / (pmax·x²)) (clapet
           // anti-retour : rien au-dessus) ; robinets : conso·√(p / pmax) ; le ballon : dp/dt = (débit pompe − robinets)·pmax / duree
@@ -1252,6 +1318,31 @@
          (le tube : un dixième de l'eau de la chaudière) ; la vapeur l'en vide de 1,5 % par seconde pour B ; la purge, de 8 % par seconde ;
        - la soupape s'ouvre à sa pression et se referme 0,5 bar plus bas ; sous 10 % de niveau, la flamme chauffe des tubes sans eau. */
     const NIV_DANGER = 0.1;
+    /* silo à drêche : la vanne suit son électrovanne (course « course » s) ; la vis tourne avec son moteur (sens 1) : un tour en
+       « tour » s à pleine vitesse, « kgtour » kg de drêche par tour, qui tombent dans la remorque (ou par terre). Vanne fermée (moins
+       de la moitié ouverte), la vis pousse la drêche contre elle : elle force (le moteur est bloqué et chauffe). */
+    function integrerSilo(s, dt) {
+      const P = M.parametres(s.principal), crs = clamp(Number(P.course) || 2, 0.2, 30) * 1000, but = s.ev && s.ev.alim && !s.ev.grille ? 1 : 0;
+      s.r = s.r < but ? Math.min(but, s.r + dt / crs) : Math.max(but, s.r - dt / crs);
+      const m = s.mot, marche = tourne(m) && m.sens === 1;
+      s.force = marche && s.r < 0.5 && s.niv > 1e-6;
+      if (s.force) { m.bloque = true; if (!s.forceAvant) { s.bourrages++; log("alerte", `La vis de ${s.ref} pousse la drêche contre la vanne fermée : elle force (bourrage), le moteur ${m.ref} chauffe. Il faut ouvrir la vanne avant de lancer la vis.`, { refs: [s.ref, m.ref] }); } }
+      s.forceAvant = s.force;
+      const v = marche && !m.bloque ? facteurVit(m, false) / (clamp(Number(P.tour) || 1, 0.2, 10) * 1000) : 0;   // tours par ms
+      if (v <= 0) return;
+      const dto = v * dt; s.tour += dto;
+      const kg = Math.min(dto * clamp(Number(P.kgtour) || 20, 1, 1000), s.niv * SILO_KG);
+      if (kg <= 0) { if (!s.videDit) { s.videDit = true; log("info", `Le silo ${s.ref} est vide : la vis tourne à vide.`, { refs: [s.ref] }); } return; }
+      s.niv = Math.max(0, s.niv - kg / SILO_KG);
+      if (s.remorque) {
+        s.charge += kg;
+        if (s.charge > REMORQUE_KG && !s.deborde) { s.deborde = true; log("alerte", `La remorque sous ${s.ref} déborde (plus de ${REMORQUE_KG} kg) : la drêche tombe par terre.`, { refs: [s.ref] }); }
+        if (s.charge > REMORQUE_KG) { s.parTerre += s.charge - REMORQUE_KG; s.charge = REMORQUE_KG; }
+      } else {
+        s.parTerre += kg;
+        if (!s.tombe) { s.tombe = true; log("alerte", `Pas de remorque sous la vanne de ${s.ref} : la drêche tombe par terre !`, { refs: [s.ref] }); }
+      }
+    }
     function integrerChaudiere(s, dt) {
       const P = M.parametres(s.principal), B = 155 / clamp(Number(P.duree) || 60, 10, 3600), ps = clamp(Number(P.soupape) || 10, 0.5, 40);
       const fl = !!(s.br && flammeDe(s.br)), m = s.mot, q = tourne(m) && !m.bloque && m.sens === 1 ? facteurVit(m, false) : 0;
@@ -1388,7 +1479,7 @@
         unite: s.sorte === "four" ? "°C" : s.sorte === "cuve" ? "%" : "bar" };
     }
     function prochainSysteme(s) {
-      if (s.sorte === "surpresseur" || s.sorte === "four" || s.sorte === "chaudiere") return Infinity;   // continu : avancer() va par petits pas (continu())
+      if (s.sorte === "surpresseur" || s.sorte === "four" || s.sorte === "chaudiere" || s.sorte === "injection" || s.sorte === "silo") return Infinity;   // continu : avancer() va par petits pas (continu())
       if (bande(s)) {   // le prochain bord de caisse devant le capteur, dans un sens ou dans l'autre ; et la course du vérin
         let te = Infinity;
         const vt = vitCible(s, true), vm = Math.max(Math.abs(s.vit), Math.abs(vt));
@@ -1581,7 +1672,7 @@
       }
     }
     // une régulation qui tourne, ou un surpresseur qui vit : avancer() va par pas de 50 ms au plus
-    const continu = () => regulateurs.some((d) => d.alim && !d.grille) || systemes.some((s) => s.sorte === "chaudiere" && (s.temp > 20.05 || s.hf > 1e-3 || s.purge || tourne(s.mot) || flammeDe(s.br))) || systemes.some((s) => s.sorte === "four" && (s.chauffe || Math.abs(s.temp - (Number(M.parametres(s.principal).depart) || 20)) > 0.05)) || variateurs.some((d) => d.origine === "PID" && d.alim && !d.defaut && d.ordre !== 0) || systemes.some((s) => s.sorte === "surpresseur" && (s.vitP > 0 || tourne(s.mot) || (s.pres > 1e-3 && s.conso > 0)));
+    const continu = () => regulateurs.some((d) => d.alim && !d.grille) || systemes.some((s) => s.sorte === "injection" && s.debit > 0) || systemes.some((s) => s.sorte === "silo" && (tourne(s.mot) || Math.abs((s.ev && s.ev.alim && !s.ev.grille ? 1 : 0) - s.r) > 1e-9)) || systemes.some((s) => s.sorte === "chaudiere" && (s.temp > 20.05 || s.hf > 1e-3 || s.purge || tourne(s.mot) || flammeDe(s.br))) || systemes.some((s) => s.sorte === "four" && (s.chauffe || Math.abs(s.temp - (Number(M.parametres(s.principal).depart) || 20)) > 0.05)) || variateurs.some((d) => d.origine === "PID" && d.alim && !d.defaut && d.ordre !== 0) || systemes.some((s) => s.sorte === "surpresseur" && (s.vitP > 0 || tourne(s.mot) || (s.pres > 1e-3 && s.conso > 0)));
     function integrer(dt) {
       for (const d of variateurs) { if (d.tr && d.alim) d.ai3 = d.tr.mA; pid(d, dt); }
       for (const d of regulateurs) regPID(d, dt);
@@ -1697,7 +1788,9 @@
       }
       return e;
     }
-    const suitGrandeurs = grandeurs.length > 0 || afficheurs.length > 0;   // des contacts qui suivent une grandeur continue
+    // des contacts qui suivent une grandeur continue (ou les capteurs du silo, l'émetteur d'impulsions du compteur d'eau) :
+    // s'ils basculent en route, on réévalue aussitôt, sans attendre la fin du pas
+    const suitGrandeurs = grandeurs.length > 0 || afficheurs.length > 0 || systemes.some((s) => s.sorte === "silo" || s.sorte === "injection");
     // un moteur qui démarre (ou va démarrer) : on avance par pas de 0,1 s au plus, pour suivre sa pointe de courant
     const demarrage = () => moteurs.some(({ d }) => (d.etatM === "marche" || d.etatM === "surtension") && (d.dem || (!d.tourne && Math.abs(d.w) < 0.05)));
     function avancer(ms) {
@@ -1767,7 +1860,9 @@
         log(v ? "alerte" : "info", v ? `Panne : la tige du vérin de ${d.ref} est bloquée.` : `Panne réparée : la tige du vérin de ${d.ref} bouge de nouveau.`, { refs: [d.ref] });
       } else if (quoi === "regler") {   // potentiomètre, ou molette du variateur : valeur de 0 à 1
         const v = clamp(Number(valeur) || 0, 0, 1);
-        if (S === "potentiometre") d.pos = v; else if (S === "variateur") d.molette = v; else if (S === "cuve" || S === "station" || S === "surpresseur" || S === "chaudiere") d.conso = v; else return false;
+        if (S === "potentiometre") d.pos = v; else if (S === "variateur") d.molette = v; else if (S === "cuve" || S === "station" || S === "surpresseur" || S === "chaudiere") d.conso = v;
+        else if (S === "injection") d.debit = clamp(Number(valeur) || 0, 0, 200);   // l'injection : le débit d'eau en m³/h (pas de 0 à 1)
+        else return false;
       } else if (quoi === "run" || quoi === "stop") { if (S !== "automate") return false; d.run = quoi === "run"; }
       else if (quoi === "isolement") {   // défaut d'isolement : la phase de la borne « valeur » touche la carcasse (la même borne : réparé ; rien : tout réparé)
         if (S !== "moteur" || !d.principal) return false;
@@ -1794,6 +1889,21 @@
         else if (S !== "variateur" || !/^(rpi|rpg|rig|rdg|man)$/.test(o.k) || !Number.isFinite(x)) return false;
         else d.principal.p = Object.assign({}, d.principal.p, { [o.k]: clamp(x, 0, 100) });
       }
+      else if (quoi === "bidon") {   // l'injection : le bidon de produit (en %, ou rempli)
+        if (S !== "injection") return false;
+        d.bidon = clamp(valeur == null ? 100 : Number(valeur) || 0, 0, 100); if (d.bidon > 0) d.sec = false;
+        log("info", `Le bidon de produit de ${d.ref} est à ${Math.round(d.bidon)} %.`, { refs: [d.ref] });
+        appliquerCapteurs();   // le flotteur du bidon suit tout de suite
+      }
+      else if (quoi === "mesurer" && S === "injection") { d.vol0 = d.vol; d.prod0 = d.prod; }   // le dosage se mesure depuis ici
+      else if (quoi === "remorque") {   // le silo : une remorque arrive sous la vanne, ou repart (avec sa charge)
+        if (S !== "silo") return false;
+        const v = valeur == null ? !d.remorque : !!valeur; if (v === d.remorque) return true;
+        if (!v) { log("info", `La remorque repart de ${d.ref} avec ${Math.round(d.charge)} kg de drêche.`, { refs: [d.ref] }); if (d.charge > 0) d.charges++; d.charge = 0; d.deborde = false; }
+        else { d.tombe = false; log("info", `Une remorque vide arrive sous la vanne de ${d.ref}.`, { refs: [d.ref] }); }
+        d.remorque = v; appliquerCapteurs();   // le détecteur de remorque la voit tout de suite
+      }
+      else if (quoi === "remplir") { if (S !== "silo") return false; d.niv = clamp(valeur == null ? 1 : Number(valeur) || 0, 0, 1); d.videDit = false; log("info", `Le silo ${d.ref} est rempli à ${Math.round(d.niv * 100)} %.`, { refs: [d.ref] }); appliquerCapteurs(); }
       else if (quoi === "mesurer") {   // surpresseur : on repart de la pression actuelle pour noter le plus haut et le plus bas
         if (S !== "surpresseur" && S !== "cuve" && S !== "four" && S !== "chaudiere") return false;
         const v = S === "cuve" ? d.niv * 100 : S === "four" ? d.temp : d.pres; d.pic = v; d.creux = v;
@@ -1955,6 +2065,19 @@
         if (s.purge) L.push({ niveau: "info", texte: `La vanne de purge de la chaudière ${s.ref} est ouverte : le niveau d'eau baisse.`, refs: [s.ref] });
         if (!s.br && String(M.parametres(s.principal).bruleur || "").trim() === "") L.push({ niveau: "info", texte: `La chaudière ${s.ref} n'a pas de brûleur (réglage « Brûleur ») : rien ne la chauffe.`, refs: [s.ref] });
       }
+      for (const s of systemes) if (s.sorte === "silo") {
+        if (s.force) L.push({ niveau: "alerte", texte: `La vis de ${s.ref} force contre la vanne fermée (bourrage) : ouvre la vanne d'abord (fin de course « vanne ouverte »), puis lance la vis.`, refs: [s.ref] });
+        if (s.parTerre > 0.5) L.push({ niveau: "alerte", texte: `${Math.round(s.parTerre)} kg de drêche sont tombés par terre sous ${s.ref} : la vis ne doit tourner que si une remorque est là, et s'arrêter avant qu'elle déborde.`, refs: [s.ref] });
+        if (s.niv <= 1e-9) L.push({ niveau: "info", texte: `Le silo ${s.ref} est vide (bouton « Remplir le silo » sur sa carte).`, refs: [s.ref] });
+      }
+      for (const s of systemes) if (s.sorte === "injection") {
+        if (s.sec || s.bidon <= 1e-9) L.push({ niveau: "alerte", texte: `Le bidon de produit de ${s.ref} est vide : l'eau n'est plus traitée. Un interrupteur de niveau sur le bidon (monté sur ${s.ref}) doit le signaler, et arrêter la pompe doseuse.`, refs: [s.ref] });
+        if (!s.cpt && String(M.parametres(s.principal).compteur || "").trim() === "") L.push({ niveau: "info", texte: `${s.ref} n'a pas de compteur d'eau (réglage « Compteur ») : rien ne compte l'eau qui passe.`, refs: [s.ref] });
+      }
+      for (const d of appareils) if (d.sorte === "pompedos" && d.principal) {
+        if (d.ko) L.push({ niveau: "erreur", texte: `L'entrée impulsions de la pompe doseuse ${d.ref} est détruite (une tension l'a atteinte) : elle attend un contact sec. Corrige le schéma, puis « Tout remettre à zéro ».`, refs: [d.ref] });
+        else if (d.alim && !d.inj) L.push({ niveau: "info", texte: `La pompe doseuse ${d.ref} n'est nommée par aucune injection (réglage « Pompe doseuse » de la partie opérative) : elle ne pique dans aucun bidon.`, refs: [d.ref] });
+      }
       for (const d of bruleurs) if (d.defaut) L.push({ niveau: "alerte", texte: `Le brûleur ${d.ref} est en sécurité (défaut de flamme) : réarme-le (son bouton, sur sa carte ou en cliquant dessus).`, refs: [d.ref] });
       for (const d of grandeurs) {
         if (d.verrou) L.push({ niveau: "alerte", texte: `${d.ref} (${NOM_SORTE[d.sorte]} de sécurité) est verrouillé : réarme-le quand ${d.grandeur === "niveau" ? "le niveau d'eau sera revenu" : d.grandeur === "pression" ? "la pression sera redescendue" : "la température sera redescendue"}.`, refs: [d.ref] });
@@ -2044,6 +2167,12 @@
         if (d.sorte === "tri") Object.assign(o, { r: d.r, bac1: d.bac1, bac2: d.bac2, cote: d.cote, cr: ac(d.cR), cs: ac(d.cS), ev: d.ev ? !!d.ev.alim : null, coince: !!d.coince });
         if (d.sorte === "four") Object.assign(o, { po: 1, temp: d.temp, tvue: d.tvue, porte: d.porte, chauffe: d.chauffe, tmax: clamp(Number(M.parametres(d.principal).tmax) || 300, 30, 1500), chauf: d.chauf ? d.chauf.ref : null, so: d.so ? d.so.ref : null });
         if (d.sorte === "regulateur") Object.assign(o, { alim: d.alim, grille: d.grille, sortie: d.sortie, pv: d.pv, u: d.u, sonde: d.sonde ? d.sonde.ref : null, sp: Number(M.parametres(d.principal).sp) || 0 });
+        if (d.sorte === "silo") Object.assign(o, { po: 1, niv: d.niv, r: d.r, tour: d.tour, tours: Math.floor(d.tour + 1e-9), remorque: !!d.remorque, charge: d.charge, sol: d.parTerre > 0.5, force: !!d.force,
+          vis: d.mot ? d.mot.ref : null, ev: d.ev ? d.ev.ref : null, tourne: !!(tourne(d.mot) && d.mot.sens === 1 && !d.mot.bloque), ouvre: !!(d.ev && d.ev.alim), refs: { o: d.cO && d.cO.ref, f: d.cF && d.cF.ref, r: d.cR && d.cR.ref, rm: d.cRm && d.cRm.ref, b: d.cB && d.cB.ref } });
+        if (d.sorte === "injection") Object.assign(o, { po: 1, debit: d.debit, vol: d.vol, prod: d.prod, bidon: d.bidon, imp: d.imp, sec: !!d.sec, dosage: dosageDe(d), cible: Number(M.parametres(d.principal).cible) || 0,
+          cpt: d.cpt ? d.cpt.ref : null, pd: d.pd ? d.pd.ref : null, cptOn: !!(d.cpt && d.cpt.actionne), pompeOn: !!(d.pd && d.pd.alim), coups: d.pd ? d.pd.coups : 0,
+          marques: grandeurs.filter((x) => x.pilote === d).map((x) => { const Q = M.parametres(x.principal); return { ref: x.ref, seuil: Number(Q.seuil) || 0, on: !!x.actionne, verrou: !!x.verrou }; }) });
+        if (d.sorte === "pompedos") Object.assign(o, { alim: d.alim, entree: !!d.entree, coups: d.coups, ko: !!d.ko });
         if (d.sorte === "chaudiere") Object.assign(o, { po: 1, temp: d.temp, pres: d.pres, niv: d.niv, conso: d.conso, chauffe: d.chauffe, hf: d.hf, pompe: d.alimente, purge: d.purge, soupape: d.soupape, asec: d.asec, noye: d.noye, envers: d.envers,
           ps: clamp(Number(M.parametres(d.principal).soupape) || 10, 0.5, 40), br: d.br ? d.br.ref : null, mot: d.mot ? d.mot.ref : null, flamme: flammeDe(d.br), brDefaut: !!(d.br && d.br.defaut),
           prevent: !!(d.br && d.br.alim && !d.br.defaut && !flammeDe(d.br)),
@@ -2069,8 +2198,11 @@
           "vit", "butee", "butees", "niv", "conso", "deborde", "debords", "vide", "envers", "piloteRef", "bloque", "vues", "bac", "entrees", "r", "bac1", "bac2", "cote", "coince",
           "passees", "chocs", "surVoiture", "porte", "dangers", "danger", "brusques", "main", "alarme", "pointe", "dem", "sorties", "discord", "soude", "c1", "c2", "glisse", "glissades", "contreFrein", "forcages", "chutes",
           "pres", "vitP", "pic", "creux", "ecart", "mA", "x", "ai3", "pv", "pidU", "pidE", "pidI", "temp", "tvue", "chauffe", "sortie", "u",
-          "verrou", "val", "err", "r1", "r2", "purge", "soupape", "soupapes", "asec", "asecs", "noye", "nPic", "nCreux", "alimente", "bascule", "secours"]) if (d[k] !== undefined) o[k] = Array.isArray(d[k]) ? d[k].slice() : d[k];
+          "verrou", "val", "err", "r1", "r2", "purge", "soupape", "soupapes", "asec", "asecs", "noye", "nPic", "nCreux", "alimente", "bascule", "secours", "debit", "vol", "prod", "bidon", "imp", "coups", "entree", "sec"]) if (d[k] !== undefined) o[k] = Array.isArray(d[k]) ? d[k].slice() : d[k];
         if (d.sorte === "barriere") o.voitures = d.voitures.length;
+        if (d.sorte === "pompedos") o.ko = !!d.ko;
+        if (d.sorte === "silo") Object.assign(o, { niv: d.niv, r: d.r, tours: Math.floor(d.tour + 1e-9), remorque: !!d.remorque, chargeKg: d.charge, parTerre: d.parTerre, bourrages: d.bourrages, force: !!d.force, charges: d.charges });
+        if (d.sorte === "injection") { o.dosage = dosageDe(d); o.mesure = Math.max(0, d.vol - d.vol0); }   // l'eau passée depuis « Mesurer » (m³)
         if (d.sorte === "station") o.pompes = d.mots.map((m) => pompeSt(m, false) > 0);
         if (A_BOBINE.has(d.sorte)) o.prog = progression(d);
         if (d.sorte === "automate") { o.api = d.api.etat(); o.erreurs = d.api.erreurs.length; o.ko = [...d.ko]; }
@@ -2315,11 +2447,11 @@
       const dipole = (pc, b1, b2, A, phi) => { const g = argDiff(pot(nd(pc, b1)), pot(nd(pc, b2))); if (!g) return; const I = pol(A, g.deg - phi); entre(pc, b1, I); entre(pc, b2, neg(I)); };
       const VA = { bobine: (pc) => (pc.type === "bobine" ? 8 : 3), voyant: () => 1.5, ev: () => 5, capteur3: () => 0.36, module: () => 3, frein: () => 40, ssr: () => 0.3, regulateur: () => 5, chauffage: (pc) => (Number(M.parametres(pc).puissance) || 2) * 1000,
         klaxon: () => 10, afficheur: () => 4, bruleur: (pc) => { const d = devDe.get(pc.id); return d && flammeDe(d) ? 250 : 180; },   // brûleur : son ventilateur, et l'allumage
-        luminaire: (pc) => { const P = M.parametres(pc); return Math.max(1, Number(P.watts) || 36) * Math.max(1, Number(P.nb) || 1) / 0.95; }, prise: (pc) => Number(M.parametres(pc).charge) || 0, baes: () => 2 };
+        luminaire: (pc) => { const P = M.parametres(pc); return Math.max(1, Number(P.watts) || 36) * Math.max(1, Number(P.nb) || 1) / 0.95; }, prise: (pc) => Number(M.parametres(pc).charge) || 0, baes: () => 2, pompedos: () => 30 };
       const secondaire = new Map();   // transformateur : la puissance de ce qu'il alimente
       for (const ch of charges) {
         if (!ch.d.alim || ch.sorte === "transfo") continue;
-        const va = VA[ch.sorte](ch.pc), phi = ch.sorte === "voyant" || ch.sorte === "chauffage" || ch.sorte === "prise" || ch.sorte === "baes" || !ch.cote.ac ? 0 : ch.sorte === "luminaire" ? 18 : 60;   // luminaire LED : cos φ 0,95
+        const va = VA[ch.sorte](ch.pc), phi = ch.sorte === "voyant" || ch.sorte === "chauffage" || ch.sorte === "prise" || ch.sorte === "baes" || !ch.cote.ac ? 0 : ch.sorte === "luminaire" ? 18 : ch.sorte === "pompedos" ? 30 : 60;   // luminaire LED : cos φ 0,95
         if (!(va > 0)) continue;
         dipole(ch.pc, ch.b1, ch.b2, va / ch.cote.v, phi);
         const p1 = pot(ch.n1) || "", p2 = pot(ch.n2) || "", k = [p1, p2].find((x) => x.indexOf("T:") === 0);
@@ -2450,6 +2582,21 @@
       const sur = fo ? "10 s" : "3 s";
       return { ok: b.ecart <= attendu + 1e-6, dit: b.ecart > attendu ? `${g} oscille encore (${fb(b.ecart)} d'écart sur ${sur})` : `${g} est stable`, attendu: `${g} doit être stable (moins de ${fb(attendu)} d'écart sur ${sur})` };
     }
+    const mrm = /^remorque:(.+)$/.exec(ref);
+    if (mrm) {   // le silo : la charge de la remorque (kg), entre [mini, maxi]
+      const b = E.appareils[mrm[1]];
+      if (!b || b.sorte !== "silo") return { ok: false, dit: `je ne trouve pas le silo ${mrm[1]} dans ton schéma` };
+      const v = b.chargeKg || 0;
+      return { ok: v >= attendu[0] - 1e-6 && v <= attendu[1] + 1e-6, dit: b.remorque ? `la remorque contient ${Math.round(v)} kg de drêche` : "il n'y a pas de remorque", attendu: `la remorque doit contenir entre ${attendu[0]} et ${attendu[1]} kg` };
+    }
+    if (a && a.sorte === "silo" && attendu === "propre") return { ok: !a.bourrages && !(a.parTerre > 0.5), dit: `${a.bourrages ? "la vis a forcé contre la vanne fermée" : "pas de bourrage"} ; ${a.parTerre > 0.5 ? Math.round(a.parTerre) + " kg de drêche par terre" : "rien par terre"}`, attendu: "jamais de bourrage, jamais de drêche par terre" };
+    const mdo = /^dose:(.+)$/.exec(ref);
+    if (mdo) {   // l'injection : le dosage mesuré depuis « mesurer » (mL de produit par m³ d'eau), entre [mini, maxi]
+      const b = E.appareils[mdo[1]];
+      if (!b || b.sorte !== "injection") return { ok: false, dit: `je ne trouve pas l'injection ${mdo[1]} dans ton schéma` };
+      const v = b.dosage, fd = (x) => String(Math.round(x * 10) / 10).replace(".", ",");
+      return { ok: v != null && v >= attendu[0] - 1e-9 && v <= attendu[1] + 1e-9, dit: v == null ? "l'eau n'a pas encore coulé" : `le dosage est de ${fd(v)} mL de produit par m³ d'eau`, attendu: `le dosage doit être entre ${fd(attendu[0])} et ${fd(attendu[1])} mL par m³` };
+    }
     const mnv = /^(nmax|nmin):(.+)$/.exec(ref);
     if (mnv) {   // chaudière : le niveau d'eau le plus haut (« nmax:PO1 », au plus) ou le plus bas (« nmin:PO1 », au moins) depuis « mesurer », en %
       const b = E.appareils[mnv[2]];
@@ -2564,6 +2711,7 @@
     if (a.sorte === "telerupteur") return { ok: !!a.bascule === !!attendu, dit: `les contacts de ${ref} sont ${a.bascule ? "basculés (travail)" : "au repos"}`, attendu: `les contacts de ${ref} doivent être ${attendu ? "basculés (travail)" : "au repos"}` };
     if (a.sorte === "luminaire") return { ok: !!a.alim === !!attendu, dit: `${ref} ${a.alim ? "est allumé" : "est éteint"}`, attendu: `${ref} doit être ${attendu ? "allumé" : "éteint"}` };
     if (a.sorte === "baes") return { ok: !!a.secours === !!attendu, dit: `${ref} ${a.secours ? "est allumé (secours, sur sa batterie)" : a.alim ? "est en veille (le secteur est là)" : "est éteint"}`, attendu: `${ref} doit ${attendu ? "s'allumer (secours)" : "rester éteint"}` };
+    if (a.sorte === "pompedos") return { ok: !!a.alim === !!attendu, dit: `la pompe doseuse ${ref} ${a.alim ? "est alimentée" : "n'est pas alimentée"}`, attendu: `la pompe doseuse ${ref} doit ${attendu ? "être" : "ne pas être"} alimentée` };
     if (a.sorte === "prise") return { ok: !!a.alim === !!attendu, dit: `${ref} ${a.alim ? "a du courant" : "n'a pas de courant"}`, attendu: `${ref} doit ${attendu ? "avoir" : "ne pas avoir"} du courant` };
     if (GRANDEUR[a.sorte]) return { ok: !!a.actionne === !!attendu, dit: `${ref} ${a.actionne ? "est actionné" : "est au repos"}${a.verrou ? " (verrouillé)" : ""}`, attendu: `${ref} doit être ${attendu ? "actionné" : "au repos"}` };
     if (a.sorte === "surpresseur") {
@@ -2632,7 +2780,7 @@
   function essaiAuto(schema) {
     const sim = simulation(schema), A = sim.etat().appareils;
     const refs = Object.keys(A).filter((r) => r && r[0] !== "?").sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
-    const OBS = new Set(["contacteur", "relais", "travail", "repos", "voyant", "electrovanne", "frein", "moteur", "thermique", "differentiel", "cpi", "klaxon", "bruleur", "telerupteur", "luminaire", "baes"]);
+    const OBS = new Set(["contacteur", "relais", "travail", "repos", "voyant", "electrovanne", "frein", "moteur", "thermique", "differentiel", "cpi", "klaxon", "bruleur", "telerupteur", "luminaire", "baes", "pompedos"]);
     const CMD = new Set(["bouton", "au", "selecteur", "interrupteur", "fdc", "capteur", "thermique", "pressostat", "flotteur", "thermostat"]);
     const observes = refs.filter((r) => OBS.has(A[r].sorte)), commandes = refs.filter((r) => CMD.has(A[r].sorte) && !A[r].piloteRef);
     let tmax = 0;

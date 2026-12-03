@@ -537,9 +537,9 @@
   /* ---------- les exemples ---------- */
   /* ---------- les systèmes du labo : barrière, monte-charge, station de pompage ---------- */
   // jusqu'à 8 entrées sans croisement : les appareils en ligne (tous les 6 pas), leurs fils descendent en escalier vers %I0.k
-  function entreesP(b, ax, L) {
+  function entreesP(b, ax, L, pot) {   // pot : le potentiel des entrées (+24 V ; la phase L pour l'automate 230 V)
     const yd = L.length > 7 ? 5 : 7, yb = yd - 5, x0 = ax - 5, xs = L.map((_, k) => x0 + 6 * k);
-    b.p("alim", ax - 8, yb - 3, "", { pot: "+24" }, 0);
+    b.p("alim", ax - 8, yb - 3, "", { pot: pot || "+24" }, 0);
     b.f([ax - 11, 18], [ax - 11, yb], [xs[xs.length - 1], yb]).f([ax - 8, yb - 1], [ax - 8, yb]);
     L.forEach(([type, ref, p], k) => {
       const x = xs[k]; b.p(type, x, yd, ref, p);
@@ -556,7 +556,7 @@
     b.f([xl, 15], [xl, 16]);
     if (o.th) { b.p("contact_th_nf", xl, 26, o.th, { num: "95-96" }); b.f([xl, 22], [xl, 23]).f([xl, 29], [xl, 30], [ax - 11, 30]); }
     else b.f([xl, 22], [xl, 30], [ax - 11, 30]);
-    const n = L.length, X = L.map((_, i) => ax - 2 + 6 * i);
+    const n = L.length, X = L.map((_, i) => ax - 2 + (o.pas || 6) * i);   // o.pas : l'écart entre deux récepteurs (une électrovanne est plus large)
     L.forEach(([k, ch], i) => {
       const xq = ax - 9 + 2 * k, r = 31 + (n - 1 - i), x = X[i], deux = ch.length > 1;
       b.f([xq, 30], [xq, r], [x, r], [x, deux ? 35 : 42]);
@@ -870,6 +870,12 @@
     { id: "four", titre: "Four : régulation PID de la température", niveau: "Régulation PID",
       resume: "Le régulateur REG1 lit la température du four par sa sonde PT100 B1 et commande la résistance E1 par le relais statique KS1 : sa sortie s'allume par impulsions, plus ou moins longues (période de 2 s). Consigne 150 °C, bande proportionnelle Xp 10 °C, Ti 40 s, Td 5 s. Ouvre la porte du four (carte du four) : il perd sa chaleur, le régulateur chauffe plus. Change les réglages en marche (carte de REG1) et regarde la température dans le chronogramme : sans Ti, elle reste sous la consigne ; une bande trop étroite la fait osciller.",
       construire() { return exempleFour(); } },
+    { id: "silo", titre: "Silo à drêche : automate 230 V (type LOGO!), vis et vanne (GRAFCET)", niveau: "Projet silo",
+      resume: "S1 : la vanne s'ouvre, puis la vis tourne ; l'automate compte ses tours (B3) et arrête à 50 tours (1 000 kg dans la remorque). Sans remorque, vanne fermée ou silo vide, rien ne part ; S2 arrête tout.",
+      construire() { return exempleSilo(); } },
+    { id: "injection", titre: "Injection automatique du produit de traitement (tour de ruissellement)", niveau: "Projet injection",
+      resume: "Le compteur d'eau B1 (10 L par impulsion) commande la pompe doseuse M1 (0,2 mL par coup) : 20 mL de produit par m³ d'eau. L'interrupteur de niveau B2 du bidon arrête la pompe et allume H2 quand il est presque vide.",
+      construire() { return exempleInjection(); } },
     { id: "eclairage", titre: "Éclairage d'un magasin : télérupteur, BAES et prises", niveau: "Bâtiment",
       resume: "Un différentiel 30 mA en tête. Éclairage : S1 et S2 (en parallèle) font basculer le télérupteur TL1, qui allume les luminaires E1 et E2 ; le BAES E3, sur le même départ, s'allume quand Q2 s'ouvre. Prises : XD1 et XD2 2P+T, avec la terre.",
       construire() { return exempleEclairage(); } },
@@ -1170,6 +1176,66 @@
     b.f([55, 21], [55, 25], [69, 25]).f([57, 21], [57, 24], [71, 24]).f([53, 26], [73, 26]);
     b.f([60, 25], [60, 28]).f([62, 24], [62, 28]).f([64, 26], [64, 28]).f([69, 25], [69, 28]).f([71, 24], [71, 28]);
     if (!o.sansTerre) b.f([73, 26], [73, 28]);
+    return b.s;
+  }
+
+  /* ---------- l'injection automatique du produit de traitement (2 décembre, projet « Injection automatique, tour de ruissellement ») :
+     S1 met en service (H1) ; la pompe doseuse M1 est alimentée par le contact 13-14 de l'interrupteur de niveau B2 du bidon
+     (fermé tant qu'il reste du produit) ; le contact du compteur d'eau B1 (10 L par impulsion) est câblé sur son entrée
+     impulsions ; B2 21-22 allume H2 quand le bidon est presque vide. 0,2 mL par coup tous les 10 L : 20 mL par m³ ---------- */
+  function exempleInjection(o) {
+    o = o || {};
+    const b = plan(o.titre || "Injection automatique du produit de traitement (tour de ruissellement)");
+    b.p("alim", 4, -1, "", { pot: "L" }, 0); b.p("alim", 8, -1, "", { pot: "N" }, 0);
+    b.p("disjoncteur", 5, 6, "Q1", { poles: 2, cal: 2 });
+    b.f([4, 1], [4, 3]).f([8, 1], [8, 2], [6, 2], [6, 3]);
+    b.f([6, 9], [6, 10], [54, 10], [54, 46], [10, 46]);   // le neutre, après Q1, jusqu'en bas
+    b.p("interrupteur", 4, 16, "S1", { nom: "Marche", num: "13-14" });
+    b.p("voyant", 10, 26, "H1", { nom: "En service", couleur: "blanc" });
+    const B2 = { seuil: 10, ecart: 2, rearm: "auto", po: "PO1" };
+    b.p("flotteur", 20, 26, "B2", Object.assign({ nom: "Bidon", contact: "nf", num: "21-22" }, B2)); b.p("voyant", 20, 36, "H2", { nom: "Bidon vide", couleur: "orange" });
+    b.p("flotteur", 30, 26, "B2", Object.assign({ nom: "Bidon", contact: "no", num: "13-14" }, B2));
+    b.p("pompedos", 30, 36, "M1", Object.assign({ nom: "Pompe doseuse", dose: 0.2, cadence: 120 }, o.pompe || {}));
+    b.p("compteur", 42, 36, "B1", Object.assign({ nom: "Compteur d'eau", num: "13-14", litres: 10 }, o.compteur || {}), 2);
+    b.f([4, 9], [4, 13]).f([4, 19], [4, 21], [30, 21]);
+    b.f([10, 21], [10, 23]).f([10, 29], [10, 46]).f([20, 21], [20, 23]).f([20, 29], [20, 33]).f([20, 39], [20, 46]);
+    b.f([30, 21], [30, 23]).f([30, 29], [30, 33]).f([30, 39], [30, 46]);
+    if (!o.nonCable) b.f([34, 35], [37, 35], [37, 33], [42, 33]).f([34, 37], [39, 37], [39, 39], [42, 39]);
+    b.p("injection", 76, 30, "PO1", Object.assign({ compteur: "B1", pompe: "M1", debit: 10, bidon: 60, cible: 20 }, o.injection || {}));
+    return b.s;
+  }
+
+  /* ---------- le silo à drêche (2 décembre, projet « Automatisation du silo à drêche ») : un automate 230 V (comme une LOGO!
+     230RCE) remplace la logique à relais. S1 (chargement) : si la remorque est là (B4), la vanne fermée (B2), de la drêche dans le
+     silo (B5) et le relais thermique F1 bon, la vanne s'ouvre (YV1) ; vanne ouverte (B1), la vis tourne (KM1) ; le compteur C0
+     compte ses tours (B3) ; à 50 tours (1 000 kg), la vis s'arrête et la vanne se ferme. S2 (arrêt), la remorque qui part ou
+     F1 arrêtent tout. H1 : chargement en cours ; H2 : silo vide ou relais thermique déclenché. ---------- */
+  const NOMS_SILO = { "%I0.0": "S1", "%I0.1": "S2", "%I0.2": "B1", "%I0.3": "B2", "%I0.4": "B3", "%I0.5": "B4", "%I0.6": "B5", "%I0.7": "F1",
+    "%Q0.0": "KM1", "%Q0.1": "YV1", "%Q0.2": "H1", "%Q0.3": "H2" };
+  function progSilo(tours) {
+    const n = tours || 50;
+    return { lang: "grafcet", noms: Object.assign({}, NOMS_SILO), grafcet: {
+      etapes: [{ n: 0, init: true, com: "attente, compteur à 0", actions: [{ t: "r", v: "%C0" }, { t: "n", v: "%Q0.3", si: "/B5 + /F1" }] },
+        { n: 1, com: "ouvrir la vanne", actions: [{ t: "n", v: "%Q0.1" }, { t: "n", v: "%Q0.2" }] },
+        { n: 2, com: "la vis tourne", actions: [{ t: "n", v: "%Q0.1" }, { t: "n", v: "%Q0.0" }, { t: "n", v: "%Q0.2" }] },
+        { n: 3, com: "un tour de plus", actions: [{ t: "n", v: "%Q0.1" }, { t: "n", v: "%Q0.0" }, { t: "n", v: "%Q0.2" }, { t: "inc", v: "%C0" }] },
+        { n: 4, com: "fermer la vanne", actions: [{ t: "n", v: "%Q0.2" }] }],
+      transitions: [{ de: [0], vers: [1], r: "S1 · B4 · B2 · B5 · F1" }, { de: [1], vers: [2], r: "B1" }, { de: [1], vers: [4], r: "/S2 + /B4 + /F1" },
+        { de: [2], vers: [3], r: "↑B3" }, { de: [3], vers: [2], r: `C0.V < ${n}` }, { de: [3], vers: [4], r: `C0.V >= ${n}` },
+        { de: [2], vers: [4], r: "/S2 + /B4 + /F1" }, { de: [4], vers: [0], r: "B2" }] } };
+  }
+  function exempleSilo(o) {
+    o = o || {};
+    const b = plan(o.titre || "Silo à drêche : automate 230 V (type LOGO!), vis et vanne (GRAFCET)");
+    puissanceDirecte(b);
+    const ax = 52, ap = automate230(b, ax, progSilo(o.tours));
+    if (o.sansProg) ap.prog = SA.validerProg({ lang: "grafcet", noms: progSilo().noms });
+    entreesP(b, ax, [["bp_no", "S1", { nom: "Chargement", num: "13-14" }], ["bp_nf", "S2", { nom: "Arrêt", num: "11-12" }], ["fdc_no", "B1", { nom: "Vanne ouverte", num: "13-14" }],
+      ["fdc_no", "B2", { nom: "Vanne fermée", num: "13-14" }], ["capteur", "B3", { nom: "Rotation vis", num: "13-14" }], ["capteur", "B4", { nom: "Remorque", num: "13-14" }],
+      ["capteur", "B5", { nom: "Drêche en bas", num: "13-14" }], ["contact_th_nf", "F1", { num: "95-96" }]], "L");
+    sortiesP(b, ax, [[0, [["bobine", "KM1", { nom: "Vis", tension: "230~" }]]], [1, [["electrovanne", "YV1", { nom: "Vanne", tension: "230~" }]]],
+      [2, [["voyant", "H1", { nom: "Chargement", couleur: "vert", tension: "230~" }]]], [3, [["voyant", "H2", { nom: "Défaut", couleur: "rouge", tension: "230~" }]]]], { fusible: "F2", pas: 8 });
+    b.p("silo", 98, 41, "PO1", Object.assign({ vis: "M1", vanne: "YV1", ouverte: "B1", fermee: "B2", rotation: "B3", remorque: "B4", bas: "B5", stock: 60, course: 2, kgtour: 20, tour: 1 }, o.silo || {}));
     return b.s;
   }
 
@@ -1964,7 +2030,7 @@
       { q: "Dans la branche de KM1, clique sur le contact qui empêche KM1 et KM2 de coller ensemble.", bon: [["KM2", "contact_nf"]], expl: "KM2 21-22 au-dessus de la bobine KM1 : le verrouillage électrique, câblé en plus du programme." }] }
   ];
 
-  const API = { DEPANNAGES, EXEMPLES, DEFIS, PARCOURS, LECTURES, inversion, plan, progMA, progChariot, progVariateur, progCuve, progTapisGrafcet, progTapisLadder, progTri, progTriSurveille, exempleApiLadder, exempleApi230, exempleEclairage, exempleApiGrafcet, exempleVariateurApi, exempleVariateurPot, exempleCuve, exempleVaEtVient, exempleTapis, exempleTri, exempleTriSurveille,
+  const API = { DEPANNAGES, EXEMPLES, DEFIS, PARCOURS, LECTURES, inversion, plan, progMA, progChariot, progVariateur, progCuve, progTapisGrafcet, progTapisLadder, progTri, progTriSurveille, exempleApiLadder, exempleApi230, exempleEclairage, exempleInjection, exempleSilo, progSilo, exempleApiGrafcet, exempleVariateurApi, exempleVariateurPot, exempleCuve, exempleVaEtVient, exempleTapis, exempleTri, exempleTriSurveille,
     progBarriere, progMonteCharge, progStation, exempleBarriere, exempleMonteCharge, exempleStation, exempleChaudiere,
     puissanceMoteurs, progFeux, exempleFeux, departDeuxPostes, departACoups, departEtoileTriangle, departCascade };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasExemples = API;

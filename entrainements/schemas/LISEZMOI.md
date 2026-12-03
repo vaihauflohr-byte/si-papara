@@ -223,6 +223,29 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
      - **BAES** (« Récepteurs », repère E) : alimenté, il reste en veille et charge sa batterie ; quand son alimentation
        disparaît (disjoncteur ouvert), il s'allume (« secours », vert). On le prend sur le circuit d'éclairage du local,
        en amont de l'interrupteur ou du télérupteur.
+   - **Injection automatique** (2 décembre, projet « injection automatique » d'une tour de ruissellement) :
+     - **Compteur d'eau à émetteur d'impulsions** (catégorie « Commande », repère B) : son contact sec (ILS, 13-14) se
+       ferme brièvement tous les 10 L (réglable : 1 à 1 000 L par impulsion). C'est l'eau de la partie opérative
+       « injection » qui le fait battre (on ne le manœuvre pas).
+     - **Pompe doseuse** (« Récepteurs », repère M) : L et N en haut et en bas (230 V) ; à droite, son entrée
+       d'impulsions IMP et COM, à relier au contact sec du compteur. À chaque impulsion (alimentée), elle donne un coup :
+       0,2 mL par coup (réglable), 120 coups par minute au plus. Une tension sur IMP détruit son entrée (elle attend un
+       contact sec, pas la phase).
+     - **Injection** (partie opérative, « Systèmes ») : la conduite d'eau, le compteur (FQ), le point d'injection, la
+       pompe sur son bidon, la tour de ruissellement. Elle nomme son compteur et sa pompe ; on règle le débit d'eau
+       (m³/h), le bidon (%) et le dosage visé (mL de produit par m³ d'eau). Un interrupteur de niveau « Monté sur »
+       l'injection suit le bidon. Sur sa carte : le curseur du débit, « Bidon plein », « Bidon presque vide », « Mesurer »
+       (on repart de zéro pour le dosage) ; le dosage mesuré, l'eau, le produit, les impulsions, les coups.
+   - **Silo à drêche** (2 décembre, projet « automatisation du silo à drêche » d'une brasserie) : partie opérative
+     (« Systèmes »), schéma de procédé : le silo et sa drêche, la vis d'extraction et son moteur (M1, sens 1), la goulotte
+     et sa vanne guillotine (électrovanne YV1 : alimentée, elle s'ouvre en 2 s ; un ressort la referme), la remorque. Ses
+     capteurs, nommés par leur repère : vanne ouverte, vanne fermée (fins de course), rotation de la vis (une impulsion
+     par tour : on compte la quantité), remorque présente, drêche en bas du silo. 20 kg par tour (réglable) ; le silo
+     tient 20 t, la remorque 2 t. La vis qui tourne vanne fermée force (bourrage) ; sans remorque, ou remorque pleine, la
+     drêche tombe par terre (un tas sous la goulotte). Sur sa carte : la remorque arrive ou repart, « Remplir le silo ».
+   - **Automate en 230 V** (réglage « Alimentation et entrées » de l'automate : « 230 V ~ », comme une LOGO! 230RCE ou un
+     Zelio 230 V) : L et N à la place de +24V et 0V ; les entrées se câblent depuis la phase (pas de COM) ; les sorties à
+     relais ne changent pas.
    - **Régulation PID du variateur** (réglage « Consigne de vitesse » : « régulation PID », 1er décembre) : la mesure
      arrive sur AI3 ; le variateur compare à sa consigne rPI (en % de l'étendue du transmetteur, les réglages disent
      aussi en bar) et règle la fréquence ; gains P (rPG), I (rIG, en 1/s), D (rdG, en s), comme sur un ATV. Pendant la
@@ -534,6 +557,8 @@ Au doigt : glisser dans le vide déplace la feuille, deux doigts zooment, un app
 | `niveau` | cuve, régulation PID du niveau : le même câblage que `surpresseur` ; B1 transmetteur de niveau (LT), U1 consigne 50 %, P 4, I 0,5 ; la cuve (remplie en 10 s à 50 Hz, sortie 40 %, départ 20 %, sans flotteurs). S1 : 50 % en 12 s environ, la pompe vers 20 Hz ; sortie à 70 % : 35 Hz |
 | `four` | four, régulation PID de la température : L et N par Q1 (disjoncteur 2 pôles, N à gauche), le relais statique KS1 (sortie 1/L1 – 2/T1) et la résistance E1 (2 kW, 230 V) ; le régulateur REG1 (230 V après Q1 ; consigne 150 °C, Xp 10 °C, Ti 40 s, Td 5 s, période 2 s) : sortie + sur A1+, − sur A2−, la sonde PT100 B1 sur T1 et T2 ; le four PO1 (300 °C chauffé tout le temps, 60 s, inertie 8 s, 20 °C). 150 °C en 80 s environ, sans dépasser |
 | `eclairage` | éclairage d'un magasin (projet « Coffret et éclairage du magasin ») : L, N, l'interrupteur différentiel Q1 (2 pôles, 30 mA) ; départ éclairage Q2 (10 A) : S1 et S2 en parallèle sur la bobine du télérupteur TL1, son contact 1-2 allume E1 (4 × 36 W) et E2 (6 × 36 W) ; le BAES E3 pris en amont du contact ; départ prises Q3 (16 A) : XD1 (500 W branchés) et XD2, avec la terre PE. Une impulsion sur S1 : allumé ; une autre (S1 ou S2) : éteint ; Q2 ouvert : E3 s'allume |
+| `injection` | injection automatique (projet « injection automatique ») : Q1 (2 pôles, 2 A), S1 (marche), H1 (en service) ; l'interrupteur de niveau B2 « Monté sur » l'injection (bidon : 10 %, différentiel 2 %) : 21-22 vers la pompe doseuse M1, 13-14 vers H2 (orange, bidon presque vide) ; le compteur B1 (10 L par impulsion) sur IMP et COM de M1 (0,2 mL par coup) ; PO1 (10 m³/h, bidon 60 %, cible 20 mL/m³). S1 : un coup de pompe tous les 10 L, le dosage tend vers 20 mL/m³ ; « Bidon presque vide » : M1 s'arrête, H2 |
+| `silo` | silo à drêche (projet « automatisation du silo à drêche ») : la vis M1 en démarrage direct (Q1, KM1, F1) ; l'automate API1 en 230 V (type LOGO!) : S1 (chargement), S2 (arrêt, NF), B1 et B2 (vanne ouverte, fermée), B3 (rotation de la vis), B4 (remorque), B5 (drêche en bas), F1 95-96 sur %I0.0 à %I0.7 ; KM1, YV1 (vanne), H1 (chargement, vert), H2 (défaut, rouge) sur %Q0.0 à %Q0.3 ; GRAFCET : 0 (C0 à 0 ; H2 si silo vide ou F1) → S1 · B4 · B2 · B5 · F1 → 1 (YV1, H1) → B1 → 2 (YV1, KM1, H1) → ↑B3 → 3 (+1 sur C0) → C0 < 50 : 2, C0 ≥ 50 : 4 (la vanne se ferme) → B2 → 0 ; /S2, /B4 ou /F1 : 4. S1 avec une remorque : 50 tours, 1 000 kg, la vanne se referme |
 | `chaudiere` | chaudière vapeur (projets U61-U62) : la pompe alimentaire (Q1, KM1, F1 1,8 A, M1 0,75 kW) ; commande en 230 V par F2 et S1 (marche) ; la chaîne du brûleur E1 : B1 (pressostat de régulation, 11-12, 8 bar, différentiel 1 bar), B2 (pressostat de sécurité, 9 bar, réarmement manuel), B3 et B4 (niveau très bas, 25 % et 18 %, manuels) ; la pompe : F1 95-96, B5 (niveau, 11-12, 70 %, différentiel 15 %), KM1 ; voyants H1 (sous tension), H2 (brûleur, par SERV), H4 et H5 (niveau très bas, par B3 et B4 21-22) ; l'alarme générale KA1 (B2 13-14, B3 et B4 31-32, DEF de E1, en parallèle), H6, le klaxon HA1 par KA1 23-24 et KA2 21-22, l'acquittement S2 avec KA2 en auto-maintien (KA1 33-34) ; les afficheurs P1 (pression, B7 0-16 bar, R1 ≥ 8,7 bar) et P2 (niveau, B8, R1 ≤ 35 %), la préalarme H3 ; P3 (température, sonde PT100 B9) ; PO1 (6 bar au départ, niveau 60 %, vapeur 40 %, soupape 10 bar, chauffe 60 s). S1 : la pression oscille entre 5,7 et 8,1 bar, le niveau entre 55 et 70 % |
 | `demarreur` | démarreur progressif : Q1 (25 A), U1, M1 (11 kW) ; S1 (interrupteur) entre le +24V et RUN ; H1 (vert, « Démarré ») par R2A-R2C, en 230 V (repères L et N). S1 : rampe de 5 s à 3,5 In (85 A), puis H1 |
 | `securite` | arrêt d'urgence sur module de sécurité : Q1 (disjoncteur moteur), KM1 et KM2 en série, M1 ; KA1 (24 V continu, repères +24 et 0V) : S0 (11-12 sur S11-S12, 21-22 sur S21-S22), boucle S33-S34 (S3 « Réarmement », KM1 21-22, KM2 21-22), 13-14 → KM1, 23-24 → KM2, 41-42 → H1 (orange, « AU »). S3 : armé, M1 tourne ; S0 : tout retombe ; « Souder » KM1 puis S0 : KM2 coupe, KA1 refuse de se réarmer |
@@ -743,6 +768,10 @@ la page (« Lire les symboles ») montre chaque symbole avec son numéro.
 | luminaire | 11-15-04 | le tube et ses deux extrémités ; allumé : jaune |
 | prise de courant 2P+T | 11-13 | le boîtier, ses deux alvéoles et la broche de terre ; L, N, PE en haut |
 | BAES | usage courant | une boîte : la lampe (08-10-01) et la batterie (06-15-01) ; « veille », « secours » (vert) |
+| compteur d'eau à émetteur d'impulsions | 07-02-01 (contact à fermeture), commande « m³ » | le contact 13-14 et, à gauche, « m³ » : il bat avec l'eau qui passe |
+| pompe doseuse | 06-04-01 (moteur), dans une boîte | la pompe (cercle et triangle), L en haut, N en bas, IMP et COM à droite ; la dose par coup ; en simulation, les coups |
+| injection (partie opérative) | ISO 10628 | conduite, compteur FQ, point d'injection, pompe doseuse sur son bidon, tour de ruissellement ; les mesures |
+| silo à drêche (partie opérative) | ISO 10628 | silo et drêche, vis d'extraction (l'hélice tourne) et moteur M, goulotte, vanne guillotine et vérin, fins de course, détecteurs, remorque |
 
 | vérin et distributeur (tapis de tri) | ISO 1219-1 | vérin double effet (corps, piston, tige), distributeur 4/2 : deux cases, flèches de passage, pilotage par électroaimant (case barrée) et rappel par ressort, source de pression (cercle et triangle) et échappement |
 
@@ -919,6 +948,24 @@ Une étape : `{ n, init, com, actions: [{ t: "n" | "s" | "r" | "inc" | "ana", v,
 - **Télérupteur** (`telerupteur`, dans `A_BOBINE` et `M.BOBINES`) : une bobine comme celle d'un relais ; dans `pointFixe`,
   chaque fois que sa bobine passe sous tension, `bascule` s'inverse ; ses contacts suivent `bascule` (`actionne`).
   Action `basculer` : la manette. Essai : `TL1: true` (basculé).
+- **Injection** (`injection`, avec `compteur` et `pompedos`) : système continu (`continu()`, `prochainSysteme` → Infinity) ;
+  `vol` (m³) avance de `debit / 3600` par seconde ; le contact du compteur est fermé quand `(vol × 1000) mod L ≥ 0,7 L`
+  (L litres par impulsion), et `imp` compte les impulsions. La pompe doseuse est une charge de `RECEPTEURS_SIMPLES` : son
+  entrée est « fermée » quand IMP et COM sont sur le même nœud ; un front montant, alimentée, donne un coup (`coupPompe`,
+  au plus `cadence` coups par minute) pris dans `bidon` (20 L) ; un potentiel sur IMP détruit l'entrée (`ko`). Dosage :
+  (produit − produit₀) / (eau − eau₀), en mL/m³, depuis « Mesurer » (`mesure` : l'eau passée depuis). Actions `regler`
+  (débit en m³/h), `bidon` (%), `mesurer`. Essais : `"dose:PO1": [19, 21]`, `M1: true` (la pompe a donné au moins un coup).
+- **Silo** (`silo`) : système continu ; `integrerSilo` fait la course de la vanne (`r`, de 0 à 1 en `course` s), puis la
+  vis : si elle tourne (sens 1) vanne à moins de 50 %, elle force (`force`, `m.bloque`, un bourrage compté et écrit) ;
+  sinon elle avance de `facteurVit / tour` tours par seconde et sort `kgtour` kg par tour : dans la remorque (2 t au plus,
+  le reste par terre) ou par terre. Capteurs : ouverte à r ≥ 0,96, fermée à r ≤ 0,04, rotation pendant la première moitié
+  de chaque tour, remorque, drêche en bas (niveau ≥ 10 %, hystérésis 8 %). Actions `remorque` (arrive ou repart avec sa
+  charge), `remplir`. Essais : `"remorque:PO1": [950, 1050]` (kg dans la remorque), `PO1: "propre"` (jamais de bourrage,
+  rien par terre).
+- **Capteurs des systèmes continus** : quand un capteur du silo ou le contact du compteur bascule en route (`appliquerCapteurs`
+  pendant `integrer`), `avancer` réévalue aussitôt le schéma, sans attendre la fin du pas (`suitGrandeurs`) : l'automate
+  voit chaque tour de la vis, même avec un seul `avancer(60000)`. Les actions `remorque`, `remplir` et `bidon` appliquent
+  les capteurs tout de suite.
 - **Luminaire, prise, BAES** (`RECEPTEURS_SIMPLES`) : jugés après le point fixe, comme les voyants. Le BAES garde `charge`
   (il a été alimenté) et s'allume (`secours`) quand il ne l'est plus ; la prise regarde sa borne PE (`terre`). Courants :
   luminaire puissance × nombre / 0,95 VA, cos φ 0,95 ; prise : l'appareil branché ; BAES : 2 VA. Essais : `E1: true`
@@ -1378,6 +1425,12 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
 - Éclairage et automate 230 V (2 décembre) : `t_ecl.js` (impulsions, Q2 ouvert puis refermé, manette, pince, prise sans
   terre, nomenclature), `t_api230.js` (marche-arrêt ; le même câblage sur l'automate 24 V le détruit), `nav_ecl.py`
   (navigateur, PC et téléphone sombre : S1 au doigt et à la souris, BAES, manette, réglages, palette).
+- Injection et silo (2 décembre) : `t_inj.js` (le dosage tend vers 20 mL/m³ ; bidon presque vide : la pompe s'arrête, H2 ;
+  2 mL par coup : 198 mL/m³, l'essai échoue ; la phase sur IMP détruit l'entrée ; nomenclature), `t_silo.js` (50 tours,
+  1 000 kg, vanne refermée ; S2 au milieu ; la remorque qui part ; silo vide : H2, rien ne part ; 120 tours : 400 kg par
+  terre ; la vis lancée vanne fermée : un bourrage ; l'essai `remorque:PO1` et `propre` ; nomenclature), `nav_silo.py`
+  (navigateur, PC et téléphone sombre : boutons et curseur des cartes, textes animés, largeur) ; `ab.js` et `ab2.js`
+  (non-régression : 69 et 78 schémas identiques).
 
 ## Choix et limites
 

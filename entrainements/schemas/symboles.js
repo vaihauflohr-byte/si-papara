@@ -37,6 +37,14 @@
     const a = ((135 + 270 * c01((Number(pres) || 0) / 16)) * Math.PI) / 180;
     return { y: ys, h: n1(34 - ys), yv, hv: n1(15 - yv), ax: n1(-40 + 9 * Math.cos(a)), ay: n1(-58 + 9 * Math.sin(a)) };
   }
+  // silo à drêche : le haut de la drêche (le silo de y = −60 à 40), la vanne (x de la lame : fermée 42, ouverte 58), l'hélice de la vis
+  // (décalage, un pas de 12 par tour), la drêche dans la remorque (de y = 82 à 68)
+  function geoSilo(niv, r, tour, charge) {
+    const n = Math.max(0, Math.min(1, Number(niv) || 0)), hr = n1(12 * Math.max(0, Math.min(1, (Number(charge) || 0) / 2000)));
+    return { y: n1(40 - 100 * n), vx: n1(42 + 16 * Math.max(0, Math.min(1, Number(r) || 0))), dx: n1(((Number(tour) || 0) % 1) * 12), ry: n1(91 - hr), rh: hr };
+  }
+  // injection : le produit dans le bidon (de 0 à 100 % ; le bidon de y = 19 à 59)
+  function geoInjection(b) { const h = n1(40 * Math.max(0, Math.min(1, (Number(b) || 0) / 100))); return { y: n1(59 - h), h }; }
   // four : la lueur de l'intérieur (0 froid, 1 à 300 °C et plus)
   const lueurFour = (temp) => n1(Math.max(0, Math.min(1, ((Number(temp) || 20) - 40) / 260)) * 0.85);
   // barrière (vue de dessus) : la lisse part du pied (0, −22) et traverse la voie ; levée, on la voit raccourcie ;
@@ -105,12 +113,14 @@
       case "niv":  // 02-14-01 actionné par le niveau d'un liquide : le flotteur (ellipse) et sa tige
         h += lien(-16) + `<ellipse cx="-24" cy="${y}" rx="8" ry="4" class="act flotteur-s"/>` + P(`M-24 ${n1(y - 9)}V${n1(y - 4)}`, null, "act"); break;
       case "theta": break;   // 07-09-01 / 07-09-02 sensible à la température : le θ est écrit à côté du contact
+      case "m3":   // compteur d'eau à émetteur d'impulsions : la liaison vers le compteur (boîte « m³ »), comme le pressostat
+        h += lien(-17) + R(-31, n1(y - 6), 14, 12, "act boite"); break;   // « m³ » : écrit avec les étiquettes (toujours à l'endroit)
     }
     return h;
   }
-  const X_REF = { "": -13, th: -27, bp: -19, au: -28, rot: -24, man: -19, fdc: -14, prox: -31, "t+": -24, "t-": -24, p: -33, niv: -35, theta: -13 };
+  const X_REF = { "": -13, th: -27, bp: -19, au: -28, rot: -24, man: -19, fdc: -14, prox: -31, "t+": -24, "t-": -24, p: -33, niv: -35, theta: -13, m3: -35 };
   const ACT = { bp_no: "bp", bp_nf: "bp", arret_urgence: "au", selecteur: "rot", interrupteur: "man", fdc_no: "fdc", fdc_nf: "fdc", capteur: "prox", contact_th_nf: "th", contact_th_no: "th",
-    pressostat: "p", flotteur: "niv", thermostat: "theta" };
+    pressostat: "p", flotteur: "niv", thermostat: "theta", compteur: "m3" };
   const UNITE_G = { pressostat: "bar", flotteur: "%", thermostat: "°C" };
   const frN = (v, d) => { const k = Math.pow(10, d == null ? 1 : d); return String(Math.round((Number(v) || 0) * k) / k).replace(".", ","); };
 
@@ -145,6 +155,7 @@
       const [na, nb] = M.paire(p.num, "", "");
       tx.push(T(5, -23, na, "start"), T(5, 27, nb, "start"));
       if (sim && E.maintenu) tx.push(T(X_REF[act] - 1, 13, "maintenu", "end", "info"));
+      if (t === "compteur") tx.push(T(-24, 0, "m³", "middle", "petit"), T(X_REF[act], 13, frN(p.litres, 1) + " L/imp.", "end", "info"));
       if (UNITE_G[t]) {   // pressostat, niveau, thermostat : la grandeur (« p », θ), le réglage au repos, la mesure en simulation
         const u = UNITE_G[t], man = p.rearm === "manuel";
         if (t === "thermostat") tx.push(T(12, 1, "θ", "start", "moyen"));
@@ -906,6 +917,93 @@
         cote(-46, couche ? -2 : -8, "end", [[ref, "ref"], ["afficheur", "info"], [pt ? "PT100" : `${frN(p.min)}-${frN(p.max)} ${p.unite || ""}`, "info"]]);
         break;
       }
+      case "pompedos": {   // pompe doseuse : le boîtier, la pompe (cercle et triangle vers le refoulement) ; L, N en haut, IMP et COM à droite
+        const on = sim && E.alim;
+        h += P("M0 -30V-20", c.L) + P("M0 30V20", c.N) + P("M40 -10H30", c.I1) + P("M40 10H30", c.I2);
+        h += R(-24, -20, 54, 40, "corps-v", ` rx="3"`);
+        h += `<circle cx="-10" cy="0" r="9" class="corps-v"/>` + `<path d="M-10 -9L-16.5 4.5H-3.5Z" class="plein"${on ? ` style="fill:#1971c2"` : ""}/>`;
+        if (sim && E.ko) h += P("M24 -14L36 14", null, "barre");
+        tx.push(T(-28, 1, ref, "end", "ref"), T(-10, 14, frN(p.dose, 2) + " mL", "middle", "petit"), T(4, -24, "L", "start"), T(4, 26, "N", "start"), T(28, -10, "IMP", "end", "petit"), T(28, 10, "COM", "end", "petit"));
+        if (sim) tx.push(T(-28, 13, (E.coups || 0) + " coup" + ((E.coups || 0) > 1 ? "s" : ""), "end", "info"));
+        break;
+      }
+      case "silo": {
+        // le silo et sa drêche, la vis d'extraction et son moteur M, le capteur de rotation, la goulotte et sa vanne guillotine (le vérin
+        // et ses fins de course), la remorque ; les capteurs, avec leur repère
+        const id = esc(pc.id), g = geoSilo(sim ? E.niv : (Number(p.stock) || 0) / 100, sim ? E.r : 0, sim ? E.tour : 0, sim ? E.charge : 0);
+        const tourneV = sim && E.tourne, rm = sim ? !!E.remorque : true, Rf = (sim && E.refs) || {};
+        tx.push(T(-136, -80, ref, "start", "ref"), T(-136, -68, "silo à drêche", "start", "info"));
+        h += `<clipPath id="si-${id}"><path d="M-120 -60V10L-92 36H-78L-50 10V-60Z"/></clipPath>`;
+        h += `<g clip-path="url(#si-${id})"><rect x="-122" y="${g.y}" width="74" height="${n1(42 - g.y)}" style="fill:#a47148;opacity:.8" data-silon="${id}"/></g>`;
+        h += P("M-120 -60V10L-92 36H-78L-50 10V-60Z", null, "paroi");
+        if (sim) h += `<text x="-85" y="-48" class="sy-t info" text-anchor="middle" dominant-baseline="central" data-silot="${id}">${Math.round((E.niv || 0) * 100)} %</text>`;
+        else tx.push(T(-85, -48, Math.round(Number(p.stock) || 0) + " %", "middle", "info"));
+        // la vis d'extraction : le tube, l'hélice (elle avance quand la vis tourne), le moteur
+        h += `<clipPath id="sv-${id}"><rect x="-100" y="37" width="152" height="12"/></clipPath>`;
+        let hel = ""; for (let x = -108; x <= 56; x += 12) hel += `M${x} 48L${x + 6} 38`;
+        h += `<g clip-path="url(#sv-${id})"><path d="${hel}" class="fin2" transform="translate(${g.dx} 0)" data-silovis="${id}"/></g>`;
+        h += R(-100, 36, 154, 14, "paroi", ` rx="2" fill="none"`) + P("M-106 43H-100", null, "fin2");
+        h += `<circle cx="-114" cy="43" r="8" class="corps-m${tourneV ? " roule" : ""}"/>`;
+        tx.push(T(-114, 43.5, "M", "middle", "petit"), T(-114, 26, p.vis || "?", "middle", "ref"));
+        if (sim && E.force) tx.push(T(-24, 58, "la vis force !", "middle", "alerte"));
+        // le capteur de rotation, sur l'arbre de la vis
+        h += R(-108, 52, 8, 7, "po-fdc" + (sim && Rf.r && E.tour - Math.floor(E.tour) < 0.5 ? " on" : ""), ` rx="1"`);
+        if (p.rotation) tx.push(T(-104, 66, p.rotation, "middle", "petit"));
+        // la drêche en bas du silo : le capteur sur le cône
+        h += R(-60, 2, 8, 7, "po-fdc" + (sim && E.niv >= 0.1 ? " on" : ""), ` rx="1"`); if (p.bas) tx.push(T(-48, 6, p.bas, "start", "petit"));
+        // la goulotte, la vanne guillotine et son vérin (repère au-dessus), ses fins de course : « fermée » côté goulotte, « ouverte » au bout du vérin
+        h += R(40, 50, 16, 14, "paroi", ` fill="none"`);
+        h += `<rect x="${g.vx}" y="56" width="16" height="4" class="corps-po" data-silov="${id}"/>`;
+        h += R(76, 53, 26, 10, "verin") + P("M58 58H76", null, "tige");
+        tx.push(T(89, 46, p.vanne || "?", "middle", "ref"));
+        h += R(60, 63, 7, 6, "po-fdc" + (sim && E.r <= 0.04 ? " on" : ""), ` rx="1"`) + R(104, 55, 7, 6, "po-fdc" + (sim && E.r >= 0.96 ? " on" : ""), ` rx="1"`);
+        if (p.fermee) tx.push(T(70, 66.5, p.fermee, "start", "petit")); if (p.ouverte) tx.push(T(114, 58.5, p.ouverte, "start", "petit"));
+        // la remorque, sous la goulotte, et son détecteur ; par terre, la drêche tombée
+        if (sim && E.sol) h += `<path d="M30 102Q48 90 66 102Z" style="fill:#a47148;opacity:.85"/>`;
+        if (rm) {
+          h += R(10, 78, 76, 14, "corps-po", ` rx="2" fill="none"`) + `<rect x="11" y="${g.ry}" width="74" height="${g.rh}" style="fill:#a47148;opacity:.8" data-silor="${id}"/>`;
+          h += `<circle cx="24" cy="95" r="4" class="roue"/><circle cx="72" cy="95" r="4" class="roue"/>`;
+        } else h += R(10, 78, 76, 14, "fin", ` rx="2" fill="none" stroke-dasharray="4 3"`);
+        h += R(-2, 81, 7, 6, "po-fdc" + (sim && rm ? " on" : ""), ` rx="1"`);
+        if (p.remorque) tx.push(T(-5, 84.5, p.remorque, "end", "petit"));
+        if (sim) h += `<text x="48" y="106" class="sy-t info" text-anchor="middle" dominant-baseline="central" data-siloc="${id}">${rm ? "remorque " + Math.round(E.charge || 0) + " kg" : "pas de remorque"}</text>`;
+        else tx.push(T(48, 106, "remorque", "middle", "info"));
+        if (sim) h += `<text x="-136" y="74" class="sy-t info" text-anchor="start" dominant-baseline="central" data-silotr="${id}">${E.tours || 0} tours de vis</text>`;
+        break;
+      }
+      case "injection": {
+        // schéma de procédé : l'arrivée d'eau, le compteur (FQ) sur la conduite, le point d'injection, la pompe doseuse posée sur son
+        // bidon de produit, la tour de ruissellement et son bassin ; les mesures (débit, eau passée, produit, dosage)
+        const id = esc(pc.id), q = sim ? E.debit || 0 : Number(p.debit) || 0, coule = sim && q > 0, b = sim ? E.bidon : Number(p.bidon) || 0, gb = geoInjection(b);
+        tx.push(T(-136, -76, ref, "start", "ref"), T(-136, -64, "injection de produit", "start", "info"));
+        h += P("M-136 -40H76V-66H98", null, "tuyau" + (coule ? " on" : "")) + P("M10 -6V-40", null, "tuyau fin2" + (sim && E.coups ? " on" : ""));
+        tx.push(T(-134, -50, "eau", "start", "petit"));
+        // le compteur d'eau sur la conduite
+        h += `<circle cx="-60" cy="-40" r="10" class="instr${sim && E.cptOn ? " on" : ""}"/>`;
+        tx.push(T(-60, -40, "FQ", "middle", "petit"), T(-60, -22, p.compteur || "?", "middle", "ref"));
+        // la pompe doseuse sur son bidon, le produit
+        h += `<circle cx="10" cy="4" r="9" class="corps-m"/><path d="M10 -5L4 8H16Z" class="plein"${sim && E.pompeOn ? ` style="fill:#1971c2"` : ""}/>`;
+        h += R(-8, 18, 36, 42, "paroi", ` rx="3"`) + `<rect x="-7" y="${gb.y}" width="34" height="${gb.h}" style="fill:#fab005;opacity:.75" data-injb="${id}"/>`;
+        for (const m of (sim && E.marques) || []) { const y = n1(59 - 0.4 * Math.max(0, Math.min(100, m.seuil))); h += P(`M-14 ${y}H-2`, null, "electrode"); tx.push(T(-16, y, m.ref, "end", "petit")); }
+        tx.push(T(-4, 4, p.pompe || "?", "end", "ref"));
+        if (sim) h += `<text x="10" y="68" class="sy-t info" text-anchor="middle" dominant-baseline="central" data-injbt="${id}">bidon ${Math.round(b)} %</text>`;
+        else tx.push(T(10, 68, "bidon " + Math.round(b) + " %", "middle", "info"));
+        // la tour de ruissellement et son bassin
+        h += R(80, -60, 44, 100, "paroi", ` rx="2"`) + P("M98 -66V-60M92 -52V30M102 -52V30M112 -52V30", null, coule ? "jet" : "fin");
+        h += R(72, 40, 60, 18, "eau", ` rx="2"`) + R(72, 40, 60, 18, "paroi", ` rx="2" fill="none"`);
+        tx.push(T(102, 72, "tour de ruissellement", "middle", "petit"));
+        // les mesures
+        const nf3 = (x, d) => String((Math.round((Number(x) || 0) * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d)).replace(".", ",");
+        tx.push(T(-136, 10, "débit " + nf3(q, 1) + " m³/h", "start", "info"));
+        if (sim) {
+          h += `<text x="-136" y="22" class="sy-t info" text-anchor="start" dominant-baseline="central" data-injv="${id}">eau ${nf3(E.vol, 3)} m³</text>`;
+          h += `<text x="-136" y="34" class="sy-t info" text-anchor="start" dominant-baseline="central" data-injp="${id}">produit ${nf3(E.prod, 1)} mL</text>`;
+          h += `<text x="-136" y="46" class="sy-t info" text-anchor="start" dominant-baseline="central" data-injd="${id}">dosage ${E.dosage == null ? "—" : nf3(E.dosage, 1) + " mL/m³"}</text>`;
+        }
+        tx.push(T(-136, 58, "cible " + nf3(p.cible, 1) + " mL/m³", "start", "info"));
+        if (sim && E.sec) tx.push(T(10, 80, "bidon vide !", "middle", "alerte"));
+        break;
+      }
       case "chaudiere": {
         // schéma de procédé : le corps de la chaudière (le foyer et les tubes de fumée dans l'eau), le brûleur et sa flamme, le tube de
         // niveau, le manomètre, les mesures (PT, LT, TE), la sortie de vapeur vers l'usine, la soupape de sécurité, la pompe alimentaire
@@ -1044,6 +1142,6 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0} ${y0} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}"><style>${CSS_FEUILLE}</style><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#fff"/>${P.join("")}</svg>`;
   }
 
-  const API = { dessiner, icone, geoChariot, geoCuve, geoSurpresseur, geoChaudiere, frBar, lueurFour, geoTapis, geoTri, geoBarriere, geoVoiture, geoCabine, COUL_POT, COUL_VOYANT, NOM_POT, CSS_FEUILLE, schemaSvg };
+  const API = { dessiner, icone, geoChariot, geoCuve, geoSurpresseur, geoChaudiere, geoInjection, geoSilo, frBar, lueurFour, geoTapis, geoTri, geoBarriere, geoVoiture, geoCabine, COUL_POT, COUL_VOYANT, NOM_POT, CSS_FEUILLE, schemaSvg };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasSymboles = API;
 })(typeof window !== "undefined" ? window : globalThis);

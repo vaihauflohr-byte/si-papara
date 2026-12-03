@@ -80,6 +80,9 @@
   def("fdc_no", { nom: "Fin de course à fermeture", court: "Fin de course NO", cat: "cmd", pref: "S", p: { num: "13-14" }, boite: [-2.4, -3, 1, 3], bornes: (p) => deuxNum(p, "13", "14") });
   def("fdc_nf", { nom: "Fin de course à ouverture", court: "Fin de course NF", cat: "cmd", pref: "S", p: { num: "11-12" }, boite: [-2.4, -3, 1.6, 3], bornes: (p) => deuxNum(p, "11", "12") });
   def("capteur", { nom: "Capteur de proximité", court: "Capteur", cat: "cmd", pref: "B", p: { num: "13-14" }, boite: [-3.6, -3, 1, 3], bornes: (p) => deuxNum(p, "13", "14") });
+  // compteur d'eau à émetteur d'impulsions (2 décembre, projet « Injection automatique ») : son contact (ILS, à fermeture) se ferme
+  // une fois tous les « litres » litres d'eau ; la partie opérative qui le nomme (réglage « Compteur ») fait passer l'eau
+  def("compteur", { nom: "Compteur d'eau à émetteur d'impulsions", court: "Compteur d'eau", cat: "cmd", pref: "B", p: { num: "13-14", litres: 10 }, boite: [-3.8, -3, 1.6, 3], bornes: (p) => deuxNum(p, "13", "14") });
   // capteur 3 fils : BN (marron, +) et BU (bleu, −) en haut, BK (noir, sortie) en bas
   def("capteur3", { nom: "Capteur 3 fils (PNP ou NPN)", court: "Capteur 3 fils", cat: "cmd", pref: "B", p: { type: "PNP", sortie: "NO", detection: "inductif" }, boite: [-4.4, -3, 2.6, 3.4],
     bornes: () => [{ id: "BN", x: -1, y: -3, d: "n", n: "BN" }, { id: "BU", x: 1, y: -3, d: "n", n: "BU" }, { id: "BK", x: 0, y: 3, d: "s", n: "BK" }] });
@@ -297,6 +300,20 @@
   // (« tniveau », 0-100 % du tube de niveau), sonde PT100 (« sonde ») ; les pressostats, interrupteurs de niveau et thermostats
   // montés dessus la nomment. duree : chauffe à froid jusqu'à 175 °C (s) ; depart : pression au départ (bar, 0 : froide) ; niveau :
   // niveau d'eau au départ (%) ; soupape : pression d'ouverture de la soupape de sécurité (bar)
+  // pompe doseuse (2 décembre) : alimentée en 230 V (L, N), elle fait un coup de « dose » mL à chaque impulsion sur son entrée,
+  // un contact sec entre IMP et COM (le contact du compteur d'eau) ; au plus « cadence » coups par minute
+  def("pompedos", { nom: "Pompe doseuse (entrée impulsions)", court: "Pompe doseuse", cat: "rec", pref: "M", p: { nom: "", dose: 0.2, cadence: 120 }, boite: [-2.6, -3, 4, 3],
+    libre: (id) => id === "I1" || id === "I2",
+    bornes: () => [{ id: "L", x: 0, y: -3, d: "n", n: "L" }, { id: "N", x: 0, y: 3, d: "s", n: "N" }, { id: "I1", x: 4, y: -1, d: "e", n: "IMP" }, { id: "I2", x: 4, y: 1, d: "e", n: "COM" }] });
+  // injection de produit dans l'eau d'une tour de ruissellement (2 décembre) : l'eau passe par le compteur (débit réglable), la
+  // pompe doseuse pique dans le bidon de produit et l'injecte ; le dosage mesuré (mL par m³ d'eau) se compare à la cible
+  def("injection", { nom: "Injection de produit : compteur d'eau, pompe doseuse, bidon (partie opérative)", court: "Injection de produit", cat: "po", pref: "PO", sansRot: true,
+    boite: [-14, -8.6, 13, 8.6], p: { compteur: "B1", pompe: "M1", debit: 10, bidon: 60, cible: 20 }, bornes: () => [] });
+  // silo à drêche (2 décembre, projet « Automatisation du silo à drêche ») : la vis d'extraction (son moteur, sens 1), la vanne
+  // guillotine (une électrovanne : alimentée, elle s'ouvre ; un ressort la referme) et ses deux fins de course, le capteur de rotation
+  // de la vis (une impulsion par tour), la présence de la remorque, la drêche en bas du silo ; « kgtour » kg par tour de vis
+  def("silo", { nom: "Silo à drêche : vis d'extraction, vanne et remorque (partie opérative)", court: "Silo à drêche", cat: "po", pref: "PO", sansRot: true,
+    boite: [-14, -9, 14, 11.2], p: { vis: "M1", vanne: "YV1", ouverte: "B1", fermee: "B2", rotation: "B3", remorque: "B4", bas: "B5", stock: 60, course: 2, kgtour: 20, tour: 1 }, bornes: () => [] });
   def("chaudiere", { nom: "Chaudière vapeur : brûleur, pompe alimentaire et vapeur (partie opérative)", court: "Chaudière vapeur", cat: "po", pref: "PO", sansRot: true,
     boite: [-14, -9.2, 14.6, 9.6], p: { bruleur: "E1", pompe: "M1", tpression: "", tniveau: "", sonde: "", conso: 40, niveau: 60, depart: 6, soupape: 10, duree: 60 }, bornes: () => [] });
 
@@ -308,7 +325,7 @@
   const SOLAIRES = ["panneaux", "sect_cc", "parafoudre", "onduleur", "batterie"];   // dessinés et câblés, pas simulés (la borne « irve », elle, charge)
   const BOBINES = ["bobine", "relais", "tempo_travail", "tempo_repos", "telerupteur"];
   const TEMPOS = ["tempo_travail", "tempo_repos"];
-  const ORGANES = ["bp_no", "bp_nf", "arret_urgence", "selecteur", "interrupteur", "fdc_no", "fdc_nf", "capteur", "pressostat", "flotteur", "thermostat"];   // organe = son propre contact
+  const ORGANES = ["bp_no", "bp_nf", "arret_urgence", "selecteur", "interrupteur", "fdc_no", "fdc_nf", "capteur", "pressostat", "flotteur", "thermostat", "compteur"];   // organe = son propre contact
   const GRANDEURS = { pressostat: "pression", flotteur: "niveau", thermostat: "temperature" };   // le contact suit cette grandeur de la partie opérative
   const CONTACTS_LIES = ["contact_no", "contact_nf", "contact_tno", "contact_tnf", "contact_th_nf", "contact_th_no"];
   const AVEC_NUM = ORGANES.concat(CONTACTS_LIES);
@@ -324,7 +341,7 @@
     const t = pc.type;
     if (t === "selecteur" || GRANDEURS[t]) return parametres(pc).contact === "nf" ? "nf" : "no";
     if (/^(bp_nf|arret_urgence|fdc_nf|contact_nf|contact_tnf|contact_th_nf)$/.test(t)) return "nf";
-    if (/^(bp_no|interrupteur|fdc_no|capteur|contact_no|contact_tno|contact_th_no)$/.test(t)) return "no";
+    if (/^(bp_no|interrupteur|fdc_no|capteur|contact_no|contact_tno|contact_th_no|compteur)$/.test(t)) return "no";
     return null;
   }
 
