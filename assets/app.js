@@ -266,6 +266,7 @@
     e4: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M12 2.5V6M18.3 6.7l1.6-1.6"/>',
     proba: '<path d="M3.5 20.5h17"/><rect x="5" y="12" width="3.4" height="8.5" rx="1"/><rect x="10.3" y="6.5" width="3.4" height="14" rx="1"/><rect x="15.6" y="9.5" width="3.4" height="11" rx="1"/><path d="M5.5 8.5l4.5-4 4 2.5 5-3.5"/>',
     panne: '<path d="M13.5 2.5L6 13h5.5l-1 8.5L18 11h-5.5z"/>',
+    station: '<path d="M3.5 9.5v8.5a1.5 1.5 0 0 0 1.5 1.5h4.5a1.5 1.5 0 0 0 1.5-1.5V9.5M13.5 9.5v8.5a1.5 1.5 0 0 0 1.5 1.5h4.5a1.5 1.5 0 0 0 1.5-1.5V9.5"/><path d="M3.5 14h7M13.5 12.5h7"/><path d="M8 9.5V5.5h8.5v4"/><circle cx="12.2" cy="5.5" r="1.6"/>',   // deux cuves, la pompe entre les deux
     planning: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4M7 13.5h5M10 17h6"/>',
     docs: '<path d="M13.5 3h-7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4.5"/><path d="M13.5 3l5 5h-5z"/><path d="M8 10h3.5M8 13.5h2.5"/><circle cx="15.8" cy="15.8" r="3.2"/><path d="M18.2 18.2L21 21"/>',
     schema: '<path d="M12 2.2v5M12 12.4L7.2 7.6M12 12.4v1.3"/><rect x="6.5" y="13.7" width="11" height="5" rx=".7"/><path d="M12 18.7v3.1"/>',   // contact à fermeture, puis bobine
@@ -293,7 +294,7 @@
   const uniteModule = (m) => (/option adm/i.test(m.sequence || "") ? "U51" : "U4");
   function tableauBTS(s, hist, modules) {
     const bts2 = /^BTS2/.test(s.niveau), opt = optionDe(s.niveau);
-    const T = { U4: [], U51: [outilDepannages(s)], U52: [], U6: [] }, Q = { U4: [], U51: [], U52: [], U6: [] };
+    const T = { U4: [], U51: [outilStation(s), outilDepannages(s)], U52: [], U6: [] }, Q = { U4: [], U51: [], U52: [], U6: [] };
     if (bts2) { T.U4.push(outilPronostic(), outilE4(hist), outilDevoirs(hist), outilDocsU4()); T.U52.push(outilPlanning()); T.U6.push(outilProjet()); }
     T.U6.push(outilSchemas(s, bts2));
     modules.forEach((m) => Q[uniteModule(m)].push(m));
@@ -338,6 +339,13 @@
     const tot = +localStorage.getItem("schemas:nbdep") || 0;
     return tuileOutil({ href: "entrainements/schemas.html#depannages", ic: "panne", t: "t-elec", sur: "atelier schémas · dépannages", titre: "Trouver la panne",
       sous: "un schéma qui marchait, une panne cachée : essais, voltmètre, consignation", info: n ? `${n}${tot ? " / " + tot : ""} dépannage${n > 1 ? "s" : ""} réussi${n > 1 ? "s" : ""}` : "", etat: tot && n >= tot ? "fait" : "" });
+  }
+  // U51 : la station de pompage du labo (SPBE-C, platine Zelio), redessinée dans l'atelier schémas : on la fait tourner, puis on
+  // trouve la panne cachée, comme au CCF (dépannage p6-spbe ; réussi : clé schemas:depannage:<nom>)
+  function outilStation(s) {
+    let ok = false; try { ok = !!(JSON.parse(localStorage.getItem("schemas:depannage:" + ((s && s.nom) || "local"))) || {})["p6-spbe"]; } catch (e) { ok = false; }
+    return tuileOutil({ href: "entrainements/schemas.html#depannage=p6-spbe", ic: "station", t: "t-elec", sur: "atelier schémas · système du labo", titre: "Station de pompage",
+      sous: "la platine Zelio de la SPBE-C : fais tourner la station, puis trouve la panne cachée, comme au CCF", info: ok ? "panne trouvée" : "", etat: ok ? "fait" : "" });
   }
   // U52 : la conduite de son projet (planning, commandes et délais, risques, revues) — l'onglet Planning de son projet
   function outilPlanning() {
