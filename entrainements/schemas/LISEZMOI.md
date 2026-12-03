@@ -51,7 +51,13 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    en relief, à côté de la feuille (en bas sur une tablette ou un téléphone), avec une phrase qui dit ce qui se passe.
    Toutes les parties opératives l'ont : barrière, chariot, cuve, tapis, tri, monte-charge, station de pompage et, depuis
    le 2 décembre (demande d'Olivier : « continue sur tous les systèmes »), le four, le surpresseur, la chaudière vapeur,
-   l'injection de produit, le silo à drêche, la station de pompage du labo et la salle de spectacle (3SA, en coupe : les
+   l'injection de produit, le silo à drêche, la station de pompage du labo (redessinée le 2 décembre comme le vrai banc
+   SPBE-C, d'après sa photo et son synoptique : le châssis jaune sur roulettes ; en haut, la cuve transparente en deux, le
+   réservoir à gauche avec NRH, NRI, NRB, le bassin de reprise à droite avec NBH, NBB, et dans chacun le tuyau en U qui
+   arrive par le haut ; dessous, les vannes V1, V2, V3 à poignée rouge — en travers du tuyau : fermée, le long du tuyau :
+   ouverte — qui tombent dans le puits d'exhaure ; en bas, les trois pompes ; P1 remonte au bassin par C1, l'élément
+   démontable et le manomètre, qui monte quand P1 refoule ; P2 et P3, par C2 et C3, puis le clapet anti-siphon C4, au
+   réservoir ; V4, la vidange ; à droite, le coffret de confinement) et la salle de spectacle (3SA, en coupe : les
    gradins et le public, la scène, le thermomètre ; sur le toit, le soufflage avec ses résistances et l'extraction), et le
    banc Harmotris (le coffret coupé : les trois halogènes, leur halo qui suit le gradateur et la chaleur qui monte, les deux
    ventilateurs et l'air qui sort par le toit ; le thermomètre du coffret et le seuil du thermostat ; l'afficheur du

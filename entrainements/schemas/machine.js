@@ -635,53 +635,107 @@
     }
   };
 
-  /* ---------- la station de pompage du labo (SPBE-C) ---------- */
-  const SPBE_G = { puits: [-178, 46, -104, 112, 4, 40], bassin: [-64, -38, 4, 34, 4, 44], res: [92, -118, 168, -54, 4, 40] };
-  // où écrire le niveau et le nom de chaque réserve (x, ancrage, y du niveau, lignes du nom) : loin des électrodes et des tuyaux
-  const SPBE_T = { puits: [-128, "m", 58, ["puits"]], bassin: [-60, "g", -14, ["bassin", "de reprise"]], res: [97, "g", -100, ["réservoir"]] };
+  /* ---------- la station de pompage du labo (SPBE-C), comme le vrai banc (sa photo, son synoptique) : le châssis jaune sur
+     roulettes ; en haut, la cuve transparente en deux (le réservoir à gauche, le bassin de reprise à droite, chacun avec ses
+     électrodes) ; dessous, les vannes V1, V2, V3, qui tombent dans le puits d'exhaure ; en bas, les trois pompes ; derrière,
+     les tuyaux qui remontent (P1 vers le bassin, avec son clapet C1, son manomètre, l'élément démontable ; P2 et P3 vers le
+     réservoir, par C2, C3, puis le clapet anti-siphon C4) ; à droite, le coffret de confinement ---------- */
+  // les réserves : x0, y0, x1, y1, profondeur avant, arrière
+  const SPBE_G = { puits: [-168, -40, -50, 10, 8, 28], res: [-168, -128, -78, -72, 8, 40], bassin: [-78, -128, 12, -72, 8, 40] };
+  const SPBE_P = { p1: [-150, "P2"], p2: [-100, "P3"], p0: [-4, "P1"] };   // les pompes (x ; à la profondeur 22, l'axe à y = 76)
+  const SPBE_V = [["v1", -160, "V1"], ["v2", -120, "V2"], ["v3", -60, "V3"]];   // les vannes (x ; à la profondeur 16, au milieu y = -53)
+  const levierV = (x, y, p, ouv) => `M${qq(x, y, p)}L${ouv ? qq(x, y - 11, p) : qq(x + 11, y, p)}`;   // la poignée rouge : le long du tuyau = ouverte
   SCENES.spbe = {
-    cadre: [-188, -154, 380, 280],
+    cadre: [-192, -172, 402, 292],
     dessin(pc) {
-      const p = M.parametres(pc);
-      let h = sol(-178, 178, 34, -16, 74) + `<rect x="-178" y="34" width="356" height="92" class="ma-terre"/>`;
-      // les trois réserves, coupées pour voir l'eau : le puits (sous terre), le bassin de reprise, le château d'eau (sur ses pieds)
-      h += ligne([[96, -54, 36], [96, 34, 36]], "ma-pied f") + ligne([[164, -54, 36], [164, 34, 36]], "ma-pied f");
-      for (const [k, [x0, y0, x1, y1, p0, p1]] of Object.entries(SPBE_G)) {
-        const [tx, a, ty, L] = SPBE_T[k];
-        h += verreFond(x0, y0, x1, y1, p0, p1) + `<g data-ct="${k}"></g>` + verreAvant(x0, y0, x1, y1, p0, p1)
-          + `<text data-n="${k}" x="${tx}" y="${ty}" class="ma-t${a} ma-gros"></text>` + L.map((t, i) => `<text x="${tx}" y="${ty + 12 + 11 * i}" class="ma-t${a} ma-nom">${t}</text>`).join("");
+      const p = M.parametres(pc), J = "#f0b90b", B = "#ece4cf", tn = (L, k) => ligne(L, "ma-tuyau noir", k ? ` data-tuyau="${k}"` : "") + ligne(L, "ma-flux", k ? ` data-flux="${k}"` : "");
+      const face = (x0, y0, x1, y1, pp, cls, st) => `<polygon points="${q(x0, y0, pp)} ${q(x1, y0, pp)} ${q(x1, y1, pp)} ${q(x0, y1, pp)}" class="${cls}"${st ? ` style="${st}"` : ""}/>`;
+      const clapet = (x, y, pp, nom, a) => `<g${at(pp)}><circle cx="${x}" cy="${y}" r="5" class="ma-clapet"/><path d="M${x - 3.5} ${y - 3.5}L${x + 3.5} ${y + 3.5}" class="ma-tige"/><text x="${a === "g" ? x - 8 : x + 8}" y="${y}" class="ma-t${a === "g" ? "d" : "g"} ma-nom">${nom}</text></g>`;
+      let h = sol(-188, 182, 108, -2, 52);
+      // le châssis, derrière : les pieds du fond, la barre du bas au fond, le panneau beige derrière les vannes
+      h += teinte(J, pave(-186, 16, -180, 104, 42, 48) + pave(172, 16, 178, 104, 42, 48) + pave(-186, 98, 178, 104, 42, 48));
+      h += face(-172, -66, 16, 10, 46, "ma-s", `--c:${B}`);
+      // derrière la cuve et le puits : ce qui remonte (P2-P3 vers le réservoir, P1 vers le bassin) et la sortie du bassin vers P2, P3
+      h += tn([[-40, -72, 38], [-40, 94, 38], [-150, 94, 38]], "a23") + tn([[-100, 94, 38], [-100, 88, 22]], "a23") + tn([[-150, 94, 38], [-150, 88, 22]], "a23");
+      // le plateau jaune (les tuyaux le traversent) ; la plaque sous les pompes
+      h += teinte(J, pave(-186, 10, 178, 16, 4, 48)) + teinte("#adb5bd", pave(-170, 88, 34, 92, 12, 36));
+      h += tn([[-100, 48, 22], [-100, 42, 34], [-100, -122, 34], [-114, -122, 18], [-114, -88, 18]], "p12")
+        + tn([[-4, 66, 22], [-4, 46, 22], [-18, 40, 34], [-18, -122, 34], [-32, -122, 18], [-32, -88, 18]], "p0");
+      h += face(-186, 10, 178, 16, 4, "ma-s", `--c:${J}`);   // le devant du plateau repasse devant les tuyaux
+      // l'élément démontable (deux brides), le manomètre, le clapet C4 (anti-siphon) : sur ce qui remonte
+      h += `<g${at(34)}>` + [-4, -26].map((y) => `<rect x="-24" y="${y - 2}" width="12" height="4" rx="1" class="ma-bride"/>`).join("")
+        + `<path d="M-18 -50H-5" class="ma-tuyau noir"/>${cadran(3, -50, 7.5, "m1")}<text x="14" y="-50" class="ma-tg ma-nom">manomètre</text>`
+        + `<text x="-9" y="-20" class="ma-tg ma-nom" style="font-size:8.5px">élément</text><text x="-9" y="-11" class="ma-tg ma-nom" style="font-size:8.5px">démontable</text></g>`;
+      h += clapet(-100, 30, 34, "C4", "d");
+      // le support de la cuve, puis la cuve en deux : le réservoir, le bassin de reprise (on voit l'eau, les électrodes, les tuyaux)
+      h += teinte(B, pave(-172, -72, 16, -66, 6, 42));
+      for (const k of ["res", "bassin"]) { const [x0, y0, x1, y1, p0, p1] = SPBE_G[k]; h += verreFond(x0, y0, x1, y1, p0, p1) + `<g data-ct="${k}"></g>`; }
+      h += tn([[-100, -72, 34], [-100, -122, 34], [-114, -122, 18], [-114, -88, 18]], "p12") + tn([[-18, -72, 34], [-18, -122, 34], [-32, -122, 18], [-32, -88, 18]], "p0")
+        + `<path data-jet="r" class="ma-jet" style="display:none" d="M${qq(-114, -86, 18)}v9"/><path data-jet="p0" class="ma-jet" style="display:none" d="M${qq(-32, -86, 18)}v9"/>`;
+      // les électrodes des relais de niveau, comme sur le synoptique : NRH, NRI, NRB à gauche du réservoir (leur nom dehors, à
+      // gauche) ; NBH, NBB à droite du bassin (leur nom dehors, à droite) ; la plus longue du côté de la cuve, pour qu'aucun nom
+      // ne croise une électrode
+      let noms = "";
+      [["rh", "NRH", -162, "res", 0.8, "g"], ["ri", "NRI", -156, "res", 0.5, "g"], ["rb", "NRB", -150, "res", 0.2, "g"], ["bb", "NBB", 0, "bassin", 0.2, "d"], ["bh", "NBH", 6, "bassin", 0.8, "d"]].forEach(([k, nom, x, c, L, cote]) => {
+        const [x0, y0, x1, y1] = SPBE_G[c], ye = r1(y1 - L * (y1 - y0)), xt = cote === "g" ? x0 - 3 : x1 + 22;
+        h += `<g data-el="${k}" class="ma-fdc">${ligne([[x, y0, 12], [x, ye, 12]], "ma-electrode")}<circle cx="${r1(x + PX * 12)}" cy="${r1(ye + PY * 12)}" r="2" class="ma-axe"/>`
+          + `<path d="M${qq(x, ye, 12)}L${qq(xt, ye, 8)}" class="ma-fil" style="stroke-dasharray:1.5 2"/></g>`;
+        noms += `<text data-el="${k}" x="${r1(xt + (cote === "g" ? -2 : 2) + PX * 8)}" y="${r1(ye + PY * 8)}" class="ma-fdc ma-t${cote === "g" ? "d" : "g"} ma-nom">${nom}</text>`;
+      });
+      for (const k of ["res", "bassin"]) { const [x0, y0, x1, y1, p0, p1] = SPBE_G[k]; h += verreAvant(x0, y0, x1, y1, p0, p1); }
+      h += noms;
+      h += `<path d="M${qq(-104, -128, 24)}v-5h16v5" class="ma-anse"/>`;
+      // le nom et le niveau de chaque réserve, au-dessus de la cuve
+      h += `<text x="-109" y="-163" class="ma-tm ma-nom">réservoir</text><text data-n="res" x="-109" y="-151" class="ma-tm ma-gros"></text>`
+        + `<text x="-19" y="-163" class="ma-tm ma-nom">bassin de reprise</text><text data-n="bassin" x="-19" y="-151" class="ma-tm ma-gros"></text>`;
+      // les vannes (on clique dessus) : V1, V2 sous le réservoir (les utilisateurs), V3 sous le bassin ; elles tombent dans le puits.
+      // La poignée rouge : en travers du tuyau, fermée ; le long du tuyau, ouverte (comme les vraies)
+      SPBE_V.forEach(([k, x, nom], i) => {
+        h += tn([[x, -66, 16], [x, -53, 16]], k) + ligne([[x, -53, 16], [x, -40, 16]], "ma-tuyau noir") + ligne([[x, -53, 16], [x, -40, 16]], "ma-flux", ` data-flux="ret" data-r="${i + 1}"`);
+        h += clic("vanne", k, `Ouvrir ou fermer ${nom}`, vanneV(x, -53, 16, k) + `<path data-levier="${k}" class="ma-lev-v" d="${levierV(x, -53, 16, false)}"/>` + zone(x, -53, 16, 19))
+          + `<text x="${r1(x - 9 + PX * 16)}" y="${r1(-53 + PY * 16)}" class="ma-td ma-ref">${nom}</text>`;
+      });
+      // le puits d'exhaure (coupé pour voir l'eau), sa poignée ; V4 : la vidange (pas commandée ici)
+      { const [x0, y0, x1, y1, p0, p1] = SPBE_G.puits; h += verreFond(x0, y0, x1, y1, p0, p1) + `<g data-ct="puits"></g>` + verreAvant(x0, y0, x1, y1, p0, p1)
+          + `<path d="M${qq(-118, -40, 18)}v-5h16v5" class="ma-anse"/>` + `<text data-n="puits" x="${r1(-109 + PX * 8)}" y="${r1(-20 + PY * 8)}" class="ma-tm ma-gros ma-sur"></text><text x="${r1(-109 + PX * 8)}" y="${r1(-6 + PY * 8)}" class="ma-tm ma-nom ma-sur">puits d'exhaure</text>`; }
+      h += `<g><title>V4 : la vidange du puits (elle reste fermée ici)</title>${ligne([[-160, 10, 18], [-160, 32, 18]], "ma-tuyau noir")}${vanneV(-160, 24, 18)}<text x="${r1(-169 + PX * 18)}" y="${r1(24 + PY * 18)}" class="ma-td ma-ref">V4</text></g>`;
+      // les pompes, en bas : P1 aspire dans le puits ; P2, P3 dans le bassin ; leurs clapets C1, C2, C3 ; P2 et P3 se rejoignent
+      h += tn([[-56, 10, 22], [-56, 76, 22], [-14, 76, 22]], "p0a");
+      h += tn([[-150, 66, 22], [-150, 48, 22], [-100, 48, 22]], "p1") + tn([[-100, 66, 22], [-100, 48, 22]], "p2");
+      h += clapet(-150, 57, 22, "C2", "g") + clapet(-100, 57, 22, "C3", "d") + clapet(-4, 56, 22, "C1", "d");
+      for (const [k, [x, nom]] of Object.entries(SPBE_P)) {
+        const ref = net(p[{ p0: "pompe1", p1: "pompe2", p2: "pompe3" }[k]]);
+        h += pompeM(x, 76, 22, k, ref) + `<text x="${r1(x + PX * 22)}" y="${r1(93 + PY * 22)}" class="ma-tm ma-ref">${nom}</text>`;
       }
-      h += ligne([[96, -54, 8], [96, 34, 8]], "ma-pied") + ligne([[164, -54, 8], [164, 34, 8]], "ma-pied");
-      // les électrodes des relais de niveau : NBB, NBH dans le bassin ; NRB, NRI, NRH dans le château d'eau
-      // (à droite de la cuve, la plus longue à gauche : le nom s'écrit à droite du bout de chaque électrode sans en croiser une autre)
-      [["bb", "NBB", -11, "bassin", 0.2, -2], ["bh", "NBH", -5, "bassin", 0.8, 3], ["rb", "NRB", 143, "res", 0.2, -3], ["ri", "NRI", 150, "res", 0.5, 3], ["rh", "NRH", 157, "res", 0.8, 3]].forEach(([k, nom, x, c, L, dy]) => {
-        const [, y0, , y1] = SPBE_G[c], ye = r1(y1 - L * (y1 - y0));
-        h += `<g data-el="${k}" class="ma-fdc">${ligne([[x, y0, 8], [x, ye, 8]], "ma-electrode")}<circle cx="${r1(x + PX * 8)}" cy="${r1(ye + PY * 8)}" r="2" class="ma-axe"/><text x="${r1(x + 4 + PX * 8)}" y="${r1(ye + dy + PY * 8)}" class="ma-tg ma-nom">${nom}</text></g>`;
-      });
-      // P1 : du puits au bassin
-      h += tuyau([[-166, 32, 20], [-166, 104, 20]], "p0a") + tuyau([[-166, 12, 20], [-166, -58, 20], [-48, -58, 20], [-48, -42, 20]], "p0") + pompeM(-166, 22, 20, "p0", net(p.pompe1))
-        + `<text x="${r1(-180 + PX * 20)}" y="${r1(22 + PY * 20)}" class="ma-td ma-ref">P1</text><path data-jet="p0" class="ma-jet" style="display:none" d="M${qq(-48, -40, 20)}v14"/><text data-n="sec0" x="${r1(-166 + PX * 20)}" y="${r1(-2 + PY * 20)}" class="ma-tm ma-alerte"></text>`;
-      // P2, P3 : du bassin au château d'eau, par le clapet C4
-      h += tuyau([[4, 30, 20], [76, 30, 20]], "a23") + tuyau([[20, 12, 20], [20, -138, 20], [128, -138, 20], [128, -120, 20]], "p1") + tuyau([[64, 12, 20], [64, -138, 20]], "p2")
-        + pompeM(20, 22, 20, "p1", net(p.pompe2)) + pompeM(64, 22, 20, "p2", net(p.pompe3))
-        + `<text x="${r1(20 + PX * 20)}" y="${r1(4 + PY * 20)}" class="ma-tm ma-ref">P2</text><text x="${r1(64 + PX * 20)}" y="${r1(4 + PY * 20)}" class="ma-tm ma-ref">P3</text>`
-        + `<g${at(20)}><circle cx="96" cy="-138" r="6" class="ma-clapet"/><path d="M92.5 -142L99.5 -134" class="ma-tige"/><text x="96" y="-126" class="ma-tm ma-nom">C4</text></g>`
-        + `<path data-jet="r" class="ma-jet" style="display:none" d="M${qq(128, -118, 20)}v14"/><text data-n="sec1" x="${r1(42 + PX * 20)}" y="${r1(-8 + PY * 20)}" class="ma-tm ma-alerte"></text>`;
-      // les vannes (on clique dessus) : V1, V2 sous le château d'eau (la consommation), V3 sous le bassin (la vidange) ; l'eau rentre au puits
-      h += tuyau([[108, -54, 20], [108, 52, 20]], "v1") + tuyau([[148, -54, 20], [148, 52, 20]], "v2") + tuyau([[-30, 34, 20], [-30, 52, 20]], "v3") + tuyau([[148, 52, 20], [-122, 52, 20]], "ret");
-      [["v1", 108, 0, "V1"], ["v2", 148, 0, "V2"], ["v3", -30, 44, "V3"]].forEach(([k, x, y, nom]) => {
-        h += clic("vanne", k, `Ouvrir ou fermer ${nom}`, vanneV(x, y, 20, k) + zone(x, y, 20, 18)) + `<text x="${r1(x + 10 + PX * 20)}" y="${r1(y + PY * 20)}" class="ma-tg ma-ref">${nom}</text>`;
-      });
-      return h + `<text data-n="al" x="${r1(-30 + PX * 4)}" y="-78" class="ma-tm ma-alerte"></text><text data-n="env" x="${r1(40 + PX * 20)}" y="70" class="ma-tm ma-alerte"></text>`;
+      h += `<text data-n="sec0" x="${r1(30 + PX * 22)}" y="${r1(52 + PY * 22)}" class="ma-tm ma-alerte ma-sur"></text><text data-n="sec1" x="${r1(-125 + PX * 22)}" y="${r1(34 + PY * 22)}" class="ma-tm ma-alerte ma-sur"></text>`;
+      // le coffret de confinement, à droite (son armoire est dessinée à côté de la machine) ; le tapis noir devant
+      h += face(80, 10, 174, 10, 4, "ma-tapis") + `<polygon points="${q(80, 10, 4)} ${q(174, 10, 4)} ${q(174, 10, 18)} ${q(80, 10, 18)}" class="ma-tapis"/>`;
+      h += `<g><title>Le coffret de confinement : ses boutons et son automate sont dans l'armoire, à côté</title>` + teinte("#ece6d6", pave(80, -124, 174, 10, 18, 44))
+        + teinte("#e03131", pave(174, -116, 179, -104, 26, 34)) + `<g${at(18)}>`
+        + `<circle cx="91" cy="-112" r="5.5" fill="#fab005" stroke="#1f2d3d" stroke-width=".8"/><circle cx="91" cy="-112" r="3.4" fill="#e03131"/>`
+        + `<rect x="104" y="-120" width="52" height="16" rx="1" fill="#fff" stroke="#868e96" stroke-width=".7"/>` + [114, 130, 146].map((x, i) => `<circle cx="${x}" cy="-110" r="2.2" fill="${["#e8590c", "#f8f9fa", "#2fb344"][i]}" stroke="#495057" stroke-width=".6"/>`).join("")
+        + `<rect x="88" y="-96" width="78" height="62" rx="1.5" fill="#2b3a4d" stroke="#495057" stroke-width="1.5"/><rect x="91" y="-93" width="72" height="56" fill="#c3cad2" fill-opacity=".9"/>`
+        + [-86, -70, -54, -42].map((y, r) => `<path d="M92 ${y}H162" stroke="#868e96" stroke-width="2"/>` + [0, 1, 2, 3, 4].slice(0, [4, 5, 3, 4][r]).map((i) => `<rect x="${96 + i * 13 + (r === 1 && i === 1 ? 0 : 0)}" y="${y - 5}" width="${r === 1 && i === 1 ? 24 : 9}" height="10" rx="1" fill="${r === 1 && i === 1 ? "#e9ecef" : "#f1f3f5"}" stroke="#6b7682" stroke-width=".6"/>`).join("")).join("")
+        + [0, 1, 2, 3, 4, 5].map((i) => `<circle cx="${92 + i * 14.2}" cy="-24" r="3.4" fill="#2f9e44" stroke="#1f2d3d" stroke-width=".7"/><circle cx="${92 + i * 14.2}" cy="-12" r="3.4" fill="#212529" stroke="#495057" stroke-width=".7"/>`).join("")
+        + `<rect x="168" y="-82" width="3" height="10" rx="1" fill="#212529"/><rect x="168" y="-26" width="3" height="10" rx="1" fill="#212529"/></g></g>`;
+      // devant : les roulettes du fond, les pieds, la barre du bas, le poteau du milieu, les roulettes de devant
+      const roulette = (x, pp) => `<g${at(pp)} class="ma-roulette"><path d="M${x - 3} 104h6l-1 4h-4z" class="f"/><circle cx="${x}" cy="111" r="5"/><circle cx="${x}" cy="111" r="1.6" class="a"/></g>`;
+      h += roulette(-183, 46) + roulette(175, 46);
+      h += teinte(J, pave(54, 16, 60, 98, 4, 10) + pave(-186, 16, -180, 104, 4, 10) + pave(172, 16, 178, 104, 4, 10) + pave(-186, 98, 178, 104, 4, 10));
+      h += roulette(-183, 6) + roulette(175, 6);
+      return h + `<text data-n="al" x="${r1(-33 + PX * 8)}" y="${r1(-112 + PY * 8)}" class="ma-tm ma-alerte ma-sur"></text><text data-n="env" x="-50" y="${r1(116)}" class="ma-tm ma-alerte ma-sur"></text>`;
     },
     maj(g, pc, e) {
       const N = { puits: c01(e.puits), bassin: c01(e.bassin), res: c01(e.res) }, P = e.pompes || [], V = { v1: !!e.v1, v2: !!e.v2, v3: !!e.v3 }, sec = e.aSec || [];
       for (const [k, [x0, y0, x1, y1, p0, p1]] of Object.entries(SPBE_G)) { majContenu(g, k, x0, y1 - N[k] * (y1 - y0), x1, y1, p0, p1, "ma-eau", "#4aa3e8"); ecrire(g, `[data-n="${k}"]`, Math.round(N[k] * 100) + " %"); }
       [["bb", "bassin", 0.2], ["bh", "bassin", 0.8], ["rb", "res", 0.2], ["ri", "res", 0.5], ["rh", "res", 0.8]].forEach(([k, c, L]) => pose(g, `[data-el="${k}"]`, N[c] >= L));
       [0, 1, 2].forEach((k) => { const on = !!P[k]; pose(g, `[data-pompe="p${k}"]`, on); pose(g, `[data-mot="p${k}"]`, on); pose(g, `[data-flux="p${k}"]`, on); });
-      pose(g, '[data-flux="p0a"]', !!P[0]); pose(g, '[data-flux="a23"]', !!(P[1] || P[2])); voir(g, '[data-jet="p0"]', !!P[0] && !sec[0]); voir(g, '[data-jet="r"]', !!(P[1] || P[2]) && !(sec[1] && sec[2]));
-      for (const k of ["v1", "v2", "v3"]) { pose(g, `[data-vanne="${k}"]`, V[k], "ouverte"); pose(g, `[data-flux="${k}"]`, V[k] && (k === "v3" ? N.bassin : N.res) > 0.002); }
-      pose(g, '[data-flux="ret"]', ((V.v1 || V.v2) && N.res > 0.002) || (V.v3 && N.bassin > 0.002));
+      pose(g, '[data-flux="p0a"]', !!P[0]); pose(g, '[data-flux="a23"]', !!(P[1] || P[2])); pose(g, '[data-flux="p12"]', !!(P[1] || P[2]));
+      voir(g, '[data-jet="p0"]', !!P[0] && !sec[0]); voir(g, '[data-jet="r"]', !!(P[1] || P[2]) && !((sec[1] || !P[1]) && (sec[2] || !P[2])));
+      SPBE_V.forEach(([k, x], i) => { const coule = V[k] && (k === "v3" ? N.bassin : N.res) > 0.002, lv = g.querySelector(`[data-levier="${k}"]`);
+        pose(g, `[data-vanne="${k}"]`, V[k], "ouverte"); pose(g, `[data-flux="${k}"]`, coule); pose(g, `[data-flux="ret"][data-r="${i + 1}"]`, coule);
+        if (lv && lv.dataset.o !== String(V[k])) { lv.dataset.o = String(V[k]); lv.setAttribute("d", levierV(x, -53, 16, V[k])); } });
+      aiguille(g, "m1", 3, -50, 7.5, P[0] ? (sec[0] ? 0.08 : 0.62) : 0);   // le manomètre au refoulement de P1
       ecrire(g, '[data-n="sec0"]', sec[0] ? "à sec !" : ""); ecrire(g, '[data-n="sec1"]', sec[1] || sec[2] ? "à sec !" : "");
       ecrire(g, '[data-n="al"]', e.deborde ? "le bassin déborde !" : ""); ecrire(g, '[data-n="env"]', e.envers ? "une pompe tourne à l'envers" : "");
       const qui = P.map((on, k) => (on ? "P" + (k + 1) : "")).filter(Boolean), niv = `bassin ${Math.round(N.bassin * 100)} %, réservoir ${Math.round(N.res * 100)} %`;
