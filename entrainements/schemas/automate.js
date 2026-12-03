@@ -172,7 +172,22 @@
       if (L.length) P.fbd = L;
     }
     if (o.st != null) P.st = texteST(o.st);
+    // l'afficheur d'un module logique (comme les blocs texte du Zelio de la station, 3 décembre) : des lignes de 16 caractères,
+    // chacune affichée quand une de ses étapes X est active (la première qui l'est) ; une ligne sans étape : l'écran par défaut
+    if (Array.isArray(o.afficheur)) {
+      const A = o.afficheur.slice(0, 8).filter((l) => l && typeof l === "object").map((l) => {
+        const X = Array.isArray(l.X) ? [...new Set(l.X.map((n) => Math.round(Number(n))).filter((n) => n >= 0 && n < NX))].slice(0, 8) : [];
+        return { X, t: txt(l.t, 16) };
+      }).filter((l) => l.t);
+      if (A.length) P.afficheur = A;
+    }
     return P;
+  }
+  // le texte de l'afficheur, d'après les étapes actives (vide s'il n'y a pas d'afficheur)
+  function texteAfficheur(P, X) {
+    const A = P && Array.isArray(P.afficheur) ? P.afficheur : [], act = new Set(X || []);
+    const l = A.find((x) => x.X.length && x.X.some((n) => act.has(n))) || A.find((x) => !x.X.length);
+    return l ? l.t : "";
   }
 
   /* ---------- les réceptivités (et les conditions d'actions) ----------
@@ -947,7 +962,7 @@
   const nomOu = (a, noms) => (noms && noms[a] ? noms[a] : a);
 
   const API = { NE, NS, NMW, COLS, LIGNES_MAX, canon, sorteAdr, numAdr, nomValide, tableInverse, resoudre, adresses,
-    progDefaut, reseauVide, ligneVide, validerProg, listeEtapes, parser, lexer, compiler, analyser, creerAutomate, nomOu,
+    progDefaut, reseauVide, ligneVide, validerProg, texteAfficheur, listeEtapes, parser, lexer, compiler, analyser, creerAutomate, nomOu,
     BLOCS, reseauVideF, validerBloc, lireST, lexST };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasAutomate = API;
 })(typeof window !== "undefined" ? window : globalThis);

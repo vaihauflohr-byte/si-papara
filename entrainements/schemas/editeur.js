@@ -2472,7 +2472,7 @@
     for (const pc of L) {
       if (vus.has(pc.ref)) continue; vus.add(pc.ref);
       const r = esc(pc.ref);
-      if (pc.type === "automate") h += `<div class="cmd crt" data-ref="${r}" data-type="automate"><div><b>${r}</b><small>automate · ${({ grafcet: "GRAFCET", fbd: "logigramme", st: "texte structuré" })[SA.validerProg(pc.prog).lang] || "Ladder"}</small><span class="etat"></span></div><div class="bt"><button type="button" data-e="run">STOP</button><button type="button" data-e="voir">Programme</button></div><div class="io"><div class="io-l"><span>Entrées</span>${leds(pc, "e")}</div><div class="io-l s"><span>Sorties</span>${leds(pc, "s")}</div><p class="io-x"></p></div></div>`;
+      if (pc.type === "automate") h += `<div class="cmd crt" data-ref="${r}" data-type="automate"><div><b>${r}</b><small>automate · ${({ grafcet: "GRAFCET", fbd: "logigramme", st: "texte structuré" })[SA.validerProg(pc.prog).lang] || "Ladder"}</small><span class="etat"></span></div><div class="bt"><button type="button" data-e="run">STOP</button><button type="button" data-e="voir">Programme</button></div>${SA.validerProg(pc.prog).afficheur ? `<div class="ecran-z" title="L'afficheur du module logique">·</div>` : ""}<div class="io"><div class="io-l"><span>Entrées</span>${leds(pc, "e")}</div><div class="io-l s"><span>Sorties</span>${leds(pc, "s")}</div><p class="io-x"></p></div></div>`;
       else if (pc.type === "variateur") h += `<div class="cmd crt" data-ref="${r}" data-type="variateur"><div><b>${r}</b><small>variateur</small><span class="etat"></span></div><div class="bt"><span class="ecran-v">rdY</span></div><p class="io-x"></p>${M.parametres(pc).ref === "molette" ? `<label class="curseur">Molette du variateur <input type="range" min="0" max="100" step="1" data-e="molette"><output></output></label>` : ""}${M.parametres(pc).ref === "pid" ? carteePID(pc) : ""}</div>`;
       else if (pc.type === "demarreur") h += `<div class="cmd crt" data-ref="${r}" data-type="demarreur"><div><b>${r}</b><small>démarreur progressif</small><span class="etat"></span></div><div class="bt"><span class="ecran-v">rdY</span></div><p class="io-x"></p></div>`;
       else if (pc.type === "regulateur") h += `<div class="cmd crt" data-ref="${r}" data-type="regulateur"><div><b>${r}</b><small>régulateur PID</small><span class="etat"></span></div><div class="bt"><span class="ecran-v">·</span></div><p class="io-x"></p>${carteReg(pc)}</div>`;
@@ -2790,6 +2790,9 @@
         if (A.actif && A.aq > 0) T.push(`AQ0 = ${nf(A.aq)} V`);
         if (A.erreurs) T.push(`${A.erreurs} erreur${A.erreurs > 1 ? "s" : ""} dans le programme`);
         x.textContent = T.join(" · ");
+        const ez = row.querySelector(".ecran-z");   // l'afficheur du module logique (le Zelio de la station) : le texte de l'étape active
+        if (ez) { const pc = schema.pieces.find((q) => q.ref === row.dataset.ref && q.type === "automate"), tz = !A.alim || A.grille ? "" : !A.actif ? "STOP" : SA.texteAfficheur(SA.validerProg(pc && pc.prog), api.X) || "·";
+          if (ez.textContent !== tz) ez.textContent = tz; ez.classList.toggle("eteint", !A.alim || !!A.grille); }
       } else if (row.dataset.type === "variateur") {
         const f = A.fs || 0, af = Math.abs(f);
         const scr = A.grille ? "----" : A.defaut ? A.defaut : !A.alim ? "" : af >= 0.05 ? af.toFixed(1) : "rdY";

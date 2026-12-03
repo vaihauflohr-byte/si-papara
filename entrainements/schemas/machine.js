@@ -950,10 +950,12 @@
   const VRAIES = [
     { po: "spbe", cls: "spbe", marque: "Coffret de confinement",
       // la zone 3, en bas de la porte (folio 06 « implantation coffret » de la platine Zelio pour Papara) : en haut, des boutons
-      // lumineux verts ; en bas, des têtes noires, un bouchon et le bouton tournant MANU / AUTO
+      // lumineux verts ; en bas, des têtes noires, un bouchon et le bouton tournant MANU / AUTO. Le folio 06 écrit (S8) sous POMPE 3
+      // MARCHE et (S9) sous POMPE 2 3 ARRÊT ; les folios 04 et 05 câblent S9 (marche P3, sa lampe sur KM3) vers IC : on suit le
+      // câblage (3 décembre) : POMPE 3 MARCHE est S9, l'arrêt (non câblé) S8
       z3: { titre: "Station de pompage SPBE", rangs: [
-        [PO_("POMPE 1|MARCHE", "lum", "S5"), PO_("POMPE 2|MARCHE", "lum", "S7"), PO_("POMPE 3|MARCHE", "lum", "S8"), PO_("DÉFAUT|acquittement", "lum", "S3"), PO_("DCY|départ cycle", "lum", "S11"), PO_("MISE EN|ÉNERGIE", "lum", "S1")],
-        [PO_("POMPE 1|ARRÊT", "noir", "S6"), PO_("", "bouchon"), PO_("POMPE 2 3|ARRÊT", "noir", "S9"), PO_("MODE DE MARCHE|MANU · AUTO", "tournant", "S4"), PO_("ACY|arrêt cycle", "noir", "S12"), PO_("MISE HORS|ÉNERGIE", "noir", "S2")]] },
+        [PO_("POMPE 1|MARCHE", "lum", "S5"), PO_("POMPE 2|MARCHE", "lum", "S7"), PO_("POMPE 3|MARCHE", "lum", "S9"), PO_("DÉFAUT|acquittement", "lum", "S3"), PO_("DCY|départ cycle", "lum", "S11"), PO_("MISE EN|ÉNERGIE", "lum", "S1")],
+        [PO_("POMPE 1|ARRÊT", "noir", "S6"), PO_("", "bouchon"), PO_("POMPE 2 3|ARRÊT", "noir", "S8"), PO_("MODE DE MARCHE|MANU · AUTO", "tournant", "S4"), PO_("ACY|arrêt cycle", "noir", "S12"), PO_("MISE HORS|ÉNERGIE", "noir", "S2")]] },
       // par la vitre, la platine (Legrand 36019, 550 × 750 mm) : U1, F5, F2, F1 ; le module U7 et les relais de niveau U2 à U6 ;
       // KA1, Q1, Q2, F4 ; KM1, KM2, KM3, F3. Au-dessus, la zone de sécurité du coffret (son différentiel, son transformateur).
       platine: [["U1", "F5", "F2", "F1"], ["U7", "U2", "U3", "U4", "U5", "U6"], ["KA1", "Q1", "Q2", "F4"], ["KM1", "KM2", "KM3", "F3"]],
@@ -1048,10 +1050,10 @@
     const SORTE_REL = { relais: ["ka", "relais"], tempo_travail: ["kt", "relais temporisé (travail)"], tempo_repos: ["kt", "relais temporisé (repos)"], telerupteur: ["tl", "télérupteur"], ssr: ["ssr", "relais statique"], module: ["sec", "module de sécurité"], rm4: ["niv", "relais de contrôle de niveau (électrodes)"] };
     const relais = (x) => { const [c, nom] = SORTE_REL[x.type];
       return `<span class="ar-e"><span class="ar-mod ${c}" data-rel="${esc(x.ref)}" title="${esc(x.ref)} : ${nom}">${c === "kt" ? "<u></u>" : ""}<i></i>${c === "sec" || c === "niv" ? '<i class="k"></i>' : ""}</span>${plaque(x.ref)}</span>`; };
-    const api = (x) => { const noms = SA ? SA.validerProg(x.prog).noms || {} : {};
+    const api = (x) => { const P = SA ? SA.validerProg(x.prog) : {}, noms = P.noms || {};
       const md = x.p && x.p.modele, ne = md === "zelio" ? 12 : md === "tsx" ? 16 : 8, ns = md === "tsx" ? 12 : 8;   // le module logique (Zelio) : 12 entrées ; le TSX 37 : 16 entrées, 12 sorties
       const leds = (t, a) => { let h = ""; for (let k = 0; k < (t === "i" ? ne : ns); k++) { const n = noms[a + k]; h += `<i class="ar-led ${t}" data-${t}="${k}" title="${a}${k}${n ? " : " + esc(n) : ""}"><u>${k}</u>${n ? `<small>${esc(String(n).slice(0, 5))}</small>` : ""}</i>`; } return h; };
-      return `<div class="ar-api" data-api="${esc(x.ref)}"><div class="ar-api-t">${plaque(x.ref)}<span>${md === "zelio" ? "module logique" : md === "tsx" ? "automate TSX 37" : "automate"}</span><i class="ar-run"></i><em>RUN</em></div><div class="ar-es"><span>entrées</span>${leds("i", "%I0.")}</div><div class="ar-es"><span>sorties</span>${leds("q", "%Q0.")}</div></div>`; };
+      return `<div class="ar-api" data-api="${esc(x.ref)}"><div class="ar-api-t">${plaque(x.ref)}<span>${md === "zelio" ? "module logique" : md === "tsx" ? "automate TSX 37" : "automate"}</span><i class="ar-run"></i><em>RUN</em></div>${P.afficheur ? `<output class="ar-lcd" title="L'afficheur du module logique">·</output>` : ""}<div class="ar-es"><span>entrées</span>${leds("i", "%I0.")}</div><div class="ar-es"><span>sorties</span>${leds("q", "%Q0.")}</div></div>`; };
     const vari = (x) => `<span class="ar-e"><span class="ar-var" data-var="${esc(x.ref)}" title="${esc(x.ref)} : ${x.type === "demarreur" ? "démarreur progressif" : "variateur de vitesse"}"><output>- - -</output><i></i></span>${plaque(x.ref)}</span>`;
     const tt = (x) => `<span class="ar-e"><span class="ar-mod tt" data-rel="${esc(x.ref)}" title="${esc(x.ref)} : transmetteur d'alarmes"><b>GSM</b><i></i></span>${plaque(x.ref)}</span>`;
     const rail = (h) => (h ? `<div class="ar-rail">${h}</div>` : "");
@@ -1269,6 +1271,9 @@
       const a = de(el, "api"), I = a.entrees || [], Q = a.sorties || [];
       el.classList.toggle("run", !!(a.alim && a.run)); el.classList.toggle("eteint", !a.alim);
       el.querySelectorAll("[data-i]").forEach((l, k) => l.classList.toggle("on", !!I[k])); el.querySelectorAll("[data-q]").forEach((l, k) => l.classList.toggle("on", !!Q[k]));
+      const lcd = el.querySelector(".ar-lcd");   // l'afficheur du module logique (le Zelio de la station) : le texte de l'étape active
+      if (lcd && SA) { const pc = S.schema.pieces.find((x) => x.ref === el.dataset.api && x.type === "automate"), t = !a.alim || a.grille ? "" : !a.actif ? "STOP" : SA.texteAfficheur(SA.validerProg(pc && pc.prog), (a.api || {}).X) || "·";
+        if (lcd.textContent !== t) lcd.textContent = t; }
     }
     for (const el of z.querySelectorAll("[data-var]")) {
       const a = de(el, "var"), f = Math.abs(a.fs != null ? a.fs : a.f || 0), o = el.querySelector("output");
