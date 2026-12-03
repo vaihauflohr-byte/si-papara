@@ -1,7 +1,8 @@
 /* =====================================================================
    Atelier schémas — l'AUTOMATE PROGRAMMABLE (API) : variables, Ladder, GRAFCET, logigramme (FBD), texte structuré (ST)
    (aucun accès à la page : marche aussi dans Node)
-   - adresses à la manière d'un M221 : %I0.0…%I0.7 (entrées), %Q0.0…%Q0.7 (sorties à relais),
+   - adresses à la manière d'un M221 : %I0.0…%I0.7 (entrées ; jusqu'à %I0.11 sur le module logique à 12 entrées, comme le
+     Zelio SR1A201BD de la station de pompage, où %I0.0…%I0.11 sont ses bornes I1…I9, IA, IB, IC), %Q0.0…%Q0.7 (sorties à relais),
      %QW0 (sortie analogique 0-10 V, borne AQ0), %M0…%M63 (bits internes), %TM0…%TM15 (temporisations),
      %C0…%C15 (compteurs), %X0…%X99 (étapes du GRAFCET) ;
    - les mnémoniques (S1, dcy, KM1…) remplacent les adresses dans le programme ;
@@ -15,13 +16,13 @@
    ===================================================================== */
 (function (g) {
   "use strict";
-  const NE = 8, NS = 8, NM = 64, NTM = 16, NCP = 16, NX = 100, COLS = 5, LIGNES_MAX = 8, EPS = 1e-6;
+  const NE = 12, NS = 8, NM = 64, NTM = 16, NCP = 16, NX = 100, COLS = 5, LIGNES_MAX = 8, EPS = 1e-6;
 
   /* ---------- les adresses ---------- */
   function canon(s) {
     const t = String(s == null ? "" : s).trim().replace(/\s+/g, "").toUpperCase();
     let m;
-    if ((m = /^%?I0\.([0-7])$/.exec(t))) return "%I0." + m[1];
+    if ((m = /^%?I0\.(\d{1,2})$/.exec(t)) && +m[1] < NE && String(+m[1]) === m[1]) return "%I0." + m[1];
     if ((m = /^%?Q0\.([0-7])$/.exec(t))) return "%Q0." + m[1];
     if ((m = /^%?M(\d{1,2})$/.exec(t)) && +m[1] < NM) return "%M" + +m[1];
     if ((m = /^%?X(\d{1,2})$/.exec(t))) return "%X" + +m[1];
@@ -46,9 +47,9 @@
     return canon(s);
   }
   /* toutes les adresses, dans l'ordre de la table des mnémoniques */
-  function adresses() {
+  function adresses(ne) {   // ne : le nombre d'entrées de l'automate (8, ou 12 pour le module logique)
     const L = [];
-    for (let k = 0; k < NE; k++) L.push("%I0." + k);
+    for (let k = 0; k < Math.min(NE, ne || 8); k++) L.push("%I0." + k);
     for (let k = 0; k < NS; k++) L.push("%Q0." + k);
     L.push("%QW0");
     for (let k = 0; k < 16; k++) L.push("%M" + k);
@@ -199,7 +200,8 @@
         let w = m[0], j = i + w.length;
         const suite = s.slice(j);
         let m2;
-        if (/^%?[IQ]0$/i.test(w) && (m2 = /^\.[0-7](?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }
+        if (/^%?I0$/i.test(w) && (m2 = /^\.(1[01]|[0-9])(?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }
+        else if (/^%?Q0$/i.test(w) && (m2 = /^\.[0-7](?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }
         else if (/^%?(TM|C)\d+$/i.test(w) && (m2 = /^\.[QDV](?![A-Za-z0-9_])/i.exec(suite))) { w += m2[0]; j += m2[0].length; }
         else if (/^%?QW0$/i.test(w) && (m2 = /^\.0(?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }
         let barre = false;
@@ -311,7 +313,8 @@
       if ((m = /^%?[A-Za-z_À-ÿ][A-Za-z0-9_À-ÿ]*/.exec(r))) {
         let w = m[0], j = i + w.length, m2;
         const suite = s.slice(j, j + 4);
-        if (/^%?[IQ]0$/i.test(w) && (m2 = /^\.[0-7](?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }
+        if (/^%?I0$/i.test(w) && (m2 = /^\.(1[01]|[0-9])(?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }   // jusqu'à %I0.11 (module logique)
+        else if (/^%?Q0$/i.test(w) && (m2 = /^\.[0-7](?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }
         else if (/^%?(TM|C)\d+$/i.test(w) && (m2 = /^\.[QDV](?![A-Za-z0-9_])/i.exec(suite))) { w += m2[0]; j += m2[0].length; }
         else if (/^%?QW0$/i.test(w) && (m2 = /^\.0(?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }
         const up = w.toUpperCase();
@@ -637,10 +640,10 @@
 
   /* ---------- l'automate en marche ---------- */
   const FIL = { t: "f" };
-  function creerAutomate(prog) {
-    const C = compiler(prog);
+  function creerAutomate(prog, ne) {   // ne : le nombre d'entrées (8 ; 12 pour le module logique)
+    const C = compiler(prog), nI = Math.max(1, Math.min(NE, ne || 8));
     let t = 0, aq = 0, instable = false, fugaces = false;
-    const I = new Array(NE).fill(false), Q = new Array(NS).fill(false), M = new Array(NM).fill(false);
+    const I = new Array(nI).fill(false), Q = new Array(NS).fill(false), M = new Array(NM).fill(false);
     const memoQ = new Array(NS).fill(false), memoM = new Array(NM).fill(false);
     const TM = [], CP = [];
     for (let k = 0; k < NTM; k++) TM.push({ in: false, t0: 0, q: false, p: 0, sorte: "ton" });
@@ -876,7 +879,7 @@
     }
     function scan(entrees, tt) {
       t = tt == null ? t : tt;
-      for (let k = 0; k < NE; k++) I[k] = !!(entrees && entrees[k]);
+      for (let k = 0; k < nI; k++) I[k] = !!(entrees && entrees[k]);
       let avant = texteEtat(), n = 0;
       for (; n < 60; n++) {
         if (C.P.lang === "ladder") cycleLadder(); else if (C.P.lang === "fbd") cycleFbd(); else if (C.P.lang === "st") cycleSt(); else cycleGrafcet();

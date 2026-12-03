@@ -561,6 +561,7 @@ Au doigt : glisser dans le vide déplace la feuille, deux doigts zooment, un app
 | `barriere` | barrière levante de parking (comme la DECMA-PARK du labo) : inversion de sens KM1 (lever) / KM2 (baisser), automate en GRAFCET ; S2 (badge), S3 et S4 (fins de course levée / baissée), boucles B1 (amont) et B2 (aval) sur %I0.0 à %I0.4, KM1, KM2, H1 (vert) et H2 (rouge) sur %Q0.0 à %Q0.3 (verrouillage KM1 21-22 / KM2 21-22 câblé). 0 → `B1 · S2` → 1 (lever) → `S3` → 2 (vert) → `B2` → 3 → `/B2` (la voiture a quitté la boucle aval) → 4 (baisser) → `S4 · /B2` → 0 ; sécurité 4 → `B2` → 1 (une voiture pendant la descente : la lisse remonte) |
 | `monte-charge` | monte-charge (comme celui du labo : automate et ATV31) : variateur U1 réglé SP2 = 10 Hz, SP3 = 40 Hz ; S1 (arrêt), S2 (monter), S3 (descendre), S4 (porte fermée), B1 / B2 (niveaux 0 et 1), B3 / B4 (ralentissements) sur les 8 entrées ; %Q0.0 → LI1 (montée), %Q0.1 → LI2 (descente), %Q0.2 → LI3 (petite vitesse, SP2), %Q0.3 → LI4 (grande vitesse, SP3), C0 au +24V du variateur. GRAFCET : 0 → 10 (monter vite) → `B4` → 11 (lentement) → `B2` → 0, et 20 / 21 pour descendre ; porte ouverte ou S1 : retour à 0 de partout |
 | `station` | station de pompage (comme la Deltalab SPBE-C du labo) : trois départs moteur (KM1-F1-M1 pour P1, KM2-F2-M2, KM3-F3-M3), les contacts 95-96 en série avec chaque bobine ; S1 (arrêt), S2 (marche), S3 (sélecteur : P3 à la place de P1), électrodes B1 (très bas) à B4 (très haut) sur %I0.0 à %I0.6 ; Ladder : S2 / S1 → %M0 (en service) ; sous B2 → S %M1 (pompe principale) ; sous B1 → S %M2 (P2 en renfort) ; B3 ou hors service → R %M1 et %M2 ; KM1 = M1 · /S3, KM3 = M1 · S3, KM2 = M2 ; H1 (alarme) = B4 + M0 · /B1 |
+| `spbe` | la station de pompage du labo telle qu'elle est (SPBE-C, platine Zelio, 2 décembre), redessinée sur un folio d'après le dossier de la platine (repères d'origine ; le dossier lui-même, confidentiel, n'est pas sur le site) : réseau, Q0 (différentiel 30 mA du coffret), F1 (4 A aM) ; P1 : Q1 (disjoncteur-moteur 1,3 A), KM1, M1 (0,63 kW) ; P2 : Q2 (0,85 A), KM2, M2 (0,37 kW) ; P3 : F4 (1 A aM), KM3, F3 (0,85 A), M3 ; F5 (2 A gG) → U1 (alimentation 24 V continu) et T1 (230/24 V), F2 (0,5 A gG). 24 V ~ : S2 (hors énergie), S1 (en énergie) // KA1 13-14, la chaîne de sécurité Q1 13-14, Q2 13-14, F3 95-96, KA1 (et H1) ; KA1 23-24 → Q1 à Q3 du module logique U7 (Zelio, 12 entrées) → KM1 à KM3 ; Q4 → H3 (défaut), Q5 → H11 (cycle). Entrées : I1 KA1 33-34, I2 S4 (AUTO), I3 S11 (DCY), I4 S12 (ACY, NF), I5 S5, I6 S7, I7 S9 (marche manuelle), I8 à IC : les relais de niveau U2 (NRB), U3 (NRI), U4 (NRH), U5 (NBB), U6 (NBH), en 24 V ~, 15 au +24 V, 18 vers l'entrée. Programme Ladder (`progSpbe`) : DCY lance le cycle ; P1 de NBB à NBH ; P2 de NRI à NRH ; P3, 2 s après P2, de NRB à NRI ; P2 et P3 jamais sans eau à NBB ; MANU : S5, S7, S9 tant qu'on appuie ; H3 clignote (%S6) si une électrode voit de l'eau sans celle du dessous |
 | `api-variateur` | automate et variateur : %Q0.0 → LI1 (avant), %Q0.1 → LI2 (arrière), AQ0 → AI1 (5 V : 25 Hz ; 10 V avec S4 : 50 Hz), C0 au +24V du variateur, rampes de 2 s |
 | `variateur-pot` | variateur seul : interrupteurs S2 (LI1) et S3 (LI2) sur son +24V, potentiomètre R1 sur +10V, AI1, COM |
 | `surpresseur` | surpresseur, régulation PID de la pression : Q1, U1 (consigne de vitesse « régulation PID », consigne 30 %, P 1, I 0,7, D 0), M1 (la pompe) ; S1 (interrupteur) entre le +24V et LI1 ; le transmetteur de pression B1 (4-20 mA, 0-10 bar), son + au +24V, son − sur AI3 ; PO1 (pmax 6 bar, ballon 2 s, robinets 30 %). S1 : 3 bar en 5 s environ, la pompe vers 37 Hz ; robinets à 60 % : 41 Hz |
@@ -586,8 +587,10 @@ Au doigt : glisser dans le vide déplace la feuille, deux doigts zooment, un app
 | `p3-inversion` | inversion du sens de marche | S2 sens 1, S1, S3 sens 2, S1, S2, surcharge |
 | `p4-automate` | marche-arrêt par automate (Ladder) | repos, S2, lâché (maintien, H1), S1, S2, surcharge, réarmement |
 | `p5-etoile-triangle` | démarrage étoile-triangle (24 V) | S2 étoile, 3,3 s plus tard triangle, S1, S2, surcharge |
+| `p6-spbe` | la station du labo (`spbe`) ; ses pannes sont tirées dans une liste choisie (`pannes: pannesSpbe`, celles du CCF) : U4 et U6 fonction inversée, U5 et U2 sensibilité au maximum, U3 hors service, la borne desserrée sur P2 (le fil KM2 4 → M2 V : M2 sur deux phases, Q2 déclenche, la chaîne de sécurité fait retomber KA1), un fusible de F4, la bobine de KM3, Q2 13-14, KA1 23-24, S12, F2, le fil U6 18 → IC, les phases de M1 (P1 débite mal), le clapet C4 | S1 (KA1, H1), S4 AUTO, DCY (P1), 3 s (P2), 4 s (P3), 12 s (P3 arrêtée à NRI), 15 s (tout arrêté, bassin et réservoir vers 80 %), V3 ouverte 10 s (le réservoir ne bouge pas), V1 et V2 15 s (P2 seule), MANU (tout s'arrête), S7, S9, S5 (une pompe chacun), surcharge F3 (KA1 retombe), réarmement, S1, S2 |
 
-Chaque essai passe sur le schéma sans panne ; sur ces cinq schémas, toutes les pannes simples se voient sauf le fil PE
+Un dépannage peut donner sa propre liste de pannes (`pannes(schema)`, la station du labo) : `nouvellePanne` tire dedans
+au lieu de `MO.pannesPossibles` (ces pannes en font toutes partie). Chaque essai passe sur le schéma sans panne ; sur les cinq premiers schémas, toutes les pannes simples se voient sauf le fil PE
 (35 à 71 pannes possibles par schéma) ; des pannes réalistes, seules celles que l'essai montre sont tirées (un pôle de
 contacteur soudé, par exemple, ne se voit pas : le moteur s'arrête quand même, sur une seule phase). Les tirer toutes au sort et les essayer prend moins de 0,2 s. La panne en cours,
 les mesures et les erreurs sont gardées (`schemas:dep:<élève>:<id>`, la panne un peu cachée en base 64), les réussites
@@ -792,6 +795,10 @@ la page (« Lire les symboles ») montre chaque symbole avec son numéro.
 | pompe doseuse | 06-04-01 (moteur), dans une boîte | la pompe (cercle et triangle), L en haut, N en bas, IMP et COM à droite ; la dose par coup ; en simulation, les coups |
 | injection (partie opérative) | ISO 10628 | conduite, compteur FQ, point d'injection, pompe doseuse sur son bidon, tour de ruissellement ; les mesures |
 | télétransmetteur d'alarmes | pas de symbole normalisé : une boîte | l'antenne et ses ondes ; L N en haut ; DI1 à DI4 et COM en bas, un témoin par entrée (rouge : fermée) ; en simulation, le nombre d'alarmes envoyées |
+| relais de contrôle de niveau (RM4) | pas de symbole normalisé : une boîte | A1, A2 à gauche ; témoins U (vert, sous tension) et R (orange, relais collé) ; la fonction (▲ vidange, ▼ remplissage) et la sensibilité (kΩ) telles qu'elles sont sur la face avant ; l'électrode lue (B1-B2 : NBB…) ; le contact inverseur 15 (commun), 16, 18, la lame dessinée selon le relais |
+| alimentation 24 V continu | 02-02-01 et 02-02-03 (alternatif, continu) | un carré coupé en diagonale, ~ en haut (L, N), = en bas (+, −) ; témoin vert quand elle donne son 24 V |
+| station de pompage SPBE-C (partie opérative) | ISO 10628 | puits (en bas), bassin de reprise et réservoir à la même hauteur, P1, P2 et P3 (pompe, triangle du refoulement, moteur M), clapet C4, trop-plein (pointillés), V1, V2, V3 et le retour au puits ; électrodes NBB, NBH, NRB, NRI, NRH (bleues dans l'eau) ; le pourcentage de chaque cuve (animé) |
+| module logique (Zelio, 12 entrées) | une boîte comme l'automate | + et −, I1 à IC en haut ; Q1 à Q8 en bas, deux bornes (1 et 2) par sortie ; témoins des entrées et des sorties |
 | silo à drêche (partie opérative) | ISO 10628 | silo et drêche, vis d'extraction (l'hélice tourne) et moteur M, goulotte, vanne guillotine et vérin, fins de course, détecteurs, remorque |
 
 | vérin et distributeur (tapis de tri) | ISO 1219-1 | vérin double effet (corps, piston, tige), distributeur 4/2 : deux cases, flèches de passage, pilotage par électroaimant (case barrée) et rappel par ressort, source de pression (cercle et triangle) et échappement |
@@ -989,6 +996,28 @@ Une étape : `{ n, init, com, actions: [{ t: "n" | "s" | "r" | "inc" | "ana", v,
 - **Automate en 230 V** (`alim: "230"`, 2 décembre) : `majAutomate` lit L–N (230 V alternatif : alimenté ; 300 V ou plus :
   détruit ; continu : « nature230 ») et chaque entrée par rapport à N (alternatif, de 100 à 300 V : 1 ; 300 V ou plus : entrée
   détruite). Le programme, les sorties et la sortie analogique ne changent pas. Ses bornes : `BORNES_API_230` (sans COM).
+- **Module logique 12 entrées** (`modele: "zelio"`, 2 décembre, comme le Zelio SR1A201BD de la station) : alimentation + et −
+  (24 V continu) ; 12 entrées lues par rapport au − (`I0`…`I11`, écrites I1…I9, IA, IB, IC ; %I0.0…%I0.11 dans le programme :
+  `automate.js` accepte jusqu'à %I0.11, `creerAutomate(prog, 12)`) ; chaque sortie est un contact à elle, entre `Qka` (borne 1)
+  et `Qk` (borne 2) ; pas de sortie analogique. L'éditeur de programme montre la borne de chaque adresse.
+- **Relais de niveau** (`rm4`, 2 décembre) : une charge A1-A2 (sa tension, 24 V ~ par défaut, comme une bobine) ; son relais
+  colle (`actionne`) s'il est alimenté et si `eau` ≠ `inverse` ; 15-18 se ferme, 15-16 s'ouvre. Lié à la station (`po`, ou la
+  seule station) et à une électrode (`electrode` : bb, bh, rb, ri, rh). `appliquerCapteurs` : l'électrode est dans l'eau à 1 %
+  au-dessus de sa hauteur (elle en sort à 1 % dessous) ; la résistance vue est 4 kΩ dans l'eau, 40 kΩ dehors (mouillée) ;
+  `eau` si elle est sous la sensibilité (`sensib`, 5 à 100 kΩ). Pannes : `{ piece }` (hors service : ne colle plus),
+  `{ piece, i: 0 }` (15-18 ne se ferme plus, le témoin R s'allume quand même), `{ piece, sorte: "fonction" }` (sélecteur sur
+  l'autre fonction), `{ piece, sorte: "sensib" }` (100 kΩ : il reste à 1) ; ces deux-là se voient sur sa face avant.
+  Essais : `U2: true` (relais collé).
+- **Alimentation 24 V continu** (`alim24`) : une charge L-N (230 V ~) ; alimentée, ses bornes + et − sont des sources +24 et
+  0V. Sans 230 V (sectionneur ouvert, F5 fondu), plus de 24 V : les entrées tombent. Panne `{ piece }` : elle ne donne plus rien.
+- **Station SPBE-C** (`spbe`, 2 décembre) : volumes (L) : puits 60, bassin 25, réservoir 25 ; débits (L/s) : P1 1,25, P2 et P3
+  0,5 (`facteurVit` ; une pompe à l'envers : 40 %), V1 et V2 0,35, V3 0,4 ; une pompe ne prend que l'eau qu'il y a (à sec :
+  journal et message) ; le trop-plein du réservoir déverse dans le bassin ; le bassin qui déborde : l'eau va par terre (`sol`,
+  erreur). Le clapet C4 qui fuit (`fuite`, panne `{ piece, sorte: "clapet" }`, action `clapet`) : P2 et P3 arrêtées, le
+  réservoir se vide dans le bassin (0,3 L/s) jusqu'à ce que les deux niveaux soient pareils (même hauteur). Continu (pas de
+  50 ms quand quelque chose coule). Actions : `vanne`, `ouvrir`, `fermer` (valeur `v1`, `v2`, `v3`), `remplir` (rien : toute
+  l'eau retourne au puits ; un nombre : le puits en % ; `{ puits, bassin, reservoir }`), `clapet`. Essais : `PO1: [true, true,
+  false]` (les pompes qui pompent), `PO1: { bassin: [45, 75], reservoir: [75, 90] }` (en %), `PO1: true` (jamais débordé).
 - **Télérupteur** (`telerupteur`, dans `A_BOBINE` et `M.BOBINES`) : une bobine comme celle d'un relais ; dans `pointFixe`,
   chaque fois que sa bobine passe sous tension, `bascule` s'inverse ; ses contacts suivent `bascule` (`actionne`).
   Action `basculer` : la manette. Essai : `TL1: true` (basculé).
@@ -1491,7 +1520,11 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
   secteurs, la pluie, le manque d'eau et H1, S2) ; `t_tt.js` (le télétransmetteur : alarme, fin, coupure et retour secteur,
   l'essai `A1: n`, une entrée sur la phase la détruit, nomenclature), `nav_tt.py` et `nav_tt2.py` (navigateur : réglages des
   libellés, palette, boutons de la liste des commandes, témoins, journal) ; `ab.js` et `ab2.js`
-  (non-régression : 69 et 78 schémas identiques). Défis 42 à 46 : `t_defis_projets.js` (la solution passe, le départ
+  (non-régression : 69 et 78 schémas identiques). Station de pompage du labo (2 décembre) : `t_spbe.js` (l'essai de
+  `p6-spbe` passe sans panne ; les 15 pannes du CCF se voient, chacune à son étape ; 206 pannes possibles sur 227 se voient),
+  `rendu.js` (le folio en image, en simulation), `nav.py` (navigateur, PC et téléphone sombre : cycle automatique, carte de
+  la station, vannes, réglages du relais de niveau, du module et de la station, le dépannage) ; `ab3.js` (non-régression :
+  87 schémas identiques à ceux d'avant). Défis 42 à 46 : `t_defis_projets.js` (la solution passe, le départ
   échoue, 20 variantes fautives échouent à la bonne étape), `nav_defi_proj.py` (dans le navigateur, PC et téléphone :
   départ refusé, solution acceptée, le parcours 6 dans la fenêtre « Défis »).
 

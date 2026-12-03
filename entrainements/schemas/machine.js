@@ -380,7 +380,8 @@
     const bouton = (x) => { const r = esc(x.ref), t = x.type, tenu = /^bp_/.test(t), cls = t === "arret_urgence" ? "au" : t === "bp_nf" ? "rouge" : tenu ? "vert" : "sel";
       return `<span class="ar-e"><button type="button" class="ar-bp ${cls}" ${tenu ? `data-tenir="${r}"` : `data-ma="basculer" data-ref="${r}" aria-pressed="false"`} data-etat="${r}" aria-label="${r} : ${NOM_BOUTON[t]}" title="${r} : ${NOM_BOUTON[t]}${tenu ? " (appuyé tant que tu appuies)" : ""}"><i></i></button>${plaque(x.ref)}</span>`; };
     const api = (x) => { const noms = SA ? SA.validerProg(x.prog).noms || {} : {};
-      const leds = (t, a) => { let h = ""; for (let k = 0; k < 8; k++) { const n = noms[a + k]; h += `<i class="ar-led ${t}" data-${t}="${k}" title="${a}${k}${n ? " : " + esc(n) : ""}"><u>${k}</u>${n ? `<small>${esc(String(n).slice(0, 5))}</small>` : ""}</i>`; } return h; };
+      const ne = x.p && x.p.modele === "zelio" ? 12 : 8;   // le module logique (Zelio) : 12 entrées
+      const leds = (t, a) => { let h = ""; for (let k = 0; k < (t === "i" ? ne : 8); k++) { const n = noms[a + k]; h += `<i class="ar-led ${t}" data-${t}="${k}" title="${a}${k}${n ? " : " + esc(n) : ""}"><u>${k}</u>${n ? `<small>${esc(String(n).slice(0, 5))}</small>` : ""}</i>`; } return h; };
       return `<div class="ar-api" data-api="${esc(x.ref)}"><div class="ar-api-t">${plaque(x.ref)}<span>automate</span><i class="ar-run"></i><em>RUN</em></div><div class="ar-es"><span>entrées</span>${leds("i", "%I0.")}</div><div class="ar-es"><span>sorties</span>${leds("q", "%Q0.")}</div></div>`; };
     const vari = (x) => `<span class="ar-e"><span class="ar-var" data-var="${esc(x.ref)}"><output>0 Hz</output><i></i></span>${plaque(x.ref)}</span>`;
     const km = (x) => `<span class="ar-e"><span class="ar-km" data-km="${esc(x.ref)}"><i></i></span>${plaque(x.ref)}</span>`;

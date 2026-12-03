@@ -462,7 +462,7 @@
     }
     return R;
   }
-  const BORNE_ADR = (id) => (/^I\d$/.test(id) ? "%I0." + id[1] : /^Q\d$/.test(id) ? "%Q0." + id[1] : id === "AQ0" ? "%QW0" : null);
+  const BORNE_ADR = (id) => (/^I\d+$/.test(id) ? "%I0." + id.slice(1) : /^Q\d$/.test(id) ? "%Q0." + id[1] : id === "AQ0" ? "%QW0" : null);
   const NOM_LI = { LI1: "AVANT", LI2: "ARRIERE", LI3: "VITESSE2", LI4: "VITESSE3", AI1: "CONSIGNE" };
   function texteCablage(L) { return L.map((x) => (x.q.type === "variateur" ? `${x.q.ref} ${x.t.n}` : (x.q.ref || M.TYPES[x.q.type].court) + (x.t.n && !/^(a|b)$/.test(x.t.id) ? " " + x.t.n : ""))).filter((v, i, a) => a.indexOf(v) === i).join(", "); }
   function propositions(s, pc, P) {
@@ -486,6 +486,9 @@
   const pc = () => (ctx ? ctx.h.schema().pieces.find((q) => q.id === ctx.id) : null);
   const complet = (q) => q && q.ladder && Array.isArray(q.fbd) && typeof q.st === "string";
   const prog = () => { const p = pc(); if (!p) return SA.progDefaut(); if (!complet(p.prog)) p.prog = SA.validerProg(p.prog); return p.prog; };
+  // le module logique (Zelio) : 12 entrées, ses bornes s'appellent I1…I9, IA, IB, IC et Q1…Q8
+  const zelio = () => { const q = pc(); return !!(q && q.p && q.p.modele === "zelio"); };
+  const borneZelio = (a) => { const k = SA.numAdr(a); return /^%I/.test(a) ? M.NOMS_ZELIO[k] : /^%Q0/.test(a) ? "Q" + (k + 1) : ""; };
   let tMsg = 0;
   function dire(html, ms) {
     const z = $("pg-msg"); if (!z) return;
@@ -516,7 +519,7 @@
     const cab = piece ? cablage(s, piece) : {};
     const sansNom = Object.entries(cab).filter(([id, L]) => BORNE_ADR(id) && L.length && !P.noms[BORNE_ADR(id)]).length;
     const dl = [];
-    for (const a of SA.adresses()) dl.push(`<option value="${esc(P.noms[a] || a)}">${esc(P.noms[a] ? a : "")}</option>`);
+    for (const a of SA.adresses(zelio() ? 12 : 8)) dl.push(`<option value="${esc(P.noms[a] || a)}">${esc(P.noms[a] ? a : "")}</option>`);
     for (let k = 0; k < 16; k++) if (!P.noms["%X" + k] && P.lang === "grafcet") dl.push(`<option value="X${k}">étape ${k}</option>`);
     C.innerHTML = `<div class="pg-msg" id="pg-msg" hidden></div><datalist id="pg-dl">${dl.join("")}</datalist>
       <div class="pg-haut">
@@ -545,11 +548,11 @@
   const QUOI = (a) => (/^%I/.test(a) ? "entrée" : /^%QW/.test(a) ? "sortie 0-10 V" : /^%Q/.test(a) ? "sortie à relais" : /^%M/.test(a) ? "bit interne" : /^%TM/.test(a) ? "temporisation" : /^%C/.test(a) ? "compteur" : "");
   function tableNoms(P, cab, sansNom) {
     const adrCab = {}; for (const [id, L] of Object.entries(cab)) { const a = BORNE_ADR(id); if (a) adrCab[a] = texteCablage(L); }
-    const L = SA.adresses().filter((a) => !/^%(M|TM|C)\d+$/.test(a) || SA.numAdr(a) < 4 || P.noms[a]);
+    const z = zelio(), L = SA.adresses(z ? 12 : 8).filter((a) => !(z && a === "%QW0") && (!/^%(M|TM|C)\d+$/.test(a) || SA.numAdr(a) < 4 || P.noms[a]));
     let h = `<p class="discret">Un mnémonique remplace l'adresse dans le programme : <b>S1</b> au lieu de <b>%I0.0</b>. Lettres, chiffres et _, sans espace (S1, dcy, fc_haut, KM1).</p>`;
     h += `<div class="rang"><button class="btn${sansNom ? "" : " sec"}" type="button" data-pg="proposer">Proposer d'après le câblage${sansNom ? ` (${sansNom})` : ""}</button></div>`;
     h += `<table class="pg-t"><thead><tr><th>Adresse</th><th>Mnémonique</th><th>Câblé à</th></tr></thead><tbody>`;
-    for (const a of L) h += `<tr><td><code>${a}</code><small>${QUOI(a)}</small></td><td><input type="text" class="pg-nom" data-a="${a}" value="${esc(P.noms[a] || "")}" maxlength="16" spellcheck="false" autocomplete="off" aria-label="Mnémonique de ${a}"></td><td>${esc(adrCab[a] || "")}</td></tr>`;
+    for (const a of L) h += `<tr><td><code>${a}</code><small>${QUOI(a)}${z && borneZelio(a) ? " · borne " + borneZelio(a) : ""}</small></td><td><input type="text" class="pg-nom" data-a="${a}" value="${esc(P.noms[a] || "")}" maxlength="16" spellcheck="false" autocomplete="off" aria-label="Mnémonique de ${a}"></td><td>${esc(adrCab[a] || "")}</td></tr>`;
     return h + `</tbody></table>`;
   }
   function renommerDansReceptivites(P, ancien, nouveau) {

@@ -422,15 +422,18 @@
         break;
       }
       case "automate": {
-        // boîtier ; en haut l'alimentation et les entrées, en bas les sorties à relais et la sortie analogique
-        h += R(-120, -50, 220, 100, "corps-a" + (sim && E.grille ? " grille" : ""), ` rx="4"`);
-        h += P("M-120 -11H100M-120 11H100", null, "fin");
+        // boîtier ; en haut l'alimentation et les entrées, en bas les sorties à relais et la sortie analogique ; le module logique
+        // (Zelio) : 12 entrées I1…IC, 8 sorties Q1…Q8 à contacts indépendants (bornes 1 et 2)
+        const z = p.modele === "zelio", xa = z ? -164 : -120, la = z ? 328 : 220;
+        h += R(xa, -50, la, 100, "corps-a" + (sim && E.grille ? " grille" : ""), ` rx="4"`);
+        h += P(`M${xa} -11H${xa + la}M${xa} 11H${xa + la}`, null, "fin");
+        if (z) for (let k = 0; k < 8; k++) { const xq = -140 + 40 * k; h += P(`M${xq - 10} 26V22H${xq + 10}V26`, null, "fin"); tx.push(T(xq, 32, "Q" + (k + 1), "middle", "petit")); }
         const vert = (x, y, t, a) => `<text x="${x}" y="${y}" class="sy-t num" text-anchor="${a}" dominant-baseline="central" transform="rotate(-90 ${x} ${y})">${t}</text>`;
         for (const b of M.bornesLocales(pc)) {
           const x = b.x * 10, haut = b.y < 0;
           h += P(haut ? `M${x} -60V-50` : `M${x} 60V50`, c[b.id]);
           h += vert(x, haut ? -46 : 46, b.n, haut ? "end" : "start");
-          const k = /^I(\d)$/.exec(b.id) || /^Q(\d)$/.exec(b.id);
+          const k = /^I(\d+)$/.exec(b.id) || /^Q(\d)$/.exec(b.id);
           if (k && sim) {
             const on = b.id[0] === "I" ? E.alim && E.entrees && E.entrees[+k[1]] : E.actif && E.sorties && E.sorties[+k[1]];
             h += R(x - 3, haut ? -18 : 13, 6, 5, "led" + (on ? (b.id[0] === "I" ? " on-e" : " on-s") : "") + (sim && b.id[0] === "I" && E.ko && E.ko.indexOf(+k[1]) >= 0 ? " ko" : ""), ` rx="1"`);
@@ -439,14 +442,14 @@
         // voyant RUN et état
         const run = sim && E.actif, stop = sim && E.alim && !E.run;
         if (sim) {
-          h += `<circle cx="-104" cy="0" r="4" class="led${run ? " on-e" : stop ? " on-s" : E.grille ? " ko" : ""}"/>`;
-          tx.push(T(-96, 0.5, E.grille ? "détruit" : run ? "RUN" : stop ? "STOP" : E.alim ? "" : "hors tension", "start", "petit"));
+          h += `<circle cx="${xa + 16}" cy="0" r="4" class="led${run ? " on-e" : stop ? " on-s" : E.grille ? " ko" : ""}"/>`;
+          tx.push(T(xa + 24, 0.5, E.grille ? "détruit" : run ? "RUN" : stop ? "STOP" : E.alim ? "" : "hors tension", "start", "petit"));
         }
-        tx.push(T(-10, 0.5, ref, "middle", "ref"));
+        tx.push(T(z ? -40 : -10, 0.5, ref, "middle", "ref"));
         const mil = [];
         if (sim && run && E.X && E.X.length) mil.push(E.X.map((n) => "X" + n).join(" "));
         if (sim && run && E.aq > 0) mil.push("AQ0 " + String(Math.round(E.aq * 10) / 10).replace(".", ",") + " V");
-        tx.push(T(60, 0.5, sim ? mil.join(" · ") : "automate", "middle", "info"));
+        tx.push(T(z ? 70 : 60, 0.5, sim ? mil.join(" · ") : z ? "module logique (Zelio)" : "automate", "middle", "info"));
         break;
       }
       case "variateur": {
@@ -915,6 +918,80 @@
         tx.push(T(-14, -36, "L", "end"), T(14, -36, "N", "start"), T(38, -20, "11", "end"), T(38, 0, "14", "end"), T(38, 20, "21", "end"), T(38, 40, "24", "end"));
         tx.push(T(-30, 38, pt ? "T1" : "+24V", "middle"), T(-10, 38, pt ? "T2" : "mA", "middle"));
         cote(-46, couche ? -2 : -8, "end", [[ref, "ref"], ["afficheur", "info"], [pt ? "PT100" : `${frN(p.min)}-${frN(p.max)} ${p.unite || ""}`, "info"]]);
+        break;
+      }
+      case "alim24": {   // alimentation 24 V continu : un carré coupé en diagonale, ~ en haut (L, N), = en bas (+, −)
+        const on = sim && E.alim && !E.grille;
+        h += P("M-20 -30V-20", c.L) + P("M20 -30V-20", c.N) + P("M-20 30V20", c.P) + P("M20 30V20", c.M);
+        h += R(-30, -20, 60, 40, "corps-v" + (sim && E.grille ? " grille" : ""), ` rx="2"`) + P("M-30 20L30 -20", null, "fin");
+        h += P("M-24 -9q3 -4 6 0t6 0", null, "fin2") + P("M10 8H22M10 12H22", null, "fin2");
+        if (on) h += `<circle cx="22" cy="-12" r="2.6" class="fin2" style="fill:#2f9e44"/>`;
+        tx.push(T(-34, 1, ref, "end", "ref"), T(-16, -24, "L", "start", "petit"), T(24, -24, "N", "start", "petit"), T(-16, 25, "+", "start", "petit"), T(24, 25, "−", "start", "petit"), T(0, 30, "24 V =", "middle", "info"));
+        break;
+      }
+      case "rm4": {   // relais de contrôle de niveau : A1-A2 (alimentation) ; témoins U (sous tension) et R (relais collé) ; le sélecteur
+        // de fonction, la sensibilité, l'électrode lue ; son contact inverseur 15 (commun), 16 (repos), 18 (travail)
+        const on = sim && E.alim && !E.grille, rel = sim && E.rel, inv = sim ? !!E.inverse : p.fonction === "remplissage";
+        const kOhm = sim ? E.sensib : Math.max(5, Math.min(100, Number(p.sensib) || 10)), EL = { bb: "NBB", bh: "NBH", rb: "NRB", ri: "NRI", rh: "NRH" };
+        h += P("M-30 -30V-20", c.A1) + P("M-30 30V20", c.A2) + P("M20 -30V-20", c["15"]) + P("M10 30V20", c["16"]) + P("M30 30V20", c["18"]);
+        h += R(-66, -20, 112, 40, "corps-v" + (sim && E.grille ? " grille" : ""), ` rx="3"`);
+        h += `<circle cx="-58" cy="-10" r="2.6" class="fin2" style="fill:${on ? "#2f9e44" : "none"}"/><circle cx="-58" cy="0" r="2.6" class="fin2" style="fill:${rel ? "#f59f00" : "none"}"/>`;
+        h += P("M20 -20V-8", null, "fin2") + P(rel ? "M20 -8L31 7" : "M20 -8L9 7", null, "fin2") + P("M10 9V20M30 9V20", null, "fin2");
+        tx.push(T(-64, -27, ref, "start", "ref"), T(-27, -25, "A1", "start", "petit"), T(-27, 25, "A2", "start", "petit"), T(23, -25, "15", "start", "petit"), T(12, 25, "16", "start", "petit"), T(32, 25, "18", "start", "petit"),
+          T(-53, -10, "U", "start", "petit"), T(-53, 0, "R", "start", "petit"),
+          T(-40, -10, inv ? "▼ rempl." : "▲ vidange", "start", "petit"), T(-40, 0, kOhm + " kΩ", "start", "petit"),
+          T(-62, 11, "élec. " + (EL[p.electrode] || "?"), "start", "petit"));
+        break;
+      }
+      case "spbe": {
+        // la station de pompage du labo (SPBE-C), schéma de procédé : le puits en bas ; P1 remonte son eau au bassin de reprise ; P2
+        // et P3 la montent au réservoir (le château d'eau) par le clapet C4 ; V1, V2 (la consommation) et V3 (la vidange du bassin) la
+        // rendent au puits ; le trop-plein du réservoir déverse dans le bassin ; électrodes NBB, NBH (bassin), NRB, NRI, NRH (réservoir)
+        const f = (k, d0) => c01((p[k] == null || p[k] === "" ? d0 : Number(p[k]) || 0) / 100);
+        const N = { puits: sim ? c01(E.puits) : f("puits", 80), bassin: sim ? c01(E.bassin) : f("bassin", 0), res: sim ? c01(E.res) : f("reservoir", 0) };
+        const PO_ = sim ? E.pompes || [] : [], V = sim ? [E.v1, E.v2, E.v3] : [p.v1 === "ouverte", p.v2 === "ouverte", p.v3 === "ouverte"];
+        const G = { puits: [-166, 56, 126, 44, -100, 82], bassin: [-110, -66, 80, 92, -88, -20], res: [70, -66, 80, 92, 128, -20] };
+        for (const [k, [x, y, w, hh, xt, yt]] of Object.entries(G)) {
+          h += R(x + 1, n1(y + hh - N[k] * hh), w - 2, n1(N[k] * hh), "eau", ` data-spb="${esc(pc.id)}" data-cuve="${k}" data-y0="${y}" data-hh="${hh}"`);
+          h += P(`M${x} ${y}V${y + hh}H${x + w}V${y}`, null, "paroi");
+          h += texte(xt, yt, Math.round(N[k] * 100) + " %", "moyen", "middle", ` data-spbt="${esc(pc.id)}" data-cuve="${k}"`);
+        }
+        tx.push(T(-110, -74, "bassin", "start", "info"), T(70, -74, "réservoir", "start", "info"), T(-103, 106, "puits d'exhaure", "middle", "info"));
+        // les électrodes, depuis le haut de la cuve ; bleues quand l'eau les touche
+        [["bb", "NBB", -36, 0.2, -1], ["bh", "NBH", -43, 0.8, -1], ["rb", "NRB", 76, 0.2, 1], ["ri", "NRI", 83, 0.5, 1], ["rh", "NRH", 90, 0.8, 1]].forEach(([k, nom, x, L, sens]) => {
+          const ye = n1(26 - L * 92), mouille = N[k[0] === "b" ? "bassin" : "res"] >= L;
+          h += P(`M${x} -66V${ye}`, null, "electrode" + (mouille ? " on" : "")) + `<circle cx="${x}" cy="${ye}" r="1.8" class="plein"/>`;
+          tx.push(T(x + 3 * sens, ye, nom, sens > 0 ? "start" : "end", "petit"));
+        });
+        const pompe = (x, y, k) => {   // la pompe (le triangle montre le refoulement, vers le haut), son moteur à droite
+          const on = !!PO_[k];
+          h += `<circle cx="${x}" cy="${y}" r="8" class="corps-m${on ? " tourne" : ""}"/><path d="M${x} ${y - 8}L${x - 6} ${y + 4}H${x + 6}Z" class="plein"/>`;
+          h += P(`M${x + 8} ${y}H${x + 11}`) + `<circle cx="${x + 17}" cy="${y}" r="6" class="corps-m${on ? " tourne" : ""}"/>` + texte(x + 17, n1(y + 0.4), "M", "petit");
+          tx.push(T(x + 17, y - 13, "P" + (k + 1), "middle", "info"), T(x + 17, y + 13, p["pompe" + (k + 1)] || "", "middle", "petit"));
+        };
+        // P1 : aspire au fond du puits, refoule dans le bassin (par le côté, en haut)
+        const on1 = !!PO_[0], on23 = !!(PO_[1] || PO_[2]);
+        h += P("M-150 92V38", null, "tuyau" + (on1 ? " on" : "")) + P("M-150 22V-58H-110", null, "tuyau" + (on1 ? " on" : ""));
+        pompe(-150, 30, 0);
+        if (on1) h += P("M-109 -58q9 2 12 14", null, "jet");
+        // P2, P3 : aspirent au bas du bassin, refoulent ensemble vers le réservoir par le clapet C4 (il entre par le côté, en haut)
+        h += P("M-30 22H30V12M-6 22V12", null, "tuyau" + (on23 ? " on" : ""));
+        h += P("M-6 -4V-84H30V-4", null, "tuyau" + (on23 ? " on" : "")) + P("M30 -84H160V-58H150", null, "tuyau" + (on23 ? " on" : ""));
+        pompe(-6, 4, 1); pompe(30, 4, 2);
+        h += `<circle cx="56" cy="-84" r="5" class="corps-v"/>` + P("M53 -88L59 -80", null, "fin2");   // le clapet anti-siphonnage C4
+        tx.push(T(56, -95, "C4", "middle", "petit"));   // une fuite du clapet ne se voit pas : on la devine (le réservoir baisse à l'arrêt)
+        if (on23) h += P("M149 -58q-9 2 -12 14", null, "jet");
+        h += P("M70 -60H-30", null, "repere");   // le trop-plein du réservoir vers le bassin
+        // V3 sous le bassin, V1 et V2 sous le réservoir : retour au puits
+        const vanne = (x, y, k) => { const o = !!V[k]; h += P(`M${x - 5} ${y - 5}H${x + 5}L${x - 5} ${y + 5}H${x + 5}Z`, null, "vanne" + (o ? " on" : "")); tx.push(T(x + 8, y, "V" + (k + 1), "start", "petit")); };
+        const retour = V[0] || V[1] || V[2];
+        h += P("M-70 26V46H125V26M95 26V46M-58 46V56", null, "tuyau" + (retour ? " on" : ""));
+        vanne(95, 36, 0); vanne(125, 36, 1); vanne(-70, 36, 2);
+        if (retour) h += P("M-58 57V66", null, "jet");
+        tx.push(T(-168, -98, ref, "start", "ref"), T(-124, -98, "station de pompage SPBE-C", "start", "info"));
+        if (sim && E.deborde) tx.push(T(-70, -86, "déborde !", "middle", "alerte"));
+        if (sim && (E.aSec || []).some(Boolean)) tx.push(T(-150, 48, "à sec !", "end", "alerte"));
+        if (sim && E.envers) tx.push(T(12, 34, "à l'envers", "middle", "alerte"));
         break;
       }
       case "teletrans": {   // télétransmetteur d'alarmes : une boîte, l'antenne ; L, N en haut ; DI1 à DI4 et COM en bas, un témoin par entrée

@@ -51,6 +51,10 @@
     bornes: () => ["L1", "L2", "L3", "N", "PE"].map((id, i) => ({ id, x: 2 * i, y: 2, d: "s", n: id })) });
   def("alim", { nom: "Repère de potentiel", court: "Potentiel", cat: "alim", p: { pot: "L" }, boite: (p) => (p.pot === "PE" ? [-1, -1, 3, 2] : p.pot === "+24" ? [-2, -1, 2, 2] : [-1.5, -1, 1.5, 2]),
     bornes: () => [{ id: "a", x: 0, y: 2, d: "s", n: "" }], rotDefaut: (p) => (/^(N|0V|PE)$/.test(p.pot) ? 2 : 0) });
+  // alimentation 24 V continu (2 décembre, comme l'AL912E de la platine de la station de pompage : 230 V ~ → 24 V = 1 A) : L et N en
+  // haut, + et − en bas ; ses sorties ne sont à 24 V que si elle est alimentée (on la consigne avec le reste)
+  def("alim24", { nom: "Alimentation 24 V continu (230 V ~ → 24 V =)", court: "Alim. 24 V =", cat: "alim", pref: "U", p: {}, boite: [-3.6, -3, 3.6, 3],
+    bornes: () => [{ id: "L", x: -2, y: -3, d: "n", n: "L" }, { id: "N", x: 2, y: -3, d: "n", n: "N" }, { id: "P", x: -2, y: 3, d: "s", n: "+" }, { id: "M", x: 2, y: 3, d: "s", n: "−" }] });
   def("transfo", { nom: "Transformateur de commande", court: "Transfo", cat: "alim", pref: "T", p: { prim: 400, sec: 24 }, boite: [-2.4, -4, 2.4, 4],
     bornes: (p) => [{ id: "p1", x: -1, y: -4, d: "n", n: "0" }, { id: "p2", x: 1, y: -4, d: "n", n: String(p.prim) },
       { id: "s1", x: -1, y: 4, d: "s", n: "0" }, { id: "s2", x: 1, y: 4, d: "s", n: String(p.sec) }] });
@@ -123,6 +127,17 @@
   // peut commuter toutes les secondes, sans s'user)
   def("ssr", { nom: "Relais statique", court: "Relais statique", cat: "rel", pref: "KS", p: {}, boite: [-3.4, -3, 3.4, 3],
     bornes: () => [{ id: "1", x: -2, y: -3, d: "n", n: "1/L1" }, { id: "2", x: -2, y: 3, d: "s", n: "2/T1" }, { id: "A1", x: 2, y: -3, d: "n", n: "A1+" }, { id: "A2", x: 2, y: 3, d: "s", n: "A2−" }] });
+  // relais de contrôle de niveau pour liquides conducteurs (comme les RM4-LG01 de la station de pompage, 2 décembre) : alimenté
+  // en A1-A2, il mesure la résistance entre son électrode et la masse de la cuve (bornes B1-B2 : on ne les câble pas, on choisit
+  // la partie opérative « po » et l'électrode) ; son relais (15-18 à fermeture, 15-16 à ouverture) colle quand l'eau touche
+  // l'électrode (fonction « vidange »), ou quand elle ne la touche pas (fonction « remplissage ») ; sensibilité de 5 à 100 kΩ :
+  // l'eau entre l'électrode et la masse fait 4 kΩ environ, le film d'eau qui reste sur l'électrode sortie de l'eau 40 kΩ. Réglé
+  // au-dessus de 40 kΩ, le relais croit toujours voir de l'eau : il « reste à 1 » (la station se règle à 10 kΩ).
+  // electrode : bb, bh (bassin bas, haut), rb, ri, rh (réservoir bas, intermédiaire, haut)
+  def("rm4", { nom: "Relais de contrôle de niveau (électrodes)", court: "Relais de niveau", cat: "rel", pref: "U", p: { tension: "24~", po: "", electrode: "bb", fonction: "vidange", sensib: 10 },
+    boite: [-6.8, -3.6, 4.6, 3], libre: (id) => id === "16",
+    bornes: () => [{ id: "A1", x: -3, y: -3, d: "n", n: "A1" }, { id: "15", x: 2, y: -3, d: "n", n: "15" },
+      { id: "A2", x: -3, y: 3, d: "s", n: "A2" }, { id: "16", x: 1, y: 3, d: "s", n: "16" }, { id: "18", x: 3, y: 3, d: "s", n: "18" }] });
   def("module", { nom: "Module de sécurité (arrêt d'urgence)", court: "Module de sécurité", cat: "rel", pref: "KA", p: { tension: "24=" }, boite: [-13.4, -4, 12.4, 4],
     libre: (id) => /^(41|42)$/.test(id), bornes: () => BORNES_MS });
   def("poles", { nom: "Pôles de puissance d'un contacteur", court: "Pôles KM", cat: "rel", pref: "KM", lien: true, boite: [-3.4, -3, 2.6, 3], bornes: () => poles(3) });
@@ -217,8 +232,19 @@
   // l'automate en 230 V alternatif (comme un Zelio SR2…FU ou une LOGO! 230RCE, 2 décembre) : L et N à la place de +24V et 0V,
   // les entrées se câblent en 230 V par rapport à N (pas de COM) ; les sorties à relais ne changent pas
   const BORNES_API_230 = BORNES_API.filter((b) => b.id !== "COM").map((b) => (b.id === "p24" ? Object.assign({}, b, { n: "L" }) : b.id === "m0" ? Object.assign({}, b, { n: "N" }) : b));
-  def("automate", { nom: "Automate programmable (API)", court: "Automate", cat: "api", pref: "API", boite: [-12.4, -6, 10.4, 6], p: { nom: "", alim: "24" },
-    libre: (id) => id !== "p24" && id !== "m0", bornes: (q) => (q && q.alim === "230" ? BORNES_API_230 : BORNES_API) });
+  // le module logique à 12 entrées et 8 sorties à relais (modele « zelio », comme le Zelio SR1A201BD de la platine de la station
+  // de pompage, 2 décembre) : + et − (24 V continu), entrées I1…I9, IA, IB, IC (%I0.0…%I0.11 dans le programme), lues par
+  // rapport au − ; chaque sortie Q1…Q8 (%Q0.0…%Q0.7) est un contact de relais indépendant, bornes 1 et 2 ; pas de sortie analogique
+  const NOMS_ZELIO = ["I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "IA", "IB", "IC"];
+  const BORNES_ZELIO = (() => {
+    const L = [{ id: "p24", x: -15, y: -6, d: "n", n: "+" }, { id: "m0", x: -13, y: -6, d: "n", n: "−" }];
+    for (let k = 0; k < 12; k++) L.push({ id: "I" + k, x: -11 + 2 * k, y: -6, d: "n", n: NOMS_ZELIO[k] });
+    for (let k = 0; k < 8; k++) L.push({ id: "Q" + k + "a", x: -15 + 4 * k, y: 6, d: "s", n: "1" }, { id: "Q" + k, x: -13 + 4 * k, y: 6, d: "s", n: "2" });
+    return L;
+  })();
+  const zelio = (q) => !!q && q.modele === "zelio";
+  def("automate", { nom: "Automate programmable (API)", court: "Automate", cat: "api", pref: "API", boite: (q) => (zelio(q) ? [-16.4, -6, 16.4, 6] : [-12.4, -6, 10.4, 6]), p: { nom: "", alim: "24", modele: "" },
+    libre: (id) => id !== "p24" && id !== "m0", bornes: (q) => (zelio(q) ? BORNES_ZELIO : q && q.alim === "230" ? BORNES_API_230 : BORNES_API) });
   const BORNES_VAR = [
     { id: "L1", x: -2, y: -5, d: "n", n: "L1" }, { id: "L2", x: 0, y: -5, d: "n", n: "L2" }, { id: "L3", x: 2, y: -5, d: "n", n: "L3" }, { id: "PE", x: 4, y: -5, d: "n", n: "PE" },
     { id: "U", x: -2, y: 17, d: "s", n: "U" }, { id: "V", x: 0, y: 17, d: "s", n: "V" }, { id: "W", x: 2, y: 17, d: "s", n: "W" }, { id: "PE2", x: 4, y: 17, d: "s", n: "PE" },
@@ -283,6 +309,14 @@
     p: { moteur: "M1", sens: "1", bas: "B1", haut: "B2", ralbas: "B3", ralhaut: "B4", porte: "S4", duree: 8, depart: "bas", frein: "" }, bornes: () => [] });   // frein : le repère du frein du moteur (facultatif)
   def("station", { nom: "Station de pompage à trois pompes (partie opérative)", court: "Station de pompage", cat: "po", pref: "PO", sansRot: true, boite: [-14, -8.8, 13, 8.4],
     p: { pompe1: "M1", pompe2: "M2", pompe3: "M3", tbas: "B1", bas: "B2", haut: "B3", thaut: "B4", duree: 20, conso: 40, niveau: 50 }, bornes: () => [] });
+  // la station de pompage du labo telle qu'elle est (SPBE-C, 2 décembre) : le puits d'exhaure (60 L), le bassin de reprise (25 L,
+  // électrodes bas 20 % et haut 80 %) et le réservoir, le château d'eau (25 L, électrodes bas 20 %, intermédiaire 50 %, haut 80 %) ;
+  // P1 remonte l'eau du puits au bassin, P2 et P3 du bassin au réservoir ; les vannes V1 et V2 (la consommation des abonnés) et V3
+  // (la vidange du bassin) la rendent au puits ; un trop-plein ramène au bassin ce qui dépasse du réservoir ; le clapet C4 empêche le
+  // réservoir de se vider dans le bassin par P2 et P3 à l'arrêt. Ses électrodes sont lues par des relais de niveau (« rm4 »).
+  // puits, bassin, reservoir : les niveaux de départ (%) ; v1, v2, v3 : « ouverte » ou « fermee »
+  def("spbe", { nom: "Station de pompage SPBE-C : puits, bassin de reprise, château d'eau (partie opérative)", court: "Station SPBE-C", cat: "po", pref: "PO", sansRot: true,
+    boite: [-17, -10.6, 17, 10.4], p: { pompe1: "M1", pompe2: "M2", pompe3: "M3", puits: 80, bassin: 0, reservoir: 0, v1: "fermee", v2: "fermee", v3: "fermee" }, bornes: () => [] });
   // surpresseur (régulation de pression) : une pompe centrifuge (son moteur, sur variateur) remplit un ballon, les robinets
   // consomment (conso, en %). pmax : la pression de la pompe à débit nul, à 50 Hz (bar) ; duree : le temps de réaction du ballon
   // (s) ; transmetteur : le repère du transmetteur de pression 4-20 mA
@@ -597,6 +631,6 @@
 
   const API = { G, TYPES, CATS, SOLAIRES, BOBINES, TEMPOS, ORGANES, GRANDEURS, CONTACTS_LIES, AVEC_NUM, POTENTIELS, TENSIONS, COULEURS, DIRS,
     rotP, rotDir, paire, parametres, nature, bornesLocales, bornesAbs, boiteLocale, boiteAbs, surSegment, surFil,
-    netlist, nettoyer, router, prochainRef, numeroContact, appareilsPour, nouveau, cloner, nouvelId, valider, bornesDe, libreOk, FORMAT };
+    netlist, nettoyer, router, prochainRef, numeroContact, appareilsPour, nouveau, cloner, nouvelId, valider, bornesDe, libreOk, FORMAT, NOMS_ZELIO };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasModele = API;
 })(typeof window !== "undefined" ? window : globalThis);

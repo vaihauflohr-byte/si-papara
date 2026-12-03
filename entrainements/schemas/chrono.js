@@ -71,8 +71,8 @@
         if (t === "moteur6") ajouter({ k: "y:" + r, lib: r, sous: "couplage", g: "sor", ty: "bus", lire: (E) => { const a = A(E, r); return a ? (a.couplage === "etoile" ? "étoile Y" : a.couplage === "triangle" ? "triangle Δ" : "") : null; } });
       }
       else if (t === "automate") {
-        const id = pc.id, ra = r || "API", noms = (pc.prog && pc.prog.noms) || {};
-        for (let k = 0; k < 8; k++) {
+        const id = pc.id, ra = r || "API", noms = (pc.prog && pc.prog.noms) || {}, ne = pc.p && pc.p.modele === "zelio" ? 12 : 8;   // le module logique : 12 entrées
+        for (let k = 0; k < ne; k++) {
           const ad = "%I0." + k, nm = noms[ad];
           ajouter({ k: "i:" + ra + k, lib: nm || ad, sous: (nm ? ad + " · " : "") + "entrée de " + ra, g: "api", ty: "bin", auto: true, lire: (E) => { const a = A(E, ra); return a && a.entrees ? !!a.entrees[k] : null; } });
         }
@@ -122,6 +122,10 @@
         ajouter({ k: "o:" + r, lib: r, sous: "dosage (mL de produit par m³ d'eau)", g: "ana", ty: "ana", min: 0, max: Math.max(1, Number(((M && M.parametres(pc)) || {}).cible) || 20) * 1.5, fmt: (v) => nf(v, 1) + " mL/m³", lire: (E) => { const a = A(E, r); return a && a.dosage != null ? a.dosage : null; } });
         ajouter({ k: "n:" + r, lib: r, sous: "bidon de produit", g: "ana", ty: "ana", min: 0, max: 100, fmt: (v) => nf(v) + " %", lire: (E) => { const a = A(E, r); return a && a.bidon != null ? a.bidon : null; } });
       } else if (t === "station") ajouter({ k: "o:" + r, lib: r, sous: "niveau de la bâche", g: "ana", ty: "ana", min: 0, max: 1, fmt: (v) => nf(v * 100) + " %", lire: (E) => { const a = A(E, r); return a && a.niv != null ? a.niv : null; } });
+      else if (t === "spbe") {   // la station du labo : le bassin et le réservoir (en %)
+        ajouter({ k: "ob:" + r, lib: r + " bassin", sous: "niveau du bassin de reprise", g: "ana", ty: "ana", min: 0, max: 100, fmt: (v) => nf(v) + " %", lire: (E) => { const a = A(E, r); return a && a.bassin != null ? a.bassin : null; } });
+        ajouter({ k: "or:" + r, lib: r + " réservoir", sous: "niveau du réservoir (château d'eau)", g: "ana", ty: "ana", min: 0, max: 100, fmt: (v) => nf(v) + " %", lire: (E) => { const a = A(E, r); return a && a.reservoir != null ? a.reservoir : null; } });
+      }
     }
     // la pince ampèremétrique, si on la pose : le courant qu'elle mesure (jusqu'à 6 In du plus gros moteur)
     const In = (pc) => ((Number(((M && M.parametres(pc)) || {}).puissance) || 2.2) * 1000) / (Math.sqrt(3) * 400 * 0.8 * 0.82);

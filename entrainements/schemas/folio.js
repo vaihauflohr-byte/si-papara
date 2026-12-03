@@ -17,7 +17,7 @@
   const BOB = new Set(["bobine", "relais", "tempo_travail", "tempo_repos", "telerupteur"]);
   const LIES = { contact_no: "no", contact_nf: "nf", contact_tno: "no", contact_tnf: "nf", contact_th_nf: "nf", contact_th_no: "no", poles: "poles" };
   const TERRAIN = new Set(["moteur", "moteur6", "moteur2v", "fdc_no", "fdc_nf", "capteur", "capteur3", "transmetteur", "sonde", "electrovanne", "frein", "chauffage", "panneaux", "irve", "pressostat", "flotteur", "thermostat", "bruleur", "luminaire", "prise", "baes", "compteur", "pompedos"]);
-  const PO = new Set(["chariot", "cuve", "tapis", "tri", "barriere", "montecharge", "station", "surpresseur", "four", "chaudiere", "injection", "silo"]);
+  const PO = new Set(["chariot", "cuve", "tapis", "tri", "barriere", "montecharge", "station", "surpresseur", "four", "chaudiere", "injection", "silo", "spbe"]);
   const esc = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const nb = (x) => String(x).replace(".", ",");
   const tens = (id) => { const t = (M.TENSIONS || []).find((q) => q.id === id); return t ? t.nom : id || ""; };
@@ -36,6 +36,7 @@
     tri: { moteur: "moteur du tapis", capteur: "cellule au bout du tapis", verin: "électrovanne du vérin", rentre: "vérin rentré", sorti: "vérin sorti" },
     barriere: { moteur: "moteur de la lisse", haut: "barrière levée", bas: "barrière baissée", amont: "boucle de détection amont", aval: "boucle de détection aval", badge: "badge", vert: "feu vert", rouge: "feu rouge" },
     montecharge: { moteur: "moteur du treuil", bas: "cabine au niveau 0", haut: "cabine au niveau 1", ralbas: "ralentissement avant le niveau 0", ralhaut: "ralentissement avant le niveau 1", porte: "porte fermée", frein: "frein du treuil" },
+    spbe: { pompe1: "pompe P1 : du puits au bassin de reprise", pompe2: "pompe P2 : du bassin au réservoir", pompe3: "pompe P3 : du bassin au réservoir (renfort)" },
     station: { pompe1: "pompe P1 (0,75 kW)", pompe2: "pompe P2 (0,37 kW)", pompe3: "pompe P3 (0,37 kW)", tbas: "électrode très bas (10 %)", bas: "électrode bas (30 %)", haut: "électrode haut (70 %)", thaut: "électrode très haut (90 %)" }
   };
 
@@ -133,8 +134,10 @@
         case "moteur2v": d = "Moteur deux vitesses (Dahlander)"; c = ["petite vitesse : 1U 1V 1W", "grande vitesse : 2U 2V 2W, 1U 1V 1W reliées", `${nb(P.pv)} / ${nb(P.puissance)} kW`]; break;
         case "capteur": d = "Détecteur (contact)"; break;
         case "capteur3": d = `Détecteur ${P.detection} 3 fils`; c = [`${P.type}, sortie ${P.sortie}`]; break;
-        case "automate": d = "Automate programmable"; c = [P.alim === "230" ? "alimentation et 8 entrées 230 V ~" : "8 entrées 24 V", "8 sorties à relais", tete.prog && tete.prog.lang === "grafcet" ? "GRAFCET" : tete.prog && tete.prog.lang === "ladder" ? "Ladder" : ""]; break;
+        case "automate": d = P.modele === "zelio" ? "Module logique (Zelio)" : "Automate programmable"; c = [P.modele === "zelio" ? "12 entrées 24 V" : P.alim === "230" ? "alimentation et 8 entrées 230 V ~" : "8 entrées 24 V", "8 sorties à relais", tete.prog && tete.prog.lang === "grafcet" ? "GRAFCET" : tete.prog && tete.prog.lang === "ladder" ? "Ladder" : ""]; break;
         case "variateur": d = "Variateur de vitesse"; c = [`HSP ${nb(P.hsp)} Hz`, `ACC ${nb(P.acc)} s`, `DEC ${nb(P.dec)} s`]; break;
+        case "rm4": d = "Relais de contrôle de niveau"; c = [{ bb: "électrode bassin bas", bh: "électrode bassin haut", rb: "électrode réservoir bas", ri: "électrode réservoir intermédiaire", rh: "électrode réservoir haut" }[P.electrode] || "", P.fonction === "remplissage" ? "fonction remplissage" : "fonction vidange", `sensibilité ${nb(P.sensib)} kΩ`, tens(P.tension)]; break;
+        case "alim24": d = "Alimentation 24 V continu"; c = ["230 V ~ → 24 V ="]; break;
         case "module": d = "Module de sécurité (arrêt d'urgence)"; c = ["deux canaux", "réarmement manuel, boucle de retour", tens(P.tension)]; break;
         case "demarreur": d = "Démarreur progressif"; c = [`ACC ${nb(P.acc)} s`, `ILt ${nb(P.ilt)} In`, Number(P.dec) > 0 ? `DEC ${nb(P.dec)} s` : "arrêt en roue libre"]; break;
         case "potentiometre": d = "Potentiomètre de consigne"; break;

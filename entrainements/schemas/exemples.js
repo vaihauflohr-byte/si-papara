@@ -683,6 +683,112 @@
     return b.s;
   }
 
+  /* ---------- la station de pompage du labo (SPBE-C), platine Zelio (2 décembre) ----------
+     Redessinée et simplifiée sur un seul folio, avec les repères du dossier de la platine : réseau 3 × 400 V + N, Q0 (l'interrupteur
+     différentiel 30 mA du coffret), F1 (sectionneur porte-fusibles 4 A aM) ; P1 : Q1 (disjoncteur-moteur 1-1,6 A), KM1, M1 (0,63 kW) ;
+     P2 : Q2 (0,63-1 A), KM2, M2 (0,37 kW) ; P3 : F4 (fusibles 1 A aM), KM3, F3 (relais thermique 0,63-1 A), M3 (0,37 kW) ; F5 (2 A gG)
+     → U1 (alimentation 24 V continu) et T1 (le 24 V alternatif de la commande), F2 (0,5 A gG). Commande 24 V ~ : S2 (mise hors
+     énergie), S1 (mise en énergie), la chaîne de sécurité (Q1, Q2, F3), KA1 ; KA1 23-24 alimente KM1 à KM3 par les sorties Q1 à Q3 du
+     module logique U7 (Zelio SR1A201BD) ; Q4 : voyant défaut (H3, celui de S3), Q5 : cycle en cours (H11, celui de S11). Entrées 24 V
+     continu : I1 KA1 (en énergie), I2 S4 (MANU / AUTO), I3 S11 (DCY), I4 S12 (ACY, à ouverture), I5 S5, I6 S7, I7 S9 (marche manuelle
+     de P1, P2, P3), I8 à IC : les relais de niveau U2 (réservoir bas), U3 (intermédiaire), U4 (haut), U5 (bassin bas), U6 (bassin haut). */
+  const NOMS_SPBE = { "%I0.0": "energie", "%I0.1": "auto", "%I0.2": "dcy", "%I0.3": "acy", "%I0.4": "manuP1", "%I0.5": "manuP2", "%I0.6": "manuP3",
+    "%I0.7": "NRB", "%I0.8": "NRI", "%I0.9": "NRH", "%I0.10": "NBB", "%I0.11": "NBH",
+    "%Q0.0": "KM1", "%Q0.1": "KM2", "%Q0.2": "KM3", "%Q0.3": "Hdefaut", "%Q0.4": "Hcycle", "%M0": "cycle", "%M1": "P1auto", "%M2": "P2auto", "%M3": "P3auto", "%TM0": "decale" };
+  function progSpbe() {
+    const L = (c, s) => ({ c: c.concat([N, N, N, N, N]).slice(0, 5), s: s || null }), FIL = { t: "f" };   // FIL : un bout de fil au milieu d'une ligne
+    return { lang: "ladder", noms: Object.assign({}, NOMS_SPBE), ladder: [
+      { com: "S11 (DCY) : départ du cycle, en AUTO et en énergie", l: [L([ct("no", "%I0.0"), ct("no", "%I0.1"), ct("no", "%I0.2")], { t: "s", v: "%M0" })], v: [] },
+      { com: "S12 (ACY, bouton à ouverture), MANU, ou hors énergie : fin du cycle", l: [L([ct("nf", "%I0.3")], { t: "r", v: "%M0" }), L([ct("nf", "%I0.1")]), L([ct("nf", "%I0.0")])], v: [[1], [1]] },
+      { com: "P1 : demandée quand l'eau ne touche plus NBB (bassin bas)", l: [L([ct("no", "%M0"), ct("nf", "%I0.10")], { t: "s", v: "%M1" })], v: [] },
+      { com: "P1 : plus demandée quand l'eau touche NBH (bassin haut), ou hors cycle", l: [L([ct("no", "%I0.11")], { t: "r", v: "%M1" }), L([ct("nf", "%M0")])], v: [[1]] },
+      { com: "P2 : demandée quand l'eau ne touche plus NRI (réservoir intermédiaire)", l: [L([ct("no", "%M0"), ct("nf", "%I0.8")], { t: "s", v: "%M2" })], v: [] },
+      { com: "P2 : plus demandée quand l'eau touche NRH (réservoir haut), ou hors cycle", l: [L([ct("no", "%I0.9")], { t: "r", v: "%M2" }), L([ct("nf", "%M0")])], v: [[1]] },
+      { com: "P3, le renfort : demandée quand l'eau ne touche plus NRB (réservoir bas)", l: [L([ct("no", "%M0"), ct("nf", "%I0.7")], { t: "s", v: "%M3" })], v: [] },
+      { com: "P3 : plus demandée quand l'eau touche NRI, ou hors cycle", l: [L([ct("no", "%I0.8")], { t: "r", v: "%M3" }), L([ct("nf", "%M0")])], v: [[1]] },
+      { com: "P2 et P3 démarrent l'une après l'autre : P3 attend que P2 tourne depuis 2 s", l: [L([ct("no", "%Q0.1")], { t: "ton", v: "%TM0", p: 2 })], v: [] },
+      { com: "KM1 (P1) : en cycle, ou S5 en MANU ; jamais quand l'eau touche NBH ; en énergie", l: [L([ct("no", "%M1"), FIL, ct("nf", "%I0.11"), ct("no", "%I0.0")], { t: "bob", v: "%Q0.0" }), L([ct("nf", "%I0.1"), ct("no", "%I0.4")])], v: [[2]] },
+      { com: "KM2 (P2) : en cycle, ou S7 en MANU ; jamais sans eau à NBB (elle tournerait à sec)", l: [L([ct("no", "%M2"), FIL, ct("no", "%I0.10"), ct("no", "%I0.0")], { t: "bob", v: "%Q0.1" }), L([ct("nf", "%I0.1"), ct("no", "%I0.5")])], v: [[2]] },
+      { com: "KM3 (P3) : en cycle (P2 depuis 2 s), ou S9 en MANU ; jamais sans eau à NBB", l: [L([ct("no", "%M3"), ct("no", "%TM0"), ct("no", "%I0.10"), ct("no", "%I0.0")], { t: "bob", v: "%Q0.2" }), L([ct("nf", "%I0.1"), ct("no", "%I0.6")])], v: [[2]] },
+      { com: "Voyant défaut (il clignote) : une électrode voit de l'eau, mais pas celle du dessous", l: [L([ct("no", "%I0.9"), ct("nf", "%I0.8"), ct("no", "%S6")], { t: "bob", v: "%Q0.3" }), L([ct("no", "%I0.8"), ct("nf", "%I0.7")]), L([ct("no", "%I0.11"), ct("nf", "%I0.10")])], v: [[2], [2]] },
+      { com: "Voyant : cycle en cours", l: [L([ct("no", "%M0")], { t: "bob", v: "%Q0.4" })], v: [] }] };
+  }
+  // o.sansProg : le programme vide (défi) ; o.station : les réglages de la partie opérative
+  function exempleSpbe(o) {
+    o = o || {};
+    const b = plan(o.titre || "Station de pompage du labo (SPBE-C, platine Zelio)");
+    // --- puissance : réseau, Q0 (coffret), F1, les trois départs ; F5 → U1 et T1 ; F2 ---
+    b.p("reseau", 2, 0);
+    b.p("differentiel", 5, 7, "Q0", { poles: 4, idn: 30 });
+    b.p("sectionneur", 4, 15, "F1", { cal: 4 });
+    for (const x of [2, 4, 6, 8]) b.f([x, 2], [x, 4]);
+    for (const x of [2, 4, 6]) b.f([x, 10], [x, 12]);
+    b.f([2, 18], [2, 21], [46, 21]).f([4, 18], [4, 22], [36, 22]).f([6, 18], [6, 23], [38, 23]).f([8, 10], [8, 24], [59, 24]);   // L1, L2, L3, N
+    const dep = (x, haut) => { b.f([x - 2, 21], [x - 2, haut]).f([x, 22], [x, haut]).f([x + 2, 23], [x + 2, haut]); };
+    b.p("disj_moteur", 16, 28, "Q1", { cal: 1.3 }); b.p("poles", 16, 36, "KM1"); b.p("moteur", 16, 46, "M1", { puissance: 0.63 });
+    b.p("disj_moteur", 26, 28, "Q2", { cal: 0.85 }); b.p("poles", 26, 36, "KM2"); b.p("moteur", 26, 46, "M2", { puissance: 0.37 });
+    b.p("sectionneur", 36, 28, "F4", { cal: 1 }); b.p("poles", 36, 36, "KM3"); b.p("thermique", 36, 44, "F3", { cal: 0.85 }); b.p("moteur", 36, 53, "M3", { puissance: 0.37 });
+    for (const x of [16, 26, 36]) dep(x, 25);
+    for (const x of [14, 16, 18, 24, 26, 28, 34, 36, 38]) b.f([x, 31], [x, 33]);
+    for (const x of [14, 16, 18, 24, 26, 28]) b.f([x, 39], [x, 42]);
+    for (const x of [34, 36, 38]) b.f([x, 39], [x, 41]).f([x, 47], [x, 49]);
+    b.f([10, 2], [10, 5], [42, 5], [42, 49], [40, 49]).f([20, 5], [20, 42]).f([30, 5], [30, 42]);   // PE des trois moteurs
+    b.p("fusible", 46, 28, "F5", { cal: 2 });
+    b.p("alim24", 50, 38, "U1");
+    b.p("transfo", 60, 38, "T1", { prim: 230, sec: 24 });
+    b.f([46, 21], [46, 25]).f([46, 31], [46, 32], [61, 32], [61, 34]).f([48, 32], [48, 35]);   // L après F5 : U1, T1
+    b.f([52, 24], [52, 35]).f([59, 24], [59, 34]);                                             // N : U1, T1
+    b.p("fusible", 61, 47, "F2", { cal: 0.5 });
+    b.f([61, 42], [61, 44]);
+    // --- les rails : 24 V ~ (après F2), 0 V ~ (T1), +24 V et 0 V (U1) ---
+    b.f([61, 50], [63, 50]).f([63, 31], [63, 59], [6, 59]).f([63, 31], [153, 31]);            // 24 V ~ : vers les relais de niveau (y = 31) et la commande (y = 59)
+    b.f([59, 42], [59, 54], [153, 54]).f([59, 54], [59, 112], [6, 112]);                       // 0 V ~ : sous les relais de niveau (y = 54), en bas de la commande (y = 110)
+    b.f([48, 41], [48, 56], [65, 56], [65, 33], [158, 33]).f([65, 56], [65, 61], [103, 61]);  // +24 V : relais de niveau (15), boutons
+    b.f([52, 41], [52, 81], [89, 81], [89, 82]);                                              // 0 V : le − du module
+    // --- KA1 : mise en énergie et chaîne de sécurité (Q1, Q2, F3) ; H1, le voyant de S1 ---
+    b.p("bp_nf", 6, 63, "S2", { num: "11-12", nom: "mise hors énergie" }); b.p("bp_no", 6, 71, "S1", { num: "13-14", nom: "mise en énergie" });
+    b.p("contact_no", 12, 71, "KA1", { num: "13-14" });
+    b.p("contact_no", 6, 79, "Q1", { num: "13-14" }); b.p("contact_no", 6, 87, "Q2", { num: "13-14" }); b.p("contact_th_nf", 6, 95, "F3", { num: "95-96" });
+    b.p("relais", 6, 103, "KA1", { tension: "24~" }); b.p("voyant", 14, 103, "H1", { couleur: "vert", tension: "24~", nom: "S1 : en énergie" });
+    b.f([6, 59], [6, 60]).f([6, 66], [6, 68]).f([6, 67], [12, 67], [12, 68]).f([6, 74], [6, 76]).f([12, 74], [12, 75], [6, 75]);
+    b.f([6, 82], [6, 84]).f([6, 90], [6, 92]).f([6, 98], [6, 100]).f([6, 99], [14, 99], [14, 100]).f([6, 106], [6, 112]).f([14, 106], [14, 112]);
+    // --- les sorties du module : KA1 23-24 → Q1, Q2, Q3 → KM1, KM2, KM3 ; Q4, Q5 → H3, H11 (sans passer par KA1) ---
+    const zx = 102, zy = 88;
+    const ap = b.p("automate", zx, zy, "U7", { modele: "zelio", nom: "Zelio" });
+    ap.prog = SA.validerProg(o.sansProg ? { lang: "ladder", noms: progSpbe().noms } : progSpbe());
+    b.p("contact_no", 20, 71, "KA1", { num: "23-24" });
+    b.f([20, 59], [20, 68]).f([20, 74], [20, 97], [95, 97]).f([24, 59], [24, 96], [103, 96]);
+    for (const k of [0, 1, 2]) b.f([87 + 4 * k, 94], [87 + 4 * k, 97]);
+    for (const k of [3, 4]) b.f([87 + 4 * k, 94], [87 + 4 * k, 96]);
+    [["bobine", "KM1", { tension: "24~" }], ["bobine", "KM2", { tension: "24~" }], ["bobine", "KM3", { tension: "24~" }],
+      ["voyant", "H3", { couleur: "rouge", tension: "24~", nom: "S3 : défaut" }], ["voyant", "H11", { couleur: "blanc", tension: "24~", nom: "S11 : cycle" }]].forEach(([t, r, p], k) => {
+      // les bornes 2 des sorties sont à 4 pas, les récepteurs à 6 : on décale en escalier, le plus à droite le plus haut
+      const xq = 89 + 4 * k, x = 89 + 6 * k, y = 101 - k;
+      b.p(t, x, 106, r, p);
+      if (k) b.f([xq, 94], [xq, y], [x, y], [x, 103]); else b.f([xq, 94], [xq, 103]);
+      b.f([x, 109], [x, 112]);
+    });
+    b.f([59, 112], [113, 112]);
+    // --- les entrées 24 V continu : KA1 33-34, S4, S11, S12, S5, S7, S9 (en escalier) ; le + du module ---
+    [["contact_no", "KA1", { num: "33-34" }], ["selecteur", "S4", { num: "13-14", contact: "no", nom: "MANU / AUTO" }], ["bp_no", "S11", { num: "13-14", nom: "DCY" }],
+      ["bp_nf", "S12", { num: "11-12", nom: "ACY" }], ["bp_no", "S5", { num: "13-14", nom: "marche P1" }], ["bp_no", "S7", { num: "13-14", nom: "marche P2" }], ["bp_no", "S9", { num: "13-14", nom: "marche P3" }]].forEach(([t, r, p], k) => {
+      const x = 67 + 6 * k, ti = zx - 11 + 2 * k, y = 72 + (6 - k);
+      b.p(t, x, 66, r, p); b.f([x, 61], [x, 63]);
+      if (x === ti) b.f([x, 69], [x, 82]); else b.f([x, 69], [x, y], [ti, y], [ti, 82]);
+    });
+    b.f([65, 61], [65, 80], [87, 80], [87, 82]);   // le + du module, par la gauche
+    // --- les relais de niveau U2 à U6 : A1-A2 en 24 V ~, 15 au +24 V, 18 vers I8 à IC ---
+    [["U2", "rb"], ["U3", "ri"], ["U4", "rh"], ["U5", "bb"], ["U6", "bh"]].forEach(([r, el], j) => {
+      const rx = 108 + 12 * j, ti = zx + 3 + 2 * j, y = 64 + j;
+      b.p("rm4", rx, 40, r, { tension: "24~", electrode: el, fonction: "vidange", sensib: 10 });
+      b.f([rx - 3, 31], [rx - 3, 37]).f([rx + 2, 33], [rx + 2, 37]).f([rx - 3, 43], [rx - 3, 54]);
+      b.f([rx + 3, 43], [rx + 3, y], [ti, y], [ti, 82]);
+    });
+    // --- la partie opérative ---
+    b.p("spbe", 166, 92, "PO1", Object.assign({ pompe1: "M1", pompe2: "M2", pompe3: "M3", puits: 80, bassin: 0, reservoir: 0, v1: "fermee", v2: "fermee", v3: "fermee" }, o.station || {}));
+    return b.s;
+  }
+
   /* ---------- départs des défis 16 à 20 ---------- */
   function departDeuxPostes() {
     const b = plan("Défi · Deux postes de commande"); MA(b); commandeMA(b);
@@ -870,6 +976,9 @@
     { id: "station", titre: "Station de pompage : trois pompes, quatre électrodes (Ladder)", niveau: "Systèmes du labo",
       resume: "S2 met en service. Sous l'électrode bas B2, la pompe principale démarre (P1, ou P3 si S3 est tourné) ; sous l'électrode très bas B1, P2 vient en renfort ; à l'électrode haut B3, elles s'arrêtent. H1 : alarme. Règle l'eau consommée dans le panneau de simulation.",
       construire() { return exempleStation(); } },
+    { id: "spbe", titre: "Station de pompage du labo (SPBE-C, platine Zelio)", niveau: "Systèmes du labo",
+      resume: "La vraie station du labo, sur un folio : puits, bassin de reprise, château d'eau ; P1, P2, P3 ; les relais de niveau U2 à U6 ; le module logique U7. S1 met en énergie, S4 sur AUTO, S11 (DCY) lance le cycle. Ouvre V1 et V2 (la consommation) dans le panneau de simulation, et regarde P2, puis P3, repartir.",
+      construire() { return exempleSpbe(); } },
     { id: "feux", titre: "Feux de carrefour (GRAFCET)", niveau: "Automate",
       resume: "S2 lance le cycle : voie 1 au vert 5 s, à l'orange 2 s, puis voie 2 au vert 5 s, à l'orange 2 s ; le rouge de l'une pendant que l'autre roule. S1 éteint tout. Un GRAFCET avec des temporisations.",
       construire() { return exempleFeux(); } },
@@ -2088,6 +2197,30 @@
 
   /* ---------- dépannage : un schéma juste, une panne cachée (tirée au hasard parmi celles que l'essai montre) ---------- */
   const ex = (id) => () => EXEMPLES.find((e) => e.id === id).construire();
+  /* les pannes de la station du labo, comme au CCF (2 décembre) : relais de niveau (fonction inversée, sensibilité, hors service),
+     borne desserrée sur P2, fusible de F4, bobine de KM3, contact de Q2 dans la chaîne de sécurité, KA1 23-24, S12, F2, fil de U6,
+     phases de M1, clapet C4. Les fils sont repérés par un de leurs points (exempleSpbe). */
+  function pannesSpbe(s) {
+    const pc = (ref, type) => s.pieces.find((q) => q.ref === ref && (!type || q.type === type)), L = [];
+    const fil = (x, y) => s.fils.find((f) => f.pts.some((q) => q[0] === x && q[1] === y));
+    const ajoute = (o) => { if (o && (o.fil || o.piece)) L.push(o); };
+    const id = (q) => (q ? q.id : null);
+    ajoute({ piece: id(pc("U4", "rm4")), sorte: "fonction" }); ajoute({ piece: id(pc("U6", "rm4")), sorte: "fonction" });
+    ajoute({ piece: id(pc("U5", "rm4")), sorte: "sensib" }); ajoute({ piece: id(pc("U2", "rm4")), sorte: "sensib" });
+    ajoute({ piece: id(pc("U3", "rm4")) });
+    const f2 = s.fils.find((f) => f.pts.length === 2 && f.pts[0][0] === 26 && f.pts[0][1] === 39);   // KM2 4 → M2 V : la borne desserrée
+    if (f2) ajoute({ fil: f2.id });
+    ajoute({ piece: id(pc("F4", "sectionneur")), i: 1 });
+    ajoute({ piece: id(pc("KM3", "bobine")) });
+    ajoute({ piece: id(s.pieces.find((q) => q.ref === "Q2" && q.type === "contact_no")) });
+    ajoute({ piece: id(s.pieces.find((q) => q.ref === "KA1" && q.type === "contact_no" && q.p.num === "23-24")) });
+    ajoute({ piece: id(pc("S12", "bp_nf")) });
+    ajoute({ piece: id(pc("F2", "fusible")) });
+    const fu6 = fil(159, 43); if (fu6) ajoute({ fil: fu6.id });   // U6 18 → IC
+    ajoute({ piece: id(pc("M1", "moteur")), sorte: "phases" });
+    ajoute({ piece: id(pc("PO1", "spbe")), sorte: "clapet" });
+    return L;
+  }
   const DEPANNAGES = [
     { id: "p1-marche-arret", titre: "Démarrage direct", niveau: 1, base: ex("marche-arret"),
       resume: "Marche-arrêt d'un moteur : S2, S1, auto-maintien, relais thermique.",
@@ -2138,7 +2271,28 @@
         { attendre: 3300, verifier: { KM1: true, KM2: false, KM3: true, M1: "triangle" } },
         { faire: arret, verifier: { KM1: false, KM2: false, KM3: false, M1: "arret" } },
         { faire: marche, attendre: 3300, verifier: { M1: "triangle" } },
-        { faire: [["surcharge", "F1"]], verifier: { KM1: false, KM3: false } }] }
+        { faire: [["surcharge", "F1"]], verifier: { KM1: false, KM3: false } }] },
+    { id: "p6-spbe", titre: "Station de pompage du labo (SPBE-C)", niveau: 3, base: ex("spbe"), pannes: pannesSpbe,
+      resume: "La platine Zelio de la station : mise en énergie, relais de niveau, trois pompes. Les pannes du CCF.",
+      fonctionnement: "<p><b>S1</b> met la platine en énergie : <b>KA1</b> colle et se maintient, si la chaîne de sécurité est fermée (contacts de <b>Q1</b>, <b>Q2</b> et <b>F3</b>) ; <b>H1</b> s'allume. <b>S2</b> la met hors énergie. <b>S4</b> sur AUTO, <b>S11</b> (DCY) lance le cycle (<b>H11</b> allumé), <b>S12</b> (ACY) l'arrête.</p><p>En cycle : <b>P1</b> remplit le bassin quand l'eau ne touche plus <b>NBB</b> et s'arrête quand elle touche <b>NBH</b> ; <b>P2</b> remplit le réservoir quand l'eau ne touche plus <b>NRI</b> et s'arrête à <b>NRH</b> ; <b>P3</b> vient en renfort, 2 s après P2, sous <b>NRB</b>, et s'arrête à NRI. P2 et P3 ne tournent jamais sans eau à NBB. En MANU, <b>S5</b>, <b>S7</b>, <b>S9</b> font tourner P1, P2, P3 tant qu'on appuie. Les électrodes sont lues par les relais de niveau <b>U2</b> à <b>U6</b> (fonction vidange, 10 kΩ) ; le module logique <b>U7</b> commande <b>KM1</b> à <b>KM3</b> par ses sorties, à travers <b>KA1</b> 23-24. <b>H3</b> clignote si une électrode voit de l'eau sans que celle du dessous en voie.</p>",
+      essai: [
+        { verifier: { KA1: false, H1: false, KM1: false, KM2: false, KM3: false, H11: false } },
+        { faire: [["appuyer", "S1"], ["relacher", "S1"]], attendre: 300, verifier: { KA1: true, H1: true, KM1: false } },
+        { faire: [["basculer", "S4"]], attendre: 300, verifier: { H11: false, KM1: false } },
+        { faire: [["appuyer", "S11"], ["relacher", "S11"]], attendre: 1500, verifier: { H11: true, KM1: true, M1: "marche", KM2: false, KM3: false, H3: false } },
+        { attendre: 3000, verifier: { KM1: true, KM2: true, KM3: false } },
+        { attendre: 4000, verifier: { KM1: true, KM2: true, KM3: true, PO1: [true, true, true] } },
+        { attendre: 12000, verifier: { KM1: true, KM2: true, KM3: false } },
+        { attendre: 15000, verifier: { KM1: false, KM2: false, KM3: false, H3: false, PO1: { bassin: [70, 90], reservoir: [70, 90] } } },
+        { faire: [["ouvrir", "PO1", "v3"]], attendre: 10000, verifier: { KM1: false, KM2: false, PO1: { bassin: [45, 75], reservoir: [75, 90] } } },
+        { faire: [["fermer", "PO1", "v3"], ["ouvrir", "PO1", "v1"], ["ouvrir", "PO1", "v2"]], attendre: 15000, verifier: { KM1: false, KM2: true, KM3: false, PO1: [false, true, false] } },
+        { faire: [["basculer", "S4"]], attendre: 500, verifier: { KM1: false, KM2: false, KM3: false, H11: false } },
+        { faire: [["fermer", "PO1", "v1"], ["fermer", "PO1", "v2"], ["appuyer", "S7"]], attendre: 1000, verifier: { KM2: true, M2: "marche", KM1: false } },
+        { faire: [["relacher", "S7"], ["appuyer", "S9"]], attendre: 1000, verifier: { KM2: false, KM3: true, M3: "marche" } },
+        { faire: [["relacher", "S9"], ["appuyer", "S5"]], attendre: 1000, verifier: { KM3: false, KM1: true, M1: "marche" } },
+        { faire: [["relacher", "S5"], ["surcharge", "F3"]], attendre: 300, verifier: { KM1: false, KA1: false, H1: false } },
+        { faire: [["rearmer", "F3"], ["appuyer", "S1"], ["relacher", "S1"]], attendre: 300, verifier: { KA1: true, H1: true } },
+        { faire: [["appuyer", "S2"], ["relacher", "S2"]], attendre: 300, verifier: { KA1: false, H1: false } }] }
   ];
 
   /* ---------- lecture de schéma : on répond en cliquant sur l'appareil ---------- */
@@ -2181,7 +2335,7 @@
       { q: "Dans la branche de KM1, clique sur le contact qui empêche KM1 et KM2 de coller ensemble.", bon: [["KM2", "contact_nf"]], expl: "KM2 21-22 au-dessus de la bobine KM1 : le verrouillage électrique, câblé en plus du programme." }] }
   ];
 
-  const API = { DEPANNAGES, EXEMPLES, DEFIS, PARCOURS, LECTURES, inversion, plan, progMA, progChariot, progVariateur, progCuve, progTapisGrafcet, progTapisLadder, progTri, progTriSurveille, exempleApiLadder, exempleApi230, exempleEclairage, exempleInjection, exempleSilo, progSilo, exempleArrosage, progArrosage, exempleTeletrans, exempleApiGrafcet, exempleVariateurApi, exempleVariateurPot, exempleCuve, exempleVaEtVient, exempleTapis, exempleTri, exempleTriSurveille,
+  const API = { DEPANNAGES, EXEMPLES, DEFIS, PARCOURS, LECTURES, inversion, plan, progMA, progChariot, progVariateur, progCuve, progTapisGrafcet, progTapisLadder, progTri, progTriSurveille, exempleApiLadder, exempleApi230, exempleEclairage, exempleInjection, exempleSilo, progSilo, exempleArrosage, progArrosage, exempleTeletrans, exempleSpbe, progSpbe, exempleApiGrafcet, exempleVariateurApi, exempleVariateurPot, exempleCuve, exempleVaEtVient, exempleTapis, exempleTri, exempleTriSurveille,
     progBarriere, progMonteCharge, progStation, exempleBarriere, exempleMonteCharge, exempleStation, exempleChaudiere,
     puissanceMoteurs, progFeux, exempleFeux, departDeuxPostes, departACoups, departEtoileTriangle, departCascade };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasExemples = API;
