@@ -1285,7 +1285,7 @@
     b.p("disjoncteur", 5, 6, "Q1", { poles: 2, cal: 2 });
     b.f([4, 1], [4, 3]).f([8, 1], [8, 2], [6, 2], [6, 3]);
     b.p("teletrans", 30, 16, "A1", { e1: "Défaut barrière", e2: "Barrière ouverte", e3: "Intrusion coffret", e4: "" });
-    b.f([4, 9], [4, 11], [26, 11], [26, 13]).f([6, 9], [6, 10], [28, 10], [28, 13]);
+    if (!o.sansAlim) b.f([4, 9], [4, 11], [26, 11], [26, 13]).f([6, 9], [6, 10], [28, 10], [28, 13]);
     b.p("interrupteur", 40, 28, "S1", { nom: "Déf. barrière", num: "13-14" }); b.p("interrupteur", 48, 28, "S2", { nom: "Ouverte", num: "13-14" });
     b.p("interrupteur", 56, 28, "S3", { nom: "Porte coffret", num: "13-14" });
     if (!o.nonCable) {
@@ -1968,6 +1968,20 @@
         { texte: "B1 en panne : la pression monte, B2 coupe vers 9 bar et déclenche l'alarme", faire: [["coincer", "B1", "repos"]], attendre: 60000, verifier: { E1: false, KA1: true, HA1: true, PO1: "sure" }, si: "Le contact 13-14 de B2 (fermé quand la pression est trop haute) doit alimenter KA1, en parallèle avec les autres défauts." }
       ] },
     /* ---------- les projets BTS (U61-U62, 2 décembre) : l'éclairage du magasin, l'injection proportionnelle, le silo à drêche ---------- */
+    { id: "d46-telegestion", titre: "Le coffret de télégestion", niveau: 1,
+      resume: "Alimenter le télétransmetteur et câbler trois contacts secs sur ses entrées : chaque défaut part en SMS.",
+      consigne: "<p>Le coffret de télégestion de la barrière (lot 2) : le disjoncteur <b>Q1</b> (2 A), le télétransmetteur <b>A1</b> et trois contacts. Câble :</p><ul><li>l'alimentation de <b>A1</b> (L et N) sous Q1 ;</li><li><b>S1</b> (défaut barrière : le contact sec de l'automate de la barrière) entre <b>DI1</b> et <b>COM</b> ;</li><li><b>S2</b> (barrière restée ouverte) entre <b>DI2</b> et COM ;</li><li><b>S3</b> (porte du coffret ouverte) entre <b>DI3</b> et COM.</li></ul><p class=\"discret\">Les entrées attendent des <b>contacts secs</b> : pas de phase dessus, sinon elles sont détruites. Chaque contact qui se ferme envoie son SMS (voir le journal).</p>",
+      indice: "Q1 borne 2 vers L de A1, borne 4 vers N. Une borne de chaque contact va sur son entrée (S1 vers DI1, S2 vers DI2, S3 vers DI3) ; les autres bornes des trois contacts, reliées ensemble, vont sur COM. Aucun fil ne relie la phase ou le neutre aux contacts.",
+      depart() { return exempleTeletrans({ titre: "Défi · Le coffret de télégestion", nonCable: true, sansAlim: true }); },
+      exige: { Q1: "disjoncteur", A1: "teletrans", S1: "interrupteur", S2: "interrupteur", S3: "interrupteur" },
+      etapes: [
+        { texte: "Q1 fermé : le télétransmetteur est alimenté", verifier: { A1: true }, si: "L et N du télétransmetteur se câblent sous Q1 (bornes 2 et 4)." },
+        { texte: "Défaut barrière (S1 fermé) : DI1 se ferme, l'alarme part", faire: [["basculer", "S1"]], attendre: 300, verifier: { A1: "DI1" }, si: "S1 se câble entre DI1 et COM : un contact sec, sans phase ni neutre dessus." },
+        { texte: "S1 rouvert : fin d'alarme ; une alarme envoyée en tout", faire: [["basculer", "S1"]], attendre: 300, verifier: { A1: 1 } },
+        { texte: "Barrière restée ouverte (S2) : DI2 seule", faire: [["basculer", "S2"]], attendre: 300, verifier: { A1: "DI2" }, si: "S2 se câble entre DI2 et COM." },
+        { texte: "Porte du coffret ouverte (S3) : DI2 et DI3", faire: [["basculer", "S3"]], attendre: 300, verifier: { A1: "DI2 DI3" }, si: "S3 se câble entre DI3 et COM." },
+        { texte: "Coupure secteur (Q1 ouvert) : il prévient sur sa batterie ; quatre alarmes en tout", faire: [["ouvrir", "Q1"]], attendre: 300, verifier: { A1: 4 } }
+      ] },
     { id: "d42-eclairage", titre: "L'éclairage du magasin", niveau: 2,
       resume: "Un télérupteur commandé par deux poussoirs, deux rangées de luminaires, le BAES de la sortie.",
       consigne: "<p>Le coffret du magasin est posé : l'interrupteur différentiel <b>Q1</b> (30 mA), le disjoncteur <b>Q2</b> (10 A) du départ éclairage, le départ prises. Câble le départ éclairage :</p><ul><li>les poussoirs <b>S1</b> (entrée) et <b>S2</b> (réserve), <b>en parallèle</b>, sur la bobine A1-A2 du télérupteur <b>TL1</b> ;</li><li>le contact 1-2 de <b>TL1</b> allume les luminaires <b>E1</b> (vitrine) et <b>E2</b> (magasin), en parallèle ;</li><li>le <b>BAES E3</b> sur le même départ, mais <b>en amont</b> du contact de TL1 : il reste en veille quand on éteint, et ne s'allume que si le courant manque (Q2 ouvert).</li></ul><p class=\"discret\">Les neutres reviennent tous à la borne N de Q2.</p>",
@@ -2043,8 +2057,8 @@
     { id: "regulation", nom: "Réguler", court: "Régulation", resume: "La boucle fermée : régler un PID, identifier un système.", defis: ["d30-surpresseur", "d31-niveau", "d32-four", "d33-identifier"] },
     { id: "chaudiere", nom: "Chaudière vapeur", court: "Chaudière", resume: "Brûleur, pressostats, sécurités de manque d'eau, pompe alimentaire, voyants, afficheurs à seuils, alarme : le coffret d'une chaufferie.",
       defis: ["d36-bruleur", "d37-securites-chaudiere", "d38-pompe-alimentaire", "d39-voyants-chaudiere", "d40-afficheurs", "d41-alarme-chaudiere"] },
-    { id: "projets", nom: "Projets BTS", court: "Projets", resume: "Les systèmes des projets U61-U62 : l'éclairage du magasin, l'injection proportionnelle, l'arrosage autonome, le silo à drêche (automates 230 V).",
-      defis: ["d42-eclairage", "d43-injection", "d45-arrosage", "d44-silo"] }
+    { id: "projets", nom: "Projets BTS", court: "Projets", resume: "Les systèmes des projets U61-U62 : la télégestion, l'éclairage du magasin, l'injection proportionnelle, l'arrosage autonome, le silo à drêche (automates 230 V).",
+      defis: ["d46-telegestion", "d42-eclairage", "d43-injection", "d45-arrosage", "d44-silo"] }
   ];
   {
     const parId = {}; DEFIS.forEach((d) => { parId[d.id] = d; });

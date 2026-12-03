@@ -2732,6 +2732,12 @@
     if (a.sorte === "telerupteur") return { ok: !!a.bascule === !!attendu, dit: `les contacts de ${ref} sont ${a.bascule ? "basculés (travail)" : "au repos"}`, attendu: `les contacts de ${ref} doivent être ${attendu ? "basculés (travail)" : "au repos"}` };
     if (a.sorte === "luminaire") return { ok: !!a.alim === !!attendu, dit: `${ref} ${a.alim ? "est allumé" : "est éteint"}`, attendu: `${ref} doit être ${attendu ? "allumé" : "éteint"}` };
     if (a.sorte === "baes") return { ok: !!a.secours === !!attendu, dit: `${ref} ${a.secours ? "est allumé (secours, sur sa batterie)" : a.alim ? "est en veille (le secteur est là)" : "est éteint"}`, attendu: `${ref} doit ${attendu ? "s'allumer (secours)" : "rester éteint"}` };
+    if (a.sorte === "teletrans" && typeof attendu === "string") {   // « DI1 », « DI2 DI3 », « aucune » : exactement ces entrées fermées
+      const voulu = [1, 2, 3, 4].map((k) => attendu.split(/\s+/).includes("DI" + k)), vu = [0, 1, 2, 3].map((k) => !!(a.entrees || [])[k]);
+      const liste = (L) => { const f = L.map((v, k) => (v ? "DI" + (k + 1) : null)).filter(Boolean); return f.length ? f.join(" et ") + (f.length > 1 ? " fermées" : " fermée") : ""; };
+      const lv = liste(vu), lw = liste(voulu);
+      return { ok: voulu.every((v, k) => v === vu[k]), dit: lv ? `${ref} voit ${lv}` : `${ref} ne voit aucune entrée fermée`, attendu: lw ? `${ref} doit voir ${lw}, et seulement elle${lw.endsWith("s") ? "s" : ""}` : `${ref} ne doit voir aucune entrée fermée` };
+    }
     if (a.sorte === "teletrans") return typeof attendu === "number" ? { ok: a.alarmes === attendu, dit: `${ref} a envoyé ${a.alarmes} alarme${a.alarmes > 1 ? "s" : ""}`, attendu: `${attendu} alarme${attendu > 1 ? "s" : ""} envoyée${attendu > 1 ? "s" : ""}` }
       : { ok: !!a.alim === !!attendu, dit: `le télétransmetteur ${ref} ${a.alim ? "est alimenté" : "n'est pas alimenté"}`, attendu: `le télétransmetteur ${ref} doit ${attendu ? "être" : "ne pas être"} alimenté` };
     if (a.sorte === "pompedos") return { ok: !!a.alim === !!attendu, dit: `la pompe doseuse ${ref} ${a.alim ? "est alimentée" : "n'est pas alimentée"}`, attendu: `la pompe doseuse ${ref} doit ${attendu ? "être" : "ne pas être"} alimentée` };

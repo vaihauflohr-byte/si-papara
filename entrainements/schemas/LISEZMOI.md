@@ -623,7 +623,8 @@ on commence les défis, ce n'est pas progressif »).** `PARCOURS` (dans `exemple
 parcours, `id`, `nom`, `court` (l'en-tête du tableau du professeur), `resume` et la liste ordonnée des identifiants :
 1. **Commander un moteur** (16 défis : du voyant au démarrage étoile-triangle et à l'arrêt d'urgence) ; 2. **Protéger et
 alimenter** (3) ; 3. **Automate et variateur** (12) ; 4. **Réguler** (4) ; 5. **Chaudière vapeur** (6, 2 décembre) ; 6. **Projets
-BTS** (4, 2 décembre : l'éclairage du magasin, l'injection proportionnelle, l'arrosage autonome, le silo à drêche). Au chargement, `DEFIS` est remis dans cet ordre,
+BTS** (5, 2 décembre : la télégestion, l'éclairage du magasin, l'injection proportionnelle, l'arrosage autonome, le silo à
+drêche). Au chargement, `DEFIS` est remis dans cet ordre,
 chaque défi reçoit `parcours`, et le titre du schéma de départ prend le nouveau numéro (« Défi 4 · L'auto-maintien »).
 Les **identifiants ne changent pas** : la progression des élèves, leurs notes, les liens `#defi=…` et le suivi du
 professeur restent justes ; seuls les numéros affichés suivent l'ordre (`numDefi(id)` dans `editeur.js` pour les textes
@@ -692,11 +693,12 @@ téléphone, 26 contrôles) ; les solutions des deux nouveaux défis sont dans `
 | 39 | `d39-voyants-chaudiere` | Les voyants du coffret (posés, pas câblés) | repos : H1 seul ; S1 : flamme et H2 ; purge : H4 et H5, H2 éteint ; purge fermée : H4 et H5 restent (B3, B4 verrouillés) ; réarmés : H4 et H5 éteints, H2 |
 | 40 | `d40-afficheurs` | Les afficheurs à seuils (P1, P2, B7, B8, H3 posés, pas câblés ; P2 réglé 0-16 bar, sans relais) | repos : P1 6 bar, P2 60 %, H3 éteint ; S1 et purge : H3 (R1 de P2) ; purge fermée : H3 éteint ; B1 bloqué : au-dessus de 8,7 bar, H3 (R1 de P1), puis B2 coupe. Échouent : P2 pas réglé (il affiche 9,6), relais « haut », seuil de P1 à 9,5 bar |
 | 41 | `d41-alarme-chaudiere` | L'alarme générale (KA1, KA2, H6, HA1, S2 et les contacts posés, pas câblés) | S1 : pas d'alarme ; perte de flamme : KA1, H6, HA1 ; S2 : HA1 se tait, H6 reste, KA2 maintenu ; E1 réarmé : tout retombe ; purge : l'alarme revient et sonne ; S2 ; B3 et B4 réarmés : tout retombe ; B1 bloqué : B2 déclenche l'alarme |
-| | **Parcours 6** | **Projets BTS** | Les systèmes des projets U61-U62 : l'éclairage du magasin, l'injection proportionnelle, l'arrosage autonome, le silo à drêche (automates 230 V ; les exemples `eclairage`, `injection`, `arrosage`, `silo`). |
-| 42 | `d42-eclairage` | L'éclairage du magasin (Q1, Q2, S1, S2, TL1, E1, E2, E3 posés ; le départ éclairage pas câblé : `exempleEclairage({ nonCable: true })`) | repos : tout éteint ; S1 : TL1, E1 et E2 ; S2 : tout s'éteint, le BAES en veille ; Q2 ouvert : E3 en secours ; Q2 refermé, S2 : E3 en veille, E1 et E2. Échouent : le BAES pas câblé, S2 pas câblé, le BAES après le contact de TL1 (il s'allume quand on éteint) |
-| 43 | `d43-injection` | L'injection proportionnelle (le compteur pas câblé sur IMP-COM, 1 mL par coup) | S1 et « Mesurer » : M1 alimentée ; deux minutes à 10 m³/h : 19 à 21 mL/m³ (`dose:PO1`) ; 20 m³/h : de même ; bidon à 6 % : M1 s'arrête, H2. Échouent : 1 mL par coup (98 mL/m³), le compteur pas câblé, IMP sur la phase (entrée détruite) |
-| 44 | `d45-arrosage` | L'arrosage autonome (tout câblé, l'automate sans programme : `exempleArrosage({ sansProg: true })`) | repos ; S1 : KM1 et YV1 ; 20 s : YV2 seul ; 20 s : YV3 seul ; 20 s : tout arrêté ; il pleut, S1 : rien ; la pluie cesse, S1 : l'arrosage part ; l'eau manque : tout s'arrête, H1 ; l'eau revient, S1, 25 s : secteur 2 ; S2 : arrêt. Échouent : deux secteurs à la fois, la pluie ne compte pas, la pompe tourne à sec, 30 s par secteur, pas de H1 |
-| 45 | `d44-silo` | La LOGO! du silo à drêche (tout câblé, l'automate sans programme : `exempleSilo({ sansProg: true })`) | repos ; S1 sans remorque : rien ; remorque, S1 : YV1 et H1, pas encore KM1 ; vanne ouverte : KM1 ; 60 s : 950 à 1 050 kg (`remorque:PO1`), tout arrêté, vanne fermée, rien par terre (`propre`) ; une autre remorque, S1 : la vis repart (compteur remis à 0) ; S2 : arrêt ; S1 puis la remorque part : arrêt aussitôt, rien par terre ; silo vide : H2, S1 ne lance rien. Échouent : la vis lancée vanne fermée, 60 tours, B4 nulle part, la remorque qui part n'arrête pas, le compteur jamais remis à 0, pas de H2 |
+| | **Parcours 6** | **Projets BTS** | Les systèmes des projets U61-U62 : la télégestion, l'éclairage du magasin, l'injection proportionnelle, l'arrosage autonome, le silo à drêche (automates 230 V ; les exemples `telegestion`, `eclairage`, `injection`, `arrosage`, `silo`). |
+| 42 | `d46-telegestion` | Le coffret de télégestion (Q1, A1, S1, S2, S3 posés ; ni l'alimentation de A1 ni ses entrées câblées : `exempleTeletrans({ nonCable: true, sansAlim: true })`) | A1 alimenté ; S1 : DI1 seule fermée (`A1: "DI1"`) ; S1 rouvert : une alarme en tout (`A1: 1`) ; S2 : DI2 ; S3 : DI2 et DI3 ; Q1 ouvert : quatre alarmes. Échouent : les contacts pris sur la phase (entrées détruites), S1 et S2 inversés, COM pas câblé |
+| 43 | `d42-eclairage` | L'éclairage du magasin (Q1, Q2, S1, S2, TL1, E1, E2, E3 posés ; le départ éclairage pas câblé : `exempleEclairage({ nonCable: true })`) | repos : tout éteint ; S1 : TL1, E1 et E2 ; S2 : tout s'éteint, le BAES en veille ; Q2 ouvert : E3 en secours ; Q2 refermé, S2 : E3 en veille, E1 et E2. Échouent : le BAES pas câblé, S2 pas câblé, le BAES après le contact de TL1 (il s'allume quand on éteint) |
+| 44 | `d43-injection` | L'injection proportionnelle (le compteur pas câblé sur IMP-COM, 1 mL par coup) | S1 et « Mesurer » : M1 alimentée ; deux minutes à 10 m³/h : 19 à 21 mL/m³ (`dose:PO1`) ; 20 m³/h : de même ; bidon à 6 % : M1 s'arrête, H2. Échouent : 1 mL par coup (98 mL/m³), le compteur pas câblé, IMP sur la phase (entrée détruite) |
+| 45 | `d45-arrosage` | L'arrosage autonome (tout câblé, l'automate sans programme : `exempleArrosage({ sansProg: true })`) | repos ; S1 : KM1 et YV1 ; 20 s : YV2 seul ; 20 s : YV3 seul ; 20 s : tout arrêté ; il pleut, S1 : rien ; la pluie cesse, S1 : l'arrosage part ; l'eau manque : tout s'arrête, H1 ; l'eau revient, S1, 25 s : secteur 2 ; S2 : arrêt. Échouent : deux secteurs à la fois, la pluie ne compte pas, la pompe tourne à sec, 30 s par secteur, pas de H1 |
+| 46 | `d44-silo` | La LOGO! du silo à drêche (tout câblé, l'automate sans programme : `exempleSilo({ sansProg: true })`) | repos ; S1 sans remorque : rien ; remorque, S1 : YV1 et H1, pas encore KM1 ; vanne ouverte : KM1 ; 60 s : 950 à 1 050 kg (`remorque:PO1`), tout arrêté, vanne fermée, rien par terre (`propre`) ; une autre remorque, S1 : la vis repart (compteur remis à 0) ; S2 : arrêt ; S1 puis la remorque part : arrêt aussitôt, rien par terre ; silo vide : H2, S1 ne lance rien. Échouent : la vis lancée vanne fermée, 60 tours, B4 nulle part, la remorque qui part n'arrête pas, le compteur jamais remis à 0, pas de H2 |
 
 Le défi 22 (`d8-grafcet`, GRAFCET) garde des fins de course actionnés à la main (sans chariot) : ses essais cliquent sur S3 et S4.
 
@@ -981,7 +983,7 @@ Une étape : `{ n, init, com, actions: [{ t: "n" | "s" | "r" | "inc" | "ana", v,
   et COM sont sur le même nœud ; un potentiel chaud sur DI1 à DI4 ou COM la détruit (`ko`). Alimenté, chaque changement
   d'une entrée est écrit au journal (alarme, ou fin d'alarme) et `alarmes` compte les alarmes ; la perte de l'alimentation
   compte et s'écrit aussi (« coupure secteur »), son retour s'écrit. 10 VA. Essais : `A1: true` (alimenté), `A1: 2` (deux
-  alarmes envoyées).
+  alarmes envoyées), `A1: "DI2 DI3"` (exactement ces entrées fermées ; `"aucune"` : aucune).
 - **Capteurs des systèmes continus** : quand un capteur du silo ou le contact du compteur bascule en route (`appliquerCapteurs`
   pendant `integrer`), `avancer` réévalue aussitôt le schéma, sans attendre la fin du pas (`suitGrandeurs`) : l'automate
   voit chaque tour de la vis, même avec un seul `avancer(60000)`. Les actions `remorque`, `remplir` et `bidon` appliquent
@@ -1453,8 +1455,8 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
   secteurs, la pluie, le manque d'eau et H1, S2) ; `t_tt.js` (le télétransmetteur : alarme, fin, coupure et retour secteur,
   l'essai `A1: n`, une entrée sur la phase la détruit, nomenclature), `nav_tt.py` et `nav_tt2.py` (navigateur : réglages des
   libellés, palette, boutons de la liste des commandes, témoins, journal) ; `ab.js` et `ab2.js`
-  (non-régression : 69 et 78 schémas identiques). Défis 42 à 45 : `t_defis_projets.js` (la solution passe, le départ
-  échoue, 17 variantes fautives échouent à la bonne étape), `nav_defi_proj.py` (dans le navigateur, PC et téléphone :
+  (non-régression : 69 et 78 schémas identiques). Défis 42 à 46 : `t_defis_projets.js` (la solution passe, le départ
+  échoue, 20 variantes fautives échouent à la bonne étape), `nav_defi_proj.py` (dans le navigateur, PC et téléphone :
   départ refusé, solution acceptée, le parcours 6 dans la fenêtre « Défis »).
 
 ## Choix et limites
