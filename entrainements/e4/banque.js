@@ -5688,9 +5688,9 @@ E4.tirerSerie = function (nid) {
   vuGarder(nid, vu);
   return red.length >= 2 ? [...parNiv[1], ...parNiv[2], red[0], ...parNiv[3], ...red.slice(1)] : [...parNiv[1], ...parNiv[2], ...parNiv[3], ...red];
 };
-E4.tirerExpress = function (n) {
+E4.tirerExpress = function (n, poidsDe) {   // poidsDe(id) : d'autres poids que ceux de l'épreuve express (entraînement « ce qui peut tomber »)
   n = n || 12;
-  const poids = (E4.NOTIONS || []).filter((x) => B[x.id]).map((x) => ({ id: x.id, p: E4.poidsExpress(x.id) })).filter((x) => x.p > 0);
+  const poids = (E4.NOTIONS || []).filter((x) => B[x.id]).map((x) => ({ id: x.id, p: (poidsDe || E4.poidsExpress)(x.id) })).filter((x) => x.p > 0);
   if (!poids.length) return [];
   const out = [], parNotion = {}, pris = new Set(), nRed = n >= 8 ? 2 : 0, nNum = n - nRed;
   let garde = 0;

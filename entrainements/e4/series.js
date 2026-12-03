@@ -75,10 +75,10 @@
   /* un devoir à date d'ouverture (champ ouvre « AAAA-MM-JJ ») reste fermé avant ce jour ; ouvre: null → fermé */
   const dateOuverte = (d) => !("ouvre" in d) || (!!d.ouvre && new Date().toLocaleDateString("fr-CA", { timeZone: "Pacific/Tahiti" }) >= d.ouvre);
   const estNote = (id) => typeof id === "string" && id.startsWith("d:");
-  const moduleDe = (id) => (dev(id) ? "e4-devoir-" + id.slice(2) + (estNote(id) ? "" : "-entr") : id === "express" ? "e4-express" : morc(id) ? "e4-morceau-" + id.slice(2) : ann(id) ? "e4-annales-" + ann(id) : "e4-serie-" + id);
-  const titreDe = (id) => { const m = morc(id), d = dev(id); return d ? `Devoir noté · ${d.titre} · ${d.annale ? d.court : "niveau " + d.niveau}` : id === "express" ? "Épreuve express" : m ? `${m.court} · ${m.titre}` : ann(id) ? "Annales · " + notion(ann(id)).nom : "Série · " + notion(id).nom; };
-  const lienDe = (id) => (dev(id) ? "#/devoir/" + id.slice(2) + "/entrainement" : id === "express" ? "#/express" : morc(id) ? "#/morceau/" + id.slice(2) : ann(id) ? "#/annales/" + ann(id) : "#/serie/" + id);
-  const retourDe = (id) => (dev(id) ? "#/devoirs" + (dev(id).serie ? "/" + dev(id).serie : "") : morc(id) ? "#/morceaux" : ann(id) ? "#/" : "#/series");
+  const moduleDe = (id) => (dev(id) ? "e4-devoir-" + id.slice(2) + (estNote(id) ? "" : "-entr") : id === "express" ? "e4-express" : id === "cible" ? "e4-cible" : morc(id) ? "e4-morceau-" + id.slice(2) : ann(id) ? "e4-annales-" + ann(id) : "e4-serie-" + id);
+  const titreDe = (id) => { const m = morc(id), d = dev(id); return d ? `Devoir noté · ${d.titre} · ${d.annale ? d.court : "niveau " + d.niveau}` : id === "express" ? "Épreuve express" : id === "cible" ? "Ce qui peut tomber · entraînement ciblé" : m ? `${m.court} · ${m.titre}` : ann(id) ? "Annales · " + notion(ann(id)).nom : "Série · " + notion(id).nom; };
+  const lienDe = (id) => (dev(id) ? "#/devoir/" + id.slice(2) + "/entrainement" : id === "express" ? "#/express" : id === "cible" ? "#/cible" : morc(id) ? "#/morceau/" + id.slice(2) : ann(id) ? "#/annales/" + ann(id) : "#/serie/" + id);
+  const retourDe = (id) => (dev(id) ? "#/devoirs" + (dev(id).serie ? "/" + dev(id).serie : "") : morc(id) ? "#/morceaux" : ann(id) ? "#/" : id === "cible" ? "#/pronostic" : "#/series");
   const melange = (L) => { const a = L.slice(); for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
   /* nombre de questions des sujets en morceaux sur une notion (valeurs du sujet, calculé une fois) */
   let nbAnn = null;
@@ -117,6 +117,8 @@
     if (p[0] === "series") return vueListe(app);
     if (p[0] === "serie" && p[1] && B[p[1]]) return vueJeu(app, p[1]);
     if (p[0] === "express") return vueJeu(app, "express");
+    if (p[0] === "pronostic") return vuePronostic(app);
+    if (p[0] === "cible") return vueJeu(app, "cible");
     if (p[0] === "morceaux") return vueMorceaux(app);
     if (p[0] === "morceau" && p[1] && E4.morceau && E4.morceau(p[1])) return vueJeu(app, "m:" + p[1]);
     if (p[0] === "annales" && p[1] && E4.nbAnnalesNotion(p[1])) return vueJeu(app, "a:" + p[1]);
@@ -125,6 +127,67 @@
     if (p[0] === "bilan-serie" && st && st.fini) return vueBilan(app);
     location.hash = "#/series";
   };
+
+  /* ---------- « ce qui peut tomber » : la probabilité de chaque notion au prochain sujet (2 décembre) ----------
+     Sur chaque sujet de la carte (E4.CARTE), la notion est là ou pas ; les sujets récents (à partir de E4.ANNEE_RECENTE)
+     comptent double, comme dans l'épreuve express. Probabilité qu'elle tombe : (poids des sujets où elle est, plus 1),
+     divisé par (poids de tous les sujets, plus 2) : jamais 0 ni 100 %, un sujet peut toujours surprendre. Part attendue :
+     moyenne pondérée de sa part des questions de chaque sujet ; questions attendues : cette part, sur un sujet moyen.
+     L'entraînement ciblé (#/cible) tire 12 questions avec le poids part × (0,25 + ce qui manque à la meilleure note
+     de l'élève sur la notion, en séries ou en annales ; tout, s'il ne l'a jamais travaillée). */
+  let memoProba = null;
+  E4.probabilites = function () {
+    if (memoProba) return memoProba;
+    const C = E4.CARTE || [], an = (c) => parseInt(c.session, 10) || parseInt(c.id, 10) || 0, rec = E4.ANNEE_RECENTE || 2024;
+    if (!C.length) return null;
+    const w = (c) => (an(c) >= rec ? 2 : 1), W = C.reduce((a, c) => a + w(c), 0), nbMoy = C.reduce((a, c) => a + (c.nb || 0), 0) / C.length;
+    const recents = C.filter((c) => an(c) >= rec), dans = (c, id) => ((c.notions || {})[id] || 0) > 0;
+    const L = (E4.NOTIONS || []).map((n) => {
+      const D = C.filter((c) => dans(c, n.id)), wd = D.reduce((a, c) => a + w(c), 0);
+      const part = C.reduce((a, c) => a + w(c) * (((c.notions || {})[n.id] || 0) / Math.max(1, c.nb || 1)), 0) / W;
+      return { id: n.id, nom: n.nom, desc: n.desc, proba: (wd + 1) / (W + 2), part, attendu: part * nbMoy, sujets: D.length, total: C.length,
+        recents: recents.filter((c) => dans(c, n.id)).length, nbRecents: recents.length };
+    });
+    return (memoProba = { L, sujets: C.length, rec, nbMoy });
+  };
+  const maitrise = (id) => { const b = lireMeilleurs(), x = [b[id], b["a:" + id]].filter((v) => v && v.note >= 0).map((v) => v.note); return x.length ? Math.max(...x) : null; };
+  E4.poidsCible = (id) => { const P = E4.probabilites(), x = P && P.L.find((k) => k.id === id); if (!x) return 0; const m = maitrise(id); return x.part * (0.25 + (m == null ? 1 : Math.max(0, 1 - m / 20))); };
+  function vuePronostic(app) {
+    const P = E4.probabilites();
+    if (!P) { app.innerHTML = `<p>La carte des sujets n'est pas chargée : recharge la page.</p><p><a href="#/">← Accueil E4</a></p>`; return; }
+    const cb = lireMeilleurs().cible, pct = (v) => Math.round(100 * v);
+    const L = P.L.slice().sort((a, b) => b.proba - a.proba || b.part - a.part);
+    const prio = (x) => { const m = maitrise(x.id); return x.proba * (m == null ? 1 : Math.max(0, 1 - m / 20)); };
+    const top = L.filter((x) => B[x.id] && prio(x) > 0.05).sort((a, b) => prio(b) - prio(a)).slice(0, 5);
+    const attendu = (v) => (v < 0.75 ? "moins d'1" : "≈ " + Math.max(1, Math.round(v)));
+    app.innerHTML = `
+      <h1>Ce qui peut tomber à l'épreuve E4</h1>
+      <p style="max-width:880px">Calculé sur les <b>${P.sujets} sujets 2022-2026</b> : une notion qui revient dans presque tous les sujets a de fortes chances de tomber encore. Les sujets ${P.rec} et après <b>comptent double</b>, parce qu'ils ressemblent plus au prochain.</p>
+      <p class="discret" style="max-width:880px">Ce n'est pas une certitude : on n'affiche jamais 0 % ni 100 %, et un sujet peut toujours surprendre. Commence par le haut du tableau, sans faire d'impasse totale.</p>
+      <div class="grille2" style="margin-top:14px">
+        <div class="carte serie-hero" style="border-color:var(--accent)">
+          <div class="eyebrow">Entraînement ciblé · 12 questions</div>
+          <h3 style="margin-top:4px">Les questions tombent selon leurs chances, et plus souvent sur tes points faibles</h3>
+          <p class="discret">Chaque question est tirée selon la place de sa notion dans les sujets, et revient plus souvent si ta meilleure note sur cette notion est basse, ou si tu ne l'as jamais travaillée. Pas de limite de temps ; note sur 20, transmise au professeur.</p>
+          <div class="actions"><a class="btn plein" href="#/cible">Démarrer l'entraînement ciblé</a>${cb ? `<span class="discret">Meilleur : <b>${nf(cb.note, 1)} / 20</b> · ${cb.n} essai${cb.n > 1 ? "s" : ""}</span>` : ""}</div>
+        </div>
+        <div class="carte">
+          <div class="eyebrow">Tes priorités</div><h3 style="margin-top:4px">Probable, et pas encore maîtrisé</h3>
+          ${top.length ? `<ol class="prio-e4">${top.map((x) => { const m = maitrise(x.id); return `<li><a href="#/serie/${x.id}"><b>${esc(x.nom)}</b></a> <span class="discret">· ${pct(x.proba)} % de chances · ${m == null ? "jamais travaillée" : "ton meilleur : " + nf(m, 1) + " / 20"}</span></li>`; }).join("")}</ol>`
+            : `<p class="discret">Toutes les notions probables sont à 16 / 20 ou plus dans tes séries. Garde la main avec l'entraînement ciblé et l'épreuve express.</p>`}
+        </div>
+      </div>
+      <h2>Notion par notion <span class="discret" style="font-family:var(--f-body);font-weight:400;text-transform:none;font-size:.88rem">de la plus probable à la moins probable</span></h2>
+      <div class="carte" style="padding:8px 14px"><table class="t-series t-proba"><thead><tr><th>Notion</th><th style="width:32%">Chances qu'elle tombe</th><th class="num c-q">Questions attendues</th><th class="num">Mon meilleur</th><th></th></tr></thead><tbody>
+      ${L.map((x) => { const m = maitrise(x.id), ok = m != null && m >= 16;
+        return `<tr><td><b>${esc(x.nom)}</b><br><span class="discret">${esc(x.desc || "")}</span></td>
+          <td><div class="barre"><span style="width:${pct(x.proba)}%"></span></div><span class="discret"><b>${pct(x.proba)} %</b> · dans ${x.sujets} sujet${x.sujets > 1 ? "s" : ""} sur ${x.total}${x.nbRecents ? `, dont ${x.recents} sur ${x.nbRecents} depuis ${P.rec}` : ""}</span></td>
+          <td class="num c-q">${attendu(x.attendu)}</td>
+          <td class="num">${m != null ? `<span class="pastille ${ok ? "n3" : m >= 10 ? "n2" : "n1"}">${nf(m, 1)}</span>` : "—"}</td>
+          <td class="act">${B[x.id] ? `<a class="btn petit ${ok ? "" : "plein"}" href="#/serie/${x.id}">${ok ? "Refaire" : "Série"}</a> ` : ""}${E4.nbAnnalesNotion && E4.nbAnnalesNotion(x.id) ? `<a class="btn petit" href="#/annales/${x.id}" title="Questions des sujets 2022-2026 sur cette notion, avec d'autres valeurs">Annales</a>` : ""}</td></tr>`; }).join("")}
+      </tbody></table></div>
+      <p class="pied">Questions attendues : la part moyenne de la notion dans les sujets (les récents comptant double), ramenée à un sujet de ${Math.round(P.nbMoy)} questions. Mon meilleur : ta meilleure note sur cette notion, en série ou en annales, dans ce navigateur.</p>`;
+  }
 
   /* ---------- liste des notions ---------- */
   function vueListe(app) {
@@ -186,7 +249,7 @@
   function nouvelleSerie(id) {
     if (dev(id)) return serieDevoir(id, dev(id));
     const m = morc(id), a = ann(id), officiel = false;   // morceau : valeurs tirées au hasard dès le 1er essai (les élèves ne peuvent pas recopier les résultats d'un voisin)
-    const qs = id === "express" ? E4.tirerExpress(12) : m ? E4.tirerMorceau(m.id, officiel) : a ? E4.tirerAnnales(a, 10) : E4.tirerSerie(id);
+    const qs = id === "express" ? E4.tirerExpress(12) : id === "cible" ? E4.tirerExpress(12, E4.poidsCible) : m ? E4.tirerMorceau(m.id, officiel) : a ? E4.tirerAnnales(a, 10) : E4.tirerSerie(id);
     if (m || a) qs.forEach(melangerChoix);
     const repere = m ? m.duree_min : qs.reduce((s, q) => s + (q.minA || E4.repereMinutes(q)), 0);
     return { id, qs, i: 0, rep: [], debut: Date.now(), fini: false, indices: 0, repere, officiel,
@@ -266,7 +329,7 @@
           <p class="discret redac-aide">${iaDispo() ? "Après « Valider », une IA compare ta réponse au corrigé, élément par élément du barème." : "Après « Valider », tu compareras ta réponse au corrigé et tu cocheras les éléments qu'elle contient."}</p></div>`
       : `<div class="champ"><span class="lab">Ta réponse</span><span class="saisie"><input type="text" id="s-val" inputmode="decimal" autocomplete="off" aria-label="Ta réponse"><span class="unite">${esc(q.unit || "")}</span></span></div>`;
     trav.innerHTML = `<div class="carte">
-        <div class="q-tete"><span class="q-num">Q${st.i + 1}</span>${q.type === "redac" ? `<span class="chip redac">✎ Rédaction</span>` : morc(st.id) || ann(st.id) || dev(st.id) ? "" : `<span class="chip niv${q.lv}">Niveau ${q.lv} · ${NIV[q.lv]}</span>`}${dev(st.id) && q.ref ? `<span class="chip">Question ${esc(q.ref)}</span>` : ""}${morc(st.id) && q.ref ? `<span class="chip">Sujet · question ${esc(q.ref)}</span>` : ""}${ann(st.id) && q.ref ? `<span class="chip">${esc(q.orig || "Sujet")} · question ${esc(q.ref)}</span>` : ""}${st.id === "express" ? `<span class="chip">${esc(notion(q.nid).nom)}</span>` : ""}<span class="discret">repère ≈ ${minutes(E4.repereMinutes(q))}</span></div>
+        <div class="q-tete"><span class="q-num">Q${st.i + 1}</span>${q.type === "redac" ? `<span class="chip redac">✎ Rédaction</span>` : morc(st.id) || ann(st.id) || dev(st.id) ? "" : `<span class="chip niv${q.lv}">Niveau ${q.lv} · ${NIV[q.lv]}</span>`}${dev(st.id) && q.ref ? `<span class="chip">Question ${esc(q.ref)}</span>` : ""}${morc(st.id) && q.ref ? `<span class="chip">Sujet · question ${esc(q.ref)}</span>` : ""}${ann(st.id) && q.ref ? `<span class="chip">${esc(q.orig || "Sujet")} · question ${esc(q.ref)}</span>` : ""}${st.id === "express" || st.id === "cible" ? `<span class="chip">${esc(notion(q.nid).nom)}</span>` : ""}<span class="discret">repère ≈ ${minutes(E4.repereMinutes(q))}</span></div>
         ${prec}${q.ctx ? `<div class="contexte">${q.ctx}</div>` : ""}${q.rappel ? `<div class="rappel-q">${q.rappel}</div>` : ""}${figHTML(q)}${q.data ? `<div class="data-serie">${q.data}</div>` : ""}
         ${q.docs && q.docs.length ? (q.classeur ? `<p class="discret doc-rappel">📄 Tout le dossier est dans les onglets : DTEC (ton installation, avec tes valeurs) et DRES (ressources). Sur téléphone : bouton « Documents ».</p>` : `<p class="discret doc-rappel">📄 Données à chercher dans : ${q.docs.map((d) => `<b>${esc(d.nom)}</b>`).join(" · ")}</p>`) : ""}
         <p class="q-enonce">${q.q}</p>
@@ -650,8 +713,9 @@
     const n = st.qs.length, ok = st.rep.filter((r) => fracDe(r) >= 1).length, note = st.note, cls = note >= 16 ? "n3" : note >= 10 ? "n2" : "n1";
     const verdict = dev(st.id) ? (estNote(st.id) ? "Devoir rendu" : enApercu() ? (note >= 16 ? "Entraînement réussi" : "Relis les corrigés, puis recommence") : "Devoir refait : nouvelle note")
       : morc(st.id) || ann(st.id) ? (note >= 16 ? (ann(st.id) ? "Notion maîtrisée sur les annales" : "Partie maîtrisée") : note >= 10 ? "À consolider : recommence avec de nouvelles valeurs" : ann(st.id) ? "Relis les corrigés, puis recommence" : "Relis les corrigés, puis recommence la partie")
+      : st.id === "cible" ? (note >= 16 ? "Les notions probables sont en place" : note >= 10 ? "À consolider : recommence, les notions ratées reviendront plus souvent" : "Travaille d'abord tes priorités en série")
       : note >= 16 ? (st.id === "express" ? "Très bonne gestion de l'épreuve" : "Notion validée") : note >= 10 ? "À consolider : recommence avec de nouvelles valeurs" : st.id === "express" ? "Travaille d'abord les notions fragiles en série" : "Relis la fiche, puis recommence";
-    const duree = (st.limite ? Math.min(st.fin - st.debut, st.limite) : st.fin - st.debut) / 60e3, N = st.id === "express" ? null : B[ann(st.id) || st.id];
+    const duree = (st.limite ? Math.min(st.fin - st.debut, st.limite) : st.fin - st.debut) / 60e3, N = st.id === "express" || st.id === "cible" ? null : B[ann(st.id) || st.id];
     const parNotion = {}; st.qs.forEach((q, k) => { const p = parNotion[q.nid] || (parNotion[q.nid] = { n: 0, ok: 0 }); p.n++; p.ok += fracDe(st.rep[k]); });
     const erreurs = st.qs.map((q, k) => ({ q, r: st.rep[k], k })).filter((x) => fracDe(x.r) < 1);
     const nbRed = st.qs.filter((q) => q.type === "redac").length;
@@ -661,7 +725,7 @@
          <div class="eyebrow" style="margin-top:8px">Corrigé</div><div class="corrige">${x.q.expl}</div>`
       : `<p>Ta réponse : <b>${esc(x.r.rep)}</b> · attendue : <b>${x.r.attendu}</b></p><div class="corrige">${x.q.expl}</div>`;
     app.innerHTML = `
-      <p><a href="${retourDe(st.id)}">← ${dev(st.id) ? "Les devoirs notés" : morc(st.id) ? "Les sujets en morceaux" : ann(st.id) ? "Accueil E4" : "Toutes les séries"}</a></p>
+      <p><a href="${retourDe(st.id)}">← ${dev(st.id) ? "Les devoirs notés" : morc(st.id) ? "Les sujets en morceaux" : ann(st.id) ? "Accueil E4" : st.id === "cible" ? "Ce qui peut tomber" : "Toutes les séries"}</a></p>
       <div class="eyebrow">${esc(titreDe(st.id))}${morc(st.id) || ann(st.id) ? (st.officiel ? " · valeurs du sujet" : " · tes valeurs") : ""} · bilan</div>
       <h1>${esc(verdict)}</h1>
       <div class="bilan-grille">
@@ -671,7 +735,7 @@
           <div class="discret">Temps : <b>${minutes(duree)}</b> · repère de l'épreuve : ${minutes(st.repere)}${st.tempsEcoule ? " · <b>temps écoulé</b>" : ""}</div>
           ${st.indices ? `<div class="discret">« Où chercher ? » utilisé ${st.indices} fois : −${nf(PEN_OU * st.indices, 1)} point${PEN_OU * st.indices >= 2 ? "s" : ""}</div>` : ""}</div></div>
           <p class="discret" style="margin-bottom:0">${duree > st.repere * 1.3 ? "Tu dépasses nettement le temps de référence : à l'épreuve, tu manquerais de temps. Repère plus vite le document et la ligne utiles, puis écris directement la relation." : duree < st.repere * 0.5 && note < 14 ? "Tu vas vite mais tu fais des erreurs : prends le temps de relire l'unité et la ligne du tableau avant de valider." : "Ton rythme est compatible avec la durée de l'épreuve."}</p>
-          <div class="actions"><button class="btn plein" id="b-encore">${dev(st.id) && !enApercu() ? "Le refaire (nouvelles valeurs, nouvelle note)" : "Recommencer (nouvelles valeurs)"}</button><a class="btn" href="${retourDe(st.id)}">${dev(st.id) ? "Les devoirs notés" : morc(st.id) ? "Autre partie" : ann(st.id) ? "Autre notion" : "Autre série"}</a>${ann(st.id) && B[ann(st.id)] ? `<a class="btn" href="#/serie/${ann(st.id)}">Série de la notion</a>` : ""}${N && !ann(st.id) && (E4.SUJETS || []).some((s) => s.questions.some((qq) => qq.notion === st.id)) ? `<a class="btn" href="#/notion/${st.id}">Questions d'annales de la notion</a>` : ""}</div></div>
+          <div class="actions"><button class="btn plein" id="b-encore">${dev(st.id) && !enApercu() ? "Le refaire (nouvelles valeurs, nouvelle note)" : "Recommencer (nouvelles valeurs)"}</button><a class="btn" href="${retourDe(st.id)}">${dev(st.id) ? "Les devoirs notés" : morc(st.id) ? "Autre partie" : ann(st.id) ? "Autre notion" : st.id === "cible" ? "Tes priorités" : "Autre série"}</a>${ann(st.id) && B[ann(st.id)] ? `<a class="btn" href="#/serie/${ann(st.id)}">Série de la notion</a>` : ""}${N && !ann(st.id) && (E4.SUJETS || []).some((s) => s.questions.some((qq) => qq.notion === st.id)) ? `<a class="btn" href="#/notion/${st.id}">Questions d'annales de la notion</a>` : ""}</div></div>
         ${N ? `<div class="carte"><h3>Fiche · ${esc(N.fiche.t)}</h3><ul class="fiche-serie">${N.fiche.l.map((l) => `<li>${l}</li>`).join("")}</ul></div>`
             : `<div class="carte"><h3>Par notion</h3><table><tbody>${Object.entries(parNotion).map(([id, p]) => `<tr><td>${esc(notion(id).nom)}</td><td class="num" style="white-space:nowrap">${nf(p.ok, 1)} / ${p.n}</td><td>${p.ok < p.n - 1e-9 ? `<a class="btn petit" href="#/serie/${id}">Série</a>` : "✓"}</td></tr>`).join("")}</tbody></table></div>`}
       </div>
@@ -685,7 +749,7 @@
       const rep = q.type === "redac" && !r.horsTemps ? `✎ ${r.mode || "auto"} ${nf(f * q.el.length, 1)}/${q.el.length} · ${String(r.rep || "").replace(/\s+/g, " ")}` : String(r.rep || "");
       return { q: txt((q.ctx ? q.ctx + " · " : "") + q.q).slice(0, 400), rep: rep.slice(0, q.type === "redac" ? 300 : 80) + (r.indice ? " · indice" : ""), attendu: (q.type === "redac" ? attenduDe(q) : txt(r.attendu)).slice(0, q.type === "redac" ? 400 : 120),
         pts: dev(st.id) ? -penDe(st.id) * errDe(r) - (r.indice ? PEN_OU : 0) : Math.round(f * 100) / 100, erreurs: dev(st.id) ? errDe(r) : f >= 1 ? 0 : 1, indice: r.indice ? true : undefined, essais: dev(st.id) ? r.essais || 1 : undefined, notion: q.nid, niveau: q.lv, g: q.g, ref: dev(st.id) ? q.ref : undefined, type: q.type === "redac" ? "redaction" : undefined }; });
-    const titre = dev(st.id) ? "E4 · " + titreDe(st.id) + (estNote(st.id) ? "" : " (refait : nouvelle note)") : st.id === "express" ? "E4 · Épreuve express (" + st.qs.length + " q.)" : morc(st.id) ? "E4 · " + titreDe(st.id) + (st.officiel ? " (valeurs du sujet)" : "") : ann(st.id) ? "E4 · Annales — " + notion(ann(st.id)).nom + " (" + st.qs.length + " q.)" : "E4 · Série — " + notion(st.id).nom;
+    const titre = dev(st.id) ? "E4 · " + titreDe(st.id) + (estNote(st.id) ? "" : " (refait : nouvelle note)") : st.id === "express" ? "E4 · Épreuve express (" + st.qs.length + " q.)" : st.id === "cible" ? "E4 · Ce qui peut tomber (" + st.qs.length + " q.)" : morc(st.id) ? "E4 · " + titreDe(st.id) + (st.officiel ? " (valeurs du sujet)" : "") : ann(st.id) ? "E4 · Annales — " + notion(ann(st.id)).nom + " (" + st.qs.length + " q.)" : "E4 · Série — " + notion(st.id).nom;
     const envoi = { module: moduleDe(st.id), titre, type: "externe", score: st.note, score_max: 20, duree_s: Math.round((st.fin - st.debut) / 1000), details };
     const moi = st, did = st.devoir ? st.did : null;
     if (did) majDevoir(did, { envoi: Object.assign({ fait_le: new Date(st.fin).toISOString() }, envoi), transmis: false });   // gardé pour « Transmettre ma note » si l'envoi échoue
