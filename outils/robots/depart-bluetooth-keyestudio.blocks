@@ -6,14 +6,14 @@
 </block>
 </statement>
 </block>
-<block id="qoU_zP$dy1@zC(OmI[6o" type="tel_deconnecte_evt" x="20" y="698">
+<block id="qoU_zP$dy1@zC(OmI[6o" type="tel_deconnecte_evt" x="20" y="782">
 <statement name="HANDLER">
 <block id="9Ds#KCWn8u+:pr}a{+o5" type="basic_show_icon">
 <field name="i">IconNames.No</field>
 </block>
 </statement>
 </block>
-<block id="xv2cGO+;/++KI5rsuT]U" type="tel_bouton" x="20" y="813">
+<block id="xv2cGO+;/++KI5rsuT]U" type="tel_bouton" x="20" y="981">
 <field name="bouton">BoutonTelephone.A</field>
 <statement name="HANDLER">
 <block id="$~v6P/ajH+zZY*_6=Hj1" type="ks0426_phares">
@@ -21,7 +21,7 @@
 </block>
 </statement>
 </block>
-<block id=":mT]8Y9BZu8;7u-.wHT2" type="tel_bouton" x="20" y="928">
+<block id=":mT]8Y9BZu8;7u-.wHT2" type="tel_bouton" x="20" y="1180">
 <field name="bouton">BoutonTelephone.B</field>
 <statement name="HANDLER">
 <block id=")M@9AS29S=*yAUPa{vGa" type="ks0426_phares">
