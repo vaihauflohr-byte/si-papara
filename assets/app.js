@@ -264,6 +264,9 @@
     devoir: '<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5v-1a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"/><path d="M8.5 13l2.3 2.3 4.7-4.8"/>',
     projet: '<path d="M3 7.5a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 11h18"/>',
     e4: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M12 2.5V6M18.3 6.7l1.6-1.6"/>',
+    proba: '<path d="M3.5 20.5h17"/><rect x="5" y="12" width="3.4" height="8.5" rx="1"/><rect x="10.3" y="6.5" width="3.4" height="14" rx="1"/><rect x="15.6" y="9.5" width="3.4" height="11" rx="1"/><path d="M5.5 8.5l4.5-4 4 2.5 5-3.5"/>',
+    panne: '<path d="M13.5 2.5L6 13h5.5l-1 8.5L18 11h-5.5z"/>',
+    planning: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4M7 13.5h5M10 17h6"/>',
     docs: '<path d="M13.5 3h-7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4.5"/><path d="M13.5 3l5 5h-5z"/><path d="M8 10h3.5M8 13.5h2.5"/><circle cx="15.8" cy="15.8" r="3.2"/><path d="M18.2 18.2L21 21"/>',
     schema: '<path d="M12 2.2v5M12 12.4L7.2 7.6M12 12.4v1.3"/><rect x="6.5" y="13.7" width="11" height="5" rx=".7"/><path d="M12 18.7v3.1"/>',   // contact à fermeture, puis bobine
     qc: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/><path d="M9.9 7.9a2.1 2.1 0 1 1 2.9 1.9c-.5.2-.8.7-.8 1.2v.3M12 13.3h.01"/>',
@@ -279,13 +282,29 @@
   const optionDe = (n) => (/-(STI|ADM)$/.exec(n || "") || [])[1] || "";
   const modulesRevision = (n) => (/^BTS2-/.test(n || "") ? SIP.modulesDu("BTS1-" + optionDe(n)).filter((m) => !m.niveaux.includes(n)) : []);
   const moduleOuvert = (m, n) => !!m && (m.niveaux.includes(n) || modulesRevision(n).some((x) => x.id === m.id));
+  // les unités d'épreuve du BTS Électrotechnique (référentiel 2020) : chaque outil, et chaque module de questions de cours,
+  // sous la sienne (2 décembre) ; une unité sans rien pour l'élève n'est pas affichée. Modules : option ADM → U51, le reste → U4.
+  const UNITES_BTS = [
+    { id: "U4", nom: "Conception – étude préliminaire", sous: "épreuve écrite E4, 4 h" },
+    { id: "U51", nom: "Analyse, diagnostic, maintenance", sous: "CCF sur les systèmes du labo" },
+    { id: "U52", nom: "Conduite de projet/chantier", sous: "CCF" },
+    { id: "U6", code: "U61 · U62", nom: "Projet", sous: "U61 conception – étude détaillée · U62 réalisation, mise en service" }
+  ];
+  const uniteModule = (m) => (/option adm/i.test(m.sequence || "") ? "U51" : "U4");
   function tableauBTS(s, hist, modules) {
     const bts2 = /^BTS2/.test(s.niveau), opt = optionDe(s.niveau);
-    const qc = (ms) => ms.length ? `<h3 class="outils-titre">Questions de cours <span class="discret">10 questions, tu pars de 20 points, −${SIP.PENALITE} par erreur</span></h3>
-      <div class="outils outils-qc">${tuilesCours(ms, hist)}</div>` : "";
-    const outils = (bts2 ? [outilDevoirs(hist), outilProjet(), outilE4(hist), outilDocsU4()] : []).concat([outilSchemas(s)]).join("");
-    let h = `<h2>${bts2 ? "BTS 2" : "BTS 1"} <span class="discret">${bts2 ? `ta 2e année · option ${opt} · épreuves E4 et E6` : `ta 1re année · option ${opt}`}</span></h2>
-      <div class="outils">${outils}</div>${qc(modules)}`;
+    const T = { U4: [], U51: [outilDepannages(s)], U52: [], U6: [] }, Q = { U4: [], U51: [], U52: [], U6: [] };
+    if (bts2) { T.U4.push(outilPronostic(), outilE4(hist), outilDevoirs(hist), outilDocsU4()); T.U52.push(outilPlanning()); T.U6.push(outilProjet()); }
+    T.U6.push(outilSchemas(s, bts2));
+    modules.forEach((m) => Q[uniteModule(m)].push(m));
+    let h = `<h2>${bts2 ? "BTS 2" : "BTS 1"} <span class="discret">${bts2 ? `ta 2e année · option ${opt}` : `ta 1re année · option ${opt}`} · rangé par unité d'épreuve</span></h2>`;
+    UNITES_BTS.forEach((U) => {
+      const t = T[U.id].filter(Boolean), q = Q[U.id];
+      if (!t.length && !q.length) return;
+      h += `<section class="unite-bts"><h3 class="unite-titre"><span class="unite-code">${U.code || U.id}</span> ${U.nom} <span class="discret">${U.sous}</span></h3>
+        ${t.length ? `<div class="outils">${t.join("")}</div>` : ""}
+        ${q.length ? `<h4 class="outils-titre">Questions de cours <span class="discret">10 questions, tu pars de 20 points, −${SIP.PENALITE} par erreur</span></h4><div class="outils outils-qc">${tuilesCours(q, hist)}</div>` : ""}</section>`;
+    });
     const rev = modulesRevision(s.niveau);
     if (bts2 && rev.length) h += `<h2>BTS 1 <span class="discret">pour revoir ta 1re année</span></h2><div class="outils outils-qc">${tuilesCours(rev, hist)}</div>`;
     return h;
@@ -301,10 +320,34 @@
   }
   // les défis réussis de l'atelier schémas restent dans le navigateur de l'élève (clé schemas:progres:<nom>, écrite par entrainements/schemas/editeur.js)
   function defisSchemas(s) { try { return Object.keys(JSON.parse(localStorage.getItem("schemas:progres:" + ((s && s.nom) || "local"))) || {}).length; } catch (e) { return 0; } }
-  function outilSchemas(s) {
+  function outilSchemas(s, projets) {
     const n = defisSchemas(s), tot = +localStorage.getItem("schemas:nbdefis") || 24;
+    if (projets) {   // BTS 2, sous U61 · U62 : les défis du parcours « Projets BTS » (sa liste est gardée par l'atelier : schemas:parcours)
+      let L = []; try { L = ((JSON.parse(localStorage.getItem("schemas:parcours")) || []).find((x) => x[0] === "projets") || [])[1] || []; } catch (e) { L = []; }
+      let P = {}; try { P = JSON.parse(localStorage.getItem("schemas:progres:" + ((s && s.nom) || "local"))) || {}; } catch (e) { P = {}; }
+      const k = L.filter((id) => P[id]).length;
+      return tuileOutil({ href: "entrainements/schemas.html#defis=projets", ic: "schema", t: "t-elec", sur: "atelier schémas · défis projets", titre: "Schémas des projets",
+        sous: "télégestion, éclairage, injection, arrosage, silo : câbler, programmer, simuler", info: L.length ? `${k} / ${L.length} défis projets réussis` : n ? `${n} / ${tot} défis réussis` : "exemples et défis des projets", etat: L.length && k >= L.length ? "fait" : "" });
+    }
     return tuileOutil({ href: "entrainements/schemas.html", ic: "schema", t: "t-elec", sur: "commande · puissance · automate", titre: "Atelier schémas", sous: "dessiner un schéma, puis le simuler",
       info: n ? `${n} / ${tot} défis réussis` : "exemples, défis, dépannages", etat: n >= tot ? "fait" : "" });
+  }
+  // U51 : les dépannages de l'atelier schémas (une panne cachée dans un schéma qui marchait ; progression : schemas:depannage:<nom>)
+  function outilDepannages(s) {
+    let n = 0; try { n = Object.keys(JSON.parse(localStorage.getItem("schemas:depannage:" + ((s && s.nom) || "local"))) || {}).length; } catch (e) { n = 0; }
+    const tot = +localStorage.getItem("schemas:nbdep") || 0;
+    return tuileOutil({ href: "entrainements/schemas.html#depannages", ic: "panne", t: "t-elec", sur: "atelier schémas · dépannages", titre: "Trouver la panne",
+      sous: "un schéma qui marchait, une panne cachée : essais, voltmètre, consignation", info: n ? `${n}${tot ? " / " + tot : ""} dépannage${n > 1 ? "s" : ""} réussi${n > 1 ? "s" : ""}` : "", etat: tot && n >= tot ? "fait" : "" });
+  }
+  // U52 : la conduite de son projet (planning, commandes et délais, risques, revues) — l'onglet Planning de son projet
+  function outilPlanning() {
+    return tuileOutil({ href: "entrainements/bts-projets.html#/planning", ic: "planning", sur: "conduite de projet", titre: "Planning et risques",
+      sous: "les semaines de ton projet, la commande du matériel, les risques, les revues" });
+  }
+  // U4 : ce qui peut tomber (entrainements/bts-e4.html#/pronostic) : la probabilité de chaque notion, et l'entraînement ciblé
+  function outilPronostic() {
+    return tuileOutil({ href: "entrainements/bts-e4.html#/pronostic", ic: "proba", t: "t-note", sur: "épreuve E4 · U4", titre: "Ce qui peut tomber",
+      sous: "les chances de chaque notion d'après les sujets 2022-2026, et un entraînement ciblé sur tes points faibles" });
   }
   // BTS 2 : devoirs notés de l'entraînement E4, en études de quatre niveaux (listes SIP.DEVOIRS_E4 et SIP.SERIES_E4, contenu/bts2.js) ;
   // la tuile : l'étude et le niveau à faire (commencée, sinon la première pas commencée), les niveaux rendus, la dernière note

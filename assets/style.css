@@ -169,6 +169,12 @@ b, strong { font-weight: 600; }
 .outils-qc .outil b { font-size: 1.05rem; }
 .outils-titre { font-family: var(--f-disp); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 1rem; margin: 16px 0 8px; color: var(--ink-2); }
 .outils-titre .discret { font-family: var(--f-body); font-weight: 400; text-transform: none; letter-spacing: 0; font-size: .85rem; margin-left: 6px; }
+/* tableau de bord BTS : une section par unité d'épreuve (U4, U51, U52, U61 · U62), 2 décembre */
+.unite-bts { margin: 14px 0 20px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.unite-titre { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-family: var(--f-disp); font-weight: 700; font-size: 1.15rem; margin: 0 0 10px; color: var(--ink); }
+.unite-titre .discret { font-family: var(--f-body); font-weight: 400; font-size: .85rem; color: var(--ink-3); text-transform: none; letter-spacing: 0; }
+.unite-code { display: inline-block; padding: 1px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-ink, #fff); font-size: .92rem; letter-spacing: .04em; }
+h4.outils-titre { font-size: .92rem; margin: 12px 0 8px; }
 @media (max-width: 560px) { .outils { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .outil { min-height: 0; padding: 12px 11px 10px; }
   .outil b { font-size: 1.05rem; } .outil .discret { font-size: .8rem; } }
 .bac-d .grand { font-family: var(--f-mono); font-weight: 600; font-size: 2.6rem; line-height: 1; }
