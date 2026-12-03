@@ -14,11 +14,11 @@
      l'étape du tutoriel, au plus toutes les 10 s, et un signe de vie toutes les 30 s tant que l'éditeur est à l'écran.
    Le professeur peut rouvrir le programme d'un élève depuis « En direct » : robots.html#copie (rien n'est gardé).
 
-   Les robots à carte Arduino (le mBot) n'ont pas de micro:bit : MakeCode s'ouvre avec controller=2 et confie son bouton
+   Les robots à carte Arduino (le mBot, le Rover) n'ont pas de micro:bit : MakeCode s'ouvre avec controller=2 et confie son bouton
    Télécharger à la page, qui traduit le programme (main.ts) pour le programme de base du robot et l'écrit dans le
    robot par le câble USB (Web Serial : Chrome ou Edge sur ordinateur) : assets/robots-arduino.js.
-   Adresses : robots.html (le choix), #<robot>/<activité> (robot : keyestudio, maqueen, mbot ; activité : sumo, libre,
-   test), #copie. */
+   Adresses : robots.html (le choix), #<robot>/<activité> (robot : keyestudio, maqueen, mbot, rover ; activité : sumo,
+   libre, test ; le Rover, sans capteur pour l'instant, n'a pas le sumo), #copie. */
 (function () {
   "use strict";
   const MK = window.SIP && SIP.ROBOTS_MK;
@@ -62,6 +62,25 @@
         "Le mBot calcule en nombres entiers : 7 ÷ 2 donne 3. Les blocs de texte, de radio, de l'écran (LED) ne marchent pas : en cliquant sur Télécharger, la page te dit lequel enlever.",
         "Mets des piles chargées et l'interrupteur sur ON : avec le câble USB seul, les moteurs tournent mal. Pour l'arrêter : l'interrupteur sur OFF."
       ]
+    },
+    rover: {
+      nom: "Robot Rover",
+      court: "Rover",
+      desc: "Le robot à chenilles de DFRobot, à carte Arduino. Pour l'instant sans capteur : il roule et allume sa lumière.",
+      arduino: true,
+      activites: ["libre", "test"],          // pas de capteur : pas de tutoriel sumo
+      tatami: false,
+      port: "« Arduino Uno » (ou « USB Serial »)",
+      sansBouton: true,                       // son programme démarre dès qu'on l'allume
+      descTest: "Un programme tout prêt qui vérifie le Rover : dès qu'on l'allume, la lumière clignote 3 fois, puis il avance, recule et tourne à gauche et à droite.",
+      savoir: [
+        "Pour envoyer ton programme au Rover, il faut <b>Chrome ou Edge sur un ordinateur</b> (pas une tablette), et son câble USB.",
+        "Le Rover n'a <b>pas de bouton</b> : ton programme démarre tout de suite, juste après l'envoi et chaque fois qu'on l'allume. Envoie-le avec l'interrupteur sur OFF, débranche le câble, pose le Rover par terre, puis allume-le.",
+        "Pour l'instant, il n'a pas de capteur : pas de tutoriel sumo. Ses blocs Robot : les déplacements, et la petite lumière « L » de sa carte.",
+        "Pas d'écran ni de buzzer : les blocs « afficher » attendent seulement le même temps que sur la micro:bit, et les blocs Musique ne marchent pas.",
+        "Il calcule en nombres entiers : 7 ÷ 2 donne 3.",
+        "Il tourne sur place quand il devrait avancer ? Un moteur est branché à l'envers : préviens ton professeur."
+      ]
     }
   };
   const ACTIVITES = {
@@ -103,6 +122,15 @@
       <rect x="146" y="42" width="14" height="66" rx="3" fill="#1d5fb8" stroke="#0e4f9e" stroke-width="1.5"/>
       <circle cx="160" cy="58" r="10" fill="#d8dde3" stroke="#8a929b" stroke-width="2"/><circle cx="160" cy="58" r="5" fill="#8a929b"/>
       <circle cx="160" cy="92" r="10" fill="#d8dde3" stroke="#8a929b" stroke-width="2"/><circle cx="160" cy="92" r="5" fill="#8a929b"/>
+      <path d="M186 75 h22 m-7 -6 l7 6 l-7 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="197" y="96" font-size="12" text-anchor="middle" fill="currentColor">avant</text></svg>`,
+    rover: `<svg viewBox="0 0 220 150" role="img" aria-label="Le robot Rover vu de dessus">
+      <rect x="18" y="6" width="150" height="30" rx="15" fill="#2a2d31"/><path d="M33 9 v24 M45 9 v24 M57 9 v24 M69 9 v24 M81 9 v24 M93 9 v24 M105 9 v24 M117 9 v24 M129 9 v24 M141 9 v24 M153 9 v24" stroke="#4b5058" stroke-width="3"/>
+      <rect x="18" y="114" width="150" height="30" rx="15" fill="#2a2d31"/><path d="M33 117 v24 M45 117 v24 M57 117 v24 M69 117 v24 M81 117 v24 M93 117 v24 M105 117 v24 M117 117 v24 M129 117 v24 M141 117 v24 M153 117 v24" stroke="#4b5058" stroke-width="3"/>
+      <rect x="24" y="36" width="138" height="78" rx="6" fill="#c7ccd2" stroke="#8a929b" stroke-width="2"/>
+      <rect x="40" y="44" width="106" height="62" rx="5" fill="#1d4f8f" stroke="#0e2f5a" stroke-width="1.5"/>
+      <rect x="54" y="56" width="40" height="38" rx="3" fill="#2b3038"/>
+      <circle cx="122" cy="62" r="5" fill="#5ee07a"/><text x="122" y="84" font-size="11" text-anchor="middle" fill="#e9eef4">L</text>
       <path d="M186 75 h22 m-7 -6 l7 6 l-7 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="197" y="96" font-size="12" text-anchor="middle" fill="currentColor">avant</text></svg>`
   };
@@ -192,9 +220,9 @@
       afficherChoix();
     });
     const R = ROBOTS[robotChoisi];
-    $("activites").innerHTML = Object.keys(ACTIVITES).map((a) => {
+    $("activites").innerHTML = (R.activites || Object.keys(ACTIVITES)).map((a) => {
       const A = ACTIVITES[a];
-      if (A.fixe) return `<div class="carte"><b>${esc(A.nom)}</b><span class="discret">${esc(A.desc)}</span>
+      if (A.fixe) return `<div class="carte"><b>${esc(A.nom)}</b><span class="discret">${esc(R.descTest || A.desc)}</span>
         <span class="rb-btns"><a class="btn sec" href="#${robotChoisi}/${a}">${esc(A.ouvrir)} →</a></span></div>`;
       const g = lireGarde(robotChoisi, a), d = distants && distants[robotChoisi + ":" + a];
       const inv = s && !s.apercu ? lireCle(PREFIXE + "invite:" + robotChoisi + ":" + a) : null;
@@ -242,9 +270,15 @@
   }
 
   function aideSimulateur(robot) {
+    const R = ROBOTS[robot] || {};
+    // le Rover : pas de bouton, pas de capteur, pas de tatami
+    if (R.sansBouton) return `<p><b>Le simulateur</b> : dans MakeCode, à gauche, sous la micro:bit dessinée (elle remplace la carte du
+      ${esc(R.court)}), un <b>robot dessiné</b> fait ce que dit ton programme : regarde s'il avance, recule, tourne. Comme le vrai
+      ${esc(R.court)}, il démarre tout seul, sans bouton ; pour recommencer, clique sur ⟳ sous la micro:bit. Le bouton <b>⤢</b>
+      agrandit le simulateur.</p>`;
     return `<p><b>Le simulateur</b> : dans MakeCode, à gauche, sous la micro:bit dessinée, un <b>robot dessiné</b> fait ce que dit ton
       programme. Clique sur les boutons de la micro:bit dessinée (A pour démarrer) et regarde si le robot avance, recule, tourne.
-      ${ROBOTS[robot] && ROBOTS[robot].arduino ? "Pour le " + ROBOTS[robot].court + ", la micro:bit dessinée remplace sa carte : son bouton A est le bouton de la carte." : ""}
+      ${R.arduino ? "Pour le " + R.court + ", la micro:bit dessinée remplace sa carte : son bouton A est le bouton de la carte." : ""}
       Le bouton <b>⤢</b> sous le simulateur l'agrandit. Le tapis est clair, avec une ligne noire et des caisses à pousser :
       pour les capteurs de sol, le tapis est du <b>blanc</b> (le vrai tatami, lui, est noir avec un bord blanc).</p>
       <p><b>Le tatami</b> : le bouton <b>tatami</b>, en haut, fait combattre ton programme sur un tatami de sumo dessiné (77 cm,
@@ -256,12 +290,12 @@
     const R = ROBOTS[robot];
     if (R && R.arduino) return `<ol>
       <li>Ouvre cette page dans <b>Chrome</b> ou <b>Edge</b>, sur un ordinateur.</li>
-      <li>Branche le ${R.court} à l'ordinateur avec son câble USB.</li>
+      <li>Branche le ${R.court} à l'ordinateur avec son câble USB${R.sansBouton ? ", interrupteur sur OFF (son programme démarre tout de suite après l'envoi)" : ""}.</li>
       <li>Dans MakeCode, clique sur <b>Télécharger</b>, en bas à gauche (ou sur <b>Envoyer au ${R.court}</b>, en haut) : la page traduit ton programme pour le robot.</li>
-      <li>La première fois : <b>Choisir le port du robot</b>, choisis « USB-SERIAL CH340 » (ou « USB Serial ») dans la liste, puis <b>Connexion</b>. Les fois suivantes, Télécharger suffit.</li>
-      <li>Attends « C'est dans le robot » (quelques secondes), débranche le câble, mets l'interrupteur sur ON.</li>
+      <li>La première fois : <b>Choisir le port du robot</b>, choisis ${R.port || "« USB-SERIAL CH340 » (ou « USB Serial »)"} dans la liste, puis <b>Connexion</b>. Les fois suivantes, Télécharger suffit.</li>
+      <li>Attends « C'est dans le robot » (quelques secondes), débranche le câble, ${R.sansBouton ? "pose le robot par terre et allume-le : ton programme démarre" : "mets l'interrupteur sur ON"}.</li>
     </ol>
-    <p class="discret">La liste est vide ? Change de câble ou de prise USB, et ferme mBlock s'il est ouvert. Toujours vide : il manque peut-être sur cet ordinateur le pilote « CH340 » du câble (il vient avec mBlock) : préviens ton professeur.
+    <p class="discret">La liste est vide ? Change de câble ou de prise USB${R.sansBouton ? ", et ferme l'IDE Arduino s'il est ouvert" : ", et ferme mBlock s'il est ouvert. Toujours vide : il manque peut-être sur cet ordinateur le pilote « CH340 » du câble (il vient avec mBlock) : préviens ton professeur"}.
       Un bloc ne marche pas sur le ${R.court} ? La page te dit lequel : enlève-le ou remplace-le.</p>`;
     return `<ol>
       <li>Branche la micro:bit à l'ordinateur avec un câble USB qui <b>transfère les données</b> (un câble de chargeur de téléphone ne marche souvent pas).</li>
@@ -513,6 +547,7 @@
     ouvert = o;
     const be = $("btn-envoyer");
     if (be) { be.hidden = !arduino; be.innerHTML = `<span class="rb-long">Envoyer au </span>${esc(ROBOTS[robot].court)}`; }
+    if ($("btn-tatami")) $("btn-tatami").hidden = ROBOTS[robot].tatami === false;
     // à côté de « Envoyer au mBot », le bouton d'aide n'est que l'aide
     $("btn-aide").innerHTML = arduino ? `<span class="rb-long">Aide </span>?` : `<span class="rb-long">Envoyer au robot </span>?`;
     if (copie) dire(o, "copie");
@@ -604,7 +639,9 @@
         if (e === "écriture" || e === "vérification") etatEnvoi((e === "écriture" ? "Écriture dans le " : "Vérification du ") + esc(R.court) + "… Ne débranche pas le câble.");
       });
       ENVOI.port = port;
-      etatEnvoi(`<b>✓ C'est dans le robot !</b> Débranche le câble, pose le ${esc(R.court)} par terre, interrupteur sur ON${o.fixe ? "" : ", et appuie sur le bouton de la carte si ton programme l'attend"}.`, "ok");
+      etatEnvoi(R.sansBouton
+        ? `<b>✓ C'est dans le robot !</b> Débranche le câble, pose le ${esc(R.court)} par terre, puis allume-le (interrupteur sur ON) : ton programme démarre.`
+        : `<b>✓ C'est dans le robot !</b> Débranche le câble, pose le ${esc(R.court)} par terre, interrupteur sur ON${o.fixe ? "" : ", et appuie sur le bouton de la carte si ton programme l'attend"}.`, "ok");
     } catch (e) {
       $("envoi-jauge").hidden = true;
       if (A && e instanceof A.ErreurArduino) etatEnvoi(esc(e.message), "erreur");
@@ -650,8 +687,23 @@
       <p class="discret">Après le test 5, le bouton revient au test 1. Gauche et droite : celles du robot quand tu es derrière lui, comme si tu le conduisais.
       Un test ne fait pas ce qui est écrit ? Note le robot et le numéro du test, et préviens ton professeur.</p>`;
   }
+  function aideTestRover() {
+    return `<h3 style="margin-top:0">Tester le robot</h3>
+      <ol class="rb-test">
+        <li>Envoie ce programme au Rover (<b>Télécharger</b>) avec l'interrupteur sur OFF, puis débranche le câble.</li>
+        <li>Pose le robot <b>par terre</b>, avec de la place devant et derrière, et allume-le (interrupteur sur ON).</li>
+      </ol>
+      <table class="rb-legende"><tbody>
+        <tr><th><span>1</span></th><td><b>La lumière « L »</b> de la carte clignote 3 fois (3 s, le temps de lâcher le robot).</td></tr>
+        <tr><th><span>2</span></th><td><b>Moteurs</b> : il avance 1 s, recule 1 s, tourne sur place à gauche, puis à droite, et s'arrête. La lumière reste allumée : c'est fini.</td></tr>
+      </tbody></table>
+      <p class="discret">Pour recommencer : interrupteur sur OFF, puis ON.
+      Il tourne au lieu d'avancer, ou part dans le mauvais sens ? Un moteur est branché à l'envers (ses deux fils sont à inverser sur la carte) : préviens ton professeur.
+      Il avance en tournant un peu ? Règle les roues avec les blocs « régler la roue … » dans ton programme.</p>`;
+  }
   function aideTest(robot) {
     if (robot === "mbot") return aideTestMbot();
+    if (robot === "rover") return aideTestRover();
     const ks = robot === "keyestudio";
     return `<h3 style="margin-top:0">Tester le robot</h3>
       <ol class="rb-test">
@@ -716,7 +768,7 @@
       fermerEditeur(); avis = "La copie n'est plus disponible : rouvre-la depuis « En direct », dans ton espace professeur."; afficherChoix(); return;
     }
     const m = /^#([a-z]+)\/([a-z]+)$/.exec(location.hash);
-    if (m && ROBOTS[m[1]] && ACTIVITES[m[2]]) {
+    if (m && ROBOTS[m[1]] && ACTIVITES[m[2]] && (!ROBOTS[m[1]].activites || ROBOTS[m[1]].activites.includes(m[2]))) {
       if (ouvert && !ouvert.copie && ouvert.robot === m[1] && ouvert.act === m[2]) return;
       robotChoisi = m[1];
       try { localStorage.setItem("sip_robots_robot", robotChoisi); } catch (e) { /* rien */ }

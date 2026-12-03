@@ -467,13 +467,59 @@ essai("Les erreurs");
   verif("code abîmé (somme de contrôle fausse) : il ne l'exécute pas", /PAS DE PROGRAMME/.test(r.serie) && r.roues()[0] === 0, r.serie.trim());
 }
 
-essai("Rover (moteurs seulement pour l'instant)");
+essai("Le Rover (DFRobotShop Rover V2 : chenilles et lumière, pas encore de capteur)");
 {
   const r = new Robot("rover", "robot.tourner(CoteRobot.Gauche, 60)\n");
   r.tourner(20);
   const d = r.cpu.data;
-  verif("Rover : tourner à gauche → gauche en arrière (broche 8 haute), droite en avant (broche 7 basse), PWM 6 et 5",
+  verif("se présente : « SIP Rover 1 »", r.serie.startsWith("SIP Rover 1"), r.serie.trim());
+  verif("tourner à gauche → gauche en arrière (broche 8 haute), droite en avant (broche 7 basse), PWM 6 et 5",
     JSON.stringify(r.roues()) === "[-60,60]" && (d[ADR.PORTB] & 1) === 1 && !(d[ADR.PORTD] & 0x80), r.roues());
+}
+for (const [code, attendu, nom] of [
+  ["robot.avancer(60)", [60, 60], "avancer 60 % : les deux sens à 0 (comme les exemples de DFRobot)"],
+  ["robot.reculer(60)", [-60, -60], "reculer 60 %"],
+  ["robot.tourner(CoteRobot.Droite, 50)", [50, -50], "tourner à droite"],
+  ["robot.reglerRoueDroite(90)\nrobot.avancer(50)", [50, 45], "roue droite réglée à 90 %"]
+]) {
+  const r = new Robot("rover", code);
+  r.tourner(20);
+  verif(nom, JSON.stringify(r.roues()) === JSON.stringify(attendu), r.roues());
+}
+{
+  const r = new Robot("rover", "robot.avancer(60)\n");
+  r.tourner(20);
+  const d = r.cpu.data;
+  verif("avancer : PWM 153 sur les broches 6 et 5, broches de sens 8 et 7 basses", d[ADR.OCR0A] === 153 && d[ADR.OCR0B] === 153 && !(d[ADR.PORTB] & 1) && !(d[ADR.PORTD] & 0x80));
+  const l = new Robot("rover", "robot.allumerLumiere()\nbasic.pause(200)\nrobot.eteindreLumiere()\n");
+  l.tourner(100);
+  const allumee = !!(l.cpu.data[ADR.PORTB] & 0x20);
+  l.tourner(200);
+  verif("allumer puis éteindre la lumière « L » (broche 13)", allumee && !(l.cpu.data[ADR.PORTB] & 0x20));
+}
+{
+  const r = new Robot("rover", fs.readFileSync(path.join(RACINE, "outils/robots/test-rover.ts"), "utf8"));
+  const etats = [];
+  for (let i = 0; i < 38; i++) { r.tourner(250); etats.push([r.roues().join(","), r.cpu.data[ADR.PORTB] & 0x20 ? 1 : 0]); }
+  const pendant = etats.slice(0, 11), lumiere = new Set(pendant.map((e) => e[1]));
+  verif("« Tester le robot » : 3 s de clignotement sans bouger (le temps de le poser)", pendant.every((e) => e[0] === "0,0") && lumiere.has(0) && lumiere.has(1));
+  const suite = etats.map((e) => e[0]).filter((e, i, t) => e !== t[i - 1]);
+  verif("puis avance, recule, tourne à gauche, tourne à droite, s'arrête, lumière allumée",
+    suite.join(" ") === "0,0 60,60 0,0 -60,-60 0,0 -60,60 0,0 60,-60 0,0" && etats[etats.length - 1][1] === 1, suite.join(" "));
+}
+{
+  const r = new Robot("rover", fs.readFileSync(path.join(RACINE, "outils/robots/depart.ts"), "utf8"));
+  r.tourner(100);
+  verif("programme de départ de « Programmer librement » : traduit, arrêté", r.roues()[0] === 0 && !/ERREUR/.test(r.serie));
+}
+{
+  let m = "";
+  try { SA.traduire(ts, "music.play(music.tonePlayable(262, 500), music.PlaybackMode.UntilDone)\n", "rover"); } catch (e) { m = e.message; }
+  verif("musique sur le Rover : pas de buzzer", /pas de buzzer.*Musique/.test(m), m);
+  try { SA.traduire(ts, "basic.forever(function () {\n    if (robot.distance() < 20) {\n        robot.arreter()\n    }\n})\n", "rover"); m = ""; } catch (e) { m = e.message; }
+  verif("capteur sur le Rover : « pas encore de capteur »", /pas encore de capteur.*robot\.distance/.test(m), m);
+  try { SA.traduire(ts, "input.onButtonPressed(Button.A, function () {\n    robot.avancer(50)\n})\n", "rover"); m = ""; } catch (e) { m = e.message; }
+  verif("bouton sur le Rover : il démarre quand on l'allume", /pas de bouton \(son programme démarre quand on l'allume\)/.test(m), m);
 }
 
 console.log(`\n${ok} vérifications réussies, ${ko} échec${ko > 1 ? "s" : ""}`);

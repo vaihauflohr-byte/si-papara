@@ -22,8 +22,10 @@ import re
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(os.path.dirname(ICI))
-ROBOTS = ["keyestudio", "maqueen", "mbot"]
-NOMS = {"keyestudio": "Robot Keyestudio", "maqueen": "Robot Maqueen", "mbot": "Robot mBot"}
+ROBOTS = ["keyestudio", "maqueen", "mbot", "rover"]
+NOMS = {"keyestudio": "Robot Keyestudio", "maqueen": "Robot Maqueen", "mbot": "Robot mBot", "rover": "Robot Rover"}
+# les tutoriels de chaque robot ; le Rover n'a pas encore de capteur : pas de sumo
+TUTOS_DU_ROBOT = {"rover": []}
 TUTOS = ["sumo"]
 
 
@@ -91,7 +93,7 @@ def main():
         donnees[robot] = {
             "projet": projet(robot, pilote),
             "test": projet_test(robot, pilote),
-            "tutos": {t: tutoriel(t, robot, pilote) for t in TUTOS},
+            "tutos": {t: tutoriel(t, robot, pilote) for t in TUTOS_DU_ROBOT.get(robot, TUTOS)},
         }
     js = ("/* SI Papara — page Robots (entrainements/robots.html) : projets de départ et tutoriels MakeCode.\n"
           "   GÉNÉRÉ par outils/robots/construire.py : ne pas modifier à la main (modifier les fichiers de outils/robots/). */\n"

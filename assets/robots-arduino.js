@@ -191,7 +191,7 @@
       const t = a && a.kind === K.PropertyAccessExpression && a.expression.kind === K.Identifier && a.expression.text === "Button" ? a.name.text : null;
       if (t === "A" && robot === "mbot") return;
       if (robot === "mbot") throw new ErreurArduino("Le mBot n'a qu'un bouton, sur sa carte : c'est le bouton A. Remplace le bouton " + (t || "") + " par le bouton A" + ou(c) + ".");
-      throw new ErreurArduino("Le " + nomRobot + " n'a pas de bouton : enlève le bloc du bouton " + (t || "") + ou(c) + ".");
+      throw new ErreurArduino("Le " + nomRobot + " n'a pas de bouton (son programme démarre quand on l'allume) : enlève le bloc du bouton " + (t || "") + ou(c) + ".");
     };
     const telecommande = (c) => { if (robot !== "mbot") throw new ErreurArduino("Le " + nomRobot + " n'a pas de récepteur de télécommande : enlève ce bloc" + ou(c) + "."); };
     const texteLitteral = (a) => (a && (a.kind === K.StringLiteral || a.kind === K.NoSubstitutionTemplateLiteral) ? a.text : null);
@@ -392,6 +392,12 @@
         if (renvoieValeur(d)) emettre(OP.POP);
         return false;
       }
+      // le Rover (pour l'instant) : ses chenilles et sa lumière ; pas de capteur, de buzzer, de bouton, de télécommande
+      if (robot === "rover" && nom) {
+        if (/^(robot\.(distance|obstacle|ligne|solBlanc|luminosite)|input\.lightLevel)$/.test(nom))
+          throw new ErreurArduino("Le Rover n'a pas encore de capteur : enlève le bloc « " + nom + " »" + ou(c) + ".");
+        if (/^music\./.test(nom)) throw new ErreurArduino("Le Rover n'a pas de buzzer : enlève le bloc « " + nom + " » (catégorie Musique)" + ou(c) + ".");
+      }
       switch (nom) {
         // ---- base ----
         case "basic.pause": args(c, 1); sys(SYS.PAUSE); return rien();
@@ -471,6 +477,9 @@
         case "robot.phares": args(c, 1); sys(SYS.PHARES); return rien();
         case "robot.reglerRoueGauche": args(c, 1); sys(SYS.REGLER_G); return rien();
         case "robot.reglerRoueDroite": args(c, 1); sys(SYS.REGLER_D); return rien();
+        // la lumière (Rover : la lumière « L » de la carte ; mBot : les deux phares en blanc)
+        case "robot.allumerLumiere": nombre(5); sys(SYS.PHARES); return rien();
+        case "robot.eteindreLumiere": nombre(6); sys(SYS.PHARES); return rien();
         // un seul phare (mBot : la lumière 1 est à droite, la 2 à gauche)
         case "robot.phareRVB": nombre(2); args(c, 1); emettre(OP.SUB); for (let i = 1; i < 4; i++) { if (!a[i]) throw pasIci(c); expr(a[i]); } sys(SYS.LUMIERE); return rien();
         case "robot.phare": {

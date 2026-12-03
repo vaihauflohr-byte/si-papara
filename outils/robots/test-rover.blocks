@@ -1,0 +1,165 @@
+<xml xmlns="http://www.w3.org/1999/xhtml">
+<block id="xRRgvHNlG#rZ^u`HECiY" type="pxt-on-start" x="20" y="20">
+<statement name="HANDLER">
+<block id="VoL5O`QT.4iugYohD`m=" type="controls_repeat_ext">
+<value name="TIMES">
+<shadow type="math_whole_number">
+<field name="NUM">3</field>
+</shadow>
+</value>
+<statement name="DO">
+<block id="A.g[!#e[T4R^C:pzSq]$" type="rover_allumer">
+<next>
+<block id="qpxw1(Bbc.cPnwg-q4z7" type="device_pause">
+<value name="pause">
+<shadow type="timePicker">
+<field name="ms">500</field>
+</shadow>
+</value>
+<next>
+<block id="W`0oH~nEGT.sH1h6UX[~" type="rover_eteindre">
+<next>
+<block id="sA-Syo[*PRO4PavR}mTv" type="device_pause">
+<value name="pause">
+<shadow type="timePicker">
+<field name="ms">500</field>
+</shadow>
+</value>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</statement>
+<next>
+<block id="EnIuZ,!|D*z{#Eol$%_." type="rover_avancer">
+<value name="vitesse">
+<shadow type="math_number_minmax">
+<mutation min="0" max="100" label="Vitesse" />
+<field name="SLIDER">60</field>
+</shadow>
+</value>
+<next>
+<block id="cnzE6}.be:-Md=`_.FgT" type="device_pause">
+<value name="pause">
+<shadow type="timePicker">
+<field name="ms">1000</field>
+</shadow>
+</value>
+<next>
+<block id="g,ZICjZHu8[V}RdRYtM7" type="rover_arreter">
+<next>
+<block id="5$Y`7[4~Nq:OpP:#Hto1" type="device_pause">
+<value name="pause">
+<shadow type="timePicker">
+<field name="ms">500</field>
+</shadow>
+</value>
+<next>
+<block id="aHM6J@luV-ngxcxMt~u[" type="rover_reculer">
+<value name="vitesse">
+<shadow type="math_number_minmax">
+<mutation min="0" max="100" label="Vitesse" />
+<field name="SLIDER">60</field>
+</shadow>
+</value>
+<next>
+<block id="o6Wf9]#*]TrQ7M:6eDY:" type="device_pause">
+<value name="pause">
+<shadow type="timePicker">
+<field name="ms">1000</field>
+</shadow>
+</value>
+<next>
+<block id="Q=_B#ya~QmQY!9h56Il-" type="rover_arreter">
+<next>
+<block id="uVnc=WK.SLaA1v*glZha" type="device_pause">
+<value name="pause">
+<shadow type="timePicker">
+<field name="ms">500</field>
+</shadow>
+</value>
+<next>
+<block id="_ONbPakeC83*L9oS:r=T" type="rover_tourner">
+<field name="cote">CoteRobot.Gauche</field>
+<value name="vitesse">
+<shadow type="math_number_minmax">
+<mutation min="0" max="100" label="Vitesse" />
+<field name="SLIDER">60</field>
+</shadow>
+</value>
+<next>
+<block id="pr!?00/v[2CN1QDoWom#" type="device_pause">
+<value name="pause">
+<shadow type="timePicker">
+<field name="ms">800</field>
+</shadow>
+</value>
+<next>
+<block id="1uJ}-u(T30Fnc{6^S7.r" type="rover_arreter">
+<next>
+<block id="AH37O6IuR0IWx=YmipL*" type="device_pause">
+<value name="pause">
+<shadow type="timePicker">
+<field name="ms">500</field>
+</shadow>
+</value>
+<next>
+<block id="bloK+#W@Tx[KL7Dpk*,(" type="rover_tourner">
+<field name="cote">CoteRobot.Droite</field>
+<value name="vitesse">
+<shadow type="math_number_minmax">
+<mutation min="0" max="100" label="Vitesse" />
+<field name="SLIDER">60</field>
+</shadow>
+</value>
+<next>
+<block id="wdig/`s#rm]=KBxfj8Bp" type="device_pause">
+<value name="pause">
+<shadow type="timePicker">
+<field name="ms">800</field>
+</shadow>
+</value>
+<next>
+<block id="};xP(xsVo`hMcQG3`Z*b" type="rover_arreter">
+<next>
+<block id="10J15_Tao*#!otB~Xz^|" type="rover_allumer">
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+<comment pinned="false">Tester le Rover &#58; il n&#39;a pas de bouton &#59; il fait les tests tout seul&#44; une fois&#44; d&#232;s qu&#39;on l&#39;allume &#40;interrupteur&#10;sur ON&#41;. La lumi&#232;re clignote 3 fois &#40;le temps de le poser par terre&#41;&#44; puis il avance&#44; recule&#44; tourne &#224; gauche&#44;&#10;tourne &#224; droite&#44; et rallume la lumi&#232;re. Pour recommencer &#58; interrupteur sur OFF puis ON.</comment>
+</block>
+</statement>
+</block>
+</xml>

@@ -733,6 +733,28 @@ Vérifications :
   pilote CH340 vient avec mBlock). L'envoi remplace le programme d'usine du mBot : pour revenir à mBlock, mBlock
   le remet (mise à jour du micrologiciel).
 
+### Le Rover : chenilles et lumière, sans capteur pour l'instant (2 décembre)
+
+Les Rover du professeur (DFRobotShop Rover V2 : carte Arduino Uno intégrée, pont en H sur les broches 5 à 8) n'ont
+« pas encore de capteurs ». Choix proposé et retenu : le Rover vient avec ses blocs **Déplacements** et sa **lumière**
+seulement, en « Programmer librement » et « Tester le robot » ; pas de tutoriel sumo ni de tatami (sans capteur, il ne
+peut ni rester sur le tatami ni trouver l'adversaire).
+
+- Blocs : `outils/robots/pilote-rover.ts` (les 8 blocs de déplacement, « allumer / éteindre la lumière » : la lumière
+  « L » de la carte, broche 13). Moteurs : vitesse broches 6 (gauche) et 5 (droite), sens broches 8 et 7, 0 = en
+  avant, comme les exemples de DFRobot. Un moteur branché à l'envers se voit au test (il tourne au lieu d'avancer) : on
+  inverse ses deux fils.
+- Pas de bouton : le programme démarre juste après l'envoi et chaque fois qu'on allume le robot. Consigne : envoyer
+  interrupteur sur OFF, débrancher, poser le robot, allumer. Le programme de test (`test-rover.ts`) commence par 3 s
+  de clignotement, le temps de le lâcher.
+- Traduction : un capteur, la musique, un bouton dans le programme d'un Rover → message (« pas encore de capteur »,
+  « pas de buzzer », « pas de bouton »). Le programme de base est le même fichier que le mBot (`-DROBOT_ROVER`).
+- Quand des capteurs seront montés : leurs broches dans `sipvm.c` (`distance`, `noir`), leurs blocs dans
+  `pilote-rover.ts`, la liste `activites` du Rover dans `assets/robots.js` (ajouter `sumo`), `TUTOS_DU_ROBOT` dans
+  `construire.py`, un modèle dans `robots-tatami.js`.
+- Vérifications : 13 de plus dans `tester-vm.js` (broches, lumière, le programme de test d'un bout à l'autre, les
+  messages), 10 de plus sur la page, compilation dans MakeCode (programme de test et de départ).
+
 ## 5. Ajouter du contenu
 
 Un fichier par groupe de séquences dans `contenu/` (ex. `1si-s3.js`, `tsi-s8.js`). Un module = un chapitre, avec `sequence` (regroupement à l'écran), `competences` (codes de `competences.js`), ses questions et ses mini-fiches :
