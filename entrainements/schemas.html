@@ -989,6 +989,105 @@ body.chrono .sc-machine{bottom:calc(16px + var(--ch-h,0px))}
 .ar-socle{height:9px;margin:0 12px;border-radius:0 0 3px 3px;background:linear-gradient(#5b6773,#3d4854)}
 .ar-aide{margin:0 0 6px;font-size:.72rem;line-height:1.3;color:var(--ink-3)}
 .ar-aide b{color:var(--ink-2)}
+/* l'armoire remplie avec ce que le schéma contient (2 décembre) : la porte (façade et poignée du sectionneur), les boutons
+   dans leur couleur, l'avertisseur, les potentiomètres, les afficheurs ; sur les rails, les appareils modulaires (levier
+   des disjoncteurs avec son indicateur I / O, bouton test du différentiel, fusibles, relais thermique, relais avec leur
+   voyant, module de sécurité…) et le bornier X1 ; pour l'habitat, les interrupteurs et les lampes des pièces */
+.ar-pl.fixe{cursor:default}
+.ar-pl.fixe:hover{border-color:#5b6773;box-shadow:none}
+.ar-ref{font-size:.6rem;font-weight:700;line-height:1.25;color:#1f2d3d;background:#fff;border:1px solid #868e96;border-radius:2px;padding:0 3px;white-space:nowrap}
+.ar-porte{display:flex;align-items:flex-start;gap:10px 16px}
+.ar-porte .ar-facade{flex:1 1 0;min-width:0}
+.ar-poig{margin-left:auto}
+.ar-poignee{position:relative;width:54px;height:54px;min-height:0;padding:0;margin:0;border:2px solid #4d5864;border-radius:5px;background:linear-gradient(135deg,#ffe066,#fcc419);box-shadow:0 2px 0 #6b7682;cursor:pointer;color:#1f2d3d}
+.ar-poignee span{position:absolute;font-size:.68rem;font-weight:800;line-height:1}
+.ar-poignee .o{left:3px;top:50%;margin-top:-.34rem}
+.ar-poignee .i{left:50%;top:1px;transform:translateX(-50%)}
+.ar-poignee i{position:absolute;left:50%;top:50%;width:12px;height:30px;margin:-15px 0 0 -6px;border-radius:6px 6px 4px 4px;background:linear-gradient(90deg,#c92a2a,#e03131 40%,#a51111);box-shadow:0 1px 3px rgba(0,0,0,.45);transform:rotate(-90deg);transition:transform .15s}
+.ar-poignee i::before{content:"";position:absolute;left:50%;top:2px;width:2px;height:6px;margin-left:-1px;border-radius:1px;background:#fff;z-index:1}
+.ar-poignee i::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#c92a2a;box-shadow:inset 0 -2px 3px rgba(0,0,0,.3)}
+.ar-poignee.on i{transform:rotate(0)}
+.ar-poignee:focus-visible,.ar-pot:focus-visible,.ar-mur:focus-visible,.ar-mod button:focus-visible,button.ar-mod:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.ar-bp i{display:grid;place-items:center}
+.ar-bp i b{font-size:.72rem;font-weight:800;line-height:1;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.35)}
+.ar-bp.bleu i{background:#1c7ed6}
+.ar-bp.bleu.on i{filter:brightness(1.3)}
+.ar-sir{width:30px;height:30px;border-radius:50%;border:3px solid #8b949e;outline:1px solid #4d5864;background:repeating-radial-gradient(circle,#2b3038 0 2px,#6b7682 2px 4px)}
+.ar-sir.on{box-shadow:0 0 0 3px rgba(255,212,59,.85),0 0 14px 3px #f08c00;animation:ar-vibre .12s linear infinite alternate}
+@keyframes ar-vibre{from{transform:translateX(-1px)}to{transform:translateX(1px)}}
+.ar-pot{position:relative;width:36px;height:36px;min-height:0;padding:0;margin:0;box-sizing:border-box;border-radius:50%;border:3px solid #8b949e;outline:1px solid #4d5864;background:radial-gradient(circle at 40% 35%,#6b7682,#1f2d3d 72%);box-shadow:0 2px 0 #6b7682;cursor:pointer}
+.ar-pot u{position:absolute;left:50%;top:2px;width:3px;height:11px;margin-left:-1.5px;border-radius:2px;background:#fff;transform-origin:50% 13px;transform:rotate(calc(var(--pos,50) * 2.7deg - 135deg));transition:transform .15s}
+.ar-ecran{display:flex;flex-direction:column;width:80px;box-sizing:border-box;padding:4px 5px 3px;background:linear-gradient(#3d4652,#2b3038);border:1px solid #11151a;border-radius:3px;box-shadow:0 2px 3px rgba(0,0,0,.3)}
+.ar-ecran output{display:block;font-family:var(--f-mono);font-size:.74rem;font-weight:700;text-align:right;background:#0d1318;color:#ff6b6b;border-radius:2px;padding:1px 4px;white-space:nowrap;overflow:hidden}
+.ar-ecran small{font-size:.55rem;line-height:1.2;color:#aab4bf;text-align:center;margin-top:2px;white-space:nowrap;overflow:hidden}
+.ar-ecran.eteint output{color:#3d4652}
+/* les appareils modulaires (blancs, un module de large par pôle) et les autres boîtiers des rails */
+.ar-mod{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:calc(var(--n,1) * 13px + 8px);min-width:24px;height:46px;min-height:0;box-sizing:border-box;padding:0;margin:0;border:1px solid #4d5864;border-radius:3px;background:linear-gradient(#f8f9fa,#e3e7eb);box-shadow:0 2px 3px rgba(0,0,0,.3);font:inherit;color:#1f2d3d;cursor:default;touch-action:manipulation}
+button.ar-mod{cursor:pointer}
+button.ar-mod:disabled{opacity:1;cursor:default}
+.ar-mod b{font-size:.55rem;font-weight:800;line-height:1;letter-spacing:.02em;white-space:nowrap}
+.ar-mod.dec{box-shadow:0 0 0 2px #f08c00,0 0 10px 2px rgba(240,140,0,.7)}
+.ar-mod:is(.disj,.gv,.diff)::before{content:"O";font-size:.58rem;font-weight:800;line-height:1;color:#2f9e44}
+.ar-mod.on:is(.disj,.gv,.diff)::before{content:"I";color:#e03131}
+.ar-mod.gv{background:linear-gradient(#5b6773,#3d4652)}
+.ar-mod.diff{min-width:48px}
+.ar-lev{position:relative;width:16px;height:26px;min-height:0;padding:0;margin:0;border:1px solid #4d5864;border-radius:2px;background:#2b3038;cursor:pointer}
+.ar-lev i{position:absolute;left:2px;right:2px;bottom:1px;height:11px;border-radius:2px;background:linear-gradient(#868e96,#495057);transition:bottom .1s}
+.ar-mod.on .ar-lev i{bottom:12px;background:linear-gradient(#f1f3f5,#adb5bd)}
+.ar-test{position:absolute;right:3px;bottom:3px;width:13px;height:13px;min-height:0;padding:0;margin:0;border:1px solid #4d5864;border-radius:50%;background:#fcc419;font:inherit;font-size:.5rem;font-weight:800;line-height:11px;color:#1f2d3d;cursor:pointer}
+.ar-mod.fus i{width:10px;height:24px;box-sizing:border-box;border:1px solid #6b7682;border-radius:2px;background:linear-gradient(90deg,#c3ccd6,#f8f9fa,#c3ccd6)}
+.ar-mod.sect{width:54px;flex-direction:row;gap:4px}
+.ar-mod.sect i{width:10px;height:28px;box-sizing:border-box;border:1px solid #6b7682;border-radius:2px;background:linear-gradient(90deg,#c3ccd6,#f8f9fa,#c3ccd6);transition:transform .15s}
+.ar-mod.sect:not(.on) i{transform:translateY(4px) rotate(-10deg)}
+.ar-mod.fus.dec i,.ar-mod.sect i.ko{background:#e03131;border-color:#a51111}
+.ar-mod.tr{width:60px;background:linear-gradient(#e9ecef,#ced4da)}
+.ar-mod.tr i{width:38px;height:12px;border-radius:2px;background:repeating-linear-gradient(90deg,#b08968 0 3px,#7f5539 3px 4px)}
+.ar-mod.tr.on i{box-shadow:0 0 6px 1px #ffd43b}
+.ar-mod.psu{width:40px}
+.ar-mod.psu i,.ar-mod.cpi i,.ar-mod.tt i{width:7px;height:7px;border-radius:50%;background:#868e96}
+.ar-mod.psu.on i,.ar-mod.cpi.on i,.ar-mod.tt.on i{background:#2fb344;box-shadow:0 0 5px #2fb344}
+.ar-mod.cpi{width:38px}
+.ar-mod.cpi.dec i,.ar-mod.tt.alarme i{background:#e03131;box-shadow:0 0 6px #e03131;animation:ar-clign .5s steps(1) infinite}
+@keyframes ar-clign{50%{opacity:.25}}
+.ar-mod.th{width:40px;height:32px;flex-direction:row;gap:5px;background:linear-gradient(#5b6773,#3d4652);border-color:#2b3038}
+.ar-mod.th i{width:9px;height:12px;border-radius:1px;background:#2f9e44}
+.ar-mod.th.dec i{background:#f08c00}
+.ar-mod.th u{width:11px;height:11px;border-radius:50%;background:#1c7ed6;box-shadow:inset 0 -2px 2px rgba(0,0,0,.3)}
+.ar-mod:is(.ka,.kt,.tl,.ssr,.sec,.niv){width:28px;height:42px;justify-content:flex-start;padding-top:5px}
+.ar-mod:is(.ka,.kt,.tl,.ssr,.sec,.niv) i{width:7px;height:7px;border-radius:50%;background:#868e96}
+.ar-mod.niv{width:32px;background:linear-gradient(#e9ecef,#ced4da)}
+.ar-mod.niv.on i:not(.k){background:#2fb344;box-shadow:0 0 5px #2fb344}
+.ar-mod.niv.arme i.k{background:#fab005;box-shadow:0 0 6px #fab005}
+.ar-mod.on:is(.ka,.kt,.tl,.ssr) i{background:#fab005;box-shadow:0 0 6px #fab005}
+.ar-mod.kt u{width:13px;height:13px;border-radius:50%;background:#f1f3f5;border:1px solid #4d5864;order:2}
+.ar-mod.ssr{background:repeating-linear-gradient(90deg,#868e96 0 2px,#495057 2px 4px);border-color:#2b3038}
+.ar-mod.sec{width:32px;background:linear-gradient(#ffe066,#fcc419)}
+.ar-mod.sec.on i:not(.k){background:#2fb344;box-shadow:0 0 5px #2fb344}
+.ar-mod.sec.arme i.k{background:#2fb344;box-shadow:0 0 5px #2fb344}
+.ar-mod.ko{box-shadow:0 0 0 2px #e03131}
+.ar-mod.tt{width:40px;background:linear-gradient(#e9ecef,#ced4da)}
+.ar-km.ko{box-shadow:0 0 0 2px #e03131,0 2px 3px rgba(0,0,0,.3)}
+.ar-bornier{display:flex;flex-wrap:wrap;align-items:center;gap:1px;padding:4px 4px 2px}
+.ar-bornier b{font-size:.6rem;font-weight:800;color:#1f2d3d;background:#fff;border:1px solid #4d5864;border-radius:2px;padding:0 4px;margin-right:4px}
+.ar-bornier i{font-style:normal;width:14px;height:22px;box-sizing:border-box;display:grid;place-items:end center;padding-bottom:1px;font-size:.5rem;line-height:1;color:#1f2d3d;background:linear-gradient(#868e96 0 3px,#ced4da 3px 11px,#adb5bd 11px 12px,#e9ecef 12px);border:1px solid #6b7682;border-radius:1px}
+/* l'habitat : sous le tableau, les interrupteurs et les lampes des pièces */
+.ar-pieces{margin-top:10px;padding:7px 10px 8px;border:1px dashed var(--rule);border-radius:8px}
+.ar-pieces-t{display:block;font-size:.72rem;font-weight:700;color:var(--ink-2);margin-bottom:6px}
+.ar-mur{width:40px;height:40px;min-height:0;padding:0;margin:0;border:1px solid #adb5bd;border-radius:6px;background:linear-gradient(135deg,#fff,#e9ecef);box-shadow:0 2px 0 #ced4da;cursor:pointer;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+.ar-mur.inter i{width:18px;height:26px;box-sizing:border-box;border-radius:3px;border:1px solid #adb5bd;background:linear-gradient(#f8f9fa 0 50%,#dee2e6 50%)}
+.ar-mur.inter.on i{background:linear-gradient(#dee2e6 0 50%,#f8f9fa 50%)}
+.ar-mur.bp i{width:20px;height:20px;box-sizing:border-box;border-radius:50%;border:1px solid #adb5bd;background:radial-gradient(circle at 40% 35%,#fff,#dee2e6)}
+.ar-mur.bp.on{transform:translateY(1px);box-shadow:none}
+.ar-mur.bp.on i{background:#dee2e6}
+.ar-lampe{width:30px;height:30px;box-sizing:border-box;border-radius:50%;border:1px solid #868e96;background:radial-gradient(circle at 50% 40%,#f1f3f5,#ced4da)}
+.ar-irve{position:relative;width:34px;height:44px;min-height:0;padding:0;margin:0;box-sizing:border-box;border:1px solid #495057;border-radius:6px 6px 3px 3px;background:linear-gradient(#f8f9fa,#dee2e6);box-shadow:0 2px 0 #adb5bd;cursor:pointer}
+.ar-irve i{position:absolute;left:7px;right:7px;top:6px;height:12px;border-radius:2px;background:#343a40}
+.ar-irve.on i{background:#2fb344;box-shadow:0 0 6px #2fb344}
+.ar-irve u{position:absolute;left:50%;bottom:6px;width:12px;height:12px;margin-left:-6px;border-radius:50%;border:2px solid #495057;box-sizing:border-box;background:#fff}
+.ar-irve.branche u{background:#1c7ed6;border-color:#1864ab}
+.ar-irve:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.ar-lampe.on{border-color:#e8a100;background:radial-gradient(circle at 50% 40%,#fff,#ffe066 60%,#fcc419);box-shadow:0 0 14px 4px rgba(255,212,59,.75)}
+@media (prefers-reduced-motion:reduce){.ar-sir.on,.ar-mod.cpi.dec i,.ar-mod.tt.alarme i{animation:none}}
 /* en bas, sur une tablette : la machine et l'armoire côte à côte ; sur un téléphone : la porte de l'armoire sur une ligne */
 .sc-machine.large .ma-corps:not([hidden]){display:flex}
 .sc-machine.large .ma-scene{flex:1 1 58%;min-width:0}
@@ -1002,6 +1101,16 @@ body.chrono .sc-machine{bottom:calc(16px + var(--ch-h,0px))}
 .sc-machine:not(.cote):not(.large) .ar-ch{height:16px}
 .sc-machine:not(.cote):not(.large) .ar-ch.a{top:8px}
 .sc-machine:not(.cote):not(.large) .ar-ch.b{bottom:8px}
+/* l'armoire seule (pas de machine) : en bas sur une tablette, elle prend toute la largeur ; sur un téléphone, sa porte et
+   ses rails tiennent chacun sur une ligne (on fait défiler de côté) */
+.sc-machine.large.seule .ma-armoire{flex:1 1 100%;max-width:none;border-left:0;max-height:clamp(160px,34vh,320px)}
+.sc-machine.seule:not(.cote):not(.large) .ar-vitre{display:block}
+.sc-machine:not(.cote):not(.large) .ar-porte .ar-facade{flex:none}
+.sc-machine:not(.cote):not(.large) .ar-poig{margin-left:0}
+.sc-machine.seule:not(.cote):not(.large) .ar-plat{flex-direction:row;align-items:flex-end;gap:12px}
+.sc-machine.seule:not(.cote):not(.large) .ar-rail,.sc-machine.seule:not(.cote):not(.large) .ar-bornier,.sc-machine.seule:not(.cote):not(.large) .ar-pieces .ar-rang{flex-wrap:nowrap;flex:none}
+.sc-machine.seule:not(.cote):not(.large) .ar-api{flex:none;width:290px}
+.sc-machine.seule:not(.cote):not(.large) .ar-pieces{width:max-content;min-width:100%;box-sizing:border-box}
 /* les scènes des machines : pièces en relief (une face avant, son dessus plus clair, son côté plus sombre) */
 .ma-s{fill:var(--c,#cfd6de);stroke:#1f2d3d;stroke-width:1;stroke-linejoin:round}
 .ma-sol{fill:#e9edf1;fill:color-mix(in srgb,var(--ink) 8%,var(--sc-feuille))}
@@ -1135,6 +1244,7 @@ text.ma-alerte{fill:var(--bad)}
   body.ma-cote .sc-legende{max-width:calc(100% - var(--ma-w,420px) - 40px)}
   body.ma-cote .sc-live{right:calc(var(--ma-w,420px) + 20px);width:min(480px,calc(100% - var(--ma-w,420px) - 40px))}
   body.ma-cote .sc-chrono{right:calc(var(--ma-w,420px) + 20px)}
+  body.ma-cote .sc-pince{right:calc(var(--ma-w,420px) + 20px)}   /* la pince et l'analyseur, à gauche de la machine (ou de l'armoire), pas dessous */
   body.ma-cote .sc-bulle{left:calc(50% - var(--ma-w,420px) / 2 - 5px);max-width:min(calc(100% - var(--ma-w,420px) - 50px),560px)}
   /* écran moyen : la machine en bas ; la légende des couleurs passe en haut */
   body.machine:not(.ma-cote) .sc-legende{top:10px;bottom:auto}
@@ -1150,6 +1260,13 @@ text.ma-alerte{fill:var(--bad)}
   body.machine .sc-legende{display:none}
   body.machine.ma-replie .sc-legende{display:flex;bottom:calc(60px + var(--ma-h,0px))}
   body.machine .sc-volt{bottom:calc(62px + var(--ma-h,0px))}
+  /* l'armoire seule en bas : le schéma remonte au-dessus d'elle ; les bulles (consignes des outils…) se posent sur le haut
+     de l'armoire (son titre) au lieu de cacher le haut du schéma, là où l'élève va toucher */
+  body.ma-seule:not(.ma-replie) .sc-bulle{top:calc(100% - 52px - var(--ma-h,0px) + 6px);z-index:7}
+  /* l'analyseur de réseau est grand : pendant qu'il est ouvert, l'armoire seule s'efface (elle revient quand on le ferme) */
+  body.ma-seule.watt .sc-machine{display:none}
+  body.ma-seule.watt .sc-volt{bottom:58px}
+  body.ma-seule.watt .sc-bulle{top:6px}
 }
 @media print{.sc-machine{display:none}}
 </style>

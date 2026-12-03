@@ -322,7 +322,7 @@
   // les défis réussis de l'atelier schémas restent dans le navigateur de l'élève (clé schemas:progres:<nom>, écrite par entrainements/schemas/editeur.js)
   function defisSchemas(s) { try { return Object.keys(JSON.parse(localStorage.getItem("schemas:progres:" + ((s && s.nom) || "local"))) || {}).length; } catch (e) { return 0; } }
   function outilSchemas(s, projets) {
-    const n = defisSchemas(s), tot = +localStorage.getItem("schemas:nbdefis") || 24;
+    const n = defisSchemas(s), tot = +localStorage.getItem("schemas:nbdefis") || 46;   // l'atelier écrit le vrai nombre à sa première ouverture ; 46 défis le 2 décembre
     if (projets) {   // BTS 2, sous U61 · U62 : les défis du parcours « Projets BTS » (sa liste est gardée par l'atelier : schemas:parcours)
       let L = []; try { L = ((JSON.parse(localStorage.getItem("schemas:parcours")) || []).find((x) => x[0] === "projets") || [])[1] || []; } catch (e) { L = []; }
       let P = {}; try { P = JSON.parse(localStorage.getItem("schemas:progres:" + ((s && s.nom) || "local"))) || {}; } catch (e) { P = {}; }

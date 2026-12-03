@@ -47,6 +47,37 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    - contacteur, quand le schéma a un module de sécurité (sa carte dans « Commandes ») : « Souder (panne) » soude ses pôles :
      ils restent fermés, et son contact NF reste ouvert (contact miroir) ; « Réparer » les remet en état.
    Le panneau de droite donne les mêmes commandes en gros boutons, « ce qui se passe » (alertes) et un journal daté.
+   **L'armoire** (`machine.js`, 2 décembre, demande d'Olivier : « les boutons, l'armoire en fonction de ce que l'on met ») :
+   pendant la simulation, l'armoire est dessinée en grand, remplie avec ce que le schéma contient — à droite de la feuille
+   sur PC, en bas sur une tablette ou un téléphone (« Réduire » la plie). Sous une partie opérative, elle accompagne la
+   machine ; sans machine, elle est seule, avec une ligne d'état (« Au repos », « Enclenché : KM1 », « Hors tension : le
+   sectionneur Q1 est ouvert », « Q4 est ouvert : son départ n'est plus alimenté », « U1 à 25 Hz », en rouge « F1 a
+   déclenché : trouve pourquoi, puis réarme-le » ou « U1 est en défaut ») et une bulle courte au lancement (ce qu'on peut
+   toucher). Pas d'armoire seule pendant la
+   mise en service guidée (sa fiche prend la place) ni en lecture de schéma. Au téléphone, les bulles se posent sur le
+   haut de l'armoire (le schéma, remonté au-dessus d'elle, reste libre) et l'armoire seule s'efface pendant que
+   l'analyseur de réseau est ouvert ; sur PC, la pince et l'analyseur s'affichent à gauche de l'armoire (ou de la machine).
+   - **La porte** : la poignée du sectionneur (jaune et rouge, 0 / I), les afficheurs et le régulateur (leur valeur), les
+     voyants dans leur couleur, l'avertisseur (il vibre), les boutons dans leur vraie couleur (NF EN 60204-1 : marche
+     verte « I », arrêt rouge « O », réarmement ou acquittement bleu « R », d'après le nom écrit sur l'étiquette, sinon
+     d'après le contact : NO vert, NF rouge), le coup de poing rouge sur fond jaune, les sélecteurs et interrupteurs, les
+     potentiomètres (chaque clic les tourne d'un quart).
+   - **Par la vitre, les rails** : protections (sectionneur porte-fusibles, disjoncteurs avec leur indicateur I / O,
+     disjoncteur moteur, différentiel et son bouton test, fusibles, transformateur, alimentation 24 V s'il y a un +24 V,
+     CPI, l'alimentation 24 V dessinée), contacteurs et relais thermiques, relais, temporisations, télérupteurs, relais
+     statiques, module de sécurité (voyant d'alimentation et voyant des sorties), relais de contrôle de niveau (voyant
+     vert : alimenté ; jaune : son relais colle), puis l'automate ou le module logique Zelio (12 entrées ; ses entrées et
+     ses sorties s'allument), le variateur
+     ou le démarreur (sa fréquence), le transmetteur d'alarmes, et le **bornier X1** (une borne par fil qui part vers le
+     terrain, d'après le repérage du folio).
+   - Tout se manœuvre comme sur le schéma : poignée, levier (ouvrir, fermer, réarmer), bouton test du différentiel,
+     relais thermique (un clic : test, il déclenche ; un autre : réarmement), fusible fondu (un clic le remplace ; le
+     sectionneur garde la position de sa poignée). Une étiquette se clique pour écrire le nom de l'élément (rangé dans le
+     schéma) ; celles des appareils sans nom (protections, relais) sont fixes.
+   - **Dans l'habitat** (des lampes, des prises ou une borne de recharge, sans moteur ni automate) c'est le **tableau
+     électrique** : les protections et les télérupteurs sur les rails, et dessous, « Dans les pièces », les interrupteurs
+     et boutons poussoirs (plaques murales), les lampes, qui s'allument, et la borne de recharge (écran vert quand elle
+     charge ; un clic branche ou débranche la voiture).
    **Moteur deux vitesses** (catégorie « Récepteurs », « Moteur 2 vitesses », couplage Dahlander, 1er décembre) : un
    seul bobinage, six bornes. Petite vitesse : le réseau sur 1U, 1V, 1W, et 2U, 2V, 2W restent libres ; grande vitesse :
    le réseau sur 2U, 2V, 2W, et 1U, 1V, 1W reliées entre elles (par un troisième contacteur) : il tourne deux fois plus
@@ -822,6 +853,7 @@ rouleaux, magasin, cellule, bacs, volet), pas des symboles.
 | `exemples.js` | les exemples et les défis, construits sur la grille (puissance à gauche, commande à droite) |
 | `folio.js` | le **repérage du folio** et la **nomenclature** (sans accès à la page, testé en Node) : `analyser(schéma)` (colonnes, noms des équipotentielles, étiquettes des fils, renvois, nomenclature, bornier X1), `svg(schéma, analyse)` (le dessin par-dessus la feuille), `tableaux(analyse, séparateur)` (texte pour « Copier » et le CSV), `CSS` (pour les images exportées) |
 | `dimensionnement.js` | le **calcul des câbles**, sans la page (marche dans Node) : tableaux (poses, K2, K3, courants admissibles, calibres), `calculer(dim)` (arrivée et départs : Ib, In, K, I'z, section, chute de tension), `etapes` (le calcul pas à pas), `verifierChamp` (les réponses de l'élève, avec une aide), `unifilaire` (SVG), `tableaux` (HTML), `EXERCICES`, lecture sûre (`valider`) |
+| `machine.js` | la **machine en grand et son armoire** pendant la simulation : la partie opérative redessinée en relief (barrière, chariot, cuve, tapis, tri, monte-charge, station) et l'**armoire** remplie avec ce que le schéma contient (porte, poignée, rails, bornier ; le tableau électrique dans l'habitat) ; `demarrer(schema, E, api)` rend `true` (une machine), `"armoire"` ou `"tableau"` (seuls) ou `false` (rien à montrer) |
 | `chrono.js` | le **chronogramme** : les lignes d'après le schéma (`construire`), l'enregistrement des changements (`echantillon`, 10 min gardées), le tracé SVG, l'image PNG |
 | `editeur.js` | l'**éditeur** : dessin de la feuille, souris et doigt, clavier, historique, sauvegarde, panneau, simulation à l'écran, défis, fichiers, aide (dont « Le PID en images ») |
 
@@ -1274,7 +1306,7 @@ Dans la page, `window.SchemasAtelier` donne accès au schéma et à la simulatio
 | `schemas:progres:<nom>` | les défis réussis (lu aussi par le tableau de bord du site), avec les essais ratés et l'indice |
 | `schemas:defistats:<nom>` | pour chaque défi pas encore réussi : essais ratés, indice ouvert, début |
 | `schemas:envois:<nom>` | les défis réussis déjà partis dans le suivi du professeur |
-| `schemas:nbdefis` | nombre de défis (pour « n / 35 » sur le tableau de bord) |
+| `schemas:nbdefis` | nombre de défis (pour « n / 46 » sur le tableau de bord ; avant la première ouverture de l'atelier, le tableau de bord compte 46) |
 | `schemas:parcours` | les parcours de défis et leurs identifiants (`[[id, [défis…]], …]`) : le tableau de bord compte les défis « Projets BTS » réussis (tuile « Schémas des projets », sous U61 · U62) |
 | `schemas:nbdep` | nombre de dépannages (tuile « Trouver la panne », sous U51) |
 | `schemas:copies` | « Mes schémas » (30 copies au plus ; une copie est faite automatiquement avant d'ouvrir un exemple ou un fichier) |
@@ -1295,6 +1327,14 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
   `/tmp/lang`, PC et téléphone, 42 contrôles) : l'exemple en logigramme, un réseau construit au doigt (ET, variable,
   puce, entrée inversée, + une entrée, TON posée puis enlevée, suppression confirmée), le texte structuré (exemple,
   erreur avec sa ligne en rouge, correction), la simulation en texte structuré et en logigramme avec la vue en direct.
+- `e2e_armoire.py` (dans `/tmp/arm`, PC et téléphone, 85 contrôles) : l'armoire seule du marche-arrêt (porte, poignée,
+  rails, bornier de 4 bornes, ligne d'état), S2 tenu puis S1, la poignée sur 0 puis sur I, le relais thermique (test puis
+  réarmement), le nom écrit sur une étiquette, Réduire / Agrandir ; un fusible fondu par un court-circuit (marqué, puis
+  remplacé d'un clic) ; le tableau de l'éclairage (poussoirs et lampes des pièces, télérupteur, bouton test et levier
+  du différentiel, levier d'un disjoncteur) ; potentiomètre, variateur (« U1 à … Hz »), afficheurs, régulateur, relais statique ; module de
+  sécurité (réarmement, coup de poing) ; la borne de recharge du solaire (débranchée d'un clic) et « Q4 est ouvert » ; la
+  bulle posée sur l'armoire au téléphone, l'analyseur (l'armoire s'efface au téléphone, l'afficheur à sa gauche sur PC) ;
+  pas d'armoire seule en mise en service ; une machine (cuve) ; un schéma vide (pas d'armoire) ; aucune erreur.
 - `e2e_aide.py` (dans `/tmp/perf`, PC et téléphone, 22 contrôles) : « Le PID en images » ouverte depuis la carte de REG1,
   celle de U1 (surpresseur) et l'aide ; six figures, au moins sept fractions, pas de ÷ ; les mots du cours et les
   étiquettes des dessins ; elle tient dans l'écran ; elle se ferme.

@@ -8,7 +8,7 @@
   "use strict";
   const CH = window.SchemasChrono || { demarrer() {}, echantillon() {}, tic() {}, arreter() {}, basculer() {}, ouvert: () => false };
   const SV = window.SchemasService || null;   // la mise en service guidée (service.js)
-  const MA = window.SchemasMachine || { demarrer: () => false, maj() {}, arreter() {}, marges: () => ({ bas: 0, droite: 0, haut: 0 }) };   // la machine en grand, à côté du schéma (machine.js)
+  const MA = window.SchemasMachine || { demarrer: () => false, maj() {}, arreter() {}, marges: () => ({ bas: 0, droite: 0, haut: 0 }), aide: () => "" };   // la machine en grand, à côté du schéma (machine.js)
   const M = window.SchemasModele, SY = window.SchemasSymboles, MO = window.SchemasMoteur, X = window.SchemasExemples, SA = window.SchemasAutomate, PR = window.SchemasProgramme;
   const G = M.G;
   const $ = (id) => document.getElementById(id);
@@ -930,6 +930,7 @@
     svg.style.cursor = o === "main" ? "grab" : o === "fleche" ? "" : o === "designer" || o === "panne" ? "help" : "crosshair";
     const bp = $("pp-choisir"); if (bp) bp.setAttribute("aria-pressed", String(o === "panne"));
     majBoutons(); rendre(); majVoltmetre(); majOhmmetre();
+    if (sim) { majPince(); majWatt(); }   // l'afficheur de la pince ou de l'analyseur, s'il n'était posé nulle part, se ferme tout de suite (la boucle ne le refait que si le schéma bouge)
     const bv = $("dp-volt"); if (bv) bv.setAttribute("aria-pressed", String(o === "volt"));
     const bo = $("dp-ohm"); if (bo) bo.setAttribute("aria-pressed", String(o === "ohm"));
     const bd = $("dp-designer"); if (bd) bd.setAttribute("aria-pressed", String(o === "designer"));
@@ -2097,7 +2098,8 @@
     fermerPalette();
     majBoutons(); construirePanneauSim(); dessiner();
     // la machine en grand : le schéma se recadre au-dessus (on retrouve sa vue à l'arrêt)
-    const machine = doc.type !== "lecture" && MA.demarrer(schema, simE, { action: (ref, quoi, v) => { if (!sim) return false; const r = sim.action(ref, quoi, v); majSim(true); return r; }, animer: animerDans, ajuster: () => ajusterVue(), nommer });
+    const machine = doc.type !== "lecture" && MA.demarrer(schema, simE, { action: (ref, quoi, v) => { if (!sim) return false; const r = sim.action(ref, quoi, v); majSim(true); return r; }, animer: animerDans, ajuster: () => ajusterVue(), nommer,
+      seule: doc.type !== "service" });   // l'armoire seule (sans machine) : pas pendant la mise en service guidée, dont la fiche prend la place
     vueAvant = machine ? { x: vue.x, y: vue.y, z: vue.z } : null; if (machine) ajusterVue();
     cancelAnimationFrame(rafId); rafId = requestAnimationFrame(boucle);
     const api = schema.pieces.find((pc) => pc.type === "automate" && pc.ref);
@@ -2106,6 +2108,7 @@
     else if (doc.type === "service") { const ou = window.innerWidth <= 980 ? "en bas" : "à droite"; bulle(svEtat && svEtat.fin ? `Mise en service terminée : la fiche est ${ou}.` : `Mise en service : suis la <b>fiche</b>, ${ou}, ligne par ligne. On commence hors tension : consigne l'installation.`, 6500); }
     else if (doc.type === "depannage") bulle(depEtat && depEtat.repare ? "Réparé : essaie le schéma, il marche de nouveau." : "Essaie le schéma : qu'est-ce qui ne marche pas ? Puis prends le <b>Voltmètre</b> pour trouver la panne.", 5500);
     else if (!schema.pieces.some((pc) => actionnable(pc))) bulle("Rien à actionner dans ce schéma : ajoute des boutons ou des interrupteurs.", 4000);
+    else if ((machine === "tableau" || machine === "armoire") && MA.aide) bulle(MA.aide(api ? api.ref : null), 5000);   // l'armoire (ou le tableau) seule : une phrase courte
     else if (machine) bulle("La machine et son armoire sont dessinées en grand, à côté du schéma : clique sur les boutons de l'armoire et regarde la machine travailler.", 5000);
     else if (api) bulle(`Clique sur les boutons du schéma. Clique sur <b>${esc(api.ref)}</b> pour voir son programme en direct.`, 5000);
     else bulle("Clique sur les boutons du schéma (ou dans la liste « Commandes »). Double-clic : le bouton reste appuyé.", 4500);

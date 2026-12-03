@@ -6,9 +6,12 @@
      voitures, borne du badge sur laquelle on clique, feux), le chariot sur ses rails, la cuve et la station de pompage (l'eau
      monte, les pompes tournent), le tapis et le tapis de tri (les caisses avancent et tombent dans les bacs), le monte-charge
      (la cabine, sa porte, ses capteurs). Les capteurs s'allument en vert, une phrase dit ce qui se passe ;
-   - L'ARMOIRE, sous la machine (ou à côté), dessinée comme une vraie : sur sa porte, les voyants et les boutons du schéma
-     (on clique dessus) ; par sa vitre, l'automate avec ses entrées et ses sorties qui s'allument, le variateur et les
-     contacteurs. On clique sur une étiquette pour écrire le nom d'un élément (api.nommer le range dans le schéma).
+   - L'ARMOIRE, sous la machine (ou à côté), dessinée comme une vraie et remplie avec ce que le schéma contient : sur sa
+     porte, la poignée du sectionneur, les afficheurs, les voyants, les boutons avec leur vraie couleur (on clique dessus) ;
+     par sa vitre, les rails : protections, contacteurs et relais thermiques, relais, automate (ses entrées et ses sorties
+     s'allument), variateur, bornier. Sans machine, l'armoire est seule (dans l'habitat : le tableau électrique, avec les
+     interrupteurs et les lampes des pièces). On clique sur une étiquette pour écrire le nom d'un élément (api.nommer le
+     range dans le schéma).
    Les positions viennent des mêmes fonctions que les symboles de la feuille (SY.geoChariot, geoCuve, geoTapis, geoTri,
    geoCabine) : la grande vue et la feuille montrent toujours la même chose.
    Où : sur un grand écran, à droite de la feuille (le schéma à gauche ; la palette des symboles, qui ne sert pas pendant la
@@ -363,34 +366,129 @@
      ===================================================================== */
   const carte = (ref) => { const z = $("sm-po"); return z ? [...z.querySelectorAll(".cmd[data-ref]")].find((c) => c.dataset.ref === ref) || null : null; };
 
-  /* L'ARMOIRE : un caisson gris, sa porte (charnières, serrure, triangle « danger électrique », plaque) ; sur la porte, les
-     voyants et les boutons du schéma, chacun avec son étiquette gravée ; par la vitre, le rail avec l'automate, le variateur et
-     les contacteurs, entre deux goulottes. On clique sur une étiquette pour écrire le nom de l'élément (« Marche », « Feu
-     vert »…) : il est rangé dans le schéma (p.nom de la pièce), donc enregistré et repris d'une fois sur l'autre. */
+  /* L'ARMOIRE (« les boutons, l'armoire en fonction de ce que l'on met ») : elle se remplit avec ce que le schéma contient.
+     - Sur la porte, ce que l'opérateur voit et touche : la poignée du sectionneur (0 / I), les afficheurs et le régulateur,
+       les voyants et l'avertisseur, les boutons avec leur vraie couleur (marche verte « I », arrêt rouge « O », réarmement
+       bleu, coup de poing rouge sur fond jaune, sélecteur, interrupteur) et les potentiomètres.
+     - Par la vitre, les rails entre les goulottes : les protections (sectionneur porte-fusibles, disjoncteurs, différentiels,
+       fusibles, transformateur, alimentation 24 V, CPI), les contacteurs et leurs relais thermiques, les relais, les
+       temporisations, les télérupteurs, le module de sécurité ; l'automate ; le variateur, le démarreur, le transmetteur
+       d'alarmes ; enfin le bornier X1, d'où partent les fils vers le terrain.
+     - Dans l'habitat (des lampes, des prises, sans moteur ni automate) c'est un tableau électrique : les interrupteurs et
+       les boutons poussoirs sont dans les pièces, dessinés sous le tableau avec les lampes.
+     Tout se manœuvre comme en vrai : la poignée, le levier des disjoncteurs (réarmer après un déclenchement), le bouton test
+     du différentiel, le relais thermique (test, puis réarmement), les fusibles fondus (on les remplace).
+     On clique sur une étiquette pour écrire le nom d'un élément (« Marche », « Feu vert »…) : il est rangé dans le schéma. */
   const nomDe = (ref) => { for (const x of S.schema.pieces) if (x.ref === ref) { const n = net(M.parametres(x).nom); if (n) return n; } return ""; };
+  const nommable = (ref) => S.schema.pieces.some((x) => x.ref === ref && M.TYPES[x.type] && M.TYPES[x.type].p.nom !== undefined);
   const plaque = (ref) => { const n = nomDe(ref), r = esc(ref);
+    if (!nommable(ref)) return `<span class="ar-pl fixe">${r}</span>`;
     return `<span class="ar-pl" role="button" tabindex="0" data-nom="${r}" title="Clique pour écrire le nom de ${r}">${esc(n || ref)}</span><small class="ar-rf">${n ? r : ""}</small>`; };
   const DANGER = `<svg class="ar-danger" viewBox="0 0 24 22" role="img" aria-label="Danger électrique"><path d="M12 1.5L23 20.5H1Z" fill="#ffd43b" stroke="#1f2d3d" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.2 6.5l-4 6.2h3l-1.4 5 4.4-6.6h-3z" fill="#1f2d3d"/></svg>`;
+  const RE_PROT = /^(sectionneur|disjoncteur|disj_moteur|differentiel|fusible)$/, RE_HABITAT = /^(luminaire|prise|baes|irve)$/;
+  const RE_INDUS = /^(automate|variateur|demarreur|arret_urgence|moteur|moteur6|moteur2v|thermique|disj_moteur|module|regulateur|chariot|cuve|tapis|tri|barriere|montecharge|station|four|chaudiere|surpresseur|silo|injection|spbe|rm4)$/;
+  // un tableau électrique (l'habitat) ou une armoire de commande (l'industrie)
+  const tableau = () => S.schema.pieces.some((x) => RE_HABITAT.test(x.type)) && !S.schema.pieces.some((x) => RE_INDUS.test(x.type));
+  const couleurBouton = (x) => {   // vert marche, rouge arrêt, bleu réarmement (NF EN 60204-1) ; le nom écrit sur l'étiquette compte
+    const n = net(M.parametres(x).nom).toLowerCase();
+    if (x.type === "arret_urgence") return "au";
+    if (x.type === "selecteur" || x.type === "interrupteur") return "sel";
+    if (/r[ée]arm|acquit|reset/.test(n)) return "bleu";
+    if (/arr[eê]t|stop/.test(n)) return "rouge";
+    if (/marche|d[ée]part|dcy|start/.test(n)) return "vert";
+    return x.type === "bp_nf" ? "rouge" : "vert";
+  };
   function armoire() {
-    const vus = new Set(), tri = (a, b) => a.ref.localeCompare(b.ref, "fr", { numeric: true });
-    const ceux = (f) => { const L = []; for (const x of S.schema.pieces) if (x.ref && f(x) && !vus.has(x.ref)) { vus.add(x.ref); L.push(x); } return L.sort(tri); };
-    const V = ceux((x) => x.type === "voyant").slice(0, 10), B = ceux((x) => RE_BOUTON.test(x.type)).slice(0, 10), A = ceux((x) => x.type === "automate").slice(0, 2), U = ceux((x) => x.type === "variateur").slice(0, 2), K = ceux((x) => x.type === "bobine").slice(0, 8);
-    if (!V.length && !B.length && !A.length && !U.length && !K.length) return "";
+    const vus = new Set(), tri = (a, b) => a.ref.localeCompare(b.ref, "fr", { numeric: true }), hab = tableau();
+    const ceux = (f, n) => { const L = []; for (const x of S.schema.pieces) if (x.ref && f(x) && !vus.has(x.ref)) { vus.add(x.ref); L.push(x); } return L.sort(tri).slice(0, n); };
+    const type = (re) => (x) => re.test(x.type);
+    const LA = hab ? ceux(type(/^luminaire$/), 8) : [], MUR = hab ? ceux((x) => RE_BOUTON.test(x.type), 10) : [], IR = hab ? ceux(type(/^irve$/), 3) : [];
+    const AF = ceux(type(/^(afficheur|regulateur)$/), 4), V = ceux(type(/^voyant$/), 12), HA = ceux(type(/^avertisseur$/), 2);
+    const B = ceux((x) => RE_BOUTON.test(x.type), 12), POT = ceux(type(/^potentiometre$/), 3);
+    const Q = ceux(type(RE_PROT), 12), SECT = Q.find((x) => x.type === "sectionneur"), T = ceux(type(/^transfo$/), 2), CPI = ceux(type(/^cpi$/), 1), G = ceux(type(/^alim24$/), 2);
+    const v24 = !G.length && S.schema.pieces.some((x) => x.type === "alim" && /^\+24/.test(String(M.parametres(x).pot || "")));   // un +24 V sans alimentation dessinée : on la montre quand même
+    const K = ceux(type(/^bobine$/), 8), F = ceux(type(/^thermique$/), 8), KA = ceux(type(/^(relais|tempo_travail|tempo_repos|telerupteur|ssr|module|rm4)$/), 10);
+    const A = ceux(type(/^automate$/), 2), U = ceux(type(/^(variateur|demarreur)$/), 3), TT = ceux(type(/^teletrans$/), 1);
+    let bornier = [];
+    if (!hab) try { if (window.SchemasFolio) bornier = window.SchemasFolio.analyser(S.schema).bornier || []; } catch (x) { bornier = []; }
+    if (![LA, MUR, IR, AF, V, HA, B, POT, Q, T, CPI, G, K, F, KA, A, U, TT].some((L) => L.length)) return "";
+    // la porte
     const voyant = (x) => `<span class="ar-e"><i class="ar-voy" data-voy="${esc(x.ref)}" style="--v:${SY.COUL_VOYANT[M.parametres(x).couleur] || SY.COUL_VOYANT.vert}"></i>${plaque(x.ref)}</span>`;
-    const bouton = (x) => { const r = esc(x.ref), t = x.type, tenu = /^bp_/.test(t), cls = t === "arret_urgence" ? "au" : t === "bp_nf" ? "rouge" : tenu ? "vert" : "sel";
-      return `<span class="ar-e"><button type="button" class="ar-bp ${cls}" ${tenu ? `data-tenir="${r}"` : `data-ma="basculer" data-ref="${r}" aria-pressed="false"`} data-etat="${r}" aria-label="${r} : ${NOM_BOUTON[t]}" title="${r} : ${NOM_BOUTON[t]}${tenu ? " (appuyé tant que tu appuies)" : ""}"><i></i></button>${plaque(x.ref)}</span>`; };
+    const sirene = (x) => `<span class="ar-e"><i class="ar-sir" data-voy="${esc(x.ref)}" title="${esc(x.ref)} : avertisseur sonore"></i>${plaque(x.ref)}</span>`;
+    const manoeuvre = (x, cls, dedans) => { const r = esc(x.ref), t = x.type, tenu = /^bp_/.test(t);
+      return `<button type="button" class="${cls}" ${tenu ? `data-tenir="${r}"` : `data-ma="basculer" data-ref="${r}" aria-pressed="false"`} data-etat="${r}" aria-label="${r} : ${NOM_BOUTON[t]}" title="${r} : ${NOM_BOUTON[t]}${tenu ? " (appuie et garde le doigt dessus)" : ""}">${dedans}</button>`; };
+    const bouton = (x) => { const c = couleurBouton(x), s = c === "vert" ? "I" : c === "rouge" ? "O" : c === "bleu" ? "R" : "";
+      return `<span class="ar-e">${manoeuvre(x, "ar-bp " + c, `<i>${s ? `<b>${s}</b>` : ""}</i>`)}${plaque(x.ref)}</span>`; };
+    const pot = (x) => `<span class="ar-e"><button type="button" class="ar-pot" data-ma="pot" data-ref="${esc(x.ref)}" data-pot="${esc(x.ref)}" aria-label="${esc(x.ref)} : potentiomètre" title="${esc(x.ref)} : potentiomètre (chaque clic le tourne d'un quart)"><u></u></button>${plaque(x.ref)}</span>`;
+    const ecran = (x) => `<span class="ar-e"><span class="ar-ecran" data-ecran="${esc(x.ref)}" title="${esc(x.ref)} : ${x.type === "regulateur" ? "régulateur de température" : "afficheur"}"><output>- - -</output><small>${x.type === "regulateur" ? "régulateur" : "afficheur"}</small></span>${plaque(x.ref)}</span>`;
+    const poignee = SECT ? `<span class="ar-e ar-poig"><button type="button" class="ar-poignee" data-ma="poignee" data-ref="${esc(SECT.ref)}" data-poignee="${esc(SECT.ref)}" aria-pressed="false" aria-label="${esc(SECT.ref)} : poignée du sectionneur" title="${esc(SECT.ref)} : la poignée du sectionneur (0 : ouvert, I : fermé)"><span class="o">0</span><span class="i">I</span><i></i></button><span class="ar-pl fixe">${esc(SECT.ref)}</span></span>` : "";
+    const facade = (AF.length ? `<div class="ar-rang">${AF.map(ecran).join("")}</div>` : "") + (V.length || HA.length ? `<div class="ar-rang">${V.map(voyant).join("")}${HA.map(sirene).join("")}</div>` : "")
+      + (B.length || POT.length ? `<div class="ar-rang">${B.map(bouton).join("")}${POT.map(pot).join("")}</div>` : "");
+    // l'intérieur
+    const rf = (x) => `<small class="ar-ref">${esc(x.ref)}</small>`;
+    const protection = (x) => {
+      const r = esc(x.ref), t = x.type, p = M.parametres(x);
+      if (t === "fusible") return `<span class="ar-e"><button type="button" class="ar-mod fus" data-ma="fusible" data-ref="${r}" data-mod="${r}" aria-label="${r} : fusible" title="${r} : fusible ${esc(p.cal)} A (fondu : clique pour le remplacer)"><i></i></button>${rf(x)}</span>`;
+      if (t === "sectionneur") return `<span class="ar-e"><button type="button" class="ar-mod sect" data-ma="fusible" data-ref="${r}" data-mod="${r}" aria-label="${r} : sectionneur porte-fusibles" title="${r} : sectionneur porte-fusibles ${esc(p.cal)} A (clique : l'ouvrir ou le fermer ; un fusible fondu : le remplacer)"><i></i><i></i><i></i></button>${rf(x)}</span>`;
+      const n = t === "disj_moteur" ? 3 : Math.max(1, Math.min(4, Number(p.poles) || 2)), cl = t === "disj_moteur" ? "gv" : t === "differentiel" ? "diff" : "disj";
+      const quoi = t === "disj_moteur" ? `disjoncteur moteur ${esc(p.cal)} A` : t === "differentiel" ? `interrupteur différentiel ${esc(p.idn)} mA` : `disjoncteur ${esc(p.cal)} A`;
+      return `<span class="ar-e"><span class="ar-mod ${cl}" style="--n:${n}" data-mod="${r}"><button type="button" class="ar-lev" data-ma="levier" data-ref="${r}" aria-label="${r} : ${quoi}" title="${r} : ${quoi} (clique sur le levier : ouvrir, fermer, réarmer)"><i></i></button>`
+        + `${t === "differentiel" ? `<button type="button" class="ar-test" data-ma="tester" data-ref="${r}" title="${r} : le bouton test (il fait passer une petite fuite : le différentiel doit déclencher)">T</button>` : ""}</span>${rf(x)}</span>`;
+    };
+    const transfo = (x) => `<span class="ar-e"><span class="ar-mod tr" data-mod="${esc(x.ref)}" title="${esc(x.ref)} : transformateur ${esc(M.parametres(x).prim)} V / ${esc(M.parametres(x).sec)} V"><b>${esc(M.parametres(x).prim)}/${esc(M.parametres(x).sec)} V</b><i></i></span>${rf(x)}</span>`;
+    const psu = v24 ? `<span class="ar-e"><span class="ar-mod psu on" title="L'alimentation 24 V continu : elle donne le +24 V et le 0 V du schéma"><b>24 V</b><i></i></span><small class="ar-ref">+24 V</small></span>` : "";
+    const alim24 = (x) => `<span class="ar-e"><span class="ar-mod psu" data-mod="${esc(x.ref)}" title="${esc(x.ref)} : alimentation 24 V continu (230 V ~ → 24 V =)"><b>24 V</b><i></i></span>${rf(x)}</span>`;
+    const cpi = (x) => `<span class="ar-e"><span class="ar-mod cpi" data-mod="${esc(x.ref)}" title="${esc(x.ref)} : contrôleur permanent d'isolement"><b>CPI</b><i></i></span>${rf(x)}</span>`;
+    const km = (x) => `<span class="ar-e"><span class="ar-km" data-km="${esc(x.ref)}" title="${esc(x.ref)} : contacteur"><i></i></span>${plaque(x.ref)}</span>`;
+    const thermique = (x) => `<span class="ar-e"><button type="button" class="ar-mod th" data-ma="thermique" data-ref="${esc(x.ref)}" data-mod="${esc(x.ref)}" aria-label="${esc(x.ref)} : relais thermique" title="${esc(x.ref)} : relais thermique ${esc(M.parametres(x).cal)} A (clique : test, il déclenche ; déclenché : clique pour le réarmer)"><i></i><u></u></button>${rf(x)}</span>`;
+    const SORTE_REL = { relais: ["ka", "relais"], tempo_travail: ["kt", "relais temporisé (travail)"], tempo_repos: ["kt", "relais temporisé (repos)"], telerupteur: ["tl", "télérupteur"], ssr: ["ssr", "relais statique"], module: ["sec", "module de sécurité"], rm4: ["niv", "relais de contrôle de niveau (électrodes)"] };
+    const relais = (x) => { const [c, nom] = SORTE_REL[x.type];
+      return `<span class="ar-e"><span class="ar-mod ${c}" data-rel="${esc(x.ref)}" title="${esc(x.ref)} : ${nom}">${c === "kt" ? "<u></u>" : ""}<i></i>${c === "sec" || c === "niv" ? '<i class="k"></i>' : ""}</span>${plaque(x.ref)}</span>`; };
     const api = (x) => { const noms = SA ? SA.validerProg(x.prog).noms || {} : {};
       const ne = x.p && x.p.modele === "zelio" ? 12 : 8;   // le module logique (Zelio) : 12 entrées
       const leds = (t, a) => { let h = ""; for (let k = 0; k < (t === "i" ? ne : 8); k++) { const n = noms[a + k]; h += `<i class="ar-led ${t}" data-${t}="${k}" title="${a}${k}${n ? " : " + esc(n) : ""}"><u>${k}</u>${n ? `<small>${esc(String(n).slice(0, 5))}</small>` : ""}</i>`; } return h; };
-      return `<div class="ar-api" data-api="${esc(x.ref)}"><div class="ar-api-t">${plaque(x.ref)}<span>automate</span><i class="ar-run"></i><em>RUN</em></div><div class="ar-es"><span>entrées</span>${leds("i", "%I0.")}</div><div class="ar-es"><span>sorties</span>${leds("q", "%Q0.")}</div></div>`; };
-    const vari = (x) => `<span class="ar-e"><span class="ar-var" data-var="${esc(x.ref)}"><output>0 Hz</output><i></i></span>${plaque(x.ref)}</span>`;
-    const km = (x) => `<span class="ar-e"><span class="ar-km" data-km="${esc(x.ref)}"><i></i></span>${plaque(x.ref)}</span>`;
-    const facade = (V.length ? `<div class="ar-rang">${V.map(voyant).join("")}</div>` : "") + (B.length ? `<div class="ar-rang">${B.map(bouton).join("")}</div>` : "");
-    const rail = A.map(api).join("") + (U.length || K.length ? `<div class="ar-rail">${U.map(vari).join("")}${K.map(km).join("")}</div>` : "");
-    return `<div class="ma-armoire" id="ma-armoire" role="group" aria-label="L'armoire électrique"><p class="ar-aide"><b>L'armoire.</b> Clique sur une étiquette pour écrire le nom de l'élément.</p><div class="ar-caisson"><i class="ar-ch a"></i><i class="ar-ch b"></i>`
-      + `<div class="ar-entete">${DANGER}<span class="ar-marque">Armoire de commande</span><i class="ar-serrure"></i></div>`
-      + (facade ? `<div class="ar-facade">${facade}</div>` : "") + (rail ? `<div class="ar-vitre"><div class="ar-goul"></div><div class="ar-plat">${rail}</div><div class="ar-goul"></div></div>` : "")
-      + `</div><div class="ar-socle"></div></div>`;
+      return `<div class="ar-api" data-api="${esc(x.ref)}"><div class="ar-api-t">${plaque(x.ref)}<span>${x.p && x.p.modele === "zelio" ? "module logique" : "automate"}</span><i class="ar-run"></i><em>RUN</em></div><div class="ar-es"><span>entrées</span>${leds("i", "%I0.")}</div><div class="ar-es"><span>sorties</span>${leds("q", "%Q0.")}</div></div>`; };
+    const vari = (x) => `<span class="ar-e"><span class="ar-var" data-var="${esc(x.ref)}" title="${esc(x.ref)} : ${x.type === "demarreur" ? "démarreur progressif" : "variateur de vitesse"}"><output>- - -</output><i></i></span>${plaque(x.ref)}</span>`;
+    const tt = (x) => `<span class="ar-e"><span class="ar-mod tt" data-rel="${esc(x.ref)}" title="${esc(x.ref)} : transmetteur d'alarmes"><b>GSM</b><i></i></span>${plaque(x.ref)}</span>`;
+    const rail = (h) => (h ? `<div class="ar-rail">${h}</div>` : "");
+    const dedans = rail(Q.map(protection).join("") + T.map(transfo).join("") + G.map(alim24).join("") + psu + CPI.map(cpi).join(""))
+      + rail(K.map(km).join("") + F.map(thermique).join("") + KA.map(relais).join("")) + A.map(api).join("") + rail(U.map(vari).join("") + TT.map(tt).join(""))
+      + (bornier.length ? `<div class="ar-bornier" title="Le bornier X1 : les fils qui partent vers le terrain (moteurs, capteurs…)"><b>X1</b>${bornier.slice(0, 30).map((r) => `<i title="X1:${r.borne} · fil ${esc(r.fil)} : ${esc(r.armoire)} → ${esc(r.terrain)}">${r.borne}</i>`).join("")}${bornier.length > 30 ? "<i>…</i>" : ""}</div>` : "");
+    const pieces = LA.length || MUR.length || IR.length ? `<div class="ar-pieces"><span class="ar-pieces-t">Dans les pièces</span><div class="ar-rang">${MUR.map((x) => `<span class="ar-e">${manoeuvre(x, "ar-mur " + (/^bp_/.test(x.type) ? "bp" : "inter"), "<i></i>")}${plaque(x.ref)}</span>`).join("")}`
+      + `${LA.map((x) => `<span class="ar-e"><i class="ar-lampe" data-voy="${esc(x.ref)}" title="${esc(x.ref)} : lampe"></i>${rf(x)}</span>`).join("")}`
+      + `${IR.map((x) => `<span class="ar-e"><button type="button" class="ar-irve" data-ma="basculer" data-ref="${esc(x.ref)}" data-irve="${esc(x.ref)}" aria-pressed="false" aria-label="${esc(x.ref)} : borne de recharge" title="${esc(x.ref)} : borne de recharge (clique : brancher ou débrancher la voiture)"><i></i><u></u></button>${rf(x)}</span>`).join("")}</div></div>` : "";
+    const aide = hab ? `<b>Le tableau.</b> Les disjoncteurs se manœuvrent par leur levier${MUR.length || IR.length ? ` ; dessous, ${MUR.length ? "les interrupteurs des pièces" : "la borne de recharge"} se ${MUR.length + IR.length > 1 ? "cliquent" : "clique"}` : ""}.`
+      : "<b>L'armoire.</b> Les boutons de la porte, la poignée et les appareils des rails se cliquent ; clique sur une étiquette pour écrire le nom de l'élément.";
+    return `<div class="ma-armoire${hab ? " tab" : ""}" id="ma-armoire" role="group" aria-label="${hab ? "Le tableau électrique" : "L'armoire électrique"}"><p class="ar-aide">${aide}</p><div class="ar-caisson"><i class="ar-ch a"></i><i class="ar-ch b"></i>`
+      + `<div class="ar-entete">${DANGER}<span class="ar-marque">${hab ? "Tableau électrique" : "Armoire de commande"}</span><i class="ar-serrure"></i></div>`
+      + (facade || poignee ? `<div class="ar-porte">${facade ? `<div class="ar-facade">${facade}</div>` : ""}${poignee}</div>` : "") + (dedans ? `<div class="ar-vitre"><div class="ar-goul"></div><div class="ar-plat">${dedans}</div><div class="ar-goul"></div></div>` : "")
+      + `</div><div class="ar-socle"></div>${pieces}</div>`;
+  }
+  // l'armoire seule (pas de machine) : une ligne d'état, comme pour une machine
+  function etatArmoire(E) {
+    const A = E.appareils || {}, L = S.schema.pieces.filter((x) => x.ref && A[x.ref]), vus = new Set(), une = (L2) => L2.filter((x) => !vus.has(x.ref) && vus.add(x.ref));
+    const dec = une(L.filter((x) => { const a = A[x.ref]; return (RE_PROT.test(x.type) || x.type === "thermique") && (a.declenche || a.fondu || (a.fondus || []).some(Boolean)); }));
+    if (dec.length) { const a = A[dec[0].ref], f = a.fondu || (a.fondus || []).some(Boolean);
+      return { txt: `${dec[0].ref} ${f ? "a fondu" : "a déclenché"}${dec.length > 1 ? ` (et ${dec.length - 1} autre${dec.length > 2 ? "s" : ""})` : ""} : trouve pourquoi, puis ${f ? "remplace-le" : "réarme-le"}.`, ko: true }; }
+    const sect = L.find((x) => x.type === "sectionneur" && !A[x.ref].ferme);
+    if (sect) return { txt: `Hors tension : le sectionneur ${sect.ref} est ouvert (poignée sur 0).`, ko: false };
+    const ouv = L.filter((x) => /^(disjoncteur|disj_moteur|differentiel)$/.test(x.type) && !A[x.ref].ferme).map((x) => x.ref);
+    if (ouv.length) return { txt: `${ouv.length > 1 ? `${ouv.slice(0, -1).join(", ")} et ${ouv[ouv.length - 1]} sont ouverts : leurs départs` : `${ouv[0]} est ouvert : son départ`} ne ${ouv.length > 1 ? "sont" : "est"} plus alimenté${ouv.length > 1 ? "s" : ""}.`, ko: false };
+    const vari = L.filter((x) => /^(variateur|demarreur)$/.test(x.type)), def = vari.find((x) => A[x.ref].defaut);
+    if (def) return { txt: `${def.ref} est en défaut : regarde son afficheur, puis remets à zéro.`, ko: true };
+    const on = une(L.filter((x) => { const a = A[x.ref]; return x.type === "bobine" || /^(relais|tempo_travail|tempo_repos|ssr)$/.test(x.type) ? !!a.alim : x.type === "telerupteur" ? !!a.bascule : false; })).map((x) => x.ref);
+    const tourne = vari.filter((x) => A[x.ref].alim && Math.abs(Number(A[x.ref].fs) || 0) > 0.05).map((x) => `${x.ref} à ${nf1(Math.abs(Number(A[x.ref].fs)))} Hz`);
+    if (on.length || tourne.length) return { txt: [on.length ? `Enclenché : ${on.slice(0, 6).join(", ")}${on.length > 6 ? "…" : ""}` : "", tourne.join(", ")].filter(Boolean).join(" ; ") + ".", ko: false };
+    if (!tableau()) return { txt: L.some((x) => x.type === "bobine" || /^(relais|tempo_travail|tempo_repos|telerupteur|ssr)$/.test(x.type)) ? "Au repos : aucun contacteur n'est enclenché." : "Au repos.", ko: false };
+    return { txt: S.schema.pieces.some((x) => RE_BOUTON.test(x.type)) ? "Le tableau est prêt : clique sur les interrupteurs des pièces." : "Tout est fermé : le tableau alimente l'installation.", ko: false };
+  }
+  // la bulle de l'éditeur au lancement (l'armoire ou le tableau seuls) : courte, elle dit ce qu'on peut toucher
+  function aide(refApi) {
+    if (!S || S.L.length) return "";
+    const P = S.schema.pieces, mur = P.some((x) => RE_BOUTON.test(x.type)), ir = P.some((x) => x.type === "irve");
+    if (tableau()) return mur ? "Clique sur les interrupteurs des pièces, sous le tableau, ou sur ceux du schéma." : ir ? "Clique sur la borne pour brancher la voiture, ou sur le levier d'un disjoncteur du tableau." : "Clique sur le levier d'un disjoncteur du tableau pour l'ouvrir ou le fermer.";
+    if (refApi) return `Clique sur les boutons de l'armoire ou du schéma ; sur <b>${esc(refApi)}</b> pour voir son programme en direct.`;
+    return P.some((x) => RE_BOUTON.test(x.type)) ? "Clique sur les boutons de l'armoire (sa poignée, ses disjoncteurs…) ou sur ceux du schéma." : "Clique sur la poignée ou sur le levier des disjoncteurs de l'armoire, ou sur le schéma.";
   }
   // écrire un nom sur une étiquette : Entrée (ou un clic ailleurs) le garde, Échap l'annule
   function editer(pl) {
@@ -407,18 +505,52 @@
   const nf1 = (x) => String(Math.round(x * 10) / 10).replace(".", ",");
   function majArmoire(E) {
     const A = E.appareils || {}, z = S.el.querySelector("#ma-armoire"); if (!z) return;
-    for (const el of z.querySelectorAll("[data-etat]")) { const a = A[el.dataset.etat] || {}, on = !!(a.appuye || a.maintenu || a.actionne); el.classList.toggle("on", on); if (el.hasAttribute("aria-pressed")) el.setAttribute("aria-pressed", String(on)); }
-    for (const el of z.querySelectorAll("[data-voy]")) el.classList.toggle("on", !!(A[el.dataset.voy] || {}).alim);
-    for (const el of z.querySelectorAll("[data-km]")) el.classList.toggle("on", !!(A[el.dataset.km] || {}).alim);
+    const de = (el, k) => A[el.dataset[k]] || {};
+    for (const el of z.querySelectorAll("[data-etat]")) { const a = de(el, "etat"), on = !!(a.appuye || a.maintenu || a.actionne); el.classList.toggle("on", on); if (el.hasAttribute("aria-pressed")) el.setAttribute("aria-pressed", String(on)); }
+    for (const el of z.querySelectorAll("[data-voy]")) el.classList.toggle("on", !!de(el, "voy").alim);
+    for (const el of z.querySelectorAll("[data-km]")) { const a = de(el, "km"); el.classList.toggle("on", !!a.alim || !!a.soude); el.classList.toggle("ko", !!a.soude || !!a.grille); }
+    for (const el of z.querySelectorAll("[data-rel]")) {
+      const a = de(el, "rel"), s = a.sorte;
+      el.classList.toggle("on", s === "telerupteur" ? !!a.bascule : !!a.alim);
+      el.classList.toggle("arme", (s === "module" && !!a.sorties) || (s === "rm4" && !!a.actionne));
+      el.classList.toggle("alarme", s === "teletrans" && (a.entrees || []).some(Boolean));
+      el.classList.toggle("ko", !!a.grille || !!a.discord || !!a.ko);
+    }
+    for (const el of z.querySelectorAll("[data-irve]")) { const a = de(el, "irve"); el.classList.toggle("on", !!a.charge); el.classList.toggle("branche", !!a.branche); el.setAttribute("aria-pressed", String(!!a.branche)); }
+    for (const el of z.querySelectorAll("[data-poignee]")) { const a = de(el, "poignee"); el.classList.toggle("on", !!a.ferme); el.setAttribute("aria-pressed", String(!!a.ferme)); }
+    for (const el of z.querySelectorAll("[data-mod]")) {
+      const a = de(el, "mod"), s = a.sorte, fondus = a.fondus || [];
+      el.classList.toggle("on", s === "fusible" ? !a.fondu : s === "thermique" ? !a.declenche : s === "transfo" || s === "alim24" ? !!a.alim : s === "cpi" ? !a.alarme : !!a.ferme);
+      el.classList.toggle("dec", !!a.declenche || !!a.fondu || fondus.some(Boolean) || !!a.alarme);
+      if (s === "sectionneur") el.querySelectorAll("i").forEach((f, k) => f.classList.toggle("ko", !!fondus[k]));
+      if (s === "fusible") el.disabled = !a.fondu;
+    }
+    for (const el of z.querySelectorAll("[data-pot]")) el.style.setProperty("--pos", Math.round(Math.max(0, Math.min(1, Number(de(el, "pot").pos) || 0)) * 100));
+    for (const el of z.querySelectorAll("[data-ecran]")) {
+      const a = de(el, "ecran"), o = el.querySelector("output"), pc = S.schema.pieces.find((x) => x.ref === el.dataset.ecran), p = pc ? M.parametres(pc) : {};
+      const v = a.sorte === "regulateur" ? a.pv : a.val, u = a.sorte === "regulateur" ? " °C" : p.unite ? " " + p.unite : "";
+      const t = !a.alim ? "- - -" : a.err ? "Err" : v == null || !Number.isFinite(Number(v)) ? "- - -" : nf1(Number(v)) + u;
+      if (o.textContent !== t) o.textContent = t; el.classList.toggle("eteint", !a.alim);
+    }
     for (const el of z.querySelectorAll("[data-api]")) {
-      const a = A[el.dataset.api] || {}, I = a.entrees || [], Q = a.sorties || [];
+      const a = de(el, "api"), I = a.entrees || [], Q = a.sorties || [];
       el.classList.toggle("run", !!(a.alim && a.run)); el.classList.toggle("eteint", !a.alim);
       el.querySelectorAll("[data-i]").forEach((l, k) => l.classList.toggle("on", !!I[k])); el.querySelectorAll("[data-q]").forEach((l, k) => l.classList.toggle("on", !!Q[k]));
     }
-    for (const el of z.querySelectorAll("[data-var]")) { const a = A[el.dataset.var] || {}, f = Math.abs(a.fs != null ? a.fs : a.f || 0), t = !a.alim ? "- - -" : a.defaut ? "déf." : nf1(f) + " Hz", o = el.querySelector("output"); if (o.textContent !== t) o.textContent = t; el.classList.toggle("on", !!a.alim && f > 0.05); el.classList.toggle("eteint", !a.alim); }
+    for (const el of z.querySelectorAll("[data-var]")) {
+      const a = de(el, "var"), f = Math.abs(a.fs != null ? a.fs : a.f || 0), o = el.querySelector("output");
+      const t = !a.alim ? "- - -" : a.defaut ? "déf." : a.sorte === "demarreur" ? (a.fini ? "en ligne" : f > 0.05 ? Math.round(Math.min(1, f / 50) * 100) + " %" : "prêt") : nf1(f) + " Hz";
+      if (o.textContent !== t) o.textContent = t; el.classList.toggle("on", !!a.alim && f > 0.05); el.classList.toggle("eteint", !a.alim);
+    }
   }
 
   function monter() {
+    if (!S.L.length) {   // pas de machine : l'armoire seule
+      S.el.innerHTML = `<div class="ma-tete"><b class="ma-titre">${tableau() ? "Le tableau électrique" : "L'armoire électrique"}</b><span class="ma-etat" id="ma-etat" role="status"></span><span class="ma-act"><button type="button" class="ma-plier" data-ma="plier" aria-expanded="${!replie}" title="Réduire ou agrandir l'armoire"><span>${replie ? "Agrandir" : "Réduire"}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></span></div>`
+        + `<div class="ma-corps" id="ma-corps"${replie ? " hidden" : ""}>${armoire()}</div>`;
+      S.svg = null; S.el.classList.toggle("replie", replie); S.el.classList.add("seule"); document.body.classList.toggle("ma-replie", replie);
+      return;
+    }
     const pc = S.L[S.i], ba = pc.type === "barriere", act = ACTIONS[pc.type], sc = SCENES[pc.type];
     const onglets = S.L.length > 1 ? `<span class="ma-onglets" role="tablist" aria-label="Les machines du schéma">${S.L.map((x, k) => `<button type="button" role="tab" aria-selected="${k === S.i}" data-ma="onglet" data-k="${k}">${esc(x.ref)}</button>`).join("")}</span>` : "";
     S.el.innerHTML = `<div class="ma-tete"><b class="ma-titre">${S.L.length > 1 ? "" : `<span class="ma-rep">${esc(pc.ref)} · </span>`}${NOMS[pc.type]}</b>${onglets}<span class="ma-etat" id="ma-etat" role="status"></span>`
@@ -433,6 +565,12 @@
   function maj(E) {
     if (!S || !E) return;
     S.E = E;
+    if (!S.L.length) {
+      const et = $("ma-etat"), dit = etatArmoire(E);
+      if (et) { if (et.textContent !== dit.txt) et.textContent = dit.txt; et.classList.toggle("ko", !!dit.ko); }
+      if (!replie) majArmoire(E);
+      return;
+    }
     const pc = S.L[S.i], e = (E.pieces || {})[pc.id] || {}, c = carte(pc.ref), et = $("ma-etat");
     const dit = pc.type === "barriere" ? majBarriere(pc, e, E) : SCENES[pc.type].maj(S.svg, pc, e);
     if (et) { if (et.textContent !== dit.txt) et.textContent = dit.txt; et.classList.toggle("ko", !!dit.ko); }
@@ -445,10 +583,10 @@
      sinon en bas ; et toujours en bas quand la vue est réduite */
   function disposer() {
     const vue = $("sc-vue"); if (!S || !vue) return false;
-    const W = vue.clientWidth, H = vue.clientHeight, w = Math.round(Math.min(600, Math.max(420, W * 0.34)));   // un tiers de la feuille, entre 420 et 600 px
+    const W = vue.clientWidth, H = vue.clientHeight, w = S.L.length ? Math.round(Math.min(600, Math.max(420, W * 0.34))) : Math.round(Math.min(460, Math.max(340, W * 0.3)));   // un tiers de la feuille (l'armoire seule : un peu moins)
     const b = M.bornesDe(S.schema), ls = (b[2] - b[0]) * 10 + 110, hs = (b[3] - b[1]) * 10 + 80;
     const zc = Math.min((W - w - 20) / ls, (H - 36) / hs), zb = Math.min(W / ls, (H - 310) / (hs * 0.85));
-    const cote = !replie && window.innerWidth > 980 && W >= 860 && zc >= 0.85 * zb;
+    const cote = !replie && window.innerWidth > 980 && W >= 860 && (!S.L.length || zc >= 0.85 * zb);   // l'armoire seule, étroite et haute : toujours à côté
     const change = S.el.classList.contains("cote") !== cote || (cote && S.w !== w);
     S.w = cote ? w : 0; vue.style.setProperty("--ma-w", S.w + "px");
     S.el.classList.toggle("cote", cote); document.body.classList.toggle("ma-cote", cote);
@@ -458,7 +596,7 @@
   function mesurer() {
     if (!S) return;
     const vue = $("sc-vue"); if (vue) vue.style.setProperty("--ma-h", S.el.offsetHeight + "px");
-    if (S.L[S.i].type === "barriere" && S.svg) cadrerBarriere();
+    if (S.L.length && S.L[S.i].type === "barriere" && S.svg) cadrerBarriere();
   }
   // la place prise sur la feuille : l'éditeur cadre le schéma dans ce qui reste
   function marges() {
@@ -478,11 +616,22 @@
     el.addEventListener("click", (ev) => {
       const pl = ev.target.closest("[data-nom]"); if (pl && S) { editer(pl); return; }
       const b = ev.target.closest("[data-ma]"); if (!b || !S) return;
-      const q = b.dataset.ma, pc = S.L[S.i];
+      const q = b.dataset.ma, pc = S.L[S.i] || null;
       if (q === "plier") { replie = !replie; disposer(); monter(); maj(S.E); mesurer(); S.api.ajuster(); const p = S.el.querySelector('[data-ma="plier"]'); if (p) p.focus(); }
       else if (q === "onglet") { S.i = Math.max(0, Math.min(S.L.length - 1, +b.dataset.k || 0)); monter(); maj(S.E); mesurer(); }
       else if (q === "basculer") S.api.action(b.dataset.ref, "basculer");
-      else if (q === "agir") { const c = carte(pc.ref), bb = c && c.querySelector(`button[data-e="${b.dataset.quoi}"]`); if (bb) bb.click(); else S.api.action(pc.ref, b.dataset.quoi); }
+      else if (q === "poignee") { const a = (S.E.appareils || {})[b.dataset.ref] || {}; S.api.action(b.dataset.ref, a.ferme ? "ouvrir" : "fermer"); }
+      else if (q === "levier") { const a = (S.E.appareils || {})[b.dataset.ref] || {}; S.api.action(b.dataset.ref, a.declenche ? "rearmer" : a.ferme ? "ouvrir" : "fermer"); }
+      else if (q === "tester") S.api.action(b.dataset.ref, "tester");
+      else if (q === "thermique") { const a = (S.E.appareils || {})[b.dataset.ref] || {}; S.api.action(b.dataset.ref, a.declenche ? "rearmer" : "surcharge"); }
+      else if (q === "fusible") {   // un fusible fondu : on le remplace ; le sectionneur porte-fusibles garde la position de sa poignée
+        const r = b.dataset.ref, a = (S.E.appareils || {})[r] || {};
+        if (a.sorte === "fusible") { if (a.fondu) S.api.action(r, "rearmer"); }
+        else if ((a.fondus || []).some(Boolean)) { const ouvert = !a.ferme; S.api.action(r, "rearmer"); if (ouvert) S.api.action(r, "ouvrir"); }
+        else S.api.action(r, "basculer");
+      }
+      else if (q === "pot") { const a = (S.E.appareils || {})[b.dataset.ref] || {}, x = Number(a.pos) || 0; S.api.action(b.dataset.ref, "regler", x >= 0.999 ? 0 : Math.min(1, Math.round(x * 4 + 1) / 4)); }
+      else if (q === "agir" && pc) { const c = carte(pc.ref), bb = c && c.querySelector(`button[data-e="${b.dataset.quoi}"]`); if (bb) bb.click(); else S.api.action(pc.ref, b.dataset.quoi); }
     });
     // un bouton poussoir (ou le badge) reste appuyé tant qu'on appuie dessus
     el.addEventListener("pointerdown", (ev) => { const b = ev.target.closest("[data-tenir]"); if (!b) return; ev.preventDefault(); try { b.setPointerCapture(ev.pointerId); } catch (x) { /* rien */ } tenir(b.getAttribute("data-tenir")); });
@@ -497,22 +646,23 @@
   function demarrer(schema, E, api) {
     arreter();
     const vue = $("sc-vue"), L = ((schema && schema.pieces) || []).filter((pc) => RE_PO.test(pc.type) && pc.ref);
-    if (!vue || !L.length || !M || !SY) return false;
-    const el = document.createElement("section"); el.className = "sc-machine"; el.id = "sc-machine"; el.setAttribute("aria-label", "La machine, en grand");
+    if (!vue || !M || !SY) return false;
+    const el = document.createElement("section"); el.className = "sc-machine"; el.id = "sc-machine"; el.setAttribute("aria-label", L.length ? "La machine, en grand" : "L'armoire électrique");
     S = { schema, api, L, i: 0, el, E, sig: "", k: 0, t: 0, w: 0, tenus: new Map(), tard: {}, svg: null, cadre: false };
-    vue.appendChild(el); document.body.classList.add("machine");
+    if (!L.length && (api.seule === false || !armoire())) { S = null; return false; }   // rien à mettre dans une armoire (un schéma vide), ou la mise en service (sa fiche prend la place)
+    vue.appendChild(el); document.body.classList.add("machine"); document.body.classList.toggle("ma-seule", !L.length);
     brancher(el); disposer(); monter(); maj(E); mesurer();
     if (window.ResizeObserver) { S.ro = new ResizeObserver(() => { if (!S) return; const change = disposer(); mesurer(); if (change) S.api.ajuster(); }); S.ro.observe(el); S.ro.observe(vue); }
-    return true;
+    return L.length ? true : tableau() ? "tableau" : "armoire";   // l'armoire (ou le tableau) seule : l'éditeur le dit dans sa bulle
   }
   function arreter() {
     if (!S) return;
     if (S.ro) S.ro.disconnect();
     for (const k of Object.keys(S.tard)) clearTimeout(S.tard[k]);
     S.el.remove(); S = null;
-    document.body.classList.remove("machine", "ma-replie", "ma-cote");
+    document.body.classList.remove("machine", "ma-replie", "ma-cote", "ma-seule");
     const vue = $("sc-vue"); if (vue) { vue.style.removeProperty("--ma-h"); vue.style.removeProperty("--ma-w"); }
   }
 
-  window.SchemasMachine = { demarrer, maj, arreter, marges, ouverte: () => !!S, _test: { bout, pt, sceneBarriere } };
+  window.SchemasMachine = { demarrer, maj, arreter, marges, aide, ouverte: () => !!S, _test: { bout, pt, sceneBarriere } };
 })();
