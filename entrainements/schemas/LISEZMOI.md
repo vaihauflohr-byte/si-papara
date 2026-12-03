@@ -1,5 +1,11 @@
 # Atelier schémas — dessiner un schéma électrique, puis le simuler
 
+**Nom sur le site : « Schéma simu »** (3 décembre, à la demande du professeur : « si tu peux appeler schéma simu ») :
+titre et en-tête de la page, tuiles du tableau de bord, espace prof, cartouche des images, titre des résultats envoyés
+au suivi (« Schéma simu · Défi 3 : … » ; l'espace prof reconnaît aussi les anciens « Atelier schémas · … »), accueil
+hors ligne. Les fichiers (`schemas.html`, `entrainements/schemas/`), les clés du navigateur (`schemas:…`) et les
+modules des résultats (`schemas-…`) gardent leur nom ; ce LISEZMOI dit encore « l'atelier schémas ».
+
 Page : `entrainements/schemas.html` (en ligne : https://si.ka-ilei.com/entrainements/schemas.html).
 L'équivalent de Schemaplic (et en partie de CADe SIMU) dans le navigateur, sans rien installer : on dessine le
 schéma de commande et le schéma de puissance avec les symboles normalisés (IEC 60617, comme en électrotechnique),

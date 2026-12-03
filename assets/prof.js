@@ -14,7 +14,7 @@
     { id: "bts1", nom: "BTS 1", classes: ["BTS1-ADM", "BTS1-STI"], pages: ["suivi", "depannages", "atelier", "direct", "flashs", "signalements", "eleves", "apercu"] },
     { id: "bts2", nom: "BTS 2", classes: ["BTS2-ADM", "BTS2-STI"], pages: ["devoirs", "projets", "suivi", "depannages", "atelier", "direct", "flashs", "signalements", "eleves", "apercu"] }
   ];
-  const PAGES = { bac: "Bac SI", suivi: "Suivi", competences: "Compétences", flashs: "Flashs", depannages: "Dépannages et schémas", atelier: "Atelier schémas", direct: "En direct", devoirs: "Devoirs E4", projets: "Projets",
+  const PAGES = { bac: "Bac SI", suivi: "Suivi", competences: "Compétences", flashs: "Flashs", depannages: "Dépannages et schémas", atelier: "Schéma simu", direct: "En direct", devoirs: "Devoirs E4", projets: "Projets",
     signalements: "Signalements", eleves: "Élèves et codes", apercu: "Aperçu élève" };
   const espaceDe = (n) => ESPACES.find((x) => x.classes.includes(n)) || ESPACES[0];
   const NAV = (() => { try { return JSON.parse(localStorage.getItem("sip_prof_nav")) || {}; } catch (e) { return {}; } })();
@@ -214,7 +214,7 @@
   }
   function vueDepannages() {
     const S = depannagesProf();
-    const aide = `<p class="discret">Pour en préparer un : <a href="entrainements/schemas.html">Atelier schémas</a>, ouvre un exemple ou dessine ton schéma, puis <b>Fichier → Préparer un dépannage (professeur)</b> (une panne cachée, la même pour tous) ou <b>Fichier → Préparer un schéma à compléter (professeur)</b> (ton corrigé, puis ce que l'élève doit faire). Donne le lien aux élèves : la note de chaque élève connecté arrive ici.</p>`;
+    const aide = `<p class="discret">Pour en préparer un : <a href="entrainements/schemas.html">Schéma simu</a>, ouvre un exemple ou dessine ton schéma, puis <b>Fichier → Préparer un dépannage (professeur)</b> (une panne cachée, la même pour tous) ou <b>Fichier → Préparer un schéma à compléter (professeur)</b> (ton corrigé, puis ce que l'élève doit faire). Donne le lien aux élèves : la note de chaque élève connecté arrive ici.</p>`;
     if (!S.length) return cadre(`<div class="carte"><p>Aucun dépannage ni schéma à compléter rendu${niveau ? " dans cette classe" : ""} pour l'instant.</p>${aide}</div>`);
     if (!S.some((x) => x.module === depVu)) depVu = S[0].module;
     const s = S.find((x) => x.module === depVu);
@@ -266,7 +266,7 @@
     const X = window.SchemasExemples;
     if (X && X.DEFIS) return { defis: X.DEFIS.map((d, k) => ({ id: d.id, num: k + 1, titre: d.titre, niveau: d.niveau, parcours: d.parcours })), deps: X.DEPANNAGES.map((d) => ({ id: d.id, titre: d.titre })), parcours: X.PARCOURS || [] };
     const vu = {};   // sans l'atelier : les défis que quelqu'un a réussis, dans leur ordre
-    R.filter((t) => /^schemas-defi-/.test(t.module)).forEach((t) => { const id = t.module.slice(13); if (!vu[id]) vu[id] = { id, num: infoDefi(t).num, titre: String(t.titre || "").replace(/^Atelier schémas · Défi \d+ : /, "") || id }; });
+    R.filter((t) => /^schemas-defi-/.test(t.module)).forEach((t) => { const id = t.module.slice(13); if (!vu[id]) vu[id] = { id, num: infoDefi(t).num, titre: String(t.titre || "").replace(/^(?:Atelier schémas|Schéma simu) · Défi \d+ : /, "") || id }; });
     return { defis: Object.values(vu).sort((a, b) => a.num - b.num || a.id.localeCompare(b.id)).map((d, k) => Object.assign(d, { num: d.num || k + 1 })), deps: [] };
   }
   function vueAtelier() {
@@ -284,7 +284,7 @@
       if (/^schemas-defi-/.test(t.module)) { const id = t.module.slice(13); if (!x.defis[id]) x.defis[id] = t; } else if (/^schemas-lecture-/.test(t.module)) x.lec.push(t); else if (/^schemas-dim-/.test(t.module)) x.dim.push(t); else x.deps.push(t);
     });
     const E = elevesFiltres().filter((e) => e.actif !== false || parE[e.id]);
-    const aide = `<p class="discret">Les <b>défis</b> de l'<a href="entrainements/schemas.html">atelier schémas</a> réussis par tes élèves connectés, les pannes qu'ils ont trouvées en <b>dépannage d'entraînement</b>, leurs <b>lectures de schéma</b> (questions auxquelles on répond en cliquant sur l'appareil) et leurs <b>calculs de câbles</b> (Ib, In, K, section, chute de tension : la note compte les résultats justes du premier coup). Un défi compte à sa première réussite : <span class="at-c ok">✓</span> du premier coup, sans indice ; <span class="at-c moyen">✓</span> après des essais ratés ou avec l'indice. Ces notes ne comptent pas dans la moyenne.</p>`;
+    const aide = `<p class="discret">Les <b>défis</b> de <a href="entrainements/schemas.html">Schéma simu</a> réussis par tes élèves connectés, les pannes qu'ils ont trouvées en <b>dépannage d'entraînement</b>, leurs <b>lectures de schéma</b> (questions auxquelles on répond en cliquant sur l'appareil) et leurs <b>calculs de câbles</b> (Ib, In, K, section, chute de tension : la note compte les résultats justes du premier coup). Un défi compte à sa première réussite : <span class="at-c ok">✓</span> du premier coup, sans indice ; <span class="at-c moyen">✓</span> après des essais ratés ou avec l'indice. Ces notes ne comptent pas dans la moyenne.</p>`;
     if (!R.length) { cadre(`${carteSchemasRecus()}<div class="carte"><p>Aucun défi, dépannage d'entraînement, lecture de schéma ni calcul de câbles${niveau ? " dans cette classe" : ""} pour l'instant.</p>${aide}</div>`); brancherSchemasRecus(); return; }
     const nbDefis = Object.values(parE).reduce((a, x) => a + Object.keys(x.defis).length, 0);
     const premierCoup = Object.values(parE).reduce((a, x) => a + Object.values(x.defis).filter((t) => { const i = infoDefi(t); return i.essais === 1 && !i.indice; }).length, 0);
@@ -297,17 +297,17 @@
     const depsDe = (x) => {
       if (!x || !x.deps.length) return `<td class="num discret">—</td>`;
       const moy = x.deps.reduce((a, t) => a + note20(t.score, t.score_max), 0) / x.deps.length, n = new Set(x.deps.map((t) => t.module)).size;
-      return `<td class="num" title="${esc(x.deps.map((t) => `${String(t.titre || "").replace(/^Atelier schémas · Dépannage : /, "")} : ${SIP.nb(note20(t.score, t.score_max), 3)}/20 (${SIP.fmtDate(t.fait_le)})`).join("\n"))}">${x.deps.length} panne${x.deps.length > 1 ? "s" : ""}${n > 1 ? ` <span class="discret">(${n} schémas)</span>` : ""} ${tagNote(moy)}</td>`;
+      return `<td class="num" title="${esc(x.deps.map((t) => `${String(t.titre || "").replace(/^(?:Atelier schémas|Schéma simu) · Dépannage : /, "")} : ${SIP.nb(note20(t.score, t.score_max), 3)}/20 (${SIP.fmtDate(t.fait_le)})`).join("\n"))}">${x.deps.length} panne${x.deps.length > 1 ? "s" : ""}${n > 1 ? ` <span class="discret">(${n} schémas)</span>` : ""} ${tagNote(moy)}</td>`;
     };
     const lecDe = (x) => {
       if (!x || !x.lec.length) return `<td class="num discret">—</td>`;
       const moy = x.lec.reduce((a, t) => a + note20(t.score, t.score_max), 0) / x.lec.length;
-      return `<td class="num" title="${esc(x.lec.map((t) => `${String(t.titre || "").replace(/^Atelier schémas · Lecture : /, "")} : ${SIP.nb(note20(t.score, t.score_max), 3)}/20 (${SIP.fmtDate(t.fait_le)})`).join("\n"))}">${x.lec.length} ${tagNote(moy)}</td>`;
+      return `<td class="num" title="${esc(x.lec.map((t) => `${String(t.titre || "").replace(/^(?:Atelier schémas|Schéma simu) · Lecture : /, "")} : ${SIP.nb(note20(t.score, t.score_max), 3)}/20 (${SIP.fmtDate(t.fait_le)})`).join("\n"))}">${x.lec.length} ${tagNote(moy)}</td>`;
     };
     const dimDe = (x) => {
       if (!x || !x.dim.length) return `<td class="num discret">—</td>`;
       const moy = x.dim.reduce((a, t) => a + note20(t.score, t.score_max), 0) / x.dim.length;
-      return `<td class="num" title="${esc(x.dim.map((t) => `${String(t.titre || "").replace(/^Atelier schémas · Câbles : /, "")} : ${SIP.nb(note20(t.score, t.score_max), 3)}/20 (${SIP.fmtDate(t.fait_le)})`).join("\n"))}">${x.dim.length} ${tagNote(moy)}</td>`;
+      return `<td class="num" title="${esc(x.dim.map((t) => `${String(t.titre || "").replace(/^(?:Atelier schémas|Schéma simu) · Câbles : /, "")} : ${SIP.nb(note20(t.score, t.score_max), 3)}/20 (${SIP.fmtDate(t.fait_le)})`).join("\n"))}">${x.dim.length} ${tagNote(moy)}</td>`;
     };
     const par = C.defis.map((d) => E.filter((e) => parE[e.id] && parE[e.id].defis[d.id]).length);
     // les défis sont rangés en parcours (du plus simple au plus dur) : une ligne d'en-tête les nomme, un trait les sépare
@@ -374,8 +374,8 @@
   const DIR_CHOIX = {};          // la Seconde SI a deux ateliers : celui que le professeur regarde
   const atelierDirect = (n) => { const L = ateliersDirect(n); return L.length ? (L.includes(DIR_CHOIX[n]) ? DIR_CHOIX[n] : L[0]) : null; };
   const DIRECTS = {
-    schemas: { titre: "Atelier schémas", fichiers: [["entrainements/schemas/modele.js", "SchemasModele"], ["entrainements/schemas/automate.js", "SchemasAutomate"], ["entrainements/schemas/symboles.js", "SchemasSymboles"]],
-      quoi: "schéma", lien: `l'<a href="entrainements/schemas.html">atelier schémas</a>`, fait: "schéma libre, défi, dépannage, lecture, calcul des câbles, simulation", image: (x) => imageSchema(x) },
+    schemas: { titre: "Schéma simu", fichiers: [["entrainements/schemas/modele.js", "SchemasModele"], ["entrainements/schemas/automate.js", "SchemasAutomate"], ["entrainements/schemas/symboles.js", "SchemasSymboles"]],
+      quoi: "schéma", lien: `<a href="entrainements/schemas.html">Schéma simu</a>`, fait: "schéma libre, défi, dépannage, lecture, calcul des câbles, simulation", image: (x) => imageSchema(x) },
     planeur: { titre: "Projet planeur", fichiers: [["entrainements/2si-planeur/cao.js", "Planeur3D"], ["entrainements/2si-planeur/points.js", "PlaneurPoints"]],
       quoi: "planeur", lien: `le <a href="entrainements/2si-planeur.html">projet planeur</a> (atelier d'idées et atelier 3D)`, fait: "l'étape du projet, l'idée choisie, les cases cochées", image: (x) => imagePlaneur(x) },
     robots: { titre: "Robots", fichiers: [],
@@ -1076,7 +1076,7 @@
     }).join("");
     const seances = x.E.map((t) => {
       const det = Array.isArray(t.details) ? t.details : [];
-      return `<details class="seance"><summary><b>${SIP.fmtDate(t.fait_le, true)}</b> ${esc(t.titre || t.module)} <span class="etiquette">${/^fiche-/.test(t.module) ? "Vérification de fiche" : /^flash-/.test(t.module) ? "Flash" : /^schemas-prof-/.test(t.module) ? "Dépannage (atelier schémas)" : /^schemas-cplt-/.test(t.module) ? "Schéma à compléter (atelier schémas)" : /^schemas-defi-/.test(t.module) ? "Défi (atelier schémas)" : /^schemas-dep-/.test(t.module) ? "Dépannage d'entraînement" : /^schemas-lecture-/.test(t.module) ? "Lecture de schéma" : /^schemas-dim-/.test(t.module) ? "Calcul des câbles (atelier schémas)" : /^dsb-/.test(t.module) ? "DS blanc" : /^prep-/.test(t.module) ? "Préparation du DS" : /^bac-/.test(t.module) ? "Bac SI" : LIB[t.type] || t.type}</span>
+      return `<details class="seance"><summary><b>${SIP.fmtDate(t.fait_le, true)}</b> ${esc(t.titre || t.module)} <span class="etiquette">${/^fiche-/.test(t.module) ? "Vérification de fiche" : /^flash-/.test(t.module) ? "Flash" : /^schemas-prof-/.test(t.module) ? "Dépannage (Schéma simu)" : /^schemas-cplt-/.test(t.module) ? "Schéma à compléter (Schéma simu)" : /^schemas-defi-/.test(t.module) ? "Défi (Schéma simu)" : /^schemas-dep-/.test(t.module) ? "Dépannage d'entraînement" : /^schemas-lecture-/.test(t.module) ? "Lecture de schéma" : /^schemas-dim-/.test(t.module) ? "Calcul des câbles (Schéma simu)" : /^dsb-/.test(t.module) ? "DS blanc" : /^prep-/.test(t.module) ? "Préparation du DS" : /^bac-/.test(t.module) ? "Bac SI" : LIB[t.type] || t.type}</span>
         ${tagNote(note20(t.score, t.score_max))} ${det.length ? `<span class="discret">${det.reduce((a, d) => a + nbErreurs(d), 0)} erreur(s)</span>` : ""} ${t.duree_s ? `<span class="discret">${Math.round(t.duree_s / 60)} min</span>` : ""}</summary>
         ${det.length ? `<div class="table-defil"><table><thead><tr><th>#</th><th>Question</th><th>Réponse élève</th><th>Attendu</th><th class="num">Points</th></tr></thead><tbody>${det.map((d, k) =>
           `<tr><td>${k + 1}</td><td>${esc(d.q)}</td><td>${esc(d.rep)}${d.essais > 1 ? ` <span class="discret">(${d.essais} essais)</span>` : ""}</td><td>${esc(d.attendu)}</td><td class="num">${d.bareme != null ? `${nbErreurs(d) ? "" : "✓ "}${SIP.nb(d.pts, 3)} / ${SIP.nb(d.bareme, 3)}` : nbErreurs(d) ? `✗ −${SIP.PENALITE * nbErreurs(d)}` : "✓"}</td></tr>`).join("")}</tbody></table></div>` : `<p class="discret">Pas de détail.</p>`}

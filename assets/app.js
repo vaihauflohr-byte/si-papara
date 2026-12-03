@@ -308,7 +308,7 @@
     let h = `<h2>${bts2 ? "BTS 2" : "BTS 1"} <span class="discret">${bts2 ? `ta 2e année · option ${opt}` : `ta 1re année · option ${opt}`} · rangé par unité d'épreuve</span></h2>`;
     // l'atelier schémas tout en haut, au même niveau que les épreuves (3 décembre, demande d'Olivier) : il sert à toutes, en BTS 1
     // comme en BTS 2 ; c'est dans les épreuves qu'on voit la différence (U51 : les systèmes du labo et les dépannages ; U61 · U62 : les défis projets)
-    h += `<section class="unite-bts unite-atelier"><h3 class="unite-titre"><span class="unite-code atelier">Atelier</span> Schémas <span class="discret">dessiner, câbler, programmer, simuler : pour toutes les épreuves</span></h3>
+    h += `<section class="unite-bts unite-atelier"><h3 class="unite-titre"><span class="unite-code atelier">Atelier</span> Schéma simu <span class="discret">dessiner, câbler, programmer, simuler : pour toutes les épreuves</span></h3>
         <div class="outils">${outilSchemas(s, false)}</div></section>`;
     UNITES_BTS.forEach((U) => {
       const t = T[U.id].filter(Boolean), q = Q[U.id];
@@ -338,38 +338,38 @@
       let L = []; try { L = ((JSON.parse(localStorage.getItem("schemas:parcours")) || []).find((x) => x[0] === "projets") || [])[1] || []; } catch (e) { L = []; }
       let P = {}; try { P = JSON.parse(localStorage.getItem("schemas:progres:" + ((s && s.nom) || "local"))) || {}; } catch (e) { P = {}; }
       const k = L.filter((id) => P[id]).length;
-      return tuileOutil({ href: "entrainements/schemas.html#defis=projets", ic: "schema", t: "t-elec", sur: "atelier schémas · défis projets", titre: "Schémas des projets",
+      return tuileOutil({ href: "entrainements/schemas.html#defis=projets", ic: "schema", t: "t-elec", sur: "Schéma simu · défis projets", titre: "Schémas des projets",
         sous: "télégestion, éclairage, injection, arrosage, silo : câbler, programmer, simuler", info: L.length ? `${k} / ${L.length} défis projets réussis` : n ? `${n} / ${tot} défis réussis` : "exemples et défis des projets", etat: L.length && k >= L.length ? "fait" : "" });
     }
-    return tuileOutil({ href: "entrainements/schemas.html", ic: "schema", t: "t-elec", sur: "commande · puissance · automate", titre: "Atelier schémas", sous: "dessiner un schéma, puis le simuler",
+    return tuileOutil({ href: "entrainements/schemas.html", ic: "schema", t: "t-elec", sur: "commande · puissance · automate", titre: "Schéma simu", sous: "dessiner un schéma, puis le simuler",
       info: n ? `${n} / ${tot} défis réussis` : "exemples, défis, dépannages", etat: n >= tot ? "fait" : "" });
   }
   // U51 : les dépannages de l'atelier schémas (une panne cachée dans un schéma qui marchait ; progression : schemas:depannage:<nom>)
   function outilDepannages(s) {
     let n = 0; try { n = Object.keys(JSON.parse(localStorage.getItem("schemas:depannage:" + ((s && s.nom) || "local"))) || {}).length; } catch (e) { n = 0; }
     const tot = +localStorage.getItem("schemas:nbdep") || 0;
-    return tuileOutil({ href: "entrainements/schemas.html#depannages", ic: "panne", t: "t-elec", sur: "atelier schémas · dépannages", titre: "Trouver la panne",
+    return tuileOutil({ href: "entrainements/schemas.html#depannages", ic: "panne", t: "t-elec", sur: "Schéma simu · dépannages", titre: "Trouver la panne",
       sous: "un schéma qui marchait, une panne cachée : essais, voltmètre, consignation", info: n ? `${n}${tot ? " / " + tot : ""} dépannage${n > 1 ? "s" : ""} réussi${n > 1 ? "s" : ""}` : "", etat: tot && n >= tot ? "fait" : "" });
   }
   // U51 : la station de pompage du labo (SPBE-C, platine Zelio), redessinée dans l'atelier schémas : on la fait tourner, puis on
   // trouve la panne cachée, comme au CCF (dépannage p6-spbe ; réussi : clé schemas:depannage:<nom>)
   function outilStation(s) {
     let ok = false; try { ok = !!(JSON.parse(localStorage.getItem("schemas:depannage:" + ((s && s.nom) || "local"))) || {})["p6-spbe"]; } catch (e) { ok = false; }
-    return tuileOutil({ href: "entrainements/schemas.html#depannage=p6-spbe", ic: "station", t: "t-elec", sur: "atelier schémas · système du labo", titre: "Station de pompage",
+    return tuileOutil({ href: "entrainements/schemas.html#depannage=p6-spbe", ic: "station", t: "t-elec", sur: "Schéma simu · système du labo", titre: "Station de pompage",
       sous: "la platine Zelio de la SPBE-C : fais tourner la station, puis trouve la panne cachée, comme au CCF", info: ok ? "panne trouvée" : "", etat: ok ? "fait" : "" });
   }
   // U51 : la salle de spectacle du labo (3SA, automate TSX 37), redessinée de la même façon : l'extraction deux vitesses dans un
   // îlot IT, le soufflage et le chauffage, le pupitre opérateur ; puis la panne cachée (dépannage p7-3sa)
   function outilSalle(s) {
     let ok = false; try { ok = !!(JSON.parse(localStorage.getItem("schemas:depannage:" + ((s && s.nom) || "local"))) || {})["p7-3sa"]; } catch (e) { ok = false; }
-    return tuileOutil({ href: "entrainements/schemas.html#depannage=p7-3sa", ic: "salle", t: "t-elec", sur: "atelier schémas · système du labo", titre: "Salle de spectacle",
+    return tuileOutil({ href: "entrainements/schemas.html#depannage=p7-3sa", ic: "salle", t: "t-elec", sur: "Schéma simu · système du labo", titre: "Salle de spectacle",
       sous: "la platine TSX 37 de la 3SA : règle la température au pupitre, puis trouve la panne cachée, comme au CCF", info: ok ? "panne trouvée" : "", etat: ok ? "fait" : "" });
   }
   // U51 : le banc Harmotris du labo (harmoniques, filtres), redessiné de la même façon : les éclairages et le variateur qui polluent,
   // la self, les filtres accordés, le transformateur Dyn11, l'analyseur de réseau sur les points de mesure ; puis la panne cachée (p8-harmotris)
   function outilHarmotris(s) {
     let ok = false; try { ok = !!(JSON.parse(localStorage.getItem("schemas:depannage:" + ((s && s.nom) || "local"))) || {})["p8-harmotris"]; } catch (e) { ok = false; }
-    return tuileOutil({ href: "entrainements/schemas.html#depannage=p8-harmotris", ic: "harmo", t: "t-elec", sur: "atelier schémas · système du labo", titre: "Banc Harmotris",
+    return tuileOutil({ href: "entrainements/schemas.html#depannage=p8-harmotris", ic: "harmo", t: "t-elec", sur: "Schéma simu · système du labo", titre: "Banc Harmotris",
       sous: "les harmoniques du labo : mesure-les à l'analyseur de réseau, filtre-les, puis trouve la panne cachée, comme au CCF", info: ok ? "panne trouvée" : "", etat: ok ? "fait" : "" });
   }
   // U52 : la conduite de son projet (planning, commandes et délais, risques, revues) — l'onglet Planning de son projet
@@ -785,7 +785,7 @@
         <div class="discret">Réussir l'écrit</div><div class="grand">${nbFiches}<small> fiches</small></div>
         <div class="discret">Calculer, conclure, gérer ton temps.</div></a>` : ""}
       ${(() => { const n = defisSchemas(SIP.session.get()); return `<a class="carte tuile" href="entrainements/schemas.html">
-        <div class="discret">Atelier schémas</div><div class="grand">${n ? `${n}<small> défi${n > 1 ? "s" : ""}</small>` : "Simuler"}</div>
+        <div class="discret">Schéma simu</div><div class="grand">${n ? `${n}<small> défi${n > 1 ? "s" : ""}</small>` : "Simuler"}</div>
         <div class="discret">Dessiner un schéma électrique et le simuler : contacteurs, relais, moteur.</div></a>`; })()}
     </div>`;
   }

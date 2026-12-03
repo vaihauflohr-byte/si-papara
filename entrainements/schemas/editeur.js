@@ -1565,7 +1565,7 @@
   async function envoyerService() {   // la note part dans le suivi (si l'élève est connecté), comme une lecture de schéma
     const E = svEtat, C = E && SV.casDe(E); if (!session || !E || !E.fin || E.envoi) return;
     E.envoi = "en cours"; majCarteSv();
-    const r = await envoyerAuSite({ module: "schemas-service-" + C.id, titre: "Atelier schémas · Mise en service : " + C.titre, type: "externe", score: E.note, score_max: 20,
+    const r = await envoyerAuSite({ module: "schemas-service-" + C.id, titre: "Schéma simu · Mise en service : " + C.titre, type: "externe", score: E.note, score_max: 20,
       duree_s: Math.round(((E.fin || Date.now()) - (E.debut || Date.now())) / 1000), details: SV.details(E) });
     E.envoi = r; if (E === svEtat) { garderSv(); majCarteSv(); }
   }
@@ -1655,7 +1655,7 @@
     const E = iccEtat; if (!session || !E || !E.exo || !E.fin || E.envoi) return;
     E.envoi = "en cours";
     const r = PT.calculer(PT.valider(E.exo.inst));
-    const res = await envoyerAuSite({ module: "schemas-icc-" + E.exo.id, titre: "Atelier schémas · Courts-circuits : " + E.exo.titre, type: "externe", score: PT.note(E), score_max: 20, duree_s: Math.round((E.fin - E.debut) / 1000),
+    const res = await envoyerAuSite({ module: "schemas-icc-" + E.exo.id, titre: "Schéma simu · Courts-circuits : " + E.exo.titre, type: "externe", score: PT.note(E), score_max: 20, duree_s: Math.round((E.fin - E.debut) / 1000),
       details: PT.CHAMPS.map((c) => ({ q: c.nom, rep: String(E.rep[c.k] == null ? "—" : E.rep[c.k]), attendu: String(c.sorte === "sel" ? PT.attendu(r, c.k) : PT.fr(PT.attendu(r, c.k), 1) + " " + c.unite), pts: E.pts[c.k] || 0, bareme: 2, erreurs: E.essais[c.k] || 0, essais: (E.essais[c.k] || 0) + (E.ok[c.k] ? 1 : 0) })) });
     E.envoi = res; if (E === iccEtat) { garderIcc(); if ($("d-icc").open) rendreIcc(); }
   }
@@ -1735,7 +1735,7 @@
     const E = solEtat; if (!session || !E || !E.exo || !E.fin || E.envoi) return;
     E.envoi = "en cours";
     const r = SO.simuler(E.inst);
-    const res = await envoyerAuSite({ module: "schemas-solaire-" + E.exo.id, titre: "Atelier schémas · Solaire : " + E.exo.titre, type: "externe", score: SO.note(E.echecs), score_max: 20, duree_s: Math.round((E.fin - E.debut) / 1000),
+    const res = await envoyerAuSite({ module: "schemas-solaire-" + E.exo.id, titre: "Schéma simu · Solaire : " + E.exo.titre, type: "externe", score: SO.note(E.echecs), score_max: 20, duree_s: Math.round((E.fin - E.debut) / 1000),
       details: E.exo.objectifs.map((o) => { const c = SO.objectif(r, o); return { q: o[2], rep: c.dit, attendu: "tenu", pts: c.ok ? 1 : 0, bareme: 1, erreurs: E.echecs, essais: E.echecs + 1 }; }) });
     E.envoi = res; if (E === solEtat) { garderSol(); if ($("d-solaire").open) rendreSolaire(); }
   }
@@ -1851,7 +1851,7 @@
     if (!session || !depEtat || depProf || !depEtat.trouve || /^(envoye|file|en cours)$/.test(depEtat.envoi || "")) return;
     const D = depParId(doc.dep), E = depEtat; if (!D) return;
     E.envoi = "en cours";
-    const r = await envoyerAuSite({ module: "schemas-dep-" + D.id, titre: "Atelier schémas · Dépannage : " + D.titre, type: "externe", score: noteDep(), score_max: 20, duree_s: dureeDep(), details: detailsDep(D.bareme || BAREME) });
+    const r = await envoyerAuSite({ module: "schemas-dep-" + D.id, titre: "Schéma simu · Dépannage : " + D.titre, type: "externe", score: noteDep(), score_max: 20, duree_s: dureeDep(), details: detailsDep(D.bareme || BAREME) });
     E.envoi = r; if (E === depEtat) { garderDep(); majCarteDep(); }   // l'élève a pu passer à une autre panne pendant l'envoi
   }
   /* ---------- les défis réussis, dans le suivi du professeur ---------- */
@@ -1878,7 +1878,7 @@
     try {
       for (const D of L) {
         const k = X.DEFIS.indexOf(D), p = P[D.id], ancien = p.rates == null, st = { rates: p.rates || 0, indice: !!p.indice }, note = noteDefi(st);   // ancien : réussi avant le suivi, essais pas comptés
-        const r = await envoyerAuSite({ module: "schemas-defi-" + D.id, titre: `Atelier schémas · Défi ${k + 1} : ${D.titre}`, type: "externe", score: note, score_max: 20,
+        const r = await envoyerAuSite({ module: "schemas-defi-" + D.id, titre: `Schéma simu · Défi ${k + 1} : ${D.titre}`, type: "externe", score: note, score_max: 20,
           duree_s: p.debut && p.t ? Math.min(3 * 3600, Math.max(0, Math.round((p.t - p.debut) / 1000))) : 0,
           details: [{ q: `Défi ${k + 1} : ${D.titre}`, rep: ancien ? "réussi (essais pas comptés : réussi avant l'arrivée du suivi)" : `réussi ${st.rates ? `après ${st.rates} essai${st.rates > 1 ? "s" : ""} raté${st.rates > 1 ? "s" : ""}` : "du premier coup"}${st.indice ? ", avec l'indice" : ", sans indice"}`,
             attendu: "réussi du premier coup, sans indice", pts: note, bareme: 20, erreurs: st.rates, essais: st.rates + 1, indice: st.indice, ancien, niveau: D.niveau, defi: k + 1 }] });
@@ -1946,7 +1946,7 @@
   async function envoyerLecture() {   // chaque lecture terminée part dans le suivi (s'il est connecté)
     const L = lectureParId(doc.lecture), E = lecEtat; if (!session || !L || !E || !E.fini || E.envoi) return;
     E.envoi = "en cours"; majCarteLecture();
-    const r = await envoyerAuSite({ module: "schemas-lecture-" + L.id, titre: "Atelier schémas · Lecture : " + L.titre, type: "externe", score: noteLecture(), score_max: 20,
+    const r = await envoyerAuSite({ module: "schemas-lecture-" + L.id, titre: "Schéma simu · Lecture : " + L.titre, type: "externe", score: noteLecture(), score_max: 20,
       duree_s: Math.round(((E.fin || Date.now()) - (E.debut || Date.now())) / 1000),
       details: L.questions.map((Q, i) => { const R = E.reponses[i] || { ok: false, essais: 0, pts: 0, clics: [] }; return { q: Q.q, rep: (R.clics || []).join(", ") || "—", attendu: [...new Set(Q.bon.map((b) => b[0]))].join(" ou "), pts: R.pts, bareme: 1, erreurs: R.ok ? R.essais - 1 : 2, essais: R.essais }; }) });
     E.envoi = r; if (E === lecEtat) { garderLec(); majCarteLecture(); }
@@ -3797,7 +3797,7 @@
   async function envoyerDim() {
     const E = dimEtat; if (!E || !E.exo || !E.fin || E.envoi === "envoye" || E.envoi === "en cours") return;
     E.envoi = "en cours"; majScoreDim();
-    const r = await envoyerAuSite({ module: "schemas-dim-" + E.exo.id, titre: "Atelier schémas · Câbles : " + E.exo.titre, type: "externe", score: E.note, score_max: 20,
+    const r = await envoyerAuSite({ module: "schemas-dim-" + E.exo.id, titre: "Schéma simu · Câbles : " + E.exo.titre, type: "externe", score: E.note, score_max: 20,
       duree_s: Math.max(0, Math.round((E.fin - (E.debut || E.fin)) / 1000)), details: detailsDim() });
     E.envoi = r; if (E === dimEtat) { garderDimEx(); majScoreDim(); }
   }
@@ -3875,7 +3875,7 @@
       <div class="rang"><button class="btn sec" type="button" id="dim-imprimer">Imprimer</button><button class="btn sec" type="button" id="dim-svg">Image SVG</button></div>
       <div id="dim-recap"></div>
       ${exo ? "" : `<details class="dim-prof"><summary>Professeur : donner ce calcul en exercice</summary>
-        <p class="discret">Les élèves reçoivent les données de ces départs, pas les résultats : ils calculent, l'atelier vérifie, et leur note t'arrive dans le suivi (page « Atelier schémas » de ton espace).</p>
+        <p class="discret">Les élèves reçoivent les données de ces départs, pas les résultats : ils calculent, l'atelier vérifie, et leur note t'arrive dans le suivi (page « Schéma simu » de ton espace).</p>
         <label for="dim-pt">Titre de l'exercice</label><input id="dim-pt" maxlength="80" value="${esc(schema.titre && schema.titre !== "Mon schéma" ? schema.titre : "")}" placeholder="Par exemple : le tableau de l'atelier">
         <div class="rang" style="margin-top:8px"><button class="btn" type="button" id="dim-lien">Créer le lien pour les élèves</button></div>
         <div id="dim-lien-z" hidden><input id="dim-lien-v" readonly aria-label="Lien de l'exercice"><div class="rang" style="margin-top:6px"><button class="btn sec" type="button" id="dim-copier">Copier le lien</button><a class="btn sec" id="dim-essayer" target="_blank" rel="noopener">L'essayer comme un élève</a></div></div></details>`}
@@ -4016,7 +4016,7 @@
     const date = new Date().toLocaleDateString("fr-FR");
     const qui = QUI !== "local" ? QUI : "";
     const cart = `<rect class="ca-l" x="${x0}" y="${yc}" width="${w}" height="${ch}"/>${L ? `<image href="${L}" x="${x0 + 6}" y="${yc + 5}" width="45" height="36"/>` : ""}
-      <text class="ca" x="${x0 + 58}" y="${yc + 18}" font-size="10">Lycée Tuianu Le Gayic · Papara · Atelier schémas</text>
+      <text class="ca" x="${x0 + 58}" y="${yc + 18}" font-size="10">Lycée Tuianu Le Gayic · Papara · Schéma simu</text>
       <text class="ca" x="${x0 + 58}" y="${yc + 35}" font-size="14" font-weight="700">${esc(s.titre || "Schéma")}</text>
       <text class="ca" x="${x0 + w - 8}" y="${yc + 18}" font-size="10" text-anchor="end">${esc(qui)}</text>
       <text class="ca" x="${x0 + w - 8}" y="${yc + 35}" font-size="10" text-anchor="end">${esc(date)}</text>`;
