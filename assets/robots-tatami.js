@@ -255,6 +255,22 @@
       this.fini = false; this.minuteurs = new Set(); this.debut = 0; this.cedeLe = 0;
       this.boutons = { A: false, B: false }; this.depuis = {}; this.bIR = false; this.evenements = {}; this.enCours = {};
       this.erreur = null;
+      // la télécommande du téléphone (activité « Télécommande Bluetooth ») : sur le tatami, le clavier la joue
+      this.tel = { jx: 0, jy: 0, pilote: false, enfonces: {}, presse: {}, relache: {}, curseurs: {}, roues: null };
+    }
+    telJoystick(jx, jy) {
+      const t = this.tel;
+      t.jx = jx; t.jy = jy;
+      if (!t.pilote || this.fini || !t.roues) return;
+      const c = (v) => Math.max(-100, Math.min(100, v));
+      try { Promise.resolve(!jx && !jy ? t.roues(0, 0) : t.roues(c(jy + jx), c(jy - jx))).catch(() => {}); } catch (e) { /* programme arrêté */ }
+    }
+    telBouton(n, bas) {
+      const t = this.tel;
+      if (!!t.enfonces[n] === bas || this.fini) return;
+      t.enfonces[n] = bas;
+      const f = (bas ? t.presse : t.relache)[n];
+      if (f) this.tache(f);
     }
     // ---- le temps ----
     dormir(ms) {
@@ -504,7 +520,21 @@
       roundWithPrecision: (v, n) => { const k = Math.pow(10, n || 0); return Math.round(v * k) / k; }
     });
     const enumNoms = (L) => Object.fromEntries(L.map((n) => [n, n]));
+    // la télécommande du téléphone : jouée au clavier (voir construire()), toujours « connectée » sur le tatami
+    const tel = x.tel;
+    tel.roues = roues;
+    const telephone = {
+      piloterAvecJoystick: () => { tel.pilote = true; },
+      joystickX: () => x.cede(tel.jx), joystickY: () => x.cede(tel.jy),
+      curseur: (n) => tel.curseurs[n] || 0,
+      surBouton: (b, f) => { tel.presse[b] = f; }, surBoutonRelache: (b, f) => { tel.relache[b] = f; },
+      boutonEnfonce: (b) => x.cede(!!tel.enfonces[b]),
+      montrer: () => x.cede(), ecrire: () => x.cede(), montrerNom: () => x.cede(),
+      surConnexion: (f) => x.tache(f), surDeconnexion: () => {}, estConnecte: () => true
+    };
     return {
+      telephone,
+      BoutonTelephone: { Haut: 1, Bas: 2, Gauche: 3, Droite: 4, A: 5, B: 6, C: 7, D: 8, Un: 9, Deux: 10, Trois: 11, Quatre: 12, Cinq: 13, Six: 14, Sept: 15, Huit: 16 },
       basic, input, led, music, control, loops, robot, images, radio: rien, serial: rien, pins: rien, bluetooth: rien,
       Math: M, randint: (a, b) => M.randomRange(a, b),
       Button: { A: "A", B: "B", AB: "AB" },
@@ -650,6 +680,29 @@
       el.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) bas(e); });
       el.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") haut(); });
     }
+    // la télécommande du téléphone, au clavier : flèches = joystick (à 60 %, comme la télécommande de base),
+    // A B C D et 1 à 8 = boutons du même nom
+    const FLECHES = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+    const TOUCHES = { a: 5, b: 6, c: 7, d: 8, 1: 9, 2: 10, 3: 11, 4: 12, 5: 13, 6: 14, 7: 15, 8: 16 };
+    const tenues = new Set();
+    const avecTelephone = () => P && P.x && !P.x.fini && !$("tatami").hidden && /\btelephone\./.test(P.code || "");
+    const joystick = () => {
+      let jx = 0, jy = 0;
+      tenues.forEach((k) => { jx += FLECHES[k][0]; jy += FLECHES[k][1]; });
+      P.x.telJoystick(jx * 60, jy * 60);
+    };
+    document.addEventListener("keydown", (e) => {
+      if (!avecTelephone() || e.ctrlKey || e.metaKey || e.altKey || (e.target.closest && e.target.closest("input, select, textarea"))) return;
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (FLECHES[k]) { e.preventDefault(); if (!tenues.has(k)) { tenues.add(k); joystick(); } }
+      else if (TOUCHES[k]) { e.preventDefault(); if (!e.repeat) P.x.telBouton(TOUCHES[k], true); }
+    });
+    document.addEventListener("keyup", (e) => {
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (tenues.delete(k)) { if (P && P.x && !P.x.fini) joystick(); }
+      else if (TOUCHES[k] && P && P.x) P.x.telBouton(TOUCHES[k], false);
+    });
+    window.addEventListener("blur", () => { tenues.clear(); if (P && P.x && !P.x.fini) { joystick(); Object.keys(P.x.tel.enfonces).forEach((n) => P.x.telBouton(+n, false)); } });
     $("tt-lancer").onclick = () => demarrer();
     $("tt-fermer").onclick = () => window.SIP_TATAMI.fermer();
     $("tt-arreter").onclick = () => stopper("Programme arrêté.");
@@ -739,7 +792,8 @@
       fin: () => { if (P === moi) majBoutons(); },
       relancer: () => { if (P === moi) setTimeout(demarrer, 50); }
     });
-    etat("Programme lancé : clique sur A si ton programme l'attend.");
+    etat(/\btelephone\./.test(P.code || "") ? "Programme lancé. Le téléphone, c'est ton clavier : les flèches pour le joystick, A B C D et 1 à 8 pour les boutons."
+      : "Programme lancé : clique sur A si ton programme l'attend.");
     majBoutons();
   }
   function majBoutons() {

@@ -93,6 +93,8 @@ body.rb-plein #editeur{display:block}
 .rb-envoi-btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 @media (max-width:760px){.tt-corps{flex-direction:column;align-items:stretch}.tt-terrain{width:100%;min-width:0}.tt-cote{flex:none}}
 @media (max-width:640px){.rb-barre .rb-etat,.rb-barre .rb-long{display:none}.rb-barre .rb-titre{font-size:.95rem}.rb-barre .btn{padding:6px 10px}}
+.rb-qr{display:block;margin:8px 0 2px}
+.rb-qr svg{width:150px;height:auto;background:#fff;border-radius:6px;border:1px solid var(--rule)}
 </style>
 </head>
 <body>
@@ -106,7 +108,8 @@ body.rb-plein #editeur{display:block}
   <h1>Programmer ton robot</h1>
   <p class="rb-intro">Tu programmes ton robot ici, avec les blocs de MakeCode. Les blocs de ton robot sont déjà là, en français : tu n'as rien à installer. Dans le simulateur, un robot dessiné fait ce que dit ton programme : tu vois s'il avance avant de l'envoyer au vrai robot.
     Et avec le bouton <b>tatami</b>, ton programme combat sur un vrai tatami de sumo dessiné, contre un adversaire à pousser dehors.
-    Le mBot et le Rover se programment avec les mêmes blocs : la page traduit ton programme et l'envoie au robot par son câble USB.</p>
+    Le mBot et le Rover se programment avec les mêmes blocs : la page traduit ton programme et l'envoie au robot par son câble USB.
+    Avec la <b>Télécommande Bluetooth</b> (Keyestudio et Maqueen), tu pilotes ton robot avec ton téléphone : <a href="telecommande.html">la télécommande</a>.</p>
 
   <h2>1. Ton robot</h2>
   <div class="rb-choix" id="robots"></div>
@@ -152,6 +155,7 @@ body.rb-plein #editeur{display:block}
 <script src="../assets/robots-tatami.js"></script>
 <script src="../assets/robots-arduino-base.js"></script>
 <script src="../assets/robots-arduino.js"></script>
+<script src="../assets/qrcode.js"></script>
 <script src="../assets/robots.js"></script>
 </body>
 </html>

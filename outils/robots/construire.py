@@ -26,6 +26,8 @@ ROBOTS = ["keyestudio", "maqueen", "mbot", "rover"]
 NOMS = {"keyestudio": "Robot Keyestudio", "maqueen": "Robot Maqueen", "mbot": "Robot mBot", "rover": "Robot Rover"}
 # les tutoriels de chaque robot ; le Rover n'a pas encore de capteur : pas de sumo
 TUTOS_DU_ROBOT = {"rover": []}
+# les robots à micro:bit ont l'activité « Télécommande Bluetooth » (pilote + pilote-bluetooth.ts, extension Bluetooth)
+BLUETOOTH = ["keyestudio", "maqueen"]
 TUTOS = ["sumo"]
 
 
@@ -86,6 +88,26 @@ def projet_test(robot, pilote):
     }
 
 
+def projet_bluetooth(robot, pilote):
+    # l'extension Bluetooth remplace la radio (MakeCode ne garde pas les deux) ; « aucun appairage » : le réglage
+    # « No Pairing Required » de MakeCode, pour que la page Télécommande se connecte sans appairer
+    pxt = {
+        "name": NOMS[robot] + " Bluetooth",
+        "description": "Télécommande Bluetooth : le robot obéit à la page Télécommande du site (site SI Papara)",
+        "dependencies": {"core": "*", "bluetooth": "*", "microphone": "*"},
+        "files": ["main.blocks", "main.ts", "README.md", "custom.ts"],
+        "preferredEditor": "blocksprj",
+        "yotta": {"config": {"microbit-dal": {"bluetooth": {"open": 1, "whitelist": 0, "security_level": None}}}},
+    }
+    return {
+        "pxt.json": json.dumps(pxt, ensure_ascii=False, indent=4),
+        "main.ts": lire("depart-bluetooth.ts"),
+        "main.blocks": lire("depart-bluetooth-%s.blocks" % robot),
+        "README.md": " ",
+        "custom.ts": pilote.rstrip("\n") + "\n" + lire("pilote-bluetooth.ts"),
+    }
+
+
 def main():
     donnees = {}
     for robot in ROBOTS:
@@ -95,6 +117,8 @@ def main():
             "test": projet_test(robot, pilote),
             "tutos": {t: tutoriel(t, robot, pilote) for t in TUTOS_DU_ROBOT.get(robot, TUTOS)},
         }
+        if robot in BLUETOOTH:
+            donnees[robot]["bluetooth"] = projet_bluetooth(robot, pilote)
     js = ("/* SI Papara — page Robots (entrainements/robots.html) : projets de départ et tutoriels MakeCode.\n"
           "   GÉNÉRÉ par outils/robots/construire.py : ne pas modifier à la main (modifier les fichiers de outils/robots/). */\n"
           "window.SIP = window.SIP || {};\n"

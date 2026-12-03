@@ -1,0 +1,70 @@
+<xml xmlns="http://www.w3.org/1999/xhtml">
+<block id="#ZSl0D#*Xen_,]V,jV^(" type="tel_connecte_evt" x="20" y="583">
+<statement name="HANDLER">
+<block id="t%jFpj@:rB{;8__FFinp" type="basic_show_icon">
+<field name="i">IconNames.Yes</field>
+</block>
+</statement>
+</block>
+<block id="GZ,|V^QUiM]^N?H,=FI}" type="tel_deconnecte_evt" x="20" y="698">
+<statement name="HANDLER">
+<block id="=;=~eH-NAh{j!/[:jf`g" type="basic_show_icon">
+<field name="i">IconNames.No</field>
+</block>
+</statement>
+</block>
+<block id="tJv($WDU~l}QCci$,}z^" type="tel_bouton" x="20" y="813">
+<field name="bouton">BoutonTelephone.A</field>
+<statement name="HANDLER">
+<block id="X9osc8dG5o9a/6$.9V7t" type="mqfr_phares">
+<field name="couleur">CouleurPhares.Vert</field>
+</block>
+</statement>
+</block>
+<block id="`QMT4Pk@;@:K[(E2NR5[" type="tel_bouton" x="20" y="928">
+<field name="bouton">BoutonTelephone.B</field>
+<statement name="HANDLER">
+<block id="|sUGn@WfrS|#OsXDQ~7Z" type="mqfr_phares">
+<field name="couleur">CouleurPhares.Eteints</field>
+</block>
+</statement>
+</block>
+<block id=":~[[PbK=$kU-RpxPNt#M" type="device_forever" x="20" y="329">
+<statement name="HANDLER">
+<block id="Zv@u|^Gs:|/JSx.cXUW^" type="tel_montrer">
+<value name="nom">
+<shadow type="text">
+<field name="TEXT">distance</field>
+</shadow>
+</value>
+<value name="valeur">
+<block type="mqfr_distance">
+</block>
+</value>
+<next>
+<block id="xi]Wbp/)[^5+U-7VoI%d" type="device_pause">
+<value name="pause">
+<shadow type="timePicker">
+<field name="ms">500</field>
+</shadow>
+</value>
+</block>
+</next>
+</block>
+</statement>
+</block>
+<block id="xRRgvHNlG#rZ^u`HECiY" type="pxt-on-start" x="20" y="20">
+<statement name="HANDLER">
+<block id="I?Q]@o#;F`n{0BSB|W*B" type="mqfr_arreter">
+<next>
+<block id="{h!E,}!jkVEkb[yd8O0|" type="tel_piloter">
+<next>
+<block id="^srByWKQAK#!A]#;CO`V" type="tel_nom">
+</block>
+</next>
+</block>
+</next>
+</block>
+</statement>
+</block>
+</xml>

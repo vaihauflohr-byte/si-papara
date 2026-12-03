@@ -766,6 +766,41 @@ peut ni rester sur le tatami ni trouver l'adversaire).
 - Vérifications : 13 de plus dans `tester-vm.js` (broches, lumière, le programme de test d'un bout à l'autre, les
   messages), 10 de plus sur la page, compilation dans MakeCode (programme de test et de départ).
 
+### Télécommande Bluetooth : piloter le robot avec le téléphone (2 décembre)
+
+Demande : « que l'on puisse commander via le téléphone à distance », avec une partie du site qui fait la télécommande.
+Robots à micro:bit seulement (Keyestudio, Maqueen) : le mBot et le Rover n'ont pas de Bluetooth.
+
+- **Activité « Télécommande Bluetooth »** sur la page Robots (Keyestudio, Maqueen) : un projet MakeCode à part
+  (`MK.<robot>.bluetooth`, gardé sur le compte comme les autres, activité `bluetooth`), avec l'extension Bluetooth de
+  MakeCode **sans la radio** (la micro:bit fait l'un ou l'autre) et le réglage « No Pairing Required » (aucun
+  appairage : `yotta.config.microbit-dal.bluetooth.open = 1`). Ses blocs : ceux du robot + la catégorie bleue
+  **Téléphone** (`outils/robots/pilote-bluetooth.ts`, ajouté à `custom.ts` par `construire.py`) : piloter le robot avec
+  le joystick, joystick gauche-droite / arrière-avant, curseur n° 1 à 4, lorsque le bouton ▲ ▼ ◀ ▶ A B C D 1 à 8 est
+  pressé / relâché, bouton enfoncé, montrer sur le téléphone `nom = valeur`, écrire sur le téléphone, montrer le nom
+  Bluetooth, lorsque le téléphone se connecte / se déconnecte, téléphone connecté. Programme de départ
+  (`depart-bluetooth.ts`) : le joystick pilote, A phares verts, B phares éteints, la distance part au téléphone.
+- **Sécurité** : connexion perdue → le robot s'arrête ; plus rien du joystick depuis 1 s (téléphone en veille) → il
+  s'arrête aussi (la page redit la position du joystick toutes les 0,3 s tant qu'on le tient).
+- **La page Télécommande** (`entrainements/telecommande.html` + `assets/telecommande.js`) : Web Bluetooth, service UART
+  de la micro:bit (6E400001 ; la page reconnaît la caractéristique qui s'écrit et celle qui parle). Lignes de texte :
+  page → robot `J,x,y` (joystick, -100 à 100, une position toutes les 60 ms au plus), `P,n` / `R,n` (bouton n de 1 à
+  16 enfoncé / relâché), `C,n,v` (curseur) ; robot → page `V,nom,valeur`, `T,texte`. « Modifier » : chaque élève dessine
+  sa télécommande (boutons avec texte et couleur, un joystick avec sa vitesse max, curseurs, affichages, messages),
+  gardée dans le navigateur et dans l'adresse (`#t=…`) ; « Ouvrir sur mon téléphone » montre un code QR de cette
+  adresse. Au clavier : flèches, espace, A B C D, 1 à 8. L'écran reste allumé pendant le pilotage.
+- **Où ça marche** : Chrome sur Android ; Chrome ou Edge sur un ordinateur avec Bluetooth. iPhone / iPad : Safari et
+  Chrome n'ont pas Web Bluetooth : application gratuite **Bluefy**. Sinon la page le dit (et on peut quand même dessiner
+  sa télécommande). micro:bit V2 conseillée (sur une V1, le Bluetooth laisse peu de mémoire).
+- **Tatami** : dans cette activité, le clavier joue le téléphone (flèches = joystick à 60 %, A B C D et 1 à 8 = boutons).
+- Code QR : `assets/qrcode.js` (« qrcode-generator » 1.4.4 de Kazuhiko Arase, licence MIT).
+- Base : l'activité `bluetooth` est acceptée par `robots_eleves` et `robot_garder` (`supabase/robots.sql`, rejouable).
+- Vérifications : 34 de plus dans `tester-pilotes.js` (ce que fait chaque ligne reçue, sur les deux robots : roues,
+  bornes, boutons, curseurs, arrêts de sécurité, réponses), 7 dans `tester-tatami.js`, 53 sur les pages avec une
+  fausse micro:bit Bluetooth (connexion, boutons, joystick, cadence, clavier, réponses découpées, HTML reçu, perte de
+  connexion, modification, code QR, téléphone, navigateur sans Bluetooth, activité, tatami). **Pas encore essayé avec
+  un vrai robot et un vrai téléphone.**
+
 ## 5. Ajouter du contenu
 
 Un fichier par groupe de séquences dans `contenu/` (ex. `1si-s3.js`, `tsi-s8.js`). Un module = un chapitre, avec `sequence` (regroupement à l'écran), `competences` (codes de `competences.js`), ses questions et ses mini-fiches :
@@ -839,6 +874,7 @@ assets/               moteur (notation /20), données, styles, connecteur
 contenu/illus-tsi.js  les dessins et les indices des « questions de cours » de Terminale (SIP.ILLUS), posés par moteur.js
 contenu/illus-1si.js  les mêmes pour la Première
 entrainements/robots.html  page Robots (MakeCode dans le site) + assets/robots.js + assets/makecode-embed.js (MIT, micro:bit Foundation)
+entrainements/telecommande.html  Télécommande Bluetooth des robots (assets/telecommande.js, code QR : assets/qrcode.js, MIT)
 contenu/robots.js     projets de départ, programmes « Tester le robot » et tutoriels des robots (généré par outils/robots/construire.py, sources dans outils/robots/ ; banc d'essai des blocs : outils/robots/tester-pilotes.js)
 outils/hors-ligne/    le dossier des deux ateliers sans internet : construire.py fabrique telechargements/si-papara-ateliers-hors-ligne.zip
                       + figures-apercu.js (figures des signalements dans prof.html) + icones/ (icônes de l'appli)

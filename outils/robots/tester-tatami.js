@@ -244,6 +244,32 @@ const ecranTexte = (l) => l.map((v) => (v ? 1 : 0)).join("");
     verif("programme avec tous les nouveaux blocs : il tourne, le robot avance", !erreur && m.robot.vg > 0, erreur ? erreur.message : "roues " + m.robot.vg.toFixed(0));
   }
 
+  console.log("\nTélécommande Bluetooth : sur le tatami, le clavier joue le téléphone (le programme de départ de l'activité)");
+  {
+    const m = T.nouveauMonde("keyestudio", "aucun");
+    let erreur = null; const ecrans = [];
+    const code = fs.readFileSync(path.join(__dirname, "depart-bluetooth.ts"), "utf8");
+    const x = T.lancer(m, T.traduire(ts, code), { ecran: (l) => ecrans.push(ecranTexte(l)), erreur: (e) => { erreur = e; } });
+    await tourner(m, 300, null, x);
+    verif("le programme tourne ; le « téléphone » du tatami est connecté (coche sur l'écran)", !erreur && ecrans.includes("0000000001000101010001000"), erreur ? erreur.message : ecrans.slice(-1)[0]);
+    verif("tant que personne ne touche au joystick, le robot ne bouge pas", m.robot.vg === 0 && m.robot.vd === 0);
+    const x0 = m.robot.x, y0 = m.robot.y;
+    x.telJoystick(0, 60);
+    await tourner(m, 400, null, x);
+    verif("flèche du haut (joystick vers l'avant, 60 %) : le robot avance", m.robot.vg > 0 && m.robot.vg === m.robot.vd && Math.hypot(m.robot.x - x0, m.robot.y - y0) > 2, "roues " + m.robot.vg.toFixed(0) + " / " + m.robot.vd.toFixed(0));
+    x.telJoystick(60, 0);
+    await tourner(m, 50, null, x);
+    verif("flèche de droite : il tourne sur place vers la droite", m.robot.vg > 0 && m.robot.vd < 0);
+    x.telJoystick(0, 0);
+    await tourner(m, 50, null, x);
+    verif("flèche lâchée : il s'arrête", m.robot.vg === 0 && m.robot.vd === 0);
+    x.telBouton(5, true); await tourner(m, 100, null, x); x.telBouton(5, false);
+    verif("touche A : le bouton A du téléphone allume les phares en vert", m.robot.phares.join() === "0,255,0", m.robot.phares.join());
+    x.telBouton(6, true); await tourner(m, 100, null, x); x.telBouton(6, false);
+    verif("touche B : il les éteint", m.robot.phares.join() === "0,0,0", m.robot.phares.join());
+    x.arreter();
+  }
+
   console.log("\nUne boucle sans pause ne bloque pas la page");
   {
     const m = T.nouveauMonde("keyestudio", "aucun");

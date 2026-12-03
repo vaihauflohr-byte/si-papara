@@ -8,6 +8,8 @@ const ts = require("typescript");
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const os = require("os");
+const COUPE = new Error("un tour de la boucle de fond");
 
 const BROCHES = {}; for (let i = 0; i <= 20; i++) BROCHES["P" + i] = 100 + i;
 const nomBroche = (b) => Object.keys(BROCHES).find((k) => BROCHES[k] === b) || String(b);
@@ -23,7 +25,8 @@ function source(fichier, mode) {
 function microbit(fichier, preparer, mode) {
   mode = mode || "robot";
   const M = { journal: [], pca: new Array(256).fill(0), pointeur: {}, maqueen: {}, entrees: {}, sorties: {}, impulsion: 0, version: "2", attentePulse: null,
-    envois: [], surReception: null, surImpulsion: {}, duree: 0, tirage: {}, evenements: [], ecoutes: [], barrette: null, temps: 0, tirages: {} };
+    envois: [], surReception: null, surImpulsion: {}, duree: 0, tirage: {}, evenements: [], ecoutes: [], barrette: null, temps: 0, tirages: {},
+    fonds: [], couper: false, bt: { uart: false, entree: "", sortie: [], connexion: null, deconnexion: null, reception: null } };
   M.pca[0x00] = 0x11;   // PCA9685 au démarrage : en veille (SLEEP), comme le vrai circuit
   const g = {
     DigitalPin: BROCHES, AnalogPin: BROCHES,
@@ -50,7 +53,7 @@ function microbit(fichier, preparer, mode) {
     EventBusValue: { MICROBIT_EVT_ANY: 0 },
     control: {
       waitMicros: (us) => M.journal.push("attend " + us + " µs"), hardwareVersion: () => M.version,
-      deviceSerialNumber: () => 4242, inBackground: () => {},
+      deviceSerialNumber: () => 4242, deviceName: () => "zogev", inBackground: (f) => { M.fonds.push(f); },
       raiseEvent: (src, v) => { M.evenements.push([src, v]); for (const e of M.ecoutes) if (e[0] === src && (e[1] === 0 || e[1] === v)) e[2](); },
       onEvent: (src, v, f) => { M.ecoutes.push([src, v, f]); },
       simmessages: {
@@ -59,7 +62,18 @@ function microbit(fichier, preparer, mode) {
       }
     },
     Buffer: { fromUTF8: (t) => ({ toString: () => t }) },
-    basic: { pause: (ms) => M.journal.push("pause " + ms + " ms") },
+    basic: { pause: (ms) => { M.journal.push("pause " + ms + " ms"); if (M.couper) throw COUPE; }, showString: (t) => M.journal.push("défile " + t) },
+    // l'extension Bluetooth de MakeCode (service UART) : ce que le téléphone écrit arrive dans « entree »
+    bluetooth: {
+      startUartService: () => { M.bt.uart = true; },
+      onBluetoothConnected: (f) => { M.bt.connexion = f; },
+      onBluetoothDisconnected: (f) => { M.bt.deconnexion = f; },
+      onUartDataReceived: (d, f) => { M.bt.delim = d; M.bt.reception = f; },
+      uartReadUntil: (d) => { const i = M.bt.entree.indexOf(d); const l = M.bt.entree.slice(0, i); M.bt.entree = M.bt.entree.slice(i + d.length); return l; },
+      uartWriteString: (t) => { M.bt.sortie.push(t); }
+    },
+    serial: { delimiters: (d) => d },
+    Delimiters: { NewLine: "\n" },
     input: { lightLevel: () => 128, runningTime: () => M.temps },
     Math: Object.assign(Object.create(Math), {
       map: (v, a, b, c, d) => ((v - a) * (d - c)) / (b - a) + c,
@@ -73,6 +87,9 @@ function microbit(fichier, preparer, mode) {
   vm.runInContext(js, ctx, { filename: fichier });
   if (preparer) preparer(M);
   M.lancer = (code) => vm.runInContext(code, ctx);
+  // Bluetooth : une ligne écrite par le téléphone ; la connexion ; un tour de la dernière boucle de fond
+  M.recevoir = (ligne) => { M.bt.entree += ligne + "\n"; M.bt.reception(); };
+  M.tour = () => { M.couper = true; try { M.fonds[M.fonds.length - 1](); } catch (e) { if (e !== COUPE) throw e; } finally { M.couper = false; } };
   M.voie = (n) => M.pca[0x08 + 4 * n] | ((M.pca[0x09 + 4 * n] & 0x0f) << 8);
   M.voies = (L) => L.map((n) => M.voie(n));
   M.ecrits = () => M.journal.filter((l) => /^(ecrit|attend|pause|pulseIn)/.test(l)).join(" ; ");
@@ -254,6 +271,70 @@ for (const [R, F, produit, contact] of [["Keyestudio", PK, 0x3c767e02, 8], ["Maq
 }
 { const m = microbit(PK, null, "robot"); m.lancer("robot.avancer(50); robot.ligne(CoteRobot.Gauche); robot.distance()");
   attendu("sur le robot : aucun message au simulateur", m.envois.length, 0); }
+
+// =====================================================================
+console.log("\nTÉLÉCOMMANDE BLUETOOTH (pilote-bluetooth.ts, ajouté au pilote du robot) — ce que la page Télécommande envoie");
+console.log("  J,x,y joystick ; P,n / R,n bouton enfoncé / relâché ; C,n,v curseur — et ce que le robot répond : V,nom,valeur ; T,texte");
+const PB = path.join(__dirname, "pilote-bluetooth.ts");
+const avecTelephone = (F) => {          // custom.ts du projet « Télécommande Bluetooth » : le pilote du robot, puis celui du téléphone
+  const f = path.join(os.tmpdir(), "sip-bt-" + path.basename(F));
+  fs.writeFileSync(f, fs.readFileSync(F, "utf8").replace(/\n*$/, "\n") + fs.readFileSync(PB, "utf8"));
+  return f;
+};
+const EV = 0x5251;
+for (const [R, F, voies] of [["Keyestudio", PK, (m) => m.voies([0, 1, 2, 3])], ["Maqueen", PM, (m) => [m.maqueen[0x00], m.maqueen[0x02]]]]) {
+  const FB = avecTelephone(F);
+  const BT = () => microbit(FB);
+  const comme = (ordres) => { const m = microbit(F); m.lancer(ordres); return voies(m); };     // le même robot, piloté par ses blocs
+  { const m = BT();
+    attendu(R + " : le service Bluetooth démarre avec le robot (sans attendre un bloc)", [m.bt.uart, typeof m.bt.reception, m.bt.delim], [true, "function", "\n"]);
+    m.bt.connexion();
+    attendu(R + " : un téléphone se connecte → évènement « connecté »", m.evenements.slice(-1), [[EV, 200]]);
+    m.recevoir("J,0,60");
+    attendu(R + " : sans « piloter avec le joystick », le joystick ne fait pas rouler le robot", voies(m), comme(""));
+    attendu(R + " : … mais le programme le lit (gauche-droite, arrière-avant)", [m.lancer("telephone.joystickX()"), m.lancer("telephone.joystickY()")], [0, 60]); }
+  { const m = BT(); m.lancer("telephone.piloterAvecJoystick()"); m.bt.connexion();
+    m.recevoir("J,0,60");
+    attendu(R + " : J,0,60 → avance à 60 % (comme « avancer à 60 % »)", voies(m), comme("robot.avancer(60)"));
+    m.recevoir("J,60,0");
+    attendu(R + " : J,60,0 → tourne sur place vers la droite (roues 60 / -60)", voies(m), comme("robot.roues(60, -60)"));
+    m.recevoir("J,50,80");
+    attendu(R + " : J,50,80 → virage : roue gauche 100 % (130 borné), droite 30 %", voies(m), comme("robot.roues(100, 30)"));
+    m.recevoir("J,-40,-60");
+    attendu(R + " : J,-40,-60 → recule en tournant (roues -100 / -20)", voies(m), comme("robot.roues(-100, -20)"));
+    m.recevoir("J,0,0");
+    attendu(R + " : J,0,0 (joystick lâché) → arrêt", voies(m), comme("robot.arreter()"));
+    m.recevoir("J,300,-500");
+    attendu(R + " : J,300,-500 → lu borné à 100 / -100", [m.lancer("telephone.joystickX()"), m.lancer("telephone.joystickY()")], [100, -100]);
+    m.temps = 0; m.recevoir("J,0,60"); m.temps = 900; m.tour();
+    attendu(R + " : le téléphone redit le joystick à temps (0,9 s) → le robot roule encore", voies(m), comme("robot.avancer(60)"));
+    m.temps = 1100; m.tour();
+    attendu(R + " : plus rien du joystick depuis plus d'1 s → le robot s'arrête tout seul", [voies(m), m.lancer("telephone.joystickY()")], [comme("robot.arreter()"), 0]);
+    m.recevoir("J,0,60"); m.recevoir("P,5"); m.bt.deconnexion();
+    attendu(R + " : connexion perdue → arrêt, boutons relâchés, évènement « déconnecté »",
+      [voies(m), m.lancer("telephone.boutonEnfonce(BoutonTelephone.A)"), m.evenements.slice(-1)[0]], [comme("robot.arreter()"), false, [EV, 201]]); }
+  if (R === "Keyestudio") {
+    const m = BT(); const vus = [];
+    m.lancer("telephone.surBouton(BoutonTelephone.A, () => {}); telephone.surBoutonRelache(BoutonTelephone.A, () => {})");
+    m.ecoutes.forEach((e) => { const f = e[2]; e[2] = () => { vus.push(e[1]); f(); }; });
+    m.recevoir("P,5");
+    attendu("P,5 → « lorsque le bouton A du téléphone est pressé », et « bouton A enfoncé » vrai", [vus.slice(), m.lancer("telephone.boutonEnfonce(BoutonTelephone.A)")], [[5], true]);
+    m.recevoir("R,5");
+    attendu("R,5 → « … est relâché », et « bouton A enfoncé » faux", [vus.slice(), m.lancer("telephone.boutonEnfonce(BoutonTelephone.A)")], [[5, 105], false]);
+    m.recevoir("P,16"); m.recevoir("P,0"); m.recevoir("P,17"); m.recevoir("P,x");
+    attendu("boutons 1 à 16 seulement (P,16 compte ; P,0, P,17, P,x ignorés)", [m.lancer("telephone.boutonEnfonce(BoutonTelephone.Huit)"), m.evenements.filter((e) => e[0] === EV).map((e) => e[1])], [true, [5, 105, 16]]);
+    m.recevoir("C,2,75"); m.recevoir("C,5,9"); m.recevoir("C,0,9");
+    attendu("C,2,75 → curseur n° 2 = 75 (curseurs 1 à 4 seulement)", [1, 2, 3, 4].map((n) => m.lancer("telephone.curseur(" + n + ")")), [0, 75, 0, 0]);
+    m.recevoir(""); m.recevoir("J"); m.recevoir("Z,1,2"); m.recevoir("J,a,b");
+    attendu("lignes abîmées : sans effet, sans erreur", [m.lancer("telephone.joystickX()"), m.lancer("telephone.joystickY()")], [0, 0]);
+    m.lancer('telephone.montrer("distance", 42)');
+    attendu("« montrer sur le téléphone » sans téléphone connecté : rien n'est envoyé", m.bt.sortie, []);
+    m.bt.connexion(); m.lancer('telephone.montrer("distance", 42); telephone.ecrire("bonjour")');
+    attendu("téléphone connecté : V,distance,42 puis T,bonjour", m.bt.sortie, ["V,distance,42\n", "T,bonjour\n"]);
+    m.lancer("telephone.montrerNom()");
+    attendu("« montrer le nom Bluetooth » fait défiler le nom de la micro:bit", m.journal.slice(-1), ["défile zogev"]);
+  }
+}
 
 console.log(`\n${ok} vérifications conformes, ${ko} écart${ko > 1 ? "s" : ""}`);
 process.exit(ko ? 1 : 0);
