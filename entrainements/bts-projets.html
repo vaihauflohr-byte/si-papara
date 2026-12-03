@@ -1280,6 +1280,8 @@ dl.qr dd{margin:2px 0 0;color:var(--ink-2);font-style:italic}
   function route() {
     const h = location.hash.replace(/^#\/?/, "");
     if (h === "depot") { vueDepotSeul(); indicateur(); return; }
+    const mo = /^(projet|dossiers|planning|mes|risques|grilles)$/.exec(h);   // liens du tableau de bord (U52 : planning ; U61 · U62 : dossiers) : l'onglet de son projet
+    if (mo && monProjet()) { location.replace("#/p/" + monProjet() + "/" + mo[1]); return; }
     const m = /^p\/([A-Z]\d{1,2}(?:-\d{1,2})?)(?:\/([a-z0-9]+))?/.exec(h);
     if (m && projet(m[1])) vueProjet(projet(m[1]), m[2] || "projet"); else vueAccueil();
     indicateur();
