@@ -558,12 +558,13 @@
     else b.f([xl, 22], [xl, 30], [ax - 11, 30]);
     const n = L.length, X = L.map((_, i) => ax - 2 + (o.pas || 6) * i);   // o.pas : l'écart entre deux récepteurs (une électrovanne est plus large)
     L.forEach(([k, ch], i) => {
-      const xq = ax - 9 + 2 * k, r = 31 + (n - 1 - i), x = X[i], deux = ch.length > 1;
+      const xq = ax - 9 + 2 * k + (k >= 4 ? 2 : 0), r = 31 + (n - 1 - i), x = X[i], deux = ch.length > 1;   // %Q0.4 à %Q0.7 : après C1
       b.f([xq, 30], [xq, r], [x, r], [x, deux ? 35 : 42]);
       if (deux) { b.p(ch[0][0], x, 38, ch[0][1], ch[0][2]); b.p(ch[1][0], x, 45, ch[1][1], ch[1][2]); b.f([x, 41], [x, 42]); }
       else b.p(ch[0][0], x, 45, ch[0][1], ch[0][2]);
       b.f([x, 48], [x, 50]);
     });
+    if (L.some(([k]) => k >= 4)) b.f([xl, 30], [xl, 31 + n], [ax - 1, 31 + n], [ax - 1, 30]);   // C1, le commun de %Q0.4 à %Q0.7 : la même phase, par en dessous
     b.f([X[0], 50], [X[n - 1], 50]);
     b.p("alim", X[0] + 3, 52, "", { pot: "N" });
   }
@@ -870,6 +871,9 @@
     { id: "four", titre: "Four : régulation PID de la température", niveau: "Régulation PID",
       resume: "Le régulateur REG1 lit la température du four par sa sonde PT100 B1 et commande la résistance E1 par le relais statique KS1 : sa sortie s'allume par impulsions, plus ou moins longues (période de 2 s). Consigne 150 °C, bande proportionnelle Xp 10 °C, Ti 40 s, Td 5 s. Ouvre la porte du four (carte du four) : il perd sa chaleur, le régulateur chauffe plus. Change les réglages en marche (carte de REG1) et regarde la température dans le chronogramme : sans Ti, elle reste sous la consigne ; une bande trop étroite la fait osciller.",
       construire() { return exempleFour(); } },
+    { id: "arrosage", titre: "Arrosage autonome : automate 230 V (type Zelio), pompe et trois secteurs (GRAFCET)", niveau: "Projet arrosage",
+      resume: "S1 : la pompe et le secteur 1, puis 2, puis 3, 20 s chacun. Manque d'eau (B1), pluie (B2), S2 ou F1 : tout s'arrête ; H1 signale le manque d'eau.",
+      construire() { return exempleArrosage(); } },
     { id: "silo", titre: "Silo à drêche : automate 230 V (type LOGO!), vis et vanne (GRAFCET)", niveau: "Projet silo",
       resume: "S1 : la vanne s'ouvre, puis la vis tourne ; l'automate compte ses tours (B3) et arrête à 50 tours (1 000 kg dans la remorque). Sans remorque, vanne fermée ou silo vide, rien ne part ; S2 arrête tout.",
       construire() { return exempleSilo(); } },
@@ -1236,6 +1240,35 @@
     sortiesP(b, ax, [[0, [["bobine", "KM1", { nom: "Vis", tension: "230~" }]]], [1, [["electrovanne", "YV1", { nom: "Vanne", tension: "230~" }]]],
       [2, [["voyant", "H1", { nom: "Chargement", couleur: "vert", tension: "230~" }]]], [3, [["voyant", "H2", { nom: "Défaut", couleur: "rouge", tension: "230~" }]]]], { fusible: "F2", pas: 8 });
     b.p("silo", 98, 41, "PO1", Object.assign({ vis: "M1", vanne: "YV1", ouverte: "B1", fermee: "B2", rotation: "B3", remorque: "B4", bas: "B5", stock: 60, course: 2, kgtour: 20, tour: 1 }, o.silo || {}));
+    return b.s;
+  }
+
+  /* ---------- l'arrosage autonome (2 décembre, projet « irrigation autonome » avec un Zelio) : un automate 230 V, la pompe
+     KM1-M1 et trois secteurs (électrovannes YV1 à YV3), arrosés l'un après l'autre. S1 (départ) : si l'eau ne manque pas (B1),
+     s'il ne pleut pas (B2) et si F1 est bon ; 20 s par secteur (en vrai, des minutes, et l'horloge de l'automate donne le
+     départ). S2 (arrêt), le manque d'eau, la pluie ou F1 arrêtent tout ; H1 : manque d'eau ou relais thermique. ---------- */
+  const NOMS_ARROSAGE = { "%I0.0": "S1", "%I0.1": "S2", "%I0.2": "B1", "%I0.3": "B2", "%I0.4": "F1", "%Q0.0": "KM1", "%Q0.1": "YV1", "%Q0.2": "YV2", "%Q0.3": "YV3", "%Q0.4": "H1" };
+  function progArrosage(duree) {
+    const d = duree || 20, stop = "/S2 + B1 + B2 + /F1";
+    return { lang: "grafcet", noms: Object.assign({}, NOMS_ARROSAGE), grafcet: {
+      etapes: [{ n: 0, init: true, com: "attente", actions: [{ t: "n", v: "%Q0.4", si: "B1 + /F1" }] },
+        { n: 1, com: "secteur 1", actions: [{ t: "n", v: "%Q0.0" }, { t: "n", v: "%Q0.1" }] },
+        { n: 2, com: "secteur 2", actions: [{ t: "n", v: "%Q0.0" }, { t: "n", v: "%Q0.2" }] },
+        { n: 3, com: "secteur 3", actions: [{ t: "n", v: "%Q0.0" }, { t: "n", v: "%Q0.3" }] }],
+      transitions: [{ de: [0], vers: [1], r: "S1 · /B1 · /B2 · F1" }, { de: [1], vers: [2], r: `t/X1/${d}s` }, { de: [2], vers: [3], r: `t/X2/${d}s` },
+        { de: [3], vers: [0], r: `t/X3/${d}s + ${stop}` }, { de: [1], vers: [0], r: stop }, { de: [2], vers: [0], r: stop }] } };
+  }
+  function exempleArrosage(o) {
+    o = o || {};
+    const b = plan(o.titre || "Arrosage autonome : automate 230 V (type Zelio), pompe et trois secteurs (GRAFCET)");
+    puissanceDirecte(b);
+    const ax = 52, ap = automate230(b, ax, progArrosage(o.duree));
+    if (o.sansProg) ap.prog = SA.validerProg({ lang: "grafcet", noms: progArrosage().noms });
+    entreesP(b, ax, [["bp_no", "S1", { nom: "Départ", num: "13-14" }], ["bp_nf", "S2", { nom: "Arrêt", num: "11-12" }], ["capteur", "B1", { nom: "Manque d'eau", num: "13-14" }],
+      ["capteur", "B2", { nom: "Pluie", num: "13-14" }], ["contact_th_nf", "F1", { num: "95-96" }]], "L");
+    sortiesP(b, ax, [[0, [["bobine", "KM1", { nom: "Pompe", tension: "230~" }]]], [1, [["electrovanne", "YV1", { nom: "Secteur 1", tension: "230~" }]]],
+      [2, [["electrovanne", "YV2", { nom: "Secteur 2", tension: "230~" }]]], [3, [["electrovanne", "YV3", { nom: "Secteur 3", tension: "230~" }]]],
+      [4, [["voyant", "H1", { nom: "Défaut", couleur: "rouge", tension: "230~" }]]]], { fusible: "F2", pas: 8 });
     return b.s;
   }
 
@@ -1937,6 +1970,24 @@
         { texte: "Débit doublé (20 m³/h) : le dosage reste à 20 mL par m³", faire: [["regler", "PO1", 20], ["mesurer", "PO1"]], attendre: 60000, verifier: { "dose:PO1": [19, 21] }, si: "La pompe suit le compteur : à débit double, deux fois plus d'impulsions, deux fois plus de coups." },
         { texte: "Bidon presque vide : la pompe s'arrête, H2 s'allume", faire: [["bidon", "PO1", 6]], attendre: 1000, verifier: { M1: false, H2: true } }
       ] },
+    { id: "d45-arrosage", titre: "Programme l'arrosage autonome", niveau: 2,
+      resume: "GRAFCET avec temporisations : trois secteurs l'un après l'autre, arrêt sur manque d'eau, pluie ou arrêt.",
+      consigne: "<p>L'arrosage est câblé sur un automate 230 V (comme le Zelio du projet) : <b>S1</b> (départ) sur %I0.0, <b>S2</b> (arrêt, à ouverture) sur %I0.1, <b>B1</b> (manque d'eau dans la cuve) sur %I0.2, <b>B2</b> (pluie) sur %I0.3, <b>F1</b> (relais thermique de la pompe, 95-96) sur %I0.4 ; <b>KM1</b> (la pompe), <b>YV1</b>, <b>YV2</b>, <b>YV3</b> (les trois secteurs) et <b>H1</b> (défaut) sur %Q0.0 à %Q0.4. Programme <b>API1</b> en GRAFCET :</p><ul><li>S1, s'il ne manque pas d'eau, s'il ne pleut pas et si F1 est bon : la pompe arrose le secteur 1 pendant 20 s, puis le secteur 2 pendant 20 s, puis le secteur 3 pendant 20 s, et s'arrête ;</li><li>un seul secteur à la fois, et la pompe tourne avec ;</li><li>S2, le manque d'eau, la pluie ou F1 : tout s'arrête ;</li><li>H1 : manque d'eau ou F1 déclenché.</li></ul><p class=\"discret\">En vrai, des minutes par secteur, et l'horloge de l'automate donne le départ. Pour essayer : clique sur B1 ou sur B2 pendant la simulation.</p>",
+      indice: "Étapes : 0 (H1 si B1 + /F1) → S1 · /B1 · /B2 · F1 → 1 (KM1, YV1) → t/X1/20s → 2 (KM1, YV2) → t/X2/20s → 3 (KM1, YV3) → t/X3/20s → 0. Et de 1, de 2 ou de 3 vers 0 : /S2 + B1 + B2 + /F1.",
+      depart() { return exempleArrosage({ titre: "Défi · L'arrosage autonome", sansProg: true }); },
+      exige: { API1: "automate", S1: "bouton", S2: "bouton", B1: "capteur", B2: "capteur", KM1: "contacteur", YV1: "electrovanne", YV2: "electrovanne", YV3: "electrovanne", H1: "voyant" },
+      etapes: [
+        { texte: "Au repos : la pompe et les secteurs à l'arrêt", verifier: { KM1: false, YV1: false, YV2: false, YV3: false, H1: false } },
+        { texte: "S1 : la pompe arrose le secteur 1", faire: [["appuyer", "S1"], ["relacher", "S1"]], attendre: 1000, verifier: { KM1: true, YV1: true, YV2: false, YV3: false }, si: "S1 · /B1 · /B2 · F1 : la pompe (KM1) et le secteur 1 (YV1)." },
+        { texte: "20 s plus tard : le secteur 2, seul", attendre: 20000, verifier: { KM1: true, YV1: false, YV2: true, YV3: false }, si: "Une temporisation de 20 s sur l'étape du secteur 1 (t/X1/20s) passe au secteur 2." },
+        { texte: "20 s plus tard : le secteur 3, seul", attendre: 20000, verifier: { KM1: true, YV2: false, YV3: true } },
+        { texte: "20 s plus tard : fin de l'arrosage", attendre: 20000, verifier: { KM1: false, YV1: false, YV2: false, YV3: false }, si: "Après le secteur 3, retour à l'étape initiale : tout s'arrête." },
+        { texte: "Il pleut (B2) ; S1 : rien ne part", faire: [["appuyer", "B2"], ["appuyer", "S1"], ["relacher", "S1"]], attendre: 2000, verifier: { KM1: false, YV1: false }, si: "Pas d'arrosage quand il pleut : /B2 dans la condition de départ." },
+        { texte: "La pluie cesse ; S1 : l'arrosage part", faire: [["relacher", "B2"], ["appuyer", "S1"], ["relacher", "S1"]], attendre: 5000, verifier: { KM1: true, YV1: true } },
+        { texte: "L'eau manque (B1) : tout s'arrête, H1 s'allume", faire: [["appuyer", "B1"]], attendre: 500, verifier: { KM1: false, YV1: false, H1: true }, si: "Le manque d'eau (B1) doit tout arrêter (la pompe ne doit pas tourner à sec) et allumer H1." },
+        { texte: "L'eau revient ; S1, puis S2 au secteur 2 : tout s'arrête", faire: [["relacher", "B1"], ["appuyer", "S1"], ["relacher", "S1"]], attendre: 25000, verifier: { KM1: true, YV2: true, H1: false } },
+        { texte: "S2 (arrêt)", faire: [["appuyer", "S2"], ["relacher", "S2"]], attendre: 500, verifier: { KM1: false, YV2: false }, si: "S2 est à ouverture : /S2 doit tout arrêter, à chaque étape." }
+      ] },
     { id: "d44-silo", titre: "Programme la LOGO! du silo à drêche", niveau: 3,
       resume: "GRAFCET : la vanne d'abord, la vis ensuite, 50 tours pour 1 000 kg, jamais de drêche par terre.",
       consigne: "<p>Le silo est câblé sur un automate 230 V (comme la LOGO! 230RCE du projet) : <b>S1</b> (chargement) sur %I0.0, <b>S2</b> (arrêt, à ouverture) sur %I0.1, <b>B1</b> (vanne ouverte) et <b>B2</b> (vanne fermée) sur %I0.2 et %I0.3, <b>B3</b> (un tour de vis) sur %I0.4, <b>B4</b> (remorque présente) sur %I0.5, <b>B5</b> (drêche en bas du silo) sur %I0.6, <b>F1</b> (relais thermique, 95-96) sur %I0.7 ; <b>KM1</b> (la vis), <b>YV1</b> (la vanne), <b>H1</b> (chargement) et <b>H2</b> (défaut) sur %Q0.0 à %Q0.3. Programme <b>API1</b> en GRAFCET :</p><ul><li>S1, avec une remorque, la vanne fermée, de la drêche et F1 bon : la vanne s'ouvre (YV1) ; H1 tout le long du chargement ;</li><li>la vis (KM1) ne tourne que <b>vanne ouverte</b> (B1) : sinon elle force contre la vanne (bourrage) ;</li><li>la vis sort 20 kg par tour : compte ses tours (B3) et arrête à <b>1 000 kg</b> ; la vanne se referme ;</li><li>S2, la remorque qui part ou F1 : la vis s'arrête et la vanne se ferme ; jamais de drêche par terre ;</li><li>H2 : silo vide (B5 à 0) ou F1 déclenché.</li></ul><p class=\"discret\">Pour essayer : « Une remorque arrive » dans la carte du silo (simulation).</p>",
@@ -1969,8 +2020,8 @@
     { id: "regulation", nom: "Réguler", court: "Régulation", resume: "La boucle fermée : régler un PID, identifier un système.", defis: ["d30-surpresseur", "d31-niveau", "d32-four", "d33-identifier"] },
     { id: "chaudiere", nom: "Chaudière vapeur", court: "Chaudière", resume: "Brûleur, pressostats, sécurités de manque d'eau, pompe alimentaire, voyants, afficheurs à seuils, alarme : le coffret d'une chaufferie.",
       defis: ["d36-bruleur", "d37-securites-chaudiere", "d38-pompe-alimentaire", "d39-voyants-chaudiere", "d40-afficheurs", "d41-alarme-chaudiere"] },
-    { id: "projets", nom: "Projets BTS", court: "Projets", resume: "Les systèmes des projets U61-U62 : l'éclairage du magasin, l'injection proportionnelle, le silo à drêche et son automate 230 V.",
-      defis: ["d42-eclairage", "d43-injection", "d44-silo"] }
+    { id: "projets", nom: "Projets BTS", court: "Projets", resume: "Les systèmes des projets U61-U62 : l'éclairage du magasin, l'injection proportionnelle, l'arrosage autonome, le silo à drêche (automates 230 V).",
+      defis: ["d42-eclairage", "d43-injection", "d45-arrosage", "d44-silo"] }
   ];
   {
     const parId = {}; DEFIS.forEach((d) => { parId[d.id] = d; });
@@ -2076,7 +2127,7 @@
       { q: "Dans la branche de KM1, clique sur le contact qui empêche KM1 et KM2 de coller ensemble.", bon: [["KM2", "contact_nf"]], expl: "KM2 21-22 au-dessus de la bobine KM1 : le verrouillage électrique, câblé en plus du programme." }] }
   ];
 
-  const API = { DEPANNAGES, EXEMPLES, DEFIS, PARCOURS, LECTURES, inversion, plan, progMA, progChariot, progVariateur, progCuve, progTapisGrafcet, progTapisLadder, progTri, progTriSurveille, exempleApiLadder, exempleApi230, exempleEclairage, exempleInjection, exempleSilo, progSilo, exempleApiGrafcet, exempleVariateurApi, exempleVariateurPot, exempleCuve, exempleVaEtVient, exempleTapis, exempleTri, exempleTriSurveille,
+  const API = { DEPANNAGES, EXEMPLES, DEFIS, PARCOURS, LECTURES, inversion, plan, progMA, progChariot, progVariateur, progCuve, progTapisGrafcet, progTapisLadder, progTri, progTriSurveille, exempleApiLadder, exempleApi230, exempleEclairage, exempleInjection, exempleSilo, progSilo, exempleArrosage, progArrosage, exempleApiGrafcet, exempleVariateurApi, exempleVariateurPot, exempleCuve, exempleVaEtVient, exempleTapis, exempleTri, exempleTriSurveille,
     progBarriere, progMonteCharge, progStation, exempleBarriere, exempleMonteCharge, exempleStation, exempleChaudiere,
     puissanceMoteurs, progFeux, exempleFeux, departDeuxPostes, departACoups, departEtoileTriangle, departCascade };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasExemples = API;
