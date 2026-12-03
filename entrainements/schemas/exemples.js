@@ -205,6 +205,17 @@
     b.f([33, 39], [33, 41], [39, 41], [39, 39]).f([36, 43], [36, 41]);
     return b.s;
   }
+  // le même marche-arrêt, programmé en logigramme (blocs) ou en texte structuré : le câblage ne change pas
+  function exempleApiLangage(lang) {
+    const s = exempleApiLadder(), ap = s.pieces.find((p) => p.type === "automate"), noms = progMA().noms, V = (v) => ({ t: "var", v });
+    ap.prog = SA.validerProg(lang === "fbd"
+      ? { lang: "fbd", noms, fbd: [
+        { com: "Marche S2, arrêt S1, auto-maintien, thermique F1", s: { t: "bob", v: "%Q0.0" }, e: { t: "et", a: [{ t: "ou", a: [V("%I0.1"), V("%Q0.0")] }, V("%I0.0"), V("%I0.2")] } },
+        { com: "Voyant de marche", s: { t: "bob", v: "%Q0.1" }, e: V("%Q0.0") }] }
+      : { lang: "st", noms, st: "(* Marche S2, arrêt S1 (à ouverture), auto-maintien, thermique F1 *)\nKM1 := (S2 OR KM1) AND S1 AND F1;\nH1 := KM1;   // voyant de marche\n" });
+    s.titre = lang === "fbd" ? "Marche-arrêt par automate (logigramme)" : "Marche-arrêt par automate (texte structuré)";
+    return s;
+  }
   // le même marche-arrêt avec l'automate 230 V : ses entrées et son alimentation sur la phase, ses sorties à relais pareilles
   function exempleApi230() {
     const b = plan("Marche-arrêt par automate 230 V (type Zelio, LOGO!)");
@@ -823,6 +834,12 @@
     { id: "api-ladder", titre: "Marche-arrêt par automate (Ladder)", niveau: "Automate",
       resume: "S1, S2 et F1 sur les entrées de API1, KM1 et H1 sur ses sorties. Le programme en Ladder fait l'auto-maintien.",
       construire() { return exempleApiLadder(); } },
+    { id: "api-fbd", titre: "Marche-arrêt par automate (logigramme)", niveau: "Automate",
+      resume: "Le même marche-arrêt, programmé avec des blocs : KM1 = (S2 OU KM1) ET S1 ET F1, comme sur un Zelio ou un M221 en FBD.",
+      construire() { return exempleApiLangage("fbd"); } },
+    { id: "api-st", titre: "Marche-arrêt par automate (texte structuré)", niveau: "Automate",
+      resume: "Le même marche-arrêt, écrit en texte structuré (ST) : KM1 := (S2 OR KM1) AND S1 AND F1;",
+      construire() { return exempleApiLangage("st"); } },
     { id: "api-230", titre: "Marche-arrêt par automate 230 V (type Zelio, LOGO!)", niveau: "Automate",
       resume: "Le même marche-arrêt, avec un automate alimenté en 230 V : ses bornes L et N, ses entrées câblées depuis la phase (pas de COM). Ses sorties à relais ne changent pas.",
       construire() { return exempleApi230(); } },

@@ -4,7 +4,7 @@ Page : `entrainements/schemas.html` (en ligne : https://si.ka-ilei.com/entrainem
 L'équivalent de Schemaplic (et en partie de CADe SIMU) dans le navigateur, sans rien installer : on dessine le
 schéma de commande et le schéma de puissance avec les symboles normalisés (IEC 60617, comme en électrotechnique),
 puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable** (programmé en **Ladder** ou en
-**GRAFCET** dans la page) et un **variateur de vitesse** (rampes, deux sens, consigne 0-10 V), et les faire travailler ensemble.
+**GRAFCET**, en **logigramme** (blocs, FBD) ou en **texte structuré** (ST) dans la page) et un **variateur de vitesse** (rampes, deux sens, consigne 0-10 V), et les faire travailler ensemble.
 
 - HTML, CSS et JavaScript « à la main » : aucune bibliothèque, aucun CDN. Une fois ouverte, la page marche sans réseau
   (le service worker du site garde chaque fichier au premier passage).
@@ -911,6 +911,29 @@ Une étape : `{ n, init, com, actions: [{ t: "n" | "s" | "r" | "inc" | "ana", v,
   désactivée en même temps reste active, évolutions fugaces jusqu'à stabilité (un front ne franchit qu'une transition) ;
   les actions continues ne sortent que dans la situation stable ; S, R et +1 s'exécutent à l'activation ; les
   temporisations `t/X2/3s` (ou `3s/X2`) comptent depuis l'activation de l'étape.
+- **Logigramme (FBD, 2 décembre, demande d'Olivier : « si je veux programmer en ladder ou grafcet ou schéma bloc »)** :
+  `prog.fbd`, une liste de réseaux `{ com, s, e }`. `e` est un arbre de blocs, lu de gauche à droite : `var` (une variable,
+  `n: 1` = entrée inversée, le petit rond), `et`, `ou` (2 à 4 entrées), `xor`, `non`, `fm`, `fd` (fronts), `sr` (S prioritaire),
+  `rs` (R prioritaire), `ton`, `tof` (`v` : %TMk, `p` en s), `ctu` (`v` : %Ck, entrées CU et R, `p` : la valeur à atteindre),
+  `cmp` (la valeur d'un compteur ou %QW0 comparée à un nombre) ; une entrée vide vaut `null` (erreur « pas branchée »,
+  sauf le R d'un compteur). `s` : `bob`, `s`, `r` ou `ana` (consigne 0-10 V), comme les sorties du Ladder. Chaque cycle
+  calcule toutes les entrées (les fronts et les tempos des branches gardent leur mémoire, `memB`, clé « réseau.chemin »),
+  puis la sortie ; `flux` donne la valeur de chaque bloc à la vue en direct. Un réseau encore vide est ignoré ; une
+  sortie écrite dans deux réseaux : alerte. Éditeur (`programme.js`, `svgFbd`, `panneauF`) : les variables à gauche,
+  les blocs en colonnes, la sortie à droite ; toucher un bloc, une entrée vide (+) ou la sortie ouvre son panneau
+  (variable et puces, « entrée inversée », mettre un bloc ici — la variable devient sa première entrée —, + ou − une
+  entrée, retard, compteur, comparaison, « Changer en », « Enlever le bloc » qui rend la place à sa première entrée).
+- **Texte structuré (ST, 2 décembre)** : `prog.st`, le texte tel qu'écrit (6 000 signes au plus), lu à la compilation
+  (`lexST`, `lireST` : un analyseur à descente récursive). `x := expr;` (sortie %Q, bit %M, consigne %QW0 bornée à 0-10) ;
+  `IF … THEN … ELSIF … ELSE … END_IF;` ; `TON(%TM0, condition, T#3S);`, `TOF(…)`, `CTU(%C0, comptage, remise_a_zero, 5);`
+  (positionnels, ou IN :=, PT :=) ; expressions : OR < XOR < AND (&) < comparaisons < + − < * / MOD < NOT, `RE( )`, `FE( )`,
+  TRUE, FALSE, `T#1S500MS` ; commentaires (* … *) et //. Les mots-clés s'écrivent en majuscules ou en minuscules.
+  Erreurs en français avec la ligne : « ; » oublié, « = » au lieu de « := », IF sans END_IF, THEN oublié, nom inconnu,
+  écrire dans une entrée, virgule décimale, TON dans une expression. Chaque cycle exécute les instructions dans
+  l'ordre ; une variable qu'aucune ligne n'écrit garde sa valeur. `flux` : les lignes exécutées (en vert dans la vue en
+  direct). Éditeur : une zone de texte avec ses numéros de ligne (une ligne en erreur : son numéro en rouge), des
+  boutons qui insèrent IF … THEN, TON( ), CTU( )…, « Partir d'un exemple » quand le texte est vide.
+- Exemples : `api-fbd` et `api-st`, le marche-arrêt de `api-ladder` programmé en logigramme et en texte structuré.
 - Le temps : les fins de temporisation sont des événements (`prochain()`), comme les relais temporisés.
 - **Variateur** (`variateur`, repère U1) : prêt quand L1, L2, L3 reçoivent trois phases (deux seulement : défaut
   `PHF`) ; le réseau sur U, V ou W, ou sur une borne de commande, le détruit. Ses bornes +24V et COM sont le +24 V et
@@ -1236,6 +1259,13 @@ Dans la page, `window.SchemasAtelier` donne accès au schéma et à la simulatio
 ## Essais
 
 Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
+- `t_langages.js` (Node, dans `/tmp/lang`, 60 contrôles) : logigramme (marche-arrêt, SR/RS, TON/TOF et leurs
+  événements, compteur et comparaison, fronts, OU exclusif, erreurs et alertes, réseau vide ignoré) ; texte structuré
+  (marche-arrêt, IF/ELSIF/ELSE, TON, CTU sur RE( ), %QW0, télérupteur, T#1S500MS, %S6, quinze messages d'erreur avec
+  leur ligne) ; validation (bloc complété, langage inconnu, arbre trop profond coupé). `e2e_langages.py` (dans
+  `/tmp/lang`, PC et téléphone, 42 contrôles) : l'exemple en logigramme, un réseau construit au doigt (ET, variable,
+  puce, entrée inversée, + une entrée, TON posée puis enlevée, suppression confirmée), le texte structuré (exemple,
+  erreur avec sa ligne en rouge, correction), la simulation en texte structuré et en logigramme avec la vue en direct.
 - `e2e_aide.py` (dans `/tmp/perf`, PC et téléphone, 22 contrôles) : « Le PID en images » ouverte depuis la carte de REG1,
   celle de U1 (surpresseur) et l'aide ; six figures, au moins sept fractions, pas de ÷ ; les mots du cours et les
   étiquettes des dessins ; elle tient dans l'écran ; elle se ferme.

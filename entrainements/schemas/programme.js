@@ -3,6 +3,7 @@
    - Ladder : une grille par réseau (5 cases de contacts, 1 case de sortie), des liaisons verticales ;
      toucher une case pour y mettre un contact, un fil ou une sortie ;
    - GRAFCET : des étapes (actions) et des transitions (réceptivités), dessinés automatiquement ;
+   - logigramme (FBD) : des blocs ET, OU, NON… en arbre, de gauche à droite ; texte structuré (ST) : une zone de texte ;
    - mnémoniques : un nom pour chaque adresse, proposé d'après le câblage du schéma ;
    - vue en direct (simulation) : réseaux sous tension en vert, étapes actives marquées d'un jeton.
    S'appuie sur SchemasModele (netlist) et SchemasAutomate (programme, compilation).
@@ -483,7 +484,8 @@
   let ctx = null;            // { id, h: { commit, schema, bulle } }
   let sel = null, nomsOuverts = false, dernierChamp = null, surSuppr = null;
   const pc = () => (ctx ? ctx.h.schema().pieces.find((q) => q.id === ctx.id) : null);
-  const prog = () => { const p = pc(); if (!p) return SA.progDefaut(); if (!p.prog || !p.prog.ladder) p.prog = SA.validerProg(p.prog); return p.prog; };
+  const complet = (q) => q && q.ladder && Array.isArray(q.fbd) && typeof q.st === "string";
+  const prog = () => { const p = pc(); if (!p) return SA.progDefaut(); if (!complet(p.prog)) p.prog = SA.validerProg(p.prog); return p.prog; };
   let tMsg = 0;
   function dire(html, ms) {
     const z = $("pg-msg"); if (!z) return;
@@ -492,8 +494,8 @@
   }
   function changer(rendu) { ctx.h.commit(); if (rendu !== false) rendre(); else { majDiag(); if (prog().lang === "grafcet") majDessinG(); } }
   function ouvrir(piece, h) {
-    ctx = { id: piece.id, h }; sel = null; surSuppr = null;
-    if (!piece.prog || !piece.prog.ladder) piece.prog = SA.validerProg(piece.prog);
+    ctx = { id: piece.id, h }; sel = null; selF = null; surSuppr = null;
+    if (!complet(piece.prog)) piece.prog = SA.validerProg(piece.prog);
     nomsOuverts = !Object.keys(piece.prog.noms).length;
     const d = $("d-prog"); $("d-prog-t").textContent = "Programmer " + (piece.ref || "l'automate");
     rendre();
@@ -502,8 +504,9 @@
   function fermer() { const d = $("d-prog"); if (d.open) { if (d.close) d.close(); else d.removeAttribute("open"); } ctx = null; }
   function resume(P0) {
     const P = SA.validerProg(P0), d = SA.analyser(P);
-    const quoi = P.lang === "ladder" ? `Ladder · ${P.ladder.length} réseau${P.ladder.length > 1 ? "x" : ""}` : `GRAFCET · ${P.grafcet.etapes.length} étape${P.grafcet.etapes.length > 1 ? "s" : ""}, ${P.grafcet.transitions.length} transition${P.grafcet.transitions.length > 1 ? "s" : ""}`;
-    const vide = P.lang === "ladder" ? !P.ladder.some((R) => R.l.some((li) => li.s || li.c.some(Boolean))) : !P.grafcet.transitions.length;
+    const nL = P.st.split("\n").filter((l) => l.trim()).length;
+    const quoi = P.lang === "ladder" ? `Ladder · ${P.ladder.length} réseau${P.ladder.length > 1 ? "x" : ""}` : P.lang === "fbd" ? `Logigramme · ${P.fbd.length} réseau${P.fbd.length > 1 ? "x" : ""}` : P.lang === "st" ? `Texte structuré · ${nL} ligne${nL > 1 ? "s" : ""}` : `GRAFCET · ${P.grafcet.etapes.length} étape${P.grafcet.etapes.length > 1 ? "s" : ""}, ${P.grafcet.transitions.length} transition${P.grafcet.transitions.length > 1 ? "s" : ""}`;
+    const vide = P.lang === "ladder" ? !P.ladder.some((R) => R.l.some((li) => li.s || li.c.some(Boolean))) : P.lang === "fbd" ? !P.fbd.some((R) => R.e) : P.lang === "st" ? !P.st.trim() : !P.grafcet.transitions.length;
     return { texte: quoi, vide, erreurs: d.erreurs.length, alertes: d.alertes.length };
   }
 
@@ -517,16 +520,18 @@
     for (let k = 0; k < 16; k++) if (!P.noms["%X" + k] && P.lang === "grafcet") dl.push(`<option value="X${k}">étape ${k}</option>`);
     C.innerHTML = `<div class="pg-msg" id="pg-msg" hidden></div><datalist id="pg-dl">${dl.join("")}</datalist>
       <div class="pg-haut">
-        <div class="seg" role="group" aria-label="Langage du programme"><button type="button" data-lang="ladder" aria-pressed="${P.lang === "ladder"}">Ladder</button><button type="button" data-lang="grafcet" aria-pressed="${P.lang === "grafcet"}">GRAFCET</button></div>
+        <div class="seg seg-lang" role="group" aria-label="Langage du programme">${[["ladder", "Ladder"], ["grafcet", "GRAFCET"], ["fbd", "Logigramme"], ["st", "Texte (ST)"]].map(([k, n]) => `<button type="button" data-lang="${k}" aria-pressed="${P.lang === k}">${n}</button>`).join("")}</div>
         <button class="btn sec" type="button" data-pg="noms" aria-expanded="${nomsOuverts}">Mnémoniques${sansNom ? ` <span class="pastille">${sansNom}</span>` : ""}</button>
         <span class="pg-espace"></span>
         <button class="btn sec" type="button" data-pg="aide" aria-expanded="false">Comment ça marche</button>
       </div>
-      <div class="pg-aide" id="pg-aide" hidden>${P.lang === "ladder" ? AIDE_LADDER : AIDE_GRAFCET}</div>
+      <div class="pg-aide" id="pg-aide" hidden>${({ ladder: AIDE_LADDER, fbd: AIDE_FBD, st: AIDE_ST })[P.lang] || AIDE_GRAFCET}</div>
       <div class="pg-noms" id="pg-noms"${nomsOuverts ? "" : " hidden"}>${tableNoms(P, cab, sansNom)}</div>
       <div class="pg-diag" id="pg-diag"></div>
-      <div class="pg-zone" id="pg-zone">${P.lang === "ladder" ? htmlLadder(P) : htmlGrafcet(P)}</div>`;
+      <div class="pg-zone" id="pg-zone">${P.lang === "ladder" ? htmlLadder(P) : P.lang === "fbd" ? htmlFbd(P) : P.lang === "st" ? htmlSt(P) : htmlGrafcet(P)}</div>`;
     majDiag();
+    const st = $("st-txt"); if (st) st.addEventListener("scroll", () => { const g = $("st-num"); if (g) g.scrollTop = st.scrollTop; });
+    if (selF && selF.focus) { const i = $("fb-v") || $("fb-adr"); if (i) i.focus(); selF.focus = false; }
     if (sel && sel.focus) { const i = $("ld-v"); if (i) i.focus(); sel.focus = false; }
   }
   function majDiag() {
@@ -553,6 +558,7 @@
     const f = (t) => String(t || "").replace(re, (m0, a) => a + nouveau);
     for (const tr of P.grafcet.transitions) tr.r = f(tr.r);
     for (const e of P.grafcet.etapes) for (const ac of e.actions) if (ac.si) ac.si = f(ac.si);
+    if (P.st) P.st = f(P.st);
   }
   function changerNom(a, v) {
     const P = prog(), n = String(v || "").trim(), ancien = P.noms[a] || "";
@@ -723,13 +729,242 @@
   }
 
   /* ---------- les événements de la fenêtre (posés une seule fois) ---------- */
+  /* =====================================================================
+     LOGIGRAMME (FBD) : chaque réseau est un arbre de blocs dessiné de gauche à droite ; les variables à gauche, la
+     sortie à droite. Toucher un bloc, une entrée vide (+) ou la sortie pour la changer (panneau sous le dessin).
+     Un chemin repère un bloc : "" la racine, "0" sa première entrée, "0.1" la deuxième entrée de celle-ci ; "s" la sortie.
+     ===================================================================== */
+  const FB = { LW: 84, CW: 86, BW: 50, RH: 42, X0: 6 };
+  const NOM_BLOC = { et: "ET", ou: "OU", xor: "OU exclusif", non: "NON", fm: "front montant", fd: "front descendant", sr: "mémoire SR (marche prioritaire)", rs: "mémoire RS (arrêt prioritaire)", ton: "tempo travail (TON)", tof: "tempo repos (TOF)", ctu: "compteur (CTU)", cmp: "comparaison" };
+  const SIGNE_BLOC = { et: "&", ou: "≥1", xor: "=1", non: "1", fm: "↑", fd: "↓", sr: "SR", rs: "RS", ton: "TON", tof: "TOF", ctu: "CTU" };
+  const AIDE_BLOC = {
+    et: "vaut 1 quand toutes ses entrées valent 1 (contacts en série)", ou: "vaut 1 quand au moins une entrée vaut 1 (contacts en parallèle)",
+    xor: "vaut 1 quand une seule des deux entrées vaut 1", non: "inverse son entrée (le petit rond à la sortie)",
+    fm: "vaut 1 pendant un seul cycle, quand son entrée passe de 0 à 1", fd: "vaut 1 pendant un seul cycle, quand son entrée passe de 1 à 0",
+    sr: "S met la sortie à 1, R la remet à 0 ; si les deux valent 1, S gagne", rs: "S met la sortie à 1, R la remet à 0 ; si les deux valent 1, R gagne (le plus sûr pour un arrêt)",
+    ton: "sa sortie passe à 1 quand l'entrée est à 1 depuis le retard ; elle retombe dès que l'entrée retombe", tof: "sa sortie suit l'entrée à 1 et y reste encore le retard après que l'entrée retombe",
+    ctu: "compte les passages de 0 à 1 de CU ; sa sortie vaut 1 quand le compte atteint la valeur ; R le remet à zéro", cmp: "compare la valeur d'un compteur (%C0.V) ou de la consigne (%QW0) à un nombre"
+  };
+  const ENTREES_BLOC = { sr: ["S", "R"], rs: ["S", "R"], ctu: ["CU", "R"] };
+  const TYPES_SORTIE_F = [["bob", "sortie (bobine)", "la variable vaut 1 tant que le réseau donne 1"], ["s", "mise à 1 (S)", "la variable passe à 1 et y reste"], ["r", "mise à 0 (R)", "la variable repasse à 0 (remet aussi à zéro une tempo ou un compteur)"], ["ana", "consigne 0-10 V (AQ0)", "AQ0 prend la tension choisie quand le réseau donne 1"]];
+  let selF = null;   // { r, p } : le bloc touché dans le logigramme
+  const cleF = (ri, p) => (p ? ri + "." + p : String(ri));
+  function noeudF(R, p) { if (p === "") return R.e; let n = R.e; for (const i of p.split(".")) { if (!n || !n.a) return null; n = n.a[+i]; } return n; }
+  function poserF(R, p, v) { if (p === "") { R.e = v; return; } const L = p.split("."), i = +L.pop(), par = noeudF(R, L.join(".")); if (par && par.a) par.a[i] = v; }
+  function placerF(b, p, ctx) {   // { b, p, col, y, kids } ; les feuilles (variables, comparaisons, entrées vides) les unes sous les autres
+    if (!b || b.t === "var" || b.t === "cmp") { const y = ctx.l++ * FB.RH + FB.RH / 2 + 4; return { b, p, col: 0, y, kids: [] }; }
+    const kids = b.a.map((x, i) => placerF(x, p ? p + "." + i : String(i), ctx));
+    return { b, p, col: 1 + Math.max(...kids.map((k) => k.col)), y: (kids[0].y + kids[kids.length - 1].y) / 2, kids };
+  }
+  function svgFbd(P, R, ri, vals, o) {
+    o = o || {};
+    const inv = SA.tableInverse(P.noms), ctx = { l: 0 }, T = placerF(R.e, "", ctx);
+    const xb = (c) => FB.X0 + FB.LW + 16 + (c - 1) * FB.CW, xo = (n) => (n.col === 0 ? FB.X0 + FB.LW : xb(n.col) + FB.BW);
+    const vaut = (p) => (vals ? !!vals[cleF(ri, p)] : false);
+    const xs = xo(T) + 26, W = xs + 112, H = Math.max(ctx.l * FB.RH, FB.RH) + 8;
+    const errs = o.errs || new Set(), sel = o.sel;
+    let h = "";
+    const hit = (p, x, y, w, hh, titre) => o.edit ? `<rect class="ld-hit${sel === p ? " sel" : ""}" data-fp="${p}" x="${x}" y="${y}" width="${w}" height="${hh}" rx="5"><title>${esc(titre)}</title></rect>` : "";
+    function dessiner(n) {
+      const b = n.b, err = errs.has(ri + ":" + n.p);
+      if (!b) {   // une entrée vide
+        h += `<rect class="fb-vide${err ? " err" : ""}" x="${FB.X0}" y="${n.y - 13}" width="${FB.LW}" height="26" rx="5"/><text class="fb-plus" x="${FB.X0 + FB.LW / 2}" y="${n.y}">+</text>`;
+        h += hit(n.p, FB.X0, n.y - 15, FB.LW, 30, "Entrée vide : touche-la pour y mettre une variable ou un bloc");
+        return;
+      }
+      if (b.t === "var" || b.t === "cmp") {
+        const on = vals && vaut(n.p);
+        let nom, adr;
+        if (b.t === "var") { const e = libelle(P, inv, b.v); nom = e.nom || e.adr; adr = e.nom ? e.adr : ""; if (!e.ok) { nom = b.v || "?"; adr = ""; } }
+        else { const e = libelle(P, inv, b.v); nom = `${e.nom || (e.ok ? e.adr : b.v || "?")} ${({ ">=": "≥", "<=": "≤", "<>": "≠" })[b.op] || b.op} ${nf(b.x, 2)}`; adr = e.nom ? e.adr : ""; }
+        h += `<rect class="fb-var${b.t === "cmp" ? " cmp" : ""}${on ? " on" : ""}${err ? " err" : ""}" x="${FB.X0}" y="${n.y - 14}" width="${FB.LW}" height="28" rx="6"/>`;
+        h += `<text class="ld-nom${err ? " err" : ""}" x="${FB.X0 + FB.LW / 2}" y="${n.y - (adr ? 4 : 0)}">${esc(court(nom, b.t === "cmp" ? 14 : 11))}</text>${adr ? `<text class="ld-adr" x="${FB.X0 + FB.LW / 2}" y="${n.y + 8}">${esc(adr)}</text>` : ""}`;
+        h += hit(n.p, FB.X0 - 2, n.y - 16, FB.LW + 4, 32, b.t === "var" ? `Variable ${nom}` : "Comparaison");
+        return;
+      }
+      for (const k of n.kids) dessiner(k);
+      const x = xb(n.col), y1 = n.kids[0].y - 15, y2 = n.kids[n.kids.length - 1].y + 15, on = vals && vaut(n.p);
+      n.kids.forEach((k, i) => {
+        const x0 = xo(k), neg = k.b && k.b.t === "var" && k.b.n, onk = vals && (neg ? !vaut(k.p) : vaut(k.p));
+        h += `<line class="ld-fil${onk ? " on" : ""}" x1="${x0}" y1="${k.y}" x2="${neg ? x - 8 : x}" y2="${k.y}"/>`;
+        if (neg) h += `<circle class="fb-neg${onk ? " on" : ""}" cx="${x - 4}" cy="${k.y}" r="4"/>`;
+        const lab = (ENTREES_BLOC[b.t] || [])[i];
+        if (lab) h += `<text class="fb-port" x="${x + 9}" y="${k.y}">${lab}</text>`;
+      });
+      h += `<rect class="ld-bloc fb-bloc${on ? " on" : ""}${err ? " err" : ""}" x="${x}" y="${y1}" width="${FB.BW}" height="${y2 - y1}" rx="3"/>`;
+      h += `<text class="fb-signe${err ? " err" : ""}" x="${x + FB.BW / 2 + (ENTREES_BLOC[b.t] ? 5 : 0)}" y="${(y1 + y2) / 2}">${esc(SIGNE_BLOC[b.t])}</text>`;
+      if (b.t === "non") h += `<circle class="fb-neg${on ? " on" : ""}" cx="${x + FB.BW + 4}" cy="${n.y}" r="4"/>`;
+      if (b.t === "ton" || b.t === "tof" || b.t === "ctu") {
+        const e = libelle(P, inv, b.v), quoi = b.t === "ctu" ? `= ${b.p}` : `${nf(b.p, 1)} s`;
+        h += `<text class="ld-adr gros${e.ok ? "" : " err"}" x="${x + FB.BW / 2}" y="${y1 - 8}">${esc(e.nom || (e.ok ? e.adr : b.v || "?"))}</text><text class="ld-adr" x="${x + FB.BW / 2}" y="${y2 + 9}">${esc(quoi)}</text>`;
+      }
+      h += hit(n.p, x - 3, y1 - 3, FB.BW + 6, y2 - y1 + 6, `Bloc ${NOM_BLOC[b.t]}`);
+    }
+    dessiner(T);
+    // la sortie
+    const s = R.s, on = vals && !!vals.s, e = s.t === "ana" ? { nom: "AQ0", adr: "%QW0", ok: true } : libelle(P, inv, s.v), errS = errs.has(ri + ":s");
+    const neg = T.b && T.b.t === "non" ? 8 : 0;
+    h += `<line class="ld-fil${on ? " on" : ""}" x1="${xo(T) + neg}" y1="${T.y}" x2="${xs}" y2="${T.y}"/>`;
+    const tag = { bob: "", s: "S", r: "R", ana: nf(s.x, 2) + " V" }[s.t];
+    h += `<rect class="fb-sortie${on ? " on" : ""}${errS ? " err" : ""}" x="${xs}" y="${T.y - 16}" width="100" height="32" rx="4"/>`;
+    h += `<text class="ld-nom${errS || !e.ok ? " err" : ""}" x="${xs + 50 - (tag ? 12 : 0)}" y="${T.y - (e.nom ? 4 : 0)}">${esc(court(e.nom || (e.ok ? e.adr : s.v || "sortie ?"), 10))}</text>${e.nom ? `<text class="ld-adr" x="${xs + 50 - (tag ? 12 : 0)}" y="${T.y + 9}">${esc(e.adr)}</text>` : ""}`;
+    if (tag) h += `<text class="fb-tag" x="${xs + 86}" y="${T.y}">${esc(tag)}</text>`;
+    h += hit("s", xs - 3, T.y - 19, 106, 38, "La sortie du réseau");
+    return `<svg class="ld fb" viewBox="0 0 ${W} ${H}" style="width:${Math.round(W * 1.2)}px;max-width:100%;min-width:0" role="img" aria-label="Réseau ${ri + 1} en logigramme">${h}</svg>`;
+  }
+  function libreF(P, pref) {   // une tempo ou un compteur libre (pas encore pris dans le logigramme ni le Ladder)
+    const pris = new Set(), inv = SA.tableInverse(P.noms);
+    const voir = (b) => { if (!b) return; if ((b.t === "ton" || b.t === "tof" || b.t === "ctu") && b.v) { const a = SA.resoudre(b.v, inv); if (a) pris.add(a); } (b.a || []).forEach(voir); };
+    for (const R of P.fbd) voir(R.e);
+    for (const R of P.ladder) for (const li of R.l) if (li.s && li.s.v) { const a = SA.resoudre(li.s.v, inv); if (a) pris.add(a); }
+    for (let k = 0; k < 16; k++) if (!pris.has(pref + k)) return pref + k;
+    return pref + "0";
+  }
+  function htmlFbd(P) {
+    const d = SA.analyser(P), errs = new Set(d.erreurs.concat(d.alertes).filter((e) => e.ou && e.ou.r != null && e.ou.p != null).map((e) => e.ou.r + ":" + e.ou.p));
+    let h = "";
+    P.fbd.forEach((R, ri) => {
+      const sur = surSuppr === ri;
+      h += `<section class="ld-res" data-r="${ri}"><div class="ld-tete"><b>Réseau ${ri + 1}</b><input type="text" class="ld-com fb-com" data-r="${ri}" value="${esc(R.com)}" maxlength="60" placeholder="À quoi sert ce réseau ? (facultatif)">
+        <span class="ld-bts"><button type="button" data-fr="haut" data-r="${ri}" title="Monter le réseau"${ri ? "" : " disabled"}>↑</button><button type="button" data-fr="bas" data-r="${ri}" title="Descendre le réseau"${ri < P.fbd.length - 1 ? "" : " disabled"}>↓</button><button type="button" data-fr="suppr" data-r="${ri}" class="${sur ? "ko" : ""}" title="Supprimer le réseau">${sur ? "Supprimer ?" : "✕"}</button></span></div>
+        <div class="ld-svg">${svgFbd(P, R, ri, null, { edit: true, sel: selF && selF.r === ri ? selF.p : null, errs })}</div>
+        ${selF && selF.r === ri ? panneauF(P, R, ri) : `<p class="ld-aide fb-indic">Touche un bloc, une entrée <b>+</b> ou la sortie pour la changer.</p>`}</section>`;
+    });
+    return h + `<div class="rang"><button class="btn" type="button" data-pg="reseauF+">+ Ajouter un réseau</button></div>`;
+  }
+  function pucesF(P, sorte, cur) {   // les variables à toucher (comme en Ladder) : entrées, sorties, bits, tempos…
+    const L = [], ok = (a) => { const k = SA.sorteAdr(a); return sorte === "var" ? /^(I|Q|M|TM|C|S)$/.test(k) : sorte === "TM" ? k === "TM" : sorte === "C" ? k === "C" : sorte === "cmp" ? /^(C|CV|QW)$/.test(k) : sorte === "r" ? /^(Q|M|TM|C)$/.test(k) : /^(Q|M)$/.test(k); };
+    for (const a of Object.keys(P.noms)) if (ok(a)) L.push([a, P.noms[a]]);
+    const plus = sorte === "TM" ? ["%TM0", "%TM1", "%TM2", "%TM3"] : sorte === "C" ? ["%C0", "%C1", "%C2"] : sorte === "cmp" ? ["%C0.V", "%C1.V", "%QW0"] : sorte === "var" ? ["%M0", "%M1", "%TM0", "%C0", "%S6"] : ["%M0", "%M1", "%M2"];
+    for (const a of plus) if (!L.some((x) => x[0] === a)) L.push([a, ""]);
+    const ac = SA.resoudre(cur, SA.tableInverse(P.noms));
+    return `<div class="ld-puces">${L.slice(0, 22).map(([a, n]) => `<button type="button" data-fpuce="${a}" class="${ac === a ? "on" : ""}"><b>${esc(n || a)}</b>${n ? `<small>${a}</small>` : ""}</button>`).join("")}</div>`;
+  }
+  function panneauF(P, R, ri) {
+    const p = selF.p;
+    if (p === "s") {
+      const s = R.s;
+      let h = `<div class="ld-ed"><div class="ld-ed-t">La sortie du réseau ${ri + 1}</div><div class="ld-types">`;
+      for (const [k, nom] of TYPES_SORTIE_F) h += `<button type="button" class="ld-ty${s.t === k ? " on" : ""}" data-fs="${k}">${iconeType(k)}<span>${esc(nom)}</span></button>`;
+      h += `</div>`;
+      if (s.t === "ana") h += `<label class="ld-l">Tension sur AQ0 (de 0 à 10 V) <input type="number" id="fb-x" min="0" max="10" step="0.1" value="${s.x}" inputmode="decimal"></label>`;
+      else h += `<label class="ld-l">Variable commandée <input type="text" id="fb-v" list="pg-dl" value="${esc(affV(P, s.v))}" autocomplete="off" spellcheck="false" placeholder="KM1, %Q0.0, %M0…"></label>${pucesF(P, s.t === "r" ? "r" : "bob", s.v)}`;
+      const d = TYPES_SORTIE_F.find((x) => x[0] === s.t);
+      return h + `<p class="ld-aide"><b>${esc(d[1])}</b> : ${esc(d[2])}.</p></div>`;
+    }
+    const b = noeudF(R, p), quoi = !b ? "Entrée vide" : b.t === "var" ? "Variable" : `Bloc ${NOM_BLOC[b.t]}`;
+    let h = `<div class="ld-ed"><div class="ld-ed-t">${esc(quoi)}</div>`;
+    if (!b || b.t === "var") {
+      h += `<label class="ld-l">Variable <input type="text" id="fb-v" list="pg-dl" value="${esc(b ? affV(P, b.v) : "")}" autocomplete="off" spellcheck="false" placeholder="S1, %I0.0, KM1…"></label>${pucesF(P, "var", b && b.v)}`;
+      if (b) h += `<label class="ld-c"><input type="checkbox" id="fb-n"${b.n ? " checked" : ""}> entrée inversée (le petit rond : NON)</label>`;
+      h += `<div class="ld-ed-t2">${b ? "Ou bien mettre un bloc ici (la variable devient sa première entrée) :" : "Ou bien mettre un bloc ici :"}</div>`;
+    }
+    const boutons = ["et", "ou", "xor", "non", "fm", "fd", "sr", "rs", "ton", "tof", "ctu", "cmp"];
+    if (!b || b.t === "var") h += `<div class="ld-types">${boutons.map((t) => `<button type="button" class="ld-ty fb-ty" data-fb="${t}" title="${esc(AIDE_BLOC[t])}"><span class="fb-ic">${t === "cmp" ? "≥" : esc(SIGNE_BLOC[t])}</span><span>${esc(NOM_BLOC[t])}</span></button>`).join("")}${b ? `<button type="button" class="ld-ty vider" data-fb="" title="Vider cette entrée"><span>vider</span></button>` : ""}</div>`;
+    else {
+      if (b.t === "et" || b.t === "ou") h += `<div class="rang"><button type="button" class="btn sec" data-fe="+"${b.a.length >= 4 ? " disabled" : ""}>+ une entrée</button><button type="button" class="btn sec" data-fe="-"${b.a.length <= 2 ? " disabled" : ""}>− une entrée</button></div>`;
+      if (b.t === "ton" || b.t === "tof") h += `<label class="ld-l">Temporisation <input type="text" id="fb-adr" list="pg-dl" value="${esc(affV(P, b.v))}" autocomplete="off" spellcheck="false" placeholder="%TM0"></label>${pucesF(P, "TM", b.v)}<label class="ld-l">Retard (en secondes) <input type="number" id="fb-p" min="0.1" max="3600" step="0.1" value="${b.p}" inputmode="decimal"></label>`;
+      if (b.t === "ctu") h += `<label class="ld-l">Compteur <input type="text" id="fb-adr" list="pg-dl" value="${esc(affV(P, b.v))}" autocomplete="off" spellcheck="false" placeholder="%C0"></label>${pucesF(P, "C", b.v)}<label class="ld-l">Compter jusqu'à <input type="number" id="fb-p" min="1" max="9999" step="1" value="${b.p}" inputmode="numeric"></label>`;
+      if (b.t === "cmp") h += `<label class="ld-l">Valeur comparée <input type="text" id="fb-adr" list="pg-dl" value="${esc(affV(P, b.v))}" autocomplete="off" spellcheck="false" placeholder="%C0.V"></label>${pucesF(P, "cmp", b.v)}
+        <label class="ld-l">Comparaison <select id="fb-op">${[">=", ">", "=", "<>", "<", "<="].map((o) => `<option value="${esc(o)}"${b.op === o ? " selected" : ""}>${({ ">=": "≥ supérieur ou égal à", ">": "> supérieur à", "=": "= égal à", "<>": "≠ différent de", "<": "< inférieur à", "<=": "≤ inférieur ou égal à" })[o]}</option>`).join("")}</select></label>
+        <label class="ld-l">Nombre <input type="number" id="fb-cx" step="1" value="${b.x}" inputmode="decimal"></label>`;
+      const freres = /^(et|ou|xor)$/.test(b.t) ? ["et", "ou", "xor"] : /^(non|fm|fd)$/.test(b.t) ? ["non", "fm", "fd"] : /^(sr|rs)$/.test(b.t) ? ["sr", "rs"] : /^(ton|tof)$/.test(b.t) ? ["ton", "tof"] : [];
+      if (freres.length) h += `<label class="ld-l">Changer en <select id="fb-chg">${freres.map((t) => `<option value="${t}"${t === b.t ? " selected" : ""}>${esc(NOM_BLOC[t])}</option>`).join("")}</select></label>`;
+      h += `<div class="rang"><button type="button" class="btn sec" data-fb-x="1">Enlever le bloc</button></div>`;
+    }
+    h += `<p class="ld-aide">${b && b.t !== "var" ? `<b>${esc(NOM_BLOC[b.t])}</b> : ${esc(AIDE_BLOC[b.t])}.` : "Une variable : une entrée de l'automate (S1, %I0.0), une sortie (KM1), un bit %M, une tempo (%TM0) ou un compteur (%C0)."}</p></div>`;
+    return h;
+  }
+  function poserBlocF(t) {
+    const P = prog(), R = P.fbd[selF.r], p = selF.p, vieux = noeudF(R, p);
+    if (!t) { poserF(R, p, null); changer(); return; }
+    let n;
+    if (t === "cmp") n = { t, v: "%C0.V", op: ">=", x: 3 };
+    else {
+      n = { t, a: new Array(SA.BLOCS[t].e[0]).fill(null) };
+      if (vieux) n.a[0] = vieux;
+      if (t === "ton" || t === "tof") { n.v = libreF(P, "%TM"); n.p = 3; }
+      if (t === "ctu") { n.v = libreF(P, "%C"); n.p = 3; }
+    }
+    poserF(R, p, n);
+    selF = { r: selF.r, p };
+    changer();
+  }
+  function enleverBlocF() {
+    const P = prog(), R = P.fbd[selF.r], b = noeudF(R, selF.p); if (!b) return;
+    const garde = b.a ? b.a.find(Boolean) || null : null;
+    poserF(R, selF.p, garde); changer();
+  }
+
+  function poserVariableF(txt) {
+    const P = prog(), R = P.fbd[selF.r], s = String(txt || "").trim(); if (!s) return;
+    const a = SA.resoudre(s, SA.tableInverse(P.noms)), v = a || s.slice(0, 16);
+    if (selF.p === "s") { if (R.s.t !== "ana") R.s.v = v; changer(); return; }
+    const b = noeudF(R, selF.p);
+    if (b && /^(ton|tof|ctu|cmp)$/.test(b.t)) b.v = v;
+    else if (b && b.t === "var") b.v = v;
+    else if (!b) poserF(R, selF.p, { t: "var", v });
+    changer();
+  }
+  function exempleST(P) {
+    const n = (a) => P.noms[a] || a;
+    return `(* Marche-arrêt avec auto-maintien : marche sur ${n("%I0.1")}, arrêt (bouton à ouverture) sur ${n("%I0.0")} *)\n${n("%Q0.0")} := (${n("%I0.1")} OR ${n("%Q0.0")}) AND ${n("%I0.0")};\n`;
+  }
+
+  /* =====================================================================
+     TEXTE STRUCTURÉ (ST) : une zone de texte, ses numéros de ligne, les erreurs avec leur ligne
+     ===================================================================== */
+  const ST_EXEMPLE = "(* Marche-arrêt avec auto-maintien *)\nKM1 := (S2 OR KM1) AND S1 AND F1;\nH1 := KM1;   // voyant de marche";
+  const ST_BOUTS = [["IF … THEN … END_IF;", "IF  THEN\n  \nEND_IF;"], ["ELSE", "ELSE\n  "], [":=", " := "], ["AND", " AND "], ["OR", " OR "], ["NOT", "NOT "], ["RE( )", "RE()"], ["TON( )", "TON(%TM0, , T#3S);"], ["CTU( )", "CTU(%C0, , FALSE, 5);"], ["(* commentaire *)", "(*  *)"]];
+  function htmlSt(P) {
+    const n = Math.max(1, P.st.split("\n").length);
+    return `<div class="st-zone"><div class="st-bts" role="toolbar" aria-label="Insérer dans le texte">${ST_BOUTS.map(([l, v], k) => `<button type="button" data-st="${k}">${esc(l)}</button>`).join("")}${P.st.trim() ? "" : `<button type="button" data-st="ex" class="st-ex">Partir d'un exemple</button>`}</div>
+      <div class="st-boite"><pre class="st-num" id="st-num" aria-hidden="true">${numerosST(n, P)}</pre><textarea id="st-txt" class="st-txt" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" rows="14" aria-label="Programme en texte structuré" placeholder="${esc(ST_EXEMPLE)}">${esc(P.st)}</textarea></div></div>`;
+  }
+  function numerosST(n, P) {
+    const d = SA.analyser(P), errL = new Set(d.erreurs.filter((e) => e.ou && e.ou.ligne).map((e) => e.ou.ligne));
+    let h = ""; for (let k = 1; k <= n; k++) h += errL.has(k) ? `<b>${k}</b>\n` : k + "\n";
+    return h;
+  }
+  let tST = 0;
+  function majST(el, commit) {
+    const P = prog(); P.st = SA.validerProg({ lang: "st", st: el.value }).st;
+    clearTimeout(tST);
+    const ex = document.querySelector(".st-ex"); if (ex) ex.hidden = !!el.value.trim();
+    const fin = () => { majDiag(); const g = $("st-num"); if (g) { g.innerHTML = numerosST(Math.max(1, P.st.split("\n").length), P); g.scrollTop = el.scrollTop; } };
+    if (commit) { ctx.h.commit(); fin(); } else tST = setTimeout(fin, 350);
+  }
+  function insererST(v) {
+    const el = $("st-txt"); if (!el) return;
+    const a = el.selectionStart == null ? el.value.length : el.selectionStart, b = el.selectionEnd == null ? a : el.selectionEnd;
+    el.value = el.value.slice(0, a) + v + el.value.slice(b);
+    const vide = v.indexOf("  \n") >= 0 ? v.indexOf("  \n") : v.indexOf("()") >= 0 ? v.indexOf("()") + 1 : v.indexOf(", ,") >= 0 ? v.indexOf(", ,") + 2 : v.indexOf("(*  *)") >= 0 ? 3 : v.length;
+    const pos = a + (v.startsWith("IF  THEN") ? 3 : vide);
+    el.focus(); try { el.setSelectionRange(pos, pos); } catch (x) { /* rien */ }
+    majST(el, true);
+  }
+  const AIDE_FBD = `<p><b>Un logigramme se lit de gauche à droite.</b> Les variables entrent à gauche, passent par des blocs, et la sortie du réseau est à droite.</p>
+    <ul><li><b>&amp;</b> (ET) vaut 1 quand toutes ses entrées valent 1 ; <b>≥1</b> (OU) quand au moins une vaut 1 ; <b>=1</b> (OU exclusif) quand une seule vaut 1 ; <b>1</b> avec un petit rond : NON.</li>
+    <li>Le <b>petit rond</b> sur une entrée l'inverse : coche « entrée inversée » sur la variable.</li>
+    <li><b>SR</b> et <b>RS</b> mémorisent : S met à 1, R remet à 0. Avec RS, l'arrêt gagne si les deux sont appuyés : c'est le choix sûr pour un moteur.</li>
+    <li><b>TON</b>, <b>TOF</b> : des temporisations %TM ; <b>CTU</b> : un compteur %C (entrée CU : on compte ; R : remise à zéro). Le bloc de comparaison lit sa valeur (%C0.V ≥ 3).</li>
+    <li>Pour un <b>auto-maintien</b> : la sortie KM1 se remet en entrée d'un OU avec la marche, le tout dans un ET avec l'arrêt.</li>
+    <li>Un bouton d'arrêt à ouverture câblé sur une entrée met cette entrée à 1 au repos : dans le programme, il entre <b>sans</b> petit rond.</li></ul>`;
+  const AIDE_ST = `<p><b>Le texte structuré se lit de haut en bas, à chaque cycle.</b> Chaque instruction finit par un point-virgule.</p>
+    <ul><li>Écrire une sortie : <b>KM1 := S2 AND NOT S1;</b> (« := » écrit, « = » compare). Les mnémoniques (S1, KM1) ou les adresses (%I0.0, %Q0.0, %M0).</li>
+    <li>Conditions : <b>IF</b> … <b>THEN</b> … <b>ELSIF</b> … <b>THEN</b> … <b>ELSE</b> … <b>END_IF;</b></li>
+    <li>Opérateurs : AND (ou &amp;), OR, XOR, NOT ; comparaisons = &lt;&gt; &lt; &lt;= &gt; &gt;= ; calculs + − * /. <b>RE(x)</b> : front montant de x ; <b>FE(x)</b> : front descendant.</li>
+    <li>Temporisation : <b>TON(%TM0, condition, T#3S);</b> puis on lit %TM0 (ou %TM0.Q). TOF de même. Compteur : <b>CTU(%C0, comptage, remise_a_zero, 5);</b> puis %C0 (atteint) ou %C0.V (la valeur).</li>
+    <li>Consigne 0-10 V : <b>%QW0 := 7.5;</b> (un nombre à virgule s'écrit avec un point). Commentaires : (* … *) ou // jusqu'au bout de la ligne.</li>
+    <li>Une variable qu'aucune ligne n'écrit garde sa valeur : pense au ELSE (ou à écrire la sortie à chaque cycle).</li></ul>`;
+
   function brancher() {
     const C = $("d-prog-c"); if (!C) return;
     C.addEventListener("click", (e) => {
       if (!ctx) return;
-      const b = e.target.closest("button, [data-cell], [data-lien], [data-ge], [data-gt]"); if (!b || !C.contains(b)) return;
+      const b = e.target.closest("button, [data-cell], [data-lien], [data-ge], [data-gt], [data-fp]"); if (!b || !C.contains(b)) return;
       const P = prog();
-      if (b.dataset.lang) { if (P.lang !== b.dataset.lang) { P.lang = b.dataset.lang; sel = null; changer(); } return; }
+      if (b.dataset.lang) { if (P.lang !== b.dataset.lang) { P.lang = b.dataset.lang; sel = null; selF = null; surSuppr = null; changer(); } return; }
       if (b.dataset.pg === "noms") { nomsOuverts = !nomsOuverts; $("pg-noms").hidden = !nomsOuverts; b.setAttribute("aria-expanded", nomsOuverts); return; }
       if (b.dataset.pg === "aide") { const z = $("pg-aide"); z.hidden = !z.hidden; b.setAttribute("aria-expanded", !z.hidden); return; }
       if (b.dataset.pg === "proposer") {
@@ -737,6 +972,32 @@
         Object.assign(P.noms, R); changer();
         dire(n ? `${n} mnémonique${n > 1 ? "s" : ""} d'après le câblage. Tu peux les changer.` : "Rien à proposer : les entrées et sorties câblées ont déjà un nom.", 3500);
         return;
+      }
+      // Logigramme
+      if (b.dataset.fp !== undefined) { const r = +b.closest("[data-r]").dataset.r, p = b.dataset.fp; selF = selF && selF.r === r && selF.p === p ? null : { r, p }; surSuppr = null; rendre(); return; }
+      if (b.dataset.fb !== undefined) { poserBlocF(b.dataset.fb); return; }
+      if (b.dataset.fbX) { enleverBlocF(); return; }
+      if (b.dataset.fs) { const R = P.fbd[selF.r], ancien = R.s.t; R.s.t = b.dataset.fs; if (R.s.t === "ana") { R.s.v = "%QW0"; if (R.s.x == null) R.s.x = 5; } else if (ancien === "ana") R.s.v = ""; changer(); return; }
+      if (b.dataset.fe) { const bl = noeudF(P.fbd[selF.r], selF.p); if (bl && bl.a) { if (b.dataset.fe === "+" && bl.a.length < 4) bl.a.push(null); if (b.dataset.fe === "-" && bl.a.length > 2) bl.a.pop(); } changer(); return; }
+      if (b.dataset.fpuce) { poserVariableF(b.dataset.fpuce); return; }
+      if (b.dataset.fr) {
+        const r = +b.dataset.r;
+        switch (b.dataset.fr) {
+          case "haut": if (r > 0) { P.fbd.splice(r - 1, 0, P.fbd.splice(r, 1)[0]); selF = null; } break;
+          case "bas": if (r < P.fbd.length - 1) { P.fbd.splice(r + 1, 0, P.fbd.splice(r, 1)[0]); selF = null; } break;
+          case "suppr": {
+            const R = P.fbd[r], vide = !R.e && !(R.s && R.s.v && R.s.t !== "ana");
+            if (!vide && surSuppr !== r) { surSuppr = r; rendre(); return; }
+            P.fbd.splice(r, 1); if (!P.fbd.length) P.fbd.push(SA.reseauVideF()); selF = null; surSuppr = null; break;
+          }
+        }
+        changer(); return;
+      }
+      if (b.dataset.pg === "reseauF+") { P.fbd.push(SA.reseauVideF()); selF = { r: P.fbd.length - 1, p: "" }; changer(); const z = C.querySelector(`[data-r="${P.fbd.length - 1}"]`); if (z) z.scrollIntoView({ block: "nearest" }); return; }
+      // Texte structuré
+      if (b.dataset.st !== undefined) {
+        if (b.dataset.st === "ex") { const el = $("st-txt"); if (el && !el.value.trim()) { el.value = exempleST(P); majST(el, true); rendre(); } return; }
+        insererST(ST_BOUTS[+b.dataset.st][1]); return;
       }
       // Ladder
       if (b.dataset.cell) { const [l, c] = b.dataset.cell.split(",").map(Number), r = +b.closest("[data-r]").dataset.r; sel = sel && sel.r === r && sel.l === l && sel.c === c ? null : { r, l, c }; surSuppr = null; rendre(); return; }
@@ -789,6 +1050,21 @@
       if (!ctx) return;
       const el = e.target, P = prog(), G = P.grafcet;
       if (el.classList.contains("pg-nom")) { changerNom(el.dataset.a, el.value); return; }
+      if (el.id === "st-txt") { majST(el, true); return; }
+      if (el.classList.contains("fb-com")) { P.fbd[+el.dataset.r].com = el.value.slice(0, 60); changer(false); return; }
+      if (selF && /^fb-/.test(el.id)) {
+        const R = P.fbd[selF.r], bl = selF.p === "s" ? null : noeudF(R, selF.p), num = (v) => Number(String(v).replace(",", "."));
+        if (el.id === "fb-v") { poserVariableF(el.value); return; }
+        if (el.id === "fb-n" && bl && bl.t === "var") { if (el.checked) bl.n = 1; else delete bl.n; changer(); return; }
+        if (el.id === "fb-x" && selF.p === "s") { const x = num(el.value); if (Number.isFinite(x)) R.s.x = Math.max(0, Math.min(10, Math.round(x * 100) / 100)); changer(); return; }
+        if (!bl) return;
+        if (el.id === "fb-adr") { poserVariableF(el.value); return; }
+        if (el.id === "fb-p") { const x = num(el.value); if (Number.isFinite(x)) bl.p = bl.t === "ctu" ? Math.max(1, Math.min(9999, Math.round(x))) : Math.max(0.1, Math.min(3600, Math.round(x * 10) / 10)); changer(); return; }
+        if (el.id === "fb-cx") { const x = num(el.value); if (Number.isFinite(x)) bl.x = Math.max(-99999, Math.min(99999, x)); changer(); return; }
+        if (el.id === "fb-op") { bl.op = el.value; changer(); return; }
+        if (el.id === "fb-chg") { const t = el.value, [mn, mx] = SA.BLOCS[t].e; bl.t = t; while (bl.a.length < mn) bl.a.push(null); if (bl.a.length > mx) bl.a.length = mx; changer(); return; }
+        return;
+      }
       if (el.classList.contains("ld-com")) { P.ladder[+el.dataset.r].com = el.value.slice(0, 60); changer(false); return; }
       if (el.id === "ld-v") { poserVariable(el.value); return; }
       if (el.id === "ld-p" || el.id === "ld-x") {
@@ -812,6 +1088,7 @@
       if (el.classList.contains("gf-de") || el.classList.contains("gf-vers")) { G.transitions[t][el.classList.contains("gf-de") ? "de" : "vers"] = SA.listeEtapes(el.value); changer(false); return; }
       if (el.classList.contains("gf-r")) { G.transitions[t].r = el.value.slice(0, 80); changer(false); return; }
     });
+    C.addEventListener("input", (e) => { if (ctx && e.target.id === "st-txt") majST(e.target, false); });
     C.addEventListener("focusin", (e) => { if (e.target.matches && e.target.matches(".gf-r, .gf-asi")) dernierChamp = e.target; });
     C.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches && e.target.matches("input[type=text], input[type=number]")) { e.preventDefault(); e.target.blur(); } });
   }
@@ -855,14 +1132,16 @@
     const actif = !!(A && A.actif);
     let corps;
     if (P.lang === "ladder") corps = P.ladder.map((R, ri) => `<div class="lv-res"><div class="lv-t">Réseau ${ri + 1}${R.com ? ` · ${esc(R.com)}` : ""}</div>${svgReseau(P, R, ri, actif && api && api.flux && api.flux[ri] ? api.flux[ri] : null, { api: actif ? api : null })}</div>`).join("");
+    else if (P.lang === "fbd") corps = P.fbd.map((R, ri) => `<div class="lv-res"><div class="lv-t">Réseau ${ri + 1}${R.com ? ` · ${esc(R.com)}` : ""}</div>${svgFbd(P, R, ri, actif && api && api.flux && api.flux[ri] ? api.flux[ri] : null, {})}</div>`).join("");
+    else if (P.lang === "st") { const L = new Set(actif && api && Array.isArray(api.flux) ? api.flux : []); corps = `<pre class="lv-st">${P.st.split("\n").map((l, k) => `<span class="${L.has(k + 1) ? "on" : ""}"><i>${k + 1}</i>${esc(l) || " "}</span>`).join("")}</pre><p class="lv-x">En vert : les lignes exécutées à ce cycle.</p>`; }
     else corps = svgGrafcet(P, actif ? api : null, {}) + (actif && api ? `<p class="lv-x">Étapes actives : ${api.X.map((n) => "X" + n).join(", ") || "aucune"}</p>` : "");
     const ancien = z.querySelector(".lv-corps"), haut = ancien ? ancien.scrollTop : 0;
-    z.innerHTML = `<div class="lv-tete"><b>${esc(livePc.ref)}</b><span class="lv-etat ${etat === "RUN" ? "ok" : "ko"}">${etat}</span><span class="lv-l">${P.lang === "ladder" ? "Ladder" : "GRAFCET"} · en direct</span><button class="d-x lv-r" type="button" data-lv="r" aria-label="${liveReduit ? "Agrandir" : "Réduire"} la vue du programme" title="${liveReduit ? "Agrandir" : "Réduire"}">${liveReduit ? "▴" : "▾"}</button><button class="d-x" type="button" data-lv="x" aria-label="Fermer la vue du programme">×</button></div><div class="lv-corps"${liveReduit ? " hidden" : ""}>${corps}</div>`;
+    z.innerHTML = `<div class="lv-tete"><b>${esc(livePc.ref)}</b><span class="lv-etat ${etat === "RUN" ? "ok" : "ko"}">${etat}</span><span class="lv-l">${({ ladder: "Ladder", fbd: "Logigramme", st: "Texte structuré" })[P.lang] || "GRAFCET"} · en direct</span><button class="d-x lv-r" type="button" data-lv="r" aria-label="${liveReduit ? "Agrandir" : "Réduire"} la vue du programme" title="${liveReduit ? "Agrandir" : "Réduire"}">${liveReduit ? "▴" : "▾"}</button><button class="d-x" type="button" data-lv="x" aria-label="Fermer la vue du programme">×</button></div><div class="lv-corps"${liveReduit ? " hidden" : ""}>${corps}</div>`;
     const c = z.querySelector(".lv-corps"); if (c) c.scrollTop = haut;
     z.querySelector('[data-lv="x"]').onclick = liveFermer;
     z.querySelector('[data-lv="r"]').onclick = () => { liveReduit = !liveReduit; liveMaj(E); };
   }
 
-  window.SchemasProgramme = { ouvrir, fermer, resume, cablage, propositions, svgReseau, svgGrafcet,
+  window.SchemasProgramme = { ouvrir, fermer, resume, cablage, propositions, svgReseau, svgGrafcet, svgFbd,
     live: { ouvrir: liveOuvrir, fermer: liveFermer, maj: liveMaj, ref: () => (livePc ? livePc.ref : null) } };
 })();
