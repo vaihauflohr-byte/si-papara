@@ -19,6 +19,18 @@ main.tc{max-width:760px;padding-top:14px}
 .tc-etat.ok{color:var(--good)} .tc-etat.ok::before{background:var(--good);box-shadow:0 0 0 3px var(--good-soft)}
 .tc-etat.erreur{color:var(--bad)} .tc-etat.erreur::before{background:var(--bad)}
 
+/* le choix du robot */
+.tc-choix{margin:0 0 12px;padding:12px;background:var(--paper);border:1px solid var(--rule);border-radius:14px}
+.tc-choix-titre{font-weight:600;margin:0 0 8px}
+.tc-choix-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.tc-robot{appearance:none;font:inherit;text-align:left;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:12px;
+  border:2px solid var(--accent);background:var(--accent-soft);color:var(--ink);cursor:pointer;min-height:64px}
+.tc-robot b{font:700 1.35rem var(--f-mono)} .tc-robot span{font-size:.82rem;color:var(--ink-2)}
+.tc-robot:disabled{opacity:.5;cursor:default;border-color:var(--rule);background:var(--paper-2)}
+.tc-robot.moi{border-color:var(--good);background:var(--good-soft)}
+.tc-code-ligne{margin:10px 0 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tc-code-ligne input{font:600 1.1rem var(--f-mono);width:5.5em;padding:6px 8px;border:1px solid var(--rule);border-radius:var(--r);background:var(--paper);color:var(--ink)}
+
 /* la télécommande */
 .tc-zone{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));grid-auto-rows:minmax(86px,auto);grid-auto-flow:dense;gap:10px;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:12px;background:var(--paper);border:1px solid var(--rule);border-radius:14px}
@@ -83,16 +95,26 @@ body.tc-edition .tc-zone{outline:2px dashed var(--accent);outline-offset:3px}
 </div></header>
 
 <main class="tc">
-  <div class="tc-tete"><div class="eyebrow">Robots · Bluetooth</div><h1>Télécommande</h1><span class="discret" id="tc-nom"></span></div>
+  <div class="tc-tete"><div class="eyebrow">Robots · téléphone</div><h1>Télécommande</h1><span class="discret" id="tc-nom"></span></div>
 
   <div class="tc-barre">
-    <button type="button" class="btn" id="tc-connecter">Se connecter au robot</button>
+    <button type="button" class="btn" id="tc-connecter">Choisir mon robot</button>
     <span class="droite">
       <button type="button" class="btn sec" id="tc-modifier">Modifier</button>
       <button type="button" class="btn sec" id="tc-partager">Ouvrir sur mon téléphone</button>
     </span>
   </div>
   <p class="tc-etat" id="tc-etat" role="status" aria-live="polite">Pas connecté.</p>
+
+  <section class="tc-choix" id="tc-choix">
+    <p class="tc-choix-titre" id="tc-choix-titre"></p>
+    <div class="tc-choix-liste" id="tc-choix-liste"></div>
+    <form class="tc-code-ligne" id="tc-code-ligne">
+      <label for="tc-code">Code de la salle</label>
+      <input id="tc-code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="1234">
+      <button type="submit" class="btn sec">OK</button>
+    </form>
+  </section>
 
   <div class="tc-zone" id="tc-zone"></div>
 
@@ -129,12 +151,14 @@ body.tc-edition .tc-zone{outline:2px dashed var(--accent);outline-offset:3px}
     <details open>
       <summary>Comment ça marche</summary>
       <ol>
-        <li>Sur la page <a href="robots.html">Programmer ton robot</a>, choisis ton robot (Keyestudio ou Maqueen), puis <b>Télécommande Bluetooth</b>, et envoie le programme au robot.</li>
-        <li>Le robot fait défiler son <b>nom Bluetooth</b> (5 lettres, par exemple « zogev »).</li>
-        <li>Ici : <b>Se connecter au robot</b>, puis choisis « BBC micro:bit [son nom] » dans la liste. Une coche s'affiche sur le robot.</li>
-        <li>Pilote ! Si la connexion se perd, le robot s'arrête de lui-même.</li>
+        <li>Sur la page <a href="robots.html">Programmer ton robot</a>, choisis ton robot (Keyestudio ou Maqueen), puis l'activité
+          <b>Télécommande</b>, et envoie le programme au robot. Allume-le : il fait défiler son <b>nom</b> (5 lettres, par exemple « zogev »).</li>
+        <li>Le professeur ouvre la page <b>Relais</b> sur l'ordinateur de la salle, avec la micro:bit relais branchée.</li>
+        <li>Ici : touche le nom de ton robot. Une coche s'affiche sur le robot.</li>
+        <li>Pilote ! Si ton téléphone se tait (veille, réseau perdu), le robot s'arrête de lui-même.</li>
       </ol>
-      <p class="discret">Sur un ordinateur : les flèches pilotent, la barre d'espace arrête, les touches A B C D et 1 à 8 appuient sur les boutons.</p>
+      <p class="discret">N'importe quel téléphone (iPhone, Android) ou ordinateur, dans l'appli SI Papara ou un navigateur : rien à installer.
+        Sur un ordinateur : les flèches pilotent, la barre d'espace arrête, les touches A B C D et 1 à 8 appuient sur les boutons.</p>
     </details>
     <details>
       <summary>Quel bloc pour quoi</summary>
@@ -143,23 +167,27 @@ body.tc-edition .tc-zone{outline:2px dashed var(--accent);outline-offset:3px}
         <tr><td>Joystick</td><td>« piloter le robot avec le joystick du téléphone », ou « joystick du téléphone : gauche-droite » et « … : arrière-avant » (de -100 à 100)</td></tr>
         <tr><td>Bouton</td><td>« lorsque le bouton A du téléphone est pressé », « … est relâché », « bouton A du téléphone enfoncé »</td></tr>
         <tr><td>Curseur</td><td>« curseur n° 1 du téléphone »</td></tr>
-        <tr><td>Affichage</td><td>« montrer sur le téléphone distance = … » : le nom écrit dans le bloc est celui de l'affichage</td></tr>
+        <tr><td>Affichage</td><td>« montrer sur le téléphone distance = … » : le nom écrit dans le bloc (9 lettres au plus) est celui de l'affichage</td></tr>
         <tr><td>Messages</td><td>« écrire sur le téléphone … »</td></tr>
       </table>
     </details>
     <details>
-      <summary>Ça ne se connecte pas ?</summary>
+      <summary>Mon robot n'est pas dans la liste ?</summary>
       <ul>
-        <li>Il faut <b>Chrome</b> sur un téléphone Android, ou <b>Chrome</b> ou <b>Edge</b> sur un ordinateur qui a le Bluetooth. Firefox et Safari ne savent pas faire.</li>
-        <li>iPhone ou iPad : installe l'application gratuite <b>Bluefy</b>, et ouvre cette page dedans.</li>
-        <li>Le Bluetooth du téléphone doit être allumé (et, sur Android, parfois la localisation aussi).</li>
-        <li>Le robot n'apparaît pas dans la liste ? Le programme envoyé doit être celui de l'activité « Télécommande Bluetooth ». Éteins et rallume le robot, et rapproche-toi.</li>
-        <li>Un seul téléphone à la fois par robot : déconnecte l'autre d'abord.</li>
+        <li>Il doit avoir le programme de l'activité <b>Télécommande</b>, et être allumé (son nom défile sur l'écran au départ).</li>
+        <li>La page Relais doit être ouverte sur l'ordinateur de la salle, avec la micro:bit relais branchée. Reste dans la salle : la radio porte à une dizaine de mètres.</li>
+        <li>« Aucun relais » : tape le code de la salle (4 chiffres, sur l'écran de la page Relais).</li>
+        <li>Un seul téléphone par robot : celui qui l'a pris doit le lâcher d'abord (ou le professeur le libère).</li>
       </ul>
     </details>
   </div>
 </main>
 
+<script src="../config.js" onerror="void 0"></script>
+<script>
+  if (window.SIP_CONFIG && SIP_CONFIG.supabaseUrl && SIP_CONFIG.supabaseAnonKey)
+    document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');
+</script>
 <script src="../assets/qrcode.js"></script>
 <script src="../assets/telecommande.js"></script>
 </body>

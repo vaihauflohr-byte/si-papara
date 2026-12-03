@@ -10,6 +10,15 @@ const path = require("path");
 const vm = require("vm");
 const os = require("os");
 const COUPE = new Error("un tour de la boucle de fond");
+const PROTO = require(path.join(__dirname, "..", "..", "assets", "telecommande-protocole.js"));
+// un tampon MakeCode (Buffer) : des octets, lus et écrits en entiers ou en nombres à virgule
+const FORMATS = { 1: ["Int8", 1], 2: ["Uint8", 1], 3: ["Int16", 2], 4: ["Uint16", 2], 5: ["Int32", 4], 13: ["Float32", 4] };
+class Tampon extends Uint8Array {
+  setNumber(f, o, v) { const [t] = FORMATS[f]; new DataView(this.buffer, this.byteOffset)["set" + t](o, t.startsWith("Float") ? v : Math.trunc(v), true); }
+  getNumber(f, o) { const [t] = FORMATS[f]; return new DataView(this.buffer, this.byteOffset)["get" + t](o, true); }
+  toHex() { return Array.from(this, (x) => x.toString(16).padStart(2, "0")).join(""); }
+  toString() { return new TextDecoder().decode(this); }
+}
 
 const BROCHES = {}; for (let i = 0; i <= 20; i++) BROCHES["P" + i] = 100 + i;
 const nomBroche = (b) => Object.keys(BROCHES).find((k) => BROCHES[k] === b) || String(b);
@@ -26,12 +35,12 @@ function microbit(fichier, preparer, mode) {
   mode = mode || "robot";
   const M = { journal: [], pca: new Array(256).fill(0), pointeur: {}, maqueen: {}, entrees: {}, sorties: {}, impulsion: 0, version: "2", attentePulse: null,
     envois: [], surReception: null, surImpulsion: {}, duree: 0, tirage: {}, evenements: [], ecoutes: [], barrette: null, temps: 0, tirages: {},
-    fonds: [], couper: false, bt: { uart: false, entree: "", sortie: [], connexion: null, deconnexion: null, reception: null } };
+    fonds: [], couper: 0, radio: { groupe: null, puissance: null, recu: null, envoyes: [] }, serie: [], surSerie: null, entreeSerie: "", toujours: [] };
   M.pca[0x00] = 0x11;   // PCA9685 au démarrage : en veille (SLEEP), comme le vrai circuit
   const g = {
     DigitalPin: BROCHES, AnalogPin: BROCHES,
     PulseValue: { High: 1, Low: 0 }, PinPullMode: { PullDown: 0, PullUp: 1, PullNone: 2 },
-    NumberFormat: { UInt8BE: 1, UInt8LE: 1 },
+    NumberFormat: { Int8LE: 1, UInt8LE: 2, Int16LE: 3, UInt16LE: 4, Int32LE: 5, UInt8BE: 7, Float32LE: 13 },
     pins: {
       createBuffer: (n) => new Uint8Array(n),
       i2cWriteBuffer: (adr, o) => {
@@ -54,6 +63,7 @@ function microbit(fichier, preparer, mode) {
     control: {
       waitMicros: (us) => M.journal.push("attend " + us + " µs"), hardwareVersion: () => M.version,
       deviceSerialNumber: () => 4242, deviceName: () => "zogev", inBackground: (f) => { M.fonds.push(f); },
+      createBuffer: (n) => new Tampon(n),
       raiseEvent: (src, v) => { M.evenements.push([src, v]); for (const e of M.ecoutes) if (e[0] === src && (e[1] === 0 || e[1] === v)) e[2](); },
       onEvent: (src, v, f) => { M.ecoutes.push([src, v, f]); },
       simmessages: {
@@ -61,18 +71,24 @@ function microbit(fichier, preparer, mode) {
         onReceived: (canal, f) => { if (canal === "robot") M.surReception = f; }
       }
     },
-    Buffer: { fromUTF8: (t) => ({ toString: () => t }) },
-    basic: { pause: (ms) => { M.journal.push("pause " + ms + " ms"); if (M.couper) throw COUPE; }, showString: (t) => M.journal.push("défile " + t) },
-    // l'extension Bluetooth de MakeCode (service UART) : ce que le téléphone écrit arrive dans « entree »
-    bluetooth: {
-      startUartService: () => { M.bt.uart = true; },
-      onBluetoothConnected: (f) => { M.bt.connexion = f; },
-      onBluetoothDisconnected: (f) => { M.bt.deconnexion = f; },
-      onUartDataReceived: (d, f) => { M.bt.delim = d; M.bt.reception = f; },
-      uartReadUntil: (d) => { const i = M.bt.entree.indexOf(d); const l = M.bt.entree.slice(0, i); M.bt.entree = M.bt.entree.slice(i + d.length); return l; },
-      uartWriteString: (t) => { M.bt.sortie.push(t); }
+    Buffer: { fromUTF8: (t) => Tampon.from(new TextEncoder().encode(t)) },
+    basic: {
+      // « tour » : la boucle de fond tourne jusqu'à sa n-ième pause
+      pause: (ms) => { M.journal.push("pause " + ms + " ms"); if (M.couper && --M.couper === 0) throw COUPE; },
+      showString: (t) => M.journal.push("défile " + t), showLeds: () => M.journal.push("écran"), forever: (f) => M.toujours.push(f)
     },
-    serial: { delimiters: (d) => d },
+    led: { toggle: () => {}, unplot: () => {} },
+    randint: (a) => a,
+    radio: {
+      setGroup: (g) => { M.radio.groupe = g; }, setTransmitPower: (p) => { M.radio.puissance = p; },
+      onReceivedBuffer: (f) => { M.radio.recu = f; }, sendBuffer: (b) => { M.radio.envoyes.push(Uint8Array.from(b)); }
+    },
+    serial: {
+      delimiters: (d) => d, redirectToUSB: () => {}, setBaudRate: () => {}, setRxBufferSize: () => {}, setTxBufferSize: () => {},
+      writeLine: (t) => M.serie.push(t), onDataReceived: (d, f) => { M.surSerie = f; },
+      readUntil: (d) => { const i = M.entreeSerie.indexOf(d); const l = M.entreeSerie.slice(0, i); M.entreeSerie = M.entreeSerie.slice(i + d.length); return l; }
+    },
+    BaudRate: { BaudRate115200: 115200 },
     Delimiters: { NewLine: "\n" },
     input: { lightLevel: () => 128, runningTime: () => M.temps },
     Math: Object.assign(Object.create(Math), {
@@ -87,9 +103,10 @@ function microbit(fichier, preparer, mode) {
   vm.runInContext(js, ctx, { filename: fichier });
   if (preparer) preparer(M);
   M.lancer = (code) => vm.runInContext(code, ctx);
-  // Bluetooth : une ligne écrite par le téléphone ; la connexion ; un tour de la dernière boucle de fond
-  M.recevoir = (ligne) => { M.bt.entree += ligne + "\n"; M.bt.reception(); };
-  M.tour = () => { M.couper = true; try { M.fonds[M.fonds.length - 1](); } catch (e) { if (e !== COUPE) throw e; } finally { M.couper = false; } };
+  // télécommande : un paquet radio du relais ; un tour de la dernière boucle de fond (après sa pause de départ)
+  M.ordre = (type, a, b, numero, serie) => M.radio.recu(Tampon.from(PROTO.ordre(serie == null ? 4242 : serie, type, a, b, numero)));
+  M.tour = () => { M.couper = 2; try { M.fonds[M.fonds.length - 1](); } catch (e) { if (e !== COUPE) throw e; } finally { M.couper = 0; } };
+  M.ligneSerie = (l) => { M.entreeSerie += l + "\n"; M.surSerie(); };
   M.voie = (n) => M.pca[0x08 + 4 * n] | ((M.pca[0x09 + 4 * n] & 0x0f) << 8);
   M.voies = (L) => L.map((n) => M.voie(n));
   M.ecrits = () => M.journal.filter((l) => /^(ecrit|attend|pause|pulseIn)/.test(l)).join(" ; ");
@@ -273,67 +290,107 @@ for (const [R, F, produit, contact] of [["Keyestudio", PK, 0x3c767e02, 8], ["Maq
   attendu("sur le robot : aucun message au simulateur", m.envois.length, 0); }
 
 // =====================================================================
-console.log("\nTÉLÉCOMMANDE BLUETOOTH (pilote-bluetooth.ts, ajouté au pilote du robot) — ce que la page Télécommande envoie");
-console.log("  J,x,y joystick ; P,n / R,n bouton enfoncé / relâché ; C,n,v curseur — et ce que le robot répond : V,nom,valeur ; T,texte");
-const PB = path.join(__dirname, "pilote-bluetooth.ts");
-const avecTelephone = (F) => {          // custom.ts du projet « Télécommande Bluetooth » : le pilote du robot, puis celui du téléphone
-  const f = path.join(os.tmpdir(), "sip-bt-" + path.basename(F));
-  fs.writeFileSync(f, fs.readFileSync(F, "utf8").replace(/\n*$/, "\n") + fs.readFileSync(PB, "utf8"));
+console.log("\nTÉLÉCOMMANDE (pilote-telecommande.ts, ajouté au pilote du robot) — ce que le relais envoie par radio (groupe 87)");
+console.log("  ordres [0x53, type, série, a, b, n°] : 1 joystick, 2 / 3 bouton enfoncé / relâché, 4 curseur, 5 lien, 6 fin ;");
+console.log("  le robot répond [0x52, type, série, …] : 0 « je suis là » + nom, 1 valeur, 2 / 3 message");
+const PT = path.join(__dirname, "pilote-telecommande.ts");
+const avecTelephone = (F) => {          // custom.ts du projet « Télécommande » : le pilote du robot, puis celui du téléphone
+  const f = path.join(os.tmpdir(), "sip-tc-" + path.basename(F));
+  fs.writeFileSync(f, fs.readFileSync(F, "utf8").replace(/\n*$/, "\n") + fs.readFileSync(PT, "utf8"));
   return f;
 };
-const EV = 0x5251;
+const EV = 0x5251, T = PROTO.TYPES;
 for (const [R, F, voies] of [["Keyestudio", PK, (m) => m.voies([0, 1, 2, 3])], ["Maqueen", PM, (m) => [m.maqueen[0x00], m.maqueen[0x02]]]]) {
-  const FB = avecTelephone(F);
-  const BT = () => microbit(FB);
+  const FT = avecTelephone(F);
+  const TC = () => microbit(FT);
   const comme = (ordres) => { const m = microbit(F); m.lancer(ordres); return voies(m); };     // le même robot, piloté par ses blocs
-  { const m = BT();
-    attendu(R + " : le service Bluetooth démarre avec le robot (sans attendre un bloc)", [m.bt.uart, typeof m.bt.reception, m.bt.delim], [true, "function", "\n"]);
-    m.bt.connexion();
-    attendu(R + " : un téléphone se connecte → évènement « connecté »", m.evenements.slice(-1), [[EV, 200]]);
-    m.recevoir("J,0,60");
+  { const m = TC();
+    attendu(R + " : la radio démarre avec le robot : groupe 87, puissance 7", [m.radio.groupe, m.radio.puissance, typeof m.radio.recu], [87, 7, "function"]);
+    m.tour();
+    const p = PROTO.lirePaquetRobot(m.radio.envoyes[0]);
+    attendu(R + " : il dit « je suis là » avec son numéro de série et son nom", p && [p.type, p.serie, p.nom], ["ici", 4242, "zogev"]);
+    m.ordre(T.J, 0, 60, 0, 999);
+    attendu(R + " : un ordre pour un autre robot : rien", [m.evenements.length, m.lancer("telephone.joystickY()")], [0, 0]);
+    m.ordre(T.LIEN, 0, 0, 0);
+    attendu(R + " : le premier ordre pour lui → évènement « téléphone connecté »", [m.evenements.slice(-1), m.lancer("telephone.estConnecte()")], [[[EV, 200]], true]);
+    m.ordre(T.J, 0, 60, 0);
     attendu(R + " : sans « piloter avec le joystick », le joystick ne fait pas rouler le robot", voies(m), comme(""));
     attendu(R + " : … mais le programme le lit (gauche-droite, arrière-avant)", [m.lancer("telephone.joystickX()"), m.lancer("telephone.joystickY()")], [0, 60]); }
-  { const m = BT(); m.lancer("telephone.piloterAvecJoystick()"); m.bt.connexion();
-    m.recevoir("J,0,60");
-    attendu(R + " : J,0,60 → avance à 60 % (comme « avancer à 60 % »)", voies(m), comme("robot.avancer(60)"));
-    m.recevoir("J,60,0");
-    attendu(R + " : J,60,0 → tourne sur place vers la droite (roues 60 / -60)", voies(m), comme("robot.roues(60, -60)"));
-    m.recevoir("J,50,80");
-    attendu(R + " : J,50,80 → virage : roue gauche 100 % (130 borné), droite 30 %", voies(m), comme("robot.roues(100, 30)"));
-    m.recevoir("J,-40,-60");
-    attendu(R + " : J,-40,-60 → recule en tournant (roues -100 / -20)", voies(m), comme("robot.roues(-100, -20)"));
-    m.recevoir("J,0,0");
-    attendu(R + " : J,0,0 (joystick lâché) → arrêt", voies(m), comme("robot.arreter()"));
-    m.recevoir("J,300,-500");
-    attendu(R + " : J,300,-500 → lu borné à 100 / -100", [m.lancer("telephone.joystickX()"), m.lancer("telephone.joystickY()")], [100, -100]);
-    m.temps = 0; m.recevoir("J,0,60"); m.temps = 900; m.tour();
-    attendu(R + " : le téléphone redit le joystick à temps (0,9 s) → le robot roule encore", voies(m), comme("robot.avancer(60)"));
+  { const m = TC(); m.lancer("telephone.piloterAvecJoystick()");
+    m.ordre(T.J, 0, 60, 0);
+    attendu(R + " : joystick (0, 60) → avance à 60 % (comme « avancer à 60 % »)", voies(m), comme("robot.avancer(60)"));
+    m.ordre(T.J, 60, 0, 0);
+    attendu(R + " : joystick (60, 0) → tourne sur place vers la droite (roues 60 / -60)", voies(m), comme("robot.roues(60, -60)"));
+    m.ordre(T.J, 50, 80, 0);
+    attendu(R + " : joystick (50, 80) → virage : roue gauche 100 % (130 borné), droite 30 %", voies(m), comme("robot.roues(100, 30)"));
+    m.ordre(T.J, -40, -60, 0);
+    attendu(R + " : joystick (-40, -60) → recule en tournant (roues -100 / -20)", voies(m), comme("robot.roues(-100, -20)"));
+    m.ordre(T.J, 0, 0, 0);
+    attendu(R + " : joystick lâché (0, 0) → arrêt", voies(m), comme("robot.arreter()"));
+    m.ordre(T.J, 300, -500, 0);
+    attendu(R + " : joystick (300, -500) → lu borné à 100 / -100", [m.lancer("telephone.joystickX()"), m.lancer("telephone.joystickY()")], [100, -100]);
+    m.temps = 0; m.ordre(T.J, 0, 60, 0); m.temps = 900; m.tour();
+    attendu(R + " : le relais redit le joystick à temps (0,9 s) → le robot roule encore", voies(m), comme("robot.avancer(60)"));
     m.temps = 1100; m.tour();
     attendu(R + " : plus rien du joystick depuis plus d'1 s → le robot s'arrête tout seul", [voies(m), m.lancer("telephone.joystickY()")], [comme("robot.arreter()"), 0]);
-    m.recevoir("J,0,60"); m.recevoir("P,5"); m.bt.deconnexion();
-    attendu(R + " : connexion perdue → arrêt, boutons relâchés, évènement « déconnecté »",
-      [voies(m), m.lancer("telephone.boutonEnfonce(BoutonTelephone.A)"), m.evenements.slice(-1)[0]], [comme("robot.arreter()"), false, [EV, 201]]); }
+    m.temps = 3000; m.ordre(T.J, 0, 60, 0); m.ordre(T.P, 5, 0, 7); m.temps = 5600; m.tour();
+    attendu(R + " : plus rien du relais depuis 2,5 s → arrêt, boutons relâchés, « téléphone déconnecté »",
+      [voies(m), m.lancer("telephone.boutonEnfonce(BoutonTelephone.A)"), m.evenements.slice(-1)[0], m.lancer("telephone.estConnecte()")], [comme("robot.arreter()"), false, [EV, 201], false]);
+    m.ordre(T.J, 0, 60, 0); m.ordre(T.FIN, 0, 0, 9);
+    attendu(R + " : ordre « fin » (le téléphone a lâché le robot) → arrêt tout de suite, « déconnecté »", [voies(m), m.evenements.slice(-1)[0]], [comme("robot.arreter()"), [EV, 201]]); }
   if (R === "Keyestudio") {
-    const m = BT(); const vus = [];
+    const m = TC(); const vus = [];
     m.lancer("telephone.surBouton(BoutonTelephone.A, () => {}); telephone.surBoutonRelache(BoutonTelephone.A, () => {})");
     m.ecoutes.forEach((e) => { const f = e[2]; e[2] = () => { vus.push(e[1]); f(); }; });
-    m.recevoir("P,5");
-    attendu("P,5 → « lorsque le bouton A du téléphone est pressé », et « bouton A enfoncé » vrai", [vus.slice(), m.lancer("telephone.boutonEnfonce(BoutonTelephone.A)")], [[5], true]);
-    m.recevoir("R,5");
-    attendu("R,5 → « … est relâché », et « bouton A enfoncé » faux", [vus.slice(), m.lancer("telephone.boutonEnfonce(BoutonTelephone.A)")], [[5, 105], false]);
-    m.recevoir("P,16"); m.recevoir("P,0"); m.recevoir("P,17"); m.recevoir("P,x");
-    attendu("boutons 1 à 16 seulement (P,16 compte ; P,0, P,17, P,x ignorés)", [m.lancer("telephone.boutonEnfonce(BoutonTelephone.Huit)"), m.evenements.filter((e) => e[0] === EV).map((e) => e[1])], [true, [5, 105, 16]]);
-    m.recevoir("C,2,75"); m.recevoir("C,5,9"); m.recevoir("C,0,9");
-    attendu("C,2,75 → curseur n° 2 = 75 (curseurs 1 à 4 seulement)", [1, 2, 3, 4].map((n) => m.lancer("telephone.curseur(" + n + ")")), [0, 75, 0, 0]);
-    m.recevoir(""); m.recevoir("J"); m.recevoir("Z,1,2"); m.recevoir("J,a,b");
-    attendu("lignes abîmées : sans effet, sans erreur", [m.lancer("telephone.joystickX()"), m.lancer("telephone.joystickY()")], [0, 0]);
-    m.lancer('telephone.montrer("distance", 42)');
-    attendu("« montrer sur le téléphone » sans téléphone connecté : rien n'est envoyé", m.bt.sortie, []);
-    m.bt.connexion(); m.lancer('telephone.montrer("distance", 42); telephone.ecrire("bonjour")');
-    attendu("téléphone connecté : V,distance,42 puis T,bonjour", m.bt.sortie, ["V,distance,42\n", "T,bonjour\n"]);
+    m.ordre(T.P, 5, 0, 1); m.ordre(T.P, 5, 0, 1); m.ordre(T.P, 5, 0, 1);
+    attendu("bouton A enfoncé, envoyé 3 fois (n° 1) → « lorsque le bouton A est pressé » une seule fois", [vus.slice(), m.lancer("telephone.boutonEnfonce(BoutonTelephone.A)")], [[5], true]);
+    m.ordre(T.R, 5, 0, 2); m.ordre(T.R, 5, 0, 2);
+    attendu("relâché (n° 2) → « … est relâché », et « bouton A enfoncé » faux", [vus.slice(), m.lancer("telephone.boutonEnfonce(BoutonTelephone.A)")], [[5, 105], false]);
+    m.ordre(T.P, 16, 0, 3); m.ordre(T.P, 0, 0, 4); m.ordre(T.P, 17, 0, 5);
+    attendu("boutons 1 à 16 seulement (16 compte ; 0 et 17 ignorés)", [m.lancer("telephone.boutonEnfonce(BoutonTelephone.Huit)"), m.evenements.filter((e) => e[0] === EV).map((e) => e[1])], [true, [200, 5, 105, 16]]);
+    m.ordre(T.C, 2, 75, 6); m.ordre(T.C, 5, 9, 7); m.ordre(T.C, 0, 9, 8);
+    attendu("curseur n° 2 réglé à 75 (curseurs 1 à 4 seulement)", [1, 2, 3, 4].map((n) => m.lancer("telephone.curseur(" + n + ")")), [0, 75, 0, 0]);
+    m.radio.recu(Tampon.from([0x53, 1, 0x92])); m.radio.recu(Tampon.from([0x52, 0, 0x92, 0x10, 0, 0, 0x61, 0x62, 0x63, 0x64, 0x65]));
+    attendu("paquets trop courts ou d'un autre robot : sans effet, sans erreur", [m.lancer("telephone.joystickX()"), m.lancer("telephone.joystickY()")], [0, 0]);
+    m.radio.envoyes = [];
+    m.temps = 10000; m.lancer('telephone.montrer("distance", 42.5)');
+    let p = PROTO.lirePaquetRobot(m.radio.envoyes[0]);
+    attendu("« montrer sur le téléphone distance = 42,5 » → un paquet valeur", p && [p.type, p.serie, p.nom, p.valeur], ["valeur", 4242, "distance", 42.5]);
+    m.temps = 10100; m.lancer('telephone.montrer("distance", 43)');
+    m.temps = 10250; m.lancer('telephone.montrer("distance", 44)');
+    attendu("au plus 5 fois par seconde pour un même nom (100 ms après : rien ; 250 ms après : oui)", m.radio.envoyes.map((o) => PROTO.lirePaquetRobot(o).valeur), [42.5, 44]);
+    m.lancer('telephone.montrer("temperature", 21)');
+    attendu("un nom long : 9 octets gardés", PROTO.lirePaquetRobot(m.radio.envoyes.slice(-1)[0]).nom, "temperatu");
+    m.radio.envoyes = []; m.temps = 11000;
+    m.lancer('telephone.ecrire("Obstacle devant ! Je recule et je tourne à droite, puis je repars.")');
+    const morceaux = m.radio.envoyes.map((o) => PROTO.lirePaquetRobot(o));
+    const recolle = PROTO.texte(Uint8Array.from(morceaux.flatMap((x) => Array.from(x.octets))));
+    attendu("un long message part en morceaux de 11 octets (le dernier marqué), 44 octets au plus (« à » en compte 2)",
+      [morceaux.map((x) => x.fin), morceaux.map((x) => x.morceau), recolle], [[false, false, false, true], [0, 1, 2, 3], "Obstacle devant ! Je recule et je tourne à "]);
+    m.temps = 11200; m.lancer('telephone.ecrire("encore")');
+    attendu("au plus 2 messages par seconde", m.radio.envoyes.length, 4);
+    m.ordre(T.FIN, 0, 0, 10); m.radio.envoyes = []; m.temps = 12000;
+    m.lancer('telephone.montrer("distance", 1); telephone.ecrire("x")');
+    attendu("sans téléphone connecté : rien n'est envoyé", m.radio.envoyes.length, 0);
     m.lancer("telephone.montrerNom()");
-    attendu("« montrer le nom Bluetooth » fait défiler le nom de la micro:bit", m.journal.slice(-1), ["défile zogev"]);
+    attendu("« montrer le nom du robot » fait défiler le nom de la micro:bit", m.journal.slice(-1), ["défile zogev"]);
   }
+}
+
+// =====================================================================
+console.log("\nLA MICRO:BIT RELAIS (relais.ts) — câble USB ↔ radio, sans rien changer aux paquets");
+{ const m = microbit(path.join(__dirname, "relais.ts"));
+  attendu("radio : groupe 87, puissance 7", [m.radio.groupe, m.radio.puissance], [87, 7]);
+  m.ligneSerie("?");
+  attendu("« ? » → « RELAIS SIP 1 » (la page sait que c'est le relais)", m.serie, ["RELAIS SIP 1"]);
+  const o = PROTO.ordre(-123456789, 1, -40, 60, 0);
+  m.ligneSerie("B" + PROTO.hex(o).toUpperCase());
+  attendu("« B » + hexadécimal → le même paquet par radio", m.radio.envoyes.map((x) => PROTO.hex(x)), [PROTO.hex(o)]);
+  m.ligneSerie("Bzz12"); m.ligneSerie("B123"); m.ligneSerie("B" + "00".repeat(20)); m.ligneSerie("bonjour");
+  attendu("hexadécimal abîmé, longueur impaire, plus de 19 octets, autre chose : rien (et pas de plantage)", m.radio.envoyes.length, 1);
+  m.radio.recu(Tampon.from(PROTO.paquetRobot({ type: "valeur", serie: 4242, nom: "distance", valeur: 17 })));
+  const l = m.serie.slice(-1)[0], p = PROTO.lirePaquetRobot(PROTO.deHex(l.slice(1)));
+  attendu("un paquet radio d'un robot → « B » + hexadécimal vers la page", [l[0], p.type, p.nom, p.valeur], ["B", "valeur", "distance", 17]);
 }
 
 console.log(`\n${ok} vérifications conformes, ${ko} écart${ko > 1 ? "s" : ""}`);

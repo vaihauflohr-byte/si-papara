@@ -32,12 +32,12 @@
       court: "Keyestudio",
       desc: "Le robot du concours de sumo : une grosse batterie au milieu, deux phares à l'avant.",
       descTest: "Un programme tout prêt qui vérifie tout le robot : moteurs, phares, distance, capteurs de sol et d'obstacle, les 18 lumières, le buzzer, le capteur de lumière et la télécommande. Envoie-le au robot, puis appuie sur A pour passer d'un test à l'autre.",
-      activites: ["sumo", "libre", "bluetooth", "test"],
+      activites: ["sumo", "libre", "telecommande", "test"],
       savoir: [
         "Ne mets <b>jamais</b> le bloc « bouton B » dans ton programme : le bouton B est branché sur le capteur d'obstacle droit du robot.",
         "Sous l'avant du robot, les deux capteurs de sol ont chacun une petite lumière (D2 et D6) : elle s'allume sur le blanc, elle s'éteint sur le noir. Si ce n'est pas le cas, préviens ton professeur.",
         "Les deux capteurs d'obstacle à l'avant ont aussi leur lumière (SIG1 et SIG2) : elle s'allume quand ils voient quelque chose de près.",
-        "Télécommande Bluetooth : ton téléphone pilote le robot (Android avec Chrome, ordinateur avec Chrome ou Edge, iPhone avec l'application Bluefy). Dans cette activité, les blocs Radio ne marchent pas : la micro:bit fait le Bluetooth ou la radio, pas les deux.",
+        "Télécommande : tu pilotes le robot avec n'importe quel téléphone (l'appli SI Papara suffit, iPhone compris). Le professeur ouvre la page Relais sur l'ordinateur de la salle, avec la micro:bit relais branchée. Ne change pas le groupe radio dans ce programme : c'est par la radio que le relais parle au robot.",
         "Pour arrêter le robot : le bouton au dos de la micro:bit (le programme repart du début), ou l'interrupteur sur OFF."
       ]
     },
@@ -45,12 +45,12 @@
       nom: "Robot Maqueen",
       court: "Maqueen",
       desc: "Le petit robot de DFRobot, à piles, avec ses deux « yeux » à ultrasons.",
-      activites: ["sumo", "libre", "bluetooth", "test"],
+      activites: ["sumo", "libre", "telecommande", "test"],
       savoir: [
         "Mets des piles chargées et l'interrupteur sur ON : avec le câble USB seul, les moteurs ne tournent pas.",
         "La Maqueen n'a pas de capteur d'obstacle infrarouge : le bloc « obstacle à gauche / à droite » regarde avec l'ultrason, de tout près (moins de 6 cm).",
         "Ses phares sont deux lumières rouges : toutes les couleurs les allument, « éteints » les éteint.",
-        "Télécommande Bluetooth : ton téléphone pilote le robot (Android avec Chrome, ordinateur avec Chrome ou Edge, iPhone avec l'application Bluefy). Dans cette activité, les blocs Radio ne marchent pas : la micro:bit fait le Bluetooth ou la radio, pas les deux.",
+        "Télécommande : tu pilotes le robot avec n'importe quel téléphone (l'appli SI Papara suffit, iPhone compris). Le professeur ouvre la page Relais sur l'ordinateur de la salle, avec la micro:bit relais branchée. Ne change pas le groupe radio dans ce programme : c'est par la radio que le relais parle au robot.",
         "Pour arrêter le robot : le bouton au dos de la micro:bit (le programme repart du début), ou l'interrupteur sur OFF."
       ]
     },
@@ -93,14 +93,14 @@
   const ACTIVITES = {
     sumo: { nom: "Tutoriel sumo", desc: "Cinq missions guidées, du départ au match. Ton programme grandit à chaque mission, et tu le testes sur le robot à la fin de chacune.", ouvrir: "Commencer" },
     libre: { nom: "Programmer librement", desc: "Tous les blocs Robot, rangés dans la catégorie orange « Robot ». Ton programme commence par « arrêter le robot ».", ouvrir: "Ouvrir" },
-    bluetooth: { nom: "Télécommande Bluetooth", desc: "Pilote ton robot avec ton téléphone : la page Télécommande du site se connecte au robot en Bluetooth. Ton programme (catégorie bleue « Téléphone ») dit ce que font le joystick et les boutons.", ouvrir: "Ouvrir" },
+    telecommande: { nom: "Télécommande", desc: "Pilote ton robot avec ton téléphone, depuis l'appli SI Papara (iPhone compris), sans rien installer. Ton programme (catégorie bleue « Téléphone ») dit ce que font le joystick et les boutons.", ouvrir: "Ouvrir" },
     test: { nom: "Tester le robot", desc: "Un programme tout prêt qui vérifie le robot : moteurs, phares, distance, capteurs de sol (et d'obstacle). Envoie-le au robot, puis appuie sur A pour passer d'un test à l'autre.", ouvrir: "Ouvrir", fixe: true }
   };
   // le nom du projet dans MakeCode (programme libre, télécommande et test)
   const nomProjet = (robot, act) => (act === "test" ? "Test du robot " + ROBOTS[robot].court
-    : act === "bluetooth" ? ROBOTS[robot].nom + " Bluetooth" : ROBOTS[robot].nom);
+    : act === "telecommande" ? ROBOTS[robot].nom + " Télécommande" : ROBOTS[robot].nom);
   // le projet de départ d'une activité (contenu/robots.js)
-  const projetDepart = (robot, act) => { const M = MK[robot]; return act === "test" ? M.test : act === "bluetooth" ? M.bluetooth : M.projet; };
+  const projetDepart = (robot, act) => { const M = MK[robot]; return act === "test" ? M.test : act === "telecommande" ? M.telecommande : M.projet; };
 
   // ---------- Dessins des robots (vus de dessus, l'avant à droite) ----------
   const DESSINS = {
@@ -561,7 +561,7 @@
     if ($("btn-tatami")) $("btn-tatami").hidden = ROBOTS[robot].tatami === false;
     // à côté de « Envoyer au mBot », le bouton d'aide n'est que l'aide
     $("btn-aide").innerHTML = arduino ? `<span class="rb-long">Aide </span>?` : `<span class="rb-long">Envoyer au robot </span>?`;
-    if (act === "bluetooth" && !copie && !g) montrerAide(robot, false);       // la première fois : comment se connecter
+    if (act === "telecommande" && !copie && !g) montrerAide(robot, false);       // la première fois : comment se connecter
     if (copie) dire(o, "copie");
     else if (fixe) { dire(o, "test"); montrerAide(robot, true); }
     else if (baseAbsente && session() && !session().apercu) dire(o, "base");
@@ -748,25 +748,25 @@
     if (!window.qrcode) return "";
     try { const q = qrcode(0, "M"); q.addData(texte); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (e) { return ""; }
   }
+  const ADRESSE_RELAIS = new URL("relais.html", location.href).href.replace(/[?#].*$/, "");
   function aideTelephone() {
     return `<h3 style="margin-top:0">Piloter avec ton téléphone</h3>
       <ol class="rb-test">
-        <li>Envoie ce programme au robot (<b>Télécharger</b>). La micro:bit fait défiler le <b>nom Bluetooth</b> du robot (5 lettres, par exemple « zogev ») : retiens-le.</li>
-        <li>Sur ton téléphone (Android, avec Chrome) ou sur un ordinateur qui a le Bluetooth (Chrome ou Edge), ouvre la
-          <a href="${esc(ADRESSE_TELECOMMANDE)}" target="_blank" rel="noopener"><b>Télécommande</b></a> : scanne ce code avec l'appareil photo du téléphone.
+        <li>Envoie ce programme au robot (<b>Télécharger</b>), puis allume-le : il fait défiler son <b>nom</b> (5 lettres, par exemple « zogev »).</li>
+        <li>Le professeur ouvre la page <a href="${esc(ADRESSE_RELAIS)}" target="_blank" rel="noopener"><b>Relais</b></a> sur l'ordinateur de la salle,
+          avec la micro:bit relais branchée : ton robot y apparaît.</li>
+        <li>Sur ton téléphone, dans l'appli SI Papara : <a href="${esc(ADRESSE_TELECOMMANDE)}" target="_blank" rel="noopener"><b>Télécommande</b></a>
+          (ou scanne ce code), puis touche le nom de ton robot : ${E.oui} s'affiche sur le robot.
           <span class="rb-qr">${codeQR(ADRESSE_TELECOMMANDE)}</span></li>
-        <li><b>Se connecter au robot</b>, puis choisis « BBC micro:bit [son nom] » dans la liste : ${E.oui} s'affiche sur le robot.</li>
         <li>Le joystick fait rouler le robot ; A allume les phares en vert, B les éteint ; la distance s'affiche sur le téléphone.</li>
       </ol>
-      <p class="discret">Ton programme décide de tout, avec les blocs de la catégorie bleue <b>Téléphone</b> : ce que fait chaque bouton,
-      ce que le robot montre sur le téléphone. Dans la page Télécommande, <b>Modifier</b> te laisse faire ta propre télécommande
-      (tes boutons, tes curseurs, tes affichages). Si la connexion se perd, le robot s'arrête de lui-même.
-      iPhone : Safari et Chrome n'ont pas le Bluetooth pour les pages ; l'application gratuite <b>Bluefy</b>, si.
-      Une micro:bit V2 est conseillée : sur une V1, le Bluetooth laisse peu de mémoire au programme.</p>`;
+      <p class="discret">N'importe quel téléphone (iPhone, Android) ou ordinateur : rien à installer. Ton programme décide de tout, avec les blocs
+      de la catégorie bleue <b>Téléphone</b> : ce que fait chaque bouton, ce que le robot montre sur le téléphone. Dans la page Télécommande,
+      <b>Modifier</b> te laisse faire ta propre télécommande (tes boutons, tes curseurs, tes affichages). Si ton téléphone se tait, le robot s'arrête de lui-même.</p>`;
   }
   function montrerAide(robot, test) {
     const a = $("aide"), R = ROBOTS[robot];
-    const tel = !!(ouvert && ouvert.act === "bluetooth");
+    const tel = !!(ouvert && ouvert.act === "telecommande");
     a.innerHTML = (test ? aideTest(robot) : "") + (tel ? aideTelephone() : "") + `<h3${test || tel ? "" : ' style="margin-top:0"'}>Voir ton robot rouler sans le brancher</h3>${aideSimulateur(robot)}
       <h3>Envoyer ton programme au robot</h3>${aideEnvoi(robot)}
       <h3>À savoir sur le ${esc(R.nom)}</h3><ul>${R.savoir.map((t) => `<li>${t}</li>`).join("")}</ul>

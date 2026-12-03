@@ -26,8 +26,8 @@ ROBOTS = ["keyestudio", "maqueen", "mbot", "rover"]
 NOMS = {"keyestudio": "Robot Keyestudio", "maqueen": "Robot Maqueen", "mbot": "Robot mBot", "rover": "Robot Rover"}
 # les tutoriels de chaque robot ; le Rover n'a pas encore de capteur : pas de sumo
 TUTOS_DU_ROBOT = {"rover": []}
-# les robots à micro:bit ont l'activité « Télécommande Bluetooth » (pilote + pilote-bluetooth.ts, extension Bluetooth)
-BLUETOOTH = ["keyestudio", "maqueen"]
+# les robots à micro:bit ont l'activité « Télécommande » (pilote + pilote-telecommande.ts : la radio, par le relais)
+TELECOMMANDE = ["keyestudio", "maqueen"]
 TUTOS = ["sumo"]
 
 
@@ -88,24 +88,35 @@ def projet_test(robot, pilote):
     }
 
 
-def projet_bluetooth(robot, pilote):
-    # l'extension Bluetooth remplace la radio (MakeCode ne garde pas les deux) ; « aucun appairage » : le réglage
-    # « No Pairing Required » de MakeCode, pour que la page Télécommande se connecte sans appairer
+def projet_telecommande(robot, pilote):
+    # le téléphone passe par Internet et par la page Relais (micro:bit « relais » branchée sur l'ordinateur de la salle) :
+    # le robot reçoit ses ordres par la radio (groupe 87), comme les autres projets (core, radio, microphone)
     pxt = {
-        "name": NOMS[robot] + " Bluetooth",
-        "description": "Télécommande Bluetooth : le robot obéit à la page Télécommande du site (site SI Papara)",
-        "dependencies": {"core": "*", "bluetooth": "*", "microphone": "*"},
+        "name": NOMS[robot] + " Télécommande",
+        "description": "Télécommande : le robot obéit au téléphone (page Télécommande du site, par la page Relais et la radio)",
+        "dependencies": {"core": "*", "radio": "*", "microphone": "*"},
         "files": ["main.blocks", "main.ts", "README.md", "custom.ts"],
         "preferredEditor": "blocksprj",
-        "yotta": {"config": {"microbit-dal": {"bluetooth": {"open": 1, "whitelist": 0, "security_level": None}}}},
     }
     return {
         "pxt.json": json.dumps(pxt, ensure_ascii=False, indent=4),
-        "main.ts": lire("depart-bluetooth.ts"),
-        "main.blocks": lire("depart-bluetooth-%s.blocks" % robot),
+        "main.ts": lire("depart-telecommande.ts"),
+        "main.blocks": lire("depart-telecommande-%s.blocks" % robot),
         "README.md": " ",
-        "custom.ts": pilote.rstrip("\n") + "\n" + lire("pilote-bluetooth.ts"),
+        "custom.ts": pilote.rstrip("\n") + "\n" + lire("pilote-telecommande.ts"),
     }
+
+
+def projet_relais():
+    # la micro:bit « relais » de la salle (page Relais) : programme en JavaScript seulement (rien à y changer)
+    pxt = {
+        "name": "Relais des télécommandes",
+        "description": "La micro:bit branchée sur l'ordinateur de la salle : elle passe les ordres des téléphones aux robots par radio (site SI Papara)",
+        "dependencies": {"core": "*", "radio": "*"},
+        "files": ["main.ts", "README.md"],
+        "preferredEditor": "tsprj",
+    }
+    return {"pxt.json": json.dumps(pxt, ensure_ascii=False, indent=4), "main.ts": lire("relais.ts"), "README.md": " "}
 
 
 def main():
@@ -117,12 +128,14 @@ def main():
             "test": projet_test(robot, pilote),
             "tutos": {t: tutoriel(t, robot, pilote) for t in TUTOS_DU_ROBOT.get(robot, TUTOS)},
         }
-        if robot in BLUETOOTH:
-            donnees[robot]["bluetooth"] = projet_bluetooth(robot, pilote)
+        if robot in TELECOMMANDE:
+            donnees[robot]["telecommande"] = projet_telecommande(robot, pilote)
     js = ("/* SI Papara — page Robots (entrainements/robots.html) : projets de départ et tutoriels MakeCode.\n"
           "   GÉNÉRÉ par outils/robots/construire.py : ne pas modifier à la main (modifier les fichiers de outils/robots/). */\n"
           "window.SIP = window.SIP || {};\n"
-          "SIP.ROBOTS_MK = " + json.dumps(donnees, ensure_ascii=False, indent=1) + ";\n")
+          "SIP.ROBOTS_MK = " + json.dumps(donnees, ensure_ascii=False, indent=1) + ";\n"
+          "// la micro:bit « relais » des télécommandes (page entrainements/relais.html)\n"
+          "SIP.RELAIS_MK = " + json.dumps(projet_relais(), ensure_ascii=False, indent=1) + ";\n")
     sortie = os.path.join(RACINE, "contenu", "robots.js")
     with open(sortie, "w", encoding="utf-8") as f:
         f.write(js)

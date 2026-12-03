@@ -244,11 +244,11 @@ const ecranTexte = (l) => l.map((v) => (v ? 1 : 0)).join("");
     verif("programme avec tous les nouveaux blocs : il tourne, le robot avance", !erreur && m.robot.vg > 0, erreur ? erreur.message : "roues " + m.robot.vg.toFixed(0));
   }
 
-  console.log("\nTélécommande Bluetooth : sur le tatami, le clavier joue le téléphone (le programme de départ de l'activité)");
+  console.log("\nTélécommande : sur le tatami, le clavier joue le téléphone (le programme de départ de l'activité)");
   {
     const m = T.nouveauMonde("keyestudio", "aucun");
     let erreur = null; const ecrans = [];
-    const code = fs.readFileSync(path.join(__dirname, "depart-bluetooth.ts"), "utf8");
+    const code = fs.readFileSync(path.join(__dirname, "depart-telecommande.ts"), "utf8");
     const x = T.lancer(m, T.traduire(ts, code), { ecran: (l) => ecrans.push(ecranTexte(l)), erreur: (e) => { erreur = e; } });
     await tourner(m, 300, null, x);
     verif("le programme tourne ; le « téléphone » du tatami est connecté (coche sur l'écran)", !erreur && ecrans.includes("0000000001000101010001000"), erreur ? erreur.message : ecrans.slice(-1)[0]);

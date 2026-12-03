@@ -480,7 +480,7 @@
   }
   // le programme d'un élève de la page Robots → une image (adresse data:) : l'en-tête (robot, activité, étape du tutoriel)
   // puis le programme tel que l'onglet JavaScript de MakeCode le montre ; court : pour la vignette (le début seulement)
-  const ROBOTS_NOMS = { keyestudio: "Robot Keyestudio", maqueen: "Robot Maqueen", mbot: "Robot mBot", rover: "Robot Rover" }, ROBOTS_ACTS = { sumo: "Tutoriel sumo", libre: "Programmer librement", bluetooth: "Télécommande Bluetooth", test: "Tester le robot", copie: "Copie" };
+  const ROBOTS_NOMS = { keyestudio: "Robot Keyestudio", maqueen: "Robot Maqueen", mbot: "Robot mBot", rover: "Robot Rover" }, ROBOTS_ACTS = { sumo: "Tutoriel sumo", libre: "Programmer librement", telecommande: "Télécommande", test: "Tester le robot", copie: "Copie" };
   function imageRobot(etat, court) {
     if (!etat || typeof etat !== "object") return null;
     const code = typeof etat.code === "string" ? etat.code : "";

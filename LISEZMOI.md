@@ -599,9 +599,9 @@ Première et de la Seconde SI. Adresses directes : `robots.html#keyestudio/sumo`
   « Envoyer au robot ? » pour le revoir). Compilé et décompilé sans bloc gris avec MakeCode (pxt-microbit 9.0.12).
   **2 décembre** : « as-tu mis toutes les fonctions possibles de ce robot ? » (photos du Keyestudio). Vérifié contre la
   documentation du KS0426 V2 (moteurs, phares, ultrason HC-SR04 P14/P15, capteurs d'obstacle et de sol, capteur de
-  lumière, buzzer, barrette KEYES-2812-18R sur P5, récepteur de télécommande) : chaque fonction a son bloc ; seul le
-  pilotage en Bluetooth depuis un téléphone n'y est pas (l'extension Bluetooth de MakeCode enlève la radio, et il faut
-  une application). Le test du Keyestudio va maintenant jusqu'à 11 : 8 les 18 lumières (arc-en-ciel, rouge, vert,
+  lumière, buzzer, barrette KEYES-2812-18R sur P5, récepteur de télécommande) : chaque fonction a son bloc ; le
+  pilotage depuis un téléphone est venu ensuite (activité « Télécommande », par la radio et la page Relais : voir plus
+  bas). Le test du Keyestudio va maintenant jusqu'à 11 : 8 les 18 lumières (arc-en-ciel, rouge, vert,
   bleu, éteintes), 9 le buzzer (do, mi, sol, do), 10 le capteur de lumière (barre), 11 la télécommande (code de la
   touche) ; le mode d'emploi dit aussi quelles vis règlent la sensibilité des capteurs (RP1, RP2 : sol ; RP5, RP9 :
   obstacles) et quelle petite lumière suit chaque capteur de sol (D2, D6).
@@ -673,8 +673,8 @@ Première et de la Seconde SI. Adresses directes : `robots.html#keyestudio/sumo`
   bouton A** (doc Keyestudio, projet 15 : le bouton A marche toujours, un appui peut changer la première lumière) ;
   Maqueen : 4 lumières sous le robot, P15. Un tiers de la force (batterie, éblouissement). Rien envoyé dans le
   simulateur de MakeCode. **Servomoteurs** (Maqueen) : « servomoteur S1/S2 angle … ° » (I2C 0x10, registres 0x14 et
-  0x15, comme servoRun). Le buzzer (P0) marche déjà avec les blocs Musique. Pas de Bluetooth : il prendrait la radio de
-  la micro:bit et demande l'appli Keyestudio. Vérifié : banc d'essai (116 vérifications, dont 37 nouvelles : signaux de
+  0x15, comme servoRun). Le buzzer (P0) marche déjà avec les blocs Musique. Le téléphone : activité « Télécommande »
+  (plus bas), par la radio, sans Bluetooth. Vérifié : banc d'essai (116 vérifications, dont 37 nouvelles : signaux de
   télécommande fabriqués, touche gardée, signal abîmé ou coupé, tampons des lumières, écritures I2C des servos), le vrai
   compilateur MakeCode (programme avec tous les nouveaux blocs, pour chaque robot : décompilé sans bloc gris, compilé ;
   tutoriels toujours bons), le tatami (les accepte, sans effet). **Pas encore essayé sur les robots.**
@@ -768,40 +768,61 @@ peut ni rester sur le tatami ni trouver l'adversaire).
 - Vérifications : 13 de plus dans `tester-vm.js` (broches, lumière, le programme de test d'un bout à l'autre, les
   messages), 10 de plus sur la page, compilation dans MakeCode (programme de test et de départ).
 
-### Télécommande Bluetooth : piloter le robot avec le téléphone (2 décembre)
+### Télécommande : piloter le robot avec n'importe quel téléphone, par le relais (2 décembre)
 
-Demande : « que l'on puisse commander via le téléphone à distance », avec une partie du site qui fait la télécommande.
-Robots à micro:bit seulement (Keyestudio, Maqueen) : le mBot et le Rover n'ont pas de Bluetooth.
+Demande : « que l'on puisse commander via le téléphone à distance », dans l'appli SI Papara, « rien d'autre à
+installer », « pas de limites ». Une première version passait par le Bluetooth du téléphone (Web Bluetooth) : Apple ne
+le permet à aucune page ni appli web sur iPhone (Safari, Chrome iOS et les applis web installées utilisent tous
+WebKit, qui n'a pas Web Bluetooth). Choix d'Olivier : **le relais**. Le téléphone ne parle plus au robot directement :
 
-- **Activité « Télécommande Bluetooth »** sur la page Robots (Keyestudio, Maqueen) : un projet MakeCode à part
-  (`MK.<robot>.bluetooth`, gardé sur le compte comme les autres, activité `bluetooth`), avec l'extension Bluetooth de
-  MakeCode **sans la radio** (la micro:bit fait l'un ou l'autre) et le réglage « No Pairing Required » (aucun
-  appairage : `yotta.config.microbit-dal.bluetooth.open = 1`). Ses blocs : ceux du robot + la catégorie bleue
-  **Téléphone** (`outils/robots/pilote-bluetooth.ts`, ajouté à `custom.ts` par `construire.py`) : piloter le robot avec
-  le joystick, joystick gauche-droite / arrière-avant, curseur n° 1 à 4, lorsque le bouton ▲ ▼ ◀ ▶ A B C D 1 à 8 est
-  pressé / relâché, bouton enfoncé, montrer sur le téléphone `nom = valeur`, écrire sur le téléphone, montrer le nom
-  Bluetooth, lorsque le téléphone se connecte / se déconnecte, téléphone connecté. Programme de départ
-  (`depart-bluetooth.ts`) : le joystick pilote, A phares verts, B phares éteints, la distance part au téléphone.
-- **Sécurité** : connexion perdue → le robot s'arrête ; plus rien du joystick depuis 1 s (téléphone en veille) → il
-  s'arrête aussi (la page redit la position du joystick toutes les 0,3 s tant qu'on le tient).
-- **La page Télécommande** (`entrainements/telecommande.html` + `assets/telecommande.js`) : Web Bluetooth, service UART
-  de la micro:bit (6E400001 ; la page reconnaît la caractéristique qui s'écrit et celle qui parle). Lignes de texte :
-  page → robot `J,x,y` (joystick, -100 à 100, une position toutes les 60 ms au plus), `P,n` / `R,n` (bouton n de 1 à
-  16 enfoncé / relâché), `C,n,v` (curseur) ; robot → page `V,nom,valeur`, `T,texte`. « Modifier » : chaque élève dessine
-  sa télécommande (boutons avec texte et couleur, un joystick avec sa vitesse max, curseurs, affichages, messages),
-  gardée dans le navigateur et dans l'adresse (`#t=…`) ; « Ouvrir sur mon téléphone » montre un code QR de cette
-  adresse. Au clavier : flèches, espace, A B C D, 1 à 8. L'écran reste allumé pendant le pilotage.
-- **Où ça marche** : Chrome sur Android ; Chrome ou Edge sur un ordinateur avec Bluetooth. iPhone / iPad : Safari et
-  Chrome n'ont pas Web Bluetooth : application gratuite **Bluefy**. Sinon la page le dit (et on peut quand même dessiner
-  sa télécommande). micro:bit V2 conseillée (sur une V1, le Bluetooth laisse peu de mémoire).
+    téléphone (page Télécommande, n'importe quel navigateur, l'appli SI Papara sur iPhone comprise)
+      ──Internet (Supabase Realtime, canaux « broadcast », clé publique)──► page Relais (ordinateur de la salle)
+      ──câble USB (Web Serial, Chrome ou Edge)──► micro:bit « relais » ──radio, groupe 87──► robots
+
+- **Activité « Télécommande »** (Keyestudio, Maqueen ; activité `telecommande`) : projet MakeCode avec la radio
+  (`core`, `radio`, `microphone`), blocs du robot + catégorie bleue **Téléphone** (`outils/robots/pilote-telecommande.ts`,
+  ajouté à `custom.ts` par `construire.py`) : piloter le robot avec le joystick, joystick gauche-droite /
+  arrière-avant, curseur n° 1 à 4, lorsque le bouton ▲ ▼ ◀ ▶ A B C D 1 à 8 est pressé / relâché, bouton enfoncé,
+  montrer sur le téléphone `nom = valeur` (nom de 9 octets au plus, 5 fois par seconde au plus), écrire sur le
+  téléphone (44 octets, 2 fois par seconde au plus), montrer le nom du robot, lorsque le téléphone se connecte / se
+  déconnecte, téléphone connecté. Le robot dit « je suis là » chaque seconde (son numéro de série et son nom de 5
+  lettres) ; il s'arrête si le joystick se tait 1 s, et se déconnecte si le relais se tait 2,5 s. Programme de départ
+  (`depart-telecommande.ts`) : le joystick pilote, A phares verts, B phares éteints, la distance part au téléphone.
+- **Paquets radio** (`assets/telecommande-protocole.js`, commun aux pages et aux essais) : relais → robot
+  `[0x53, type, série Int32, a Int16, b Int16, n°]` (1 joystick, 2 / 3 bouton, 4 curseur, 5 « le téléphone est là »,
+  6 « parti » ; boutons et curseurs envoyés 3 fois, pris une fois grâce au n°) ; robot → relais `[0x52, type, série, …]`
+  (0 « je suis là » + nom, 1 valeur Float32 + nom, 2 / 3 message en morceaux de 11 octets).
+- **La micro:bit relais** (`outils/robots/relais.ts`) : passe les paquets sans les changer (« B » + hexadécimal sur
+  le câble, 115 200 bauds ; « ? » → « RELAIS SIP 1 »). Son programme compilé est sur le site :
+  `assets/relais-microbit.hex` (hex universel V1 + V2, construit avec `pxt build` dans un projet `core` + `radio` dont
+  `main.ts` est `relais.ts` ; à refaire si `relais.ts` change). Le projet est aussi dans `contenu/robots.js`
+  (`SIP.RELAIS_MK`).
+- **La page Relais** (`entrainements/relais.html` + `assets/relais.js`, pour l'ordinateur de la salle) : télécharger le
+  programme du relais, « Brancher le relais » (Web Serial, micro:bit 0x0D28 ; reprise automatique ensuite), un code de
+  salle à 4 chiffres (gardé sur l'ordinateur) et son code QR vers la télécommande, la liste des robots entendus (qui
+  pilote, dernières valeurs et messages), « Libérer », « Tout arrêter ». Elle redit le joystick au robot 4 fois par
+  seconde (une horloge dans un Worker, pas ralentie si la page passe derrière), libère un robot dont le téléphone se
+  tait 4 s (ordre « fin » : le robot s'arrête). Canaux : présence `sip-relais` (les relais ouverts), `sip-relais-<code>`
+  (liste des robots, prendre, lâcher), `sip-relais-<code>-<robot>` (ordres et réponses d'un seul robot : chaque message
+  ne va qu'à qui en a besoin).
+- **La page Télécommande** (`entrainements/telecommande.html` + `assets/telecommande.js`) : trouve toute seule le relais
+  ouvert (ou celui du code QR `#salle=1234`, ou le code tapé), liste les robots allumés, on touche le sien (un téléphone
+  par robot ; un identifiant par onglet). Le joystick part par pas de 5, au plus toutes les 150 ms et redit chaque
+  seconde ; « je suis là » chaque seconde. Le reste ne change pas : « Modifier » (sa télécommande, gardée et dans
+  l'adresse), code QR, clavier, écran allumé.
+- **Réseau** : ~130 ms d'aller-retour téléphone → Supabase → téléphone mesurés depuis Tahiti (2 décembre). Plan gratuit
+  de Supabase : 100 messages par seconde et 2 millions par mois pour tout le site ; un téléphone qui pilote envoie 1 à
+  4 messages par seconde.
 - **Tatami** : dans cette activité, le clavier joue le téléphone (flèches = joystick à 60 %, A B C D et 1 à 8 = boutons).
 - Code QR : `assets/qrcode.js` (« qrcode-generator » 1.4.4 de Kazuhiko Arase, licence MIT).
-- Base : l'activité `bluetooth` est acceptée par `robots_eleves` et `robot_garder` (`supabase/robots.sql`, rejouable).
-- Vérifications : 34 de plus dans `tester-pilotes.js` (ce que fait chaque ligne reçue, sur les deux robots : roues,
-  bornes, boutons, curseurs, arrêts de sécurité, réponses), 7 dans `tester-tatami.js`, 53 sur les pages avec une
-  fausse micro:bit Bluetooth (connexion, boutons, joystick, cadence, clavier, réponses découpées, HTML reçu, perte de
-  connexion, modification, code QR, téléphone, navigateur sans Bluetooth, activité, tatami). **Pas encore essayé avec
-  un vrai robot et un vrai téléphone.**
+- Base : l'activité `telecommande` est acceptée par `robots_eleves` et `robot_garder` (`supabase/robots.sql`, rejouable ;
+  renomme les éventuelles lignes `bluetooth` de la première version).
+- Vérifications : `tester-pilotes.js` (ce que fait chaque paquet sur les deux robots : roues, bornes, boutons envoyés
+  3 fois, curseurs, arrêts de sécurité, valeurs, messages en morceaux ; la micro:bit relais), `tester-tatami.js`,
+  49 sur les pages avec un faux Supabase et une fausse salle (relais, deux robots, deux téléphones : trouver le relais,
+  prendre un robot, piloter, boutons, messages, robot déjà pris, téléphone muet, lâcher, « Tout arrêter », robot
+  éteint, micro:bit débranchée, sa télécommande, mode démo, activité, tatami), compilation des trois programmes
+  (`pxt build`). **Pas encore essayé avec de vrais robots.**
 
 ## 5. Ajouter du contenu
 
@@ -876,7 +897,8 @@ assets/               moteur (notation /20), données, styles, connecteur
 contenu/illus-tsi.js  les dessins et les indices des « questions de cours » de Terminale (SIP.ILLUS), posés par moteur.js
 contenu/illus-1si.js  les mêmes pour la Première
 entrainements/robots.html  page Robots (MakeCode dans le site) + assets/robots.js + assets/makecode-embed.js (MIT, micro:bit Foundation)
-entrainements/telecommande.html  Télécommande Bluetooth des robots (assets/telecommande.js, code QR : assets/qrcode.js, MIT)
+entrainements/telecommande.html  Télécommande des robots (assets/telecommande.js, code QR : assets/qrcode.js, MIT)
+entrainements/relais.html  Relais des télécommandes, pour l'ordinateur de la salle (assets/relais.js, assets/telecommande-protocole.js, assets/relais-microbit.hex)
 contenu/robots.js     projets de départ, programmes « Tester le robot » et tutoriels des robots (généré par outils/robots/construire.py, sources dans outils/robots/ ; banc d'essai des blocs : outils/robots/tester-pilotes.js)
 outils/hors-ligne/    le dossier des deux ateliers sans internet : construire.py fabrique telechargements/si-papara-ateliers-hors-ligne.zip
                       + figures-apercu.js (figures des signalements dans prof.html) + icones/ (icônes de l'appli)

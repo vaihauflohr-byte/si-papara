@@ -255,7 +255,7 @@
       this.fini = false; this.minuteurs = new Set(); this.debut = 0; this.cedeLe = 0;
       this.boutons = { A: false, B: false }; this.depuis = {}; this.bIR = false; this.evenements = {}; this.enCours = {};
       this.erreur = null;
-      // la télécommande du téléphone (activité « Télécommande Bluetooth ») : sur le tatami, le clavier la joue
+      // la télécommande du téléphone (activité « Télécommande ») : sur le tatami, le clavier la joue
       this.tel = { jx: 0, jy: 0, pilote: false, enfonces: {}, presse: {}, relache: {}, curseurs: {}, roues: null };
     }
     telJoystick(jx, jy) {

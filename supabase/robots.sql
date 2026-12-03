@@ -12,7 +12,7 @@
 create table if not exists public.robots_eleves (
   eleve_id uuid not null references public.eleves on delete cascade,
   robot    text not null check (robot in ('keyestudio', 'maqueen', 'mbot', 'rover')),
-  activite text not null check (activite in ('sumo', 'libre', 'bluetooth')),
+  activite text not null check (activite in ('sumo', 'libre', 'telecommande')),
   projet   jsonb not null,
   maj_le   timestamptz not null default now(),
   primary key (eleve_id, robot, activite)
@@ -20,9 +20,10 @@ create table if not exists public.robots_eleves (
 -- les robots à carte Arduino (mBot, Rover) : une base créée avant eux n'acceptait que keyestudio et maqueen
 alter table public.robots_eleves drop constraint if exists robots_eleves_robot_check;
 alter table public.robots_eleves add constraint robots_eleves_robot_check check (robot in ('keyestudio', 'maqueen', 'mbot', 'rover'));
--- l'activité « Télécommande Bluetooth » : une base créée avant elle n'acceptait que sumo et libre
+-- l'activité « Télécommande » : une base créée avant elle n'acceptait que sumo et libre (et, quelques heures, « bluetooth »)
 alter table public.robots_eleves drop constraint if exists robots_eleves_activite_check;
-alter table public.robots_eleves add constraint robots_eleves_activite_check check (activite in ('sumo', 'libre', 'bluetooth'));
+update public.robots_eleves set activite = 'telecommande' where activite = 'bluetooth';
+alter table public.robots_eleves add constraint robots_eleves_activite_check check (activite in ('sumo', 'libre', 'telecommande'));
 
 -- Sécurité : rien n'est lisible avec la clé publique. Les élèves passent par les fonctions ci-dessous (jeton) ;
 -- le professeur lit la table (« Ouvrir une copie » dans « En direct ») et peut en effacer des lignes.
@@ -59,7 +60,7 @@ returns timestamptz language plpgsql security definer set search_path = public a
 declare v uuid := _eleve(p_jeton); t timestamptz := now();
 begin
   if p_robot is null or p_robot not in ('keyestudio', 'maqueen', 'mbot', 'rover') then raise exception 'ROBOT_INCONNU'; end if;
-  if p_activite is null or p_activite not in ('sumo', 'libre', 'bluetooth') then raise exception 'ROBOT_ACTIVITE'; end if;
+  if p_activite is null or p_activite not in ('sumo', 'libre', 'telecommande') then raise exception 'ROBOT_ACTIVITE'; end if;
   if p_projet is null or jsonb_typeof(p_projet) <> 'object' or coalesce(jsonb_typeof(p_projet -> 'header'), '') <> 'object'
      or coalesce(jsonb_typeof(p_projet -> 'text'), '') <> 'object' then raise exception 'ROBOT_INVALIDE'; end if;
   if pg_column_size(p_projet) > 500000 then raise exception 'ROBOT_TROP_GROS'; end if;
