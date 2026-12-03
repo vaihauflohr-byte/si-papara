@@ -64,17 +64,17 @@
         const D = r.pick([25, 32, 40, 50, 63]), pb = r.pick([4, 5, 6, 7, 8]);
         const S = (Math.PI * D * D) / 4, F = (pb / 10) * S;
         return { enonce: `Vérin pneumatique : piston de diamètre <b>D = ${D} mm</b>, pression <b>p = ${pb} bar</b>. Effort de poussée F<sub>fluide/piston</sub> (tige négligée) ?`, reponse: F, unite: "N",
-          explication: `S = π·D²/4 = ${nb(S)} mm² ; p = ${pb} bar = ${nb(pb / 10)} MPa = ${nb(pb / 10)} N/mm² ; F = p·S = ${nb(pb / 10)} × ${nb(S)} = ${nb(F)} N.` }; } },
+          explication: `S = ${FR(`π·D²`, `4`)} = ${nb(S)} mm² ; p = ${pb} bar = ${nb(pb / 10)} MPa = ${nb(pb / 10)} N/mm² ; F = p·S = ${nb(pb / 10)} × ${nb(S)} = ${nb(F)} N.` }; } },
       { fiche: "tsi-s7-stat-force", gen: (r) => {
         const D = r.pick([50, 63, 80]), F = r.pas(300, 1500, 50);
         const S = (Math.PI * D * D) / 4, pM = F / S;
         return { enonce: `On veut un effort de poussée de <b>${nb(F)} N</b> avec un vérin de diamètre <b>${D} mm</b>. Pression d'alimentation nécessaire, en bar ?`, reponse: pM * 10, unite: "bar",
-          explication: `S = π·D²/4 = ${nb(S)} mm² ; p = ${FR(`F`, `S`)} = ${FR(`${nb(F)}`, `${nb(S)}`)} = ${nb(pM)} N/mm² = ${nb(pM)} MPa = ${nb(pM * 10)} bar (1 bar = 10<sup>5</sup> Pa = 0,1 MPa).` }; } },
+          explication: `S = ${FR(`π·D²`, `4`)} = ${nb(S)} mm² ; p = ${FR(`F`, `S`)} = ${FR(`${nb(F)}`, `${nb(S)}`)} = ${nb(pM)} N/mm² = ${nb(pM)} MPa = ${nb(pM * 10)} bar (1 bar = 10<sup>5</sup> Pa = 0,1 MPa).` }; } },
       { fiche: "tsi-s7-stat-force", gen: (r) => {
         const D = r.pick([40, 50, 63, 80, 100]), pM = r.pick([8, 10, 12, 16, 20]);
         const S = (Math.PI * D * D) / 4, F = pM * S;
         return { enonce: `Vérin hydraulique de la remorque-benne : alésage <b>D = ${D} mm</b>, pression <b>p = ${pM} MPa</b>. Effort de poussée, en kN ?`, reponse: F / 1000, unite: "kN",
-          explication: `S = π·D²/4 = ${nb(S)} mm² ; F = p·S = ${pM} N/mm² × ${nb(S)} mm² = ${nb(F)} N = ${nb(F / 1000)} kN.` }; } },
+          explication: `S = ${FR(`π·D²`, `4`)} = ${nb(S)} mm² ; F = p·S = ${pM} N/mm² × ${nb(S)} mm² = ${nb(F)} N = ${nb(F / 1000)} kN.` }; } },
       { fiche: "tsi-s7-stat-force", gen: (r) => {
         const k = r.pick([800, 1200, 2000, 2500, 4000]), l0 = r.pas(50, 90, 5), x = r.pas(5, 25, 1), l = l0 - x, F = (k * x) / 1000;
         return { enonce: `Ressort de rappel du vérin : raideur <b>k = ${nb(k)} N/m</b>, longueur libre <b>l<sub>0</sub> = ${l0} mm</b>, longueur comprimée <b>l = ${l} mm</b>. Effort du ressort sur la tige ?`, reponse: F, unite: "N",
@@ -470,7 +470,7 @@
       { fiche: "tsi-s11-dyn-transl", gen: (r) => {
         const m = r.pas(600, 1500, 50), a0 = r.pick([0.5, 0.8, 1, 1.2]), T = Math.round((m * (G + a0)) / 10) * 10, a = T / m - G;
         return { enonce: `Au démarrage en montée, un capteur mesure une tension de câble <b>T = ${nb(T)} N</b> pour une cabine de <b>${nb(m)} kg</b>. Accélération de la cabine ?`, reponse: a, unite: "m/s²", tolerance: 3,
-          explication: `T − m·g = m·a → a = T/m − g = ${nb(T / m)} − 9,81 = ${nb(a)} m/s².` }; } },
+          explication: `T − m·g = m·a → a = ${FR(`T`, `m`)} − g = ${nb(T / m)} − 9,81 = ${nb(a)} m/s².` }; } },
       { fiche: "tsi-s11-dyn-transl", gen: (r) => {
         const m = r.pas(1500, 4000, 250), al = r.pick([15, 20, 25, 30, 35]), a = r.pick([0.3, 0.4, 0.5]), F = m * (a + G * Math.sin(rad(al)));
         return { enonce: `Cabine de téléphérique de <b>${nb(m)} kg</b> tractée par le câble le long d'une pente de <b>${al}°</b>. Au départ, a = <b>${nb(a)} m/s²</b> (frottements négligés). Effort du câble tracteur, en kN ?`, reponse: F / 1000, unite: "kN",
@@ -529,7 +529,7 @@
       { fiche: "tsi-s11-dyn-inertie", gen: (r) => {
         const m = r.pas(5, 60, 1), D = r.pas(200, 600, 20), R = D / 2000, J = 0.5 * m * R * R;
         return { enonce: `Tambour d'enroulement assimilé à un <b>cylindre plein</b> : m = <b>${m} kg</b>, diamètre <b>${D} mm</b>. Moment d'inertie autour de son axe ?`, reponse: J, unite: "kg·m²",
-          explication: `J = ½·m·R² = 0,5 × ${m} × ${nb(R)}² = ${nb(J)} kg·m² (R = D/2 en mètres).` }; } },
+          explication: `J = ½·m·R² = 0,5 × ${m} × ${nb(R)}² = ${nb(J)} kg·m² (R = ${FR(`D`, `2`)} en mètres).` }; } },
       { fiche: "tsi-s11-dyn-inertie", gen: (r) => {
         const D = r.pas(200, 500, 50), e = r.pas(20, 60, 10), R = D / 2000, m = 7800 * Math.PI * R * R * (e / 1000), J = 0.5 * m * R * R;
         return { enonce: `Volant d'inertie : disque plein en acier (ρ = 7 800 kg/m³), diamètre <b>${D} mm</b>, épaisseur <b>${e} mm</b>. Moment d'inertie ?`, reponse: J, unite: "kg·m²", tolerance: 3,
@@ -547,7 +547,7 @@
         return { enonce: `Un tambour a un moment d'inertie de <b>${nb(J1)} kg·m²</b>. On le remplace par un tambour de <b>même masse</b> mais de rayon <b>${nb(k)} fois plus grand</b>. Nouveau moment d'inertie ?`, reponse: J2, unite: "kg·m²",
           explication: `J est proportionnel à R² : J<sub>2</sub> = ${nb(k)}² × ${nb(J1)} = ${nb(k * k)} × ${nb(J1)} = ${nb(J2)} kg·m².` }; } },
       { fiche: "tsi-s11-dyn-inertie", gen: (r) => {
-        const FORMES = [["une masse ponctuelle à la distance d de l'axe", "J = m·d²"], ["un cylindre plein de rayon R (axe de révolution)", "J = ½·m·R²"], ["une sphère pleine de rayon R (axe passant par le centre)", "J = ⅖·m·R²"], ["un cylindre creux de rayons R<sub>1</sub> et R<sub>2</sub> (axe de révolution)", "J = ½·m·(R<sub>1</sub>² + R<sub>2</sub>²)"], ["un parallélépipède de côtés A et B (axe central parallèle à la 3<sup>e</sup> arête)", "J = m·(A² + B²)/12"]];
+        const FORMES = [["une masse ponctuelle à la distance d de l'axe", "J = m·d²"], ["un cylindre plein de rayon R (axe de révolution)", "J = ½·m·R²"], ["une sphère pleine de rayon R (axe passant par le centre)", "J = ⅖·m·R²"], ["un cylindre creux de rayons R<sub>1</sub> et R<sub>2</sub> (axe de révolution)", "J = ½·m·(R<sub>1</sub>² + R<sub>2</sub>²)"], ["un parallélépipède de côtés A et B (axe central parallèle à la 3<sup>e</sup> arête)", "J = " + FR("m·(A² + B²)", "12")]];
         const c = r.pick(FORMES);
         return qcm(`Quelle formule donne le moment d'inertie d'<b>${c[0]}</b> (masse m) ?`, c[1], r.melange(FORMES.filter((x) => x !== c).map((x) => x[1]).concat(["J = 2·m·R²"])), `Formule du cours : ${c[1]}.`); } },
       { type: "qcm", fiche: "tsi-s11-dyn-inertie", enonce: "Deux volants de même masse et même diamètre extérieur : un disque plein et une couronne (masse concentrée à la périphérie). Lequel a le plus grand moment d'inertie ?", choix: ["La couronne : sa masse est plus loin de l'axe", "Le disque plein : il a de la matière au centre", "Ils ont le même J, car même masse", "Impossible à comparer sans la vitesse"], bonne: 0, explication: "J = Σ m·d² : la matière éloignée de l'axe compte beaucoup plus (distance au carré)." },
@@ -560,7 +560,7 @@
       { fiche: "tsi-s11-dyn-equiv", gen: (r) => {
         const m = r.pas(1000, 8000, 500), v = r.pick([0.5, 0.8, 1, 1.25]), N = r.pick([1440, 1500, 2850, 3000]), w = omega(N), J = m * Math.pow(v / w, 2);
         return { enonce: `Pont roulant : chariot + charge de <b>${nb(m)} kg</b> se déplaçant à <b>${nb(v)} m/s</b> quand le moteur tourne à <b>${nb(N)} tr/min</b>. Inertie de la charge ramenée à l'arbre moteur ?`, reponse: J, unite: "kg·m²",
-          explication: `Égalité des énergies : ½·J·ω<sub>m</sub>² = ½·m·v² → J = m·(v/ω<sub>m</sub>)² ; ω<sub>m</sub> = ${nb(w)} rad/s → J = ${nb(m)} × (${FR(`${nb(v)}`, `${nb(w)}`)})² = ${nb(J)} kg·m².` }; } },
+          explication: `Égalité des énergies : ½·J·ω<sub>m</sub>² = ½·m·v² → J = m·(${FR(`v`, `ω<sub>m</sub>`)})² ; ω<sub>m</sub> = ${nb(w)} rad/s → J = ${nb(m)} × (${FR(`${nb(v)}`, `${nb(w)}`)})² = ${nb(J)} kg·m².` }; } },
       { fiche: "tsi-s11-dyn-equiv", gen: (r) => {
         const m = r.pas(300, 1200, 50), D = r.pick([200, 250, 300, 400]), k = r.pick([20, 25, 30, 40]), Jm = r.pick([0.01, 0.02, 0.05]);
         const R = D / 2000, Jc = m * Math.pow(R / k, 2), Jeq = Jm + Jc;
@@ -580,7 +580,7 @@
         const w = omega(N), t = (Jeq * w) / (Cm - Crm);
         return { enonce: `Pont roulant : J<sub>éq</sub> = <b>${nb(Jeq)} kg·m²</b> ramenée au moteur, couple moteur <b>${Cm} N·m</b>, couple résistant ramené <b>${Crm} N·m</b>. Temps de démarrage jusqu'à <b>${nb(N)} tr/min</b> ?`, reponse: t, unite: "s",
           explication: `α = ${FR(`C<sub>m</sub> − C<sub>r</sub>`, `J<sub>éq</sub>`)} = ${FR(`${Cm - Crm}`, `${nb(Jeq)}`)} = ${nb((Cm - Crm) / Jeq)} rad/s² ; t = ${FR(`ω`, `α`)} = ${FR(`${nb(w)}`, `${nb((Cm - Crm) / Jeq)}`)} = ${nb(t)} s.` }; } },
-      { type: "qcm", fiche: "tsi-s11-dyn-equiv", enonce: "Pourquoi l'inertie d'une charge ramenée à l'arbre moteur est-elle multipliée par r² ?", choix: ["On écrit l'égalité des énergies cinétiques : ½·J<sub>c</sub>·ω<sub>s</sub>² = ½·J<sub>ramenée</sub>·ω<sub>m</sub>² avec ω<sub>s</sub> = r·ω<sub>m</sub>", "Parce que le couple est multiplié par r", "Parce que la puissance est divisée par r²", "C'est une convention sans justification physique"], bonne: 0, explication: "Même énergie stockée vue du moteur : J<sub>ramenée</sub> = J<sub>c</sub>·(ω<sub>s</sub>/ω<sub>m</sub>)² = r²·J<sub>c</sub>." },
+      { type: "qcm", fiche: "tsi-s11-dyn-equiv", enonce: "Pourquoi l'inertie d'une charge ramenée à l'arbre moteur est-elle multipliée par r² ?", choix: ["On écrit l'égalité des énergies cinétiques : ½·J<sub>c</sub>·ω<sub>s</sub>² = ½·J<sub>ramenée</sub>·ω<sub>m</sub>² avec ω<sub>s</sub> = r·ω<sub>m</sub>", "Parce que le couple est multiplié par r", "Parce que la puissance est divisée par r²", "C'est une convention sans justification physique"], bonne: 0, explication: "Même énergie stockée vue du moteur : J<sub>ramenée</sub> = J<sub>c</sub>·(" + FR("ω<sub>s</sub>", "ω<sub>m</sub>") + ")² = r²·J<sub>c</sub>." },
       { type: "qcm", fiche: "tsi-s11-dyn-equiv", enonce: "Rotor J<sub>m</sub> = 0,01 kg·m², réducteur r = 1/50, tambour J<sub>c</sub> = 10 kg·m². Vue du moteur, quelle inertie est la plus grande ?", choix: ["Celle du rotor : 0,01 contre " + FR("10", "2 500") + " = 0,004 kg·m²", "Celle du tambour : 10 kg·m², bien plus que 0,01", "Elles sont égales", "Celle du tambour : 10 × 50 = 500 kg·m²"], bonne: 0, explication: "Ramenée au moteur, l'inertie du tambour est divisée par 50² = 2 500 : le rotor pèse plus lourd au démarrage." },
 
       /* ----- Énergie cinétique ----- */

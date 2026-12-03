@@ -100,7 +100,7 @@
       { fiche: C.vit, gen: (r) => {
         const V = r.pas(30, 130, 5), v = V / 3.6;
         return { enonce: `Une ambulance roule à <b>${V} km/h</b>. Sa vitesse en m/s ?`, reponse: v, unite: "m/s",
-          explication: `1 km/h = 1000 ${FR(`m`, `3600`)} s = 1/3,6 m/s → v = ${FR(`${V}`, `3,6`)} = ${nb(v)} m/s.` }; } },
+          explication: `1 km/h = ${FR(`1 000 m`, `3 600 s`)} = ${FR(`1`, `3,6`)} m/s → v = ${FR(`${V}`, `3,6`)} = ${nb(v)} m/s.` }; } },
       { fiche: C.vit, gen: (r) => {
         const v = r.pas(0.4, 1.6, 0.1), V = v * 3.6;
         return { enonce: `Une patiente en rééducation marche avec son déambulateur à <b>${nb(v)} m/s</b>. Sa vitesse en km/h ?`, reponse: V, unite: "km/h",
@@ -154,7 +154,7 @@
       { fiche: C.rot, gen: (r) => {
         const OM = r.pas(0.3, 1.2, 0.1), VM = r.pas(0.5, 3, 0.1), [a, b, mot] = r.pick(FRACS), VP = VM * a / b, w = VM / OM;
         return { enonce: `Le bras OM d'un robot tourne autour de O. Le point M (<b>OM = ${nb(OM)} m</b>) a une vitesse <b>V<sub>M</sub> = ${nb(VM)} m/s</b>. Vitesse du point P situé ${mot} du bras en partant de O ?`, reponse: VP, unite: "m/s",
-          explication: `Même ω pour tous les points : ω = ${FR(`V<sub>M</sub>`, `OM`)} = ${nb(w)} rad/s. OP = ${a}/${b} × OM = ${nb(OM * a / b)} m, donc V<sub>P</sub> = ω·OP = ${nb(VP)} m/s (V varie linéairement avec la distance à l'axe).` }; } },
+          explication: `Même ω pour tous les points : ω = ${FR(`V<sub>M</sub>`, `OM`)} = ${nb(w)} rad/s. OP = ${FR(`${a}`, `${b}`)} × OM = ${nb(OM * a / b)} m, donc V<sub>P</sub> = ω·OP = ${nb(VP)} m/s (V varie linéairement avec la distance à l'axe).` }; } },
       { type: "qcm", fiche: C.rot, enonce: "Un solide tourne autour de l'axe (O, z). Le vecteur vitesse V⃗<sub>A</sub> d'un point A du solide est…", choix: ["perpendiculaire à OA, tangent à la trajectoire (cercle de centre O)", "porté par OA, dirigé vers O", "porté par OA, dirigé vers l'extérieur", "parallèle à l'axe de rotation"], bonne: 0, explication: "La trajectoire de A est le cercle de centre O et de rayon OA ; la vitesse est tangente à ce cercle, donc perpendiculaire au rayon OA, de norme V<sub>A</sub> = ω·OA." },
       { type: "qcm", fiche: C.rot, enonce: "Pour un solide en rotation autour d'un axe fixe, les points situés <b>sur l'axe</b>…", choix: ["ont une vitesse nulle", "ont la vitesse la plus grande", "décrivent les plus grands cercles", "décrivent des segments de droite"], bonne: 0, explication: "V = ω·R avec R = 0 sur l'axe : ces points restent immobiles. La vitesse augmente linéairement quand on s'éloigne de l'axe." },
       { fiche: C.rot, gen: (r) => {
@@ -198,7 +198,7 @@
         return { enonce: `Un fauteuil roulant prend un virage de rayon <b>${nb(R)} m</b> à vitesse constante <b>${nb(V)} m/s</b>. Accélération normale ?`, reponse: an, unite: "m/s<sup>2</sup>",
           explication: `a<sub>n</sub> = ${FR(`V²`, `R`)} = ${FR(`${nb(V)}²`, `${nb(R)}`)} = ${nb(an)} m/s², dirigée vers le centre du virage (même à vitesse constante !).` }; } },
       { type: "qcm", fiche: C.acc, enonce: "L'accélération normale a<sub>n</sub> d'un point en mouvement circulaire est dirigée…", choix: ["vers le centre de courbure de la trajectoire", "selon la tangente à la trajectoire", "vers l'extérieur de la courbe", "parallèlement à l'axe de rotation"], bonne: 0, explication: "a⃗<sub>n</sub> est portée par la normale n⃗, orientée vers l'intérieur de la courbure (vers O) ; a⃗<sub>t</sub> est portée par la tangente." },
-      { type: "qcm", fiche: C.acc, enonce: "Un point A d'un disque tourne à <b>ω constante</b> (rotation uniforme). Son accélération…", choix: ["est normale, dirigée vers O, et vaut ω²·R (a<sub>t</sub> = 0)", "est nulle car ω est constante", "est tangentielle et vaut α·R", "est dirigée vers l'extérieur du disque"], bonne: 0, explication: "α = 0 donc a<sub>t</sub> = α·R = 0, mais la direction de la vitesse change sans cesse : a<sub>n</sub> = ω²·R = V²/R ≠ 0." }
+      { type: "qcm", fiche: C.acc, enonce: "Un point A d'un disque tourne à <b>ω constante</b> (rotation uniforme). Son accélération…", choix: ["est normale, dirigée vers O, et vaut ω²·R (a<sub>t</sub> = 0)", "est nulle car ω est constante", "est tangentielle et vaut α·R", "est dirigée vers l'extérieur du disque"], bonne: 0, explication: "α = 0 donc a<sub>t</sub> = α·R = 0, mais la direction de la vitesse change sans cesse : a<sub>n</sub> = ω²·R = " + FR("V²", "R") + " ≠ 0." }
     ],
     fiches: [
       { id: C.ref, titre: "Référentiel et repère",
@@ -221,7 +221,7 @@
         quiz: [
           { enonce: "72 km/h = …", choix: ["20 m/s", "259,2 m/s", "1,2 m/s"], bonne: 0 },
           { enonce: "N = 300 tr/min → ω ≈ …", choix: ["31,4 rad/s", "5 rad/s", "1885 rad/s"], bonne: 0 },
-          { enonce: "90° = …", choix: ["π/2 rad", "π rad", "2π rad"], bonne: 0 }
+          { enonce: "90° = …", choix: ["" + FR("π", "2") + " rad", "π rad", "2π rad"], bonne: 0 }
         ] },
       { id: C.rot, titre: "Vitesse d'un point d'un solide en rotation",
         recto: "Quelle est la vitesse d'un point M situé à la distance R de l'axe d'un solide qui tourne à ω ?",
@@ -234,7 +234,7 @@
         recto: "Comment calculer l'accélération moyenne, et les accélérations tangentielle et normale d'un point en rotation ?",
         verso: `<div class="formule">a<sub>moy</sub> = Δv / Δt</div><div class="formule">a<sub>t</sub> = α·R &nbsp;·&nbsp; a<sub>n</sub> = ω²·R = V²/R</div><ul><li>a en m/s², α en rad/s².</li><li>a<sub>n</sub> est dirigée vers le centre de courbure.</li><li>Rotation uniforme (ω constante) : a<sub>t</sub> = 0 mais a<sub>n</sub> ≠ 0.</li></ul><p class="astuce">a &lt; 0 : la vitesse diminue (freinage).</p>`,
         quiz: [
-          { enonce: "En rotation uniforme, a<sub>t</sub> = …", choix: ["0", "ω²·R", "V/R"], bonne: 0 },
+          { enonce: "En rotation uniforme, a<sub>t</sub> = …", choix: ["0", "ω²·R", "" + FR("V", "R") + ""], bonne: 0 },
           { enonce: "a<sub>n</sub> est dirigée…", choix: ["Vers le centre de courbure", "Vers l'extérieur", "Selon la tangente"], bonne: 0 }
         ] }
     ]
@@ -358,7 +358,7 @@
       { fiche: E.frein, gen: (r) => {
         const V = r.pick([50, 70, 90, 110, 130]), tr = r.pick([0.75, 1, 1.5, 2]), a = r.pick([5, 6, 7, 8]), v0 = V / 3.6, dr = v0 * tr, df = v0 * v0 / (2 * a);
         return { enonce: `Un conducteur roule à <b>${V} km/h</b>. Temps de réaction : <b>${nb(tr)} s</b> (MRU), puis freinage à <b>a = −${a} m/s²</b>. Distance d'arrêt totale ?`, reponse: dr + df, unite: "m", tolerance: 3,
-          explication: `v<sub>0</sub> = ${nb(v0)} m/s. Réaction : d<sub>r</sub> = v<sub>0</sub>·t<sub>r</sub> = ${nb(dr)} m. Freinage : d<sub>f</sub> = v<sub>0</sub>²/(2|a|) = ${nb(df)} m. Total = ${nb(dr + df)} m.` }; } },
+          explication: `v<sub>0</sub> = ${nb(v0)} m/s. Réaction : d<sub>r</sub> = v<sub>0</sub>·t<sub>r</sub> = ${nb(dr)} m. Freinage : d<sub>f</sub> = ${FR(`v<sub>0</sub>²`, `2|a|`)} = ${nb(df)} m. Total = ${nb(dr + df)} m.` }; } },
       { type: "qcm", fiche: E.frein, enonce: "La « formule utile » v² = v<sub>0</sub>² + 2·a·(x − x<sub>0</sub>) est particulièrement pratique quand…", choix: ["on ne connaît pas (et ne cherche pas) la durée du mouvement", "le mouvement est uniforme (a = 0)", "on cherche la durée du mouvement", "le mouvement est une rotation"], bonne: 0, explication: "Elle est obtenue en éliminant t entre v = a·t + v<sub>0</sub> et x = ½·a·t² + v<sub>0</sub>·t + x<sub>0</sub> : elle relie vitesses, accélération et distance sans le temps." },
       { fiche: E.frein, gen: (r) => {
         const k = r.pick([2, 3]);
@@ -382,11 +382,11 @@
       { fiche: E.trap, gen: (r) => {
         const V = r.pick([0.5, 1, 1.5]), a = r.pick([0.5, 1]), D = r.int(5, 30), da = V * V / (2 * a), tp = (D - 2 * da) / V;
         return { enonce: `Un robot de livraison doit parcourir <b>${D} m</b> : accélération <b>a = ${nb(a)} m/s²</b> jusqu'à <b>V = ${nb(V)} m/s</b>, palier, puis décélération symétrique (−${nb(a)} m/s²). Durée du palier ?`, reponse: tp, unite: "s",
-          explication: `d<sub>acc</sub> = d<sub>déc</sub> = V²/(2a) = ${nb(da)} m. Palier : d<sub>2</sub> = ${D} − 2 × ${nb(da)} = ${nb(D - 2 * da)} m, à V constante : t<sub>2</sub> = ${FR(`d<sub>2</sub>`, `V`)} = ${nb(tp)} s.` }; } },
+          explication: `d<sub>acc</sub> = d<sub>déc</sub> = ${FR(`V²`, `2a`)} = ${nb(da)} m. Palier : d<sub>2</sub> = ${D} − 2 × ${nb(da)} = ${nb(D - 2 * da)} m, à V constante : t<sub>2</sub> = ${FR(`d<sub>2</sub>`, `V`)} = ${nb(tp)} s.` }; } },
       { fiche: E.trap, gen: (r) => {
         const V = r.pick([0.5, 1, 1.5]), a = r.pick([0.5, 1]), D = r.int(5, 30), da = V * V / (2 * a), tp = (D - 2 * da) / V, T = 2 * V / a + tp;
         return { enonce: `Un robot de livraison parcourt <b>${D} m</b> avec un profil en trapèze : <b>a = ±${nb(a)} m/s²</b>, vitesse de palier <b>V = ${nb(V)} m/s</b>. Durée totale du déplacement ?`, reponse: T, unite: "s",
-          explication: `t<sub>acc</sub> = t<sub>déc</sub> = V/a = ${nb(V / a)} s ; d<sub>acc</sub> = d<sub>déc</sub> = ${nb(da)} m ; t<sub>palier</sub> = ${FR(`${D} − ${nb(2 * da)}`, `${nb(V)}`)} = ${nb(tp)} s ; T = ${nb(2 * V / a)} + ${nb(tp)} = ${nb(T)} s.` }; } },
+          explication: `t<sub>acc</sub> = t<sub>déc</sub> = ${FR(`V`, `a`)} = ${nb(V / a)} s ; d<sub>acc</sub> = d<sub>déc</sub> = ${nb(da)} m ; t<sub>palier</sub> = ${FR(`${D} − ${nb(2 * da)}`, `${nb(V)}`)} = ${nb(tp)} s ; T = ${nb(2 * V / a)} + ${nb(tp)} = ${nb(T)} s.` }; } },
       { fiche: E.trap, gen: (r) => {
         const V = r.pick([0.2, 0.25, 0.3]), ta = r.pick([1, 1.5, 2]), tp = r.int(4, 12), td = r.pick([0.5, 1, 1.5]);
         const tab = `<table><tr><th>Phase</th><th>Durée</th><th>Vitesse</th></tr><tr><td>1 · accélération</td><td>${nb(ta)} s</td><td>0 → ${nb(V)} m/s</td></tr><tr><td>2 · palier</td><td>${tp} s</td><td>${nb(V)} m/s</td></tr><tr><td>3 · décélération</td><td>${nb(td)} s</td><td>${nb(V)} → 0 m/s</td></tr></table>`;
@@ -398,7 +398,7 @@
           explication: `a<sub>3</sub> = ${FR(`v − v<sub>0</sub>`, `t<sub>3</sub>`)} = ${FR(`0 − ${nb(V)}`, `${nb(td)}`)} = ${nb(a3)} m/s² (négative : décélération).` }; } },
       { type: "qcm", fiche: E.trap, enonce: "Dans un profil de vitesse en trapèze, pendant quelle phase l'accélération est-elle nulle ?", choix: ["Le palier (vitesse constante, MRU)", "La phase d'accélération", "La phase de décélération", "Aucune : a n'est jamais nulle"], bonne: 0, explication: "Au palier la vitesse est constante : c'est un MRU, a = 0. Les phases 1 et 3 sont des MRUV (a > 0 puis a < 0)." },
       { type: "qcm", fiche: E.trap, enonce: "Sur un graphe v(t), la distance parcourue correspond à…", choix: ["l'aire sous la courbe v(t)", "la pente de la courbe v(t)", "la valeur maximale de v", "la durée totale du mouvement"], bonne: 0, explication: "Distance = aire sous v(t) (rectangle au palier, triangles pour les phases d'accélération et de décélération). La pente de v(t), c'est l'accélération." },
-      { type: "qcm", fiche: E.trap, enonce: "Accélération et décélération valent ±a. Si la distance à parcourir est <b>inférieure à V²/a</b>…", choix: ["la vitesse V n'est jamais atteinte : profil triangulaire, sans palier", "le palier dure plus longtemps", "l'accélération devient nulle", "le mouvement devient uniforme"], bonne: 0, explication: "Accélérer jusqu'à V puis freiner demande V²/(2a) + V²/(2a) = V²/a. Si la distance est plus courte, on doit freiner avant d'atteindre V." },
+      { type: "qcm", fiche: E.trap, enonce: "Accélération et décélération valent ±a. Si la distance à parcourir est <b>inférieure à V²/a</b>…", choix: ["la vitesse V n'est jamais atteinte : profil triangulaire, sans palier", "le palier dure plus longtemps", "l'accélération devient nulle", "le mouvement devient uniforme"], bonne: 0, explication: "Accélérer jusqu'à V puis freiner demande " + FR("V²", "2a") + " + " + FR("V²", "2a") + " = " + FR("V²", "a") + ". Si la distance est plus courte, on doit freiner avant d'atteindre V." },
 
       // ---------- Rotations ----------
       { fiche: E.rot, gen: (r) => {
@@ -662,7 +662,7 @@
         return qcm(`Dans le torseur cinématique d'une liaison <b>${nomAxe(l, p)}</b>, quelle composante <b>peut être non nulle</b> ?`, [r.pick(nn), ...r.melange(nul).slice(0, 3)],
           `ddl : ${ddlTexte(l, p)}. Seules ${nn.join(", ")} peuvent être non nulles ; les autres sont nulles (mouvements interdits).`); } },
       { type: "qcm", fiche: L.tors, enonce: "Dans un torseur cinématique, une composante <b>ω<sub>y</sub> non nulle</b> signifie…", choix: ["la rotation autour de y est autorisée (Ry = 1)", "la translation selon y est autorisée", "la liaison est un encastrement", "la vitesse selon y est interdite"], bonne: 0, explication: "Colonne de gauche : vitesses de rotation (ω) ; colonne de droite : vitesses de translation (V). ω<sub>y</sub> ≠ 0 ↔ Ry autorisée." },
-      { type: "qcm", fiche: L.tors, enonce: "Pour une liaison hélicoïdale d'axe x, ω<sub>x</sub> et V<sub>x</sub> sont non nuls. Pourquoi ne compte-t-on qu'<b>un seul</b> ddl ?", choix: ["Translation et rotation sont liées par le pas : V<sub>x</sub> = p·ω<sub>x</sub>/2π", "Parce que la vis ne peut pas tourner", "Parce que V<sub>x</sub> est toujours nul", "Parce qu'une translation ne compte jamais comme ddl"], bonne: 0, explication: "Quand la vis fait un tour, l'écrou avance d'un pas p : on ne peut pas tourner sans avancer. Un seul mouvement indépendant → 1 ddl." },
+      { type: "qcm", fiche: L.tors, enonce: "Pour une liaison hélicoïdale d'axe x, ω<sub>x</sub> et V<sub>x</sub> sont non nuls. Pourquoi ne compte-t-on qu'<b>un seul</b> ddl ?", choix: ["Translation et rotation sont liées par le pas : V<sub>x</sub> = " + FR("p·ω<sub>x</sub>", "2π") + "", "Parce que la vis ne peut pas tourner", "Parce que V<sub>x</sub> est toujours nul", "Parce qu'une translation ne compte jamais comme ddl"], bonne: 0, explication: "Quand la vis fait un tour, l'écrou avance d'un pas p : on ne peut pas tourner sans avancer. Un seul mouvement indépendant → 1 ddl." },
       { fiche: L.tors, gen: (r) => {
         const p = r.pick([2, 2.5, 3, 4, 5, 6]), n = r.pas(5, 60, 5), d = n * p;
         return { enonce: `Le vérin électrique d'un lit médicalisé contient une vis de <b>pas p = ${nb(p)} mm</b> (liaison hélicoïdale avec l'écrou). La vis fait <b>${n} tours</b>. Déplacement de l'écrou ?`, reponse: d, unite: "mm",
