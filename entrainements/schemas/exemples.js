@@ -1910,6 +1910,50 @@
         { texte: "S2 : le klaxon se tait", faire: [["appuyer", "S2"], ["relacher", "S2"]], attendre: 500, verifier: { HA1: false, H6: true } },
         { texte: "B3 et B4 réarmés : l'alarme s'efface", faire: [["rearmer", "B3"], ["rearmer", "B4"]], attendre: 6000, verifier: { KA1: false, H6: false, KA2: false, E1: true } },
         { texte: "B1 en panne : la pression monte, B2 coupe vers 9 bar et déclenche l'alarme", faire: [["coincer", "B1", "repos"]], attendre: 60000, verifier: { E1: false, KA1: true, HA1: true, PO1: "sure" }, si: "Le contact 13-14 de B2 (fermé quand la pression est trop haute) doit alimenter KA1, en parallèle avec les autres défauts." }
+      ] },
+    /* ---------- les projets BTS (U61-U62, 2 décembre) : l'éclairage du magasin, l'injection proportionnelle, le silo à drêche ---------- */
+    { id: "d42-eclairage", titre: "L'éclairage du magasin", niveau: 2,
+      resume: "Un télérupteur commandé par deux poussoirs, deux rangées de luminaires, le BAES de la sortie.",
+      consigne: "<p>Le coffret du magasin est posé : l'interrupteur différentiel <b>Q1</b> (30 mA), le disjoncteur <b>Q2</b> (10 A) du départ éclairage, le départ prises. Câble le départ éclairage :</p><ul><li>les poussoirs <b>S1</b> (entrée) et <b>S2</b> (réserve), <b>en parallèle</b>, sur la bobine A1-A2 du télérupteur <b>TL1</b> ;</li><li>le contact 1-2 de <b>TL1</b> allume les luminaires <b>E1</b> (vitrine) et <b>E2</b> (magasin), en parallèle ;</li><li>le <b>BAES E3</b> sur le même départ, mais <b>en amont</b> du contact de TL1 : il reste en veille quand on éteint, et ne s'allume que si le courant manque (Q2 ouvert).</li></ul><p class=\"discret\">Les neutres reviennent tous à la borne N de Q2.</p>",
+      indice: "La phase de Q2 va à la borne 13 de S1 et de S2 ; leurs bornes 14 vont ensemble à A1 de TL1 ; A2 au neutre. La phase de Q2 va aussi à la borne 1 du contact de TL1 ; la borne 2 va à L de E1 et de E2 ; leurs N au neutre. E3 : L sur la phase de Q2 (avant TL1), N au neutre.",
+      depart() { return exempleEclairage({ titre: "Défi · L'éclairage du magasin", nonCable: true }); },
+      exige: { Q1: "differentiel", Q2: "disjoncteur", S1: "bouton", S2: "bouton", TL1: "telerupteur", E1: "luminaire", E2: "luminaire", E3: "baes" },
+      etapes: [
+        { texte: "Au repos : tout est éteint", verifier: { E1: false, E2: false, E3: false } },
+        { texte: "Une impulsion sur S1 : la vitrine et le magasin s'allument", faire: [["appuyer", "S1"], ["relacher", "S1"]], attendre: 300, verifier: { TL1: true, E1: true, E2: true, E3: false }, si: "S1 doit alimenter la bobine A1-A2 de TL1 ; son contact 1-2 alimente E1 et E2, en parallèle." },
+        { texte: "Une impulsion sur S2 : tout s'éteint, le BAES reste en veille", faire: [["appuyer", "S2"], ["relacher", "S2"]], attendre: 300, verifier: { TL1: false, E1: false, E2: false, E3: false }, si: "S2 se câble en parallèle avec S1 : chaque impulsion fait changer TL1 d'état. Le BAES ne doit pas s'allumer quand on éteint : branche-le en amont du contact de TL1." },
+        { texte: "Q2 s'ouvre (le courant manque) : le BAES s'allume", faire: [["ouvrir", "Q2"]], attendre: 300, verifier: { E3: true, E1: false }, si: "Le BAES se prend sur le départ éclairage, après Q2 : quand Q2 s'ouvre, il passe en secours." },
+        { texte: "Q2 refermé : le BAES repasse en veille ; S2 rallume", faire: [["fermer", "Q2"], ["appuyer", "S2"], ["relacher", "S2"]], attendre: 300, verifier: { E3: false, E1: true, E2: true } }
+      ] },
+    { id: "d43-injection", titre: "L'injection proportionnelle", niveau: 2,
+      resume: "La pompe doseuse suit le compteur d'eau : 20 mL de produit par m³, quel que soit le débit.",
+      consigne: "<p>Dans la tour de ruissellement, il faut <b>20 mL</b> de produit de traitement par <b>m³</b> d'eau, quel que soit le débit. Le compteur d'eau <b>B1</b> donne une impulsion tous les <b>10 L</b> (contact sec 13-14) ; la pompe doseuse <b>M1</b> donne un coup à chaque impulsion sur son entrée IMP-COM.</p><ul><li>câble le contact du compteur sur l'entrée IMP-COM de M1 ;</li><li>règle la dose par coup de M1 (son réglage « dose ») pour obtenir 20 mL par m³.</li></ul><p class=\"discret\">Pour essayer : S1, puis « Mesurer » dans la carte de l'injection ; le débit d'eau se règle au curseur.</p>",
+      indice: "10 L, c'est 0,01 m³ : 20 mL par m³ × 0,01 m³ = 0,2 mL par impulsion. Le contact 13-14 du compteur va directement de IMP à COM : c'est un contact sec, sans phase dessus (une tension sur IMP détruit l'entrée).",
+      depart() { return exempleInjection({ titre: "Défi · L'injection proportionnelle", nonCable: true, pompe: { dose: 1 } }); },
+      exige: { Q1: "disjoncteur", S1: "interrupteur", B1: "compteur", B2: "flotteur", M1: "pompedos", PO1: "injection" },
+      etapes: [
+        { texte: "S1 : la pompe doseuse est alimentée", faire: [["basculer", "S1"], ["mesurer", "PO1"]], attendre: 1000, verifier: { M1: true, H1: true } },
+        { texte: "Deux minutes à 10 m³/h : 20 mL de produit par m³ d'eau (à 1 près)", attendre: 120000, verifier: { "dose:PO1": [19, 21] }, si: "Dosage à 0 : le contact du compteur doit fermer l'entrée IMP-COM de la pompe. Dosage trop fort : règle la dose par coup (une impulsion tous les 10 L)." },
+        { texte: "Débit doublé (20 m³/h) : le dosage reste à 20 mL par m³", faire: [["regler", "PO1", 20], ["mesurer", "PO1"]], attendre: 60000, verifier: { "dose:PO1": [19, 21] }, si: "La pompe suit le compteur : à débit double, deux fois plus d'impulsions, deux fois plus de coups." },
+        { texte: "Bidon presque vide : la pompe s'arrête, H2 s'allume", faire: [["bidon", "PO1", 6]], attendre: 1000, verifier: { M1: false, H2: true } }
+      ] },
+    { id: "d44-silo", titre: "Programme la LOGO! du silo à drêche", niveau: 3,
+      resume: "GRAFCET : la vanne d'abord, la vis ensuite, 50 tours pour 1 000 kg, jamais de drêche par terre.",
+      consigne: "<p>Le silo est câblé sur un automate 230 V (comme la LOGO! 230RCE du projet) : <b>S1</b> (chargement) sur %I0.0, <b>S2</b> (arrêt, à ouverture) sur %I0.1, <b>B1</b> (vanne ouverte) et <b>B2</b> (vanne fermée) sur %I0.2 et %I0.3, <b>B3</b> (un tour de vis) sur %I0.4, <b>B4</b> (remorque présente) sur %I0.5, <b>B5</b> (drêche en bas du silo) sur %I0.6, <b>F1</b> (relais thermique, 95-96) sur %I0.7 ; <b>KM1</b> (la vis), <b>YV1</b> (la vanne), <b>H1</b> (chargement) et <b>H2</b> (défaut) sur %Q0.0 à %Q0.3. Programme <b>API1</b> en GRAFCET :</p><ul><li>S1, avec une remorque, la vanne fermée, de la drêche et F1 bon : la vanne s'ouvre (YV1) ; H1 tout le long du chargement ;</li><li>la vis (KM1) ne tourne que <b>vanne ouverte</b> (B1) : sinon elle force contre la vanne (bourrage) ;</li><li>la vis sort 20 kg par tour : compte ses tours (B3) et arrête à <b>1 000 kg</b> ; la vanne se referme ;</li><li>S2, la remorque qui part ou F1 : la vis s'arrête et la vanne se ferme ; jamais de drêche par terre ;</li><li>H2 : silo vide (B5 à 0) ou F1 déclenché.</li></ul><p class=\"discret\">Pour essayer : « Une remorque arrive » dans la carte du silo (simulation).</p>",
+      indice: "1 000 kg à 20 kg par tour : 50 tours. Étapes : 0 (R %C0 ; H2 si /B5 + /F1) → S1 · B4 · B2 · B5 · F1 → 1 (YV1, H1) → B1 → 2 (YV1, KM1, H1) → ↑B3 → 3 (YV1, KM1, H1, +1 sur %C0) → C0.V < 50 : retour à 2 ; C0.V >= 50 : 4 (H1 ; la vanne se ferme) → B2 → 0. Et de 1 ou de 2 vers 4 : /S2 + /B4 + /F1.",
+      depart() { return exempleSilo({ titre: "Défi · Le silo à drêche", sansProg: true }); },
+      exige: { API1: "automate", S1: "bouton", S2: "bouton", B1: "fdc", B2: "fdc", B3: "capteur", B4: "capteur", B5: "capteur", KM1: "contacteur", YV1: "electrovanne", H1: "voyant", H2: "voyant", PO1: "silo" },
+      etapes: [
+        { texte: "Au repos : vanne fermée, vis arrêtée", verifier: { B2: true, KM1: false, YV1: false } },
+        { texte: "S1 sans remorque : rien ne bouge", faire: [["appuyer", "S1"], ["relacher", "S1"]], attendre: 2500, verifier: { YV1: false, KM1: false }, si: "La vanne ne doit s'ouvrir que si une remorque est là (B4) : sinon la drêche tombe par terre." },
+        { texte: "Une remorque arrive ; S1 : la vanne s'ouvre, H1 s'allume, la vis attend", faire: [["remorque", "PO1"], ["appuyer", "S1"], ["relacher", "S1"]], attendre: 500, verifier: { YV1: true, H1: true, KM1: false }, si: "S1 · B4 · B2 · B5 · F1 ouvre la vanne (YV1) ; la vis attend que la vanne soit ouverte (B1), sinon elle force contre la vanne." },
+        { texte: "Vanne ouverte (B1) : la vis tourne", attendre: 2500, verifier: { B1: true, KM1: true, YV1: true } },
+        { texte: "50 tours : 1 000 kg dans la remorque ; la vis s'arrête, la vanne se referme", attendre: 60000, verifier: { "remorque:PO1": [950, 1050], KM1: false, YV1: false, B2: true, H1: false, PO1: "propre" }, si: "Compte les tours de la vis (front montant de B3 sur un compteur %C0) et arrête à 50 tours (1 000 kg à 20 kg par tour), puis ferme la vanne." },
+        { texte: "La remorque pleine repart, une vide arrive ; S1 : le chargement reprend", faire: [["remorque", "PO1"], ["remorque", "PO1"], ["appuyer", "S1"], ["relacher", "S1"]], attendre: 8000, verifier: { KM1: true }, si: "Le compteur doit repartir de 0 à chaque chargement (R %C0 à l'étape initiale)." },
+        { texte: "S2 (arrêt) : la vis s'arrête, la vanne se ferme", faire: [["appuyer", "S2"], ["relacher", "S2"]], attendre: 3000, verifier: { KM1: false, YV1: false, B2: true, PO1: "propre" }, si: "S2 est à ouverture : /S2 doit arrêter la vis et fermer la vanne." },
+        { texte: "S1 : le chargement reprend", faire: [["appuyer", "S1"], ["relacher", "S1"]], attendre: 6000, verifier: { KM1: true } },
+        { texte: "La remorque part en route : la vis s'arrête aussitôt, rien par terre", faire: [["remorque", "PO1"]], attendre: 3000, verifier: { KM1: false, YV1: false, PO1: "propre" }, si: "Sans remorque (B4 à 0), la vis doit s'arrêter tout de suite : sinon la drêche tombe par terre." },
+        { texte: "Le silo est vide : H2 s'allume, S1 ne lance rien", faire: [["remplir", "PO1", 0], ["remorque", "PO1"], ["appuyer", "S1"], ["relacher", "S1"]], attendre: 2500, verifier: { H2: true, YV1: false, KM1: false }, si: "B5 (drêche en bas) à 0 : le silo est vide. H2 doit s'allumer, et S1 ne doit rien lancer (la vis tournerait à vide)." }
       ] }
   ];
   /* ---------- l'ordre des défis : quatre parcours, chacun du plus simple au plus dur (1er décembre, demande d'Olivier :
@@ -1924,7 +1968,9 @@
       defis: ["d10-potentiometre", "d7-ladder", "d8-grafcet", "d9-variateur", "d11-cuve", "d13-tapis", "d14-tri", "d15-defaut", "d20-feux", "d21-barriere", "d22-monte-charge", "d23-station"] },
     { id: "regulation", nom: "Réguler", court: "Régulation", resume: "La boucle fermée : régler un PID, identifier un système.", defis: ["d30-surpresseur", "d31-niveau", "d32-four", "d33-identifier"] },
     { id: "chaudiere", nom: "Chaudière vapeur", court: "Chaudière", resume: "Brûleur, pressostats, sécurités de manque d'eau, pompe alimentaire, voyants, afficheurs à seuils, alarme : le coffret d'une chaufferie.",
-      defis: ["d36-bruleur", "d37-securites-chaudiere", "d38-pompe-alimentaire", "d39-voyants-chaudiere", "d40-afficheurs", "d41-alarme-chaudiere"] }
+      defis: ["d36-bruleur", "d37-securites-chaudiere", "d38-pompe-alimentaire", "d39-voyants-chaudiere", "d40-afficheurs", "d41-alarme-chaudiere"] },
+    { id: "projets", nom: "Projets BTS", court: "Projets", resume: "Les systèmes des projets U61-U62 : l'éclairage du magasin, l'injection proportionnelle, le silo à drêche et son automate 230 V.",
+      defis: ["d42-eclairage", "d43-injection", "d44-silo"] }
   ];
   {
     const parId = {}; DEFIS.forEach((d) => { parId[d.id] = d; });
