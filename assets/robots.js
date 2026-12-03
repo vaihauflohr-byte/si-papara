@@ -31,6 +31,7 @@
       nom: "Robot Keyestudio",
       court: "Keyestudio",
       desc: "Le robot du concours de sumo : une grosse batterie au milieu, deux phares à l'avant.",
+      descTest: "Un programme tout prêt qui vérifie tout le robot : moteurs, phares, distance, capteurs de sol et d'obstacle, les 18 lumières, le buzzer, le capteur de lumière et la télécommande. Envoie-le au robot, puis appuie sur A pour passer d'un test à l'autre.",
       savoir: [
         "Ne mets <b>jamais</b> le bloc « bouton B » dans ton programme : le bouton B est branché sur le capteur d'obstacle droit du robot.",
         "Sous l'avant du robot, les deux capteurs de sol ont chacun une petite lumière (D2 et D6) : elle s'allume sur le blanc, elle s'éteint sur le noir. Si ce n'est pas le cas, préviens ton professeur.",
@@ -54,6 +55,7 @@
       court: "mBot",
       desc: "Le robot bleu de Makeblock, à carte Arduino : ultrason à l'avant, deux phares, un buzzer, une télécommande.",
       arduino: true,
+      descTest: "Un programme tout prêt qui vérifie le mBot : moteurs, phares, distance, capteurs de sol et télécommande. Envoie-le au robot, puis appuie sur le bouton de la carte pour passer d'un test à l'autre (le mBot bipe le numéro du test).",
       savoir: [
         "Pour envoyer ton programme au mBot, il faut <b>Chrome ou Edge sur un ordinateur</b> (pas une tablette), et le câble USB du mBot.",
         "Le mBot n'a pas d'écran : les blocs « afficher » ne montrent rien, ils attendent seulement le même temps que sur la micro:bit. Il te parle avec ses deux phares et son buzzer.",
@@ -714,14 +716,21 @@
         <tr><th><span>1</span></th><td><b>Moteurs</b> : le robot avance ${E.haut}, recule ${E.bas}, tourne à gauche ${E.g}, puis à droite ${E.d}. Il doit faire ce que montre l'écran.</td></tr>
         <tr><th><span>2</span></th><td><b>Phares</b> : ${ks ? "rouge, vert, bleu, blanc, puis éteints" : "les deux lumières rouges s'allument, puis s'éteignent"}.</td></tr>
         <tr><th><span>3</span></th><td><b>Distance</b> : rien devant ${E.loin} ; approche ta main de l'ultrason : la barre de lumières baisse ${E.pres}.</td></tr>
-        <tr><th><span>4</span></th><td><b>Sol à gauche</b> : ${E.oui} quand le capteur de sol de gauche est au-dessus du noir, ${E.non} sur le blanc.</td></tr>
-        <tr><th><span>5</span></th><td><b>Sol à droite</b> : pareil, avec le capteur de droite.</td></tr>
+        <tr><th><span>4</span></th><td><b>Sol à gauche</b> : ${E.oui} quand le capteur de sol de gauche est au-dessus du noir, ${E.non} sur le blanc${ks ? " (sur la carte, sa petite lumière D2 s'allume sur le blanc)" : ""}.</td></tr>
+        <tr><th><span>5</span></th><td><b>Sol à droite</b> : pareil, avec le capteur de droite${ks ? " (sa petite lumière : D6)" : ""}.</td></tr>
         ${ks ? `<tr><th><span>6</span></th><td><b>Obstacle à gauche</b> : ${E.oui} quand ta main est juste devant le capteur d'obstacle de gauche (sa petite lumière s'allume aussi), ${E.non} sinon.</td></tr>
-        <tr><th><span>7</span></th><td><b>Obstacle à droite</b> : pareil, à droite.</td></tr>` : ""}
+        <tr><th><span>7</span></th><td><b>Obstacle à droite</b> : pareil, à droite.</td></tr>
+        <tr><th><span>8</span></th><td><b>Les 18 lumières</b> (la barrette à l'avant) : arc-en-ciel, puis toutes rouges, vertes, bleues, et elles s'éteignent ${E.oui}.</td></tr>
+        <tr><th><span>9</span></th><td><b>Buzzer</b> : le robot joue 4 notes (do, mi, sol, do) ${E.oui}.</td></tr>
+        <tr><th><span>10</span></th><td><b>Capteur de lumière</b> : une barre montre la lumière qu'il reçoit ; cache le robot avec ta main : la barre change.</td></tr>
+        <tr><th><span>11</span></th><td><b>Télécommande</b> : vise le robot et appuie sur une touche : son code s'affiche (▲ 70, ▼ 21, ◀ 68, ▶ 67, OK 64).</td></tr>` : ""}
       </tbody></table>
       <p class="discret">Tu peux d'abord l'essayer dans le simulateur : clique sur A sur la micro:bit dessinée, le robot dessiné roule (test 1).
-      Après le test ${ks ? 7 : 5}, A revient au test 1. Gauche et droite : celles du robot quand tu es derrière lui, comme si tu le conduisais.
-      Un test ne fait pas ce qui est écrit ? Note le robot et le numéro du test, et préviens ton professeur.</p>`;
+      Après le test ${ks ? 11 : 5}, A revient au test 1. Gauche et droite : celles du robot quand tu es derrière lui, comme si tu le conduisais.
+      Un test ne fait pas ce qui est écrit ? Note le robot et le numéro du test, et préviens ton professeur.${ks ? `
+      Un capteur de sol ou d'obstacle se trompe : sur la carte, une petite vis de réglage change sa sensibilité (RP1 et RP2 pour
+      les capteurs de sol, RP5 et RP9 pour les capteurs d'obstacle) ; le professeur la tourne doucement avec un petit tournevis,
+      en regardant la petite lumière du capteur.` : ""}</p>`;
   }
   function montrerAide(robot, test) {
     const a = $("aide"), R = ROBOTS[robot];

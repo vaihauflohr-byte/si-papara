@@ -168,6 +168,21 @@ const ecranTexte = (l) => l.map((v) => (v ? 1 : 0)).join("");
     x.arreter();
   }
 
+  console.log("\n« Tester le robot » (Keyestudio) : les 11 tests défilent (lumières, buzzer, lumière, télécommande compris)");
+  {
+    const code = fs.readFileSync(path.join(__dirname, "test-keyestudio.ts"), "utf8");
+    const m = T.nouveauMonde("keyestudio", "aucun");
+    const ecrans = [];
+    let erreur = null;
+    const x = T.lancer(m, T.traduire(ts, code), { ecran: (l) => ecrans.push(ecranTexte(l)), erreur: (e) => { erreur = e; } });
+    await tourner(m, 800);
+    // durée de chaque test avant le clic suivant (moteurs 4 s, phares 3 s, lumières 4 s…)
+    for (const ms of [6500, 4500, 1500, 1500, 1500, 1500, 1500, 5500, 3000, 1500, 1500]) { clic(x); await tourner(m, ms); }
+    verif("aucune erreur jusqu'au test 11", !erreur, erreur && erreur.message);
+    verif("coche après les lumières (test 8) et le buzzer (test 9)", ecrans.filter((e) => e === "0000000001000101010001000").length >= 4, ecrans.length + " écrans");
+    x.arreter();
+  }
+
   console.log("\nL'écran : la barre (plotBarGraph), comme sur la micro:bit");
   {
     const m = T.nouveauMonde("keyestudio", "aucun");

@@ -595,6 +595,14 @@ Première et de la Seconde SI. Adresses directes : `robots.html#keyestudio/sumo`
   plus) ; jamais le bouton B. Le programme repart tout prêt à chaque ouverture : rien n'est gardé, ni sur le compte,
   ni dans « En direct ». Le mode d'emploi s'ouvre avec, l'écran de la micro:bit dessiné pour chaque test (bouton
   « Envoyer au robot ? » pour le revoir). Compilé et décompilé sans bloc gris avec MakeCode (pxt-microbit 9.0.12).
+  **2 décembre** : « as-tu mis toutes les fonctions possibles de ce robot ? » (photos du Keyestudio). Vérifié contre la
+  documentation du KS0426 V2 (moteurs, phares, ultrason HC-SR04 P14/P15, capteurs d'obstacle et de sol, capteur de
+  lumière, buzzer, barrette KEYES-2812-18R sur P5, récepteur de télécommande) : chaque fonction a son bloc ; seul le
+  pilotage en Bluetooth depuis un téléphone n'y est pas (l'extension Bluetooth de MakeCode enlève la radio, et il faut
+  une application). Le test du Keyestudio va maintenant jusqu'à 11 : 8 les 18 lumières (arc-en-ciel, rouge, vert,
+  bleu, éteintes), 9 le buzzer (do, mi, sol, do), 10 le capteur de lumière (barre), 11 la télécommande (code de la
+  touche) ; le mode d'emploi dit aussi quelles vis règlent la sensibilité des capteurs (RP1, RP2 : sol ; RP5, RP9 :
+  obstacles) et quelle petite lumière suit chaque capteur de sol (D2, D6).
 - **Le robot dessiné dans le simulateur de MakeCode (1er décembre, soir)** : demande du professeur, « qu'il puisse
   simuler et voir si le robot avance ou pas ». MakeCode a un simulateur de robots (déclaré dans la cible micro:bit,
   `messageSimulators.robot` : https://microsoft.github.io/microbit-robot/) : un programme qui envoie des messages sur le
