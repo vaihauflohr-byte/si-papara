@@ -303,9 +303,13 @@
     const bts2 = /^BTS2/.test(s.niveau), opt = optionDe(s.niveau);
     const T = { U4: [], U51: [outilStation(s), outilSalle(s), outilHarmotris(s), outilDepannages(s)], U52: [], U6: [] }, Q = { U4: [], U51: [], U52: [], U6: [] };
     if (bts2) { T.U4.push(outilPronostic(), outilE4(hist), outilDevoirs(hist), outilDocsU4()); T.U52.push(outilPlanning()); T.U6.push(outilProjet()); }
-    T.U6.push(outilSchemas(s, bts2));
+    if (bts2) T.U6.push(outilSchemas(s, true));   // les défis des projets, sous U61 · U62
     modules.forEach((m) => Q[uniteModule(m)].push(m));
     let h = `<h2>${bts2 ? "BTS 2" : "BTS 1"} <span class="discret">${bts2 ? `ta 2e année · option ${opt}` : `ta 1re année · option ${opt}`} · rangé par unité d'épreuve</span></h2>`;
+    // l'atelier schémas tout en haut, au même niveau que les épreuves (3 décembre, demande d'Olivier) : il sert à toutes, en BTS 1
+    // comme en BTS 2 ; c'est dans les épreuves qu'on voit la différence (U51 : les systèmes du labo et les dépannages ; U61 · U62 : les défis projets)
+    h += `<section class="unite-bts unite-atelier"><h3 class="unite-titre"><span class="unite-code atelier">Atelier</span> Schémas <span class="discret">dessiner, câbler, programmer, simuler : pour toutes les épreuves</span></h3>
+        <div class="outils">${outilSchemas(s, false)}</div></section>`;
     UNITES_BTS.forEach((U) => {
       const t = T[U.id].filter(Boolean), q = Q[U.id];
       if (!t.length && !q.length) return;

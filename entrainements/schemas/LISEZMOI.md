@@ -13,9 +13,10 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
 
 ## Où la trouver sur le site
 
-- **BTS 1 et BTS 2** (STI et ADM) : sur le tableau de bord rangé par unité d'épreuve (2 décembre), « Trouver la panne » sous U51
-  (les dépannages) et, sous U61 · U62, « Schémas des projets » (BTS 2 : le parcours « Projets BTS ») ou « Atelier schémas »
-  (BTS 1), avec le nombre de défis réussis.
+- **BTS 1 et BTS 2** (STI et ADM) : sur le tableau de bord rangé par unité d'épreuve, tout en haut et au même niveau que les
+  unités (3 décembre), la rubrique « Atelier · Schémas » et sa tuile « Atelier schémas », avec le nombre de défis réussis ; puis,
+  sous U51, les systèmes du labo (station de pompage, salle de spectacle, banc Harmotris) et « Trouver la panne » (les dépannages) ;
+  en BTS 2, sous U61 · U62, « Schémas des projets » (le parcours « Projets BTS »).
 - **Terminale SI** : une tuile dans « Aller plus loin », avec les outils du bac.
 - Liens directs, pour un exercice donné en classe :
   - un défi : `entrainements/schemas.html#defi=d2-maintien` (identifiants plus bas) ;
