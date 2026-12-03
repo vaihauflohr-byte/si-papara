@@ -35,7 +35,7 @@ function microbit(fichier, preparer, mode) {
   mode = mode || "robot";
   const M = { journal: [], pca: new Array(256).fill(0), pointeur: {}, maqueen: {}, entrees: {}, sorties: {}, impulsion: 0, version: "2", attentePulse: null,
     envois: [], surReception: null, surImpulsion: {}, duree: 0, tirage: {}, evenements: [], ecoutes: [], barrette: null, temps: 0, tirages: {},
-    fonds: [], couper: 0, radio: { groupe: null, puissance: null, recu: null, envoyes: [] }, serie: [], surSerie: null, entreeSerie: "", toujours: [] };
+    fonds: [], couper: 0, micros: 0, lecturesMicros: 0, radio: { groupe: null, puissance: null, recu: null, envoyes: [] }, serie: [], surSerie: null, entreeSerie: "", toujours: [] };
   M.pca[0x00] = 0x11;   // PCA9685 au démarrage : en veille (SLEEP), comme le vrai circuit
   const g = {
     DigitalPin: BROCHES, AnalogPin: BROCHES,
@@ -50,7 +50,10 @@ function microbit(fichier, preparer, mode) {
       },
       i2cWriteNumber: (adr, v) => { M.pointeur[adr] = v & 0xff; },
       i2cReadNumber: (adr) => (adr === 0x43 ? M.pca[M.pointeur[adr] || 0] : 0),
-      digitalWritePin: (b, v) => { M.sorties[nomBroche(b)] = v; M.journal.push("ecrit " + nomBroche(b) + "=" + v); },
+      digitalWritePin: (b, v) => {
+        if (M.echoApresImpulsion && nomBroche(b) === "P14" && v === 0 && M.sorties.P14 === 1) M.entrees.P15 = 1;
+        M.sorties[nomBroche(b)] = v; M.journal.push("ecrit " + nomBroche(b) + "=" + v);
+      },
       digitalReadPin: (b) => (M.entrees[nomBroche(b)] != null ? M.entrees[nomBroche(b)] : 1),
       analogReadPin: (b) => (M.entrees[nomBroche(b)] != null ? M.entrees[nomBroche(b)] : 512),
       pulseIn: (b, niveau, max) => { M.journal.push("pulseIn " + nomBroche(b) + " " + (niveau ? "haut" : "bas") + " max " + max); return M.impulsion; },
@@ -63,6 +66,7 @@ function microbit(fichier, preparer, mode) {
     control: {
       waitMicros: (us) => M.journal.push("attend " + us + " µs"), hardwareVersion: () => M.version,
       deviceSerialNumber: () => 4242, deviceName: () => "zogev", inBackground: (f) => { M.fonds.push(f); },
+      micros: () => { M.lecturesMicros++; return (M.micros = (M.micros + 100) & 0x3fffffff); },  // +100 µs par lecture ; repart de 0 après 2^30 µs, comme sur la micro:bit
       createBuffer: (n) => new Tampon(n),
       raiseEvent: (src, v) => { M.evenements.push([src, v]); for (const e of M.ecoutes) if (e[0] === src && (e[1] === 0 || e[1] === v)) e[2](); },
       onEvent: (src, v, f) => { M.ecoutes.push([src, v, f]); },
@@ -163,6 +167,13 @@ attendu("luminosité = lecture de P1 (k_Bit.PH)", KS("robot.luminosite()", (m) =
   attendu("distance : impulsion sur P14, écho lu sur P15 (k_Bit.ultra)", m.ecrits(), "ecrit P14=0 ; attend 2 µs ; ecrit P14=1 ; attend 10 µs ; ecrit P14=0 ; pulseIn P15 haut max 25000");
   attendu("distance, micro:bit V1, écho de 800 µs (k-bit : 800 / 40)", KS("robot.distance()", (m) => { m.impulsion = 800; m.version = "1"; }).r, 20);
   attendu("distance sans écho (rien devant)", KS("robot.distance()", (m) => { m.impulsion = 0; }).r, 400, "k-bit rend 0 ou la mesure d'avant : « distance < 20 » croirait l'adversaire tout près"); }
+{ const m = KS("robot.capteurDistanceRepond()", (m) => { m.entrees.P15 = 0; m.echoApresImpulsion = true; });
+  attendu("capteur de distance qui marche : l'écho (P15) monte après l'impulsion sur P14 → il répond", [m.r, m.ecrits()], [true, "ecrit P14=0 ; attend 2 µs ; ecrit P14=1 ; attend 10 µs ; ecrit P14=0"]);
+  const m2 = KS("robot.capteurDistanceRepond()", (m) => { m.entrees.P15 = 0; });
+  attendu("capteur pas alimenté ou débranché : l'écho ne monte jamais (5 ms) → il ne répond pas", [m2.r, m2.micros >= 5000 && m2.micros < 6000], [false, true]);
+  const m3 = KS("robot.capteurDistanceRepond()", (m) => { m.entrees.P15 = 0; m.micros = 0x3fffffff - 1000; });
+  attendu("… même quand l'horloge des µs repart de 0 pendant l'attente (toutes les 18 min) : pas de blocage", [m3.r, m3.lecturesMicros <= 52], [false, true], "sans « & 0x3fffffff », il resterait bloqué : après le passage à 0, « micros − début » ne dépasse plus 5000"); }
+{ attendu("un écho déjà en cours (mesure d'avant) : il répond, sans nouvelle impulsion", [KS("robot.capteurDistanceRepond()", (m) => { m.entrees.P15 = 1; }).r, KS("robot.capteurDistanceRepond()", (m) => { m.entrees.P15 = 1; }).ecrits()], [true, ""]); }
 
 // =====================================================================
 const PM = path.join(__dirname, "pilote-maqueen.ts");

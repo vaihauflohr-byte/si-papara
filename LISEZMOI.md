@@ -597,13 +597,24 @@ Première et de la Seconde SI. Adresses directes : `robots.html#keyestudio/sumo`
   `test-<robot>.blocks` faits par le décompilateur de MakeCode, blocs du premier niveau placés à la main). La micro:bit
   sourit, puis chaque appui sur A passe au test suivant (son numéro s'affiche) : 1 moteurs (flèche vers le haut : avance ;
   vers le bas : recule ; G, D : tourne), 2 phares (rouge, vert, bleu, blanc, éteints), 3 distance (barre de lumières :
-  baisse quand la main approche), 4 et 5 capteurs de sol gauche et droite (coche sur le noir, croix sur le blanc), et sur
+  baisse quand la main approche ; sur le Keyestudio, une croix si le capteur ne répond pas, voir plus bas), 4 et 5 capteurs de sol gauche et droite (coche sur le noir, croix sur le blanc), et sur
   le Keyestudio 6 et 7 capteurs d'obstacle gauche et droite. A est lu de deux façons : l'évènement « lorsque le bouton A
   est pressé » (un appui très court, ou un clic dans le simulateur) et « bouton A est pressé » dans « toujours » (sur le
   Keyestudio, quand le capteur d'obstacle droit voit quelque chose, la micro:bit croit B pressé et l'évènement A ne vient
   plus) ; jamais le bouton B. Le programme repart tout prêt à chaque ouverture : rien n'est gardé, ni sur le compte,
   ni dans « En direct ». Le mode d'emploi s'ouvre avec, l'écran de la micro:bit dessiné pour chaque test (bouton
   « Envoyer au robot ? » pour le revoir). Compilé et décompilé sans bloc gris avec MakeCode (pxt-microbit 9.0.12).
+- **Capteur à ultrasons du Keyestudio qui « ne marche pas » (3 décembre)** : nos blocs utilisent les mêmes broches que
+  l'extension officielle k-bit (déclenchement P14, écho P15). Le capteur est alimenté par la batterie du robot, pas par
+  le câble USB de la micro:bit : robot éteint (interrupteur à l'arrière) ou batterie vide, il ne renvoie aucun écho et
+  « distance devant » rend 400, comme s'il n'y avait rien devant — le test 3 montrait alors une barre pleine, comme pour
+  un capteur qui marche. Nouveau bloc **« le capteur de distance répond »** (`capteurDistanceRepond`, groupe Capteurs) :
+  une impulsion sur P14, puis vrai si l'écho (P15) monte dans les 5 ms (un capteur qui marche le lève en moins d'1 ms,
+  même sans rien devant ; vrai tout de suite si un écho est déjà en cours) ; toujours vrai dans le simulateur et sur le
+  tatami. Le test 3 du Keyestudio s'en sert : croix si le capteur ne répond pas (mode d'emploi mis à jour : allumer le
+  robot, batterie chargée, capteur bien enfoncé). L'attente de 5 ms se compte avec `control.micros()`, qui repart de 0
+  toutes les 18 min (2^30 µs) : l'écart est pris `& 0x3fffffff`, sinon un passage à 0 pendant l'attente la rendrait
+  sans fin. Banc d'essai : 4 vérifications de plus (178), dont ce passage à 0 (sans le masque, la boucle ne s'arrête plus).
   **2 décembre** : « as-tu mis toutes les fonctions possibles de ce robot ? » (photos du Keyestudio). Vérifié contre la
   documentation du KS0426 V2 (moteurs, phares, ultrason HC-SR04 P14/P15, capteurs d'obstacle et de sol, capteur de
   lumière, buzzer, barrette KEYES-2812-18R sur P5, récepteur de télécommande) : chaque fonction a son bloc ; le

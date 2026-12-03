@@ -379,6 +379,7 @@
       tourner: (c, v) => (cote(c) ? roues(v, -v) : roues(-v, v)),
       arreter: () => roues(0, 0),
       distance: () => { ok(); return x.cede(capteurs(m).distance); },
+      capteurDistanceRepond: () => { ok(); return x.cede(true); },          // le robot dessiné a toujours son capteur
       obstacle: (c) => { ok(); return x.cede(capteurs(m).obstacle[cote(c)]); },
       ligne: (c) => { ok(); return x.cede(capteurs(m).sol[cote(c)] === "noir"); },
       solBlanc: (c) => { ok(); return x.cede(capteurs(m).sol[cote(c)] !== "noir"); },

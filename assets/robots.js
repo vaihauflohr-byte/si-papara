@@ -725,7 +725,9 @@
       <table class="rb-legende"><tbody>
         <tr><th><span>1</span></th><td><b>Moteurs</b> : le robot avance ${E.haut}, recule ${E.bas}, tourne à gauche ${E.g}, puis à droite ${E.d}. Il doit faire ce que montre l'écran.</td></tr>
         <tr><th><span>2</span></th><td><b>Phares</b> : ${ks ? "rouge, vert, bleu, blanc, puis éteints" : "les deux lumières rouges s'allument, puis s'éteignent"}.</td></tr>
-        <tr><th><span>3</span></th><td><b>Distance</b> : rien devant ${E.loin} ; approche ta main de l'ultrason : la barre de lumières baisse ${E.pres}.</td></tr>
+        <tr><th><span>3</span></th><td><b>Distance</b> : rien devant ${E.loin} ; approche ta main de l'ultrason : la barre de lumières baisse ${E.pres}.
+          Une croix ${E.non} : le capteur ne répond pas. Allume le robot (interrupteur à l'arrière, batterie chargée) : avec le seul
+          câble USB de la micro:bit, il peut rester éteint ; vérifie aussi qu'il est bien enfoncé dans son connecteur, à l'avant.</td></tr>
         <tr><th><span>4</span></th><td><b>Sol à gauche</b> : ${E.oui} quand le capteur de sol de gauche est au-dessus du noir, ${E.non} sur le blanc${ks ? " (sur la carte, sa petite lumière D2 s'allume sur le blanc)" : ""}.</td></tr>
         <tr><th><span>5</span></th><td><b>Sol à droite</b> : pareil, avec le capteur de droite${ks ? " (sa petite lumière : D6)" : ""}.</td></tr>
         ${ks ? `<tr><th><span>6</span></th><td><b>Obstacle à gauche</b> : ${E.oui} quand ta main est juste devant le capteur d'obstacle de gauche (sa petite lumière s'allume aussi), ${E.non} sinon.</td></tr>

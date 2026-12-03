@@ -104,7 +104,12 @@ basic.forever(function () {
         }
     }
     if (test == 3) {
-        led.plotBarGraph(robot.distance(), 40)
+        if (robot.capteurDistanceRepond()) {
+            led.plotBarGraph(robot.distance(), 40)
+            affiche = -1
+        } else {
+            montrer(false)
+        }
     }
     if (test == 4) {
         montrer(robot.ligne(CoteRobot.Gauche))

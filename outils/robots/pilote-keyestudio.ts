@@ -394,6 +394,31 @@ namespace robot {
     }
 
     /**
+     * Vrai si le capteur à ultrasons répond. Faux : il n'est pas alimenté ou pas branché (allume le robot, interrupteur à
+     * l'arrière, batterie chargée ; vérifie que le capteur est bien enfoncé dans son connecteur). « distance devant »
+     * rend alors 400, comme s'il n'y avait rien devant.
+     */
+    //% blockId=ks0426_ultrason_repond block="le capteur de distance répond"
+    //% group="Capteurs" weight=99
+    export function capteurDistanceRepond(): boolean {
+        if (enSimulation()) return true
+        // un écho est en cours (celui de la mesure d'avant) : le capteur marche
+        if (pins.digitalReadPin(DigitalPin.P15) == 1) return true
+        pins.digitalWritePin(DigitalPin.P14, 0)
+        control.waitMicros(2)
+        pins.digitalWritePin(DigitalPin.P14, 1)
+        control.waitMicros(10)
+        pins.digitalWritePin(DigitalPin.P14, 0)
+        // un capteur qui marche lève l'écho moins d'1 ms après l'impulsion, même s'il n'y a rien devant
+        // control.micros() repart de 0 toutes les 18 min environ (2^30 µs) : « & 0x3fffffff » garde le bon écart
+        const debut = control.micros()
+        while (((control.micros() - debut) & 0x3fffffff) < 5000) {
+            if (pins.digitalReadPin(DigitalPin.P15) == 1) return true
+        }
+        return false
+    }
+
+    /**
      * Vrai si le capteur infrarouge avant voit un obstacle.
      * Attention : le capteur droit utilise la même broche que le bouton B.
      * @param cote capteur à lire
