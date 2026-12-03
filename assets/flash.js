@@ -198,7 +198,7 @@ window.SIP = window.SIP || {};
     const x = lireId(id); if (!x) return null;
     const p = x.passage || 1, st = lire({ id: idDe(x.jour, p) });
     if (st && st.refs) { const F = seance(x.jour, st.refs, st.duree_s, p); if (F) return F; }
-    const f = p === 1 ? flashDe(x.jour) : null;
+    const f = p === 1 ? duNiveau(flashDe(x.jour), (((SIP.session && SIP.session.get && SIP.session.get()) || {}).niveau) || "TSI") : null;
     return f ? seance(x.jour, refsFlash(f), f.duree_s, 1) : null;
   }
   // les passages d'un jour que l'élève a faits : copies de l'appareil et notes reçues par le prof
@@ -302,7 +302,7 @@ window.SIP = window.SIP || {};
         <div><div class="eyebrow">Flash du jour · rendu${pass}</div><div class="fl-tuile-t">${nb(n)}<small>/20</small></div><div class="discret">Revois ta correction et le corrigé.</div></div><span class="btn sec">Ma correction →</span></a>`;
     }
     const enCours = st && st.debut && !st.rendu, rendu = st && st.rendu;
-    return `<a class="carte fl-tuile ${enCours || rendu || flashDe(auj) ? "a-faire" : "pret"}" href="#/flash/${auj}"><span class="fl-eclair" aria-hidden="true">⚡</span>
+    return `<a class="carte fl-tuile ${enCours || rendu || duNiveau(flashDe(auj), niveau) ? "a-faire" : "pret"}" href="#/flash/${auj}"><span class="fl-eclair" aria-hidden="true">⚡</span>
       <div><div class="eyebrow">Flash du jour · noté${pass}</div><div class="fl-tuile-t">${enCours ? "Ton chrono tourne" : rendu ? "Copie rendue" : "Quand le prof le lance"}</div>
       <div class="discret">${enCours ? "Reviens vite à ta copie." : rendu ? "Vois ta correction." : "Ouvre-le et attends : il démarre avec le chrono du tableau."}</div></div>
       <span class="btn">${enCours ? "Reprendre →" : rendu ? "Ma correction →" : "Ouvrir →"}</span></a>`;
@@ -310,10 +310,10 @@ window.SIP = window.SIP || {};
 
   // carte de l'accueil, pour le professeur connecté dans ce navigateur
   function carteProf() {
-    const auj = SIP.aujourdhui(), f = flashDe(auj), n = dejaTombe(auj, "TSI").length;
+    const auj = SIP.aujourdhui(), niveau = niveauProf(), f = duNiveau(flashDe(auj), niveau), n = dejaTombe(auj, niveau).length;
     return `<section class="carte fl-prof"><div class="eyebrow">Mode professeur · flash</div>
-      <h2>${f ? `Flash préparé aujourd'hui : ${f.questions.length} questions · ${minutes(f)}` : "Flash du jour"}</h2>
-      <p class="discret">Choisis le flash ${f ? "(celui préparé, " : "("}des questions type bac avec leurs figures, 3 questions au hasard parmi les ${n} déjà tombées, ou celles que tu coches), projette-le puis clique « Lancer » : le chrono des élèves part avec le tien. À la fin du chrono, ils voient leur note ; leur correction reste cachée jusqu'à ce que tu cliques « Montrer la correction aux élèves ».</p>
+      <h2>${f ? `Flash préparé aujourd'hui : ${f.questions.length} questions · ${minutes(f)}` : "Flash du jour"} <span class="discret">· ${esc(nomClasse(niveau))}</span></h2>
+      <p class="discret">Choisis la classe (Terminale SI ou Seconde SI) puis le flash ${f ? "(celui préparé, " : "("}${niveau === "TSI" ? "des questions type bac avec leurs figures, " : ""}3 questions au hasard parmi les ${n} de la classe, ou celles que tu coches), projette-le puis clique « Lancer » : le chrono des élèves part avec le tien. À la fin du chrono, ils voient leur note ; leur correction reste cachée jusqu'à ce que tu cliques « Montrer la correction aux élèves ».</p>
       <a class="btn" href="#/flash/projeter">⚡ Choisir et projeter le flash</a></section>`;
   }
 
@@ -378,7 +378,7 @@ window.SIP = window.SIP || {};
 
   // le jour du flash : l'élève attend que le prof le lance (la base est interrogée toutes les 2 s)
   function intro($app, jour, ctx) {
-    const vue = VUE, prevu = flashDe(jour), niveau = (SIP.session.get() || {}).niveau;
+    const niveau = (SIP.session.get() || {}).niveau, vue = VUE, prevu = duNiveau(flashDe(jour), niveau || "TSI");
     $app.innerHTML = `${retour()}
       <div class="carte fl-intro">${regles(jour, prevu ? seance(jour, refsFlash(prevu), prevu.duree_s) : null)}
         <div class="fl-attente" id="fl-att" role="status" aria-live="polite"><span class="fl-point" aria-hidden="true"></span><span id="fl-att-t">En attente du lancement par le prof…</span></div>
@@ -428,7 +428,7 @@ window.SIP = window.SIP || {};
         <button class="btn" type="button" id="fl-rendre">Rendre ma copie</button></div>
       <ol class="fl-qs">${f.questions.map((q, k) => `<li class="carte fl-q">${teteQ(q, k)}${corpsQ(q)}
         <label class="fl-lab" for="fl-r${k}">Ta réponse</label>
-        <textarea id="fl-r${k}" data-k="${k}" rows="3" spellcheck="false" placeholder="Ton calcul et ton résultat, avec l'unité">${esc(st.reponses[k] || "")}</textarea></li>`).join("")}</ol>
+        <textarea id="fl-r${k}" data-k="${k}" rows="3" spellcheck="false" placeholder="${esc(q.ph || "Ton calcul et ton résultat, avec l'unité")}">${esc(st.reponses[k] || "")}</textarea></li>`).join("")}</ol>
       <p class="fl-bas"><button class="btn" type="button" id="fl-rendre2">Rendre ma copie</button> <span class="discret">À 0:00, ta copie part toute seule.</span></p>`;
     const zones = [...$app.querySelectorAll("textarea[data-k]")];
     const lireZones = () => zones.forEach((z) => (st.reponses[+z.dataset.k] = z.value.slice(0, 2000)));
@@ -689,26 +689,48 @@ window.SIP = window.SIP || {};
   }
 
   // ---------- professeur : choisir le flash ----------
-  const NIVEAU_PROF = "TSI";
+  // la classe du flash côté prof : la Terminale SI ou la Seconde SI (Seconde : 2 décembre 2026), gardée sur l'appareil ;
+  // « #/flash/projeter/classe-2SI » (lien de la supervision) la choisit
+  const CLASSES_FLASH = [{ id: "TSI", nom: "Terminale SI" }, { id: "2SI", nom: "Seconde SI" }];
+  const niveauProf = () => { let n = null; try { n = localStorage.getItem("sip_flash_classe"); } catch (e) { n = null; } return CLASSES_FLASH.some((c) => c.id === n) ? n : "TSI"; };
+  const choisirClasse = (n) => { try { localStorage.setItem("sip_flash_classe", n); } catch (e) { /* rien */ } };
+  const nomClasse = (n) => (CLASSES_FLASH.find((c) => c.id === n) || { nom: n }).nom;
+  const duNiveau = (f, niveau) => (f && (f.niveau || "TSI") === niveau ? f : null);   // un flash préparé, s'il est pour cette classe
+  // la Seconde SI : la dernière notion vue par le groupe (gardée sur l'appareil) ; le tirage en prend une question, puis une
+  // dans chacune de deux notions d'avant (contenu/flashs-banque.js, SIP.FLASH_NOTIONS_2SI, dans l'ordre de l'année)
+  const NOTIONS_2SI = () => SIP.FLASH_NOTIONS_2SI || [];
+  const jusquaLu = () => { let v = null; try { v = localStorage.getItem("sip_flash_2si_jusqua"); } catch (e) { v = null; } const L = NOTIONS_2SI(); return L.some((n) => n.id === v) ? v : (L[0] ? L[0].id : null); };
+  function tirage2SI(graine, jusqua, n = 3) {
+    const L = NOTIONS_2SI(), k = Math.max(0, L.findIndex((x) => x.id === jusqua)), r = hasard(graine), vues = L.slice(0, k + 1).map((x) => x.id);
+    const refsDe = (id) => banque().filter((q) => q.niveau === "2SI" && q.notion === id).map((q) => "b~" + q.id);
+    const melange = (a) => { const m = a.slice(); for (let i = m.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [m[i], m[j]] = [m[j], m[i]]; } return m; };
+    const choix = [], une = (id) => { const c = melange(refsDe(id)).find((x) => !choix.includes(x)); if (c) choix.push(c); return !!c; };
+    if (vues.length) une(vues[vues.length - 1]);   // la dernière notion vue
+    melange(vues.slice(0, -1)).forEach((id) => { if (choix.length < n) une(id); });   // puis des notions d'avant, une question chacune
+    for (const id of melange(vues)) while (choix.length < n && une(id));   // pas assez de notions : d'autres questions des mêmes
+    return choix.slice(0, n);
+  }
   const texteQ = (h) => brut(String(h || "").replace(/<\/(div|li|p)>/g, " $&"));   // l'énoncé en une ligne (parties a, b et choix séparés)
   const ligneQ = (ref, coche) => { const q = qRef(ref); if (!q) return ""; const resume = texteQ(q.enonce);
     return `<label class="fl-choix-q"><input type="checkbox" value="${esc(ref)}"${coche ? " checked" : ""}><span><b>${esc(q.theme || "")}</b><span class="discret">${esc(resume.length > 140 ? resume.slice(0, 137) + "…" : resume)}</span></span></label>`; };
   const apercuQ = (refs) => `<ol class="fl-tire">${refs.map((ref) => { const q = qRef(ref); return q ? `<li><b>${esc(q.theme || "")}</b> <span class="discret">${esc(texteQ(q.enonce))}</span></li>` : ""; }).join("")}</ol>`;
-  const nomNotion = (id) => { const n = SIP.BAC && SIP.BAC.notions ? SIP.BAC.notions.find((x) => x.id === id) : null; return n ? n.lab : id; };
+  const nomNotion = (id) => { const n2 = NOTIONS_2SI().find((x) => x.id === id); if (n2) return n2.lab; const n = SIP.BAC && SIP.BAC.notions ? SIP.BAC.notions.find((x) => x.id === id) : null; return n ? n.lab : id; };
   const nomDS = (ds) => String(ds || "").replace(/^ds0?(\d+)$/i, "DS $1").replace(/^DS (\d)$/, "DS 0$1");
   function choisir($app) {
-    const auj = SIP.aujourdhui(), prevu = flashDe(auj), pool = dejaTombe(auj, NIVEAU_PROF), poolB = poolBac(auj, NIVEAU_PROF);
-    let graine = 1 + Math.floor(Math.random() * 999999998), graineB = 1 + Math.floor(Math.random() * 999999998);
+    const auj = SIP.aujourdhui(), niveau = niveauProf(), deux = niveau === "2SI", prevu = duNiveau(flashDe(auj), niveau), pool = dejaTombe(auj, niveau), poolB = poolBac(auj, niveau);
+    let graine = 1 + Math.floor(Math.random() * 999999998), graineB = 1 + Math.floor(Math.random() * 999999998), jusqua = deux ? jusquaLu() : null;
     // les questions type bac à la carte, rangées par DS (la dernière préparation en tête), puis par notion
     const parDS = {};
     poolB.forEach((ref) => { const b = bacDe(ref.slice(2)), d = nomDS(b.ds[b.ds.length - 1]); (parDS[d] = parDS[d] || []).push(ref); });
     const dsTries = Object.keys(parDS).sort().reverse();
     const groupes = {};
     pool.forEach((ref) => { const q = qRef(ref), g = (q && (q.notion || q.theme)) || "autres"; (groupes[g] = groupes[g] || []).push(ref); });
-    const autres = tous().filter((f) => f.date !== auj).sort((a, b) => b.date.localeCompare(a.date));
+    const ordreG = deux ? NOTIONS_2SI().map((x) => x.id).filter((id) => groupes[id]).concat(Object.keys(groupes).filter((g) => !NOTIONS_2SI().some((x) => x.id === g))) : Object.keys(groupes);
+    const autres = tous().filter((f) => f.date !== auj && (f.niveau || "TSI") === niveau).sort((a, b) => b.date.localeCompare(a.date));
+    const classes = `<div class="rang fl-classes" role="group" aria-label="La classe du flash">${CLASSES_FLASH.map((c) => `<button type="button" class="btn${c.id === niveau ? "" : " sec"}" data-classe="${c.id}" aria-pressed="${c.id === niveau}">${esc(c.nom)}</button>`).join("")}</div>`;
     $app.innerHTML = `<p class="no-print"><a href="#/">← Accueil</a></p>
-      <h1>Quel flash lancer ?</h1>
-      <p class="discret">Les élèves ouvrent « Flash du jour » dans leur session et attendent. Choisis le flash, projette-le, puis clique « Lancer » : leurs chronos partent avec le tien (${DUREE_FLASH / 60} minutes).</p>
+      <h1>Quel flash lancer ?</h1>${classes}
+      <p class="discret">Les élèves de ${esc(nomClasse(niveau))} ouvrent « Flash du jour » dans leur session et attendent. Choisis le flash, projette-le, puis clique « Lancer » : leurs chronos partent avec le tien (${DUREE_FLASH / 60} minutes).</p>
       <section class="carte fl-src fl-montrer-carte"><div class="eyebrow">Correction du flash d'aujourd'hui</div>
         <p class="discret" style="margin:4px 0 8px">À 0:00, les élèves voient leur note. Leur correction reste cachée jusqu'à ce que tu la montres (sinon elle s'ouvre le lendemain).</p>
         <button class="btn sec" type="button" id="fl-montrer" disabled>…</button> <span class="discret" id="fl-montrer-etat"></span></section>
@@ -717,22 +739,30 @@ window.SIP = window.SIP || {};
       ${poolB.length ? `<section class="carte fl-src fl-src-bac"><div class="eyebrow">Type bac · au hasard</div><h2>Des questions comme au bac, avec leurs figures</h2>
         <p class="discret">Tirées parmi ${poolB.length} questions des préparations de DS (étape « Les calculs », notions déjà commencées) : on relève sur les figures, on enchaîne les calculs, on rédige parfois la conclusion. ${PARTIES_BAC} réponses au plus, de notions différentes, en ${DUREE_FLASH / 60} minutes. Tous les élèves ont les mêmes ; « Nouvelles valeurs » change les valeurs.</p>
         <div id="fl-tirage-bac"></div><div class="rang"><button class="btn sec" type="button" id="fl-retirer-bac">↻ Tirer d'autres questions</button><a class="btn" id="fl-proj-bac" href="#">Projeter ce flash →</a></div></section>` : ""}
-      <section class="carte fl-src"><div class="eyebrow">Au hasard</div><h2>3 questions sur ce qui est déjà tombé</h2>
+      ${deux ? `<section class="carte fl-src"><div class="eyebrow">Sur les notions vues · au hasard</div><h2>3 questions : la dernière notion vue, et deux d'avant</h2>
+        <p class="discret">Choisis la dernière notion que <b>ce groupe</b> a vue en classe : une question sur elle, et une sur chacune de deux notions d'avant. Tous les élèves ont les mêmes questions.</p>
+        <p><label for="fl-jusqua">Le groupe a vu jusqu'à :</label> <select id="fl-jusqua" style="width:auto;max-width:100%">${NOTIONS_2SI().map((x) => `<option value="${esc(x.id)}"${x.id === jusqua ? " selected" : ""}>${esc(x.lab)} (${esc(x.quand)})</option>`).join("")}</select></p>
+        <div id="fl-tirage"></div><div class="rang"><button class="btn sec" type="button" id="fl-retirer">↻ Tirer d'autres questions</button><a class="btn" id="fl-proj-alea" href="#">Projeter ce flash →</a></div></section>` : `<section class="carte fl-src"><div class="eyebrow">Au hasard</div><h2>3 questions sur ce qui est déjà tombé</h2>
         <p class="discret">Tirées parmi ${pool.length} question${pool.length > 1 ? "s" : ""} : les flashs des séances passées et la banque des notions déjà vues (une question par notion si possible). Tous les élèves ont les mêmes.</p>
-        ${pool.length ? `<div id="fl-tirage"></div><div class="rang"><button class="btn sec" type="button" id="fl-retirer">↻ Tirer d'autres questions</button><a class="btn" id="fl-proj-alea" href="#">Projeter ce flash →</a></div>` : `<p>Pas encore de questions déjà tombées.</p>`}</section>
+        ${pool.length ? `<div id="fl-tirage"></div><div class="rang"><button class="btn sec" type="button" id="fl-retirer">↻ Tirer d'autres questions</button><a class="btn" id="fl-proj-alea" href="#">Projeter ce flash →</a></div>` : `<p>Pas encore de questions déjà tombées.</p>`}</section>`}
       <section class="carte fl-src"><div class="eyebrow">À la carte</div><h2>Je choisis les questions</h2>
-        ${pool.length || poolB.length ? `${Object.keys(groupes).map((g) => `<div class="fl-groupe"><div class="eyebrow">${esc(nomNotion(g))}</div>${groupes[g].map((ref) => ligneQ(ref, false)).join("")}</div>`).join("")}
+        ${pool.length || poolB.length ? `${ordreG.map((g) => `<div class="fl-groupe"><div class="eyebrow">${esc(nomNotion(g))}</div>${groupes[g].map((ref) => ligneQ(ref, false)).join("")}</div>`).join("")}
         ${dsTries.map((d) => `<details class="fl-groupe fl-groupe-bac"><summary><b>Type bac · ${esc(d)}</b> <span class="discret">${parDS[d].length} questions avec figures</span></summary>${parDS[d].map((ref) => ligneQ(ref, false)).join("")}</details>`).join("")}
         <p class="rang"><a class="btn" id="fl-proj-carte" href="#" aria-disabled="true">Projeter les questions cochées →</a><span class="discret" id="fl-nb-carte">Coche de 1 à 6 questions.</span></p>` : `<p>Pas encore de questions déjà tombées.</p>`}</section>
       ${autres.length ? `<section class="carte fl-src"><div class="eyebrow">Les flashs préparés</div><div class="nb-liste">${autres.map((x) => `<a class="nb-row fiche-ligne" href="#/flash/projeter/${x.date}"><span class="nb-rk">⚡</span><span class="nb-nm"><b>${esc(jourLong(x.date))}</b><span class="discret">${x.questions.map((q) => esc(q.theme || "")).join(" · ")}</span></span><span class="nb-go" aria-hidden="true">→</span></a>`).join("")}</div></section>` : ""}`;
     const zoneB = document.getElementById("fl-tirage-bac");
-    const montrerB = () => { if (!zoneB) return; zoneB.innerHTML = apercuQ(tirageBac(graineB, auj, NIVEAU_PROF)); document.getElementById("fl-proj-bac").href = "#/flash/projeter/bac-" + graineB; };
+    const montrerB = () => { if (!zoneB) return; zoneB.innerHTML = apercuQ(tirageBac(graineB, auj, niveau)); document.getElementById("fl-proj-bac").href = "#/flash/projeter/bac-" + graineB; };
     montrerB();
     const reB = document.getElementById("fl-retirer-bac"); if (reB) reB.onclick = () => { graineB = 1 + Math.floor(Math.random() * 999999998); montrerB(); };
     const zone = document.getElementById("fl-tirage");
-    const montrer = () => { if (!zone) return; zone.innerHTML = apercuQ(tirage(graine, auj, NIVEAU_PROF)); document.getElementById("fl-proj-alea").href = "#/flash/projeter/alea-" + graine; };
+    // la Seconde : le tirage est fait ici, et lancé comme une liste de questions (les élèves n'ont pas à connaître la notion choisie)
+    const montrer = () => { if (!zone) return;
+      if (deux) { const refs = tirage2SI(graine, jusqua); zone.innerHTML = apercuQ(refs); document.getElementById("fl-proj-alea").href = "#/flash/projeter/q:" + refs.join(","); return; }
+      zone.innerHTML = apercuQ(tirage(graine, auj, niveau)); document.getElementById("fl-proj-alea").href = "#/flash/projeter/alea-" + graine; };
     montrer();
     const re = document.getElementById("fl-retirer"); if (re) re.onclick = () => { graine = 1 + Math.floor(Math.random() * 999999998); montrer(); };
+    const sj = document.getElementById("fl-jusqua"); if (sj) sj.onchange = () => { jusqua = sj.value; try { localStorage.setItem("sip_flash_2si_jusqua", jusqua); } catch (e) { /* rien */ } montrer(); };
+    $app.querySelectorAll("[data-classe]").forEach((b) => (b.onclick = () => { if (b.dataset.classe === niveau) return; choisirClasse(b.dataset.classe); choisir($app); }));
     const bouton = document.getElementById("fl-proj-carte"), compte = document.getElementById("fl-nb-carte");
     const majCarte = () => {
       const refs = [...$app.querySelectorAll(".fl-choix-q input:checked")].map((i) => i.value);
@@ -752,16 +782,17 @@ window.SIP = window.SIP || {};
     let montree = null;
     const afficher = () => { b.disabled = montree === null; b.setAttribute("aria-pressed", String(!!montree)); b.textContent = montree ? "✓ Correction montrée · la cacher" : "Montrer la correction aux élèves"; b.classList.toggle("plein", !montree); };
     const erreur = (e) => dire(/NON_AUTORISE|JWT|permission/i.test((e && e.message) || "") ? "Connecte-toi à l'espace prof dans ce navigateur pour montrer la correction." : sqlAbsent(e) || /flash_montrer/i.test((e && e.message) || "") ? "La base n'a pas encore cette fonction (supabase/flash.sql à jour à installer)." : "Pas de réponse de la base : réessaie.");
-    SIP.api.flashMontrer(NIVEAU_PROF, auj, null).then((r) => { if (vue !== VUE) return; montree = !!(r && r.montree); afficher(); }).catch((e) => { if (vue !== VUE) return; montree = false; afficher(); erreur(e); });
+    const niveau = niveauProf();
+    SIP.api.flashMontrer(niveau, auj, null).then((r) => { if (vue !== VUE) return; montree = !!(r && r.montree); afficher(); }).catch((e) => { if (vue !== VUE) return; montree = false; afficher(); erreur(e); });
     // pas pendant le chrono : ceux qui ont rendu tôt verraient la correction pendant que les autres composent
-    const chronoTourne = () => { try { const L = JSON.parse(localStorage.getItem("sip_flash_lance") || "{}")[NIVEAU_PROF]; return !!(L && L.flash && Date.parse(L.fin) > Date.now()); } catch (e) { return false; } };
+    const chronoTourne = () => { try { const L = JSON.parse(localStorage.getItem("sip_flash_lance") || "{}")[niveau]; return !!(L && L.flash && Date.parse(L.fin) > Date.now()); } catch (e) { return false; } };
     b.onclick = async () => {
       if (montree === null) return;
       const voulu = !montree;
       if (voulu && chronoTourne()) { dire("Attends la fin du chrono : sinon, ceux qui ont rendu tôt verraient la correction pendant que les autres composent."); return; }
       b.disabled = true;
       try {
-        const r = await SIP.api.flashMontrer(NIVEAU_PROF, auj, voulu);
+        const r = await SIP.api.flashMontrer(niveau, auj, voulu);
         if (vue !== VUE) return;
         montree = !!(r && r.montree); afficher();
         dire(montree ? "✓ Les élèves voient maintenant leur correction (leur page s'ouvre toute seule)." : "Correction cachée : les élèves ne voient plus que leur note.");
@@ -773,15 +804,17 @@ window.SIP = window.SIP || {};
   // ---------- professeur : projeter et lancer ----------
   function projeter($app, source) {
     arreter();
+    const mc = /^classe-(TSI|2SI)$/.exec(source || "");   // lien de la supervision : choisir la classe, puis le flash
+    if (mc) { choisirClasse(mc[1]); source = null; }
     if (!source) return choisir($app);
     source = decodeURIComponent(source);
-    const auj = SIP.aujourdhui(), niveau = NIVEAU_PROF, F = seanceDe(source, auj, niveau);
+    const auj = SIP.aujourdhui(), niveau = niveauProf(), F = seanceDe(source, auj, niveau);
     if (!F) { $app.innerHTML = `<p><a href="#/flash/projeter">← Choisir un flash</a></p><div class="carte"><p>Ce flash n'existe pas (ou plus).</p></div>`; return; }
     document.body.classList.add("projection");
     const T = F.duree_s, vue = VUE, pass = F.passage > 1 ? ` · ${eme(F.passage)} passage` : "";
     const nVar = F.refs.filter(varie).length, nQ = F.refs.length;   // questions dont les valeurs changent à la relance
     $app.innerHTML = `<div class="proj fl-proj">
-      <div class="proj-barre"><span class="proj-titre">Flash · ${esc(jourLong(auj))}${pass}</span>
+      <div class="proj-barre"><span class="proj-titre">Flash · ${esc(nomClasse(niveau))} · ${esc(jourLong(auj))}${pass}</span>
         <button class="btn" type="button" id="flp-go">Lancer le flash</button>
         <button class="btn sec" type="button" id="flp-plus" hidden title="Une minute de plus au chrono du tableau et à celui de chaque élève">+1 min</button>
         <button class="btn sec" type="button" id="flp-autres"${nVar ? "" : " disabled"} title="${nVar ? "Les mêmes questions avec d'autres valeurs : chaque élève refait le flash, sur une nouvelle copie, avec une nouvelle note" : "Ces questions n'ont pas de valeurs qui changent"}">↻ Nouvelles valeurs</button>
@@ -890,6 +923,6 @@ window.SIP = window.SIP || {};
     const L = banque().concat(...tous().map((f) => f.questions || []));
     return L.find((q) => q.theme === theme && brut(q.corrige) === d.attendu) || null;
   }
-  SIP.flash = { tuile, carteProf, liste: avecBac(liste, eleveTSI), eleve: avecBac(eleve, eleveTSI), projeter: avecBac(projeter), arreter, seanceDe, tirage, tirageBac, dejaTombe, poolBac,
+  SIP.flash = { tirage2SI, niveauProf, tuile, carteProf, liste: avecBac(liste, eleveTSI), eleve: avecBac(eleve, eleveTSI), projeter: avecBac(projeter), arreter, seanceDe, tirage, tirageBac, dejaTombe, poolBac,
     majCorrigees, noteVisible, concerne: flashsPour, questionDeCopie, brut, REGLES_IA, POIDS, chargerBac };
 })(window.SIP);

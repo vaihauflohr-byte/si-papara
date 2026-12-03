@@ -117,7 +117,7 @@
   // les classes d'un espace qui ont des élèves (toutes, s'il n'y en a aucun) ; les pages qui ont un sens pour une classe
   const classesVisibles = (x) => { const L = x.classes.filter((c) => D && D.eleves.some((e) => e.niveau === c)); return L.length ? L : x.classes; };
   const aDesFlashs = (n) => !!D && D.entrainements.some((t) => /^flash-/.test(t.module || "") && D.parEleve[t.eleve_id] && D.parEleve[t.eleve_id].e.niveau === n);
-  const pagesDe = (x, n) => x.pages.filter((o) => (o === "bac" ? n === "TSI" : o === "flashs" ? n === "TSI" || aDesFlashs(n) : o === "direct" ? !!atelierDirect(n) : true));
+  const pagesDe = (x, n) => x.pages.filter((o) => (o === "bac" ? n === "TSI" : o === "flashs" ? n === "TSI" || n === "2SI" || aDesFlashs(n) : o === "direct" ? !!atelierDirect(n) : true));
   function regler() {
     const C = classesVisibles(espace), m = NAV.p[espace.id] || {};
     if (!C.includes(niveau)) niveau = C.includes(m.n) ? m.n : C[0];
@@ -647,7 +647,9 @@
     // les copies de questions type bac ont besoin de leurs questions (contenu/flashs-bac.js, chargé à la demande)
     if (SIP.flash && SIP.flash.chargerBac && !SIP.FLASH_BAC && !BAC_DEMANDE) { BAC_DEMANDE = true; SIP.flash.chargerBac().then((ok) => { if (ok && onglet === "flashs") afficher(); }); }
     const S = seancesFlash();
-    if (!S.length) return cadre(`<div class="carte"><p>Aucune copie de flash${niveau ? " dans cette classe" : ""} pour l'instant.</p></div>`);
+    // la Terminale et la Seconde SI ont leurs flashs (la Seconde depuis le 2 décembre 2026) : le lien vers la projection, classe choisie
+    const projeterFl = /^(TSI|2SI)$/.test(niveau) ? `<p class="rang"><a class="btn" href="index.html#/flash/projeter/classe-${niveau}" title="Choisir le flash de cette classe, le projeter et le lancer">⚡ Projeter un flash · ${niveau === "2SI" ? "Seconde SI" : "Terminale SI"}</a></p>` : "";
+    if (!S.length) return cadre(`<div class="carte">${projeterFl}<p>Aucune copie de flash${niveau ? " dans cette classe" : ""} pour l'instant.</p></div>`);
     if (!S.some((x) => x.module === FL.module)) FL.module = S[0].module;
     const s = S.find((x) => x.module === FL.module);
     const copies = s.copies.slice().sort((a, b) => nomDe(a).localeCompare(nomDe(b)) || a.fait_le.localeCompare(b.fait_le));
@@ -686,7 +688,7 @@
           <button class="btn sec" id="fl-reco" ${FL.enCours ? "disabled" : ""}>🤖 Recorriger tout le flash</button>` : ""}
           <button class="btn" id="fl-enr" ${n && !FL.enCours ? "" : "disabled"}>Enregistrer${n ? ` (${n})` : ""}</button>${n ? ` <button class="btn-lien" id="fl-ann" ${FL.enCours ? "disabled" : ""}>Annuler</button>` : ""}</div></div>
       <p class="discret">Change les points d'une question avec sa liste, ou fais recorriger par l'IA avec le barème d'aujourd'hui : rien ne part avant « Enregistrer ». La note de la copie est alors recalculée ; l'élève la voit sur son flash (« note revue par le prof »).</p>
-      <p id="fl-prog" class="${FL.ok ? "ok-txt" : "erreur"}" aria-live="polite">${esc(FL.msg)}</p></div>
+      <p id="fl-prog" class="${FL.ok ? "ok-txt" : "erreur"}" aria-live="polite">${esc(FL.msg)}</p>${projeterFl}</div>
       ${resume}${cartes}`);
     document.getElementById("fl-sean").onchange = (e) => { FL.module = e.target.value; FL.props = {}; FL.msg = ""; vueFlashs(); };
     const mo = document.getElementById("fl-modele"); if (mo) mo.onchange = (e) => (FL.modele = e.target.value);
@@ -1014,7 +1016,7 @@
       </tbody></table></div>
       ${masques.length ? `<p class="discret">Masqué tant qu'aucun élève n'a commencé : ${masques.join(" · ")}.</p>` : ""}
       <div class="rang no-print" style="margin-top:12px"><button class="btn sec" id="csv-bac">Exporter cette grille (CSV, pour Pronote)</button>
-        <a class="btn sec" href="index.html#/flash/projeter" title="Le flash du jour à projeter : questions, code à taper par les élèves, chrono, correction">⚡ Projeter le flash du jour</a>
+        <a class="btn sec" href="index.html#/flash/projeter/classe-TSI" title="Le flash du jour à projeter : questions, code à taper par les élèves, chrono, correction">⚡ Projeter le flash du jour</a>
         <a class="btn" href="entrainements/evaluation.html" title="Sujets papier avec les mêmes questions que le site, autres valeurs, un par élève ; corrigé et comparaison avec les notes en ligne">Évaluation en classe →</a></div>
       <p class="discret no-print">Pour vérifier que les notes en ligne sont bien celles de l'élève (et pas celles d'une IA) : <a href="entrainements/evaluation.html">prépare une évaluation en classe</a> avec les mêmes questions et d'autres valeurs, puis compare.</p>
       <p class="discret">Clique sur un élève pour voir chacune de ses séries, question par question (réponse donnée, réponse attendue, durée).</p>`);
