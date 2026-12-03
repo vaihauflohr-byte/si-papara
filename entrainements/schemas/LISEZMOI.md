@@ -243,6 +243,12 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
      par tour : on compte la quantité), remorque présente, drêche en bas du silo. 20 kg par tour (réglable) ; le silo
      tient 20 t, la remorque 2 t. La vis qui tourne vanne fermée force (bourrage) ; sans remorque, ou remorque pleine, la
      drêche tombe par terre (un tas sous la goulotte). Sur sa carte : la remorque arrive ou repart, « Remplir le silo ».
+   - **Télétransmetteur d'alarmes** (2 décembre, projet barrière, lot 2 : le coffret de télégestion ; catégorie « Automate,
+     variateur, démarreur », repère A) : alimenté en 230 V (L, N en haut), quatre entrées sur contacts secs (DI1 à DI4 et
+     leur commun COM, en bas). Un contact qui se ferme envoie son alarme par SMS (son libellé se règle : « Défaut
+     barrière »…), et la fin d'alarme quand il s'ouvre ; la coupure de son alimentation part aussi (sur sa batterie). Une
+     tension sur ses entrées les détruit. En simulation : un témoin rouge par entrée fermée, le nombre d'alarmes envoyées,
+     et les SMS dans le journal.
    - **Automate en 230 V** (réglage « Alimentation et entrées » de l'automate : « 230 V ~ », comme une LOGO! 230RCE ou un
      Zelio 230 V) : L et N à la place de +24V et 0V ; les entrées se câblent depuis la phase (pas de COM) ; les sorties à
      relais ne changent pas.
@@ -558,6 +564,7 @@ Au doigt : glisser dans le vide déplace la feuille, deux doigts zooment, un app
 | `four` | four, régulation PID de la température : L et N par Q1 (disjoncteur 2 pôles, N à gauche), le relais statique KS1 (sortie 1/L1 – 2/T1) et la résistance E1 (2 kW, 230 V) ; le régulateur REG1 (230 V après Q1 ; consigne 150 °C, Xp 10 °C, Ti 40 s, Td 5 s, période 2 s) : sortie + sur A1+, − sur A2−, la sonde PT100 B1 sur T1 et T2 ; le four PO1 (300 °C chauffé tout le temps, 60 s, inertie 8 s, 20 °C). 150 °C en 80 s environ, sans dépasser |
 | `eclairage` | éclairage d'un magasin (projet « Coffret et éclairage du magasin ») : L, N, l'interrupteur différentiel Q1 (2 pôles, 30 mA) ; départ éclairage Q2 (10 A) : S1 et S2 en parallèle sur la bobine du télérupteur TL1, son contact 1-2 allume E1 (4 × 36 W) et E2 (6 × 36 W) ; le BAES E3 pris en amont du contact ; départ prises Q3 (16 A) : XD1 (500 W branchés) et XD2, avec la terre PE. Une impulsion sur S1 : allumé ; une autre (S1 ou S2) : éteint ; Q2 ouvert : E3 s'allume |
 | `injection` | injection automatique (projet « injection automatique ») : Q1 (2 pôles, 2 A), S1 (marche), H1 (en service) ; l'interrupteur de niveau B2 « Monté sur » l'injection (bidon : 10 %, différentiel 2 %) : 21-22 vers la pompe doseuse M1, 13-14 vers H2 (orange, bidon presque vide) ; le compteur B1 (10 L par impulsion) sur IMP et COM de M1 (0,2 mL par coup) ; PO1 (10 m³/h, bidon 60 %, cible 20 mL/m³). S1 : un coup de pompe tous les 10 L, le dosage tend vers 20 mL/m³ ; « Bidon presque vide » : M1 s'arrête, H2 |
+| `telegestion` | coffret de télégestion (projet barrière, lot 2) : L, N, Q1 (2 pôles, 2 A), le télétransmetteur A1 ; S1 (défaut barrière : le contact sec de l'automate de la barrière), S2 (barrière restée ouverte), S3 (porte du coffret) sur DI1 à DI3, leur commun sur COM. S1 fermé : SMS « Défaut barrière » ; ouvert : fin d'alarme ; Q1 ouvert : « coupure secteur » |
 | `arrosage` | arrosage autonome (projet « irrigation autonome », automate type Zelio) : la pompe M1 en démarrage direct (Q1, KM1, F1) ; l'automate API1 en 230 V : S1 (départ), S2 (arrêt, NF), B1 (manque d'eau), B2 (pluie), F1 95-96 sur %I0.0 à %I0.4 ; KM1, YV1, YV2, YV3 (secteurs) et H1 (défaut, rouge) sur %Q0.0 à %Q0.4 (H1 après C1, câblé à la même phase que C0) ; GRAFCET : 0 (H1 si B1 + /F1) → S1 · /B1 · /B2 · F1 → 1 (KM1, YV1) → 20 s → 2 (KM1, YV2) → 20 s → 3 (KM1, YV3) → 20 s → 0 ; /S2 + B1 + B2 + /F1 : 0. S1 : les trois secteurs l'un après l'autre, 60 s en tout |
 | `silo` | silo à drêche (projet « automatisation du silo à drêche ») : la vis M1 en démarrage direct (Q1, KM1, F1) ; l'automate API1 en 230 V (type LOGO!) : S1 (chargement), S2 (arrêt, NF), B1 et B2 (vanne ouverte, fermée), B3 (rotation de la vis), B4 (remorque), B5 (drêche en bas), F1 95-96 sur %I0.0 à %I0.7 ; KM1, YV1 (vanne), H1 (chargement, vert), H2 (défaut, rouge) sur %Q0.0 à %Q0.3 ; GRAFCET : 0 (C0 à 0 ; H2 si silo vide ou F1) → S1 · B4 · B2 · B5 · F1 → 1 (YV1, H1) → B1 → 2 (YV1, KM1, H1) → ↑B3 → 3 (+1 sur C0) → C0 < 50 : 2, C0 ≥ 50 : 4 (la vanne se ferme) → B2 → 0 ; /S2, /B4 ou /F1 : 4. S1 avec une remorque : 50 tours, 1 000 kg, la vanne se referme |
 | `chaudiere` | chaudière vapeur (projets U61-U62) : la pompe alimentaire (Q1, KM1, F1 1,8 A, M1 0,75 kW) ; commande en 230 V par F2 et S1 (marche) ; la chaîne du brûleur E1 : B1 (pressostat de régulation, 11-12, 8 bar, différentiel 1 bar), B2 (pressostat de sécurité, 9 bar, réarmement manuel), B3 et B4 (niveau très bas, 25 % et 18 %, manuels) ; la pompe : F1 95-96, B5 (niveau, 11-12, 70 %, différentiel 15 %), KM1 ; voyants H1 (sous tension), H2 (brûleur, par SERV), H4 et H5 (niveau très bas, par B3 et B4 21-22) ; l'alarme générale KA1 (B2 13-14, B3 et B4 31-32, DEF de E1, en parallèle), H6, le klaxon HA1 par KA1 23-24 et KA2 21-22, l'acquittement S2 avec KA2 en auto-maintien (KA1 33-34) ; les afficheurs P1 (pression, B7 0-16 bar, R1 ≥ 8,7 bar) et P2 (niveau, B8, R1 ≤ 35 %), la préalarme H3 ; P3 (température, sonde PT100 B9) ; PO1 (6 bar au départ, niveau 60 %, vapeur 40 %, soupape 10 bar, chauffe 60 s). S1 : la pression oscille entre 5,7 et 8,1 bar, le niveau entre 55 et 70 % |
@@ -778,6 +785,7 @@ la page (« Lire les symboles ») montre chaque symbole avec son numéro.
 | compteur d'eau à émetteur d'impulsions | 07-02-01 (contact à fermeture), commande « m³ » | le contact 13-14 et, à gauche, « m³ » : il bat avec l'eau qui passe |
 | pompe doseuse | 06-04-01 (moteur), dans une boîte | la pompe (cercle et triangle), L en haut, N en bas, IMP et COM à droite ; la dose par coup ; en simulation, les coups |
 | injection (partie opérative) | ISO 10628 | conduite, compteur FQ, point d'injection, pompe doseuse sur son bidon, tour de ruissellement ; les mesures |
+| télétransmetteur d'alarmes | pas de symbole normalisé : une boîte | l'antenne et ses ondes ; L N en haut ; DI1 à DI4 et COM en bas, un témoin par entrée (rouge : fermée) ; en simulation, le nombre d'alarmes envoyées |
 | silo à drêche (partie opérative) | ISO 10628 | silo et drêche, vis d'extraction (l'hélice tourne) et moteur M, goulotte, vanne guillotine et vérin, fins de course, détecteurs, remorque |
 
 | vérin et distributeur (tapis de tri) | ISO 1219-1 | vérin double effet (corps, piston, tige), distributeur 4/2 : deux cases, flèches de passage, pilotage par électroaimant (case barrée) et rappel par ressort, source de pression (cercle et triangle) et échappement |
@@ -969,6 +977,11 @@ Une étape : `{ n, init, com, actions: [{ t: "n" | "s" | "r" | "inc" | "ana", v,
   de chaque tour, remorque, drêche en bas (niveau ≥ 10 %, hystérésis 8 %). Actions `remorque` (arrive ou repart avec sa
   charge), `remplir`. Essais : `"remorque:PO1": [950, 1050]` (kg dans la remorque), `PO1: "propre"` (jamais de bourrage,
   rien par terre).
+- **Télétransmetteur** (`teletrans`, dans `RECEPTEURS_SIMPLES`) : jugé après le point fixe. Une entrée est fermée quand DIx
+  et COM sont sur le même nœud ; un potentiel chaud sur DI1 à DI4 ou COM la détruit (`ko`). Alimenté, chaque changement
+  d'une entrée est écrit au journal (alarme, ou fin d'alarme) et `alarmes` compte les alarmes ; la perte de l'alimentation
+  compte et s'écrit aussi (« coupure secteur »), son retour s'écrit. 10 VA. Essais : `A1: true` (alimenté), `A1: 2` (deux
+  alarmes envoyées).
 - **Capteurs des systèmes continus** : quand un capteur du silo ou le contact du compteur bascule en route (`appliquerCapteurs`
   pendant `integrer`), `avancer` réévalue aussitôt le schéma, sans attendre la fin du pas (`suitGrandeurs`) : l'automate
   voit chaque tour de la vis, même avec un seul `avancer(60000)`. Les actions `remorque`, `remplir` et `bidon` appliquent
@@ -1437,7 +1450,9 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
   1 000 kg, vanne refermée ; S2 au milieu ; la remorque qui part ; silo vide : H2, rien ne part ; 120 tours : 400 kg par
   terre ; la vis lancée vanne fermée : un bourrage ; l'essai `remorque:PO1` et `propre` ; nomenclature), `nav_silo.py`
   (navigateur, PC et téléphone sombre : boutons et curseur des cartes, textes animés, largeur) ; `t_arr.js` (l'arrosage : les trois
-  secteurs, la pluie, le manque d'eau et H1, S2) ; `ab.js` et `ab2.js`
+  secteurs, la pluie, le manque d'eau et H1, S2) ; `t_tt.js` (le télétransmetteur : alarme, fin, coupure et retour secteur,
+  l'essai `A1: n`, une entrée sur la phase la détruit, nomenclature), `nav_tt.py` et `nav_tt2.py` (navigateur : réglages des
+  libellés, palette, boutons de la liste des commandes, témoins, journal) ; `ab.js` et `ab2.js`
   (non-régression : 69 et 78 schémas identiques). Défis 42 à 45 : `t_defis_projets.js` (la solution passe, le départ
   échoue, 17 variantes fautives échouent à la bonne étape), `nav_defi_proj.py` (dans le navigateur, PC et téléphone :
   départ refusé, solution acceptée, le parcours 6 dans la fenêtre « Défis »).

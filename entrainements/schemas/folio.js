@@ -149,6 +149,7 @@
           c = [`seuil ${nb(P.seuil)}${u}`, Number(P.ecart) > 0 ? `différentiel ${nb(P.ecart)}${u}` : "", P.rearm === "manuel" ? "réarmement manuel (sécurité)" : "", P.po ? "monté sur " + P.po : ""]; break;
         }
         case "compteur": d = "Compteur d'eau à émetteur d'impulsions"; c = [`${nb(P.litres)} L par impulsion`, "contact sec (ILS)"]; break;
+        case "teletrans": d = "Télétransmetteur d'alarmes"; c = ["4 entrées sur contacts secs", "alarmes par SMS", "230 V"]; break;
         case "pompedos": d = "Pompe doseuse"; c = [`${nb(P.dose)} mL par coup`, `${nb(P.cadence)} coups/min au plus`, "entrée impulsions (contact sec)", "230 V"]; break;
         case "bruleur": d = "Brûleur (coffret de contrôle de flamme)"; c = [`prébalayage ${nb(P.prevent)} s`, "230 V", "reports SERV (en service), DEF (en sécurité)"]; break;
         case "afficheur": d = "Afficheur à seuils"; c = [P.entree === "pt100" ? "entrée PT100, en °C" : `entrée 4-20 mA, ${nb(P.min)} à ${nb(P.max)} ${P.unite}`,

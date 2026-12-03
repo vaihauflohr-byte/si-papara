@@ -305,6 +305,14 @@
   def("pompedos", { nom: "Pompe doseuse (entrée impulsions)", court: "Pompe doseuse", cat: "rec", pref: "M", p: { nom: "", dose: 0.2, cadence: 120 }, boite: [-2.6, -3, 4, 3],
     libre: (id) => id === "I1" || id === "I2",
     bornes: () => [{ id: "L", x: 0, y: -3, d: "n", n: "L" }, { id: "N", x: 0, y: 3, d: "s", n: "N" }, { id: "I1", x: 4, y: -1, d: "e", n: "IMP" }, { id: "I2", x: 4, y: 1, d: "e", n: "COM" }] });
+  // télétransmetteur d'alarmes (2 décembre, projet barrière, lot 2 : le coffret de télégestion) : alimenté en 230 V (L, N en
+  // haut), quatre entrées sur contacts secs (DI1 à DI4 et leur commun COM, en bas) ; un contact qui se ferme envoie son alarme
+  // (SMS d'astreinte), et sa fin quand il s'ouvre ; la coupure de son alimentation est signalée aussi (sur sa batterie)
+  def("teletrans", { nom: "Télétransmetteur d'alarmes (4 entrées, SMS)", court: "Télétransmetteur", cat: "api", pref: "A",
+    p: { nom: "", e1: "Défaut", e2: "", e3: "", e4: "" }, boite: [-6, -3, 6, 3],
+    libre: (id) => /^(DI\d|COM)$/.test(id),
+    bornes: () => [{ id: "L", x: -4, y: -3, d: "n", n: "L" }, { id: "N", x: -2, y: -3, d: "n", n: "N" }, { id: "DI1", x: -4, y: 3, d: "s", n: "DI1" },
+      { id: "DI2", x: -2, y: 3, d: "s", n: "DI2" }, { id: "DI3", x: 0, y: 3, d: "s", n: "DI3" }, { id: "DI4", x: 2, y: 3, d: "s", n: "DI4" }, { id: "COM", x: 4, y: 3, d: "s", n: "COM" }] });
   // injection de produit dans l'eau d'une tour de ruissellement (2 décembre) : l'eau passe par le compteur (débit réglable), la
   // pompe doseuse pique dans le bidon de produit et l'injecte ; le dosage mesuré (mL par m³ d'eau) se compare à la cible
   def("injection", { nom: "Injection de produit : compteur d'eau, pompe doseuse, bidon (partie opérative)", court: "Injection de produit", cat: "po", pref: "PO", sansRot: true,

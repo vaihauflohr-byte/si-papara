@@ -917,6 +917,18 @@
         cote(-46, couche ? -2 : -8, "end", [[ref, "ref"], ["afficheur", "info"], [pt ? "PT100" : `${frN(p.min)}-${frN(p.max)} ${p.unite || ""}`, "info"]]);
         break;
       }
+      case "teletrans": {   // télétransmetteur d'alarmes : une boîte, l'antenne ; L, N en haut ; DI1 à DI4 et COM en bas, un témoin par entrée
+        const on = sim && E.alim, ent = (sim && E.entrees) || [];
+        h += P("M-40 -30V-22", c.L) + P("M-20 -30V-22", c.N);
+        ["DI1", "DI2", "DI3", "DI4", "COM"].forEach((id, k) => { h += P(`M${-40 + 20 * k} 30V22`, c[id]); });
+        h += R(-56, -22, 112, 44, "corps-v", ` rx="3"`);
+        h += P("M44 -10V-19M40 -19L44 -14L48 -19", null, "fin2") + P("M49 -17Q51.5 -15 49 -13M51.5 -19Q55 -15 51.5 -11", null, "fin");
+        for (let k = 0; k < 4; k++) h += `<circle cx="${-40 + 20 * k}" cy="7" r="2.6" class="fin2" style="fill:${sim && ent[k] ? "#e03131" : "none"}"/>`;
+        if (sim && E.ko) h += P("M-50 18L50 2", null, "barre");
+        tx.push(T(-60, 1, ref, "end", "ref"), T(-40, -15, "L", "middle", "petit"), T(-20, -15, "N", "middle", "petit"), T(0, -3, on ? (E.alarmes || 0) + " alarme" + ((E.alarmes || 0) > 1 ? "s" : "") + " par SMS" : "télétransmission", "middle", "info"));
+        ["DI1", "DI2", "DI3", "DI4", "COM"].forEach((id, k) => tx.push(T(-40 + 20 * k, 17, id, "middle", "petit")));
+        break;
+      }
       case "pompedos": {   // pompe doseuse : le boîtier, la pompe (cercle et triangle vers le refoulement) ; L, N en haut, IMP et COM à droite
         const on = sim && E.alim;
         h += P("M0 -30V-20", c.L) + P("M0 30V20", c.N) + P("M40 -10H30", c.I1) + P("M40 10H30", c.I2);

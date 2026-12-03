@@ -33,7 +33,7 @@
     barriere: "barriere", montecharge: "montecharge", station: "station", differentiel: "differentiel", cpi: "cpi", condensateurs: "condensateurs", irve: "irve", module: "module", frein: "frein", transmetteur: "transmetteur", surpresseur: "surpresseur",
     sonde: "sonde", ssr: "ssr", chauffage: "chauffage", regulateur: "regulateur", four: "four",
     pressostat: "pressostat", flotteur: "flotteur", thermostat: "thermostat", bruleur: "bruleur", afficheur: "afficheur", avertisseur: "klaxon", chaudiere: "chaudiere",
-    telerupteur: "telerupteur", luminaire: "luminaire", prise: "prise", baes: "baes", compteur: "compteur", pompedos: "pompedos", injection: "injection", silo: "silo" };
+    telerupteur: "telerupteur", luminaire: "luminaire", prise: "prise", baes: "baes", compteur: "compteur", pompedos: "pompedos", injection: "injection", silo: "silo", teletrans: "teletrans" };
   // plusieurs contacts pour un même appareil (un pressostat peut avoir un contact à ouverture et un à fermeture, même repère)
   const MULTI = new Set(["bouton", "au", "selecteur", "interrupteur", "fdc", "capteur", "pressostat", "flotteur", "thermostat"]);
   const GRANDEUR = { pressostat: "pression", flotteur: "niveau", thermostat: "temperature" };   // ce que suit le contact
@@ -49,11 +49,11 @@
     sonde: "la sonde", ssr: "le relais statique", chauffage: "la résistance chauffante", regulateur: "le régulateur", four: "le four",
     pressostat: "le pressostat", flotteur: "l'interrupteur de niveau", thermostat: "le thermostat", bruleur: "le brûleur", afficheur: "l'afficheur", klaxon: "l'avertisseur sonore", chaudiere: "la chaudière",
     telerupteur: "le télérupteur", luminaire: "le luminaire", prise: "la prise de courant", baes: "le bloc de secours (BAES)",
-    compteur: "le compteur d'eau", pompedos: "la pompe doseuse", injection: "l'injection de produit", silo: "le silo à drêche" };
+    compteur: "le compteur d'eau", pompedos: "la pompe doseuse", injection: "l'injection de produit", silo: "le silo à drêche", teletrans: "le télétransmetteur" };
   const T_DS = { U: "2/T1", V: "4/T2", W: "6/T3" };   // les sorties d'un démarreur progressif
   // récepteurs simples de l'éclairage du bâtiment (2 décembre) : jugés après le point fixe, comme les voyants
-  const RECEPTEURS_SIMPLES = new Set(["luminaire", "prise", "baes", "pompedos"]);
-  const NOM_RECEPTEUR = { luminaire: "Le luminaire", prise: "La prise", baes: "Le BAES", pompedos: "La pompe doseuse" };
+  const RECEPTEURS_SIMPLES = new Set(["luminaire", "prise", "baes", "pompedos", "teletrans"]);
+  const NOM_RECEPTEUR = { luminaire: "Le luminaire", prise: "La prise", baes: "Le BAES", pompedos: "La pompe doseuse", teletrans: "Le télétransmetteur" };
   const BIDON_L = 20;   // le bidon de produit de l'injection : 20 litres
   const SILO_KG = 20000, REMORQUE_KG = 2000;   // le silo à drêche : 20 t ; la remorque : 2 t
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -154,6 +154,7 @@
         case "silo": Object.assign(d, { niv: clamp((P.stock == null ? 60 : Number(P.stock) || 0) / 100, 0, 1), r: 0, tour: 0, remorque: false, charge: 0, parTerre: 0, bourrages: 0, force: false, forceAvant: false,
           tombe: false, deborde: false, videDit: false, charges: 0 }); break;   // niv : fraction du silo (20 t) ; r : la vanne (0 fermée, 1 ouverte) ; tour : tours de vis
         case "pompedos": Object.assign(d, { alim: false, grille: false, entree: false, coups: 0, dernier: -1e12, ko: false, sec: false, trop: false }); break;
+        case "teletrans": Object.assign(d, { alim: false, grille: false, entrees: [false, false, false, false], ko: false, alarmes: 0, alimAvant: false }); break;
         case "injection": {   // le débit d'eau (m³/h), l'eau passée (m³), le produit injecté (mL), le bidon (% de 20 L), les impulsions
           const b0 = clamp(P.bidon == null ? 60 : Number(P.bidon) || 0, 0, 100);
           Object.assign(d, { debit: clamp(Number(P.debit) || 0, 0, 200), vol: 0, prod: 0, bidon: b0, imp: 0, vol0: 0, prod0: 0, sec: false });
@@ -399,6 +400,7 @@
       else if (pc.type === "baes") charges.push({ pc, d, n1: nd(pc, "a"), n2: nd(pc, "b"), b1: "a", b2: "b", cote: lireTension("230~"), sorte: "baes" });
       else if (pc.type === "prise") charges.push({ pc, d, n1: nd(pc, "L"), n2: nd(pc, "N"), b1: "L", b2: "N", cote: lireTension("230~"), sorte: "prise" });
       else if (pc.type === "pompedos") charges.push({ pc, d, n1: nd(pc, "L"), n2: nd(pc, "N"), b1: "L", b2: "N", cote: lireTension("230~"), sorte: "pompedos" });
+      else if (pc.type === "teletrans") charges.push({ pc, d, n1: nd(pc, "L"), n2: nd(pc, "N"), b1: "L", b2: "N", cote: lireTension("230~"), sorte: "teletrans" });
     }
     if (panne && panne.piece && !panne.sorte) for (const ch of charges) if (ch.pc.id === panne.piece) ch.coupee = true;   // bobine ou voyant coupé
     if (panne && panne.sorte === "court") for (const ch of charges) if (ch.pc.id === panne.piece) {   // spires en court-circuit : elle n'attire plus, et relie ses bornes
@@ -636,6 +638,22 @@
             const e = !d.ko && x >= 0 && y >= 0 && uf.find(x) === uf.find(y);
             if (e && !d.entree && d.alim) coupPompe(d);
             d.entree = e;
+          }
+          if (ch.sorte === "teletrans") {   // les contacts secs entre DIx et COM ; une tension les détruit ; chaque changement, alimenté, part en SMS
+            const d = ch.d, P = M.parametres(ch.pc), com = nd(ch.pc, "COM"), lib = (k) => String(P["e" + (k + 1)] || "").trim() || "entrée DI" + (k + 1);
+            if (!d.ko) for (const id of ["DI1", "DI2", "DI3", "DI4", "COM"]) {
+              const n = nd(ch.pc, id), pn = n >= 0 ? potDe(uf, m, n) : null, i = pn ? info(pn) : null;
+              if (i && i.chaud) { d.ko = true; log("erreur", `Les entrées du télétransmetteur ${d.ref} reçoivent ${nomPot(pn)} : elles sont détruites ! Elles attendent des contacts secs (sans tension), entre DI1 à DI4 et COM.`, { refs: [d.ref] }); break; }
+            }
+            for (let k = 0; k < 4; k++) {
+              const n = nd(ch.pc, "DI" + (k + 1)), e = !d.ko && n >= 0 && com >= 0 && uf.find(n) === uf.find(com);
+              if (e !== d.entrees[k] && d.alim) { if (e) d.alarmes++; log(e ? "alerte" : "info", e ? `${d.ref} envoie l'alarme « ${lib(k)} » (DI${k + 1}) par SMS à l'astreinte.` : `${d.ref} envoie la fin d'alarme « ${lib(k)} » (DI${k + 1}).`, { refs: [d.ref] }); }
+              d.entrees[k] = e;
+            }
+            if (d.alimAvant && !d.alim) { d.alarmes++; log("alerte", `${d.ref} n'est plus alimenté : il envoie l'alarme « coupure secteur » sur sa batterie.`, { refs: [d.ref] }); }
+            else if (!d.alimAvant && d.alim && d.vu) log("info", `${d.ref} est de nouveau alimenté : il envoie « retour secteur ».`, { refs: [d.ref] });
+            if (d.alim) d.vu = true;
+            d.alimAvant = d.alim;
           }
           continue;
         }
@@ -2074,6 +2092,7 @@
         if (s.sec || s.bidon <= 1e-9) L.push({ niveau: "alerte", texte: `Le bidon de produit de ${s.ref} est vide : l'eau n'est plus traitée. Un interrupteur de niveau sur le bidon (monté sur ${s.ref}) doit le signaler, et arrêter la pompe doseuse.`, refs: [s.ref] });
         if (!s.cpt && String(M.parametres(s.principal).compteur || "").trim() === "") L.push({ niveau: "info", texte: `${s.ref} n'a pas de compteur d'eau (réglage « Compteur ») : rien ne compte l'eau qui passe.`, refs: [s.ref] });
       }
+      for (const d of appareils) if (d.sorte === "teletrans" && d.principal && d.ko) L.push({ niveau: "erreur", texte: `Les entrées du télétransmetteur ${d.ref} sont détruites (une tension les a atteintes) : elles attendent des contacts secs. Corrige le schéma, puis « Tout remettre à zéro ».`, refs: [d.ref] });
       for (const d of appareils) if (d.sorte === "pompedos" && d.principal) {
         if (d.ko) L.push({ niveau: "erreur", texte: `L'entrée impulsions de la pompe doseuse ${d.ref} est détruite (une tension l'a atteinte) : elle attend un contact sec. Corrige le schéma, puis « Tout remettre à zéro ».`, refs: [d.ref] });
         else if (d.alim && !d.inj) L.push({ niveau: "info", texte: `La pompe doseuse ${d.ref} n'est nommée par aucune injection (réglage « Pompe doseuse » de la partie opérative) : elle ne pique dans aucun bidon.`, refs: [d.ref] });
@@ -2173,6 +2192,7 @@
           cpt: d.cpt ? d.cpt.ref : null, pd: d.pd ? d.pd.ref : null, cptOn: !!(d.cpt && d.cpt.actionne), pompeOn: !!(d.pd && d.pd.alim), coups: d.pd ? d.pd.coups : 0,
           marques: grandeurs.filter((x) => x.pilote === d).map((x) => { const Q = M.parametres(x.principal); return { ref: x.ref, seuil: Number(Q.seuil) || 0, on: !!x.actionne, verrou: !!x.verrou }; }) });
         if (d.sorte === "pompedos") Object.assign(o, { alim: d.alim, entree: !!d.entree, coups: d.coups, ko: !!d.ko });
+        if (d.sorte === "teletrans") Object.assign(o, { alim: d.alim, entrees: d.entrees.slice(), alarmes: d.alarmes, ko: !!d.ko });
         if (d.sorte === "chaudiere") Object.assign(o, { po: 1, temp: d.temp, pres: d.pres, niv: d.niv, conso: d.conso, chauffe: d.chauffe, hf: d.hf, pompe: d.alimente, purge: d.purge, soupape: d.soupape, asec: d.asec, noye: d.noye, envers: d.envers,
           ps: clamp(Number(M.parametres(d.principal).soupape) || 10, 0.5, 40), br: d.br ? d.br.ref : null, mot: d.mot ? d.mot.ref : null, flamme: flammeDe(d.br), brDefaut: !!(d.br && d.br.defaut),
           prevent: !!(d.br && d.br.alim && !d.br.defaut && !flammeDe(d.br)),
@@ -2201,6 +2221,7 @@
           "verrou", "val", "err", "r1", "r2", "purge", "soupape", "soupapes", "asec", "asecs", "noye", "nPic", "nCreux", "alimente", "bascule", "secours", "debit", "vol", "prod", "bidon", "imp", "coups", "entree", "sec"]) if (d[k] !== undefined) o[k] = Array.isArray(d[k]) ? d[k].slice() : d[k];
         if (d.sorte === "barriere") o.voitures = d.voitures.length;
         if (d.sorte === "pompedos") o.ko = !!d.ko;
+        if (d.sorte === "teletrans") { o.ko = !!d.ko; o.entrees = d.entrees.slice(); o.alarmes = d.alarmes; }
         if (d.sorte === "silo") Object.assign(o, { niv: d.niv, r: d.r, tours: Math.floor(d.tour + 1e-9), remorque: !!d.remorque, chargeKg: d.charge, parTerre: d.parTerre, bourrages: d.bourrages, force: !!d.force, charges: d.charges });
         if (d.sorte === "injection") { o.dosage = dosageDe(d); o.mesure = Math.max(0, d.vol - d.vol0); }   // l'eau passée depuis « Mesurer » (m³)
         if (d.sorte === "station") o.pompes = d.mots.map((m) => pompeSt(m, false) > 0);
@@ -2447,11 +2468,11 @@
       const dipole = (pc, b1, b2, A, phi) => { const g = argDiff(pot(nd(pc, b1)), pot(nd(pc, b2))); if (!g) return; const I = pol(A, g.deg - phi); entre(pc, b1, I); entre(pc, b2, neg(I)); };
       const VA = { bobine: (pc) => (pc.type === "bobine" ? 8 : 3), voyant: () => 1.5, ev: () => 5, capteur3: () => 0.36, module: () => 3, frein: () => 40, ssr: () => 0.3, regulateur: () => 5, chauffage: (pc) => (Number(M.parametres(pc).puissance) || 2) * 1000,
         klaxon: () => 10, afficheur: () => 4, bruleur: (pc) => { const d = devDe.get(pc.id); return d && flammeDe(d) ? 250 : 180; },   // brûleur : son ventilateur, et l'allumage
-        luminaire: (pc) => { const P = M.parametres(pc); return Math.max(1, Number(P.watts) || 36) * Math.max(1, Number(P.nb) || 1) / 0.95; }, prise: (pc) => Number(M.parametres(pc).charge) || 0, baes: () => 2, pompedos: () => 30 };
+        luminaire: (pc) => { const P = M.parametres(pc); return Math.max(1, Number(P.watts) || 36) * Math.max(1, Number(P.nb) || 1) / 0.95; }, prise: (pc) => Number(M.parametres(pc).charge) || 0, baes: () => 2, pompedos: () => 30, teletrans: () => 10 };
       const secondaire = new Map();   // transformateur : la puissance de ce qu'il alimente
       for (const ch of charges) {
         if (!ch.d.alim || ch.sorte === "transfo") continue;
-        const va = VA[ch.sorte](ch.pc), phi = ch.sorte === "voyant" || ch.sorte === "chauffage" || ch.sorte === "prise" || ch.sorte === "baes" || !ch.cote.ac ? 0 : ch.sorte === "luminaire" ? 18 : ch.sorte === "pompedos" ? 30 : 60;   // luminaire LED : cos φ 0,95
+        const va = VA[ch.sorte](ch.pc), phi = ch.sorte === "voyant" || ch.sorte === "chauffage" || ch.sorte === "prise" || ch.sorte === "baes" || ch.sorte === "teletrans" || !ch.cote.ac ? 0 : ch.sorte === "luminaire" ? 18 : ch.sorte === "pompedos" ? 30 : 60;   // luminaire LED : cos φ 0,95
         if (!(va > 0)) continue;
         dipole(ch.pc, ch.b1, ch.b2, va / ch.cote.v, phi);
         const p1 = pot(ch.n1) || "", p2 = pot(ch.n2) || "", k = [p1, p2].find((x) => x.indexOf("T:") === 0);
@@ -2711,6 +2732,8 @@
     if (a.sorte === "telerupteur") return { ok: !!a.bascule === !!attendu, dit: `les contacts de ${ref} sont ${a.bascule ? "basculés (travail)" : "au repos"}`, attendu: `les contacts de ${ref} doivent être ${attendu ? "basculés (travail)" : "au repos"}` };
     if (a.sorte === "luminaire") return { ok: !!a.alim === !!attendu, dit: `${ref} ${a.alim ? "est allumé" : "est éteint"}`, attendu: `${ref} doit être ${attendu ? "allumé" : "éteint"}` };
     if (a.sorte === "baes") return { ok: !!a.secours === !!attendu, dit: `${ref} ${a.secours ? "est allumé (secours, sur sa batterie)" : a.alim ? "est en veille (le secteur est là)" : "est éteint"}`, attendu: `${ref} doit ${attendu ? "s'allumer (secours)" : "rester éteint"}` };
+    if (a.sorte === "teletrans") return typeof attendu === "number" ? { ok: a.alarmes === attendu, dit: `${ref} a envoyé ${a.alarmes} alarme${a.alarmes > 1 ? "s" : ""}`, attendu: `${attendu} alarme${attendu > 1 ? "s" : ""} envoyée${attendu > 1 ? "s" : ""}` }
+      : { ok: !!a.alim === !!attendu, dit: `le télétransmetteur ${ref} ${a.alim ? "est alimenté" : "n'est pas alimenté"}`, attendu: `le télétransmetteur ${ref} doit ${attendu ? "être" : "ne pas être"} alimenté` };
     if (a.sorte === "pompedos") return { ok: !!a.alim === !!attendu, dit: `la pompe doseuse ${ref} ${a.alim ? "est alimentée" : "n'est pas alimentée"}`, attendu: `la pompe doseuse ${ref} doit ${attendu ? "être" : "ne pas être"} alimentée` };
     if (a.sorte === "prise") return { ok: !!a.alim === !!attendu, dit: `${ref} ${a.alim ? "a du courant" : "n'a pas de courant"}`, attendu: `${ref} doit ${attendu ? "avoir" : "ne pas avoir"} du courant` };
     if (GRANDEUR[a.sorte]) return { ok: !!a.actionne === !!attendu, dit: `${ref} ${a.actionne ? "est actionné" : "est au repos"}${a.verrou ? " (verrouillé)" : ""}`, attendu: `${ref} doit être ${attendu ? "actionné" : "au repos"}` };
@@ -2780,7 +2803,7 @@
   function essaiAuto(schema) {
     const sim = simulation(schema), A = sim.etat().appareils;
     const refs = Object.keys(A).filter((r) => r && r[0] !== "?").sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
-    const OBS = new Set(["contacteur", "relais", "travail", "repos", "voyant", "electrovanne", "frein", "moteur", "thermique", "differentiel", "cpi", "klaxon", "bruleur", "telerupteur", "luminaire", "baes", "pompedos"]);
+    const OBS = new Set(["contacteur", "relais", "travail", "repos", "voyant", "electrovanne", "frein", "moteur", "thermique", "differentiel", "cpi", "klaxon", "bruleur", "telerupteur", "luminaire", "baes", "pompedos", "teletrans"]);
     const CMD = new Set(["bouton", "au", "selecteur", "interrupteur", "fdc", "capteur", "thermique", "pressostat", "flotteur", "thermostat"]);
     const observes = refs.filter((r) => OBS.has(A[r].sorte)), commandes = refs.filter((r) => CMD.has(A[r].sorte) && !A[r].piloteRef);
     let tmax = 0;

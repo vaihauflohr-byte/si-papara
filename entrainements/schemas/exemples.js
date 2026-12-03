@@ -871,6 +871,9 @@
     { id: "four", titre: "Four : régulation PID de la température", niveau: "Régulation PID",
       resume: "Le régulateur REG1 lit la température du four par sa sonde PT100 B1 et commande la résistance E1 par le relais statique KS1 : sa sortie s'allume par impulsions, plus ou moins longues (période de 2 s). Consigne 150 °C, bande proportionnelle Xp 10 °C, Ti 40 s, Td 5 s. Ouvre la porte du four (carte du four) : il perd sa chaleur, le régulateur chauffe plus. Change les réglages en marche (carte de REG1) et regarde la température dans le chronogramme : sans Ti, elle reste sous la consigne ; une bande trop étroite la fait osciller.",
       construire() { return exempleFour(); } },
+    { id: "telegestion", titre: "Coffret de télégestion : télétransmetteur d'alarmes", niveau: "Projet barrière (lot 2)",
+      resume: "Trois contacts secs sur les entrées du télétransmetteur : chacun qui se ferme part en SMS d'astreinte (et sa fin). Q1 ouvert : il signale la coupure secteur.",
+      construire() { return exempleTeletrans(); } },
     { id: "arrosage", titre: "Arrosage autonome : automate 230 V (type Zelio), pompe et trois secteurs (GRAFCET)", niveau: "Projet arrosage",
       resume: "S1 : la pompe et le secteur 1, puis 2, puis 3, 20 s chacun. Manque d'eau (B1), pluie (B2), S2 ou F1 : tout s'arrête ; H1 signale le manque d'eau.",
       construire() { return exempleArrosage(); } },
@@ -1269,6 +1272,26 @@
     sortiesP(b, ax, [[0, [["bobine", "KM1", { nom: "Pompe", tension: "230~" }]]], [1, [["electrovanne", "YV1", { nom: "Secteur 1", tension: "230~" }]]],
       [2, [["electrovanne", "YV2", { nom: "Secteur 2", tension: "230~" }]]], [3, [["electrovanne", "YV3", { nom: "Secteur 3", tension: "230~" }]]],
       [4, [["voyant", "H1", { nom: "Défaut", couleur: "rouge", tension: "230~" }]]]], { fusible: "F2", pas: 8 });
+    return b.s;
+  }
+
+  /* ---------- le coffret de télégestion (2 décembre, projet barrière, lot 2) : L, N, Q1 (2 pôles, 2 A), le télétransmetteur A1 ;
+     trois contacts secs sur ses entrées : S1 (défaut barrière : le contact de l'automate de la barrière), S2 (barrière restée
+     ouverte), S3 (porte du coffret ouverte) ; leur commun sur COM. Chaque contact qui se ferme part en SMS ; Q1 ouvert aussi. ---------- */
+  function exempleTeletrans(o) {
+    o = o || {};
+    const b = plan(o.titre || "Coffret de télégestion : télétransmetteur d'alarmes");
+    b.p("alim", 4, -1, "", { pot: "L" }, 0); b.p("alim", 8, -1, "", { pot: "N" }, 0);
+    b.p("disjoncteur", 5, 6, "Q1", { poles: 2, cal: 2 });
+    b.f([4, 1], [4, 3]).f([8, 1], [8, 2], [6, 2], [6, 3]);
+    b.p("teletrans", 30, 16, "A1", { e1: "Défaut barrière", e2: "Barrière ouverte", e3: "Intrusion coffret", e4: "" });
+    b.f([4, 9], [4, 11], [26, 11], [26, 13]).f([6, 9], [6, 10], [28, 10], [28, 13]);
+    b.p("interrupteur", 40, 28, "S1", { nom: "Déf. barrière", num: "13-14" }); b.p("interrupteur", 48, 28, "S2", { nom: "Ouverte", num: "13-14" });
+    b.p("interrupteur", 56, 28, "S3", { nom: "Porte coffret", num: "13-14" });
+    if (!o.nonCable) {
+      b.f([26, 19], [26, 23], [40, 23], [40, 25]).f([28, 19], [28, 22], [48, 22], [48, 25]).f([30, 19], [30, 21], [56, 21], [56, 25]);
+      b.f([34, 19], [34, 20], [62, 20], [62, 33], [40, 33], [40, 31]).f([48, 31], [48, 33]).f([56, 31], [56, 33]);
+    }
     return b.s;
   }
 
@@ -2127,7 +2150,7 @@
       { q: "Dans la branche de KM1, clique sur le contact qui empêche KM1 et KM2 de coller ensemble.", bon: [["KM2", "contact_nf"]], expl: "KM2 21-22 au-dessus de la bobine KM1 : le verrouillage électrique, câblé en plus du programme." }] }
   ];
 
-  const API = { DEPANNAGES, EXEMPLES, DEFIS, PARCOURS, LECTURES, inversion, plan, progMA, progChariot, progVariateur, progCuve, progTapisGrafcet, progTapisLadder, progTri, progTriSurveille, exempleApiLadder, exempleApi230, exempleEclairage, exempleInjection, exempleSilo, progSilo, exempleArrosage, progArrosage, exempleApiGrafcet, exempleVariateurApi, exempleVariateurPot, exempleCuve, exempleVaEtVient, exempleTapis, exempleTri, exempleTriSurveille,
+  const API = { DEPANNAGES, EXEMPLES, DEFIS, PARCOURS, LECTURES, inversion, plan, progMA, progChariot, progVariateur, progCuve, progTapisGrafcet, progTapisLadder, progTri, progTriSurveille, exempleApiLadder, exempleApi230, exempleEclairage, exempleInjection, exempleSilo, progSilo, exempleArrosage, progArrosage, exempleTeletrans, exempleApiGrafcet, exempleVariateurApi, exempleVariateurPot, exempleCuve, exempleVaEtVient, exempleTapis, exempleTri, exempleTriSurveille,
     progBarriere, progMonteCharge, progStation, exempleBarriere, exempleMonteCharge, exempleStation, exempleChaudiere,
     puissanceMoteurs, progFeux, exempleFeux, departDeuxPostes, departACoups, departEtoileTriangle, departCascade };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasExemples = API;

@@ -47,6 +47,7 @@
       if (SOUS[t]) ajouter({ k: "a:" + r, lib: r, sous: SOUS[t], g: "cmd", ty: "bin", lire: (E) => { const a = A(E, r); return a ? !!a.actionne : null; } });
       else if (t === "bobine" || t === "relais") ajouter({ k: "a:" + r, lib: r, sous: t === "bobine" ? "bobine du contacteur" : "bobine du relais", g: "bob", ty: "bin", lire: (E) => { const a = A(E, r); return a ? !!a.alim : null; } });
       else if (t === "telerupteur") ajouter({ k: "a:" + r, lib: r, sous: "télérupteur (1 = basculé)", g: "bob", ty: "bin", lire: (E) => { const a = A(E, r); return a ? !!a.bascule : null; } });
+      else if (t === "teletrans") ajouter({ k: "a:" + r, lib: r, sous: "télétransmetteur (alarmes)", g: "sor", ty: "bus", lire: (E) => { const a = A(E, r); return a ? (a.alim ? String(a.alarmes || 0) : "arrêt") : null; } });
       else if (t === "pompedos") ajouter({ k: "a:" + r, lib: r, sous: "pompe doseuse (coups)", g: "sor", ty: "bus", lire: (E) => { const a = A(E, r); return a ? (a.alim ? String(a.coups || 0) : "arrêt") : null; } });
       else if (t === "luminaire") ajouter({ k: "a:" + r, lib: r, sous: "luminaire (1 = allumé)", g: "sor", ty: "bin", lire: (E) => { const a = A(E, r); return a ? !!a.alim : null; } });
       else if (t === "baes") ajouter({ k: "a:" + r, lib: r, sous: "BAES (1 = allumé, sur sa batterie)", g: "sor", ty: "bin", lire: (E) => { const a = A(E, r); return a ? !!a.secours : null; } });
