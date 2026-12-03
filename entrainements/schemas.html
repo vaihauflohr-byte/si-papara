@@ -1204,6 +1204,69 @@ button.ar-mod:disabled{opacity:1;cursor:default}
 .sc-machine:not(.cote):not(.large) .ma-armoire.vraie .ar-caisson.sal .ar-cote{order:3;align-self:flex-start}
 .sc-machine:not(.cote):not(.large) .ma-armoire.vraie .ar-z3{margin-top:0;border-top:0;padding-top:0}
 .sc-machine:not(.cote):not(.large) .ma-armoire.vraie .ar-verrou,.sc-machine:not(.cote):not(.large) .ma-armoire.vraie .ar-ip{display:none}
+/* le banc Harmotris : la porte blanche et son synoptique imprimé, chaque commande à sa place (taille : en % de la porte) */
+.ar-caisson.harm{background:linear-gradient(135deg,#e4e6e8 0%,#d3d7db 55%,#c3c8cd 100%);border-color:#7b8288}
+.ar-haut.harm{justify-content:center;margin-bottom:4px}
+.ar-balise .ar-voy{width:22px;height:30px;border-radius:9px 9px 3px 3px}
+.ar-balise .ar-ref{display:none}
+.ar-facade.harm{flex:1 1 auto;min-width:0}
+.ar-syn{position:relative;width:min(100%,440px);min-width:340px;margin:0 auto;container-type:inline-size;background:#f8f9fa;border:2px solid #868e96;border-radius:3px;box-shadow:inset 0 0 0 4px #eef0f2}
+.ar-syn > svg{position:absolute;inset:0;width:100%;height:100%}
+.ar-syn .tr{fill:none;stroke:#3d434a;stroke-width:1.15;stroke-linejoin:round}
+.ar-syn .tr .p{stroke-dasharray:4 3}
+.ar-syn text{font-family:var(--f-body);fill:#343a40;font-size:7px;dominant-baseline:central}
+.ar-syn text.c{text-anchor:middle;font-weight:700}
+.ar-syn text.s{font-size:5.5px}
+.ar-syn text.d{text-anchor:end;font-size:7.5px;font-weight:700}
+.ar-syn text.m{font-size:15px;font-weight:800;letter-spacing:.04em;fill:#4a4f7a}
+.ar-syn text.m2{font-size:8px;font-weight:700;fill:#4a4f7a}
+.ar-syn text.sch{fill:#2f6f4f;font-size:9px}
+.ar-syn text.sch2{fill:#2f6f4f;font-size:7px;font-weight:400}
+.ar-sp{position:absolute;transform:translate(-50%,-4cqw);z-index:1}
+.ar-sp.dessus{transform:translate(-50%,-6.6cqw)}
+.harm .ar-syn .ar-p{min-width:0;gap:.5cqw}
+.harm .ar-syn .ar-gr{min-width:0;max-width:none;min-height:0;padding:0;background:none;border:0;box-shadow:none;color:#1f2d3d;font-size:max(7px,2.05cqw);line-height:1.1;white-space:nowrap}
+.harm .ar-syn .ar-ref{font-size:max(7.5px,2.2cqw);padding:0 2px}
+.harm .ar-syn .ar-bp{width:max(26px,8cqw);height:max(26px,8cqw);border-width:2px}
+.harm .ar-syn .ar-bp i{width:max(16px,5cqw);height:max(16px,5cqw)}
+.harm .ar-syn .ar-bp.au{width:max(30px,9.6cqw);height:max(30px,9.6cqw)}
+.harm .ar-syn .ar-bp.au i{width:max(20px,6.4cqw);height:max(20px,6.4cqw)}
+.harm .ar-syn .ar-voy{width:max(16px,5cqw);height:max(16px,5cqw);border-width:2px}
+.harm .ar-syn .ar-bp.sel.noir i{width:max(5px,1.6cqw);height:max(16px,5cqw);box-shadow:0 0 0 max(5px,1.6cqw) #1f2328}
+.harm .ar-syn .ar-bp.com i{height:max(17px,5.4cqw)}
+.harm .ar-syn .ar-pos{min-width:0;margin-top:1px;font-size:max(7px,2cqw)}
+/* un commutateur lumineux : le capuchon coloré (bleu, vert), la manette sombre ; allumé, il brille */
+.ar-bp.sel.lum{border-color:#495057;background:#2b3038}
+.ar-bp.sel.lum i{width:72%;height:72%;border-radius:50%;transform:none;background:radial-gradient(circle at 38% 32%,rgba(255,255,255,.35) 0 10%,transparent 40%),color-mix(in srgb,var(--c,#1c7ed6) 45%,#1f2d3d);box-shadow:inset 0 -3px 4px rgba(0,0,0,.35)}
+.ar-bp.sel.lum i::after{content:"";position:absolute;left:50%;top:14%;width:16%;height:72%;margin-left:-8%;border-radius:3px;background:rgba(255,255,255,.75);transform:rotate(-40deg);transition:transform .12s}
+.ar-bp.sel.lum.on i::after{transform:rotate(40deg)}
+.ar-bp.sel.lum i{position:relative}
+.ar-bp.sel.lum i.on{background:radial-gradient(circle at 38% 32%,#fff 0 14%,transparent 46%),var(--c,#1c7ed6);box-shadow:0 0 12px 3px var(--c,#1c7ed6)}
+.ar-bp.sel.lum.bleu{--c:#339af0}
+.ar-bp.sel.lum.vert{--c:#2fb344}
+.ar-bp.lum.rouge i{background:radial-gradient(circle at 38% 32%,rgba(255,255,255,.35) 0 10%,transparent 40%),#7a2323}
+.ar-bp.lum.rouge i.on{background:radial-gradient(circle at 38% 32%,#fff 0 14%,transparent 46%),#fa5252;box-shadow:0 0 12px 3px #fa5252}
+/* les variateurs de lumière : la plaque blanche carrée et son bouton ; le potentiomètre blanc */
+.ar-pot.plaque{width:max(46px,13.5cqw);height:max(46px,13.5cqw);border-radius:6%;border:1px solid #adb5bd;outline:0;background:linear-gradient(145deg,#fff,#e9ecef);box-shadow:0 2px 3px rgba(0,0,0,.2)}
+.ar-pot.plaque::before{content:"";position:absolute;left:24%;top:24%;width:52%;height:52%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#dee2e6 70%);box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.ar-pot.plaque u{z-index:1;top:27%;height:18%;background:#868e96;transform-origin:50% 128%}
+.ar-pot.plaque.on{border-color:#fab005;box-shadow:0 0 0 2px #ffe066,0 0 10px 3px rgba(255,212,59,.55)}
+.ar-pot.blanc{background:radial-gradient(circle at 40% 35%,#fff,#ced4da 72%);border-color:#495057}
+.ar-pot.blanc u{background:#343a40}
+.harm .ar-syn .ar-pot.blanc{width:max(28px,8.4cqw);height:max(28px,8.4cqw)}
+/* l'afficheur du neutre : un cadran carré, son aiguille */
+.ar-neutre{position:relative;display:grid;place-items:end center;width:max(44px,12cqw);height:max(38px,10.5cqw);box-sizing:border-box;padding-bottom:2px;border:3px solid #212529;border-radius:2px;background:radial-gradient(ellipse at 50% 100%,#fff 0 60%,#f1f3f5)}
+.ar-neutre i{position:absolute;left:50%;bottom:22%;width:2px;height:62%;margin-left:-1px;background:#212529;transform-origin:50% 100%;transform:rotate(var(--a,-48deg));transition:transform .3s}
+.ar-neutre output{position:relative;font-size:max(7px,2cqw);font-weight:700;line-height:1;color:#1f2d3d;background:rgba(255,255,255,.85)}
+.ar-caisson.harm .ar-porte{flex-direction:column;align-items:stretch}
+.sc-machine.large .ma-armoire:has(.ar-caisson.harm){flex:0 0 400px;max-width:400px}   /* la porte du Harmotris tient en entier (340 px au moins) */
+.ar-flanc{order:3;display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:6px 16px;padding:4px 8px;border:1px dashed #9aa3ad;border-radius:3px}
+.ar-flanc-t{flex:0 0 100%;text-align:center}
+.ar-flanc-t{font-size:.55rem;font-style:italic;font-weight:400;color:#5b6773}
+.ar-flanc .ar-gr{background:#f8f9fa;color:#1f2d3d;border:1px solid #adb5bd;font-size:.45rem;min-height:0}
+.ar-cle{cursor:pointer;padding:0;margin:0}
+button.ar-cle.on i{transform:rotate(35deg)}
+.sc-machine:not(.cote):not(.large) .ma-armoire.vraie .ar-caisson.harm{width:auto}
 @media (prefers-reduced-motion:reduce){.ar-sir.on,.ar-mod.cpi.dec i,.ar-mod.tt.alarme i{animation:none}}
 /* en bas, sur une tablette : la machine et l'armoire côte à côte ; sur un téléphone : la porte de l'armoire sur une ligne */
 .sc-machine.large .ma-corps:not([hidden]){display:flex}

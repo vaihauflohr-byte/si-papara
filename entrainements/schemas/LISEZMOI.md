@@ -69,9 +69,9 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    de vapeur de la chaudière, le bidon de produit (un plein), la remorque du silo (elle arrive ou repart), les vannes V1,
    V2 et V3 du labo, le public de la salle (vide, à moitié, pleine) — aussi au clavier (Tab, puis Entrée). Le bouton du haut fait l'action principale
    (« Ouvrir la porte », « Ouvrir la purge », « Une remorque arrive », « Bidon plein » ; « Ouvrir la porte » du coffret
-   Harmotris). L'armoire du banc Harmotris : ses 17 boutons et commutateurs, ses 16 voyants, ses 13 contacteurs (les
-   limites sont passées à 20 boutons, 20 voyants, 14 contacteurs), le transformateur Dyn11, et les trois gradateurs à côté
-   du potentiomètre (un bouton rond qui s'éclaire quand il est allumé).
+   Harmotris). L'armoire du banc Harmotris : sa vraie porte (voir « Les vraies armoires du labo » plus bas) ; derrière,
+   ses 13 contacteurs et le transformateur Dyn11 (les limites de l'armoire générique sont passées à 20 boutons, 20
+   voyants, 14 contacteurs ; un gradateur y est un bouton rond qui s'éclaire quand il est allumé).
    **L'armoire** (`machine.js`, 2 décembre, demande d'Olivier : « les boutons, l'armoire en fonction de ce que l'on met ») :
    pendant la simulation, l'armoire est dessinée en grand, remplie avec ce que le schéma contient — à droite de la feuille
    sur PC, en bas sur une tablette ou un téléphone (« Réduire » la plie). Sous une partie opérative, elle accompagne la
@@ -106,7 +106,7 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
      charge ; un clic branche ou débranche la voiture).
    - **Les vraies armoires du labo** (2 décembre, question d'Olivier : « Est-ce que tu respectes le visuel réel des
      armoires de la station de pompage ou de l'harmotris ou du cine3S ou autre … ») : pour la station SPBE-C et la salle
-     3SA, l'armoire n'est plus l'armoire générique mais **la vraie**, d'après les documents du Drive (dossier technique de la
+     3SA (et le banc Harmotris, plus bas), l'armoire n'est plus l'armoire générique mais **la vraie**, d'après les documents du Drive (dossier technique de la
      SPBE-C pages 12 et 18, folio 06 d'implantation, photo du banc ; pour la 3SA, l'emplacement des commandes et les
      plaques de la face avant). Le **coffret de confinement** de la SPBE-C (beige) : la zone 1 en haut (arrêt d'urgence,
      plastron « Coffret de confinement » avec MARCHE PORTE OUVERTE, SOUS TENSION — il suit Q0 —, les clés n°421 et n°455,
@@ -123,6 +123,16 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
      schéma a la partie opérative du labo et au moins la moitié de ses boutons ; sinon (un schéma d'élève), c'est
      l'armoire générique. Petite (en bas de la feuille, au téléphone), la zone 3 de la station passe devant la platine (c'est
      elle qu'on touche) et ses 6 colonnes tiennent sans défiler ; au téléphone, les blocs de la salle se suivent de côté.
+     La **porte du banc Harmotris** (d'après la photo « PC, face avant » de la notice MDG9AD191, page 44) : la porte
+     blanche où le schéma de puissance est imprimé (le synoptique, redessiné en simplifié : l'arrivée, le transformateur de
+     séparation T1, le bus des lampes, les filtres, le variateur ATV et son moteur, le filtre actif), et chaque commande à
+     sa place dessus : SOUS TENSION ; la source SÉPARÉ – 0 – DIRECT et ses deux voyants ; l'afficheur de la température du
+     neutre (son aiguille suit θN) ; S7 (réseau direct, commutateur lumineux vert) ; les six commutateurs lumineux bleus
+     des filtres (S8, S9, S10 à droite, S14 près du variateur, S5 et S6 en bas), dont la lampe s'allume dedans ; les trois
+     variateurs de lumière (plaques blanches) et les commutateurs des lampes ; la charge EXTERNE / INTERNE ; les boutons
+     lumineux I et O du variateur, AR 0 AV, CONSIGNE VITESSE ; le coup de poing. La balise sur le toit ; sous la porte, le
+     flanc gauche (la clé de la sécurité porte SA0, le voyant H3) ; derrière la porte, les protections et les contacteurs.
+     Les tailles suivent la largeur de la porte (au moins 26 px pour le doigt) ; aucune commande n'en chevauche une autre.
    **Moteur deux vitesses** (catégorie « Récepteurs », « Moteur 2 vitesses », couplage Dahlander, 1er décembre) : un
    seul bobinage, six bornes. Petite vitesse : le réseau sur 1U, 1V, 1W, et 2U, 2V, 2W restent libres ; grande vitesse :
    le réseau sur 2U, 2V, 2W, et 1U, 1V, 1W reliées entre elles (par un troisième contacteur) : il tourne deux fois plus
@@ -1525,14 +1535,18 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
   sécurité (réarmement, coup de poing) ; la borne de recharge du solaire (débranchée d'un clic) et « Q4 est ouvert » ; la
   bulle posée sur l'armoire au téléphone, l'analyseur (l'armoire s'efface au téléphone, l'afficheur à sa gauche sur PC) ;
   pas d'armoire seule en mise en service ; une machine (cuve) ; un schéma vide (pas d'armoire) ; aucune erreur.
-- `e2e_vraies.py` (dans `/tmp/arm`, PC, grand écran et téléphone, 95 contrôles) : les vraies armoires du labo. La
+- `e2e_vraies.py` (dans `/tmp/arm`, PC, grand écran et téléphone, 128 contrôles) : les vraies armoires du labo. La
   SPBE-C : le coffret de confinement (pas l'armoire générique), les 12 postes de la zone 3 dans l'ordre et leurs repères,
   S8 et S6 grisés, la platine (Q0, T1, borniers, modules, contacteurs, Zelio), la zone 1 ; MISE EN ÉNERGIE tenu (KA1
   colle, H1 s'allume dans le bouton), le bouton tournant MANU → AUTO, DCY (KM1, H11), MISE HORS ÉNERGIE ; le levier de Q0
   et SOUS TENSION ; les boutons assez grands pour le doigt ; en petit, la zone 3 devant et ses 6 colonnes sans défiler.
   La 3SA : vert clair, balises, 5 blocs, Q1, H15 sur le côté, le Legrand, l'intérieur, le pupitre UniOP (température lue,
   consigne) ; MARCHE et ARRÊT (H6), la manette du chauffage, la poignée de Q1 (tout s'éteint, puis se rallume). Le
-  marche-arrêt, le four et le banc Harmotris gardent l'armoire générique ; aucune erreur.
+  banc Harmotris : sa porte et le synoptique, les 26 commandes à leur place (aucune grisée, rien en plus), les 6
+  commutateurs bleus, les 3 plaques, la balise, le flanc gauche ; aucune commande n'en chevauche une autre, toutes assez
+  grandes pour le doigt ; l'afficheur du neutre ; S7 et HS7, S9 et HS9, SM1 (HSM1 s'allume, HSA1 s'éteint), AR 0 AV, VAR1
+  à un quart, la clé SA0 et H3, le coup de poing (SOUS TENSION s'éteint). Le marche-arrêt et le four gardent l'armoire
+  générique ; aucune erreur.
 - `e2e_machines2.py` (dans `/tmp/arm`, PC et téléphone, 118 contrôles) : les sept machines du 2 décembre. Chacune s'ouvre en
   grand avec son armoire (pas seule), rien ne déborde, ce qu'on clique fait au moins 24 px (26 au téléphone) et se
   manœuvre au clavier ; le four (température, résistance, porte ouverte puis refermée d'un clic), le surpresseur

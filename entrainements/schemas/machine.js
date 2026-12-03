@@ -932,6 +932,21 @@
      est dessiné quand même, grisé : il n'est pas câblé dans ce schéma. La vraie porte n'est prise que si le schéma a la
      partie opérative du système et au moins la moitié de ses boutons ; sinon, c'est l'armoire générique. */
   const PO_ = (lib, f, ref, nom) => ({ lib, f, ref: ref || "", nom: nom || null });
+  // le synoptique imprimé sur la porte du banc Harmotris (simplifié) : l'arrivée et le bus de droite, le transformateur de séparation
+  // T1 en haut à gauche, le bus des trois lampes, les filtres à droite, le variateur et son moteur, le filtre actif (pointillés)
+  const TRACE_HARM = '<g class="tr"><path d="M296 12V400M302 12V400M308 12V400M296 44H28V99M302 50H34V99M308 56H40V99"/><circle cx="34" cy="108" r="9"/><circle cx="34" cy="122" r="9"/>'
+    + '<path d="M28 131V170H146M40 131V176H152M146 170V632M152 176V632"/>'
+    + [244, 394, 564].map((y) => `<path d="M146 ${y}H138M152 ${y + 8}H${y > 500 ? 190 : 200}"/>`).join("")
+    + '<path d="M308 128H336M308 182H326V194M308 268H326V280"/><path d="M336 122a4 4 0 0 1 0 8a4 4 0 0 1 0 8a4 4 0 0 1 0 8"/>'
+    + [194, 280].map((y) => `<path d="M326 ${y}a4 4 0 0 1 0 8a4 4 0 0 1 0 8M326 ${y + 16}V${y + 22}M318 ${y + 22}H334M318 ${y + 26}H334M326 ${y + 26}V${y + 34}"/>`).join("")
+    + '<rect x="270" y="404" width="44" height="88" rx="1"/><rect x="280" y="440" width="24" height="18" class="p"/><path d="M286 492V546M292 492V546M298 492V546"/><circle cx="292" cy="558" r="12"/>'
+    + '<rect x="58" y="156" width="54" height="58" class="p"/><path d="M152 540H212V552M206 556H218M206 560H218M152 610H256V614a4 4 0 0 1 0 8a4 4 0 0 1 0 8"/></g>'
+    + '<text x="292" y="418" class="c">ATV</text><text x="292" y="449" class="c s">FILTRE CEM</text><text x="292" y="559" class="c">M</text><text x="85" y="170" class="c s">FILTRE ACTIF</text><text x="20" y="114" class="s">T1</text>'
+    + '<text x="12" y="24" class="m">HARMOTRIS</text><text x="114" y="24" class="m2">MDG99190</text><text x="404" y="22" class="d">⚠ 400 V 3~+N+T</text>'
+    + '<text x="404" y="638" class="d sch">Schneider</text><text x="404" y="646" class="d sch2">Electric</text>';
+  // une commande posée sur le synoptique : x, y sur une porte de 415 × 650 ; f, le repère du schéma, le voyant (son nom, ou sa lampe
+  // si c'est un commutateur lumineux), et si son nom est écrit au-dessus
+  const SP = (x, y, lib, f, ref, n, dessus) => Object.assign(PO_(lib, f, ref, n instanceof RegExp ? n : null), { x, y, lamp: typeof n === "string" ? n : null, dessus: !!dessus });
   const VRAIES = [
     { po: "spbe", cls: "spbe", marque: "Coffret de confinement",
       // la zone 3, en bas de la porte (folio 06 « implantation coffret » de la platine Zelio pour Papara) : en haut, des boutons
@@ -954,13 +969,28 @@
         ["chauffage", [[PO_("MARCHE", "bp vert", "S8"), PO_("ARRÊT", "bp rouge", "S9"), PO_("CHAUFFAGE", "voy vert", "H10", /^chauffage/i), PO_("CHAUFFAGE", "com", "S7"), PO_("SOUFFLAGE", "voy vert", "H9", /^soufflage/i), PO_("DÉFAUT|SOUFFLAGE", "voy rouge", "H17", /d[ée]faut soufflage/i)]]],
         ["extraction", [[PO_("MARCHE", "bp vert", "S11"), PO_("ARRÊT", "bp rouge", "S12"), PO_("PV", "voy vert", "H11", /\bPV\b/), PO_("EXTRACTION", "com", "S10"), PO_("MARCHE", "bp vert", "S13"), PO_("ARRÊT", "bp rouge", "S14"), PO_("GV", "voy vert", "H12", /\bGV\b/), PO_("DÉFAUT|EXTRACTION", "voy rouge", "H16", /d[ée]faut extraction/i)]]]],
       cote: PO_("IP|VERROUILLÉS", "voy jaune", "H15", /proximit/i),   // sur le côté gauche de l'armoire (repère 14 du dossier)
-      balises: [["H0", "#f8f9fa", "blanche : armoire sous tension"], ["H7", "#2fb344", "verte : armoire en service"], ["H18", "#f08c00", "orange : porte ouverte"], ["H14", "#e03131", "rouge : défaut en IT"]] }];
-  const postesDe = (m) => (m.z3 ? m.z3.rangs : m.blocs.flatMap((b) => b[1])).flat();
+      balises: [["H0", "#f8f9fa", "blanche : armoire sous tension"], ["H7", "#2fb344", "verte : armoire en service"], ["H18", "#f08c00", "orange : porte ouverte"], ["H14", "#e03131", "rouge : défaut en IT"]] },
+    // le banc Harmotris (notice MDG9AD191, « PC, face avant » page 44) : la porte blanche où le schéma de puissance est imprimé,
+    // chaque commande à sa place sur ce synoptique ; la balise sur le toit ; sur le flanc gauche, la clé de la sécurité porte
+    { po: "harmotris", cls: "harm", marque: "Harmotris", balise: PO_("", "voy orange", "H1", /balise/i),
+      syn: { w: 415, h: 650, trace: TRACE_HARM, postes: [
+        SP(262, 32, "SOUS TENSION", "voy blanc", "H0", /sous tension/i, 1), SP(88, 76, "SÉPARÉ", "voy vert", "H4", null, 1), SP(132, 76, "DIRECT", "voy vert", "H5", null, 1),
+        SP(110, 130, "", "com", "S0"), SP(250, 146, "TEMPÉRATURE|DU NEUTRE °C", "neutre", "", null, 1),
+        SP(322, 98, "", "sellum vert", "S7", "HS7"), SP(358, 146, "", "sellum bleu", "S8", "HS8"), SP(372, 196, "", "sellum bleu", "S9", "HS9"), SP(372, 280, "", "sellum bleu", "S10", "HS10"),
+        SP(104, 272, "", "grad", "VAR1"), SP(178, 262, "ballast|électronique", "tournant", "S1"),
+        SP(336, 352, "", "lum vert", "SM1", /^marche variat/i), SP(336, 402, "", "lum rouge", "SA1", /^arr[êe]t variat/i),
+        SP(350, 462, "AR 0 AV", "com", "C6", null, 1), SP(378, 538, "CONSIGNE|VITESSE", "pot", "P1"), SP(240, 468, "", "sellum bleu", "S14", "HS14"),
+        SP(104, 420, "", "grad", "VAR2"), SP(178, 430, "halogène", "tournant", "S2"),
+        SP(18, 524, "EXTERNE", "voy vert", "H6", null, 1), SP(66, 524, "INTERNE", "voy vert", "H7", null, 1), SP(42, 580, "CHARGE", "tournant", "S4"),
+        SP(104, 590, "", "grad", "VAR3"), SP(178, 590, "ballast|magnétique", "tournant", "S3"), SP(204, 540, "", "sellum bleu", "S5", "HS5"), SP(244, 596, "", "sellum bleu", "S6", "HS6"),
+        SP(346, 610, "", "au", "S11")],
+      cote: [PO_("SÉCURITÉ PORTE|HORS SERVICE", "voy orange", "H3", /s[ée]curit[ée] porte/i), PO_("SÉCURITÉ|PORTE", "cle", "SA0")] } }];
+  const postesDe = (m) => (m.z3 ? m.z3.rangs : m.syn ? [m.syn.postes, m.syn.cote, m.balise ? [m.balise] : []] : m.blocs.flatMap((b) => b[1])).flat();
   function vraieDe() {
     const P = S.schema.pieces;
     for (const m of VRAIES) {
       if (!P.some((x) => x.type === m.po)) continue;
-      const B = postesDe(m).filter((p) => p.ref && /^(lum|noir|tournant|bp|au|com)/.test(p.f));
+      const B = postesDe(m).filter((p) => p.ref && /^(lum|noir|tournant|bp|au|com|sellum|cle)/.test(p.f));
       if (B.filter((p) => P.some((x) => x.ref === p.ref && RE_BOUTON.test(x.type))).length * 2 >= B.length) return m;
     }
     return null;
@@ -1040,18 +1070,19 @@
       const piece = (ref, re) => (ref ? P.find((x) => x.ref === ref && re.test(x.type)) || null : null);
       const nomV = (x) => net(M.parametres(x).nom);
       const lampe = (p) => { const L = P.filter((x) => x.type === "voyant" && x.ref);
+        if (p.lamp) return L.find((x) => x.ref === p.lamp) || null;
         if (p.nom) { const v = L.find((x) => p.nom.test(nomV(x))); if (v) return v; }
         return p.f === "lum" ? L.find((x) => new RegExp("^" + p.ref + "\\b").test(nomV(x))) || null : L.find((x) => x.ref === p.ref) || null; };
       const grave = (t) => `<span class="ar-gr">${t ? t.split("|").map(esc).join("<br>") : "&nbsp;"}</span>`;
       const pasCable = (r, quoi) => `${r ? r + " : " : ""}${quoi} (pas câblé dans ce schéma)`;
-      const COUL = { blanc: "#f8f9fa", rouge: "#e03131", vert: "#2fb344", jaune: "#fab005" };
+      const COUL = { blanc: "#f8f9fa", rouge: "#e03131", vert: "#2fb344", jaune: "#fab005", orange: "#f08c00", bleu: "#1c7ed6" };
       const poste = (p, bas) => {
         const [genre, coul] = p.f.split(" "), refs = [];
         let c = "";
         if (genre === "bouchon") c = `<span class="ar-bouchon" title="Un bouchon : pas de bouton à cette place"></span>`;
         else if (genre === "lum") {   // un bouton poussoir lumineux : on appuie dessus ; sa lampe est un voyant du schéma
           const b = piece(p.ref, /^bp_/), v = lampe(p), l = `<i class="ar-lum"${v ? ` data-voy="${esc(v.ref)}"` : ""}></i>`;
-          c = b ? manoeuvre(b, "ar-bp lum", l) : `<span class="ar-bp lum${v ? "" : " nc"}" title="${esc(v ? `${p.ref} : seule sa lampe (${v.ref}) est câblée` : pasCable(p.ref, "bouton lumineux"))}">${l}</span>`;
+          c = b ? manoeuvre(b, "ar-bp lum" + (coul ? " " + coul : ""), l) : `<span class="ar-bp lum${coul ? " " + coul : ""}${v ? "" : " nc"}" title="${esc(v ? `${p.ref} : seule sa lampe (${v.ref}) est câblée` : pasCable(p.ref, "bouton lumineux"))}">${l}</span>`;
           refs.push(b ? b.ref : "", v ? v.ref : "");
         } else if (genre === "noir" || genre === "bp") {
           const b = piece(p.ref, /^bp_/), cls = genre === "noir" ? "noir" : coul;
@@ -1060,6 +1091,23 @@
         } else if (genre === "tournant") {
           const b = piece(p.ref, /^(selecteur|interrupteur)$/);
           c = b ? manoeuvre(b, "ar-bp sel noir", "<i></i>") : `<span class="ar-bp sel noir nc" title="${esc(pasCable(p.ref, "bouton tournant"))}"><i></i></span>`;
+          refs.push(b ? b.ref : "");
+        } else if (genre === "sellum") {   // un commutateur lumineux (Harmotris) : on le tourne ; sa lampe (bleue, verte) s'allume dedans
+          const b = piece(p.ref, /^(selecteur|interrupteur)$/), v = lampe(p), l = `<i class="ar-lum"${v ? ` data-voy="${esc(v.ref)}"` : ""}></i>`;
+          c = b ? manoeuvre(b, `ar-bp sel lum ${coul}`, l) : `<span class="ar-bp sel lum ${coul} nc" title="${esc(pasCable(p.ref, "commutateur lumineux"))}">${l}</span>`;
+          refs.push(b ? b.ref : "", v ? v.ref : "");
+        } else if (genre === "grad" || genre === "pot") {   // les variateurs de lumière (la plaque blanche), le potentiomètre « consigne vitesse »
+          const g = piece(p.ref, genre === "grad" ? /^gradateur$/ : /^potentiometre$/), r = g ? esc(g.ref) : "";
+          c = !g ? `<span class="ar-pot${genre === "grad" ? " grad plaque" : ""} nc" title="${esc(pasCable(p.ref, genre === "grad" ? "variateur de lumière" : "potentiomètre"))}"><u></u></span>`
+            : genre === "grad" ? `<button type="button" class="ar-pot grad plaque" data-ma="grad" data-ref="${r}" data-pot="${r}" data-grad="${r}" aria-label="${r} : gradateur" title="${r} : variateur de lumière (éteint : le clic l'allume à un quart ; puis un quart de plus à chaque clic ; à fond, le clic l'éteint)"><u></u></button>`
+            : `<button type="button" class="ar-pot blanc" data-ma="pot" data-ref="${r}" data-pot="${r}" aria-label="${r} : potentiomètre" title="${r} : potentiomètre (chaque clic le tourne d'un quart)"><u></u></button>`;
+          refs.push(g ? g.ref : "");
+        } else if (genre === "neutre") {   // l'afficheur de la température du neutre (il mesure en vrai le courant dans le neutre)
+          const s = P.find((x) => x.type === "harmotris");
+          c = `<span class="ar-neutre"${s ? ` data-neutre="${esc(s.id)}"` : ""} title="La température du conducteur de neutre : elle monte avec le courant du neutre (les harmoniques de rang 3 s'y ajoutent)"><i></i><output>- - -</output></span>`;
+        } else if (genre === "cle") {   // le commutateur à clé (sécurité porte : en service, hors service)
+          const b = piece(p.ref, /^(selecteur|interrupteur)$/);
+          c = b ? manoeuvre(b, "ar-cle", "<i></i>") : `<span class="ar-cle nc" title="${esc(pasCable(p.ref, "commutateur à clé"))}"><i></i></span>`;
           refs.push(b ? b.ref : "");
         } else if (genre === "com") {
           const b = piece(p.ref, /^commutateur$/);
@@ -1106,6 +1154,14 @@
         const vitre = `<div class="ar-vitre spbe"><div class="ar-x" title="Les connecteurs de la platine : X1 alimentation, X2 et X5 commande, X3 détecteurs, X4 pompes">${["X1", "X2", "X5", "X3", "X4"].map((x) => `<i>${x}</i>`).join("")}</div>`
           + `<div class="ar-plat">${secu ? `<div class="ar-secu"><span>zone de sécurité du coffret</span>${rail(secu)}</div>` : ""}${rangs}${plus ? rail(plus) : ""}</div></div>`;
         h = z1 + vitre + z3 + `<i class="ar-verrou a"></i><i class="ar-verrou b"></i>`;
+      } else if (vm.syn) {   // le banc Harmotris : la balise sur le toit ; la porte blanche, son synoptique et ses commandes ; le flanc gauche ; l'intérieur
+        const Y = vm.syn, pc = (v, t) => (100 * v / t).toFixed(2) + "%";
+        const haut = `<div class="ar-entete ar-haut harm">${vm.balise ? `<span class="ar-balise">${poste(vm.balise, true)}</span>` : ""}</div>`;
+        const porte = `<div class="ar-syn" style="aspect-ratio:${Y.w} / ${Y.h}"><svg viewBox="0 0 ${Y.w} ${Y.h}" aria-hidden="true">${Y.trace}</svg>`
+          + Y.postes.map((p) => `<span class="ar-sp${p.dessus ? " dessus" : ""}" style="left:${pc(p.x, Y.w)};top:${pc(p.y, Y.h)}">${poste(p, !p.dessus)}</span>`).join("") + `</div>`;
+        const flanc = `<div class="ar-flanc"><b class="ar-flanc-t">flanc gauche</b>${Y.cote.map((p) => poste(p, true)).join("")}</div>`;
+        const interieur = dedans ? `<div class="ar-vitre ar-dedans"><b class="ar-dedans-t">derrière la porte</b><div class="ar-plat">${dedans}</div></div>` : "";
+        h = haut + `<div class="ar-porte">${flanc}<div class="ar-facade harm">${porte}${ajoutes()}</div>${poignee}</div>` + interieur;
       } else {   // la salle 3SA : les balises en haut ; la face avant, bloc par bloc ; derrière la porte, les rails
         const haut = `<div class="ar-entete ar-haut"><span class="ar-balises" title="Les balises (repère 15) : ${vm.balises.map((b) => esc(`${b[0]} ${b[2]}`)).join(" ; ")} (pas câblées dans ce schéma)">${vm.balises.map((b) => `<i style="--b:${b[1]}"></i>`).join("")}</span>`
           + `<span class="ar-marque">${esc(vm.marque)}</span><span class="ar-flash" title="H4 : la balise rouge clignotante et l'avertisseur du désenfumage (pas câblés dans ce schéma)"></span></div>`;
@@ -1115,6 +1171,7 @@
         h = haut + `<div class="ar-porte">${cote}<div class="ar-facade sal">${blocs}${ajoutes()}</div>${poignee}</div>` + interieur;
       }
       const aide2 = vm.z3 ? "<b>Le coffret de la station, comme le vrai.</b> En bas, la zone 3 : on appuie sur ses boutons ; par la vitre, la platine. Un poste grisé n'est pas câblé dans ce schéma."
+        : vm.syn ? "<b>La porte du banc Harmotris, comme la vraie.</b> Le schéma de puissance est imprimé sur la porte : chaque commande est à sa place. Les commutateurs bleus mettent les filtres en service (leur lampe s'allume) ; derrière la porte, les protections et les contacteurs."
         : "<b>L'armoire de la salle, comme la vraie.</b> Les boutons, l'arrêt d'urgence et les manettes se cliquent ; un poste grisé n'est pas câblé dans ce schéma ; derrière la porte, les protections et l'automate.";
       return `<div class="ma-armoire vraie" id="ma-armoire" role="group" aria-label="${esc(vm.marque)}"><p class="ar-aide">${aide2}</p><div class="ar-caisson ${vm.cls}"><i class="ar-ch a"></i><i class="ar-ch b"></i>${h}</div><div class="ar-socle"></div></div>`;
     }
@@ -1191,6 +1248,10 @@
       if (s === "fusible") el.disabled = !a.fondu;
     }
     for (const el of z.querySelectorAll("[data-sous]")) el.classList.toggle("on", !!de(el, "sous").ferme);
+    for (const el of z.querySelectorAll("[data-neutre]")) {   // le banc Harmotris : la température du neutre (l'aiguille, la valeur)
+      const e = (E.pieces || {})[el.dataset.neutre] || {}, t = Number(e.tN), ok = Number.isFinite(t), o = el.querySelector("output"), v = ok ? Math.round(t) + " °C" : "- - -";
+      el.style.setProperty("--a", (ok ? Math.max(-48, Math.min(48, -48 + 96 * t / 100)) : -48).toFixed(1) + "deg"); if (o && o.textContent !== v) o.textContent = v;
+    }
     for (const el of z.querySelectorAll("[data-uniop]")) {   // le pupitre UniOP de la 3SA : la température lue par l'automate, la consigne
       const e = (E.pieces || {})[el.dataset.uniop] || {}, o = el.querySelectorAll("output span"), lu = !!(e.apiActif && e.tLue != null);
       const t1 = "θ " + (lu ? nf1(Number(e.tLue)) + " °C" : "- - -"), t2 = "C " + (e.consigne != null ? Math.round(Number(e.consigne)) + " °C" : "- - -");
