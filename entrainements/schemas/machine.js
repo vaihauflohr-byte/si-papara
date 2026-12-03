@@ -75,9 +75,11 @@
     h += poly([[-17, -1.3], [17.5, -1.3], [17.5, 4.5], [-17, 4.5]], "ma-herbe") + poly([[-17, 0], [17.5, 0], [17.5, 3.4], [-17, 3.4]], "ma-voie");
     const fleche = (x) => poly([[x - 1.5, 1.52], [x, 1.52], [x, 1.15], [x + 0.9, 1.7], [x, 2.25], [x, 1.88], [x - 1.5, 1.88]], "ma-peint");
     h += fleche(-10.4) + fleche(10.6) + poly([[-0.45, 0.15], [-0.2, 0.15], [-0.2, 3.25], [-0.45, 3.25]], "ma-peint");
-    // les deux boucles de détection, noyées dans la voie (mêmes places que dans le moteur de simulation)
-    const boucle = (k, x0, x1, ref, nom, xl) => poly([[x0, 0.45], [x1, 0.45], [x1, 2.95], [x0, 2.95]], "ma-boucle" + (ref ? "" : " sans"), ` data-b="${k}"`)
-      + (ref ? `<g data-bl="${k}" class="ma-lib">${lib(pt(xl, -1.3, 0), ref, nom)}</g>` : "");
+    // les deux boucles de détection (mêmes places que dans le moteur de simulation) : au labo, deux tapis sombres posés sur le sol,
+    // bordés d'un ruban jaune et noir ; le tapis devient vert quand il détecte la voiture
+    const boucle = (k, x0, x1, ref, nom, xl) => { const L = [[x0, 0.45], [x1, 0.45], [x1, 2.95], [x0, 2.95]], sa = ref ? "" : " sans";
+      return poly(L, "ma-boucle" + sa, ` data-b="${k}"`) + poly(L, "ma-bord" + sa) + poly(L, "ma-bord2" + sa)
+        + (ref ? `<g data-bl="${k}" class="ma-lib">${lib(pt(xl, -1.3, 0), ref, nom)}</g>` : ""); };
     h += boucle("am", -6, -1, net(p.amont), "boucle amont", -4.8) + boucle("av", 0.4, 5.4, net(p.aval), "boucle aval", 2.9);
     // de l'autre côté de la voie : l'appui où la lisse se pose (et son fin de course), les feux
     const a0 = pt(0, 3.7, 0), a1 = pt(0, 3.7, 1.0);
@@ -92,19 +94,41 @@
     }
     // les voitures : celle de devant (la première arrivée) se dessine la dernière, par-dessus celles qui la suivent
     h += `<g data-voies>`; for (let j = 4; j >= 0; j--) h += voiture(j); h += `</g>`;
-    // côté lecteur : le fût et son moteur, la lisse, le fin de course « levée », la borne du badge
-    const x0 = -0.45, x1 = 0.45, y0 = -1.05, y1 = -0.3, z1 = 1.25, m = pt(0, y0, 0.64);
-    h += `<g data-fut class="ma-fut">` + poly([[x1, y0, 0], [x1, y1, 0], [x1, y1, z1], [x1, y0, z1]], "ma-fut-d") + poly([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], "ma-fut-h")
-      + poly([[x0, y0, 0], [x1, y0, 0], [x1, y0, z1], [x0, y0, z1]], "ma-fut-f") + `<circle cx="${m[0]}" cy="${m[1]}" r="9.4" class="ma-mot-t"/><circle cx="${m[0]}" cy="${m[1]}" r="6.8" class="ma-mot"/><text x="${m[0]}" y="${m[1]}" class="ma-m">M</text></g>`;
-    h += `<g class="ma-lib">${lib(pt(0, -1.3, 0), net(p.moteur) || "?", "moteur")}</g><text data-sens class="ma-sens" x="${m[0] + 16}" y="${m[1] + 4}"></text>`;
-    h += `<path data-l="0" class="ma-l0"/><path data-l="1" class="ma-l1"/><path data-l="2" class="ma-l2"/><circle cx="${PIVOT[0]}" cy="${PIVOT[1]}" r="4.2" class="ma-axe"/>`;
+    // côté lecteur : la lisse d'abord (son pied est derrière le fût), puis le fût, l'armoire DECMA PARK du labo, crème : sur le devant
+    // le bandeau de commande (sous tension, marche, arrêt, POM, Q1, ticket) et la porte vitrée où l'on voit le moteur et la manivelle
+    // qui lève la lisse ; sur le côté le clavier et la clé ; dessus la balise orange et l'arrêt d'urgence ; puis le fin de course
+    // « levée » et la borne du ticket
+    h += `<path data-l="0" class="ma-l0"/><path data-l="1" class="ma-l1"/><path data-l="2" class="ma-l2"/>`;
+    const x0 = -0.38, x1 = 0.38, y0 = -0.95, y1 = -0.36, zb = 0.12, z1 = 1.62, F = (x, z) => pt(x, y0, z);
+    const face = (xa, xb, za, zb2, cls) => poly([[xa, y0, za], [xb, y0, za], [xb, y0, zb2], [xa, y0, zb2]], cls);
+    const flanc = (ya, yb, za, zb2, cls) => poly([[x1, ya, za], [x1, yb, za], [x1, yb, zb2], [x1, ya, zb2]], cls);
+    const m = F(-0.09, 0.9), k = F(0.1, 1.24), ba = pt(-0.24, -0.78, z1), au = pt(0.03, -0.78, z1), tri = F(-0.17, 1.36), cl = F(0.27, 0.78);
+    const vb = S.schema.pieces.find((x) => x.type === "voyant" && x.ref && /balise|flash|gyro/i.test(net(M.parametres(x).nom)));   // la balise, si un voyant porte ce nom
+    const roue = (c) => `<circle cx="${c[0]}" cy="${c[1]}" r="2.4" class="ma-fut-roue"/>`;
+    h += `<g data-fut class="ma-fut">` + roue(pt(x1 - 0.06, y1 - 0.04, 0.06)) + flanc(y0, y1, zb, z1, "ma-fut-d") + poly([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], "ma-fut-h") + face(x0, x1, zb, z1, "ma-fut-f")
+      + roue(F(x0 + 0.08, 0.06)) + roue(F(x1 - 0.08, 0.06))
+      // la porte vitrée : derrière, les modules sur leurs rails, le motoréducteur (vert, M) et la manivelle qui lève la lisse
+      + face(-0.32, 0.32, 0.2, 1.42, "ma-fut-vitre")
+      + [0.36, 0.56].map((z) => { const a = F(-0.27, z), b = F(0.27, z); return `<path d="M${a[0]} ${a[1]}H${b[0]}" class="ma-fut-rail"/>` + [-0.22, -0.11, 0, 0.11].map((x) => { const c = F(x, z); return `<rect x="${r1(c[0] - 1.2)}" y="${r1(c[1] - 2.6)}" width="2.4" height="5.2" class="ma-fut-mod"/>`; }).join(""); }).join("")
+      + `<path d="M${m[0]} ${m[1]}L${k[0]} ${k[1]}" class="ma-fut-tr"/><circle cx="${m[0]}" cy="${m[1]}" r="6.2" class="ma-mot-t"/><circle cx="${m[0]}" cy="${m[1]}" r="4.5" class="ma-mot ma-mot-v"/>`
+      + `<text x="${m[0]}" y="${m[1]}" class="ma-m ma-m-p">M</text><g data-man="${k[0]} ${k[1]}"><path d="M${k[0]} ${k[1]}h4.6" class="ma-man"/><circle cx="${r1(k[0] + 4.6)}" cy="${k[1]}" r="1.3" class="ma-man-p"/></g>`
+      + `<circle cx="${k[0]}" cy="${k[1]}" r="1.8" class="ma-man-a"/>` + face(-0.32, 0.32, 0.2, 1.42, "ma-fut-cadre")
+      + `<path d="M${tri[0]} ${r1(tri[1] - 2.6)}l2.4 4.2h-4.8z" class="ma-fut-danger"/><circle cx="${cl[0]}" cy="${cl[1]}" r="0.9" class="ma-fut-serrure"/>`
+      // le bandeau, en haut de la face avant : sous tension (blanc), marche (vert), arrêt (rouge), POM (noir), Q1 (jaune et rouge), ticket (noir)
+      + [["#f4f2ea", -0.28], ["#2fb344", -0.18], ["#e03131", -0.08], ["#1b1f24", 0.02], [null, 0.15], ["#1b1f24", 0.28]].map(([c, x]) => { const d = F(x, 1.52);
+        return c ? `<circle cx="${d[0]}" cy="${d[1]}" r="1.05" style="fill:${c}" class="ma-fut-pt"/>` : `<rect x="${r1(d[0] - 1.7)}" y="${r1(d[1] - 1.7)}" width="3.4" height="3.4" class="ma-fut-q1"/><path d="M${r1(d[0] - 1.1)} ${r1(d[1] + 1.1)}L${r1(d[0] + 1.1)} ${r1(d[1] - 1.1)}" class="ma-fut-q1p"/>`; }).join("")
+      // dessus : la balise orange (elle clignote si un voyant du schéma s'appelle balise, flash ou gyrophare), l'arrêt d'urgence
+      + `<ellipse cx="${ba[0]}" cy="${ba[1]}" rx="3" ry="1.4" class="ma-bal-s"/><path d="M${r1(ba[0] - 2.3)} ${ba[1]}v-3.6a2.3 2.3 0 0 1 4.6 0v3.6z" class="ma-balise"${vb ? ` data-feu="${esc(vb.ref)}"` : ""}/>`
+      + `<ellipse cx="${au[0]}" cy="${au[1]}" rx="3.2" ry="1.5" class="ma-au-j"/><ellipse cx="${au[0]}" cy="${r1(au[1] - 1.4)}" rx="2.2" ry="1.4" class="ma-au-r"/></g>`;
+    const fs = F(x1, 0.5);
+    h += `<g class="ma-lib">${lib(pt(0, -1.3, 0), net(p.moteur) || "?", "moteur")}</g><text data-sens class="ma-sens" x="${r1(fs[0] + 14)}" y="${r1(fs[1] + 4)}"></text>`;
     if (net(p.haut)) { const t = bout(1); h += `<g data-f="h" class="ma-fdc"><path d="M${t[0] - 10} ${t[1] + 21}h4" class="ma-trait"/><circle cx="${t[0] - 4.4}" cy="${t[1] + 21}" r="1.8" class="ma-galet"/><rect x="${t[0] - 24}" y="${t[1] + 16}" width="14" height="10" rx="2"/><text x="${t[0] - 28}" y="${t[1] + 21}" class="ma-e"><tspan class="ma-ref">${esc(net(p.haut))}</tspan><tspan class="ma-nom" dx="5">levée</tspan></text></g>`; }
     if (net(p.badge)) {
       const b0 = pt(-2.0, -0.75, 0), b1 = pt(-2.0, -0.75, 1.0), bl = pt(-2.0, -1.3, 0), r = esc(net(p.badge));
       h += `<g data-tenir="${r}" class="ma-badge" tabindex="0" role="button" aria-label="Passer le badge (${r})"><title>Passer le badge (${r}) : clique ici</title>`
         + `<rect x="${b1[0] - 24}" y="${b1[1] - 30}" width="48" height="${r1(bl[1] + 34 - (b1[1] - 30))}" class="ma-zone"/><circle cx="${b1[0]}" cy="${b1[1] - 10}" r="17" class="ma-halo"/>`
         + `<path d="M${b0[0]} ${b0[1]}V${b1[1]}" class="ma-poteau"/><rect x="${b1[0] - 8.5}" y="${b1[1] - 22}" width="17" height="23" rx="3" class="ma-borne"/>`
-        + `<rect x="${b1[0] - 5}" y="${b1[1] - 11}" width="10" height="7" rx="1.2" class="ma-carte"/><circle cx="${b1[0]}" cy="${b1[1] - 17}" r="2.3" class="ma-led"/>${lib(bl, net(p.badge), esc(nomDe(net(p.badge)) || "badge"))}</g>`;
+        + `<rect x="${b1[0] - 5}" y="${b1[1] - 11}" width="10" height="7" rx="1.2" class="ma-carte"/><circle cx="${b1[0]}" cy="${b1[1] - 17}" r="2.3" class="ma-led"/>${lib(bl, net(p.badge), esc(nomDe(net(p.badge)) || "ticket"))}</g>`;
     }
     return h + `<text data-compte class="ma-compte" y="${HAUT - 7}"></text>`;
   }
@@ -128,6 +152,7 @@
     pose2('[data-f="h"]', e.ch); pose2('[data-f="b"]', e.cb);
     const mv = Math.abs(e.vit || 0) * 1000 > 0.02 ? Math.sign(e.vit) : 0;
     const fut = g.querySelector("[data-fut]"); if (fut) { fut.classList.toggle("monte", mv > 0); fut.classList.toggle("descend", mv < 0); }
+    const man = g.querySelector("[data-man]"); if (man) man.setAttribute("transform", `rotate(${r1(-180 * pos)} ${man.getAttribute("data-man")})`);   // la manivelle : un demi-tour de baissée à levée
     const sens = g.querySelector("[data-sens]"); if (sens) { const tx = mv > 0 ? "▲" : mv < 0 ? "▼" : ""; if (sens.textContent !== tx) sens.textContent = tx; }
     for (const el of g.querySelectorAll("[data-feu]")) { const A = (E.appareils || {})[el.getAttribute("data-feu")]; el.classList.toggle("on", !!(A && A.alim)); }
     const attend = V.some((x) => Math.abs(x + 0.06) < 0.004) && pos < 0.05 && !mv;
@@ -326,41 +351,70 @@
   }
   SCENES.cuve = bache(false); SCENES.station = bache(true);
 
-  /* ---------- le monte-charge ---------- */
+  /* ---------- le monte-charge, comme celui du labo (3 décembre) : un bâti en profilés alu fermé de panneaux transparents ;
+     dessus, le treuil (le moteur et son frein, le réducteur, le tambour jaune qui enroule le câble) ; une cabine blanche et, au
+     fond, son contrepoids ; en bas (étage 1) une porte battante, en haut (étage 2) une porte guillotine, transparentes ; à chaque
+     étage, la boîte d'appel (bouton blanc : étage 2, bouton vert : étage 1, voyant rouge : indisponible) ---------- */
+  const cylindre = (cx, cy, r, p0, p1, cls) => {   // un cylindre couché dans la profondeur : le fond, le flanc, la face avant
+    const a = q(cx, cy, p1).split(",").map(Number), b = q(cx, cy, p0).split(",").map(Number), L = Math.hypot(PX, PY), nx = -PY / L * r, ny = PX / L * r;
+    return `<circle cx="${a[0]}" cy="${a[1]}" r="${r}" class="${cls}"/><polygon points="${r1(a[0] + nx)},${r1(a[1] + ny)} ${r1(b[0] + nx)},${r1(b[1] + ny)} ${r1(b[0] - nx)},${r1(b[1] - ny)} ${r1(a[0] - nx)},${r1(a[1] - ny)}" class="${cls}"/><circle cx="${b[0]}" cy="${b[1]}" r="${r}" class="${cls} av"/>`;
+  };
   SCENES.montecharge = {
     cadre: [-128, -138, 262, 248],
     dessin(pc) {
       const p = M.parametres(pc);
+      const vb = S.schema.pieces.find((x) => x.type === "voyant" && x.ref && /indisponible|porte ouverte/i.test(net(M.parametres(x).nom)));   // le voyant rouge, si un voyant porte ce nom
       let h = sol(-118, 62, 88, -10, 60);
-      // la gaine : ses deux montants du fond, le palier du niveau 1, le treuil en haut
-      h += ligne([[-30, 88, 46], [-30, -92, 46]], "ma-montant f") + ligne([[30, 88, 46], [30, -92, 46]], "ma-montant f") + ligne([[-30, -92, 46], [30, -92, 46]], "ma-montant f");
-      h += teinte("#c8ced6", pave(-112, -12, -30, -6, 0, 46)) + `<text x="-108" y="-39" class="ma-tg ma-nom">niveau 1</text><text x="-108" y="79" class="ma-tg ma-nom">niveau 0</text>`;
-      h += `<path data-cable class="ma-cable"/>`;
-      // la cabine (dessinée en bas, déplacée) : son fond, son plancher, la caisse qu'elle porte, son toit, puis son cadre avant
+      // le fond du bâti : son panneau transparent, ses montants, la traverse de l'étage 2 ; le palier de l'étage 2
+      h += `<polygon points="${q(-30, -92, 46)} ${q(30, -92, 46)} ${q(30, 88, 46)} ${q(-30, 88, 46)}" class="ma-plexi"/>`
+        + ligne([[-30, 88, 46], [-30, -92, 46]], "ma-alu f") + ligne([[30, 88, 46], [30, -92, 46]], "ma-alu f") + ligne([[-30, -12, 46], [30, -12, 46]], "ma-alu f");
+      h += teinte("#c8ced6", pave(-112, -12, -30, -6, 0, 46)) + `<text x="-108" y="-39" class="ma-tg ma-nom">étage 2</text><text x="-108" y="79" class="ma-tg ma-nom">étage 1</text>`;
+      // au fond, le contrepoids : il descend quand la cabine monte
+      h += `<path data-cable2 class="ma-cable"/><g data-cp>${teinte("#e9edf1", pave(12, -86, 24, -62, 41, 45))}<polygon points="${q(14, -82, 41)} ${q(22, -82, 41)} ${q(22, -66, 41)} ${q(14, -66, 41)}" class="ma-cp-poids"/>${[-78, -74, -70].map((y) => ligne([[14, y, 41], [22, y, 41]], "ma-cp-trait")).join("")}</g><path data-cable class="ma-cable"/>`;
+      // la cabine blanche (dessinée en bas, déplacée) : son fond, son plancher, la caisse qu'elle porte, son côté, son toit, son cadre avant
       h += `<g data-cabine>` + `<polygon points="${q(-26, 44, 40)} ${q(26, 44, 40)} ${q(26, 88, 40)} ${q(-26, 88, 40)}" class="ma-cab f"/><polygon points="${q(-26, 88, 4)} ${q(26, 88, 4)} ${q(26, 88, 40)} ${q(-26, 88, 40)}" class="ma-cab s"/>`
         + caisse(-8, 68, 12, 86, 12, 30) + `<polygon points="${q(26, 44, 4)} ${q(26, 44, 40)} ${q(26, 88, 40)} ${q(26, 88, 4)}" class="ma-cab d"/><polygon points="${q(-26, 44, 4)} ${q(26, 44, 4)} ${q(26, 44, 40)} ${q(-26, 44, 40)}" class="ma-cab t"/>`
-        + `<rect x="${r1(-26 + PX * 4)}" y="${r1(44 + PY * 4)}" width="52" height="44" rx="2" class="ma-cab c"/><path data-porte class="ma-porte"/><g data-f="p" class="ma-fdc"><rect x="${r1(-33 + PX * 4)}" y="${r1(42 + PY * 4)}" width="8" height="7" rx="1.5"/></g></g>`;
-      h += ligne([[-30, 88, 0], [-30, -92, 0]], "ma-montant") + ligne([[30, 88, 0], [30, -92, 0]], "ma-montant") + ligne([[-30, -92, 0], [30, -92, 0], [30, -92, 46]], "ma-montant") + ligne([[-30, -92, 0], [-30, -92, 46]], "ma-montant");
-      h += teinte("#8492a0", pave(-20, -98, 20, -92, 12, 34)) + moteurM(r1(0 + PX * 23), r1(-106 + PY * 23), 8, "m") + etq(r1(13 + PX * 23), r1(-106 + PY * 23), net(p.moteur) || "?", "treuil", "g");
+        + `<rect x="${r1(-26 + PX * 4)}" y="${r1(44 + PY * 4)}" width="52" height="44" rx="2" class="ma-cab c"/><circle cx="${q(0, 44, 23).split(",")[0]}" cy="${q(0, 44, 23).split(",")[1]}" r="1.8" class="ma-crochet"/></g>`;
+      // le devant du bâti : le panneau transparent de droite, les montants, les traverses du haut et de l'étage 2
+      h += `<polygon points="${q(30, -92, 0)} ${q(30, -92, 46)} ${q(30, 88, 46)} ${q(30, 88, 0)}" class="ma-plexi"/>`
+        + ligne([[-30, 88, 0], [-30, -92, 0]], "ma-alu") + ligne([[30, 88, 0], [30, -92, 0]], "ma-alu") + ligne([[-30, -92, 0], [30, -92, 0], [30, -92, 46]], "ma-alu")
+        + ligne([[-30, -92, 0], [-30, -92, 46]], "ma-alu") + ligne([[-30, -12, 0], [30, -12, 0], [30, -12, 46]], "ma-alu") + ligne([[30, 88, 0], [30, 88, 46]], "ma-alu");
+      // les portes (transparentes, cadre alu) : en bas la battante (charnière à gauche ; ouverte, elle vient vers nous), en haut la
+      // guillotine (ouverte, elle monte) ; la porte ouverte est celle de l'étage où est la cabine ; sur chacune, le contact « porte fermée »
+      const vitre = (x0, y0, x1, y1) => `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" class="ma-pt-vitre"/><rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" class="ma-pt-cadre"/>`;
+      const contact = (y) => `<g data-f="p" class="ma-fdc"><rect x="-38" y="${y}" width="8" height="7" rx="1.5"/></g>`;
+      const ouv = [[-28, 46, 0], [-28, 88, 0], [-28, 88, -46], [-28, 46, -46]].map((a) => q(a[0], a[1], a[2])).join(" ");
+      h += `<g data-porte="b" class="ma-pb"><g class="f">${vitre(-28, 46, 28, 88)}<path d="M21 63v8" class="ma-pt-poignee"/></g><g class="o"><polygon points="${ouv}" class="ma-pt-vitre"/><polygon points="${ouv}" class="ma-pt-cadre"/></g></g>` + contact(40);
+      h += `<g data-porte="h" class="ma-pg">${vitre(-28, -54, 28, -12)}<path d="M-28 -33H28" class="ma-pt-cadre"/></g>` + contact(-60);
+      // les boîtes d'appel : l'étage 2 sur son palier, l'étage 1 à droite de la porte
+      const appel = (x, y) => `<g class="ma-appel"><rect x="${x}" y="${y}" width="10" height="17" rx="1.6" class="ma-boite"/><circle cx="${x + 5}" cy="${y + 4}" r="2.1" class="ma-bt" style="fill:#f4f2ea"/>`
+        + `<circle cx="${x + 5}" cy="${y + 9}" r="2.1" class="ma-bt" style="fill:#2fb344"/><circle cx="${x + 5}" cy="${y + 14}" r="1.8" class="ma-indispo"${vb ? ` data-feu="${esc(vb.ref)}"` : ""}/></g>`;
+      h += appel(-46, -40) + appel(34, 45);
+      // dessus, le treuil : la platine, le tambour jaune (le câble part de son côté droit, au-dessus de la cabine), le réducteur,
+      // le moteur et son frein
+      h += teinte("#aeb6bf", pave(-34, -98, 34, -92, 0, 46)) + cylindre(-8, -106, 8, 14, 32, "ma-tambour") + teinte("#8492a0", pave(8, -111, 14, -99, 18, 28))
+        + teinte("#8b2e2e", pave(31, -111, 36, -101, 19, 27)) + moteurM(r1(24 + PX * 23), r1(-106 + PY * 23), 7, "m") + etq(r1(49 + PX * 23), r1(-106 + PY * 23), net(p.moteur) || "?", "treuil", "g");
       // les capteurs, sur le montant de droite
       const capt = (y, k, r, nom) => (r ? `<g data-f="${k}" class="ma-fdc"><rect x="34" y="${y - 4.5}" width="12" height="9" rx="2.5"/>${etq(50, y, r, nom, "g")}</g>` : "");
       h += capt(-8, "h", net(p.haut), "en haut") + capt(5, "rh", net(p.ralhaut), "ralentir") + capt(71, "rb", net(p.ralbas), "ralentir") + capt(84, "b", net(p.bas), "en bas");
-      return h + `<text data-n="porte" x="-108" y="34" class="ma-tg ma-nom"></text>` + (net(p.frein) ? `<text data-n="frein" x="-108" y="-112" class="ma-tg ma-nom"></text>` : "") + fleche("m");
+      return h + `<text data-n="porte" x="-108" y="28" class="ma-tg ma-nom"></text>` + (net(p.frein) ? `<text data-n="frein" x="-108" y="-112" class="ma-tg ma-nom"></text>` : "") + fleche("m");
     },
-    maj(g, pc, e) {
-      const P = M.parametres(pc), c = SY.geoCabine(e.pos), mv = bouge(e), dy = +(/translate\(0 (-?[\d.]+)\)/.exec(c.t) || [0, 0])[1], ferme = !!e.porte;
+    maj(g, pc, e, E) {
+      const P = M.parametres(pc), c = SY.geoCabine(e.pos), mv = bouge(e), dy = +(/translate\(0 (-?[\d.]+)\)/.exec(c.t) || [0, 0])[1], ferme = !!e.porte, p = c01(e.pos);
       g.querySelector("[data-cabine]").setAttribute("transform", c.t);
-      g.querySelector("[data-cable]").setAttribute("d", `M${q(0, -92, 23).replace(",", " ")}V${r1(44 + dy + PY * 23)}`);
-      g.querySelector("[data-porte]").setAttribute("d", ferme ? `M${q(-26, 46, 4).replace(",", " ")}V${r1(86 + PY * 4)}` : `M${q(-26, 46, 4).replace(",", " ")}l-16 -6`);
-      pose(g, "[data-porte]", !ferme, "ouverte"); pose(g, '[data-f="p"]', e.cp); pose(g, '[data-f="h"]', e.ch); pose(g, '[data-f="rh"]', e.crh); pose(g, '[data-f="rb"]', e.crb); pose(g, '[data-f="b"]', e.cb); pose(g, "[data-mot]", mv);
+      g.querySelector("[data-cable]").setAttribute("d", `M${q(0, -106, 23).replace(",", " ")}V${r1(44 + dy + PY * 23)}`);
+      const cp = g.querySelector("[data-cp]"); if (cp) cp.setAttribute("transform", `translate(0 ${r1(-dy)})`);   // le contrepoids fait l'inverse de la cabine
+      const c2 = g.querySelector("[data-cable2]"); if (c2) c2.setAttribute("d", `M${q(18, -92, 43).replace(",", " ")}V${r1(-86 - dy + PY * 43)}`);
+      pose(g, '[data-porte="b"]', !ferme && p < 0.5, "ouverte"); pose(g, '[data-porte="h"]', !ferme && p >= 0.5, "ouverte");
+      pose(g, '[data-f="p"]', e.cp); pose(g, '[data-f="h"]', e.ch); pose(g, '[data-f="rh"]', e.crh); pose(g, '[data-f="rb"]', e.crb); pose(g, '[data-f="b"]', e.cb); pose(g, "[data-mot]", mv);
+      for (const el of g.querySelectorAll("[data-feu]")) { const A = ((E || {}).appareils || {})[el.getAttribute("data-feu")]; el.classList.toggle("on", !!(A && A.alim)); }
       ecrire(g, '[data-n="porte"]', `porte ${net(P.porte) ? net(P.porte) + " " : ""}${ferme ? "fermée" : "ouverte"}`); pose(g, '[data-n="porte"]', !ferme, "ma-alerte");
       if (e.frein) { ecrire(g, '[data-n="frein"]', `frein ${net(P.frein)} ${e.frein === "serre" ? "serré" : "desserré"}`); pose(g, '[data-n="frein"]', !!(e.glisse || e.contreFrein), "ma-alerte"); }
       sens(g, "m", -44, mv > 0 ? -58 : -78, mv > 0 ? "h" : mv < 0 ? "b" : "");
-      const p = c01(e.pos);
       if (e.glisse) return { txt: "La cabine glisse vers le bas : le frein est desserré et le moteur ne la retient pas !", ko: true };
       if (e.contreFrein) return { txt: "Le treuil tourne contre le frein serré : il force et chauffe.", ko: true };
       return e.danger ? { txt: "La cabine bouge avec la porte ouverte !", ko: true } : e.butee ? { txt: `La cabine est en butée ${e.butee > 0 ? "en haut" : "en bas"} et le treuil force.`, ko: true }
-        : { txt: mv > 0 ? "La cabine monte." : mv < 0 ? "La cabine descend." : p <= 0.05 ? "La cabine est en bas, au niveau 0." : p >= 0.95 ? "La cabine est en haut, au niveau 1." : "La cabine est arrêtée entre les deux niveaux." };
+        : { txt: mv > 0 ? "La cabine monte." : mv < 0 ? "La cabine descend." : p <= 0.05 ? "La cabine est en bas, à l'étage 1." : p >= 0.95 ? "La cabine est en haut, à l'étage 2." : "La cabine est arrêtée entre les deux étages." };
     }
   };
 
@@ -946,6 +1000,7 @@
     + '<text x="404" y="638" class="d sch">Schneider</text><text x="404" y="646" class="d sch2">Electric</text>';
   // une commande posée sur le synoptique : x, y sur une porte de 415 × 650 ; f, le repère du schéma, le voyant (son nom, ou sa lampe
   // si c'est un commutateur lumineux), et si son nom est écrit au-dessus
+  const BO_ = { lib: "", f: "bouchon", ref: "", nom: null };   // un bouchon : une place sans bouton
   const SP = (x, y, lib, f, ref, n, dessus) => Object.assign(PO_(lib, f, ref, n instanceof RegExp ? n : null), { x, y, lamp: typeof n === "string" ? n : null, dessus: !!dessus });
   const VRAIES = [
     { po: "spbe", cls: "spbe", marque: "Coffret de confinement",
@@ -986,14 +1041,46 @@
         SP(18, 524, "EXTERNE", "voy vert", "H6", null, 1), SP(66, 524, "INTERNE", "voy vert", "H7", null, 1), SP(42, 580, "CHARGE", "tournant", "S4"),
         SP(104, 590, "", "grad", "VAR3"), SP(178, 590, "ballast|magnétique", "tournant", "S3"), SP(204, 540, "", "sellum bleu", "S5", "HS5"), SP(244, 596, "", "sellum bleu", "S6", "HS6"),
         SP(346, 610, "", "au", "S11")],
-      cote: [PO_("SÉCURITÉ PORTE|HORS SERVICE", "voy orange", "H3", /s[ée]curit[ée] porte/i), PO_("SÉCURITÉ|PORTE", "cle", "SA0")] } }];
-  const postesDe = (m) => (m.z3 ? m.z3.rangs : m.syn ? [m.syn.postes, m.syn.cote, m.balise ? [m.balise] : []] : m.blocs.flatMap((b) => b[1])).flat();
+      cote: [PO_("SÉCURITÉ PORTE|HORS SERVICE", "voy orange", "H3", /s[ée]curit[ée] porte/i), PO_("SÉCURITÉ|PORTE", "cle", "SA0")] } },
+    // la barrière électrique du grand atelier (DECMA PARK, version PROFELEEC : photo du dossier projet, dossier technique p. 19-20) :
+    // l'armoire-barrière crème ; dessus, la balise flash et l'arrêt d'urgence à clé ; le bandeau de face avant (SOUS TENSION,
+    // MARCHE, ARRÊT, POM, Q1, TICKET) ; la porte vitrée sur la grille de commande, le clavier à code ; sur le côté, le commutateur à
+    // clé de la porte. L'exemple n'a que TICKET (le « badge » de la partie opérative) et Q1 : le reste est grisé. Les plaques du
+    // bandeau sont des étiquettes : elles prennent le nom que l'élève écrit
+    { po: "barriere", cls: "barr", marque: "DECMA PARK", seuil: 1, plaques: true,
+      dessus: [PO_("BALISE FLASH", "voy orange", "", /balise|flash|gyro/i), PO_("ARRÊT D'URGENCE", "au", "")],
+      bandeau: [PO_("SOUS|TENSION", "voy blanc", "", /sous tension/i), PO_("MARCHE", "bp vert", "", /^marche$/i), PO_("ARRÊT", "bp rouge", "", /^arr[êe]t$/i),
+        PO_("POM", "noir", "", /\bPOM\b|origine/i), PO_("Q1", "q1"), PO_("TICKET", "noir", "@badge")],
+      cote: [PO_("PORTE EN|FONCTIONNEMENT", "cle", "", /porte/i)] },
+    // le monte-charge du labo (DEC Industrie, « Monte charge TWIDO-COM » : dossier technique p. 10-12) : la porte grise de l'armoire,
+    // deux rangées de sept places (bouchons, SOUS TENSION, l'arrêt d'urgence à clé, MARCHE ; la vitesse 0-50 Hz, ARRÊT) ; les deux
+    // boîtes d'étage, à côté des portes palières (appel ou renvoi à l'étage 2 en blanc, à l'étage 1 en vert, le voyant rouge
+    // « indisponible », le buzzer) ; derrière la porte, l'automate TWIDO, l'ATV31, les protections
+    { po: "montecharge", cls: "mc", marque: "Monte-charge", plaques: true,
+      grille: { rangs: [[BO_, BO_, PO_("Sous|Tension", "voy blanc", "", /sous tension/i), PO_("ARRÊT|D'URGENCE", "au", ""), PO_("Marche", "bp vert", "", /^marche$/i), BO_, BO_],
+        [BO_, BO_, BO_, PO_("Vitesse|0-50 Hz", "pot", "", /vitesse|consigne|fr[ée]quence/i), PO_("Arrêt", "bp rouge", "@arret"), BO_, BO_]],
+        paliers: ["étage 2 · en haut", "étage 1 · en bas"].map((t) => [t, [PO_("ÉTAGE 2", "lum blanc", "@monter"), PO_("ÉTAGE 1", "lum vert", "@descendre"),
+          PO_("INDISPO-|NIBLE", "voy rouge", "", /indisponible|porte ouverte/i), PO_("", "buzzer")]]) } }];
+  const postesDe = (m) => (m.z3 ? m.z3.rangs : m.syn ? [m.syn.postes, m.syn.cote, m.balise ? [m.balise] : []] : m.bandeau ? [m.dessus, m.bandeau, m.cote]
+    : m.grille ? [...m.grille.rangs, ...m.grille.paliers.map((x) => x[1])] : m.blocs.flatMap((b) => b[1])).flat();
+  // « @… » : un repère qu'on lit sur le schéma. @badge : le bouton que la barrière appelle badge ; @arret, @monter, @descendre : les
+  // boutons de l'automate du monte-charge (S1 à ouverture, puis les deux premiers boutons à fermeture), d'après leur entrée
+  function refsDe(m, P) {
+    const po = P.find((x) => x.type === m.po), Q = po ? M.parametres(po) : {}, api = P.find((x) => x.type === "automate"), noms = api && api.prog && api.prog.noms || {};
+    const B = P.filter((x) => RE_BOUTON.test(x.type) && x.ref), E = Object.keys(noms).filter((k) => /^%I/.test(k)).sort().map((k) => noms[k]);
+    const parEntree = (t) => E.map((r) => B.find((x) => x.ref === r && x.type === t)).filter(Boolean);
+    const T = { badge: net(Q.badge), arret: (parEntree("bp_nf")[0] || {}).ref, monter: (parEntree("bp_no")[0] || {}).ref, descendre: (parEntree("bp_no")[1] || {}).ref };
+    return (ref) => (ref && ref[0] === "@" ? T[ref.slice(1)] || "" : ref);
+  }
   function vraieDe() {
     const P = S.schema.pieces;
-    for (const m of VRAIES) {
-      if (!P.some((x) => x.type === m.po)) continue;
-      const B = postesDe(m).filter((p) => p.ref && /^(lum|noir|tournant|bp|au|com|sellum|cle)/.test(p.f));
-      if (B.filter((p) => P.some((x) => x.ref === p.ref && RE_BOUTON.test(x.type))).length * 2 >= B.length) return m;
+    for (const m0 of VRAIES) {
+      if (!P.some((x) => x.type === m0.po)) continue;
+      const R = refsDe(m0, P), fix = (p) => (p && p.ref && p.ref[0] === "@" ? Object.assign({}, p, { ref: R(p.ref) }) : p);
+      const m = Object.assign({}, m0, m0.bandeau ? { bandeau: m0.bandeau.map(fix) } : {}, m0.grille ? { grille: { rangs: m0.grille.rangs.map((r) => r.map(fix)), paliers: m0.grille.paliers.map(([t, L]) => [t, L.map(fix)]) } } : {});
+      const B = postesDe(m).filter((p) => p.ref && /^(lum|noir|tournant|bp|au|com|sellum|cle)/.test(p.f)), U = [...new Set(B.map((p) => p.ref))];
+      const la = U.filter((r) => P.some((x) => x.ref === r && RE_BOUTON.test(x.type))).length;
+      if (m.seuil != null ? la >= m.seuil : la * 2 >= U.length && U.length) return m;
     }
     return null;
   }
@@ -1069,13 +1156,17 @@
     const vm = !hab && vraieDe();
     if (vm) {
       const P = S.schema.pieces, deja = new Set();
-      const piece = (ref, re) => (ref ? P.find((x) => x.ref === ref && re.test(x.type)) || null : null);
+      const piece = (ref, re, nom) => (ref ? P.find((x) => x.ref === ref && re.test(x.type)) || null
+        : nom ? P.find((x) => x.ref && re.test(x.type) && nom.test(net(M.parametres(x).nom))) || null : null);
       const nomV = (x) => net(M.parametres(x).nom);
       const lampe = (p) => { const L = P.filter((x) => x.type === "voyant" && x.ref);
         if (p.lamp) return L.find((x) => x.ref === p.lamp) || null;
         if (p.nom) { const v = L.find((x) => p.nom.test(nomV(x))); if (v) return v; }
         return p.f === "lum" ? L.find((x) => new RegExp("^" + p.ref + "\\b").test(nomV(x))) || null : L.find((x) => x.ref === p.ref) || null; };
       const grave = (t) => `<span class="ar-gr">${t ? t.split("|").map(esc).join("<br>") : "&nbsp;"}</span>`;
+      // une plaque-étiquette (barrière, monte-charge) : le nom que l'élève a écrit, sinon le texte de la vraie ; un clic l'écrit
+      const plaqueV = (t, ref) => { const n = ref ? nomDe(ref) : ""; if (!ref || !nommable(ref)) return grave(t);
+        return `<span class="ar-gr pl${n ? " nomme" : ""}" role="button" tabindex="0" data-nom="${esc(ref)}" title="Clique pour écrire le nom de ${esc(ref)}">${n ? esc(n) : t ? t.split("|").map(esc).join("<br>") : esc(ref)}</span>`; };
       const pasCable = (r, quoi) => `${r ? r + " : " : ""}${quoi} (pas câblé dans ce schéma)`;
       const COUL = { blanc: "#f8f9fa", rouge: "#e03131", vert: "#2fb344", jaune: "#fab005", orange: "#f08c00", bleu: "#1c7ed6" };
       const poste = (p, bas) => {
@@ -1083,11 +1174,11 @@
         let c = "";
         if (genre === "bouchon") c = `<span class="ar-bouchon" title="Un bouchon : pas de bouton à cette place"></span>`;
         else if (genre === "lum") {   // un bouton poussoir lumineux : on appuie dessus ; sa lampe est un voyant du schéma
-          const b = piece(p.ref, /^bp_/), v = lampe(p), l = `<i class="ar-lum"${v ? ` data-voy="${esc(v.ref)}"` : ""}></i>`;
+          const b = piece(p.ref, /^bp_/, p.nom), v = lampe(p), l = `<i class="ar-lum"${v ? ` data-voy="${esc(v.ref)}"` : ""}></i>`;
           c = b ? manoeuvre(b, "ar-bp lum" + (coul ? " " + coul : ""), l) : `<span class="ar-bp lum${coul ? " " + coul : ""}${v ? "" : " nc"}" title="${esc(v ? `${p.ref} : seule sa lampe (${v.ref}) est câblée` : pasCable(p.ref, "bouton lumineux"))}">${l}</span>`;
           refs.push(b ? b.ref : "", v ? v.ref : "");
         } else if (genre === "noir" || genre === "bp") {
-          const b = piece(p.ref, /^bp_/), cls = genre === "noir" ? "noir" : coul;
+          const b = piece(p.ref, /^bp_/, p.nom), cls = genre === "noir" ? "noir" : coul;
           c = b ? manoeuvre(b, "ar-bp " + cls, "<i></i>") : `<span class="ar-bp ${cls} nc" title="${esc(pasCable(p.ref, p.lib.replace("|", " ").toLowerCase() || "bouton"))}"><i></i></span>`;
           refs.push(b ? b.ref : "");
         } else if (genre === "tournant") {
@@ -1099,7 +1190,7 @@
           c = b ? manoeuvre(b, `ar-bp sel lum ${coul}`, l) : `<span class="ar-bp sel lum ${coul} nc" title="${esc(pasCable(p.ref, "commutateur lumineux"))}">${l}</span>`;
           refs.push(b ? b.ref : "", v ? v.ref : "");
         } else if (genre === "grad" || genre === "pot") {   // les variateurs de lumière (la plaque blanche), le potentiomètre « consigne vitesse »
-          const g = piece(p.ref, genre === "grad" ? /^gradateur$/ : /^potentiometre$/), r = g ? esc(g.ref) : "";
+          const g = piece(p.ref, genre === "grad" ? /^gradateur$/ : /^potentiometre$/, p.nom), r = g ? esc(g.ref) : "";
           c = !g ? `<span class="ar-pot${genre === "grad" ? " grad plaque" : ""} nc" title="${esc(pasCable(p.ref, genre === "grad" ? "variateur de lumière" : "potentiomètre"))}"><u></u></span>`
             : genre === "grad" ? `<button type="button" class="ar-pot grad plaque" data-ma="grad" data-ref="${r}" data-pot="${r}" data-grad="${r}" aria-label="${r} : gradateur" title="${r} : variateur de lumière (éteint : le clic l'allume à un quart ; puis un quart de plus à chaque clic ; à fond, le clic l'éteint)"><u></u></button>`
             : `<button type="button" class="ar-pot blanc" data-ma="pot" data-ref="${r}" data-pot="${r}" aria-label="${r} : potentiomètre" title="${r} : potentiomètre (chaque clic le tourne d'un quart)"><u></u></button>`;
@@ -1108,7 +1199,7 @@
           const s = P.find((x) => x.type === "harmotris");
           c = `<span class="ar-neutre"${s ? ` data-neutre="${esc(s.id)}"` : ""} title="La température du conducteur de neutre : elle monte avec le courant du neutre (les harmoniques de rang 3 s'y ajoutent)"><i></i><output>- - -</output></span>`;
         } else if (genre === "cle") {   // le commutateur à clé (sécurité porte : en service, hors service)
-          const b = piece(p.ref, /^(selecteur|interrupteur)$/);
+          const b = piece(p.ref, /^(selecteur|interrupteur)$/, p.nom);
           c = b ? manoeuvre(b, "ar-cle", "<i></i>") : `<span class="ar-cle nc" title="${esc(pasCable(p.ref, "commutateur à clé"))}"><i></i></span>`;
           refs.push(b ? b.ref : "");
         } else if (genre === "com") {
@@ -1117,18 +1208,20 @@
             : `<span class="ar-bp com nc" title="${esc(pasCable(p.ref, "commutateur"))}"><i></i></span>`;
           refs.push(b ? b.ref : "");
         } else if (genre === "au") {
-          const b = piece(p.ref, /^arret_urgence$/);
+          const b = piece(p.ref, /^arret_urgence$/) || (!p.ref && P.find((x) => x.ref && x.type === "arret_urgence")) || null;
           c = b ? manoeuvre(b, "ar-bp au cle", "<i></i>") : `<span class="ar-bp au cle nc" title="${esc(pasCable(p.ref, "arrêt d'urgence"))}"><i></i></span>`;
           refs.push(b ? b.ref : "");
         } else if (genre === "voy") {
           const v = lampe(p);
           c = `<i class="ar-voy${v ? "" : " nc"}"${v ? ` data-voy="${esc(v.ref)}"` : ""} style="--v:${COUL[coul] || COUL.vert}" title="${esc(v ? `${v.ref} : ${nomV(v) || "voyant"}` : pasCable(p.ref, "voyant"))}"></i>`;
           refs.push(v ? v.ref : "");
-        } else if (genre === "desenf") c = `<span class="ar-legrand" title="Le déclencheur manuel d'alarme incendie (désenfumage) : pas câblé dans ce schéma"><i></i><b>Legrand</b></span>`;
+        } else if (genre === "buzzer") c = `<span class="ar-buzzer" title="Le buzzer : il sonne quand la cabine arrive à l'étage (pas câblé dans ce schéma)"><i></i></span>`;
+        else if (genre === "q1") { c = poignee || `<span class="ar-poig nc" title="${esc(pasCable("Q1", "interrupteur principal"))}"><span class="ar-poignee"><i></i></span></span>`; if (SECT) deja.add(SECT.ref); }   // la poignée a déjà sa plaque
+        else if (genre === "desenf") c = `<span class="ar-legrand" title="Le déclencheur manuel d'alarme incendie (désenfumage) : pas câblé dans ce schéma"><i></i><b>Legrand</b></span>`;
         else if (genre === "uniop") { const s = P.find((x) => x.type === "salle");
           c = `<span class="ar-uniop eteint"${s ? ` data-uniop="${esc(s.id)}"` : ""} title="Le pupitre opérateur (UniOP) : la température que lit l'automate, la consigne"><output><span>θ - - -</span><span>C - - -</span></output><i class="f"><b>F1</b><b>F2</b><b>F3</b><b>F4</b></i></span>`; }
         const R = refs.filter(Boolean); R.forEach((r) => deja.add(r));
-        const sans = !p.lib, gr = sans ? (genre === "bouchon" ? `<span class="ar-gr vide"></span>` : "") : grave(p.lib);   // le bouchon garde la place de sa plaque (la rangée reste alignée)
+        const sans = !p.lib || genre === "q1", gr = sans ? (genre === "bouchon" ? `<span class="ar-gr vide"></span>` : "") : vm.plaques && R[0] && genre !== "voy" ? plaqueV(p.lib, R[0]) : grave(p.lib);   // le bouchon garde la place de sa plaque (la rangée reste alignée)
         return `<span class="ar-p${genre === "uniop" ? " large" : ""}">${bas ? c + gr : gr + c}${R.length ? `<small class="ar-ref">${R.map(esc).join(" · ")}</small>` : p.ref ? `<small class="ar-ref nc">${esc(p.ref)}</small>` : ""}</span>`;
       };
       // ce que le schéma a de plus sur sa porte (un bouton ou un voyant ajouté) : une rangée à part, avec son étiquette
@@ -1156,6 +1249,23 @@
         const vitre = `<div class="ar-vitre spbe"><div class="ar-x" title="Les connecteurs de la platine : X1 alimentation, X2 et X5 commande, X3 détecteurs, X4 pompes">${["X1", "X2", "X5", "X3", "X4"].map((x) => `<i>${x}</i>`).join("")}</div>`
           + `<div class="ar-plat">${secu ? `<div class="ar-secu"><span>zone de sécurité du coffret</span>${rail(secu)}</div>` : ""}${rangs}${plus ? rail(plus) : ""}</div></div>`;
         h = z1 + vitre + z3 + `<i class="ar-verrou a"></i><i class="ar-verrou b"></i>`;
+      } else if (vm.bandeau) {   // la barrière : dessus, la balise et l'arrêt d'urgence ; le bandeau ; la porte vitrée (la grille de commande, le clavier) ; le côté
+        // au téléphone et sous la machine (tablette), le dessus et le côté ne s'affichent que si le schéma y a quelque chose (un arrêt
+        // d'urgence, une balise, la clé de porte) : sinon, que des postes grisés, et la place manque
+        const utile = (L) => L.some((x) => !/class="[^"]*\bnc\b/.test(x)) ? " utile" : "";
+        const PD = vm.dessus.map((p) => poste(p, true)), PC = vm.cote.map((p) => poste(p, true));
+        const dessus = `<div class="ar-entete ar-haut barr${utile(PD)}"><b class="ar-dessus-t">sur le dessus</b>${PD.join("")}</div>`;
+        const touches = "123456789*0#".split("").map((k) => `<i>${k}</i>`).join("");
+        const clavier = `<span class="ar-clavier" title="Le clavier à code (en vrai : le code 1234 ouvre la barrière ; pas câblé dans ce schéma)"><b></b>${touches}</span>`;
+        const porte = `<div class="ar-vitre barr"><b class="ar-dedans-t">la grille de commande, derrière la vitre</b><div class="ar-plat">${dedans}</div>${clavier}</div>`;
+        const cote = `<div class="ar-flanc barr${utile(PC)}"><b class="ar-flanc-t">sur le côté</b>${PC.join("")}</div>`;
+        h = dessus + `<div class="ar-porte"><div class="ar-bandeau">${vm.bandeau.map((p) => poste(p, false)).join("")}</div>${ajoutes()}</div>` + porte + cote;
+      } else if (vm.grille) {   // le monte-charge : la porte grise (deux rangées de sept) ; les boîtes d'étage ; derrière la porte, l'intérieur
+        const G = vm.grille;
+        const porte = `<div class="ar-mc-porte">${G.rangs.map((r) => `<div class="ar-mc-r">${r.map((p) => poste(p, false)).join("")}</div>`).join("")}</div>`;
+        const paliers = `<div class="ar-paliers"><b class="ar-paliers-t">les boîtes d'étage, à côté des portes palières</b>${G.paliers.map(([t, L]) => `<div class="ar-palier"><b class="ar-palier-t">${esc(t)}</b>${L.map((p) => poste(p, false)).join("")}</div>`).join("")}</div>`;
+        const interieur = dedans ? `<div class="ar-vitre ar-dedans"><b class="ar-dedans-t">derrière la porte</b><div class="ar-plat">${dedans}</div></div>` : "";
+        h = `<div class="ar-porte">${porte}${poignee}${ajoutes()}</div>` + paliers + interieur;
       } else if (vm.syn) {   // le banc Harmotris : la balise sur le toit ; la porte blanche, son synoptique et ses commandes ; le flanc gauche ; l'intérieur
         const Y = vm.syn, pc = (v, t) => (100 * v / t).toFixed(2) + "%";
         const haut = `<div class="ar-entete ar-haut harm">${vm.balise ? `<span class="ar-balise">${poste(vm.balise, true)}</span>` : ""}</div>`;
@@ -1173,6 +1283,8 @@
         h = haut + `<div class="ar-porte">${cote}<div class="ar-facade sal">${blocs}${ajoutes()}</div>${poignee}</div>` + interieur;
       }
       const aide2 = vm.z3 ? "<b>Le coffret de la station, comme le vrai.</b> En bas, la zone 3 : on appuie sur ses boutons ; par la vitre, la platine. Un poste grisé n'est pas câblé dans ce schéma."
+        : vm.bandeau ? "<b>La barrière du grand atelier, comme la vraie.</b> Le bandeau de face avant, la balise et l'arrêt d'urgence dessus, la grille de commande derrière la vitre. Ce que le schéma n'a pas est grisé ; un clic sur une plaque y écrit un nom."
+        : vm.grille ? "<b>L'armoire du monte-charge, comme la vraie.</b> Sa porte grise et ses bouchons ; à côté de chaque porte palière, la boîte d'étage (blanc : étage 2, vert : étage 1). Ce que le schéma n'a pas est grisé."
         : vm.syn ? "<b>La porte du banc Harmotris, comme la vraie.</b> Le schéma de puissance est imprimé sur la porte : chaque commande est à sa place. Les commutateurs bleus mettent les filtres en service (leur lampe s'allume) ; derrière la porte, les protections et les contacteurs."
         : "<b>L'armoire de la salle, comme la vraie.</b> Les boutons, l'arrêt d'urgence et les manettes se cliquent ; un poste grisé n'est pas câblé dans ce schéma ; derrière la porte, les protections et l'automate.";
       return `<div class="ma-armoire vraie" id="ma-armoire" role="group" aria-label="${esc(vm.marque)}"><p class="ar-aide">${aide2}</p><div class="ar-caisson ${vm.cls}"><i class="ar-ch a"></i><i class="ar-ch b"></i>${h}</div><div class="ar-socle"></div></div>`;
@@ -1310,7 +1422,7 @@
       return;
     }
     const pc = S.L[S.i], e = (E.pieces || {})[pc.id] || {}, c = carte(pc.ref), et = $("ma-etat");
-    const dit = pc.type === "barriere" ? majBarriere(pc, e, E) : SCENES[pc.type].maj(S.svg, pc, e);
+    const dit = pc.type === "barriere" ? majBarriere(pc, e, E) : SCENES[pc.type].maj(S.svg, pc, e, E);
     if (et) { if (et.textContent !== dit.txt) et.textContent = dit.txt; et.classList.toggle("ko", !!dit.ko); }
     const ag = S.el.querySelector('[data-ma="agir"]');
     if (ag) { const b = c && c.querySelector(`button[data-e="${ag.dataset.quoi}"]`); if (b) { if (pc.type !== "barriere" && ag.textContent !== b.textContent) ag.textContent = b.textContent; ag.disabled = b.disabled; } }

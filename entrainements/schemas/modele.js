@@ -364,7 +364,7 @@
   // (ralentissements, porte), station de pompage (trois pompes : P1 0,75 kW, P2 et P3 0,37 kW ; quatre électrodes)
   def("barriere", { nom: "Barrière levante et voitures (partie opérative)", court: "Barrière", cat: "po", pref: "PO", sansRot: true, boite: [-16, -7.4, 17, 5.4],
     p: { moteur: "M1", sens: "1", haut: "S3", bas: "S4", amont: "B1", aval: "B2", duree: 3, badge: "", vert: "", rouge: "" }, bornes: () => [] });   // badge, vert, rouge : facultatifs, montrés sur la machine en grand (machine.js)
-  def("montecharge", { nom: "Monte-charge à deux niveaux (partie opérative)", court: "Monte-charge", cat: "po", pref: "PO", sansRot: true, boite: [-12, -11, 14, 10],
+  def("montecharge", { nom: "Monte-charge à deux étages (partie opérative)", court: "Monte-charge", cat: "po", pref: "PO", sansRot: true, boite: [-12, -11, 14, 10],
     p: { moteur: "M1", sens: "1", bas: "B1", haut: "B2", ralbas: "B3", ralhaut: "B4", porte: "S4", duree: 8, depart: "bas", frein: "" }, bornes: () => [] });   // frein : le repère du frein du moteur (facultatif)
   def("station", { nom: "Station de pompage à trois pompes (partie opérative)", court: "Station de pompage", cat: "po", pref: "PO", sansRot: true, boite: [-14, -8.8, 13, 8.4],
     p: { pompe1: "M1", pompe2: "M2", pompe3: "M3", tbas: "B1", bas: "B2", haut: "B3", thaut: "B4", duree: 20, conso: 40, niveau: 50 }, bornes: () => [] });
@@ -681,7 +681,7 @@
       const T = TYPES[q.type], p = {};
       for (const k of Object.keys(T.p)) if (q.p && q.p[k] != null) {   // un nombre (0 compris : Ti = 0, I = 0…) ; vide ou pas un nombre : la valeur par défaut
         const x = q.p[k] === "" ? NaN : Number(q.p[k]);
-        p[k] = typeof T.p[k] === "number" ? (Number.isFinite(x) ? Math.max(0, Math.min(1e5, x)) : T.p[k]) : texte(q.p[k], 16);
+        p[k] = typeof T.p[k] === "number" ? (Number.isFinite(x) ? Math.max(0, Math.min(1e5, x)) : T.p[k]) : texte(q.p[k], k === "nom" ? 32 : 16);   // le nom : 32 (ceux des exemples du labo, « interrupteurs de proximité ») ; ce qu'un élève écrit reste limité à 16 par sa case
       }
       let id = texte(q.id, 20) || "p"; if (!/^p\d+$/.test(id) || ids.has(id)) id = "p" + (ids.size + 1000 + Math.floor(Math.random() * 1e6));
       ids.add(id);

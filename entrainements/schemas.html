@@ -1271,6 +1271,52 @@ button.ar-mod:disabled{opacity:1;cursor:default}
 .ar-cle{cursor:pointer;padding:0;margin:0}
 button.ar-cle.on i{transform:rotate(35deg)}
 .sc-machine:not(.cote):not(.large) .ma-armoire.vraie .ar-caisson.harm{width:auto}
+/* la barrière du grand atelier (DECMA PARK) : l'armoire-barrière crème, son bandeau, la balise et l'arrêt d'urgence dessus, la vitre */
+.ar-caisson.barr{background:linear-gradient(135deg,#f6efdc 0%,#ece2c8 60%,#e0d4b5 100%);border-color:#a39573}
+.ar-haut.barr{justify-content:center;align-items:flex-end;gap:14px;margin-bottom:6px}
+.ar-dessus-t,.ar-paliers-t{flex:0 0 100%;font-size:.55rem;font-style:italic;font-weight:400;color:#6b6347;text-align:center}
+.ar-haut.barr{flex-wrap:wrap}
+.ar-bandeau{display:flex;justify-content:space-between;align-items:flex-end;gap:6px;padding:6px 8px 8px;background:linear-gradient(#f4ecd6,#e6dbbd);border:1px solid #b8aa85;border-radius:3px;box-shadow:inset 0 1px 0 #fff}
+.mc .ar-mc-r .ar-gr{max-width:100%;overflow-wrap:anywhere;font-size:.44rem;padding:1px 2px;letter-spacing:0}
+.barr .ar-gr,.mc .ar-gr{background:#fff;color:#1f2d3d;border:2px solid #1f2328;border-radius:2px;font-size:.46rem;line-height:1.15;padding:1px 3px;min-height:0;text-transform:uppercase;font-weight:700}
+.barr .ar-gr.pl,.mc .ar-gr.pl{cursor:pointer}
+.barr .ar-gr.nomme,.mc .ar-gr.nomme{text-transform:none;font-style:italic}
+.ar-bandeau .ar-poig{display:flex;flex-direction:column;align-items:center;gap:2px}
+.ar-bandeau .ar-poig .ar-pl.fixe{order:-1;background:#fff;color:#1f2d3d;border:2px solid #1f2328;font-size:.46rem;padding:1px 3px}
+.ar-vitre.barr{position:relative;margin-top:8px;padding:16px 46px 8px 8px;background:linear-gradient(135deg,rgba(214,226,236,.55),rgba(150,170,190,.35));border:5px solid #e7dcc0;outline:1px solid #a39573;border-radius:3px}
+.ar-vitre.barr .ar-dedans-t{position:absolute;left:8px;top:2px}
+.ar-clavier{position:absolute;right:6px;top:22px;display:grid;grid-template-columns:repeat(3,8px);gap:2px;padding:3px;background:#e9ecef;border:1px solid #868e96;border-radius:2px}
+.ar-clavier b{grid-column:1 / -1;height:8px;background:#ced4da;border-radius:1px}
+.ar-clavier i{display:block;width:8px;height:8px;font:700 5px/8px var(--f-mono);text-align:center;color:#1f2d3d;background:#fff;border:1px solid #495057;border-radius:1px;font-style:normal}
+.ar-flanc.barr{margin-top:8px}
+.ar-cle.nc{opacity:.5;filter:grayscale(.4)}
+/* le monte-charge (DEC) : la porte grise, ses bouchons noirs, deux rangées de sept ; les boîtes d'étage (inox) */
+.ar-caisson.mc{background:linear-gradient(135deg,#d9dbd7 0%,#c8cbc6 60%,#b9bcb6 100%);border-color:#7d817b}
+.ar-mc-porte{display:flex;flex-direction:column;gap:10px;padding:10px 8px;background:#cfd2cd;border:1px solid #9a9e98;border-radius:3px}
+.ar-mc-r{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:end;justify-items:center;gap:4px}
+.mc .ar-bouchon{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#3a3f45,#121417 70%);box-shadow:inset 0 0 0 3px #2b3035,0 1px 2px rgba(0,0,0,.35)}
+.ar-paliers{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;margin-top:8px;padding:6px;border:1px dashed #8b9089;border-radius:3px}
+.ar-palier{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 8px;background:linear-gradient(90deg,#c9ced3,#eef1f3 45%,#c0c6cc);border:1px solid #868e96;border-radius:3px}
+.ar-palier-t{font-size:.55rem;font-weight:700;color:#343a40}
+.ar-palier .ar-gr{background:#1c4f9c;color:#fff;border-color:#163e7a}
+.ar-bp.lum.blanc i{background:radial-gradient(circle at 38% 32%,rgba(255,255,255,.6) 0 10%,transparent 40%),#c7cbd0}
+.ar-bp.lum.blanc i.on{background:radial-gradient(circle at 38% 32%,#fff 0 14%,transparent 46%),#fff;box-shadow:0 0 12px 3px #fff}
+.ar-buzzer{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#212529;box-shadow:inset 0 0 0 3px #495057;opacity:.55}
+.ar-buzzer i{width:6px;height:6px;border-radius:50%;background:#868e96}
+/* au téléphone : la barrière garde son bandeau en une ligne ; le monte-charge, sa porte puis les boîtes d'étage */
+.sc-machine:not(.cote):not(.large) .ma-armoire.vraie .ar-caisson.barr,.sc-machine:not(.cote):not(.large) .ma-armoire.vraie .ar-caisson.mc{width:auto}
+.sc-machine:not(.cote):not(.large) .ar-bandeau .ar-bp{width:36px;height:36px}
+.sc-machine:not(.cote):not(.large) .ar-mc-porte .ar-bp,.sc-machine:not(.cote):not(.large) .ar-palier .ar-bp{width:36px;height:36px}
+.sc-machine:not(.cote):not(.large) .ar-flanc.barr:not(.utile){display:none}
+.sc-machine:not(.cote):not(.large) .ar-entete.ar-haut.barr.utile,.sc-machine.large .ar-entete.ar-haut.barr.utile{display:flex}   /* un arrêt d'urgence ou une balise câblés : le dessus reste */
+@media (min-width:1000px){.sc-machine.large .ma-armoire:has(.ar-caisson.barr){flex:0 0 400px;max-width:400px}}   /* la barrière : le bandeau tient sur une ligne, comme le vrai (plus étroit : il passe sur deux lignes) */
+.sc-machine.large .ar-bandeau{gap:2px;padding:5px 4px 6px;flex-wrap:wrap;justify-content:center}
+.ar-caisson.barr .ar-porte{flex-direction:column;align-items:stretch;gap:6px}   /* ce qui est ajouté au schéma (H1, H2…) : sous le bandeau, partout (à côté, il débordait du panneau de droite) */
+.sc-machine:not(.cote):not(.large) .ar-bandeau{gap:2px;padding:5px 4px 6px}
+.ar-caisson.barr .ar-ajout{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;border-left:0;border-top:1px dashed #b8aa85;padding:4px 0 0}
+.ar-caisson.barr .ar-ajout .ar-rang{flex-wrap:nowrap}
+.sc-machine:not(.cote):not(.large) .mc .ar-bouchon{width:22px;height:22px}
+.sc-machine:not(.cote):not(.large) .mc .ar-mc-r .ar-gr{font-size:.42rem;padding:1px 2px;letter-spacing:0}   /* « ARRÊT D'URGENCE » tient dans sa colonne */
 @media (prefers-reduced-motion:reduce){.ar-sir.on,.ar-mod.cpi.dec i,.ar-mod.tt.alarme i{animation:none}}
 /* en bas, sur une tablette : la machine et l'armoire côte à côte ; sur un téléphone : la porte de l'armoire sur une ligne */
 .sc-machine.large .ma-corps:not([hidden]){display:flex}
@@ -1279,6 +1325,11 @@ button.ar-cle.on i{transform:rotate(35deg)}
 .sc-machine.large .ar-entete,.sc-machine.large .ar-socle{display:none}
 .sc-machine.large .ar-vitre{margin-top:8px}
 .sc-machine:not(.cote):not(.large) .ma-armoire{padding:6px 8px 6px 12px;overflow-x:auto}
+/* au téléphone (3 décembre) : le panneau ne passe plus sous la barre d'outils ; si la machine et son armoire sont plus hautes que
+   l'écran (le monte-charge et ses boîtes d'étage), c'est le panneau qui défile */
+.sc-machine:not(.cote):not(.large){max-height:calc(100% - 20px)}
+body.chrono .sc-machine:not(.cote):not(.large){max-height:calc(100% - 26px - var(--ch-h,0px))}
+.sc-machine:not(.cote):not(.large) .ma-corps:not([hidden]){flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .sc-machine:not(.cote):not(.large) .ar-entete,.sc-machine:not(.cote):not(.large) .ar-vitre,.sc-machine:not(.cote):not(.large) .ar-socle,.sc-machine:not(.cote):not(.large) .ar-aide{display:none}
 .sc-machine:not(.cote):not(.large) .ar-caisson{padding:7px 10px 6px 12px;width:max-content;min-width:100%;box-sizing:border-box}
 .sc-machine:not(.cote):not(.large) .ar-facade,.sc-machine:not(.cote):not(.large) .ar-rang{flex-wrap:nowrap}
@@ -1351,17 +1402,34 @@ button.ar-cle.on i{transform:rotate(35deg)}
 .ma-mo.on .ma-mot-t{opacity:1;animation:ma-tourne 1.1s linear infinite}
 .ma-ev .ma-led{fill:#59606b}
 .ma-ev.on .ma-led{fill:#2fb344}
-.ma-montant{stroke:#5b6773;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.ma-montant.f{stroke-width:2;opacity:.5}
 .ma-cable{stroke:var(--ink-2);stroke-width:1.5;fill:none}
-.ma-cab{stroke:#7a5a12;stroke-width:1;stroke-linejoin:round}
-.ma-cab.f{fill:#efe2b8}
-.ma-cab.s{fill:#b8975a}
-.ma-cab.d{fill:#d9b866;fill-opacity:.28}
-.ma-cab.t{fill:#f3dfa3}
-.ma-cab.c{fill:none;stroke-width:2.6}
-.ma-porte{stroke:#7a5a12;stroke-width:4;stroke-linecap:round;fill:none}
-.ma-porte.ouverte{stroke:var(--bad)}
+/* le monte-charge du labo (3 décembre) : bâti en profilés alu fermé de panneaux transparents, cabine blanche, tambour jaune,
+   portes transparentes (en bas la battante, en haut la guillotine), boîtes d'appel */
+.ma-alu{stroke:#a9b2bc;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ma-alu.f{stroke-width:2.2;stroke:#c5ccd4}
+.ma-plexi{fill:#cfe5f3;fill-opacity:.26;stroke:none}
+.ma-cab{stroke:#7d8691;stroke-width:1;stroke-linejoin:round}
+.ma-cab.f{fill:#e9edf1}
+.ma-cab.s{fill:#c3cad2}
+.ma-cab.d{fill:#ffffff;fill-opacity:.5}
+.ma-cab.t{fill:#ffffff}
+.ma-cab.c{fill:none;stroke:#6b7480;stroke-width:2.4}
+.ma-crochet{fill:#2b3038}
+.ma-cp-poids{fill:#3a4048;stroke:#59606b;stroke-width:.6}
+.ma-cp-trait{stroke:#6b7480;stroke-width:.6;fill:none}
+.ma-tambour{fill:#e8b800;stroke:#6b5000;stroke-width:1}
+.ma-tambour.av{fill:#ffd21f}
+.ma-pt-vitre{fill:#cfe5f3;fill-opacity:.36}
+.ma-pt-cadre{fill:none;stroke:#8a939d;stroke-width:2;stroke-linejoin:round}
+.ma-pt-poignee{stroke:#2b3038;stroke-width:2;stroke-linecap:round}
+.ma-pb .o{display:none}.ma-pb.ouverte .o{display:inline}.ma-pb.ouverte .f{display:none}
+.ma-pg{transition:transform .5s ease}.ma-pg.ouverte{transform:translateY(-38px)}
+.ma-pb.ouverte .ma-pt-cadre,.ma-pg.ouverte .ma-pt-cadre{stroke:var(--bad)}
+.ma-boite{fill:#f4f6f8;stroke:#59606b;stroke-width:.9}
+.ma-bt{stroke:#2b3038;stroke-width:.6}
+.ma-indispo{fill:#7a2a2a;stroke:#2b3038;stroke-width:.6}
+.ma-indispo.on{fill:#ff4d4d;filter:drop-shadow(0 0 3px #ff4d4d)}
+@media (prefers-reduced-motion:reduce){.ma-pg{transition:none}}
 text.ma-alerte{fill:var(--bad)}
 @media (prefers-reduced-motion:reduce){.ma-flux.on,.ma-jet,.ma-mo.on .ma-mot-t{animation:none}}
 /* les machines du 2 décembre : four, surpresseur, chaudière, injection, silo, station du labo */
@@ -1460,9 +1528,11 @@ text.ma-alerte{fill:var(--bad)}
 .ma-herbe{fill:var(--good-soft)}
 .ma-voie{fill:#d5dae1;fill:color-mix(in srgb,var(--ink) 15%,var(--sc-feuille));stroke:var(--ink-3);stroke-width:1}
 .ma-peint{fill:var(--sc-feuille);opacity:.9}
-.ma-boucle{fill:none;stroke:var(--ink-2);stroke-width:1.4;stroke-dasharray:6 4}
-.ma-boucle.sans{opacity:.35}
-.ma-boucle.on{stroke:var(--good);stroke-width:2.6;stroke-dasharray:none;fill:#2fb344;fill-opacity:.4}
+.ma-boucle{fill:#3b4149;stroke:none}
+.ma-boucle.sans,.ma-bord.sans,.ma-bord2.sans{opacity:.35}
+.ma-boucle.on{fill:#2fb344;fill-opacity:.8}
+.ma-bord{fill:none;stroke:#f2c200;stroke-width:2.4;stroke-linejoin:round}   /* le ruban jaune et noir autour des tapis */
+.ma-bord2{fill:none;stroke:#1b1b1b;stroke-width:2.4;stroke-dasharray:4 4;stroke-linejoin:round}
 .ma-ref{font-weight:700;font-size:13px;fill:var(--ink)}
 .ma-nom{font-size:10.5px;fill:var(--ink-3)}
 .ma-lib text,.ma-badge text{text-anchor:middle}
@@ -1485,9 +1555,34 @@ text.ma-alerte{fill:var(--bad)}
 .ma-roue{fill:#20252b;stroke:#000;stroke-width:.5}
 .ma-moyeu{fill:#c9d0d8}
 .ma-voit.ko .ma-c{fill:#f08a8a;stroke:#b42318}
-.ma-fut-f{fill:#f2b632;stroke:#5a4208;stroke-width:1.1;stroke-linejoin:round}
-.ma-fut-h{fill:#f8d47a;stroke:#5a4208;stroke-width:1.1;stroke-linejoin:round}
-.ma-fut-d{fill:#d39a1c;stroke:#5a4208;stroke-width:1.1;stroke-linejoin:round}
+.ma-fut-f{fill:#efe8d6;stroke:#6b6250;stroke-width:1.1;stroke-linejoin:round}   /* l'armoire DECMA PARK, crème */
+.ma-fut-h{fill:#f9f5ea;stroke:#6b6250;stroke-width:1.1;stroke-linejoin:round}
+.ma-fut-d{fill:#d8cdb2;stroke:#6b6250;stroke-width:1.1;stroke-linejoin:round}
+.ma-fut-socle{fill:#59606b;stroke:#2b3038;stroke-width:.8}
+.ma-fut-vitre{fill:#d3e6f1;fill-opacity:.85;stroke:#4a5560;stroke-width:1}
+.ma-fut-roue{fill:#2b3038;stroke:#11151a;stroke-width:.6}
+.ma-fut-cadre{fill:none;stroke:#9aa1a8;stroke-width:1.1}
+.ma-fut-rail{stroke:#7d8691;stroke-width:.8}
+.ma-fut-mod{fill:#e9edf1;stroke:#59606b;stroke-width:.4}
+.ma-mot-v{fill:#cfe8d2}
+.ma-fut-danger{fill:#f2c200;stroke:#1b1b1b;stroke-width:.4}
+.ma-fut-serrure{fill:#2b3038}
+.ma-fut-q1{fill:#f2c200;stroke:#5a4208;stroke-width:.4}
+.ma-fut-q1p{stroke:#e03131;stroke-width:1.1;stroke-linecap:round}
+.ma-fut-pt{stroke:#11151a;stroke-width:.4}
+.ma-fut-tr{stroke:#4a5560;stroke-width:1.6;fill:none;stroke-linecap:round}
+.ma-man{stroke:#2b3038;stroke-width:2;stroke-linecap:round;fill:none}
+.ma-man-p{fill:#2b3038}
+.ma-man-a{fill:#8a929c;stroke:#2b3038;stroke-width:.8}
+.ma-bal-s{fill:#2b3038}
+.ma-balise{fill:#c97a2b;stroke:#5a3208;stroke-width:.7}
+.ma-balise.on{fill:#ffb347;filter:drop-shadow(0 0 5px #ff9f1c);animation:ma-flash .7s steps(2,start) infinite}
+@keyframes ma-flash{50%{fill:#c97a2b;filter:none}}
+.ma-au-j{fill:#f2c200;stroke:#5a4208;stroke-width:.6}
+.ma-au-r{fill:#e03131;stroke:#7a1010;stroke-width:.6}
+.ma-fut .ma-mot{stroke-width:1.1}
+.ma-fut .ma-mot-t{stroke-width:1.8;stroke-dasharray:3 3}
+.ma-m-p{font-size:5.6px}
 .ma-mot{fill:#fff;stroke:#1f2d3d;stroke-width:1.4}
 .ma-mot-t{fill:none;stroke:#146c43;stroke-width:2.6;stroke-dasharray:4.2 4.2;opacity:0;transform-box:fill-box;transform-origin:center}
 .ma-fut.monte .ma-mot-t,.ma-fut.descend .ma-mot-t{opacity:1;animation:ma-tourne 1.1s linear infinite}
@@ -1513,7 +1608,7 @@ text.ma-alerte{fill:var(--bad)}
 .ma-badge.on .ma-borne{fill:#146c43}
 .ma-badge.on .ma-led{fill:#b9f5cf}
 .ma-compte{font-size:11.5px;fill:var(--ink-2);text-anchor:end}
-@media (prefers-reduced-motion:reduce){.ma-fut .ma-mot-t{animation:none!important}.ma-badge.appel .ma-halo{animation:none;opacity:.8}}
+@media (prefers-reduced-motion:reduce){.ma-fut .ma-mot-t,.ma-balise.on{animation:none!important}.ma-badge.appel .ma-halo{animation:none;opacity:.8}}
 /* ce qui était posé au bas de la feuille passe au-dessus de la machine */
 @media (min-width:981px){
   /* la palette des symboles ne sert pas pendant la simulation : la feuille prend sa place */
@@ -1536,6 +1631,7 @@ text.ma-alerte{fill:var(--bad)}
 }
 @media (max-width:980px){
   .sc-machine,body.chrono .sc-machine{left:6px;right:6px;bottom:52px}
+  .sc-machine:not(.cote):not(.large),body.chrono .sc-machine:not(.cote):not(.large){max-height:calc(100% - 60px)}   /* sous la barre d'outils, au-dessus de « Simulation » */
   .ma-tete{padding:5px 6px 5px 10px}
   .ma-etat{order:3;flex:1 1 100%}
   .ma-rep,.ma-plier span{display:none}

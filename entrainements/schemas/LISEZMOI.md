@@ -6,6 +6,11 @@ au suivi (« Schéma simu · Défi 3 : … » ; l'espace prof reconnaît aussi l
 hors ligne. Les fichiers (`schemas.html`, `entrainements/schemas/`), les clés du navigateur (`schemas:…`) et les
 modules des résultats (`schemas-…`) gardent leur nom ; ce LISEZMOI dit encore « l'atelier schémas ».
 
+**Noms des appareils** (3 décembre) : à l'import d'un fichier (et quand un schéma revient de « Mes schémas » ou du
+compte), le nom d'un appareil garde jusqu'à 32 caractères (les autres réglages texte : 16). Les exemples du labo ont des
+noms plus longs que 16 (« interrupteurs de proximité », « défaut extraction ») : coupés, ils ne retrouvaient plus leur
+voyant dans la vraie armoire après un enregistrement. Ce qu'un élève écrit reste limité à 16 par sa case.
+
 Page : `entrainements/schemas.html` (en ligne : https://si.ka-ilei.com/entrainements/schemas.html).
 L'équivalent de Schemaplic (et en partie de CADe SIMU) dans le navigateur, sans rien installer : on dessine le
 schéma de commande et le schéma de puissance avec les symboles normalisés (IEC 60617, comme en électrotechnique),
@@ -68,7 +73,21 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    gradins et le public, la scène, le thermomètre ; sur le toit, le soufflage avec ses résistances et l'extraction), et le
    banc Harmotris (le coffret coupé : les trois halogènes, leur halo qui suit le gradateur et la chaleur qui monte, les deux
    ventilateurs et l'air qui sort par le toit ; le thermomètre du coffret et le seuil du thermostat ; l'afficheur du
-   neutre ; la porte vitrée, qu'on ouvre d'un clic : Q1 déclenche). Ce
+   neutre ; la porte vitrée, qu'on ouvre d'un clic : Q1 déclenche). Depuis le 3 décembre, la **barrière** et le
+   **monte-charge** sont dessinés comme ceux du labo. La barrière : le fût est l'armoire DECMA PARK telle qu'elle est sur
+   la photo du labo (`Barriere.jpg` du Drive) : haute et étroite, crème, sur roulettes ; en haut de la face avant, le
+   bandeau (blanc, vert, rouge, noir, la poignée jaune et rouge de Q1, noir) ; dessous, la grande porte vitrée (le
+   triangle de danger, la serrure ; derrière, la **manivelle**, qui fait un demi-tour de la lisse baissée à la lisse
+   levée, le motoréducteur vert, M, et les modules sur leurs rails) ; dessus la balise orange, qui clignote si un voyant
+   du schéma s'appelle « balise », « flash » ou « gyrophare », et l'arrêt d'urgence ; la lisse part de derrière le fût ;
+   les boucles sont les deux **tapis** sombres bordés d'un ruban jaune et noir (verts quand ils détectent la voiture) ; la
+   borne s'appelle « ticket » (le bouton TICKET du bandeau). Le monte-charge : le bâti en profilés alu fermé de panneaux
+   transparents ; dessus, le treuil (le **tambour jaune** qui enroule le câble, le réducteur, le moteur et son frein) ;
+   la cabine blanche et, au fond, le **contrepoids** (un cadre blanc, ses masses sombres derrière une fenêtre), qui
+   descend quand elle monte ; en bas (étage 1) la **porte battante**,
+   en haut (étage 2) la **porte guillotine**, transparentes : c'est la porte de l'étage où est la cabine qui s'ouvre (en
+   rouge) ; à chaque étage la boîte d'appel (blanc, vert ; le rouge s'allume si un voyant s'appelle « indisponible » ou
+   « porte ouverte ») et le contact de porte. Ce
    qui bouge suit la simulation (la porte et la chaleur du four, l'eau dans le ballon, la flamme et le niveau de la
    chaudière, les impulsions du compteur et les coups de la pompe doseuse, la vis et la drêche qui tombe, l'eau des trois
    réserves et les électrodes qui s'allument, l'air soufflé, chaud ou non, et l'air extrait en PV ou en GV). On clique
@@ -149,6 +168,24 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
      lumineux I et O du variateur, AR 0 AV, CONSIGNE VITESSE ; le coup de poing. La balise sur le toit ; sous la porte, le
      flanc gauche (la clé de la sécurité porte SA0, le voyant H3) ; derrière la porte, les protections et les contacteurs.
      Les tailles suivent la largeur de la porte (au moins 26 px pour le doigt) ; aucune commande n'en chevauche une autre.
+     Les voyants de la source et de la charge (H4, H5, H6, H7) sont **verts** et le commutateur du filtre CEM (S14) **bleu**,
+     comme sur la notice (3 décembre).
+     La **barrière du grand atelier** (DECMA PARK, 3 décembre, « n'oublie pas le monte-charge, la barrière électrique ») :
+     l'armoire crème ; dessus la balise flash et l'arrêt d'urgence ; le **bandeau** de face avant dans l'ordre du vrai
+     (SOUS TENSION, MARCHE, ARRÊT, POM, la poignée de Q1, TICKET = le bouton du badge, S2) ; ce que le schéma ajoute (H1,
+     H2) va sous le bandeau ; derrière la vitre, la grille de commande (F2, Q1, l'alimentation 24 V, KM1, KM2, F1,
+     l'automate, le bornier X1) et le clavier à code ; sur le côté, la clé PORTE EN FONCTIONNEMENT. Les plaques sont
+     blanches à bord noir, et un clic y écrit un nom (`plaqueV`). Au téléphone et sous la machine (tablette), le dessus et
+     le côté ne s'affichent que si le schéma y a quelque chose (un arrêt d'urgence, une balise, la clé : classe `utile`).
+     Le **monte-charge du labo** (3 décembre) : la porte grise en **deux rangées de sept** (des bouchons noirs aux places
+     vides, comme sur le vrai : SOUS TENSION, ARRÊT D'URGENCE, MARCHE ; VITESSE 0-50 Hz, ARRÊT = S1) ; les **deux boîtes
+     d'étage** (étage 2 en haut, étage 1 en bas : ÉTAGE 2 = S2 qui monte, ÉTAGE 1 = S3 qui descend, le voyant
+     INDISPONIBLE, le buzzer) ; derrière la porte, l'intérieur (le variateur U1 et sa fréquence, les protections,
+     l'automate). Les boutons qui montent et descendent sont ceux que le programme de l'automate nomme en premier
+     (`@monter`, `@descendre`, `@arret`, lus dans `prog.noms`). Les étages s'appellent comme sur le vrai partout pour le
+     monte-charge : **étage 1** en bas, **étage 2** en haut (réglages, nomenclature, dessin de la feuille, phrases).
+     Au téléphone, si la machine et son armoire sont plus hautes que l'écran (le monte-charge), le panneau reste sous la
+     barre d'outils et **défile** jusqu'aux boîtes d'étage.
    **Moteur deux vitesses** (catégorie « Récepteurs », « Moteur 2 vitesses », couplage Dahlander, 1er décembre) : un
    seul bobinage, six bornes. Petite vitesse : le réseau sur 1U, 1V, 1W, et 2U, 2V, 2W restent libres ; grande vitesse :
    le réseau sur 2U, 2V, 2W, et 1U, 1V, 1W reliées entre elles (par un troisième contacteur) : il tourne deux fois plus
@@ -1551,7 +1588,7 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
   sécurité (réarmement, coup de poing) ; la borne de recharge du solaire (débranchée d'un clic) et « Q4 est ouvert » ; la
   bulle posée sur l'armoire au téléphone, l'analyseur (l'armoire s'efface au téléphone, l'afficheur à sa gauche sur PC) ;
   pas d'armoire seule en mise en service ; une machine (cuve) ; un schéma vide (pas d'armoire) ; aucune erreur.
-- `e2e_vraies.py` (dans `/tmp/arm`, PC, grand écran et téléphone, 128 contrôles) : les vraies armoires du labo. La
+- `e2e_vraies.py` (dans `/tmp/arm`, PC, grand écran, tablette et téléphone, 228 contrôles) : les vraies armoires du labo. La
   SPBE-C : le coffret de confinement (pas l'armoire générique), les 12 postes de la zone 3 dans l'ordre et leurs repères,
   S8 et S6 grisés, la platine (Q0, T1, borniers, modules, contacteurs, Zelio), la zone 1 ; MISE EN ÉNERGIE tenu (KA1
   colle, H1 s'allume dans le bouton), le bouton tournant MANU → AUTO, DCY (KM1, H11), MISE HORS ÉNERGIE ; le levier de Q0
@@ -1561,8 +1598,16 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
   banc Harmotris : sa porte et le synoptique, les 26 commandes à leur place (aucune grisée, rien en plus), les 6
   commutateurs bleus, les 3 plaques, la balise, le flanc gauche ; aucune commande n'en chevauche une autre, toutes assez
   grandes pour le doigt ; l'afficheur du neutre ; S7 et HS7, S9 et HS9, SM1 (HSM1 s'allume, HSA1 s'éteint), AR 0 AV, VAR1
-  à un quart, la clé SA0 et H3, le coup de poing (SOUS TENSION s'éteint). Le marche-arrêt et le four gardent l'armoire
-  générique ; aucune erreur.
+  à un quart, la clé SA0 et H3, le coup de poing (SOUS TENSION s'éteint). La barrière (3 décembre) : l'armoire DECMA PARK,
+  le bandeau dans l'ordre, TICKET = S2, H1 et H2 ajoutés, 6 postes grisés, le dessus et la vitre selon l'écran, les boutons
+  assez grands, rien ne déborde ; la scène (le fût comme sur la photo : ses trois roulettes, les cinq boutons et Q1 du
+  bandeau, la vitre, le triangle, le motoréducteur, la manivelle, la balise, l'arrêt d'urgence ; les deux tapis et leur
+  ruban, la borne « ticket ») ; TICKET appuyé = S2 ; la poignée Q1 ; un arrêt d'urgence
+  ajouté au schéma fait apparaître le dessus, même au téléphone. Le monte-charge : 2 rangées de 7 et 9 bouchons, S1, les
+  deux boîtes d'étage (S2, S3, INDISPONIBLE, buzzer), U1 et sa fréquence, les boutons assez grands ; au téléphone, le
+  panneau sous la barre d'outils et qui défile ; la scène (tambour, contrepoids, les deux portes, les deux boîtes d'appel,
+  les deux contacts de porte, les panneaux transparents, « étage 2 » et « étage 1 ») ; ÉTAGE 2 tenu : la cabine monte et
+  le contrepoids descend d'autant ; ARRÊT l'arrête. Le marche-arrêt et le four gardent l'armoire générique ; aucune erreur.
 - `e2e_machines2.py` (dans `/tmp/arm`, PC et téléphone, 118 contrôles) : les sept machines du 2 décembre. Chacune s'ouvre en
   grand avec son armoire (pas seule), rien ne déborde, ce qu'on clique fait au moins 24 px (26 au téléphone) et se
   manœuvre au clavier ; le four (température, résistance, porte ouverte puis refermée d'un clic), le surpresseur

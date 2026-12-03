@@ -2594,7 +2594,7 @@
       if (A.sorte === "montecharge") {
         const pc = schema.pieces.find((q) => q.ref === row.dataset.ref && q.type === "montecharge"), P = M.parametres(pc), e = simE.pieces[pc.id] || {}, p = A.pos || 0;
         const mot = simE.appareils[P.moteur], va = mot && mot.variateur ? simE.appareils[mot.variateur] : null;
-        et.textContent = A.danger ? "bouge porte ouverte !" : A.glisse ? "glisse vers le bas !" : A.contreFrein ? "le treuil force contre le frein !" : A.butee ? `en butée ${A.butee > 0 ? "en haut" : "en bas"} !` : p >= 0.95 ? "en haut (niveau 1)" : p <= 0.05 ? "en bas (niveau 0)" : `entre les deux (${Math.round(p * 100)} %)`;
+        et.textContent = A.danger ? "bouge porte ouverte !" : A.glisse ? "glisse vers le bas !" : A.contreFrein ? "le treuil force contre le frein !" : A.butee ? `en butée ${A.butee > 0 ? "en haut" : "en bas"} !` : p >= 0.95 ? "en haut (étage 2)" : p <= 0.05 ? "en bas (étage 1)" : `entre les deux (${Math.round(p * 100)} %)`;
         et.className = "etat " + (A.danger || A.butee || A.glisse || A.contreFrein ? "ko" : "ok");
         if (j) j.style.left = (p * 100).toFixed(1) + "%";
         const bp = row.querySelector('[data-e="porte"]'); if (bp) { bp.textContent = A.porte ? "Ouvrir la porte" : "Fermer la porte"; bp.classList.toggle("rouge", !A.porte); }
@@ -3163,7 +3163,7 @@
         + `<p class="discret" style="margin-bottom:0">Facultatif, pour les voir sur la machine en grand pendant la simulation :</p>`
         + champRef("badge", "Bouton du badge", refs((q) => /^bp_n[of]$/.test(q.type))) + champRef("vert", "Voyant du feu vert", refs((q) => q.type === "voyant")) + champRef("rouge", "Voyant du feu rouge", refs((q) => q.type === "voyant"));
       else if (pc.type === "montecharge") h += champRef("moteur", "Moteur du treuil", motL) + `<label class="ch" for="pc-sens">Quand le moteur tourne dans le sens 1, la cabine</label><select id="pc-sens" data-ch="sens">${option("1", "monte", P.sens)}${option("2", "descend", P.sens)}</select>`
-        + champRef("bas", "Capteur : cabine en bas (niveau 0)", capL) + champRef("haut", "Capteur : cabine en haut (niveau 1)", capL)
+        + champRef("bas", "Capteur : cabine en bas (étage 1)", capL) + champRef("haut", "Capteur : cabine en haut (étage 2)", capL)
         + champRef("ralbas", "Capteur de ralentissement, en bas", capL) + champRef("ralhaut", "Capteur de ralentissement, en haut", capL) + champRef("porte", "Contact de porte (actionné porte fermée)", capL)
         + champRef("frein", "Frein du treuil (facultatif)", refs((q) => q.type === "frein"))
         + nb("duree", "Durée d'une montée à 50 Hz (s)", 1, 120, 0.5) + `<label class="ch" for="pc-depart">Au départ, la cabine est</label><select id="pc-depart" data-ch="depart">${option("bas", "en bas", P.depart)}${option("haut", "en haut", P.depart)}</select>`;

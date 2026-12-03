@@ -1222,15 +1222,15 @@
     branche(152, [["commutateur", "S0", Object.assign({ num: "13-14", ferme: "SÉPARÉ", nom: "source" }, S0)]], "KM2");
     for (const [x, r] of [[159, "KM4"], [166, "KM5"], [173, "KM6"]]) { b.p("bobine", x, 255, r, { tension: "24~" }); b.f([x, 245], [x, 252]).f([x, 258], [x, 264]); }
     b.f([152, 245], [173, 245]);
-    voyant(180, "contact_no", "KM2", "13-14", "H4", "blanc", "source séparée");
+    voyant(180, "contact_no", "KM2", "13-14", "H4", "vert", "source séparée");
     branche(187, [["commutateur", "S0", Object.assign({ num: "23-24", ferme: "DIRECT" }, S0)]], "KM3");
-    voyant(194, "contact_no", "KM3", "13-14", "H5", "blanc", "réseau direct");
+    voyant(194, "contact_no", "KM3", "13-14", "H5", "vert", "réseau direct");
     // S4 : KM7 (la charge externe, PC3, à la place de VAR3 et HAL3)
     branche(201, [["selecteur", "S4", { num: "13-14", nom: "charge externe" }]], "KM7");
-    voyant(208, "contact_no", "KM7", "13-14", "H6", "jaune", "charge externe");
-    voyant(215, "contact_nf", "KM7", "21-22", "H7", "jaune", "charge interne");
+    voyant(208, "contact_no", "KM7", "13-14", "H6", "vert", "charge externe");
+    voyant(215, "contact_nf", "KM7", "21-22", "H7", "vert", "charge interne");
     // S14 : le filtre CEM du variateur relié à la terre (son voyant)
-    voyant(222, "selecteur", "S14", "13-14", "HS14", "vert", "filtre CEM", { nom: "filtre CEM" });
+    voyant(222, "selecteur", "S14", "13-14", "HS14", "bleu", "filtre CEM", { nom: "filtre CEM" });   // bleu, comme les cinq autres commutateurs des filtres (notice, page 43)
     // --- la partie opérative : le banc (ses lampes, sa ventilation, sa porte) et l'afficheur du neutre ---
     b.p("harmotris", 100, 22, "PO1", Object.assign({ porte: "S12", ventilateurs: "M2,M3", halogenes: "HAL1,HAL2,HAL3", neutre: "I1", ambiante: 25 }, o.po || {}));
     return b.s;

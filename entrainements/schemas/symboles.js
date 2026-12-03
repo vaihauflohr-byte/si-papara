@@ -901,14 +901,14 @@
         break;
       }
       case "montecharge": {
-        // vue de face : la gaine, les deux paliers (niveau 0 et niveau 1), le treuil (moteur M) et son câble, la cabine et sa porte ;
+        // vue de face : la gaine, les deux paliers (étage 1 en bas, étage 2 en haut, comme au labo), le treuil (moteur M) et son câble, la cabine et sa porte ;
         // les capteurs sur la paroi de droite : niveau bas et haut à 4 % des bouts, ralentissements à 15 %
         const pos = sim ? E.pos : p.depart === "haut" ? 1 : 0, gc = geoCabine(pos), mv = sim && Math.abs(E.vit || 0) * 1000 > 0.02 ? Math.sign(E.vit) : 0;
         const ferme = sim ? !!E.porte : true;
         let hach = ""; for (let x = -110; x <= 36; x += 12) hach += `M${x} 88l-6 6`;
         h += P(hach, null, "fin") + P("M-112 88H36", null, "rail") + P("M-30 -92V88M30 -92V88", null, "paroi");
         h += R(-112, -12, 82, 6, "dalle") + P("M-112 -12H-30", null, "fin2");
-        tx.push(T(-110, 80, "niveau 0", "start", "info"), T(-110, -20, "niveau 1", "start", "info"));
+        tx.push(T(-110, 80, "étage 1", "start", "info"), T(-110, -20, "étage 2", "start", "info"));
         // treuil
         h += P("M-18 -92H18", null, "fin2") + `<circle cx="0" cy="-100" r="8" class="corps-m${mv ? " tourne" : ""}"/>` + texte(0, -99.6, "M", "petit");
         const fr = String(p.frein || "").trim();   // le frein du treuil : deux mâchoires, serrées sur le moteur (ou écartées, desserré)

@@ -35,7 +35,7 @@
     tapis: { moteur: "moteur du tapis", capteur: "cellule : voit passer les caisses" },
     tri: { moteur: "moteur du tapis", capteur: "cellule au bout du tapis", verin: "électrovanne du vérin", rentre: "vérin rentré", sorti: "vérin sorti" },
     barriere: { moteur: "moteur de la lisse", haut: "barrière levée", bas: "barrière baissée", amont: "boucle de détection amont", aval: "boucle de détection aval", badge: "badge", vert: "feu vert", rouge: "feu rouge" },
-    montecharge: { moteur: "moteur du treuil", bas: "cabine au niveau 0", haut: "cabine au niveau 1", ralbas: "ralentissement avant le niveau 0", ralhaut: "ralentissement avant le niveau 1", porte: "porte fermée", frein: "frein du treuil" },
+    montecharge: { moteur: "moteur du treuil", bas: "cabine à l'étage 1", haut: "cabine à l'étage 2", ralbas: "ralentissement avant l'étage 1", ralhaut: "ralentissement avant l'étage 2", porte: "porte fermée", frein: "frein du treuil" },
     spbe: { pompe1: "pompe P1 : du puits au bassin de reprise", pompe2: "pompe P2 : du bassin au réservoir", pompe3: "pompe P3 : du bassin au réservoir (renfort)" },
     station: { pompe1: "pompe P1 (0,75 kW)", pompe2: "pompe P2 (0,37 kW)", pompe3: "pompe P3 (0,37 kW)", tbas: "électrode très bas (10 %)", bas: "électrode bas (30 %)", haut: "électrode haut (70 %)", thaut: "électrode très haut (90 %)" }
   };
