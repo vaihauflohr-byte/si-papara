@@ -77,19 +77,19 @@
   def("arret_urgence", { nom: "Arrêt d'urgence (coup de poing)", court: "Arrêt d'urgence", cat: "cmd", pref: "S", p: { nom: "", num: "11-12" }, boite: [-3.4, -3, 1.6, 3], bornes: (p) => deuxNum(p, "11", "12") });
   def("selecteur", { nom: "Sélecteur 2 positions", court: "Sélecteur", cat: "cmd", pref: "S", p: { nom: "", num: "13-14", contact: "no" }, boite: [-3.2, -3, 1.6, 3], bornes: (p) => deuxNum(p, p.contact === "nf" ? "11" : "13", p.contact === "nf" ? "12" : "14") });
   def("interrupteur", { nom: "Interrupteur", court: "Interrupteur", cat: "cmd", pref: "S", p: { nom: "", num: "13-14" }, boite: [-3, -3, 1, 3], bornes: (p) => deuxNum(p, "13", "14") });
-  def("fdc_no", { nom: "Fin de course à fermeture", court: "Fin de course NO", cat: "cmd", pref: "S", p: { num: "13-14" }, boite: [-2.4, -3, 1, 3], bornes: (p) => deuxNum(p, "13", "14") });
-  def("fdc_nf", { nom: "Fin de course à ouverture", court: "Fin de course NF", cat: "cmd", pref: "S", p: { num: "11-12" }, boite: [-2.4, -3, 1.6, 3], bornes: (p) => deuxNum(p, "11", "12") });
-  def("capteur", { nom: "Capteur de proximité", court: "Capteur", cat: "cmd", pref: "B", p: { num: "13-14" }, boite: [-3.6, -3, 1, 3], bornes: (p) => deuxNum(p, "13", "14") });
+  def("fdc_no", { nom: "Fin de course à fermeture", court: "Fin de course NO", cat: "cmd", pref: "S", p: { nom: "", num: "13-14" }, boite: [-2.4, -3, 1, 3], bornes: (p) => deuxNum(p, "13", "14") });
+  def("fdc_nf", { nom: "Fin de course à ouverture", court: "Fin de course NF", cat: "cmd", pref: "S", p: { nom: "", num: "11-12" }, boite: [-2.4, -3, 1.6, 3], bornes: (p) => deuxNum(p, "11", "12") });
+  def("capteur", { nom: "Capteur de proximité", court: "Capteur", cat: "cmd", pref: "B", p: { nom: "", num: "13-14" }, boite: [-3.6, -3, 1, 3], bornes: (p) => deuxNum(p, "13", "14") });
   // compteur d'eau à émetteur d'impulsions (2 décembre, projet « Injection automatique ») : son contact (ILS, à fermeture) se ferme
   // une fois tous les « litres » litres d'eau ; la partie opérative qui le nomme (réglage « Compteur ») fait passer l'eau
-  def("compteur", { nom: "Compteur d'eau à émetteur d'impulsions", court: "Compteur d'eau", cat: "cmd", pref: "B", p: { num: "13-14", litres: 10 }, boite: [-3.8, -3, 1.6, 3], bornes: (p) => deuxNum(p, "13", "14") });
+  def("compteur", { nom: "Compteur d'eau à émetteur d'impulsions", court: "Compteur d'eau", cat: "cmd", pref: "B", p: { nom: "", num: "13-14", litres: 10 }, boite: [-3.8, -3, 1.6, 3], bornes: (p) => deuxNum(p, "13", "14") });
   // capteur 3 fils : BN (marron, +) et BU (bleu, −) en haut, BK (noir, sortie) en bas
-  def("capteur3", { nom: "Capteur 3 fils (PNP ou NPN)", court: "Capteur 3 fils", cat: "cmd", pref: "B", p: { type: "PNP", sortie: "NO", detection: "inductif" }, boite: [-4.4, -3, 2.6, 3.4],
+  def("capteur3", { nom: "Capteur 3 fils (PNP ou NPN)", court: "Capteur 3 fils", cat: "cmd", pref: "B", p: { nom: "", type: "PNP", sortie: "NO", detection: "inductif" }, boite: [-4.4, -3, 2.6, 3.4],
     bornes: () => [{ id: "BN", x: -1, y: -3, d: "n", n: "BN" }, { id: "BU", x: 1, y: -3, d: "n", n: "BU" }, { id: "BK", x: 0, y: 3, d: "s", n: "BK" }] });
   // transmetteur 4-20 mA deux fils (pression ou niveau) : + au +24 V, − sur une entrée courant (AI3 d'un variateur) ; 4 mA en bas de
   // son étendue, 20 mA en haut. Une partie opérative (surpresseur, cuve) lui donne sa mesure, par son repère.
   // sonde de température PT100 (deux fils, sans polarité) : elle se branche sur l'entrée PT100 d'un régulateur ; le four la nomme
-  def("sonde", { nom: "Sonde de température PT100", court: "Sonde PT100", cat: "cmd", pref: "B", p: {}, boite: [-2.8, -3, 4.2, 3], bornes: () => deux("1", "2") });
+  def("sonde", { nom: "Sonde de température PT100", court: "Sonde PT100", cat: "cmd", pref: "B", p: { nom: "",}, boite: [-2.8, -3, 4.2, 3], bornes: () => deux("1", "2") });
   def("transmetteur", { nom: "Transmetteur 4-20 mA (pression, niveau)", court: "Transmetteur 4-20 mA", cat: "cmd", pref: "B", p: { mesure: "pression", etendue: 10 }, boite: [-2.8, -3, 4.2, 3],
     bornes: () => [{ id: "p", x: 0, y: -3, d: "n", n: "+" }, { id: "m", x: 0, y: 3, d: "s", n: "−" }] });
   // pressostat, interrupteur de niveau (électrode ou flotteur), thermostat (2 décembre, la chaudière de Morinda) : un contact, à
@@ -98,7 +98,7 @@
   // seuil − écart (le différentiel). Niveau : actionné quand l'eau est au-dessus du seuil (l'électrode est dans l'eau). rearm
   // « manuel » : un limiteur de sécurité, qui reste en défaut (pression ou température trop haute, manque d'eau) jusqu'à ce qu'on
   // le réarme, la grandeur revenue. Sans partie opérative, on l'actionne à la main.
-  const grandeur = (id, nom, court, p) => def(id, { nom, court, cat: "cmd", pref: "B", p: Object.assign({ num: p.contact === "nf" ? "11-12" : "13-14", rearm: "auto", po: "" }, p),
+  const grandeur = (id, nom, court, p) => def(id, { nom, court, cat: "cmd", pref: "B", p: Object.assign({ nom: "", num: p.contact === "nf" ? "11-12" : "13-14", rearm: "auto", po: "" }, p),
     boite: id === "thermostat" ? [-1.6, -3, 2.6, 3] : [-3.8, -3, 1.6, 3], bornes: (q) => deuxNum(q, q.contact === "nf" ? "11" : "13", q.contact === "nf" ? "12" : "14") });
   grandeur("pressostat", "Pressostat (contact actionné par la pression)", "Pressostat", { contact: "nf", seuil: 8, ecart: 1 });
   grandeur("flotteur", "Interrupteur de niveau (électrode ou flotteur)", "Niveau", { contact: "no", seuil: 30, ecart: 0 });
@@ -138,7 +138,7 @@
   def("frein", { nom: "Frein à manque de courant (moteur de levage)", court: "Frein", cat: "rec", pref: "YB", p: { nom: "", tension: "230~" }, boite: [-1.6, -3, 4.6, 3], bornes: () => deux("A1", "A2") });
   // résistance chauffante (une phase) : puissance en kW sous sa tension
   def("chauffage", { nom: "Résistance chauffante", court: "Résistance chauffante", cat: "rec", pref: "E", p: { puissance: 2, tension: "230~" }, boite: [-1.6, -3, 4.2, 3], bornes: () => deux("1", "2") });
-  def("electrovanne", { nom: "Électrovanne (bobine de distributeur)", court: "Électrovanne", cat: "rec", pref: "YV", p: { tension: "230~" }, boite: [-1.6, -3, 4.2, 3], bornes: () => deux("A1", "A2") });
+  def("electrovanne", { nom: "Électrovanne (bobine de distributeur)", court: "Électrovanne", cat: "rec", pref: "YV", p: { nom: "", tension: "230~" }, boite: [-1.6, -3, 4.2, 3], bornes: () => deux("A1", "A2") });
   def("voyant", { nom: "Voyant", court: "Voyant", cat: "rec", pref: "H", p: { nom: "", couleur: "vert", tension: "230~" }, boite: [-1.2, -3, 1.6, 3], bornes: () => deux("X1", "X2") });
   // éclairage du bâtiment (2 décembre, projets U61-U62) : luminaire (LED, tube ; EN 60617 11-15-04), prise de courant 2P+T
   // (11-13), bloc autonome d'éclairage de sécurité (BAES : il s'allume quand le secteur disparaît, sur sa batterie)

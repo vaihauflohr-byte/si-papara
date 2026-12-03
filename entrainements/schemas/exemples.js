@@ -1284,7 +1284,7 @@
     b.p("alim", 4, -1, "", { pot: "L" }, 0); b.p("alim", 8, -1, "", { pot: "N" }, 0);
     b.p("disjoncteur", 5, 6, "Q1", { poles: 2, cal: 2 });
     b.f([4, 1], [4, 3]).f([8, 1], [8, 2], [6, 2], [6, 3]);
-    b.p("teletrans", 30, 16, "A1", { e1: "Défaut barrière", e2: "Barrière ouverte", e3: "Intrusion coffret", e4: "" });
+    b.p("teletrans", 30, 16, "A1", { e1: "Défaut barrière", e2: "Barrière ouverte", e3: "Coffret ouvert", e4: "" });
     if (!o.sansAlim) b.f([4, 9], [4, 11], [26, 11], [26, 13]).f([6, 9], [6, 10], [28, 10], [28, 13]);
     b.p("interrupteur", 40, 28, "S1", { nom: "Déf. barrière", num: "13-14" }); b.p("interrupteur", 48, 28, "S2", { nom: "Ouverte", num: "13-14" });
     b.p("interrupteur", 56, 28, "S3", { nom: "Porte coffret", num: "13-14" });

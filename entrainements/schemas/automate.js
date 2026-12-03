@@ -1,5 +1,5 @@
 /* =====================================================================
-   Atelier schémas — l'AUTOMATE PROGRAMMABLE (API) : variables, Ladder, GRAFCET
+   Atelier schémas — l'AUTOMATE PROGRAMMABLE (API) : variables, Ladder, GRAFCET, logigramme (FBD), texte structuré (ST)
    (aucun accès à la page : marche aussi dans Node)
    - adresses à la manière d'un M221 : %I0.0…%I0.7 (entrées), %Q0.0…%Q0.7 (sorties à relais),
      %QW0 (sortie analogique 0-10 V, borne AQ0), %M0…%M63 (bits internes), %TM0…%TM15 (temporisations),
@@ -66,7 +66,38 @@
   const T_ACTION = new Set(["n", "s", "r", "ana", "inc"]);
   const ligneVide = () => ({ c: [null, null, null, null, null], s: null });
   function reseauVide(n) { const l = []; for (let i = 0; i < (n || 1); i++) l.push(ligneVide()); return { com: "", l, v: l.slice(1).map(() => []) }; }
-  function progDefaut() { return { lang: "ladder", noms: {}, ladder: [reseauVide()], grafcet: { etapes: [{ n: 0, init: true, com: "", actions: [] }], transitions: [] } }; }
+  function progDefaut() { return { lang: "ladder", noms: {}, ladder: [reseauVide()], grafcet: { etapes: [{ n: 0, init: true, com: "", actions: [] }], transitions: [] }, fbd: [reseauVideF()], st: "" }; }
+  /* ---------- Logigramme (FBD) : des réseaux en arbre de blocs, de gauche à droite, vers une sortie ----------
+     un bloc : { t, a: [entrées] } ; une entrée vide vaut null. var : une variable (n : entrée inversée, le petit rond) ;
+     cmp : la valeur d'un compteur (ou la consigne) comparée à un nombre ; ton, tof : une temporisation %TMk (p en s) ;
+     ctu : un compteur %Ck (entrées : comptage, remise à zéro ; p : la valeur à atteindre). */
+  const BLOCS = {
+    var: { e: [0, 0] }, cmp: { e: [0, 0] }, et: { e: [2, 4] }, ou: { e: [2, 4] }, xor: { e: [2, 2] }, non: { e: [1, 1] },
+    fm: { e: [1, 1] }, fd: { e: [1, 1] }, sr: { e: [2, 2] }, rs: { e: [2, 2] }, ton: { e: [1, 1] }, tof: { e: [1, 1] }, ctu: { e: [2, 2] }
+  };
+  const OPS_CMP = new Set(["=", "<>", "<", ">", "<=", ">="]);
+  const T_SORTIE_F = new Set(["bob", "s", "r", "ana"]);
+  const PROF_MAX = 7, BLOCS_MAX = 40;
+  function validerBloc(b, prof, compte) {
+    if (!b || typeof b !== "object" || !BLOCS[b.t] || prof > PROF_MAX || ++compte.n > BLOCS_MAX) return null;
+    const o = { t: b.t };
+    if (b.t === "var") { o.v = txt(b.v, 16); if (b.n) o.n = 1; return o; }
+    if (b.t === "cmp") { o.v = txt(b.v, 16); o.op = OPS_CMP.has(b.op) ? b.op : ">="; o.x = nombre(b.x, -99999, 99999, 0); return o; }
+    const [mn, mx] = BLOCS[b.t].e, src = Array.isArray(b.a) ? b.a : [];
+    o.a = [];
+    for (let i = 0; i < Math.max(mn, Math.min(mx, src.length)); i++) o.a.push(validerBloc(src[i], prof + 1, compte));
+    if (b.t === "ton" || b.t === "tof") { o.v = txt(b.v, 16); o.p = Math.round(nombre(b.p, 0.1, 3600, 3) * 10) / 10; }
+    if (b.t === "ctu") { o.v = txt(b.v, 16); o.p = Math.round(nombre(b.p, 1, 9999, 3)); }
+    return o;
+  }
+  function validerSortieF(s) {
+    const o = { t: s && T_SORTIE_F.has(s.t) ? s.t : "bob", v: txt(s && s.v, 16) };
+    if (o.t === "ana") { o.x = Math.round(nombre(s.x, 0, 10, 5) * 100) / 100; if (!o.v) o.v = "%QW0"; }
+    return o;
+  }
+  const reseauVideF = () => ({ com: "", s: { t: "bob", v: "" }, e: null });
+  /* ---------- Texte structuré : le texte, tel que l'élève l'écrit (lu à la compilation) ---------- */
+  const texteST = (v) => String(v == null ? "" : v).replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").slice(0, 6000);
   function validerCase(c) {
     if (!c || typeof c !== "object" || !T_CASE.has(c.t)) return null;
     if (c.t === "f") return c.a ? { t: "f", a: 1 } : { t: "f" };
@@ -97,7 +128,7 @@
   function validerProg(o) {
     const P = progDefaut();
     if (!o || typeof o !== "object") return P;
-    P.lang = o.lang === "grafcet" ? "grafcet" : "ladder";
+    P.lang = ["grafcet", "fbd", "st"].indexOf(o.lang) >= 0 ? o.lang : "ladder";
     if (o.noms && typeof o.noms === "object") {
       const pris = new Set();
       for (const k of Object.keys(o.noms).slice(0, 200)) {
@@ -130,6 +161,11 @@
       for (const t of (Array.isArray(o.grafcet.transitions) ? o.grafcet.transitions : []).slice(0, 80)) if (t) T.push({ de: listeEtapes(t.de), vers: listeEtapes(t.vers), r: texteExpr(t.r, 80) });
       if (E.length) P.grafcet = { etapes: E, transitions: T };
     }
+    if (Array.isArray(o.fbd)) {
+      const L = o.fbd.slice(0, 40).filter((R) => R && typeof R === "object").map((R) => ({ com: txt(R.com, 60), s: validerSortieF(R.s), e: validerBloc(R.e, 0, { n: 0 }) }));
+      if (L.length) P.fbd = L;
+    }
+    if (o.st != null) P.st = texteST(o.st);
     return P;
   }
 
@@ -237,12 +273,161 @@
   }
   function parcourir(n, f) { if (!n) return; f(n); if (n.e) parcourir(n.e, f); if (n.l) for (const x of n.l) parcourir(x, f); }
 
+  /* ---------- Texte structuré (ST, IEC 61131-3) : un sous-ensemble pour l'automate de l'atelier ----------
+     instructions : x := expression ;   IF … THEN … ELSIF … THEN … ELSE … END_IF ;
+       TON(%TM0, condition, T#3S) ;  TOF(%TM1, condition, T#2S) ;  CTU(%C0, comptage, remise_a_zero, 5) ;
+     expressions : OR, XOR, AND (ou &), NOT, comparaisons (= <> < <= > >=), + − * /, ( ), TRUE, FALSE, nombres,
+       RE(x) et FE(x) (front montant, front descendant d'une condition), variables (mnémoniques ou adresses :
+       %I0.0, %Q0.0, %M0, %TM0 ou %TM0.Q, %C0 ou %C0.D (atteint), %C0.V (valeur), %QW0, %S6).
+     commentaires : (* … *) et // jusqu'au bout de la ligne. */
+  const MOTS_ST = new Set(["IF", "THEN", "ELSIF", "ELSE", "END_IF", "AND", "OR", "XOR", "NOT", "TRUE", "FALSE", "MOD"]);
+  const FONCTIONS_ST = new Set(["TON", "TOF", "CTU", "RE", "FE", "R_TRIG", "F_TRIG"]);
+  function erreurST(texte, ligne) { const e = new Error(texte); e.ligne = ligne; e.st = true; return e; }
+  function lexST(src) {
+    const s = texteST(src), T = [];
+    let i = 0, ligne = 1;
+    while (i < s.length) {
+      const c = s[i];
+      if (c === "\n") { ligne++; i++; continue; }
+      if (/\s/.test(c)) { i++; continue; }
+      if (s.startsWith("(*", i)) {
+        const j = s.indexOf("*)", i + 2);
+        if (j < 0) throw erreurST("un commentaire « (* » n'est pas fermé par « *) ».", ligne);
+        for (let k = i; k < j; k++) if (s[k] === "\n") ligne++;
+        i = j + 2; continue;
+      }
+      if (s.startsWith("//", i)) { while (i < s.length && s[i] !== "\n") i++; continue; }
+      const r = s.slice(i, i + 64);
+      let m;
+      if ((m = /^T#((?:\d+(?:\.\d+)?(?:MS|S|M|H)_?)+)/i.exec(r))) {
+        let sec = 0;
+        for (const g of m[1].matchAll(/(\d+(?:\.\d+)?)(MS|S|M|H)/gi)) { const x = Number(g[1]), u = g[2].toUpperCase(); sec += u === "MS" ? x / 1000 : u === "S" ? x : u === "M" ? x * 60 : x * 3600; }
+        T.push({ k: "nb", v: sec, temps: true, ligne }); i += m[0].length; continue;
+      }
+      if ((m = /^(:=|<=|>=|<>|=|<|>|\+|-|\*|\/|\(|\)|,|;|&|:)/.exec(r))) { T.push({ k: "op", v: m[0], ligne }); i += m[0].length; continue; }
+      const avant = T.length ? T[T.length - 1] : null;
+      if ((m = /^\d+,\d+/.exec(r)) && avant && avant.k === "op" && [":=", "=", "<>", "<", "<=", ">", ">=", "+", "-", "*", "/"].indexOf(avant.v) >= 0) throw erreurST(`dans le texte structuré, un nombre à virgule s'écrit avec un point : ${m[0].replace(",", ".")}.`, ligne);
+      if ((m = /^\d+(?:\.\d+)?/.exec(r)) && !/^[A-Za-z_À-ÿ]/.test(r.slice(m[0].length))) { T.push({ k: "nb", v: Number(m[0]), ligne }); i += m[0].length; continue; }
+      if ((m = /^%?[A-Za-z_À-ÿ][A-Za-z0-9_À-ÿ]*/.exec(r))) {
+        let w = m[0], j = i + w.length, m2;
+        const suite = s.slice(j, j + 4);
+        if (/^%?[IQ]0$/i.test(w) && (m2 = /^\.[0-7](?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }
+        else if (/^%?(TM|C)\d+$/i.test(w) && (m2 = /^\.[QDV](?![A-Za-z0-9_])/i.exec(suite))) { w += m2[0]; j += m2[0].length; }
+        else if (/^%?QW0$/i.test(w) && (m2 = /^\.0(?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }
+        const up = w.toUpperCase();
+        T.push(MOTS_ST.has(up) ? { k: "kw", v: up, ligne } : { k: "id", v: w, ligne });
+        i = j; continue;
+      }
+      throw erreurST(`je ne comprends pas le signe « ${c} ».`, ligne);
+    }
+    T.push({ k: "fin", ligne });
+    return T;
+  }
+  /* lire le texte : un arbre d'instructions ; les noms ne sont pas encore reliés aux adresses */
+  function lireST(src) {
+    const T = lexST(src);
+    let p = 0, nFront = 0;
+    const voir = () => T[p], prendre = () => T[p++];
+    const est = (k, v) => T[p].k === k && (v === undefined || T[p].v === v);
+    const decrire = (t) => (t.k === "fin" ? "la fin du texte" : `« ${t.v} »`);
+    function attendre(k, v, msg) { if (!est(k, v)) throw erreurST(msg || `${decrire(voir())} : « ${v} » attendu.`, voir().ligne); return prendre(); }
+    function pointVirgule(ligne) {
+      if (est("op", ";")) { prendre(); return; }
+      throw erreurST(`il manque « ; » à la fin de l'instruction.`, ligne);
+    }
+    function bloc(fins) {
+      const L = [];
+      while (!(voir().k === "kw" && fins.indexOf(voir().v) >= 0) && voir().k !== "fin") L.push(instruction());
+      return L;
+    }
+    function instruction() {
+      const t = voir();
+      if (t.k === "kw" && t.v === "IF") {
+        prendre();
+        const br = [{ c: expr(), ligne: t.ligne }];
+        attendre("kw", "THEN", `après la condition du IF, il faut « THEN ».`);
+        br[0].corps = bloc(["ELSIF", "ELSE", "END_IF"]);
+        let sinon = null;
+        while (est("kw", "ELSIF")) { const l = prendre().ligne; const c = expr(); attendre("kw", "THEN", "après la condition du ELSIF, il faut « THEN »."); br.push({ c, ligne: l, corps: bloc(["ELSIF", "ELSE", "END_IF"]) }); }
+        if (est("kw", "ELSE")) { prendre(); sinon = bloc(["END_IF"]); }
+        if (!est("kw", "END_IF")) throw erreurST(`le IF de la ligne ${t.ligne} n'est pas fermé par « END_IF; ».`, voir().ligne);
+        prendre(); if (est("op", ";")) prendre();
+        return { k: "si", br, sinon, ligne: t.ligne };
+      }
+      if (t.k === "kw" && (t.v === "THEN" || t.v === "ELSIF" || t.v === "ELSE" || t.v === "END_IF")) throw erreurST(`« ${t.v} » sans IF avant lui.`, t.ligne);
+      if (t.k === "id") {
+        prendre();
+        const up = t.v.toUpperCase();
+        if (est("op", "(") && (up === "TON" || up === "TOF" || up === "CTU")) {
+          prendre();
+          const args = [];
+          if (!est("op", ")")) for (;;) {
+            if (voir().k === "id" && T[p + 1].k === "op" && T[p + 1].v === ":=") { const nom = prendre().v.toUpperCase(); prendre(); args.push({ nom, e: expr() }); }
+            else args.push({ e: expr() });
+            if (est("op", ",")) { prendre(); continue; }
+            break;
+          }
+          attendre("op", ")", `il manque « ) » pour fermer ${up}( … ).`);
+          pointVirgule(t.ligne);
+          return { k: up.toLowerCase(), args, ligne: t.ligne };
+        }
+        if (est("op", "(")) throw erreurST(`« ${t.v}( … ) » : les blocs appelables sont TON, TOF et CTU.`, t.ligne);
+        if (est("op", "=")) throw erreurST(`pour écrire dans ${t.v}, c'est « := » (deux-points égal), pas « = ».`, t.ligne);
+        if (est("op", ":")) throw erreurST(`après ${t.v}, il faut « := » (deux-points égal, collés).`, t.ligne);
+        if (!est("op", ":=")) throw erreurST(`${decrire(voir())} : après le nom « ${t.v} », il faut « := » suivi d'une valeur.`, voir().ligne);
+        prendre();
+        const e = expr();
+        pointVirgule(t.ligne);
+        return { k: "aff", v: t.v, e, ligne: t.ligne };
+      }
+      if (t.k === "fin") throw erreurST("le texte finit trop tôt.", t.ligne);
+      throw erreurST(`${decrire(t)} : une instruction commence par un nom (KM1 := …), IF, TON, TOF ou CTU.`, t.ligne);
+    }
+    function expr() { let g = xor_(); while (est("kw", "OR")) { prendre(); g = { k: "ou", g, d: xor_() }; } return g; }
+    function xor_() { let g = et_(); while (est("kw", "XOR")) { prendre(); g = { k: "xor", g, d: et_() }; } return g; }
+    function et_() { let g = cmp_(); while (est("kw", "AND") || est("op", "&")) { prendre(); g = { k: "et", g, d: cmp_() }; } return g; }
+    function cmp_() {
+      const g = add_();
+      if (voir().k === "op" && ["=", "<>", "<", "<=", ">", ">="].indexOf(voir().v) >= 0) { const op = prendre().v; return { k: "cmp", op, g, d: add_() }; }
+      if (est("op", ":=")) throw erreurST("« := » écrit dans une variable : dans une condition, on compare avec « = ».", voir().ligne);
+      return g;
+    }
+    function add_() { let g = mul_(); while (est("op", "+") || est("op", "-")) { const op = prendre().v; g = { k: "op", op, g, d: mul_() }; } return g; }
+    function mul_() { let g = un_(); while (est("op", "*") || est("op", "/") || est("kw", "MOD")) { const op = prendre().v; g = { k: "op", op, g, d: un_() }; } return g; }
+    function un_() {
+      if (est("kw", "NOT")) { prendre(); return { k: "non", e: un_() }; }
+      if (est("op", "-")) { prendre(); return { k: "op", op: "-", g: { k: "nb", v: 0 }, d: un_() }; }
+      return prim_();
+    }
+    function prim_() {
+      const t = prendre();
+      if (t.k === "nb") return { k: "nb", v: t.v };
+      if (t.k === "kw" && (t.v === "TRUE" || t.v === "FALSE")) return { k: "nb", v: t.v === "TRUE" ? 1 : 0, b: true };
+      if (t.k === "op" && t.v === "(") { const e = expr(); attendre("op", ")", "une parenthèse n'est pas fermée."); return e; }
+      if (t.k === "id") {
+        const up = t.v.toUpperCase();
+        if (est("op", "(")) {
+          if (up === "RE" || up === "FE" || up === "R_TRIG" || up === "F_TRIG") { prendre(); const e = expr(); attendre("op", ")", `il manque « ) » pour fermer ${up}( … ).`); return { k: "front", f: up[0] === "R" ? "re" : "fe", e, id: nFront++, ligne: t.ligne }; }
+          if (up === "TON" || up === "TOF" || up === "CTU") throw erreurST(`${up}( … ) est une instruction à part, sur sa ligne : ${up}(%TM0, condition, T#3S); puis on lit %TM0.`, t.ligne);
+          throw erreurST(`« ${t.v}( … ) » : les fonctions connues sont RE( ) et FE( ).`, t.ligne);
+        }
+        return { k: "var", v: t.v, ligne: t.ligne };
+      }
+      if (t.k === "fin") throw erreurST("le texte finit au milieu d'une expression.", t.ligne);
+      if (t.k === "op" && t.v === ";") throw erreurST("il manque une valeur avant « ; ».", t.ligne);
+      throw erreurST(`« ${t.v} » n'est pas à sa place.`, t.ligne);
+    }
+    const corps = bloc([]);
+    if (voir().k !== "fin") throw erreurST(`${decrire(voir())} n'est pas à sa place.`, voir().ligne);
+    return { corps, nFront };
+  }
+
   /* ---------- compiler : relier les noms aux adresses, repérer les erreurs ---------- */
   const NOM_CASE = { no: "contact", nf: "contact", p: "front montant", n: "front descendant" };
   function compiler(P0) {
     const P = validerProg(P0), inv = tableInverse(P.noms);
     const erreurs = [], alertes = [], fronts = new Set();
-    const C = { P, inv, erreurs, alertes, fronts, ladder: [], grafcet: null, tm: [], cp: [] };
+    const C = { P, inv, erreurs, alertes, fronts, ladder: [], grafcet: null, fbd: null, st: null, tm: [], cp: [] };
     const res = (v) => resoudre(v, inv);
     const nomR = (a) => (P.noms[a] ? `${P.noms[a]} (${a})` : a);
     if (P.lang === "ladder") {
@@ -291,6 +476,126 @@
         for (const li of lignes) for (const cs of li.c) if (cs && cs.a === "%S6") C.horloge = true;
       });
       for (const [a, L] of ecrit) if (L.length > 1) alertes.push({ ou: { r: L[L.length - 1] - 1 }, texte: `${nomR(a)} a une bobine dans plusieurs réseaux (${L.join(", ")}) : seule la dernière compte. Réunis les conditions dans un seul réseau, ou utilise S et R.` });
+    } else if (P.lang === "fbd") {
+      const ecrit = new Map();
+      C.fbd = P.fbd.map((R, ri) => {
+        if (!R.e && !(R.s && R.s.v && R.s.t !== "ana")) return null;   // un réseau encore vide : ignoré
+        const err = (ou, t) => erreurs.push({ ou: Object.assign({ r: ri }, ou), texte: `Réseau ${ri + 1} : ${t}` });
+        function comp(b, path, facultatif) {
+          if (!b) { if (!facultatif) err({ p: path.join(".") }, "une entrée n'est pas branchée : touche-la pour y mettre une variable ou un bloc."); return { t: "vide" }; }
+          const ou = { p: path.join(".") };
+          if (b.t === "var") {
+            if (!b.v) { err(ou, "une variable n'a pas de nom."); return { t: "vide" }; }
+            const a = res(b.v);
+            if (!a) { err(ou, `« ${b.v} » n'est ni une adresse (%I0.0…) ni un mnémonique de la table.`); return { t: "vide" }; }
+            const s = sorteAdr(a);
+            if (!/^(I|Q|M|X|TM|C|S)$/.test(s)) { err(ou, `${a} est un nombre : compare-le avec un bloc de comparaison.`); return { t: "vide" }; }
+            if (s === "X") alertes.push({ ou: Object.assign({ r: ri }, ou), texte: `Réseau ${ri + 1} : ${a} est une étape de GRAFCET, mais le programme est un logigramme (elle reste à 0).` });
+            if (a === "%S6") C.horloge = true;
+            return { t: "var", a, n: !!b.n };
+          }
+          if (b.t === "cmp") {
+            let a = res(b.v);
+            if (!b.v || !a) { err(ou, b.v ? `« ${b.v} » n'est ni une adresse ni un mnémonique de la table.` : "la comparaison n'a pas de valeur à comparer (%C0.V…)."); return { t: "vide" }; }
+            if (sorteAdr(a) === "C") a += ".V";
+            if (!/^(CV|QW)$/.test(sorteAdr(a))) { err(ou, `on compare un nombre (la valeur d'un compteur, %C0.V, ou la consigne %QW0), pas ${a}.`); return { t: "vide" }; }
+            return { t: "cmp", a, op: b.op, x: b.x };
+          }
+          const o = { t: b.t, a: b.a.map((x, i) => comp(x, path.concat(i), b.t === "ctu" && i === 1)) };
+          if (b.t === "ton" || b.t === "tof" || b.t === "ctu") {
+            const a = res(b.v), k = b.t === "ctu" ? "C" : "TM";
+            if (!a || sorteAdr(a) !== k) err(ou, b.t === "ctu" ? (b.v ? `un compteur s'appelle %C0, %C1…, pas « ${b.v} ».` : "donne une adresse au compteur (%C0, %C1…).") : (b.v ? `une temporisation s'appelle %TM0, %TM1…, pas « ${b.v} ».` : "donne une adresse à la temporisation (%TM0, %TM1…)."));
+            else {
+              o.n = numAdr(a); o.p = b.p;
+              const L = b.t === "ctu" ? C.cp : C.tm;
+              if (L[o.n] && L[o.n].r !== ri) alertes.push({ ou: Object.assign({ r: ri }, ou), texte: `Réseau ${ri + 1} : ${a} est déjà utilisé au réseau ${L[o.n].r + 1}.` });
+              L[o.n] = b.t === "ctu" ? { r: ri, p: b.p } : { r: ri, t: b.t, p: b.p };
+            }
+          }
+          return o;
+        }
+        const e = comp(R.e, []);
+        const s = R.s, ou = { p: "s" };
+        let so = null;
+        const a = s.t === "ana" ? "%QW0" : res(s.v), k = sorteAdr(a);
+        if (!a) err(ou, s.v ? `« ${s.v} » n'est ni une adresse ni un mnémonique de la table.` : "la sortie n'a pas de variable.");
+        else if ((s.t === "bob" || s.t === "s") && k !== "Q" && k !== "M") err(ou, `une sortie commande %Q0.x ou un bit %Mx, pas ${a}.`);
+        else if (s.t === "r" && !/^(Q|M|TM|C)$/.test(k)) err(ou, `R remet à 0 une sortie, un bit, une tempo ou un compteur, pas ${a}.`);
+        else {
+          so = Object.assign({}, s, { a });
+          if (s.t === "bob") { const L = ecrit.get(a) || []; L.push(ri + 1); ecrit.set(a, L); }
+        }
+        return { e, s: so };
+      });
+      for (const [a, L] of ecrit) if (L.length > 1) alertes.push({ ou: { r: L[L.length - 1] - 1, p: "s" }, texte: `${nomR(a)} est la sortie de plusieurs réseaux (${L.join(", ")}) : seule la dernière compte. Réunis les conditions dans un seul réseau (un bloc OU), ou utilise S et R.` });
+    } else if (P.lang === "st") {
+      let L = null;
+      try { L = lireST(P.st); }
+      catch (x) { erreurs.push({ ou: { ligne: x.ligne || 1 }, texte: `Ligne ${x.ligne || 1} : ${x.message}` }); }
+      if (L) {
+        const errL = (ligne, t) => erreurs.push({ ou: { ligne }, texte: `Ligne ${ligne} : ${t}` });
+        const appels = new Map();
+        function var_(n, ligne) {
+          const a = res(n.v);
+          if (!a) { errL(ligne, `« ${n.v} » n'est ni une adresse (%I0.0…) ni un mnémonique de la table.`); return { k: "nb", v: 0 }; }
+          if (sorteAdr(a) === "X") alertes.push({ ou: { ligne }, texte: `Ligne ${ligne} : ${a} est une étape de GRAFCET, mais le programme est en texte structuré (elle reste à 0).` });
+          if (a === "%S6") C.horloge = true;
+          return { k: "var", a };
+        }
+        function ex(n, ligne) {
+          switch (n.k) {
+            case "nb": return n;
+            case "var": return var_(n, n.ligne || ligne);
+            case "non": return { k: "non", e: ex(n.e, ligne) };
+            case "front": return { k: "front", f: n.f, e: ex(n.e, ligne), id: n.id };
+            default: return { k: n.k, op: n.op, g: ex(n.g, ligne), d: ex(n.d, ligne) };
+          }
+        }
+        function adrBloc(arg, k, nom, ligne) {
+          const a = arg && arg.e && arg.e.k === "var" ? res(arg.e.v) : null;
+          if (!a || sorteAdr(a) !== k) { errL(ligne, `${nom}( … ) commence par ${k === "TM" ? "une temporisation : TON(%TM0, condition, T#3S);" : "un compteur : CTU(%C0, comptage, remise_a_zero, 5);"}`); return -1; }
+          return numAdr(a);
+        }
+        function nombreArg(arg, ligne, quoi) {
+          if (!arg || arg.e.k !== "nb") { errL(ligne, `${quoi} est un nombre écrit tel quel (T#3S, 5…).`); return null; }
+          return arg.e.v;
+        }
+        function argsDe(args, noms) {   // positionnels, ou nommés (IN := …, PT := …)
+          const r = [];
+          args.forEach((x, i) => { const j = x.nom ? noms.indexOf(x.nom) : i; if (j >= 0) r[j] = x; });
+          return r;
+        }
+        function inst(n) {
+          if (n.k === "si") return { k: "si", ligne: n.ligne, br: n.br.map((b) => ({ c: ex(b.c, b.ligne), ligne: b.ligne, corps: b.corps.map(inst) })), sinon: n.sinon ? n.sinon.map(inst) : null };
+          if (n.k === "aff") {
+            const a = res(n.v), k = sorteAdr(a);
+            if (!a) errL(n.ligne, `« ${n.v} » n'est ni une adresse ni un mnémonique de la table.`);
+            else if (k === "I") errL(n.ligne, `on n'écrit pas dans une entrée (${nomR(a)}) : seulement dans une sortie %Q0.x, un bit %Mx ou la consigne %QW0.`);
+            else if (k === "TM" || k === "C" || k === "CV") errL(n.ligne, `${nomR(a)} se commande avec ${k === "TM" ? "TON( … ) ou TOF( … )" : "CTU( … )"}, pas avec « := ».`);
+            else if (!/^(Q|M|QW)$/.test(k)) errL(n.ligne, `on n'écrit pas dans ${a}.`);
+            return { k: "aff", a: a && /^(Q|M|QW)$/.test(k) ? a : null, e: ex(n.e, n.ligne), ligne: n.ligne };
+          }
+          const nom = n.k.toUpperCase();
+          if (n.k === "ton" || n.k === "tof") {
+            const A = argsDe(n.args, ["TM", "IN", "PT"]);
+            if (n.args.length !== 3) errL(n.ligne, `${nom} attend trois choses : ${nom}(%TM0, condition, T#3S);`);
+            const num = adrBloc(A[0], "TM", nom, n.ligne), pt = nombreArg(A[2], n.ligne, "la durée (PT)");
+            if (num >= 0) {
+              if (appels.has("TM" + num) && appels.get("TM" + num) !== n.ligne) alertes.push({ ou: { ligne: n.ligne }, texte: `Ligne ${n.ligne} : %TM${num} est déjà commandée ligne ${appels.get("TM" + num)}.` });
+              appels.set("TM" + num, n.ligne);
+              if (pt != null) C.tm[num] = { r: n.ligne, t: n.k, p: Math.max(0.1, Math.min(3600, pt)) };
+            }
+            return { k: n.k, n: num, e: A[1] ? ex(A[1].e, n.ligne) : { k: "nb", v: 0 }, p: pt == null ? 1 : Math.max(0.1, Math.min(3600, pt)), ligne: n.ligne };
+          }
+          // CTU(%C0, comptage, remise à zéro, valeur à atteindre)
+          const A = argsDe(n.args, ["C", "CU", "R", "PV"]);
+          if (n.args.length !== 4) errL(n.ligne, "CTU attend quatre choses : CTU(%C0, comptage, remise_a_zero, 5);");
+          const num = adrBloc(A[0], "C", nom, n.ligne), pv = nombreArg(A[3], n.ligne, "la valeur à atteindre (PV)");
+          if (num >= 0 && pv != null) C.cp[num] = { r: n.ligne, p: Math.max(1, Math.min(9999, Math.round(pv))) };
+          return { k: "ctu", n: num, cu: A[1] ? ex(A[1].e, n.ligne) : { k: "nb", v: 0 }, r: A[2] ? ex(A[2].e, n.ligne) : { k: "nb", v: 0 }, p: pv == null ? 1 : Math.max(1, Math.min(9999, Math.round(pv))), ligne: n.ligne };
+        }
+        C.st = { corps: L.corps.map(inst), nFront: L.nFront };
+      }
     } else {
       const G = P.grafcet, nums = new Set(G.etapes.map((e) => e.n));
       if (!G.etapes.some((e) => e.init)) erreurs.push({ ou: { e: -1 }, texte: "Aucune étape initiale : coche « initiale » pour l'étape de départ (souvent l'étape 0)." });
@@ -340,7 +645,8 @@
     const TM = [], CP = [];
     for (let k = 0; k < NTM; k++) TM.push({ in: false, t0: 0, q: false, p: 0, sorte: "ton" });
     for (let k = 0; k < NCP; k++) CP.push({ v: 0, p: 0, cu: false });
-    const X = new Set(), depuis = new Map(), memC = new Map(), memF = new Map();
+    const X = new Set(), depuis = new Map(), memC = new Map(), memF = new Map(), memB = new Map(), memS = new Map();
+    const comparer = (v, op, w) => { switch (op) { case "=": return v === w; case "<>": return v !== w; case "<": return v < w; case ">": return v > w; case "<=": return v <= w; case ">=": return v >= w; } return false; };
     let flux = [];
 
     function lire(a) {
@@ -437,6 +743,71 @@
       });
     }
 
+    /* Logigramme : chaque réseau, dans l'ordre ; toutes les entrées sont calculées (les fronts et les tempos des
+       branches gardent leur mémoire), puis la sortie ; vals : la valeur de chaque bloc, pour la vue en direct */
+    function bloc(b, cle, vals) {
+      let r = false;
+      if (b.t === "var") r = b.n ? !lire(b.a) : !!lire(b.a);
+      else if (b.t === "cmp") r = comparer(Number(lire(b.a)), b.op, b.x);
+      else if (b.t !== "vide") {
+        const v = b.a.map((x, i) => (x ? bloc(x, cle + "." + i, vals) : false));
+        switch (b.t) {
+          case "et": r = v.every(Boolean); break;
+          case "ou": r = v.some(Boolean); break;
+          case "xor": r = v[0] !== v[1]; break;
+          case "non": r = !v[0]; break;
+          case "fm": case "fd": { const prev = memB.has(cle) ? memB.get(cle) : v[0]; memB.set(cle, v[0]); r = b.t === "fm" ? v[0] && !prev : !v[0] && prev; break; }
+          case "sr": case "rs": { let q = !!memB.get(cle); if (b.t === "sr") { if (v[0]) q = true; else if (v[1]) q = false; } else { if (v[1]) q = false; else if (v[0]) q = true; } memB.set(cle, q); r = q; break; }
+          case "ton": case "tof": if (b.n != null) { tempo(TM[b.n], v[0], b.t, b.p * 1000); r = TM[b.n].q; } break;
+          case "ctu": if (b.n != null) { const c = CP[b.n]; c.p = b.p; if (v[1]) c.v = 0; else if (v[0] && !c.cu) c.v = Math.min(9999, c.v + 1); c.cu = v[0]; r = c.p > 0 && c.v >= c.p; } break;
+        }
+      }
+      if (vals) vals[cle] = r;
+      return r;
+    }
+    function cycleFbd() {
+      flux = C.fbd.map((R, ri) => {
+        if (!R) return null;
+        const vals = {}, pw = bloc(R.e, String(ri), vals);
+        if (R.s) sortie(R.s, pw);
+        vals.s = pw;
+        return vals;
+      });
+    }
+    /* Texte structuré : les instructions dans l'ordre, à chaque cycle ; flux : les lignes exécutées */
+    function valST(n) {
+      switch (n.k) {
+        case "nb": return n.v;
+        case "var": { const v = lire(n.a); return typeof v === "boolean" ? (v ? 1 : 0) : Number(v) || 0; }
+        case "non": return valST(n.e) ? 0 : 1;
+        case "front": { const cur = !!valST(n.e), prev = memS.has(n.id) ? memS.get(n.id) : cur; memS.set(n.id, cur); return (n.f === "re" ? cur && !prev : !cur && prev) ? 1 : 0; }
+        case "ou": { const g = valST(n.g), d = valST(n.d); return g || d ? 1 : 0; }
+        case "et": { const g = valST(n.g), d = valST(n.d); return g && d ? 1 : 0; }
+        case "xor": return !!valST(n.g) !== !!valST(n.d) ? 1 : 0;
+        case "cmp": return comparer(valST(n.g), n.op, valST(n.d)) ? 1 : 0;
+        case "op": {
+          const g = valST(n.g), d = valST(n.d);
+          switch (n.op) { case "+": return g + d; case "-": return g - d; case "*": return g * d; case "/": return d === 0 ? 0 : g / d; case "MOD": return d === 0 ? 0 : g % d; }
+        }
+      }
+      return 0;
+    }
+    function execST(L, lignes) {
+      for (const n of L) {
+        if (n.k === "si") {
+          let fait = false;
+          for (const b of n.br) { lignes.add(b.ligne); if (valST(b.c)) { execST(b.corps, lignes); fait = true; break; } }
+          if (!fait && n.sinon) execST(n.sinon, lignes);
+          continue;
+        }
+        lignes.add(n.ligne);
+        if (n.k === "aff") { if (!n.a) continue; const v = valST(n.e); if (n.a === "%QW0") aq = Math.max(0, Math.min(10, Math.round(v * 100) / 100)); else ecrire(n.a, !!v); }
+        else if (n.k === "ton" || n.k === "tof") { if (n.n >= 0) tempo(TM[n.n], !!valST(n.e), n.k, n.p * 1000); }
+        else if (n.k === "ctu") { if (n.n < 0) continue; const c = CP[n.n], cu = !!valST(n.cu); c.p = n.p; if (valST(n.r)) c.v = 0; else if (cu && !c.cu) c.v = Math.min(9999, c.v + 1); c.cu = cu; }
+      }
+    }
+    function cycleSt() { const lignes = new Set(); if (C.st) execST(C.st.corps, lignes); flux = [...lignes].sort((a, b) => a - b); }
+
     /* GRAFCET */
     function activer(n) {
       const e = C.grafcet.etapes.find((x) => x.n === n); if (!e) return;
@@ -488,6 +859,8 @@
       s += "|"; for (const x of CP) s += x.v + ",";
       s += "|"; for (const [k, v] of memC) s += k + (v ? "1" : "0");
       s += "|"; for (const [k, v] of memF) s += k + (v ? "1" : "0");
+      s += "|"; for (const [k, v] of memB) s += k + (v ? "1" : "0");
+      s += "|"; for (const [k, v] of memS) s += k + (v ? "1" : "0");
       return s;
     }
     function demarrer(tt) {
@@ -497,7 +870,7 @@
       for (const x of CP) Object.assign(x, { v: 0, cu: false });
       for (const [n, c] of C.tm.entries()) if (c) { TM[n].p = c.p * 1000; TM[n].sorte = c.t; }
       for (const [n, c] of C.cp.entries()) if (c) CP[n].p = c.p;
-      X.clear(); depuis.clear(); memC.clear(); memF.clear(); flux = [];
+      X.clear(); depuis.clear(); memC.clear(); memF.clear(); memB.clear(); memS.clear(); flux = [];
       if (C.grafcet) for (const e of C.grafcet.etapes) if (e.init) { X.add(e.n); depuis.set(e.n, t); }
       if (C.grafcet) for (const e of C.grafcet.etapes) if (e.init) activer(e.n);
     }
@@ -506,7 +879,7 @@
       for (let k = 0; k < NE; k++) I[k] = !!(entrees && entrees[k]);
       let avant = texteEtat(), n = 0;
       for (; n < 60; n++) {
-        if (C.P.lang === "ladder") cycleLadder(); else cycleGrafcet();
+        if (C.P.lang === "ladder") cycleLadder(); else if (C.P.lang === "fbd") cycleFbd(); else if (C.P.lang === "st") cycleSt(); else cycleGrafcet();
         const apres = texteEtat();
         if (apres === avant) break;
         avant = apres;
@@ -547,6 +920,7 @@
   const nomOu = (a, noms) => (noms && noms[a] ? noms[a] : a);
 
   const API = { NE, NS, COLS, LIGNES_MAX, canon, sorteAdr, numAdr, nomValide, tableInverse, resoudre, adresses,
-    progDefaut, reseauVide, ligneVide, validerProg, listeEtapes, parser, lexer, compiler, analyser, creerAutomate, nomOu };
+    progDefaut, reseauVide, ligneVide, validerProg, listeEtapes, parser, lexer, compiler, analyser, creerAutomate, nomOu,
+    BLOCS, reseauVideF, validerBloc, lireST, lexST };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasAutomate = API;
 })(typeof window !== "undefined" ? window : globalThis);
