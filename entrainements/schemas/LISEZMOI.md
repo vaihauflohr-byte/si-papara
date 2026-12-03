@@ -13,11 +13,15 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
 
 ## Où la trouver sur le site
 
-- **BTS 1 et BTS 2** (STI et ADM) : une carte « Atelier schémas » sur le tableau de bord, avec le nombre de défis réussis.
+- **BTS 1 et BTS 2** (STI et ADM) : sur le tableau de bord rangé par unité d'épreuve (2 décembre), « Trouver la panne » sous U51
+  (les dépannages) et, sous U61 · U62, « Schémas des projets » (BTS 2 : le parcours « Projets BTS ») ou « Atelier schémas »
+  (BTS 1), avec le nombre de défis réussis.
 - **Terminale SI** : une tuile dans « Aller plus loin », avec les outils du bac.
 - Liens directs, pour un exercice donné en classe :
   - un défi : `entrainements/schemas.html#defi=d2-maintien` (identifiants plus bas) ;
-  - un exemple : `entrainements/schemas.html#exemple=etoile-triangle`.
+  - un exemple : `entrainements/schemas.html#exemple=etoile-triangle` ;
+  - la liste des défis : `#defis` ; un parcours : `#defis=projets` (identifiants des parcours : `PARCOURS`) ; les dépannages :
+    `#depannages` (la fenêtre s'ouvre à la bonne section).
 
 ## Comment l'élève s'en sert
 
@@ -1219,6 +1223,8 @@ Dans la page, `window.SchemasAtelier` donne accès au schéma et à la simulatio
 | `schemas:defistats:<nom>` | pour chaque défi pas encore réussi : essais ratés, indice ouvert, début |
 | `schemas:envois:<nom>` | les défis réussis déjà partis dans le suivi du professeur |
 | `schemas:nbdefis` | nombre de défis (pour « n / 35 » sur le tableau de bord) |
+| `schemas:parcours` | les parcours de défis et leurs identifiants (`[[id, [défis…]], …]`) : le tableau de bord compte les défis « Projets BTS » réussis (tuile « Schémas des projets », sous U61 · U62) |
+| `schemas:nbdep` | nombre de dépannages (tuile « Trouver la panne », sous U51) |
 | `schemas:copies` | « Mes schémas » (30 copies au plus ; une copie est faite automatiquement avant d'ouvrir un exemple ou un fichier) |
 | `schemas:dernier` | ce qui était ouvert (schéma libre ou défi), pour y revenir |
 | `schemas:folio` | le repérage du folio est affiché (`true`) ou non |

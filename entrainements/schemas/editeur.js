@@ -3257,10 +3257,10 @@
     const P = progres(), n = X.DEFIS.filter((d) => P[d.id]).length, prochainDefi = X.DEFIS.find((d) => !P[d.id]);
     $("d-defis-c").innerHTML = `<p class="discret">Chaque défi part d'un schéma à compléter. « Vérifier » rejoue des essais sur ton schéma (appuyer sur S2, surcharge…) et te dit ce qui ne va pas. ${n ? `<b>${n} défi${n > 1 ? "s" : ""} réussi${n > 1 ? "s" : ""} sur ${X.DEFIS.length}.</b>` : ""} Ta progression reste dans ce navigateur${QUI !== "local" ? ` (${esc(QUI)})` : ""}.</p>
       ${prochainDefi ? `<div class="rang"><button class="btn" type="button" id="df-reprendre" data-dfgo="${prochainDefi.id}">${n ? "Continuer" : "Commencer"} : défi ${X.DEFIS.indexOf(prochainDefi) + 1} · ${esc(prochainDefi.titre)} →</button></div>` : `<div class="bravo">Tous les défis sont réussis. Bravo !</div>`}
-      ${groupesDefis().map(({ G, i, L }) => (G ? `<h3 class="df-parcours">${i + 1}. ${esc(G.nom)} <span>· ${L.filter((d) => P[d.id]).length} sur ${L.length} réussi${L.length > 1 ? "s" : ""}</span></h3><p class="discret df-parcours-r">${esc(G.resume)}</p>` : "") +
+      ${groupesDefis().map(({ G, i, L }) => (G ? `<h3 class="df-parcours" data-parcours="${esc(G.id)}">${i + 1}. ${esc(G.nom)} <span>· ${L.filter((d) => P[d.id]).length} sur ${L.length} réussi${L.length > 1 ? "s" : ""}</span></h3><p class="discret df-parcours-r">${esc(G.resume)}</p>` : "") +
         `<div class="cartes">${L.map((d) => { const k = X.DEFIS.indexOf(d); return `<button class="carte-x${d === prochainDefi ? " df-ensuite" : ""}" type="button" data-df="${d.id}"><div class="ap">${apercu(d.depart())}</div><span class="etq${P[d.id] ? " fait" : ""}">Défi ${k + 1} · ${"●".repeat(d.niveau)}${"○".repeat(3 - d.niveau)}${P[d.id] ? ` · ${nf(noteReussie(d.id))}/20 ✓` : ""}</span><b>${esc(d.titre)}</b><span>${esc(d.resume)}</span></button>`; }).join("")}</div>`).join("")}`;
     const PD = lire(CLE.depProgres) || {};
-    $("d-defis-c").insertAdjacentHTML("beforeend", `<h3 style="margin-top:18px">Dépannage : trouve la panne</h3><p class="discret">Un schéma juste, avec une panne cachée au hasard (fil coupé, contact, bobine, fusible…). Les fils ne montrent pas la tension : on cherche avec le <b>voltmètre</b>, comme en vrai.</p>
+    $("d-defis-c").insertAdjacentHTML("beforeend", `<h3 style="margin-top:18px" data-section="depannages">Dépannage : trouve la panne</h3><p class="discret">Un schéma juste, avec une panne cachée au hasard (fil coupé, contact, bobine, fusible…). Les fils ne montrent pas la tension : on cherche avec le <b>voltmètre</b>, comme en vrai.</p>
       <div class="cartes">${X.DEPANNAGES.map((d, k) => `<button class="carte-x" type="button" data-dp="${d.id}"><div class="ap">${apercu(d.base())}</div><span class="etq${PD[d.id] ? " fait" : ""}">${PD[d.id] ? "Trouvé ✓" : "Dépannage " + (k + 1)} · ${"●".repeat(d.niveau)}${"○".repeat(3 - d.niveau)}</span><b>${esc(d.titre)}</b><small>${esc(d.resume)}</small></button>`).join("")}</div>`);
     const PL = lire(CLE.lecProgres) || {};
     $("d-defis-c").insertAdjacentHTML("beforeend", `<h3 style="margin-top:18px">Lecture de schéma : clique pour répondre</h3><p class="discret">Des questions sur un schéma du cours (« Clique sur le contact d'auto-maintien »…) : tu réponds en cliquant sur l'appareil. Deux essais par question.</p>
@@ -3993,11 +3993,15 @@
 
   /* ---------- démarrage ---------- */
   garder("schemas:nbdefis", X.DEFIS.length);   // lu par le tableau de bord du site (assets/app.js) : « n / 15 défis réussis »
+  garder("schemas:parcours", (X.PARCOURS || []).map((P) => [P.id, P.defis]));   // de même : les défis de chaque parcours (« Projets BTS » rangé sous U61 · U62)
+  garder("schemas:nbdep", X.DEPANNAGES.length);
   construirePalette();
   if (session && session.nom) $("sc-qui").textContent = session.nom;
   new ResizeObserver(() => appliquerVue()).observe(vueEl);
   function depart() {
     const h = location.hash.replace(/^#/, ""), m = /^(defi|exemple|depannage|lecture|service)=([\w-]+)$/.exec(h), mp = /^panne=([\w-]+)$/.exec(h), mc = /^complet=([\w-]+)$/.exec(h);
+    const md = /^(defis|depannages)(?:=([\w-]+))?$/.exec(h);   // liens du tableau de bord : la liste des défis (ou un parcours), les dépannages
+    if (md) { departSans(); setTimeout(() => { ouvrirDefis(); setTimeout(() => { const c = $("d-defis-c"), el = c && (md[1] === "depannages" ? c.querySelector('[data-section="depannages"]') : md[2] ? c.querySelector(`[data-parcours="${md[2]}"]`) : null); if (el) { el.style.scrollMarginTop = "78px"; el.scrollIntoView({ block: "start" }); } }, 120); }, 60); return; }   // sous l'en-tête collant de la fenêtre
     const mk = /^cables(?:=([\w-]+))?$/.exec(h);
     if (mk) { departSans(); setTimeout(() => ouvrirDimLien(mk[1]), 60); return; }
     const ms = /^solaire(?:=([\w-]+))?$/.exec(h);
