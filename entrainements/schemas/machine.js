@@ -870,6 +870,47 @@
     if (/marche|d[ée]part|dcy|start/.test(n)) return "vert";
     return x.type === "bp_nf" ? "rouge" : "vert";
   };
+  /* LES VRAIES ARMOIRES DU LABO (2 décembre, Olivier : « est-ce que tu respectes le visuel réel des armoires ? ») : pour la
+     station de pompage SPBE-C (Deltalab : son coffret de confinement) et la salle de spectacle 3SA (Ateliers de Villetaneuse :
+     son armoire de gestion d'énergie), la porte est dessinée d'après leurs dossiers techniques, chaque bouton et chaque voyant
+     à sa place, avec sa plaque gravée. Un poste prend l'appareil du schéma qui porte son repère (un voyant : son nom, sinon
+     son repère ; la lampe d'un bouton lumineux : le voyant nommé d'après lui, « S1 : en énergie ») ; s'il n'y en a pas, il
+     est dessiné quand même, grisé : il n'est pas câblé dans ce schéma. La vraie porte n'est prise que si le schéma a la
+     partie opérative du système et au moins la moitié de ses boutons ; sinon, c'est l'armoire générique. */
+  const PO_ = (lib, f, ref, nom) => ({ lib, f, ref: ref || "", nom: nom || null });
+  const VRAIES = [
+    { po: "spbe", cls: "spbe", marque: "Coffret de confinement",
+      // la zone 3, en bas de la porte (folio 06 « implantation coffret » de la platine Zelio pour Papara) : en haut, des boutons
+      // lumineux verts ; en bas, des têtes noires, un bouchon et le bouton tournant MANU / AUTO
+      z3: { titre: "Station de pompage SPBE", rangs: [
+        [PO_("POMPE 1|MARCHE", "lum", "S5"), PO_("POMPE 2|MARCHE", "lum", "S7"), PO_("POMPE 3|MARCHE", "lum", "S8"), PO_("DÉFAUT|acquittement", "lum", "S3"), PO_("DCY|départ cycle", "lum", "S11"), PO_("MISE EN|ÉNERGIE", "lum", "S1")],
+        [PO_("POMPE 1|ARRÊT", "noir", "S6"), PO_("", "bouchon"), PO_("POMPE 2 3|ARRÊT", "noir", "S9"), PO_("MODE DE MARCHE|MANU · AUTO", "tournant", "S4"), PO_("ACY|arrêt cycle", "noir", "S12"), PO_("MISE HORS|ÉNERGIE", "noir", "S2")]] },
+      // par la vitre, la platine (Legrand 36019, 550 × 750 mm) : U1, F5, F2, F1 ; le module U7 et les relais de niveau U2 à U6 ;
+      // KA1, Q1, Q2, F4 ; KM1, KM2, KM3, F3. Au-dessus, la zone de sécurité du coffret (son différentiel, son transformateur).
+      platine: [["U1", "F5", "F2", "F1"], ["U7", "U2", "U3", "U4", "U5", "U6"], ["KA1", "Q1", "Q2", "F4"], ["KM1", "KM2", "KM3", "F3"]],
+      securite: ["Q0", "T1"] },
+    { po: "salle", cls: "sal", marque: "Armoire de gestion d'énergie",
+      // la face avant (dossier technique : « Face avant de l'armoire de la salle », « Emplacement des commandes »)
+      blocs: [
+        ["mise en service", [[PO_("SOUS TENSION", "voy blanc", "H1", /sous tension/i), PO_("DÉFAUT|D'ISOLEMENT", "voy rouge", "H13", /isolement/i)],
+          [PO_("TEST LAMPES", "bp blanc"), PO_("ARRÊT D'URGENCE|GÉNÉRAL", "au", "AU"), PO_("ARU|VERROUILLAGE", "voy jaune", "H5", /verrouill/i)],
+          [PO_("MANU", "voy vert", "H19", /manu/i), PO_("MARCHE", "bp vert", "S4"), PO_("EN SERVICE", "voy vert", "H6", /en service/i), PO_("ARRÊT", "bp rouge", "S3"), PO_("SIMU", "voy vert", "H20", /simu/i)]]],
+        ["désenfumage · pupitre", [[PO_("", "desenf"), PO_("DÉSENFUMAGE", "voy rouge", "H3", /d[ée]senfum/i), PO_("", "uniop")]]],
+        ["éclairage", [[PO_("MARCHE", "bp vert", "S5"), PO_("ÉCLAIRAGE", "voy vert", "H8", /^[ée]clairage/i), PO_("ARRÊT", "bp rouge", "S6")]]],
+        ["chauffage", [[PO_("MARCHE", "bp vert", "S8"), PO_("ARRÊT", "bp rouge", "S9"), PO_("CHAUFFAGE", "voy vert", "H10", /^chauffage/i), PO_("CHAUFFAGE", "com", "S7"), PO_("SOUFFLAGE", "voy vert", "H9", /^soufflage/i), PO_("DÉFAUT|SOUFFLAGE", "voy rouge", "H17", /d[ée]faut soufflage/i)]]],
+        ["extraction", [[PO_("MARCHE", "bp vert", "S11"), PO_("ARRÊT", "bp rouge", "S12"), PO_("PV", "voy vert", "H11", /\bPV\b/), PO_("EXTRACTION", "com", "S10"), PO_("MARCHE", "bp vert", "S13"), PO_("ARRÊT", "bp rouge", "S14"), PO_("GV", "voy vert", "H12", /\bGV\b/), PO_("DÉFAUT|EXTRACTION", "voy rouge", "H16", /d[ée]faut extraction/i)]]]],
+      cote: PO_("IP|VERROUILLÉS", "voy jaune", "H15", /proximit/i),   // sur le côté gauche de l'armoire (repère 14 du dossier)
+      balises: [["H0", "#f8f9fa", "blanche : armoire sous tension"], ["H7", "#2fb344", "verte : armoire en service"], ["H18", "#f08c00", "orange : porte ouverte"], ["H14", "#e03131", "rouge : défaut en IT"]] }];
+  const postesDe = (m) => (m.z3 ? m.z3.rangs : m.blocs.flatMap((b) => b[1])).flat();
+  function vraieDe() {
+    const P = S.schema.pieces;
+    for (const m of VRAIES) {
+      if (!P.some((x) => x.type === m.po)) continue;
+      const B = postesDe(m).filter((p) => p.ref && /^(lum|noir|tournant|bp|au|com)/.test(p.f));
+      if (B.filter((p) => P.some((x) => x.ref === p.ref && RE_BOUTON.test(x.type))).length * 2 >= B.length) return m;
+    }
+    return null;
+  }
   function armoire() {
     const vus = new Set(), tri = (a, b) => a.ref.localeCompare(b.ref, "fr", { numeric: true }), hab = tableau();
     const ceux = (f, n) => { const L = []; for (const x of S.schema.pieces) if (x.ref && f(x) && !vus.has(x.ref)) { vus.add(x.ref); L.push(x); } return L.sort(tri).slice(0, n); };
@@ -938,6 +979,91 @@
       + `${IR.map((x) => `<span class="ar-e"><button type="button" class="ar-irve" data-ma="basculer" data-ref="${esc(x.ref)}" data-irve="${esc(x.ref)}" aria-pressed="false" aria-label="${esc(x.ref)} : borne de recharge" title="${esc(x.ref)} : borne de recharge (clique : brancher ou débrancher la voiture)"><i></i><u></u></button>${rf(x)}</span>`).join("")}</div></div>` : "";
     const aide = hab ? `<b>Le tableau.</b> Les disjoncteurs se manœuvrent par leur levier${MUR.length || IR.length ? ` ; dessous, ${MUR.length ? "les interrupteurs des pièces" : "la borne de recharge"} se ${MUR.length + IR.length > 1 ? "cliquent" : "clique"}` : ""}.`
       : "<b>L'armoire.</b> Les boutons de la porte, la poignée et les appareils des rails se cliquent ; clique sur une étiquette pour écrire le nom de l'élément.";
+    // les vraies armoires du labo : la porte comme la vraie (voir VRAIES)
+    const vm = !hab && vraieDe();
+    if (vm) {
+      const P = S.schema.pieces, deja = new Set();
+      const piece = (ref, re) => (ref ? P.find((x) => x.ref === ref && re.test(x.type)) || null : null);
+      const nomV = (x) => net(M.parametres(x).nom);
+      const lampe = (p) => { const L = P.filter((x) => x.type === "voyant" && x.ref);
+        if (p.nom) { const v = L.find((x) => p.nom.test(nomV(x))); if (v) return v; }
+        return p.f === "lum" ? L.find((x) => new RegExp("^" + p.ref + "\\b").test(nomV(x))) || null : L.find((x) => x.ref === p.ref) || null; };
+      const grave = (t) => `<span class="ar-gr">${t ? t.split("|").map(esc).join("<br>") : "&nbsp;"}</span>`;
+      const pasCable = (r, quoi) => `${r ? r + " : " : ""}${quoi} (pas câblé dans ce schéma)`;
+      const COUL = { blanc: "#f8f9fa", rouge: "#e03131", vert: "#2fb344", jaune: "#fab005" };
+      const poste = (p, bas) => {
+        const [genre, coul] = p.f.split(" "), refs = [];
+        let c = "";
+        if (genre === "bouchon") c = `<span class="ar-bouchon" title="Un bouchon : pas de bouton à cette place"></span>`;
+        else if (genre === "lum") {   // un bouton poussoir lumineux : on appuie dessus ; sa lampe est un voyant du schéma
+          const b = piece(p.ref, /^bp_/), v = lampe(p), l = `<i class="ar-lum"${v ? ` data-voy="${esc(v.ref)}"` : ""}></i>`;
+          c = b ? manoeuvre(b, "ar-bp lum", l) : `<span class="ar-bp lum${v ? "" : " nc"}" title="${esc(v ? `${p.ref} : seule sa lampe (${v.ref}) est câblée` : pasCable(p.ref, "bouton lumineux"))}">${l}</span>`;
+          refs.push(b ? b.ref : "", v ? v.ref : "");
+        } else if (genre === "noir" || genre === "bp") {
+          const b = piece(p.ref, /^bp_/), cls = genre === "noir" ? "noir" : coul;
+          c = b ? manoeuvre(b, "ar-bp " + cls, "<i></i>") : `<span class="ar-bp ${cls} nc" title="${esc(pasCable(p.ref, p.lib.replace("|", " ").toLowerCase() || "bouton"))}"><i></i></span>`;
+          refs.push(b ? b.ref : "");
+        } else if (genre === "tournant") {
+          const b = piece(p.ref, /^(selecteur|interrupteur)$/);
+          c = b ? manoeuvre(b, "ar-bp sel noir", "<i></i>") : `<span class="ar-bp sel noir nc" title="${esc(pasCable(p.ref, "bouton tournant"))}"><i></i></span>`;
+          refs.push(b ? b.ref : "");
+        } else if (genre === "com") {
+          const b = piece(p.ref, /^commutateur$/);
+          c = b ? manoeuvre(b, "ar-bp com", "<i></i>").replace('title="', `data-com="${esc(b.ref)}" title="${esc(M.positions(b).join(" / "))} · `) + `<output class="ar-pos" data-pos="${esc(b.ref)}">${esc(M.parametres(b).depart)}</output>`
+            : `<span class="ar-bp com nc" title="${esc(pasCable(p.ref, "commutateur"))}"><i></i></span>`;
+          refs.push(b ? b.ref : "");
+        } else if (genre === "au") {
+          const b = piece(p.ref, /^arret_urgence$/);
+          c = b ? manoeuvre(b, "ar-bp au cle", "<i></i>") : `<span class="ar-bp au cle nc" title="${esc(pasCable(p.ref, "arrêt d'urgence"))}"><i></i></span>`;
+          refs.push(b ? b.ref : "");
+        } else if (genre === "voy") {
+          const v = lampe(p);
+          c = `<i class="ar-voy${v ? "" : " nc"}"${v ? ` data-voy="${esc(v.ref)}"` : ""} style="--v:${COUL[coul] || COUL.vert}" title="${esc(v ? `${v.ref} : ${nomV(v) || "voyant"}` : pasCable(p.ref, "voyant"))}"></i>`;
+          refs.push(v ? v.ref : "");
+        } else if (genre === "desenf") c = `<span class="ar-legrand" title="Le déclencheur manuel d'alarme incendie (désenfumage) : pas câblé dans ce schéma"><i></i><b>Legrand</b></span>`;
+        else if (genre === "uniop") { const s = P.find((x) => x.type === "salle");
+          c = `<span class="ar-uniop eteint"${s ? ` data-uniop="${esc(s.id)}"` : ""} title="Le pupitre opérateur (UniOP) : la température que lit l'automate, la consigne"><output><span>θ - - -</span><span>C - - -</span></output><i class="f"><b>F1</b><b>F2</b><b>F3</b><b>F4</b></i></span>`; }
+        const R = refs.filter(Boolean); R.forEach((r) => deja.add(r));
+        const sans = !p.lib, gr = sans ? (genre === "bouchon" ? `<span class="ar-gr vide"></span>` : "") : grave(p.lib);   // le bouchon garde la place de sa plaque (la rangée reste alignée)
+        return `<span class="ar-p${genre === "uniop" ? " large" : ""}">${bas ? c + gr : gr + c}${R.length ? `<small class="ar-ref">${R.map(esc).join(" · ")}</small>` : p.ref ? `<small class="ar-ref nc">${esc(p.ref)}</small>` : ""}</span>`;
+      };
+      // ce que le schéma a de plus sur sa porte (un bouton ou un voyant ajouté) : une rangée à part, avec son étiquette
+      const ajoutes = () => { const L = [], vu2 = new Set(); for (const x of P) if (x.ref && (x.type === "voyant" || RE_BOUTON.test(x.type)) && !deja.has(x.ref) && !vu2.has(x.ref)) { vu2.add(x.ref); L.push(x); }
+        return L.length ? `<div class="ar-ajout"><span class="ar-ajout-t">ajoutés au schéma</span><div class="ar-rang">${L.sort(tri).slice(0, 12).map((x) => (x.type === "voyant" ? voyant(x) : bouton(x))).join("")}</div></div>` : ""; };
+      const MODS = /^(sectionneur|disjoncteur|disj_moteur|differentiel|fusible|transfo|transfo3|alim24|cpi|bobine|thermique|relais|tempo_travail|tempo_repos|telerupteur|ssr|module|rm4|automate|variateur|demarreur|teletrans)$/;
+      const mod = (ref) => { const x = P.find((y) => y.ref === ref && MODS.test(y.type)); if (!x || deja.has(ref)) return ""; deja.add(ref);
+        return RE_PROT.test(x.type) ? protection(x) : /^transfo/.test(x.type) ? transfo(x) : x.type === "alim24" ? alim24(x) : x.type === "cpi" ? cpi(x) : x.type === "bobine" ? km(x)
+          : x.type === "thermique" ? thermique(x) : SORTE_REL[x.type] ? relais(x) : x.type === "automate" ? api(x) : /^(variateur|demarreur)$/.test(x.type) ? vari(x) : x.type === "teletrans" ? tt(x) : ""; };
+      const reste = () => { const L = []; for (const x of P) if (x.ref && MODS.test(x.type) && !deja.has(x.ref) && !L.some((y) => y.ref === x.ref)) L.push(x); return L.sort(tri).map((x) => mod(x.ref)).join(""); };
+      let h;
+      if (vm.z3) {   // la station SPBE-C : la zone de sécurité en haut, la vitre et sa platine, la zone 3 en bas
+        const q0 = vm.securite.find((r) => P.some((x) => x.ref === r && RE_PROT.test(x.type)));
+        // la zone de sécurité (zone 1) est au coffret, pas à la platine de l'élève : dessinée telle quelle, elle ne se manœuvre pas ici
+        const z1 = `<div class="ar-entete ar-z1"><span class="ar-bp au deco" title="L'arrêt d'urgence du coffret : il coupe la platine (la chaîne de sécurité, bornes 7 et 8 de X1)"><i></i></span>`
+          + `<div class="ar-plq"><b class="ar-plq-t">${esc(vm.marque)}</b><div class="ar-plq-g">`
+          + `<span class="ar-p">${grave("MARCHE|PORTE OUVERTE")}<i class="ar-voy" style="--v:#e03131" title="Marche porte ouverte (clé n°421) : la platine sous tension, porte ouverte"></i></span><span></span>`
+          + `<span class="ar-p">${grave("SOUS|TENSION")}<i class="ar-voy"${q0 ? ` data-sous="${esc(q0)}"` : ""} style="--v:#f8f9fa" title="Sous tension : le coffret est alimenté${q0 ? ` (${esc(q0)} fermé)` : ""}"></i></span>`
+          + `<span class="ar-p">${grave("MARCHE PORTE|OUVERTE")}<span class="ar-cle deco" title="Bouton tournant à clé n°421 : marche porte ouverte (réservée au professeur)"><i></i></span><small class="ar-ref">n°421</small></span>`
+          + `<span class="ar-p">${grave("MARCHE PORTE|FERMÉE")}<span class="ar-cle deco" title="Bouton tournant à clé n°455 : marche porte fermée (ouvrir la porte coupe le 400 V)"><i></i></span><small class="ar-ref">n°455</small></span>`
+          + `<span class="ar-p">${grave("MISE EN|ÉNERGIE")}<span class="ar-bp vert deco" title="Mise en énergie du coffret : réarme son bloc logique de sécurité"><i></i></span></span>`
+          + `</div></div><span class="ar-ip" title="L'interrupteur principal du banc (il sert aussi de sectionneur)"><i></i></span></div>`;
+        const z3 = `<div class="ar-porte"><div class="ar-z3"><b class="ar-z3-t">${esc(vm.z3.titre)}</b><div class="ar-z3-g">${vm.z3.rangs.flat().map((p) => poste(p, false)).join("")}</div>${ajoutes()}</div></div>`;
+        const secu = vm.securite.map(mod).join(""), rangs = vm.platine.map((L) => L.map(mod).join("")).map(rail).join(""), plus = reste();
+        const vitre = `<div class="ar-vitre spbe"><div class="ar-x" title="Les connecteurs de la platine : X1 alimentation, X2 et X5 commande, X3 détecteurs, X4 pompes">${["X1", "X2", "X5", "X3", "X4"].map((x) => `<i>${x}</i>`).join("")}</div>`
+          + `<div class="ar-plat">${secu ? `<div class="ar-secu"><span>zone de sécurité du coffret</span>${rail(secu)}</div>` : ""}${rangs}${plus ? rail(plus) : ""}</div></div>`;
+        h = z1 + vitre + z3 + `<i class="ar-verrou a"></i><i class="ar-verrou b"></i>`;
+      } else {   // la salle 3SA : les balises en haut ; la face avant, bloc par bloc ; derrière la porte, les rails
+        const haut = `<div class="ar-entete ar-haut"><span class="ar-balises" title="Les balises (repère 15) : ${vm.balises.map((b) => esc(`${b[0]} ${b[2]}`)).join(" ; ")} (pas câblées dans ce schéma)">${vm.balises.map((b) => `<i style="--b:${b[1]}"></i>`).join("")}</span>`
+          + `<span class="ar-marque">${esc(vm.marque)}</span><span class="ar-flash" title="H4 : la balise rouge clignotante et l'avertisseur du désenfumage (pas câblés dans ce schéma)"></span></div>`;
+        const blocs = vm.blocs.map(([t, rangs]) => `<div class="ar-bloc"><span class="ar-bloc-t">${esc(t)}</span>${rangs.map((r) => `<div class="ar-rang">${r.map((p) => poste(p, true)).join("")}</div>`).join("")}</div>`).join("");
+        const cote = vm.cote ? `<span class="ar-cote">${poste(vm.cote, true)}</span>` : "";
+        const interieur = dedans ? `<div class="ar-vitre ar-dedans"><b class="ar-dedans-t">derrière la porte</b><div class="ar-plat">${dedans}</div></div>` : "";
+        h = haut + `<div class="ar-porte">${cote}<div class="ar-facade sal">${blocs}${ajoutes()}</div>${poignee}</div>` + interieur;
+      }
+      const aide2 = vm.z3 ? "<b>Le coffret de la station, comme le vrai.</b> En bas, la zone 3 : on appuie sur ses boutons ; par la vitre, la platine. Un poste grisé n'est pas câblé dans ce schéma."
+        : "<b>L'armoire de la salle, comme la vraie.</b> Les boutons, l'arrêt d'urgence et les manettes se cliquent ; un poste grisé n'est pas câblé dans ce schéma ; derrière la porte, les protections et l'automate.";
+      return `<div class="ma-armoire vraie" id="ma-armoire" role="group" aria-label="${esc(vm.marque)}"><p class="ar-aide">${aide2}</p><div class="ar-caisson ${vm.cls}"><i class="ar-ch a"></i><i class="ar-ch b"></i>${h}</div><div class="ar-socle"></div></div>`;
+    }
     return `<div class="ma-armoire${hab ? " tab" : ""}" id="ma-armoire" role="group" aria-label="${hab ? "Le tableau électrique" : "L'armoire électrique"}"><p class="ar-aide">${aide}</p><div class="ar-caisson"><i class="ar-ch a"></i><i class="ar-ch b"></i>`
       + `<div class="ar-entete">${DANGER}<span class="ar-marque">${hab ? "Tableau électrique" : "Armoire de commande"}</span><i class="ar-serrure"></i></div>`
       + (facade || poignee ? `<div class="ar-porte">${facade ? `<div class="ar-facade">${facade}</div>` : ""}${poignee}</div>` : "") + (dedans ? `<div class="ar-vitre"><div class="ar-goul"></div><div class="ar-plat">${dedans}</div><div class="ar-goul"></div></div>` : "")
@@ -1009,6 +1135,12 @@
       el.classList.toggle("dec", !!a.declenche || !!a.fondu || fondus.some(Boolean) || !!a.alarme);
       if (s === "sectionneur") el.querySelectorAll("i").forEach((f, k) => f.classList.toggle("ko", !!fondus[k]));
       if (s === "fusible") el.disabled = !a.fondu;
+    }
+    for (const el of z.querySelectorAll("[data-sous]")) el.classList.toggle("on", !!de(el, "sous").ferme);
+    for (const el of z.querySelectorAll("[data-uniop]")) {   // le pupitre UniOP de la 3SA : la température lue par l'automate, la consigne
+      const e = (E.pieces || {})[el.dataset.uniop] || {}, o = el.querySelectorAll("output span"), lu = !!(e.apiActif && e.tLue != null);
+      const t1 = "θ " + (lu ? nf1(Number(e.tLue)) + " °C" : "- - -"), t2 = "C " + (e.consigne != null ? Math.round(Number(e.consigne)) + " °C" : "- - -");
+      if (o[0] && o[0].textContent !== t1) o[0].textContent = t1; if (o[1] && o[1].textContent !== t2) o[1].textContent = t2; el.classList.toggle("eteint", !lu);
     }
     for (const el of z.querySelectorAll("[data-pot]")) el.style.setProperty("--pos", Math.round(Math.max(0, Math.min(1, Number(de(el, "pot").pos) || 0)) * 100));
     for (const el of z.querySelectorAll("[data-grad]")) { const a = de(el, "grad"); el.classList.toggle("on", !!a.on); el.classList.toggle("ko", !!a.grille); el.setAttribute("aria-label", `${el.dataset.grad} : gradateur ${a.on ? `allumé, à ${Math.round((Number(a.pos) || 0) * 100)} %` : "éteint"}`); }

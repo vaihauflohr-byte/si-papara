@@ -1109,6 +1109,101 @@ button.ar-mod:disabled{opacity:1;cursor:default}
 .ar-irve.branche u{background:#1c7ed6;border-color:#1864ab}
 .ar-irve:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .ar-lampe.on{border-color:#e8a100;background:radial-gradient(circle at 50% 40%,#fff,#ffe066 60%,#fcc419);box-shadow:0 0 14px 4px rgba(255,212,59,.75)}
+/* les vraies armoires du labo (« le visuel réel ») : le coffret de confinement de la station SPBE-C, l'armoire de gestion
+   d'énergie de la salle 3SA ; chaque poste à sa place, sous ou sur sa plaque gravée ; grisé : pas câblé dans ce schéma */
+.ar-p{display:inline-flex;flex-direction:column;align-items:center;gap:3px;min-width:50px}
+.ar-p.large{min-width:0}
+.ar-gr{display:grid;place-items:center;min-width:46px;max-width:78px;min-height:2.3em;box-sizing:border-box;padding:1px 3px;font-size:.5rem;font-weight:700;line-height:1.12;letter-spacing:.02em;text-align:center;text-transform:uppercase;border-radius:1px}
+.ar-bp.nc,.ar-voy.nc,.ar-cle.nc{opacity:.5;cursor:not-allowed;filter:grayscale(.35)}
+.ar-gr.vide{visibility:hidden}
+.ar-bp.deco,.ar-cle.deco{cursor:default}
+.ar-bp.deco:active{transform:none}
+.ar-ref.nc{opacity:.55;font-weight:600}
+.ar-bp.noir{border-color:#5b6773;background:#2b3038}
+.ar-bp.noir i{background:#1f2328;box-shadow:inset 0 -3px 4px rgba(0,0,0,.45),inset 0 2px 2px rgba(255,255,255,.2)}
+.ar-bp.sel.noir i{width:8px;background:#f1f3f5;box-shadow:0 0 0 8px #1f2328}
+.ar-bp.blanc i{background:#f1f3f5}
+.ar-bp.lum{border-color:#5b6773;background:#2b3038}
+.ar-bp.lum i{width:27px;height:27px;background:radial-gradient(circle at 38% 32%,rgba(255,255,255,.35) 0 10%,transparent 40%),#2f5a3d;box-shadow:inset 0 -3px 4px rgba(0,0,0,.35)}
+.ar-bp.lum i.on{background:radial-gradient(circle at 38% 32%,#fff 0 14%,transparent 46%),#51cf66;box-shadow:0 0 12px 3px #51cf66}
+.ar-bp.au.cle i{position:relative}
+.ar-bp.au.cle i::after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:radial-gradient(circle,#1f2d3d 0 22%,#ced4da 26%);box-shadow:0 0 0 1px #7b8794}
+.ar-bouchon{display:block;width:30px;height:30px;margin:5px;border-radius:50%;border:1px solid #000;background:radial-gradient(circle at 40% 35%,#495057,#111418)}
+.ar-cle{position:relative;display:block;width:30px;height:30px;border-radius:50%;border:2px solid #343a40;background:radial-gradient(circle at 40% 35%,#f1f3f5,#adb5bd 60%,#868e96)}
+.ar-cle i{position:absolute;left:50%;top:5px;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:#343a40;transform:rotate(-35deg)}
+.ar-cle i::after{content:"";position:absolute;left:-3px;top:14px;width:10px;height:13px;border-radius:2px 2px 5px 5px;background:linear-gradient(#ced4da,#868e96)}
+/* le coffret de confinement de la station SPBE-C (Deltalab) : beige, la zone de sécurité en haut, la vitre, la zone 3 */
+.ar-caisson.spbe{background:linear-gradient(135deg,#f2eee6 0%,#e5e0d5 55%,#d8d2c4 100%);border-color:#8c8576;box-shadow:inset 0 0 0 4px #f4f1ea,inset 0 0 0 5px #b6af9f,3px 4px 0 #a59e8e,3px 5px 8px rgba(0,0,0,.25)}
+.spbe .ar-gr{background:linear-gradient(#ffffff,#eef0f2);color:#1f2d3d;border:1px solid #9aa3ad}
+.ar-z1{display:flex;align-items:center;gap:12px;margin:0 0 8px;padding-right:18px}
+.ar-z1 > .ar-bp.au{flex:none;cursor:default}
+.ar-plq{flex:0 1 270px;margin-left:auto;padding:4px 8px 5px;background:#fdfdfc;border:1px solid #b6af9f;border-radius:2px;box-shadow:0 1px 0 rgba(0,0,0,.12)}
+.ar-plq-t{display:block;font-size:.58rem;font-style:italic;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#1f2d3d;margin-bottom:2px}
+.ar-plq-g{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 8px;justify-items:center;align-items:end}
+.ar-plq .ar-gr{background:none;border:0;min-height:2.2em;font-size:.42rem;font-weight:600}
+.ar-plq .ar-voy{width:22px;height:22px;border-width:2px}
+.ar-plq .ar-cle{width:24px;height:24px}
+.ar-plq .ar-bp{width:32px;height:32px;cursor:default}
+.ar-plq .ar-bp i{width:20px;height:20px}
+.ar-ip{position:absolute;right:-9px;top:14px;width:14px;height:44px;box-sizing:border-box;border:1px solid #8c6d00;border-radius:2px;background:linear-gradient(90deg,#ffe066,#fcc419)}
+.ar-ip i{position:absolute;left:3px;top:6px;width:9px;height:30px;border-radius:3px;background:linear-gradient(90deg,#c92a2a,#e03131 45%,#a51111);box-shadow:1px 1px 2px rgba(0,0,0,.35)}
+.ar-vitre.spbe{display:flex;gap:0;border-width:4px;border-color:#3d4652;background:#1f2a3a}
+.ar-vitre.spbe .ar-plat{flex:1 1 auto;min-width:0;background:linear-gradient(90deg,#24324a 0 6px,transparent 6px calc(100% - 6px),#24324a calc(100% - 6px)),repeating-linear-gradient(0deg,#cfd4d9 0 3px,#c3c9cf 3px 4px)}
+.ar-x{display:flex;flex-direction:column;gap:6px;padding:8px 4px;background:#2b3038}
+.ar-x i{font-style:normal;font-size:.5rem;font-weight:800;line-height:1;color:#1f2d3d;background:#adb5bd;border:1px solid #11151a;border-radius:2px;padding:5px 2px;text-align:center}
+.ar-secu{padding:2px 4px 4px;border:1px dashed #7b8794;border-radius:3px;background:rgba(255,255,255,.35)}
+.ar-secu > span{display:block;font-size:.55rem;font-weight:700;color:#4d5864;text-transform:uppercase;letter-spacing:.05em}
+.ar-z3{margin-top:8px;padding:5px 6px 4px;border-top:1px solid #b6af9f}
+.ar-z3-t{display:block;font-size:.55rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#4d5864;text-align:center;margin-bottom:4px}
+.ar-z3-g{display:grid;grid-template-columns:repeat(6,minmax(48px,1fr));gap:6px 4px;justify-items:center;align-items:start}
+.ar-verrou{position:absolute;right:-7px;width:10px;height:22px;border-radius:4px;background:linear-gradient(90deg,#11151a,#495057);border:1px solid #000}
+.ar-verrou.a{top:36%}
+.ar-verrou.b{bottom:22%}
+.ar-ajout{margin-top:8px;padding-top:6px;border-top:1px dashed #9aa3ad}
+.ar-ajout-t{display:block;font-size:.58rem;color:#5b6773;margin-bottom:4px;font-style:italic}
+/* l'armoire de gestion d'énergie de la salle 3SA (Ateliers de Villetaneuse) : vert clair, les balises, la face avant en blocs */
+.ar-caisson.sal{background:linear-gradient(135deg,#e2eab8 0%,#d2de97 55%,#c0ce80 100%);border-color:#7d8a4a;box-shadow:inset 0 0 0 4px #e6edc2,inset 0 0 0 5px #9aa66a,3px 4px 0 #8f9b5c,3px 5px 8px rgba(0,0,0,.25)}
+.sal .ar-gr{background:#1f2328;color:#f8f9fa;min-height:0;max-width:70px;padding:1px 3px;font-size:.47rem}
+.sal .ar-p{min-width:44px}
+.sal .ar-bloc > .ar-rang{gap:4px 6px}
+.sal .ar-bp{width:36px;height:36px}
+.sal .ar-bp i{width:22px;height:22px}
+.sal .ar-bp.au i{width:25px;height:25px}
+.sal .ar-voy{width:24px;height:24px}
+.ar-haut{display:flex;align-items:center;gap:10px;margin:0 0 8px}
+.ar-balises{display:flex;gap:2px;padding:2px 3px;background:#d7dbdf;border:1px solid #6b7682;border-radius:2px}
+.ar-balises i{width:10px;height:15px;border-radius:4px 4px 1px 1px;background:var(--b);opacity:.4;box-shadow:inset 0 -2px 2px rgba(0,0,0,.25)}
+.ar-flash{margin-left:auto;width:15px;height:19px;border-radius:7px 7px 2px 2px;background:#e03131;opacity:.45;box-shadow:inset 0 -3px 3px rgba(0,0,0,.25)}
+.ar-facade.sal{display:flex;flex-direction:column;gap:7px}
+.ar-bloc{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 8px 6px;border:1px solid rgba(31,45,61,.22);border-radius:3px;background:rgba(255,255,255,.2)}
+.ar-bloc > .ar-rang{justify-content:center;gap:6px 9px}
+.ar-bloc-t{align-self:flex-start;font-size:.55rem;font-style:italic;color:#4d5a2a}
+.ar-cote{align-self:center}
+.ar-legrand{position:relative;display:grid;place-items:center;width:42px;height:42px;box-sizing:border-box;border:1px solid #8b1515;border-radius:3px;background:linear-gradient(#f03e3e,#c92a2a)}
+.ar-legrand i{width:24px;height:14px;border-radius:1px;background:linear-gradient(90deg,#f1f3f5 0 48%,#1f2d3d 48% 52%,#f1f3f5 52%)}
+.ar-legrand b{position:absolute;right:3px;bottom:1px;font-size:.38rem;font-style:italic;color:#fff}
+.ar-uniop{display:inline-flex;flex-direction:column;gap:4px;width:128px;box-sizing:border-box;padding:6px 7px;border:1px solid #6b7682;border-radius:4px;background:linear-gradient(#dee2e6,#adb5bd)}
+.ar-uniop output{display:flex;flex-direction:column;padding:2px 5px;border:2px solid #343a40;border-radius:2px;background:#a9c46c;color:#1d2a12;font-family:var(--f-mono);font-size:.64rem;font-weight:700;line-height:1.25;white-space:nowrap}
+.ar-uniop.eteint output{background:#87966a;color:#4a5636}
+.ar-uniop .f{display:flex;justify-content:space-between}
+.ar-uniop .f b{width:24px;padding:1px 0;font-size:.44rem;line-height:1.2;text-align:center;color:#1f2d3d;background:#f1f3f5;border:1px solid #6b7682;border-radius:2px}
+.ar-vitre.ar-dedans{background:#ccd3db}
+.ar-vitre.ar-dedans::after{display:none}
+.ar-dedans-t{display:block;padding:3px 8px 0;font-size:.58rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#4d5864}
+.spbe .ar-gr{text-transform:none}
+.ma-armoire.vraie .ar-caisson.spbe{display:flex;flex-direction:column}
+/* quand l'armoire est petite (en bas de la feuille, au téléphone), la zone 3 de la station passe devant : c'est elle qu'on touche */
+.sc-machine:not(.cote) .ma-armoire.vraie .ar-caisson.spbe > .ar-porte{order:-1}
+.sc-machine:not(.cote) .ma-armoire.vraie .ar-caisson.spbe > .ar-vitre{margin-top:8px}
+.sc-machine:not(.cote):not(.large) .ma-armoire.vraie .ar-caisson.spbe{width:auto}
+.sc-machine:not(.cote):not(.large) .ma-armoire.vraie .ar-z3-g{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 2px}
+.sc-machine:not(.cote):not(.large) .ma-armoire.vraie .ar-z3 .ar-p{min-width:0;max-width:100%}
+.sc-machine:not(.cote):not(.large) .ma-armoire.vraie .spbe .ar-gr{min-width:0;max-width:100%;font-size:.42rem;padding:1px 1px;letter-spacing:0}
+/* au téléphone : la zone 3 (station) ou les blocs (salle), l'un à côté de l'autre, qu'on fait défiler de côté */
+.sc-machine:not(.cote):not(.large) .ma-armoire.vraie .ar-facade.sal{flex-direction:row;align-items:flex-start}
+.sc-machine:not(.cote):not(.large) .ma-armoire.vraie .ar-caisson.sal .ar-cote{order:3;align-self:flex-start}
+.sc-machine:not(.cote):not(.large) .ma-armoire.vraie .ar-z3{margin-top:0;border-top:0;padding-top:0}
+.sc-machine:not(.cote):not(.large) .ma-armoire.vraie .ar-verrou,.sc-machine:not(.cote):not(.large) .ma-armoire.vraie .ar-ip{display:none}
 @media (prefers-reduced-motion:reduce){.ar-sir.on,.ar-mod.cpi.dec i,.ar-mod.tt.alarme i{animation:none}}
 /* en bas, sur une tablette : la machine et l'armoire côte à côte ; sur un téléphone : la porte de l'armoire sur une ligne */
 .sc-machine.large .ma-corps:not([hidden]){display:flex}

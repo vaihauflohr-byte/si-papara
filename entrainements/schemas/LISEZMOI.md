@@ -98,6 +98,25 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
      électrique** : les protections et les télérupteurs sur les rails, et dessous, « Dans les pièces », les interrupteurs
      et boutons poussoirs (plaques murales), les lampes, qui s'allument, et la borne de recharge (écran vert quand elle
      charge ; un clic branche ou débranche la voiture).
+   - **Les vraies armoires du labo** (2 décembre, question d'Olivier : « Est-ce que tu respectes le visuel réel des
+     armoires de la station de pompage ou de l'harmotris ou du cine3S ou autre … ») : pour la station SPBE-C et la salle
+     3SA, l'armoire n'est plus l'armoire générique mais **la vraie**, d'après les documents du Drive (dossier technique de la
+     SPBE-C pages 12 et 18, folio 06 d'implantation, photo du banc ; pour la 3SA, l'emplacement des commandes et les
+     plaques de la face avant). Le **coffret de confinement** de la SPBE-C (beige) : la zone 1 en haut (arrêt d'urgence,
+     plastron « Coffret de confinement » avec MARCHE PORTE OUVERTE, SOUS TENSION — il suit Q0 —, les clés n°421 et n°455,
+     MISE EN ÉNERGIE ; l'interrupteur principal sur le côté), par la vitre la platine (zone de sécurité Q0, T1 ; borniers X1,
+     X2, X5, X3, X4 ; les rails dans l'ordre du folio 06 : U1, F5, F2, F1 ; le Zelio U7 et les relais de niveau U2 à U6 ; KA1, Q1, Q2,
+     F4 ; KM1 à KM3, F3), et la **zone 3** « Station de pompage SPBE » : ses 12 postes à leur place (POMPE 1/2/3 MARCHE,
+     DÉFAUT, DCY, MISE EN ÉNERGIE ; POMPE 1 ARRÊT, un bouchon, POMPE 2 3 ARRÊT, MODE DE MARCHE MANU · AUTO, ACY, MISE HORS
+     ÉNERGIE), avec leurs boutons lumineux (la lampe est le voyant du schéma qui porte ce nom : S1 · H1, S11 · H11).
+     L'**armoire de gestion d'énergie** de la 3SA (vert clair) : les balises en haut (blanche, verte, orange, rouge), la
+     face avant en cinq blocs à plaques noires gravées (mise en service ; désenfumage et pupitre UniOP, qui affiche la
+     température lue et la consigne ; éclairage ; chauffage ; extraction), IP VERROUILLÉS sur le côté, la poignée de Q1,
+     et « derrière la porte » les protections et l'automate. Un poste que le schéma n'a pas est **grisé** (« pas câblé dans
+     ce schéma ») ; ce qu'un élève ajoute va dans une rangée « ajoutés au schéma ». La vraie armoire n'est prise que si le
+     schéma a la partie opérative du labo et au moins la moitié de ses boutons ; sinon (un schéma d'élève), c'est
+     l'armoire générique. Petite (en bas de la feuille, au téléphone), la zone 3 de la station passe devant la platine (c'est
+     elle qu'on touche) et ses 6 colonnes tiennent sans défiler ; au téléphone, les blocs de la salle se suivent de côté.
    **Moteur deux vitesses** (catégorie « Récepteurs », « Moteur 2 vitesses », couplage Dahlander, 1er décembre) : un
    seul bobinage, six bornes. Petite vitesse : le réseau sur 1U, 1V, 1W, et 2U, 2V, 2W restent libres ; grande vitesse :
    le réseau sur 2U, 2V, 2W, et 1U, 1V, 1W reliées entre elles (par un troisième contacteur) : il tourne deux fois plus
@@ -1500,6 +1519,14 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
   sécurité (réarmement, coup de poing) ; la borne de recharge du solaire (débranchée d'un clic) et « Q4 est ouvert » ; la
   bulle posée sur l'armoire au téléphone, l'analyseur (l'armoire s'efface au téléphone, l'afficheur à sa gauche sur PC) ;
   pas d'armoire seule en mise en service ; une machine (cuve) ; un schéma vide (pas d'armoire) ; aucune erreur.
+- `e2e_vraies.py` (dans `/tmp/arm`, PC, grand écran et téléphone, 95 contrôles) : les vraies armoires du labo. La
+  SPBE-C : le coffret de confinement (pas l'armoire générique), les 12 postes de la zone 3 dans l'ordre et leurs repères,
+  S8 et S6 grisés, la platine (Q0, T1, borniers, modules, contacteurs, Zelio), la zone 1 ; MISE EN ÉNERGIE tenu (KA1
+  colle, H1 s'allume dans le bouton), le bouton tournant MANU → AUTO, DCY (KM1, H11), MISE HORS ÉNERGIE ; le levier de Q0
+  et SOUS TENSION ; les boutons assez grands pour le doigt ; en petit, la zone 3 devant et ses 6 colonnes sans défiler.
+  La 3SA : vert clair, balises, 5 blocs, Q1, H15 sur le côté, le Legrand, l'intérieur, le pupitre UniOP (température lue,
+  consigne) ; MARCHE et ARRÊT (H6), la manette du chauffage, la poignée de Q1 (tout s'éteint, puis se rallume). Le
+  marche-arrêt, le four et le banc Harmotris gardent l'armoire générique ; aucune erreur.
 - `e2e_machines2.py` (dans `/tmp/arm`, PC et téléphone, 118 contrôles) : les sept machines du 2 décembre. Chacune s'ouvre en
   grand avec son armoire (pas seule), rien ne déborde, ce qu'on clique fait au moins 24 px (26 au téléphone) et se
   manœuvre au clavier ; le four (température, résistance, porte ouverte puis refermée d'un clic), le surpresseur
