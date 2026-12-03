@@ -34,9 +34,9 @@
     sonde: "sonde", ssr: "ssr", chauffage: "chauffage", regulateur: "regulateur", four: "four",
     pressostat: "pressostat", flotteur: "flotteur", thermostat: "thermostat", bruleur: "bruleur", afficheur: "afficheur", avertisseur: "klaxon", chaudiere: "chaudiere",
     telerupteur: "telerupteur", luminaire: "luminaire", prise: "prise", baes: "baes", compteur: "compteur", pompedos: "pompedos", injection: "injection", silo: "silo", teletrans: "teletrans",
-    rm4: "rm4", spbe: "spbe", alim24: "alim24" };
+    rm4: "rm4", spbe: "spbe", alim24: "alim24", inter_sect: "interrupteur", commutateur: "commutateur", transfo3: "transfo3", salle: "salle" };
   // plusieurs contacts pour un même appareil (un pressostat peut avoir un contact à ouverture et un à fermeture, même repère)
-  const MULTI = new Set(["bouton", "au", "selecteur", "interrupteur", "fdc", "capteur", "pressostat", "flotteur", "thermostat"]);
+  const MULTI = new Set(["bouton", "au", "selecteur", "interrupteur", "fdc", "capteur", "pressostat", "flotteur", "thermostat", "commutateur"]);
   const GRANDEUR = { pressostat: "pression", flotteur: "niveau", thermostat: "temperature" };   // ce que suit le contact
   const UNITE_G = { pression: "bar", niveau: "%", temperature: "°C" }, NOM_G = { pression: "la pression", niveau: "le niveau d'eau", temperature: "la température" };
   const A_BOBINE = new Set(["contacteur", "relais", "travail", "repos", "telerupteur"]);
@@ -51,13 +51,19 @@
     pressostat: "le pressostat", flotteur: "l'interrupteur de niveau", thermostat: "le thermostat", bruleur: "le brûleur", afficheur: "l'afficheur", klaxon: "l'avertisseur sonore", chaudiere: "la chaudière",
     telerupteur: "le télérupteur", luminaire: "le luminaire", prise: "la prise de courant", baes: "le bloc de secours (BAES)",
     compteur: "le compteur d'eau", pompedos: "la pompe doseuse", injection: "l'injection de produit", silo: "le silo à drêche", teletrans: "le télétransmetteur",
-    rm4: "le relais de contrôle de niveau", spbe: "la station de pompage", alim24: "l'alimentation 24 V continu" };
+    rm4: "le relais de contrôle de niveau", spbe: "la station de pompage", alim24: "l'alimentation 24 V continu",
+    commutateur: "le commutateur", transfo3: "le transformateur de séparation", salle: "la salle de spectacle" };
   const T_DS = { U: "2/T1", V: "4/T2", W: "6/T3" };
   // la station SPBE-C (2 décembre) : volumes (L) ; débits (L/s) de P1, P2, P3 ; des vannes V1, V2 (consommation), V3 (vidange du
   // bassin) ; la fuite du clapet C4 ; électrodes : la cuve et la hauteur (fraction) ; résistance (kΩ) vue par un relais de niveau
   const SPBE = { puits: 60, bassin: 25, res: 25, q: [1.25, 0.5, 0.5], vanne: 0.35, v3: 0.4, fuite: 0.3, envers: 0.4, rEau: 4, rFilm: 40 };
+  // la salle de spectacle 3SA (2 décembre), en °C par seconde, le temps de la maquette (plus vite que la vraie salle) : le chauffage à
+  // pleine puissance (ses résistances, le soufflage en marche) ; le public, salle pleine (200 spectateurs) ; un luminaire allumé ; les
+  // pertes, par °C d'écart avec l'extérieur : les murs, l'extraction en PV, en GV. La sonde PT100 et son transmetteur : −50 à +50 °C
+  const SALLE = { chauffe: 0.25, public: 0.15, lampe: 0.004, murs: 0.004, pv: 0.010, gv: 0.030, places: 200, tmin: -50, tmax: 50 };
   const ELEC_SPBE = { bb: ["bassin", 0.2, "bassin bas"], bh: ["bassin", 0.8, "bassin haut"], rb: ["res", 0.2, "réservoir bas"], ri: ["res", 0.5, "réservoir intermédiaire"], rh: ["res", 0.8, "réservoir haut"] };
   const zelioDe = (d) => !!(d && d.principal && d.principal.type === "automate" && d.principal.p && d.principal.p.modele === "zelio");
+  const tsxDe = (d) => !!(d && d.principal && d.principal.type === "automate" && d.principal.p && d.principal.p.modele === "tsx");   // le TSX 37 de la salle 3SA : 16 entrées, 12 sorties
   const NOMS_Z = ["I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "IA", "IB", "IC"];
   const nomEntree = (d, k) => (zelioDe(d) ? NOMS_Z[k] : "%I0." + k);   // les sorties d'un démarreur progressif
   // récepteurs simples de l'éclairage du bâtiment (2 décembre) : jugés après le point fixe, comme les voyants
@@ -189,6 +195,24 @@
         case "sectionneur": Object.assign(d, { ferme: true, fondus: [false, false, false] }); break;
         case "disjoncteur": case "disj_moteur": case "differentiel": Object.assign(d, { ferme: true, declenche: false }); break;
         case "cpi": Object.assign(d, { alarme: false, actionne: false }); break;
+        // l'interrupteur (commande) est ouvert au départ ; l'interrupteur-sectionneur de proximité (même sorte) selon son réglage
+        case "interrupteur": {   // panne « ouvert » : quelqu'un a laissé l'interrupteur de proximité ouvert (cadenassé) après une intervention
+          const pp = panne && panne.sorte === "ouvert" ? pieces.find((q) => q.id === panne.piece) : null, laisse = !!(pp && pp.type === "inter_sect" && (pp.ref || "").trim() === d.ref);
+          d.actionne = !!(d.principal && d.principal.type === "inter_sect" && P.etat !== "ouvert" && !laisse); break;
+        }
+        case "commutateur": { const L = d.principal ? M.positions(d.principal) : ["0", "1"]; Object.assign(d, { pos: Math.max(0, L.indexOf(String(P.depart == null ? "" : P.depart).trim())), actionne: false }); break; }
+        case "transfo3": Object.assign(d, { itPhase: null, itDouble: false }); break;
+        // la salle de spectacle : sa température (°C), le public, l'extérieur ; le pupitre opérateur (consigne, écart, hystérésis) ;
+        // tLue : la température que l'automate a calculée (%MW200, en °C) ; chaleurR : la chaleur des résistances qui passe dans l'air
+        case "salle": {
+          const t0 = clamp(P.depart == null || P.depart === "" ? 19 : Number(P.depart) || 0, -20, 45);
+          Object.assign(d, { temp: t0, ext: clamp(Number(P.exterieur) || 0, -20, 45), public: clamp(Math.round(Number(P.public) || 0), 0, SALLE.places),
+            consigne: clamp(Number(P.consigne) || 0, 5, 40), ecart: clamp(Number(P.ecart) || 0, 0, 20), hyst: clamp(Number(P.hyst) || 0, 0, 10),
+            tLue: null, chaleurR: 0, vitesse: "arret", souffle: false, chauffe: 0, lampes: 0, sansAir: false, sansAirDit: false, pic: t0, creux: t0, hist: [] });
+          // panne : quelqu'un a changé un réglage au pupitre opérateur (la consigne, l'écart de ventilation, l'hystérésis du chauffage)
+          if (panne && d.principal && panne.piece === d.principal.id && /^(consigne|ecart|hyst)$/.test(panne.sorte)) d[panne.sorte] = Number(panne.valeur);
+          break;
+        }
         case "fusible": d.fondu = false; break;
         case "bouton": Object.assign(d, { appuye: false, maintenu: false }); break;
         case "moteur": Object.assign(d, { w: 0, sens: 0, etatM: "arret", couplage: null, chauffe: 0, tente: false, grille: false, var: null, bloque: false, regleBas: false, pointe: 0, dem: false, tourne: false, t0: 0 }); break;
@@ -202,7 +226,12 @@
         case "station": Object.assign(d, { niv: clamp((Number(P.niveau) || 0) / 100, 0, 1), conso: clamp((Number(P.conso) || 0) / 100, 0, 1), deborde: false, debords: 0, vide: false, envers: false }); break;
         case "barriere": Object.assign(d, { pos: 0, vit: 0, butee: 0, butees: 0, voitures: [], passees: 0, chocs: 0, surVoiture: false }); break;
         case "montecharge": Object.assign(d, { pos: P.depart === "haut" ? 1 : 0, vit: 0, butee: 0, butees: 0, porte: true, dangers: 0, danger: false, brusques: 0, glisse: false, glissades: 0, contreFrein: false, forcages: 0, chutes: 0 }); break;
-        case "automate": Object.assign(d, { alim: false, grille: false, run: d.run === false ? false : true, actif: false, entrees: new Array(zelioDe(d) ? 12 : 8).fill(false), sorties: new Array(8).fill(false), aq: 0, ko: new Set(), instable: false, api: SA.creerAutomate(d.principal && d.principal.prog, zelioDe(d) ? 12 : 8), alimTxt: "" }); break;
+        case "automate": {
+          const nE = zelioDe(d) ? 12 : tsxDe(d) ? 16 : 8, nS = tsxDe(d) ? 12 : 8;
+          Object.assign(d, { alim: false, grille: false, run: d.run === false ? false : true, actif: false, entrees: new Array(nE).fill(false), sorties: new Array(nS).fill(false), aq: 0, ko: new Set(), instable: false, api: SA.creerAutomate(d.principal && d.principal.prog, nE, nS), alimTxt: "" });
+          if (tsxDe(d)) Object.assign(d, { mA: 0, iw: 0, tr: null });   // l'entrée analogique %IW3.0 : le courant de la boucle, la valeur lue
+          break;
+        }
         case "variateur": Object.assign(d, { alim: false, grille: false, defaut: null, fs: 0, cible: 0, dir: 1, LI: [false, false, false, false], ai1: 0, ordre: 0, deux: false, fRef: 0, origine: "AI1", molette: d.molette == null ? 0.5 : d.molette, aiTrop: false,
           ai3: 0, tr: null, pv: 0, pidI: 0, pidU: 0, pidE: 0, pvPrec: null, derF: 0, lff: false }); break;
         case "demarreur": Object.assign(d, { alim: false, grille: false, defaut: null, fs: 0, cible: 0, dir: 1, LI: [false], ordre: 0, fRef: 50 }); break;
@@ -294,7 +323,14 @@
     const cond = [];
     for (const pc of pieces) {
       const d = devDe.get(pc.id), P = M.parametres(pc), T = pc.type, nat = M.nature(pc);
-      if (nat && d) {
+      if (T === "commutateur" && d) {   // un contact du commutateur : fermé dans sa position (sa manette entre deux positions : ouvert)
+        const L = M.positions(pc), k = L.indexOf(String(P.ferme == null ? "" : P.ferme).trim());
+        cond.push({ pc, i: 0, n1: nd(pc, "a"), n2: nd(pc, "b"), b1: "a", b2: "b", ferme: () => !d.transit && k >= 0 && d.pos === k });
+      } else if (T === "inter_sect" && d) {   // l'interrupteur-sectionneur de proximité : trois pôles, sans protection
+        for (let k = 0; k < 3; k++) cond.push({ pc, i: k, n1: nd(pc, String(2 * k + 1)), n2: nd(pc, String(2 * k + 2)), b1: String(2 * k + 1), b2: String(2 * k + 2), ferme: () => !d.transit && !!d.actionne });
+      } else if (T === "transfo3" && d) {   // transformateur de séparation : chaque phase du secondaire suit celle du primaire (rapport 1) ; sep : la limite de l'îlot IT
+        ["U", "V", "W"].forEach((b, k) => cond.push({ pc, i: k, n1: nd(pc, "1" + b), n2: nd(pc, "2" + b), b1: "1" + b, b2: "2" + b, ferme: () => true, sep: d }));
+      } else if (nat && d) {
         const tempo = T === "contact_tno" || T === "contact_tnf";
         // d.transit : un organe qu'on manœuvre a, un instant, tous ses contacts ouverts (coupure avant fermeture)
         cond.push({ pc, i: 0, n1: nd(pc, "a"), n2: nd(pc, "b"), b1: "a", b2: "b", ferme: () => !d.transit && (nat === "no") === (tempo ? actionneRetarde(d) : actionne(d)) });
@@ -319,6 +355,7 @@
         cond.push({ pc, i: 0, n1: nd(pc, pnp ? "BN" : "BU"), n2: nd(pc, "BK"), b1: pnp ? "BN" : "BU", b2: "BK", ferme: () => d.alim && !d.grille && no === !!d.actionne });
       } else if (T === "automate" && d) {
         if (zelioDe(d)) for (let k = 0; k < 8; k++) cond.push({ pc, i: k, n1: nd(pc, "Q" + k + "a"), n2: nd(pc, "Q" + k), b1: "Q" + k + "a", b2: "Q" + k, ferme: () => d.actif && d.sorties[k] });
+        else if (tsxDe(d)) for (let k = 0; k < 12; k++) { const c = "C" + Math.floor(k / 4); cond.push({ pc, i: k, n1: nd(pc, c), n2: nd(pc, "Q" + k), b1: c, b2: "Q" + k, ferme: () => d.actif && d.sorties[k] }); }
         else for (let k = 0; k < 8; k++) cond.push({ pc, i: k, n1: nd(pc, k < 4 ? "C0" : "C1"), n2: nd(pc, "Q" + k), b1: k < 4 ? "C0" : "C1", b2: "Q" + k, ferme: () => d.actif && d.sorties[k] });
       } else if (T === "variateur" && d) {
         cond.push({ pc, i: 0, n1: nd(pc, "R1A"), n2: nd(pc, "R1C"), b1: "R1A", b2: "R1C", ferme: () => d.alim && !d.grille && !d.defaut });
@@ -455,10 +492,23 @@
     const isoDef = new Map();   // appareil moteur → les bornes en défaut
     let isoVivants = [], itDouble = false, itPhase = null;
     const differentiels = appareils.filter((d) => d.sorte === "differentiel" && d.principal), cpis = appareils.filter((d) => d.sorte === "cpi" && d.principal);
+    /* îlots IT (2 décembre, la salle 3SA) : le secondaire d'un transformateur de séparation (transfo3) n'a pas de point relié à la
+       terre, quel que soit le schéma du réseau. Une borne est dans l'îlot si elle perd sa phase quand on ouvre ce transformateur. Ses
+       défauts d'isolement suivent les règles du schéma IT : le premier ne fait rien (le contrôleur d'isolement de l'îlot le signale),
+       le deuxième, sur une autre phase, est un court-circuit. ilotDe : « moteur:borne » → l'îlot où le défaut a été vu en dernier. */
+    const ilots = appareils.filter((d) => d.sorte === "transfo3" && d.principal), ilotDe = new Map();
+    function vueIlots(uf, m) {   // pour chaque îlot : les potentiels sans lui (calculés une fois par passage)
+      return ilots.map((T) => { const u2 = new UF(NB); for (const c of condValides) if (c.sep !== T && c.ferme()) u2.union(c.n1, c.n2); return { T, uf: u2, m: potentiels(u2) }; });
+    }
+    function ilotDuNoeud(V, uf, m, n) { if (n < 0) return null; const p = potDe(uf, m, n); if (!p) return null; for (const z of V) if (potDe(z.uf, z.m, n) !== p) return z.T; return null; }
     const bornesIso = (pc) => (pc.type === "moteur6" ? ["U1", "V1", "W1"] : pc.type === "moteur2v" ? ["1U", "1V", "1W"] : ["U", "V", "W"]);
+    // panne : { piece, sorte: "isolement", borne } un enroulement d'un moteur touche sa carcasse (borne : 1U… ; rien : la première)
+    const isoPanne = panne && panne.sorte === "isolement" ? devDe.get(panne.piece) || null : null;
+    function poserIsoPanne() { if (isoPanne && isoPanne.sorte === "moteur" && isoPanne.principal) { const L = bornesIso(isoPanne.principal); isoDef.set(isoPanne, new Set([L.indexOf(panne.borne) >= 0 ? panne.borne : L[0]])); } }
+    poserIsoPanne();
     for (const { pc, d } of moteurs) bornesIso(pc).forEach((b, k) => {   // TN-S, ou IT au deuxième défaut : la borne en défaut et le PE se touchent
       const n1 = nd(pc, b), n2 = nd(pc, "PE");
-      if (n1 >= 0 && n2 >= 0) condValides.push({ pc, i: 20 + k, n1, n2, b1: b, b2: "PE", iso: true, ferme: () => { const S = isoDef.get(d); return !!S && S.has(b) && (SLT === "TN-S" || itDouble); } });
+      if (n1 >= 0 && n2 >= 0) condValides.push({ pc, i: 20 + k, n1, n2, b1: b, b2: "PE", iso: true, ferme: () => { const S = isoDef.get(d); if (!S || !S.has(b)) return false; const T = ilotDe.get(d.cle + ":" + b); return T ? T.itDouble : SLT === "TN-S" || itDouble; } });
     });
     const idnDe = (dd) => Math.max(1, Number(M.parametres(dd.principal).idn) || 30);
     function amontDe(dd, v) {   // le différentiel dd alimente-t-il la borne en défaut ? (sans lui, elle perd sa phase)
@@ -466,26 +516,40 @@
       return potDe(u2, potentiels(u2), nd(v.pc, v.b)) !== v.p;
     }
     function majIsolement(uf, m) {
-      const V = [];
+      const V = [], VI = ilots.length ? vueIlots(uf, m) : [];
       for (const [d, S] of isoDef) {
         const pc = d.principal; if (!pc) continue;
-        for (const b of S) { const p = potDe(uf, m, nd(pc, b)), i = info(p); if (i && i.chaud && i.net === "R") V.push({ d, pc, b, p, terre: potDe(uf, m, nd(pc, "PE")) === "PE" }); }
+        for (const b of S) {
+          const p = potDe(uf, m, nd(pc, b)), i = info(p);
+          if (i && i.chaud && i.net === "R") {
+            const ilot = VI.length ? ilotDuNoeud(VI, uf, m, nd(pc, b)) : null;
+            ilotDe.set(d.cle + ":" + b, ilot);
+            V.push({ d, pc, b, p, terre: potDe(uf, m, nd(pc, "PE")) === "PE", ilot });
+          }
+        }
       }
       isoVivants = V;
-      const ph = new Set(V.filter((v) => v.terre).map((v) => v.p));
+      for (const T of ilots) {   // chaque îlot IT : la phase en défaut (premier défaut) ou deux phases (deuxième défaut)
+        const phT = new Set(V.filter((v) => v.terre && v.ilot === T).map((v) => v.p));
+        T.itDouble = phT.size >= 2; T.itPhase = phT.size === 1 ? [...phT][0] : null;
+      }
+      const ph = new Set(V.filter((v) => v.terre && !v.ilot).map((v) => v.p));
       itDouble = SLT === "IT" && ph.size >= 2;
       itPhase = SLT === "IT" && ph.size === 1 ? [...ph][0] : null;
-      if (SLT === "TT") for (const v of V) if (v.terre) for (const dd of differentiels) if (dd.ferme && ID_TT * 1000 >= idnDe(dd) && amontDe(dd, v)) {
+      if (SLT === "TT") for (const v of V) if (v.terre && !v.ilot) for (const dd of differentiels) if (dd.ferme && ID_TT * 1000 >= idnDe(dd) && amontDe(dd, v)) {
         dd.ferme = false; dd.declenche = true;
         log("erreur", `Défaut d'isolement sur ${v.d.ref} : ${dd.ref} a déclenché (courant de fuite Id ≈ ${nf1(ID_TT)} A, plus que ses ${idnDe(dd)} mA).`, { refs: [dd.ref, v.d.ref], isolement: true });
       }
       for (const c of cpis) {
         const pc = c.principal, iL = info(potDe(uf, m, nd(pc, "L"))), surveille = !!(iL && iL.net === "R") && potDe(uf, m, nd(pc, "PE")) === "PE";
-        const al = surveille && (SLT !== "IT" || V.some((v) => v.terre));
+        c.ilot = VI.length ? ilotDuNoeud(VI, uf, m, nd(pc, "L")) : null;   // le contrôleur d'isolement d'un îlot ne voit que l'îlot
+        const al = surveille && (c.ilot ? V.some((v) => v.terre && v.ilot === c.ilot) : SLT !== "IT" || V.some((v) => v.terre && !v.ilot));
+        if (c.ilot && al !== c.alarme) { c.alarme = c.actionne = al; if (al) log("alerte", `${c.ref} signale un défaut d'isolement dans l'îlot IT de ${c.ilot.ref}.`, { refs: [c.ref] }); continue; }
         if (al !== c.alarme) { c.alarme = c.actionne = al; if (al && SLT === "IT") log("alerte", `${c.ref} signale un défaut d'isolement.`, { refs: [c.ref] }); }
       }
     }
-    const sigIso = () => differentiels.map((d) => (d.ferme ? "1" : "0")).join("") + cpis.map((d) => (d.alarme ? "1" : "0")).join("") + (itDouble ? "D" : "") + (itPhase || "");
+    const sigIso = () => differentiels.map((d) => (d.ferme ? "1" : "0")).join("") + cpis.map((d) => (d.alarme ? "1" : "0")).join("") + (itDouble ? "D" : "") + (itPhase || "")
+      + ilots.map((T) => (T.itDouble ? "D" : "") + (T.itPhase || "")).join("/");
 
     /* ----- calcul des nœuds ----- */
     function unir(sauf) { const uf = new UF(NB); for (const c of condValides) if (c !== sauf && c.ferme()) uf.union(c.n1, c.n2); return uf; }
@@ -568,7 +632,9 @@
         if (coupe) { coupe.alim = false; coupe.depuis = t; }   // le transformateur n'est plus alimenté
         const fus = cands.some((c) => c.prot.cal === min && c.prot.sorte === "fusible");
         const iso = [...isoDef.keys()].map((d) => d.ref);
-        if (iso.length && (SLT === "TN-S" || itDouble)) log("erreur", `${SLT === "TN-S" ? `Défaut d'isolement sur ${iso.join(", ")} (schéma TN-S) : c'est un court-circuit entre ${txt}` : `Deuxième défaut d'isolement (schéma IT) : court-circuit entre ${txt} par la terre`} : ${noms.join(", ")} ${fus ? (noms.length > 1 ? "ont fondu" : "a fondu") : (noms.length > 1 ? "ont déclenché" : "a déclenché")}.`, { court: true, isolement: true, refs: noms.concat(iso) });
+        const dbIlot = ilots.find((T) => T.itDouble);
+        if (iso.length && dbIlot && !itDouble) log("erreur", `Deuxième défaut d'isolement dans l'îlot IT de ${dbIlot.ref} : court-circuit entre ${txt} par la terre : ${noms.join(", ")} ${fus ? (noms.length > 1 ? "ont fondu" : "a fondu") : (noms.length > 1 ? "ont déclenché" : "a déclenché")}.`, { court: true, isolement: true, refs: noms.concat(iso) });
+        else if (iso.length && (SLT === "TN-S" || itDouble)) log("erreur", `${SLT === "TN-S" ? `Défaut d'isolement sur ${iso.join(", ")} (schéma TN-S) : c'est un court-circuit entre ${txt}` : `Deuxième défaut d'isolement (schéma IT) : court-circuit entre ${txt} par la terre`} : ${noms.join(", ")} ${fus ? (noms.length > 1 ? "ont fondu" : "a fondu") : (noms.length > 1 ? "ont déclenché" : "a déclenché")}.`, { court: true, isolement: true, refs: noms.concat(iso) });
         else log("erreur", `Court-circuit entre ${txt} ! ${noms.join(", ")} ${fus ? (noms.length > 1 ? "ont fondu" : "a fondu") : (noms.length > 1 ? "ont déclenché" : "a déclenché")}. Cherche les deux potentiels qui se touchent sans récepteur entre eux.`, { court: true, refs: noms });
       } else {
         defaut = { pots: conf.pots, t };
@@ -781,8 +847,8 @@
       const actif = d.alim && d.run;
       if (actif && !d.actif) d.api.demarrer(t);   // mise sous tension, ou passage en RUN : démarrage à froid
       d.actif = actif;
-      const z = zelioDe(d), pcom = pb(z ? "m0" : "COM");   // le module logique (Zelio) lit ses entrées par rapport à son −
-      for (let k = 0; k < (z ? 12 : 8); k++) {
+      const z = zelioDe(d), x = tsxDe(d), pcom = pb(z ? "m0" : "COM");   // le module logique (Zelio) lit ses entrées par rapport à son −
+      for (let k = 0; k < (z ? 12 : x ? 16 : 8); k++) {
         const pi = pb("I" + k), i = info(pi);
         if (i && i.chaud && (i.net === "R" || (i.net.indexOf("T:") === 0 && i.v >= 100)) && !d.ko.has(k)) {
           d.ko.add(k);
@@ -791,9 +857,26 @@
         const ui = tension(pi, pcom);
         d.entrees[k] = d.alim && !d.ko.has(k) && ui.v === 24 && !ui.ac;
       }
-      if (d.actif) { const r = d.api.scan(d.entrees, t); d.sorties = r.Q; d.aq = r.aq; const e = d.api.etat(); d.instable = e.instable; d.fugaces = e.fugaces; }
-      else { d.sorties = new Array(8).fill(false); d.aq = 0; d.instable = false; d.fugaces = false; }
+      let ana = null;
+      if (x) {   // %IW3.0 (4-20 mA) : un transmetteur deux fils, son + au +24 V, son − sur la borne %IW3.0 ; 4 mA → 0, 20 mA → 10000
+        const nI = nd(pc, "IW30"); d.tr = null; d.mA = 0;
+        if (nI >= 0 && d.alim) for (const tr of transmetteurs) {
+          const np = nd(tr.principal, "p"), nm = nd(tr.principal, "m");
+          if (nm >= 0 && uf.find(nm) === uf.find(nI) && potDe(uf, m, np) === "+24") { d.tr = tr; tr.alim = true; }
+          else if (np >= 0 && uf.find(np) === uf.find(nI) && potDe(uf, m, nm) === "+24") tr.envers = true;
+        }
+        if (d.tr) d.mA = d.tr.mA;
+        d.iw = Math.round(((d.mA - 4) / 16) * 10000);   // sans courant (fil coupé) : −2500, une mesure de −75 °C
+        ana = { "%IW3.0": d.iw };
+        if (d.salle) ecrirePupitre(d.salle, d);
+      }
+      if (d.actif) { const r = d.api.scan(d.entrees, t, ana); d.sorties = r.Q; d.aq = r.aq; const e = d.api.etat(); d.instable = e.instable; d.fugaces = e.fugaces; }
+      else { d.sorties = new Array(x ? 12 : 8).fill(false); d.aq = 0; d.instable = false; d.fugaces = false; }
+      if (d.salle) d.salle.tLue = d.actif ? d.api.lireMot(200) / 10 : null;   // le pupitre affiche %MW200, la température vue par l'automate
     }
+    // le pupitre opérateur (Magelis) de la salle 3SA écrit ses réglages dans les mots de l'automate : consigne (°C), écart PV ↔ GV et
+    // hystérésis du chauffage (en dixièmes de °C)
+    function ecrirePupitre(s, d) { d.api.ecrireMot(201, Math.round(s.consigne)); d.api.ecrireMot(202, Math.round(s.ecart * 10)); d.api.ecrireMot(203, Math.round(s.hyst * 10)); }
     function detruire(d, pourquoi) { d.grille = true; d.alim = false; d.fs = 0; d.cible = 0; log("erreur", `${d.ref} est détruit : ${pourquoi}.`, { refs: [d.ref] }); }
     function majVariateur(d, uf, m) {
       const pc = d.principal, P = M.parametres(pc), pb = (b) => potDe(uf, m, nd(pc, b));
@@ -974,8 +1057,8 @@
 
     /* ----- partie opérative animée : chariot sur rail, cuve et pompe, tapis et caisses ----- */
     // Elle lit l'état d'un moteur (sens, vitesse) et actionne des fins de course ou des capteurs, par leurs repères.
-    const systemes = appareils.filter((d) => /^(chariot|cuve|tapis|tri|barriere|montecharge|station|surpresseur|four|chaudiere|injection|silo|spbe)$/.test(d.sorte) && d.principal);
-    const NOM_PO = { chariot: "Le chariot", cuve: "La cuve", tapis: "Le tapis", tri: "Le tapis de tri", barriere: "La barrière", montecharge: "Le monte-charge", station: "La station de pompage", surpresseur: "Le surpresseur", four: "Le four", chaudiere: "La chaudière", injection: "L'injection de produit", silo: "Le silo à drêche", spbe: "La station de pompage" };
+    const systemes = appareils.filter((d) => /^(chariot|cuve|tapis|tri|barriere|montecharge|station|surpresseur|four|chaudiere|injection|silo|spbe|salle)$/.test(d.sorte) && d.principal);
+    const NOM_PO = { chariot: "Le chariot", cuve: "La cuve", tapis: "Le tapis", tri: "Le tapis de tri", barriere: "La barrière", montecharge: "Le monte-charge", station: "La station de pompage", surpresseur: "Le surpresseur", four: "Le four", chaudiere: "La chaudière", injection: "L'injection de produit", silo: "Le silo à drêche", spbe: "La station de pompage", salle: "La salle de spectacle" };
     // barrière : la lisse va de 0 (fermée) à 1 (levée) en « duree » secondes. Les voitures roulent sur une voie (x : de −1 à 1,6 ;
     // la lisse en 0 ; x est l'avant de la voiture, longue de 0,4). Une voiture attend au pied de la lisse (avant en −0,06) tant que
     // la lisse n'est pas levée à 90 % ; une fois engagée, elle passe. Sous la lisse (de −0,02 à 0,02), elle l'empêche de descendre
@@ -1034,7 +1117,7 @@
         if (!d) remarques.push({ niveau: "alerte", texte: `${nom} : aucun appareil ne porte le repère ${r} (${quoi}).`, refs: [s.ref] });
         return d || null;
       };
-      const m = s.sorte === "four" ? null : s.sorte === "chaudiere" ? lien(P.pompe, "sa pompe alimentaire") : s.sorte === "silo" ? lien(P.vis, "le moteur de sa vis") : lien(P.moteur, cu || s.sorte === "surpresseur" ? "sa pompe" : "son moteur");
+      const m = s.sorte === "four" || s.sorte === "salle" ? null : s.sorte === "chaudiere" ? lien(P.pompe, "sa pompe alimentaire") : s.sorte === "silo" ? lien(P.vis, "le moteur de sa vis") : lien(P.moteur, cu || s.sorte === "surpresseur" ? "sa pompe" : "son moteur");
       s.mot = m && m.sorte === "moteur" ? m : null;
       if (m && !s.mot) remarques.push({ niveau: "alerte", texte: `${nom} : ${m.ref} n'est pas un moteur.`, refs: [s.ref] });
       const capt = (r, quoi) => {
@@ -1097,6 +1180,23 @@
         const fr = lien(P.frein, "son frein");
         s.frein = fr && fr.sorte === "frein" ? fr : null;
         if (fr && !s.frein) remarques.push({ niveau: "alerte", texte: `${nom} : ${fr.ref} n'est pas un frein.`, refs: [s.ref] });
+      } else if (s.sorte === "salle") {   // l'extraction (moteur deux vitesses), le soufflage, les résistances, les luminaires, le transmetteur, l'automate du pupitre
+        const mo = (r, quoi, deux) => {
+          const d = lien(r, quoi); if (!d) return null;
+          if (d.sorte !== "moteur" || (deux && d.principal.type !== "moteur2v")) { remarques.push({ niveau: "alerte", texte: `${nom} : ${d.ref} n'est pas ${deux ? "un moteur deux vitesses" : "un moteur"} (${quoi}).`, refs: [s.ref] }); return null; }
+          return d;
+        };
+        s.extr = mo(P.extraction, "son extraction", true); s.souf = mo(P.soufflage, "son soufflage", false);
+        const liste = (txt, sorte, quoi, nomS) => String(txt || "").split(/[,;\s]+/).filter(Boolean).map((r) => {
+          const d = lien(r, quoi); if (d && d.sorte !== sorte) { remarques.push({ niveau: "alerte", texte: `${nom} : ${d.ref} n'est pas ${nomS} (${quoi}).`, refs: [s.ref] }); return null; }
+          return d;
+        }).filter(Boolean);
+        s.chauf = liste(P.chauffage, "chauffage", "son chauffage", "une résistance chauffante"); s.lum = liste(P.eclairage, "luminaire", "son éclairage", "un luminaire");
+        s.tr = trans(P.transmetteur, "le transmetteur de sa sonde de température");
+        const a = lien(P.automate, "l'automate de son pupitre opérateur");
+        s.api = a && a.sorte === "automate" && tsxDe(a) ? a : null;
+        if (a && !s.api) remarques.push({ niveau: "alerte", texte: `${nom} : ${a.ref} n'est pas un automate TSX 37 (modèle « tsx ») : le pupitre opérateur n'a pas où écrire ses réglages.`, refs: [s.ref] });
+        if (s.api) s.api.salle = s;
       } else if (s.sorte === "station" || s.sorte === "spbe") {
         s.mots = [P.pompe1, P.pompe2, P.pompe3].map((r, k) => {
           const d = lien(r, `la pompe P${k + 1}`); if (!d) return null;
@@ -1345,6 +1445,8 @@
           suivre(s, s.temp, t + dt);
         } else if (s.sorte === "chaudiere") {
           integrerChaudiere(s, dt);
+        } else if (s.sorte === "salle") {
+          integrerSalle(s, dt);
         } else if (s.sorte === "injection") {
           s.vol += (s.debit / 3600) * (dt / 1000);   // m³
         } else if (s.sorte === "silo") {
@@ -1404,6 +1506,27 @@
     const debitSpbe = (m, k) => (tourne(m) && !m.bloque ? SPBE.q[k] * facteurVit(m, false) * (m.sens === 1 ? 1 : SPBE.envers) : 0);
     const spbeBouge = (s) => s.mots.some((m) => tourne(m)) || ((s.v1 || s.v2) && s.res > 1e-9) || (s.v3 && s.bassin > 1e-9) || (s.fuite && s.res / SPBE.res - s.bassin / SPBE.bassin > 1e-6);
     const NOMS_P = ["P1", "P2", "P3"];
+    /* la salle de spectacle : la chaleur des résistances (le soufflage la porte dans la salle ; sans lui, elle reste sur les résistances,
+       un quart seulement passe), du public et des luminaires ; les pertes par les murs et par l'air extrait (PV, GV : le débit suit la
+       vitesse de l'extraction), proportionnelles à l'écart avec l'extérieur. L'automate relit la mesure dès qu'elle change d'un dixième. */
+    const debitSalle = (w) => { const a = Math.abs(w || 0); return a <= 0.5 ? SALLE.pv * (a / 0.5) : SALLE.pv + ((SALLE.gv - SALLE.pv) * (a - 0.5)) / 0.5; };
+    function integrerSalle(s, dt) {
+      const k = dt / 1000, mx = s.extr, ms = s.souf;
+      s.vitesse = mx && (mx.etatM === "marche" || Math.abs(mx.w) > 0.05) ? (Math.abs(mx.w) > 0.75 ? "gv" : Math.abs(mx.w) > 0.05 ? "pv" : "arret") : "arret";
+      s.souffle = !!(ms && Math.abs(ms.w) > 0.3);
+      const n = s.chauf.length, on = s.chauf.filter((d) => d.alim && !d.grille).length;
+      s.chauffe = n ? on / n : 0;
+      s.lampes = s.lum.filter((d) => d.alim && !d.grille).length;
+      s.sansAir = s.chauffe > 0 && !s.souffle;
+      if (s.sansAir && !s.sansAirDit) { s.sansAirDit = true; log("alerte", `${s.ref} : les résistances du chauffage chauffent sans soufflage. La chaleur reste sur elles : elles risquent de griller. Le soufflage doit tourner avec le chauffage.`, { refs: [s.ref] }); }
+      if (!s.sansAir) s.sansAirDit = false;
+      const apport = SALLE.chauffe * s.chauffe * (s.souffle ? 1 : 0.25) + SALLE.public * (s.public / SALLE.places) + SALLE.lampe * s.lampes;
+      const pertes = (SALLE.murs + debitSalle(mx && mx.w)) * (s.temp - s.ext);
+      const avant = Math.round(s.temp * 10);
+      s.temp = clamp(s.temp + (apport - pertes) * k, -20, 60);
+      s.pic = Math.max(s.pic, s.temp); s.creux = Math.min(s.creux, s.temp);
+      if (Math.round(s.temp * 10) !== avant) sale = true;   // la mesure a changé d'un dixième de degré : l'automate la relit
+    }
     function integrerSpbe(s, dt) {
       const h = dt / 1000, q = s.mots.map((m, k) => debitSpbe(m, k));
       const x1 = Math.min(q[0] * h, s.puits); s.puits -= x1; s.bassin += x1;                 // P1 : du puits au bassin de reprise
@@ -1589,7 +1712,7 @@
         unite: s.sorte === "four" ? "°C" : s.sorte === "cuve" ? "%" : "bar" };
     }
     function prochainSysteme(s) {
-      if (s.sorte === "surpresseur" || s.sorte === "four" || s.sorte === "chaudiere" || s.sorte === "injection" || s.sorte === "silo" || s.sorte === "spbe") return Infinity;   // continu : avancer() va par petits pas (continu())
+      if (s.sorte === "surpresseur" || s.sorte === "four" || s.sorte === "chaudiere" || s.sorte === "injection" || s.sorte === "silo" || s.sorte === "spbe" || s.sorte === "salle") return Infinity;   // continu : avancer() va par petits pas (continu())
       if (bande(s)) {   // le prochain bord de caisse devant le capteur, dans un sens ou dans l'autre ; et la course du vérin
         let te = Infinity;
         const vt = vitCible(s, true), vm = Math.max(Math.abs(s.vit), Math.abs(vt));
@@ -1778,11 +1901,12 @@
         if (s && s.sorte === "surpresseur") x = presVue(s) / clamp(Number(P.etendue) || 10, 0.1, 1000);
         else if (s && s.sorte === "cuve") x = s.niv;
         else if (s && s.sorte === "chaudiere") x = P.mesure === "niveau" ? s.niv : s.pres / clamp(Number(P.etendue) || 10, 0.1, 1000);
+        else if (s && s.sorte === "salle") x = (s.temp - SALLE.tmin) / (SALLE.tmax - SALLE.tmin);   // la sonde PT100 et son transmetteur : −50 à +50 °C
         d.x = x; d.mA = 4 + 16 * clamp(x, 0, 1);
       }
     }
     // une régulation qui tourne, ou un surpresseur qui vit : avancer() va par pas de 50 ms au plus
-    const continu = () => regulateurs.some((d) => d.alim && !d.grille) || systemes.some((s) => s.sorte === "spbe" && spbeBouge(s)) || systemes.some((s) => s.sorte === "injection" && s.debit > 0) || systemes.some((s) => s.sorte === "silo" && (tourne(s.mot) || Math.abs((s.ev && s.ev.alim && !s.ev.grille ? 1 : 0) - s.r) > 1e-9)) || systemes.some((s) => s.sorte === "chaudiere" && (s.temp > 20.05 || s.hf > 1e-3 || s.purge || tourne(s.mot) || flammeDe(s.br))) || systemes.some((s) => s.sorte === "four" && (s.chauffe || Math.abs(s.temp - (Number(M.parametres(s.principal).depart) || 20)) > 0.05)) || variateurs.some((d) => d.origine === "PID" && d.alim && !d.defaut && d.ordre !== 0) || systemes.some((s) => s.sorte === "surpresseur" && (s.vitP > 0 || tourne(s.mot) || (s.pres > 1e-3 && s.conso > 0)));
+    const continu = () => regulateurs.some((d) => d.alim && !d.grille) || systemes.some((s) => s.sorte === "salle") || systemes.some((s) => s.sorte === "spbe" && spbeBouge(s)) || systemes.some((s) => s.sorte === "injection" && s.debit > 0) || systemes.some((s) => s.sorte === "silo" && (tourne(s.mot) || Math.abs((s.ev && s.ev.alim && !s.ev.grille ? 1 : 0) - s.r) > 1e-9)) || systemes.some((s) => s.sorte === "chaudiere" && (s.temp > 20.05 || s.hf > 1e-3 || s.purge || tourne(s.mot) || flammeDe(s.br))) || systemes.some((s) => s.sorte === "four" && (s.chauffe || Math.abs(s.temp - (Number(M.parametres(s.principal).depart) || 20)) > 0.05)) || variateurs.some((d) => d.origine === "PID" && d.alim && !d.defaut && d.ordre !== 0) || systemes.some((s) => s.sorte === "surpresseur" && (s.vitP > 0 || tourne(s.mot) || (s.pres > 1e-3 && s.conso > 0)));
     function integrer(dt) {
       for (const d of variateurs) { if (d.tr && d.alim) d.ai3 = d.tr.mA; pid(d, dt); }
       for (const d of regulateurs) regPID(d, dt);
@@ -1900,7 +2024,7 @@
     }
     // des contacts qui suivent une grandeur continue (ou les capteurs du silo, l'émetteur d'impulsions du compteur d'eau) :
     // s'ils basculent en route, on réévalue aussitôt, sans attendre la fin du pas
-    const suitGrandeurs = grandeurs.length > 0 || afficheurs.length > 0 || rm4s.length > 0 || systemes.some((s) => s.sorte === "silo" || s.sorte === "injection");
+    const suitGrandeurs = grandeurs.length > 0 || afficheurs.length > 0 || rm4s.length > 0 || systemes.some((s) => s.sorte === "silo" || s.sorte === "injection" || s.sorte === "salle");
     // un moteur qui démarre (ou va démarrer) : on avance par pas de 0,1 s au plus, pour suivre sa pointe de courant
     const demarrage = () => moteurs.some(({ d }) => (d.etatM === "marche" || d.etatM === "surtension") && (d.dem || (!d.tourne && Math.abs(d.w) < 0.05)));
     function avancer(ms) {
@@ -2038,8 +2162,8 @@
       }
       else if (quoi === "remplir") { if (S !== "silo") return false; d.niv = clamp(valeur == null ? 1 : Number(valeur) || 0, 0, 1); d.videDit = false; log("info", `Le silo ${d.ref} est rempli à ${Math.round(d.niv * 100)} %.`, { refs: [d.ref] }); appliquerCapteurs(); }
       else if (quoi === "mesurer") {   // surpresseur : on repart de la pression actuelle pour noter le plus haut et le plus bas
-        if (S !== "surpresseur" && S !== "cuve" && S !== "four" && S !== "chaudiere") return false;
-        const v = S === "cuve" ? d.niv * 100 : S === "four" ? d.temp : d.pres; d.pic = v; d.creux = v;
+        if (S !== "surpresseur" && S !== "cuve" && S !== "four" && S !== "chaudiere" && S !== "salle") return false;
+        const v = S === "cuve" ? d.niv * 100 : S === "four" || S === "salle" ? d.temp : d.pres; d.pic = v; d.creux = v;
         if (S === "chaudiere") { d.nPic = d.niv * 100; d.nCreux = d.niv * 100; }
       }
       else if (quoi === "souder") {   // panne : les pôles d'un contacteur se soudent ; ses contacts suivent (le NF reste ouvert : contact miroir)
@@ -2052,8 +2176,24 @@
         const v = valeur == null ? !d.main : !!valeur; if (v === d.main) return true;
         d.main = v; log("info", v ? `${d.ref} enfoncé à la main.` : `${d.ref} relâché.`, { refs: [d.ref] });
       }
+      else if (quoi === "position") {   // un commutateur : sa manette sur la position nommée (MANU, 0, AUTO…)
+        if (S !== "commutateur") return false;
+        const L = M.positions(d.principal), k = L.indexOf(String(valeur == null ? "" : valeur).trim());
+        if (k < 0) return false;
+        d.pos = k;
+      }
+      else if (S === "salle" && /^(public|exterieur|consigne|ecart|hyst)$/.test(quoi)) {   // la salle : le public, l'extérieur ; son pupitre opérateur
+        const x = Number(String(valeur == null ? "" : valeur).replace(",", ".")); if (!Number.isFinite(x)) return false;
+        if (quoi === "public") { d.public = clamp(Math.round(x), 0, SALLE.places); log("info", d.public ? `${d.public} spectateurs dans la salle ${d.ref}.` : `La salle ${d.ref} est vide.`, { refs: [d.ref] }); }
+        else if (quoi === "exterieur") { d.ext = clamp(x, -20, 45); log("info", `Il fait ${nf1(d.ext)} °C dehors.`, { refs: [d.ref] }); }
+        else if (quoi === "consigne") { d.consigne = clamp(Math.round(x), 5, 40); log("info", `Pupitre opérateur : consigne de température ${d.consigne} °C.`, { refs: [d.ref] }); }
+        else if (quoi === "ecart") { d.ecart = clamp(Math.round(x * 10) / 10, 0, 20); log("info", `Pupitre opérateur : écart de ventilation ${nf1(d.ecart)} °C (la GV au-dessus de la consigne + ${nf1(d.ecart)} °C).`, { refs: [d.ref] }); }
+        else { d.hyst = clamp(Math.round(x * 10) / 10, 0, 10); log("info", `Pupitre opérateur : hystérésis du chauffage ${nf1(d.hyst)} °C.`, { refs: [d.ref] }); }
+        sale = true;
+      }
       else if (quoi === "basculer") {
         if (S === "automate") d.run = !d.run;
+        else if (S === "commutateur") d.pos = (d.pos + 1) % M.positions(d.principal).length;
         else if (S === "telerupteur") { d.bascule = !d.bascule; log("info", `${d.ref} basculé à la main (sa manette).`, { refs: [d.ref] }); }
         else if (S === "bouton") d.maintenu = !d.maintenu;
         else if (MULTI.has(S)) d.actionne = !d.actionne;
@@ -2061,7 +2201,8 @@
         else if (S === "thermique") d.declenche = !d.declenche;
         else if (S === "irve") { d.branche = !d.branche; log("info", `${d.ref} : voiture ${d.branche ? "branchée" : "débranchée"}.`, { refs: [d.ref] }); }
         else return false;
-      } else if (quoi === "ouvrir") { if (d.ferme === undefined) return false; d.ferme = false; }
+      } else if ((quoi === "ouvrir" || quoi === "fermer") && S === "interrupteur") d.actionne = quoi === "fermer";   // l'interrupteur-sectionneur de proximité
+      else if (quoi === "ouvrir") { if (d.ferme === undefined) return false; d.ferme = false; }
       else if (quoi === "fermer") { if (d.ferme === undefined) return false; d.ferme = true; d.declenche = false; }
       else if (quoi === "surcharge") {
         if (S === "thermique") { if (d.declenche) return false; d.declenche = true; }
@@ -2110,7 +2251,7 @@
     function reinitialiser() {
       for (const d of appareils) etatInitial(d);
       appliquerCapteurs();
-      defaut = null; coupe = false; cale = false; if (GROUPE) { GROUPE.trop = 0; GROUPE.doitCaler = false; } avant = null; isoDef.clear(); isoVivants = []; itDouble = false; itPhase = null; t = 0; journal.length = 0; courts.length = 0; vibrentAvant = new Set(); oscilleAvant = false; majTransmetteurs(); evaluer(); return api;
+      defaut = null; coupe = false; cale = false; if (GROUPE) { GROUPE.trop = 0; GROUPE.doitCaler = false; } avant = null; isoDef.clear(); poserIsoPanne(); isoVivants = []; itDouble = false; itPhase = null; t = 0; journal.length = 0; courts.length = 0; vibrentAvant = new Set(); oscilleAvant = false; majTransmetteurs(); evaluer(); return api;
     }
 
     /* ----- ce que la page (ou un essai) lit ----- */
@@ -2146,12 +2287,13 @@
       }
       for (const v of isoVivants) {
         if (!v.terre) L.push({ niveau: "erreur", texte: `DANGER : défaut d'isolement sur ${v.d.ref} (${v.b}), et sa carcasse n'est pas reliée au PE : elle est à 230 V. Qui la touche peut être électrocuté, et rien ne coupe.`, refs: [v.d.ref] });
-        else if (SLT === "TT") L.push(UC_TT > 50 ? { niveau: "erreur", texte: `DANGER : défaut d'isolement sur ${v.d.ref} (${v.b}) : sa carcasse est à ${Math.round(UC_TT)} V par rapport à la terre (plus de 50 V), et rien ne coupe : ${differentiels.length ? "le différentiel n'est pas en amont du moteur, ou pas assez sensible." : "en TT, il faut un différentiel en amont."}`, refs: [v.d.ref] }
+        else if (SLT === "TT" && !v.ilot) L.push(UC_TT > 50 ? { niveau: "erreur", texte: `DANGER : défaut d'isolement sur ${v.d.ref} (${v.b}) : sa carcasse est à ${Math.round(UC_TT)} V par rapport à la terre (plus de 50 V), et rien ne coupe : ${differentiels.length ? "le différentiel n'est pas en amont du moteur, ou pas assez sensible." : "en TT, il faut un différentiel en amont."}`, refs: [v.d.ref] }
           : { niveau: "alerte", texte: `Défaut d'isolement sur ${v.d.ref} (${v.b}) : sa carcasse est à ${Math.round(UC_TT)} V (moins de 50 V) : pas dangereux, mais à réparer.`, refs: [v.d.ref] });
-        else if (SLT === "IT" && !itDouble) L.push({ niveau: "alerte", texte: `Premier défaut d'isolement sur ${v.d.ref} (${v.b}, phase ${v.p}) : en schéma IT, pas de danger et pas de coupure. ${cpis.some((c) => c.alarme) ? "Le contrôleur d'isolement le signale" : "Sans contrôleur d'isolement, personne ne le voit"} : il faut le trouver et le réparer avant un deuxième défaut.`, refs: [v.d.ref] });
+        else if (v.ilot && !v.ilot.itDouble) L.push({ niveau: "alerte", texte: `Premier défaut d'isolement sur ${v.d.ref} (${v.b}, phase ${v.p}), dans l'îlot IT de ${v.ilot.ref} : pas de danger et pas de coupure. ${cpis.some((c) => c.alarme && c.ilot === v.ilot) ? "Le contrôleur d'isolement le signale" : "Sans contrôleur d'isolement sur l'îlot, personne ne le voit"} : il faut trouver le défaut et le réparer avant qu'un deuxième, sur une autre phase, ne fasse un court-circuit.`, refs: [v.d.ref] });
+        else if (SLT === "IT" && !itDouble && !v.ilot) L.push({ niveau: "alerte", texte: `Premier défaut d'isolement sur ${v.d.ref} (${v.b}, phase ${v.p}) : en schéma IT, pas de danger et pas de coupure. ${cpis.some((c) => c.alarme) ? "Le contrôleur d'isolement le signale" : "Sans contrôleur d'isolement, personne ne le voit"} : il faut le trouver et le réparer avant un deuxième défaut.`, refs: [v.d.ref] });
       }
       for (const [d, S] of isoDef) if (!isoVivants.some((v) => v.d === d)) L.push({ niveau: "info", texte: `${d.ref} a un défaut d'isolement (${[...S].join(", ")}), hors tension pour l'instant : à réparer avant de remettre en marche.`, refs: [d.ref] });
-      for (const c of cpis) if (SLT !== "IT" && c.alarme) L.push({ niveau: "info", texte: `${c.ref} : en schéma ${SLT}, le neutre est relié à la terre : le contrôleur d'isolement voit un défaut permanent. Il ne s'utilise qu'en schéma IT.`, refs: [c.ref] });
+      for (const c of cpis) if (SLT !== "IT" && c.alarme && !c.ilot) L.push({ niveau: "info", texte: `${c.ref} : en schéma ${SLT}, le neutre est relié à la terre : le contrôleur d'isolement voit un défaut permanent. Il ne s'utilise qu'en schéma IT.`, refs: [c.ref] });
       for (const k of vibrentAvant) L.push({ niveau: "alerte", texte: `${dev[k].ref} vibre : sa bobine se coupe elle-même.`, refs: [dev[k].ref] });
       for (const d of automates) {
         const nE = d.api.erreurs.length;
@@ -2293,6 +2435,7 @@
         else if (d.sorte === "moteur") Object.assign(o, { etatM: d.etatM, w: d.w, sens: d.sens, couplage: d.couplage, chauffe: d.chauffe / SEUIL_TH, grille: d.grille, terre: d.terre, defauts: [...(isoDef.get(d) || [])], pointe: d.pointe, dem: d.dem });
         if (d.sorte === "bouton") { o.appuye = d.appuye; o.maintenu = d.maintenu; }
         if (d.sorte === "automate") Object.assign(o, { alim: d.alim, actif: d.actif, run: d.run, grille: d.grille, entrees: d.entrees.slice(), sorties: d.sorties.slice(), aq: d.aq, ko: [...d.ko], X: d.actif ? d.api.etat().X : [] });
+        if (d.sorte === "automate" && tsxDe(d)) Object.assign(o, { iw: d.iw, mA: d.mA });
         if (d.sorte === "variateur") Object.assign(o, { alim: d.alim, grille: d.grille, defaut: d.defaut, f: d.fs, cible: d.cible, LI: d.LI.slice(), ordre: d.ordre,
           pid: d.origine === "PID", pv: d.pv, u: d.pidU, ai3: d.ai3, sp: clamp(Number(M.parametres(d.principal).rpi) || 0, 0, 100) });
         if (d.sorte === "transmetteur") Object.assign(o, { alim: d.alim, mA: d.mA, envers: d.envers, x: d.x });
@@ -2333,6 +2476,11 @@
           frein: d.frein ? (freinSerre(d) ? "serre" : "desserre") : null, glisse: d.glisse, contreFrein: d.contreFrein,
           danger: d.danger, mot: d.mot ? d.mot.ref : null });
         if (pc.type === "capteur3") Object.assign(o, { alim: d.alim, grille: d.grille });
+        if (d.sorte === "commutateur") o.position = M.positions(d.principal)[d.pos] || "";
+        if (d.sorte === "transfo3") Object.assign(o, { itPhase: d.itPhase, itDouble: d.itDouble });
+        if (d.sorte === "salle") Object.assign(o, { po: 1, temp: d.temp, tLue: d.tLue, vitesse: d.vitesse, souffle: d.souffle,
+          chauffe: d.chauffe, public: d.public, ext: d.ext, consigne: d.consigne, ecart: d.ecart, hyst: d.hyst, lampes: d.lampes, sansAir: d.sansAir,
+          extr: d.extr ? d.extr.ref : null, souf: d.souf ? d.souf.ref : null, api: d.api ? d.api.ref : null, apiActif: !!(d.api && d.api.actif), mA: d.tr ? d.tr.mA : null, trAlim: !!(d.tr && d.tr.alim) });
         if (d.pilote) o.pilote = d.piloteRef;
         if (pc.type === "contact_tno" || pc.type === "contact_tnf") { o.prog = progression(d); o.enCours = o.prog > 0 && o.prog < 1; }
       }
@@ -2355,6 +2503,10 @@
         if (d.sorte === "spbe") Object.assign(o, { puits: (d.puits / SPBE.puits) * 100, bassin: (d.bassin / SPBE.bassin) * 100, reservoir: (d.res / SPBE.res) * 100, pompes: d.mots.map((m, k) => debitSpbe(m, k) > 0),
           v1: d.v1, v2: d.v2, v3: d.v3, fuite: d.fuite, sol: d.sol, aSec: d.aSec.slice() });
         if (d.sorte === "rm4") Object.assign(o, { eau: d.eau, dans: d.dans, inverse: !!d.inverse, sensib: d.sensib, rel: actionne(d) });
+        if (d.sorte === "commutateur") o.position = M.positions(d.principal)[d.pos] || "";
+        if (d.sorte === "salle") Object.assign(o, { temp: d.temp, tLue: d.tLue, vitesse: d.vitesse, souffle: d.souffle, chauffe: d.chauffe, public: d.public, ext: d.ext,
+          consigne: d.consigne, ecart: d.ecart, hyst: d.hyst, lampes: d.lampes, sansAir: d.sansAir });
+        if (d.sorte === "automate" && tsxDe(d)) Object.assign(o, { mA: d.mA, iw: d.iw });
         if (A_BOBINE.has(d.sorte)) o.prog = progression(d);
         if (d.sorte === "automate") { o.api = d.api.etat(); o.erreurs = d.api.erreurs.length; o.ko = [...d.ko]; }
         if (d.sorte === "moteur" && d.var) { if (d.var.sorte === "demarreur") o.demarreur = d.var.ref; else o.variateur = d.var.ref; }
@@ -2895,6 +3047,24 @@
       if (Array.isArray(attendu)) return { ok: attendu.every((x, k) => !!P[k] === !!x), dit, attendu: `il faut ${attendu.map((x, k) => (x ? "P" + (k + 1) : "")).filter(Boolean).join(", ") || "aucune pompe"} en marche${attendu.some((x) => !x) ? `, ${attendu.map((x, k) => (x ? "" : "P" + (k + 1))).filter(Boolean).join(", ")} à l'arrêt` : ""}` };
       return { ok: !a.debords, dit, attendu: `la bâche ${ref} ne doit jamais déborder` };
     }
+    if (a.sorte === "salle") {
+      // « pv », « gv », « arret » : la vitesse de l'extraction ; { temp: [min, max] } : la température de la salle (°C), { lue: [min, max] } :
+      // celle que l'automate affiche au pupitre ; { chauffe: true/false }, { souffle: true/false } ; true : les résistances n'ont jamais chauffé sans soufflage
+      const NV = { arret: "arrêtée", pv: "en petite vitesse", gv: "en grande vitesse" }, fT = (v) => (v == null ? "—" : nf1(v) + " °C");
+      const dit = `dans la salle ${ref} il fait ${fT(a.temp)} (le pupitre affiche ${fT(a.tLue)}) ; l'extraction est ${NV[a.vitesse] || a.vitesse}, le soufflage ${a.souffle ? "tourne" : "est arrêté"}, le chauffage ${a.chauffe > 0 ? "chauffe" : "est coupé"}`;
+      if (typeof attendu === "string") return { ok: a.vitesse === attendu, dit, attendu: `l'extraction doit être ${NV[attendu] || attendu}` };
+      if (attendu && typeof attendu === "object") {
+        const L = [];
+        let ok = true;
+        if (Array.isArray(attendu.temp)) { ok = ok && a.temp >= attendu.temp[0] - 1e-6 && a.temp <= attendu.temp[1] + 1e-6; L.push(`il doit faire entre ${attendu.temp[0]} et ${attendu.temp[1]} °C dans la salle`); }
+        if (Array.isArray(attendu.lue)) { ok = ok && a.tLue != null && a.tLue >= attendu.lue[0] - 1e-6 && a.tLue <= attendu.lue[1] + 1e-6; L.push(`le pupitre doit afficher entre ${attendu.lue[0]} et ${attendu.lue[1]} °C`); }
+        if (attendu.chauffe != null) { ok = ok && (a.chauffe > 0) === !!attendu.chauffe; L.push(`le chauffage doit ${attendu.chauffe ? "chauffer" : "être coupé"}`); }
+        if (attendu.souffle != null) { ok = ok && !!a.souffle === !!attendu.souffle; L.push(`le soufflage doit ${attendu.souffle ? "tourner" : "être arrêté"}`); }
+        return { ok, dit, attendu: L.join(", ") };
+      }
+      return { ok: !a.sansAir, dit, attendu: `les résistances de ${ref} ne doivent pas chauffer sans soufflage` };
+    }
+    if (a.sorte === "commutateur") return { ok: a.position === String(attendu), dit: `${ref} est sur ${a.position}`, attendu: `${ref} doit être sur ${attendu}` };
     if (a.sorte === "cuve") {
       const dit = `la cuve ${ref} est remplie à ${Math.round((a.niv || 0) * 100)} %${a.debords ? ", elle a débordé" : ""}`;
       if (typeof attendu === "number") return { ok: Math.abs((a.niv || 0) * 100 - attendu) <= 4, dit, attendu: `la cuve ${ref} doit être remplie à ${attendu} %` };
@@ -2986,7 +3156,7 @@
     for (const pc of schema.pieces || []) {
       const t = pc.type;
       if (M.nature(pc) || t === "fusible" || M.BOBINES.indexOf(t) >= 0 || t === "voyant" || t === "electrovanne" || t === "frein") L.push({ piece: pc.id });
-      else if (t === "poles" || t === "sectionneur" || t === "thermique" || t === "disj_moteur") for (let i = 0; i < 3; i++) L.push({ piece: pc.id, i });
+      else if (t === "poles" || t === "sectionneur" || t === "thermique" || t === "disj_moteur" || t === "inter_sect" || t === "transfo3") for (let i = 0; i < 3; i++) L.push({ piece: pc.id, i });
       else if (t === "disjoncteur") { const n = clamp(M.parametres(pc).poles | 0, 1, 3); for (let i = 0; i < n; i++) L.push({ piece: pc.id, i }); }
       else if (t === "differentiel") { const n = clamp(M.parametres(pc).poles | 0, 2, 4); for (let i = 0; i < n; i++) L.push({ piece: pc.id, i }); }
       if (M.nature(pc)) L.push({ piece: pc.id, sorte: "soude" });
@@ -2999,6 +3169,11 @@
       if (t === "rm4") L.push({ piece: pc.id }, { piece: pc.id, i: 0 }, { piece: pc.id, sorte: "fonction" }, { piece: pc.id, sorte: "sensib" });
       if (t === "alim24") L.push({ piece: pc.id });   // l'alimentation 24 V ne donne plus rien
       if (t === "spbe") L.push({ piece: pc.id, sorte: "clapet" });
+      // la salle de spectacle : un réglage changé au pupitre opérateur (consigne trop haute, écart de ventilation énorme, hystérésis) ;
+      // un moteur : un défaut d'isolement (un enroulement touche la carcasse)
+      if (t === "salle") L.push({ piece: pc.id, sorte: "consigne", valeur: 30 }, { piece: pc.id, sorte: "ecart", valeur: 8 }, { piece: pc.id, sorte: "hyst", valeur: 6 });
+      if (t === "moteur" || t === "moteur2v") L.push({ piece: pc.id, sorte: "isolement" });
+      if (t === "inter_sect" && !(schema.pieces || []).some((q) => q.type === "inter_sect" && q.ref === pc.ref && schema.pieces.indexOf(q) < schema.pieces.indexOf(pc))) L.push({ piece: pc.id, sorte: "ouvert" });
     }
     return L;
   }

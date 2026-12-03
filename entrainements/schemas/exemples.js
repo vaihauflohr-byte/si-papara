@@ -789,6 +789,204 @@
     return b.s;
   }
 
+  /* ---------- la salle de spectacle du labo : la maquette 3SA (« Specta-Simul », Ateliers de Villetaneuse, 2 décembre), redessinée
+     d'après son dossier technique (folios 1 à 7, le raccordement de l'automate TSX 37, l'automatisme). Réseau TT (Q0, différentiel
+     30 mA) ; KM1, le contacteur général ; le chauffage (Q2, KM2, R1 à R3) et l'éclairage fixe (Q4, KM3, E1, E2) en TT ; Q5, le
+     transformateur de séparation TR2 (400/400 V) et Q6 font l'îlot IT de la ventilation, surveillé par le contrôleur d'isolement CPI :
+     l'extraction M1 (deux vitesses : PV par Q8, F2, KM4 ; GV par Q7, F1, KM5 et KM51, qui fait le point étoile) et le soufflage M2
+     (Q9, F3, KM6), derrière les interrupteurs de proximité IP1 et IP2. La commande en 24 V ~ (TR1) : KM1 et sa chaîne de sécurité, les
+     sorties de l'automate (q1, q2, q4… : %Q0.1, %Q0.2, %Q0.4…), les voyants du pupitre. L'automate TSX 37 en 24 V continu (U1) : les
+     boutons et les commutateurs du pupitre, la sonde PT100 par son transmetteur B1 (4-20 mA sur %IW3.0). Pas dessinés (pas encore
+     dans l'atelier) : le gradateur et l'éclairage 1, le désenfumage (KMDEF, KA3), la télécommande des BAES, le test des lampes, la
+     porte et sa clé, le mode simulation du spectacle. ---------- */
+  const NOMS_3SA = { "%I0.0": "S14", "%I0.1": "S5", "%I0.2": "S6", "%I0.3": "S7_MANU", "%I0.4": "S7_AUTO", "%I0.5": "S8", "%I0.6": "S9",
+    "%I0.7": "S10_PV", "%I0.8": "S10_GV", "%I0.9": "S10_AUTO", "%I0.10": "S11", "%I0.11": "S12", "%I0.12": "S13", "%I0.13": "INCENDIE", "%I0.14": "AU",
+    "%Q0.1": "PV", "%Q0.2": "GV", "%Q0.4": "KA1", "%Q0.5": "KA2", "%Q0.6": "KM3", "%Q0.7": "KM6", "%Q0.9": "KA4", "%Q0.10": "KM2",
+    "%IW3.0": "MESURE", "%MW200": "TEMP", "%MW201": "CONSIGNE", "%MW202": "ECART", "%MW203": "HYST", "%MW205": "CONS10",
+    "%MW206": "SEUIL_CH", "%MW210": "SEUIL_GV", "%MW211": "SEUIL_PV",
+    "%M0": "DEFAUT", "%M1": "MARCHE_PV", "%M2": "MARCHE_GV", "%M3": "BESOIN_GV", "%M4": "CHAUFFE", "%M5": "ECLAIRE", "%TM0": "POST_VENTIL" };
+  function prog3sa() {
+    return { lang: "st", noms: Object.assign({}, NOMS_3SA), st: [
+      "(* Salle de spectacle 3SA, automate TSX 37 : le mode manuel du pupitre *)",
+      "(* 1. La mesure : la sonde PT100 et son transmetteur, de -50 à +50 °C en 4-20 mA ;",
+      "   %IW3.0 va de 0 (4 mA) à 10000 (20 mA). TEMP : la température en dixièmes de °C *)",
+      "TEMP := MESURE / 10 - 500;",
+      "(* 2. Les seuils, d'après les réglages du pupitre opérateur : CONSIGNE en °C,",
+      "   ECART et HYST en dixièmes de °C *)",
+      "CONS10 := CONSIGNE * 10;",
+      "SEUIL_CH := CONS10 - HYST;   (* le chauffage repart sous ce seuil *)",
+      "SEUIL_GV := CONS10 + ECART;  (* l'extraction passe en GV au-dessus *)",
+      "SEUIL_PV := CONS10 - ECART;  (* et revient en PV en dessous *)",
+      "(* 3. Sécurité : l'arrêt d'urgence ou la commande incendie arrêtent tout *)",
+      "DEFAUT := AU OR INCENDIE;",
+      "(* 4. Chauffage : S7 sur AUTO, il régule autour de la consigne ;",
+      "   sur MANU, S8 le met en marche et S9 l'arrête *)",
+      "IF DEFAUT THEN CHAUFFE := FALSE;",
+      "ELSIF S7_AUTO THEN",
+      "  IF TEMP < SEUIL_CH THEN CHAUFFE := TRUE; ELSIF TEMP >= CONS10 THEN CHAUFFE := FALSE; END_IF;",
+      "ELSIF S7_MANU THEN",
+      "  IF S9 THEN CHAUFFE := FALSE; ELSIF S8 THEN CHAUFFE := TRUE; END_IF;",
+      "ELSE CHAUFFE := FALSE;",
+      "END_IF;",
+      "(* le soufflage tourne avec le chauffage, et encore 5 s après : il refroidit les résistances *)",
+      "TOF(POST_VENTIL, CHAUFFE, T#5S);",
+      "KM2 := CHAUFFE;",
+      "KM6 := POST_VENTIL AND NOT DEFAUT;",
+      "(* 5. Extraction : S10 sur PV ou sur GV, S11 et S13 la mettent en marche, S12 et S14 l'arrêtent ;",
+      "   sur AUTO, la régulation choisit : la GV au-dessus de SEUIL_GV, la PV de nouveau sous SEUIL_PV *)",
+      "IF DEFAUT OR NOT S10_PV OR S12 THEN MARCHE_PV := FALSE; ELSIF S11 THEN MARCHE_PV := TRUE; END_IF;",
+      "IF DEFAUT OR NOT S10_GV OR S14 THEN MARCHE_GV := FALSE; ELSIF S13 THEN MARCHE_GV := TRUE; END_IF;",
+      "IF TEMP > SEUIL_GV THEN BESOIN_GV := TRUE; ELSIF TEMP < SEUIL_PV THEN BESOIN_GV := FALSE; END_IF;",
+      "PV := NOT DEFAUT AND (MARCHE_PV OR (S10_AUTO AND NOT BESOIN_GV));",
+      "GV := NOT DEFAUT AND (MARCHE_GV OR (S10_AUTO AND BESOIN_GV));",
+      "(* 6. Éclairage fixe : S5 l'allume, S6 l'éteint ; H8 le montre (KA4) *)",
+      "IF DEFAUT OR S6 THEN ECLAIRE := FALSE; ELSIF S5 THEN ECLAIRE := TRUE; END_IF;",
+      "KM3 := ECLAIRE;",
+      "KA4 := ECLAIRE;",
+      "(* 7. Les voyants du mode : H20 (KA2) le mode manuel, H19 (KA1) la simulation du spectacle (pas dans l'atelier) *)",
+      "KA2 := NOT DEFAUT;",
+      "KA1 := FALSE;"].join("\n") };
+  }
+  function exemple3sa(o) {
+    o = o || {};
+    const b = plan(o.titre || "Salle de spectacle du labo (3SA, automate TSX 37)");
+    // --- l'arrivée (TT) : Q0, Q1 ; le jeu de barres avant KM1 : L1 (y 21), L2 (22), L3 (23), N (24) ---
+    b.p("reseau", 2, 0);
+    b.p("differentiel", 5, 7, "Q0", { poles: 4, idn: 30 });
+    b.p("sectionneur", 4, 15, "Q1", { cal: 20 });
+    for (const x of [2, 4, 6, 8]) b.f([x, 2], [x, 4]);
+    for (const x of [2, 4, 6]) b.f([x, 10], [x, 12]);
+    b.f([2, 18], [2, 21], [162, 21]).f([4, 18], [4, 22], [52, 22]).f([6, 18], [6, 23], [54, 23]).f([8, 10], [8, 24], [166, 24]);
+    // avant KM1 : H1 (sous tension), le BAES, TR1 (230/24 V : la commande), U1 (24 V continu : l'automate et le pupitre)
+    b.p("fusible", 14, 29, "FU0", { cal: 1 }); b.p("voyant", 14, 37, "H1", { couleur: "blanc", tension: "230~", nom: "sous tension" });
+    b.p("fusible", 22, 29, "FU2", { cal: 1 }); b.p("baes", 22, 37, "E3", { nom: "BAES" });
+    b.f([14, 21], [14, 26]).f([14, 32], [14, 34]).f([22, 22], [22, 26]).f([22, 32], [22, 34]);
+    b.f([18, 24], [18, 43]).f([14, 40], [14, 43], [18, 43]).f([22, 40], [22, 43], [18, 43]);
+    b.p("fusible", 43, 29, "FU3", { cal: 2 }); b.p("transfo", 42, 37, "TR1", { prim: 230, sec: 24 }); b.p("fusible", 43, 46, "FU4", { cal: 4 });
+    b.f([43, 23], [43, 26]).f([43, 32], [43, 33]).f([41, 24], [41, 33]).f([43, 41], [43, 43]);
+    b.p("fusible", 162, 29, "FU6", { cal: 4 }); b.p("alim24", 164, 37, "U1");
+    b.f([162, 21], [162, 26]).f([162, 32], [162, 34]).f([166, 24], [166, 34]);
+    // --- KM1, le contacteur général ; après lui : L1 (y 36), L2 (37), L3 (38), N (39) ---
+    b.p("poles", 52, 30, "KM1");
+    b.f([50, 21], [50, 27]).f([52, 22], [52, 27]).f([54, 23], [54, 27]);
+    b.f([50, 33], [50, 36], [98, 36]).f([52, 33], [52, 37], [100, 37]).f([54, 33], [54, 38], [102, 38]).f([58, 24], [58, 39], [86, 39]);
+    // le chauffage : Q2, KM2, R1 à R3 (680 Ω, 78 W chacune, entre une phase et le neutre)
+    b.p("sectionneur", 64, 45, "Q2", { cal: 2 }); b.p("poles", 64, 53, "KM2");
+    b.f([62, 36], [62, 42]).f([64, 37], [64, 42]).f([66, 38], [66, 42]);
+    for (const x of [62, 64, 66]) b.f([x, 48], [x, 50]);
+    b.p("chauffage", 58, 63, "R1", { puissance: 0.078 }); b.p("chauffage", 64, 63, "R2", { puissance: 0.078 }); b.p("chauffage", 70, 63, "R3", { puissance: 0.078 });
+    b.f([62, 56], [62, 58], [58, 58], [58, 60]).f([64, 56], [64, 60]).f([66, 56], [66, 58], [70, 58], [70, 60]);
+    b.f([76, 39], [76, 68], [58, 68], [58, 66]).f([64, 66], [64, 68]).f([70, 66], [70, 68]);
+    // l'éclairage fixe (l'éclairage 2) : Q4, KM3 (la phase et le neutre), E1, E2
+    b.p("fusible", 80, 45, "Q4", { cal: 1 });
+    b.p("contact_no", 80, 53, "KM3", { num: "1-2" }); b.p("contact_no", 86, 53, "KM3", { num: "3-4" });
+    b.p("luminaire", 80, 63, "E1", { watts: 40 }); b.p("luminaire", 92, 63, "E2", { watts: 40 });
+    b.f([80, 37], [80, 42]).f([80, 48], [80, 50]).f([86, 39], [86, 50]);
+    b.f([80, 56], [80, 60]).f([80, 58], [92, 58], [92, 60]).f([86, 56], [86, 68]).f([80, 66], [80, 68], [92, 68], [92, 66]);
+    // --- l'îlot IT de la ventilation : Q5, TR2 (400/400 V, 3150 VA), Q6 ; son jeu de barres : 63 (y 71), 64 (72), 65 (73) ---
+    b.p("sectionneur", 100, 45, "Q5", { cal: 4 }); b.p("transfo3", 100, 55, "TR2", { kva: 3.15 }); b.p("sectionneur", 100, 65, "Q6", { cal: 4 });
+    b.f([98, 36], [98, 42]).f([100, 37], [100, 42]).f([102, 38], [102, 42]);
+    for (const x of [98, 100, 102]) b.f([x, 48], [x, 50]).f([x, 60], [x, 62]);
+    b.f([98, 68], [98, 71], [146, 71]).f([100, 68], [100, 72], [148, 72]).f([102, 68], [102, 73], [150, 73]);
+    // le contrôleur permanent d'isolement de l'îlot (par FU5) et sa terre
+    b.p("fusible", 94, 77, "FU5", { cal: 1 }); b.p("cpi", 94, 86, "CPI"); b.p("alim", 94, 91, "", { pot: "PE" });
+    b.f([98, 70], [94, 70], [94, 74]).f([94, 80], [94, 83]);
+    // l'extraction M1 en petite vitesse : Q8, F2 (0,55 A), KM4, IP1 ; KM51 relie 1U 1V 1W (le point étoile de la grande vitesse)
+    b.p("disj_moteur", 112, 78, "Q8", { cal: 0.63 }); b.p("thermique", 112, 85, "F2", { cal: 0.55 }); b.p("poles", 112, 93, "KM4");
+    b.p("inter_sect", 112, 103, "IP1"); b.p("moteur2v", 112, 114, "M1", { puissance: 0.23, pv: 0.17 });
+    b.f([110, 71], [110, 75]).f([112, 72], [112, 75]).f([114, 73], [114, 75]);
+    for (const x of [110, 112, 114]) b.f([x, 81], [x, 82]).f([x, 88], [x, 90]).f([x, 96], [x, 100]).f([x, 106], [x, 110]);
+    b.p("poles", 124, 104, "KM51");
+    b.f([110, 97], [126, 97], [126, 101]).f([112, 98], [124, 98], [124, 101]).f([114, 99], [122, 99], [122, 101]).f([122, 107], [126, 107]);
+    b.f([116, 110], [118, 110], [118, 112]); b.p("alim", 118, 114, "", { pot: "PE" });
+    // l'extraction M1 en grande vitesse : Q7, F1 (0,62 A), KM5, IP1 (ses trois autres pôles), vers 2U 2V 2W
+    b.p("disj_moteur", 136, 78, "Q7", { cal: 1 }); b.p("thermique", 136, 85, "F1", { cal: 0.62 }); b.p("poles", 136, 93, "KM5"); b.p("inter_sect", 136, 103, "IP1");
+    b.f([134, 71], [134, 75]).f([136, 72], [136, 75]).f([138, 73], [138, 75]);
+    for (const x of [134, 136, 138]) b.f([x, 81], [x, 82]).f([x, 88], [x, 90]).f([x, 96], [x, 100]);
+    b.f([134, 106], [134, 122], [110, 122], [110, 119]).f([136, 106], [136, 123], [112, 123], [112, 119]).f([138, 106], [138, 124], [114, 124], [114, 119]);
+    // le soufflage M2 : Q9, F3 (0,85 A), KM6, IP2
+    b.p("disj_moteur", 148, 78, "Q9", { cal: 1 }); b.p("thermique", 148, 85, "F3", { cal: 0.85 }); b.p("poles", 148, 93, "KM6");
+    b.p("inter_sect", 148, 103, "IP2"); b.p("moteur", 148, 114, "M2", { puissance: 0.25 });
+    b.f([146, 71], [146, 75]).f([148, 72], [148, 75]).f([150, 73], [150, 75]);
+    for (const x of [146, 148, 150]) b.f([x, 81], [x, 82]).f([x, 88], [x, 90]).f([x, 96], [x, 100]).f([x, 106], [x, 110]);
+    b.f([152, 110], [154, 110], [154, 112]); b.p("alim", 154, 114, "", { pot: "PE" });
+    // --- la commande en 24 V ~ : le rail 27 (après FU4), le 0 V ~ (26) en bas ; KM1 et sa chaîne ; le rail 106 (après KM1) ---
+    b.f([43, 49], [43, 134], [6, 134]).f([41, 41], [41, 182]).f([6, 182], [224, 182]);
+    b.p("arret_urgence", 6, 139, "AU", { num: "11-12" }); b.p("bp_nf", 6, 147, "S3", { num: "11-12", nom: "arrêt" });
+    b.p("bp_no", 6, 155, "S4", { num: "13-14", nom: "marche" }); b.p("contact_no", 12, 155, "KM1", { num: "13-14" });
+    b.p("contact_no", 6, 163, "Q1", { num: "13-14" }); b.p("bobine", 6, 171, "KM1", { tension: "24~" });
+    b.f([6, 134], [6, 136]).f([6, 142], [6, 144]).f([6, 150], [6, 152]).f([6, 151], [12, 151], [12, 152]).f([6, 158], [6, 160]).f([12, 158], [12, 159], [6, 159]);
+    b.f([6, 166], [6, 168]).f([6, 174], [6, 182]);
+    b.p("bp_no", 18, 139, "AU", { num: "13-14" }); b.p("voyant", 18, 149, "H5", { couleur: "jaune", tension: "24~", nom: "AU verrouillé" });
+    b.f([18, 134], [18, 136]).f([18, 142], [18, 146]).f([18, 152], [18, 182]);
+    b.p("contact_no", 26, 139, "KM1", { num: "23-24" });
+    b.f([26, 134], [26, 136]).f([26, 142], [26, 144], [180, 144], [180, 118], [191, 118], [191, 116]).f([191, 117], [193, 117], [193, 116]);   // 106 : vers C1, C2
+    b.p("voyant", 32, 151, "H6", { couleur: "vert", tension: "24~", nom: "en service" });
+    b.f([32, 144], [32, 148]).f([32, 154], [32, 182]);
+    // les voyants du pupitre, sur le rail 106
+    const voy = (x, t, r, num, h, couleur, nom) => {
+      b.p(t, x, 149, r, { num }); b.p("voyant", x, 159, h, { couleur, tension: "24~", nom });
+      b.f([x, 144], [x, 146]).f([x, 152], [x, 156]).f([x, 162], [x, 182]);
+    };
+    voy(58, "contact_no", "KM4", "13-14", "H11", "vert", "extraction PV");
+    voy(66, "contact_no", "KM51", "23-24", "H12", "vert", "extraction GV");
+    voy(74, "contact_no", "KM6", "13-14", "H9", "vert", "soufflage");
+    voy(82, "contact_no", "KM2", "13-14", "H10", "vert", "chauffage");
+    voy(90, "contact_no", "CPI", "11-14", "H13", "rouge", "défaut d'isolement");
+    const deuxVoy = (x, t, r1, r2, num, h, couleur, nom) => {   // deux contacts en parallèle, un voyant
+      b.p(t, x, 149, r1, { num }); b.p(t, x + 6, 149, r2, { num }); b.p("voyant", x, 159, h, { couleur, tension: "24~", nom });
+      b.f([x, 144], [x, 146]).f([x, 145], [x + 6, 145], [x + 6, 146]).f([x, 152], [x, 156]).f([x + 6, 152], [x + 6, 154], [x, 154]).f([x, 162], [x, 182]);
+    };
+    deuxVoy(98, "contact_nf", "IP1", "IP2", "21-22", "H15", "jaune", "interrupteurs de proximité");
+    deuxVoy(112, "contact_th_no", "F1", "F2", "97-98", "H16", "rouge", "défaut extraction");
+    voy(126, "contact_th_no", "F3", "97-98", "H17", "rouge", "défaut soufflage");
+    voy(134, "contact_no", "KA1", "13-14", "H19", "vert", "simulation");
+    voy(142, "contact_no", "KA2", "13-14", "H20", "vert", "manuel");
+    voy(150, "contact_no", "KA4", "13-14", "H8", "vert", "éclairage");
+    // la sécurité de la ventilation : Q5, Q6, F1, F2 en série donnent le rail 128 (C0 de l'automate : q1, q2)
+    b.p("contact_no", 176, 149, "Q5", { num: "13-14" }); b.p("contact_no", 176, 157, "Q6", { num: "13-14" });
+    b.p("contact_th_nf", 176, 165, "F1", { num: "95-96" }); b.p("contact_th_nf", 176, 173, "F2", { num: "95-96" });
+    b.f([176, 144], [176, 146]).f([176, 152], [176, 154]).f([176, 160], [176, 162]).f([176, 168], [176, 170]).f([176, 176], [176, 178], [186, 178], [186, 116], [189, 116]);
+    // --- l'automate TSX 37 et le 24 V continu (U1) : le +24 V (y 84), les boutons et commutateurs du pupitre, la sonde ---
+    const ap = b.p("automate", 210, 110, "API1", { modele: "tsx", nom: "TSX 37" });
+    ap.prog = SA.validerProg(o.sansProg ? { lang: "st", noms: prog3sa().noms } : prog3sa());
+    b.f([162, 40], [162, 84], [256, 84]).f([166, 40], [166, 102], [193, 102], [193, 104]).f([191, 102], [191, 104]).f([164, 84], [164, 103], [189, 103], [189, 104]);
+    const S7 = { positions: "MANU/0/AUTO", depart: "0" }, S10 = { positions: "0/PV/GV/AUTO", depart: "0" };
+    [["bp_no", "S14", { num: "13-14", nom: "arrêt GV" }], ["bp_no", "S5", { num: "13-14", nom: "allumage" }], ["bp_no", "S6", { num: "13-14", nom: "extinction" }],
+      ["commutateur", "S7", Object.assign({ num: "13-14", ferme: "MANU", nom: "chauffage" }, S7)], ["commutateur", "S7", Object.assign({ num: "23-24", ferme: "AUTO" }, S7)],
+      ["bp_no", "S8", { num: "13-14", nom: "marche chauffage" }], ["bp_no", "S9", { num: "13-14", nom: "arrêt chauffage" }],
+      ["commutateur", "S10", Object.assign({ num: "13-14", ferme: "PV", nom: "extraction" }, S10)], ["commutateur", "S10", Object.assign({ num: "23-24", ferme: "GV" }, S10)],
+      ["commutateur", "S10", Object.assign({ num: "33-34", ferme: "AUTO" }, S10)],
+      ["bp_no", "S11", { num: "13-14", nom: "marche PV" }], ["bp_no", "S12", { num: "13-14", nom: "arrêt PV" }], ["bp_no", "S13", { num: "13-14", nom: "marche GV" }],
+      ["bp_no", "AU", { num: "33-34" }]].forEach(([t, r, p], j) => {
+      // les contacts tous les 6 pas, les entrées tous les 2 : en escalier, sans croisement (le plus loin de son entrée le plus bas)
+      const x = 172 + 6 * j, k = j === 13 ? 14 : j, xi = 195 + 2 * k, y = x < xi ? 101 - j : 101 - (13 - j);
+      b.p(t, x, 90, r, p); b.f([x, 84], [x, 87]).f([x, 93], [x, y], [xi, y], [xi, 104]);
+    });
+    b.p("transmetteur", 256, 90, "B1", { mesure: "temperature" });
+    b.f([256, 84], [256, 87]).f([256, 93], [256, 103], [228, 103], [228, 104]);
+    // --- les sorties (q1, q2, q4, q5, q6, q7, q9, q10) vers les bobines, en escalier ; le 0 V ~ des bobines (y 160) ---
+    const sortie = (q, x, y, L) => {   // L : les contacts au-dessus de la bobine ; la bobine en y 151
+      b.f([195 + 2 * q, 116], [195 + 2 * q, y], [x, y], [x, L.length ? 128 : 148]);
+      if (L.length) { const [t, r, num] = L[0]; b.p(t, x, 131, r, { num }); b.f([x, 134], [x, 148]); }
+    };
+    sortie(1, 224, 125, [["contact_nf", "KM51", "21-22"]]); b.p("bobine", 224, 151, "KM4", { tension: "24~" });
+    sortie(2, 230, 124, [["contact_nf", "KM4", "21-22"]]); b.p("bobine", 230, 151, "KM51", { tension: "24~" });
+    b.f([230, 138], [236, 138], [236, 141]); b.p("contact_no", 236, 144, "KM51", { num: "13-14" }); b.p("bobine", 236, 151, "KM5", { tension: "24~" }); b.f([236, 147], [236, 148]);
+    sortie(4, 242, 123, []); b.p("relais", 242, 151, "KA1", { tension: "24~" });
+    sortie(5, 248, 122, []); b.p("relais", 248, 151, "KA2", { tension: "24~" });
+    sortie(6, 254, 121, []); b.p("bobine", 254, 151, "KM3", { tension: "24~" });
+    sortie(7, 260, 120, [["contact_th_nf", "F3", "95-96"]]); b.p("bobine", 260, 151, "KM6", { tension: "24~" });
+    sortie(9, 266, 119, []); b.p("relais", 266, 151, "KA4", { tension: "24~" });
+    sortie(10, 272, 118, [["contact_no", "Q2", "13-14"]]); b.p("bobine", 272, 151, "KM2", { tension: "24~" });
+    for (const x of [224, 230, 236, 242, 248, 254, 260, 266, 272]) b.f([x, 154], [x, 160]);
+    b.f([224, 160], [272, 160]).f([224, 160], [224, 182]);
+    // --- la partie opérative : la salle, son pupitre opérateur ---
+    b.p("salle", 215, 50, "PO1", Object.assign({ extraction: "M1", soufflage: "M2", chauffage: "R1,R2,R3", eclairage: "E1,E2", transmetteur: "B1", automate: "API1",
+      exterieur: 15, depart: 19, public: 0, consigne: 21, ecart: 1, hyst: 0.5 }, o.salle || {}));
+    return b.s;
+  }
+
   /* ---------- départs des défis 16 à 20 ---------- */
   function departDeuxPostes() {
     const b = plan("Défi · Deux postes de commande"); MA(b); commandeMA(b);
@@ -979,6 +1177,9 @@
     { id: "spbe", titre: "Station de pompage du labo (SPBE-C, platine Zelio)", niveau: "Systèmes du labo",
       resume: "La vraie station du labo, sur un folio : puits, bassin de reprise, château d'eau ; P1, P2, P3 ; les relais de niveau U2 à U6 ; le module logique U7. S1 met en énergie, S4 sur AUTO, S11 (DCY) lance le cycle. Ouvre V1 et V2 (la consommation) dans le panneau de simulation, et regarde P2, puis P3, repartir.",
       construire() { return exempleSpbe(); } },
+    { id: "3sa", titre: "Salle de spectacle du labo (3SA, automate TSX 37)", niveau: "Systèmes du labo",
+      resume: "La vraie salle du labo, sur un folio : l'extraction deux vitesses derrière le transformateur de séparation TR2 (un îlot IT, surveillé par le CPI), le soufflage et ses trois résistances, l'éclairage, l'automate TSX 37 et son pupitre opérateur. S4 met en service ; S7 et S10 sur AUTO : l'automate tient la température. Remplis la salle (carte PO1) et regarde l'extraction passer en grande vitesse.",
+      construire() { return exemple3sa(); } },
     { id: "feux", titre: "Feux de carrefour (GRAFCET)", niveau: "Automate",
       resume: "S2 lance le cycle : voie 1 au vert 5 s, à l'orange 2 s, puis voie 2 au vert 5 s, à l'orange 2 s ; le rouge de l'une pendant que l'autre roule. S1 éteint tout. Un GRAFCET avec des temporisations.",
       construire() { return exempleFeux(); } },
@@ -2221,6 +2422,30 @@
     ajoute({ piece: id(pc("PO1", "spbe")), sorte: "clapet" });
     return L;
   }
+  /* les pannes de la salle du labo, comme au CCF (2 décembre) : un réglage du pupitre (l'écart, la consigne), la borne de KM5 vers
+     IP1, IP1 laissé ouvert, un défaut d'isolement de M1, F1 réglé trop bas, un fusible de Q2, le fil du transmetteur B1, les bobines
+     de KM2 et de KA2, le verrouillage KM51 21-22, Q5 13-14, une phase de TR2, le contact GV de S10. Les fils sont repérés par leurs
+     deux bouts (exemple3sa). */
+  function pannes3sa(s) {
+    const pc = (ref, type, num) => s.pieces.find((q) => q.ref === ref && (!type || q.type === type) && (!num || (q.p || {}).num === num)), L = [];
+    const bout = (q, x) => q[0] === x[0] && q[1] === x[1];
+    const fil = (a, b) => s.fils.find((f) => f.pts.length >= 2 && bout(f.pts[0], a) && bout(f.pts[f.pts.length - 1], b));
+    const ajoute = (o) => { if (o && (o.fil || o.piece)) L.push(o); };
+    const id = (q) => (q ? q.id : null);
+    const po = pc("PO1", "salle");
+    ajoute({ piece: id(po), sorte: "ecart", valeur: 8 }); ajoute({ piece: id(po), sorte: "consigne", valeur: 30 });
+    ajoute({ fil: id(fil([136, 96], [136, 100])) });   // KM5 → IP1 : la borne desserrée
+    ajoute({ piece: id(pc("IP1", "inter_sect")), sorte: "ouvert" });
+    ajoute({ piece: id(pc("M1", "moteur2v")), sorte: "isolement", borne: "1U" });
+    ajoute({ piece: id(pc("F1", "thermique")), sorte: "reglage" });
+    ajoute({ piece: id(pc("Q2", "sectionneur")), i: 1 });
+    ajoute({ fil: id(fil([256, 93], [228, 104])) });   // le − du transmetteur B1 → %IW3.0
+    ajoute({ piece: id(pc("KM2", "bobine")) }); ajoute({ piece: id(pc("KA2", "relais")) });
+    ajoute({ piece: id(pc("KM51", "contact_nf")) }); ajoute({ piece: id(pc("Q5", "contact_no")) });
+    ajoute({ piece: id(pc("TR2", "transfo3")), i: 2 });
+    ajoute({ piece: id(pc("S10", "commutateur", "23-24")) });
+    return L;
+  }
   const DEPANNAGES = [
     { id: "p1-marche-arret", titre: "Démarrage direct", niveau: 1, base: ex("marche-arret"),
       resume: "Marche-arrêt d'un moteur : S2, S1, auto-maintien, relais thermique.",
@@ -2292,7 +2517,44 @@
         { faire: [["relacher", "S9"], ["appuyer", "S5"]], attendre: 1000, verifier: { KM3: false, KM1: true, M1: "marche" } },
         { faire: [["relacher", "S5"], ["surcharge", "F3"]], attendre: 300, verifier: { KM1: false, KA1: false, H1: false } },
         { faire: [["rearmer", "F3"], ["appuyer", "S1"], ["relacher", "S1"]], attendre: 300, verifier: { KA1: true, H1: true } },
-        { faire: [["appuyer", "S2"], ["relacher", "S2"]], attendre: 300, verifier: { KA1: false, H1: false } }] }
+        { faire: [["appuyer", "S2"], ["relacher", "S2"]], attendre: 300, verifier: { KA1: false, H1: false } }] },
+    { id: "p7-3sa", titre: "Salle de spectacle du labo (3SA)", niveau: 3, base: ex("3sa"), pannes: pannes3sa,
+      resume: "La platine TSX 37 de la salle : mise en service, extraction PV et GV dans un îlot IT, soufflage et chauffage, pupitre opérateur. Les pannes du CCF.",
+      fonctionnement: "<p><b>S4</b> met l'installation en service : <b>KM1</b> colle et se maintient, si l'arrêt d'urgence <b>AU</b> est déverrouillé ; <b>H6</b> s'allume. <b>S3</b> arrête tout ; l'arrêt d'urgence aussi (<b>H5</b> : AU verrouillé). <b>H1</b> : sous tension.</p>"
+        + "<p><b>Éclairage</b> : <b>S5</b> allume (<b>KM3</b>, <b>E1</b>, <b>E2</b>, <b>H8</b>), <b>S6</b> éteint.</p>"
+        + "<p><b>Extraction</b> <b>M1</b> (deux vitesses, derrière le transformateur de séparation <b>TR2</b> : un îlot IT, surveillé par le contrôleur d'isolement <b>CPI</b>) : <b>S10</b> sur PV, <b>S11</b> la lance en petite vitesse (<b>KM4</b>, <b>H11</b>), <b>S12</b> l'arrête ; sur GV, <b>S13</b> la lance en grande vitesse (<b>KM51</b> et <b>KM5</b>, <b>H12</b>), <b>S14</b> l'arrête. Sur AUTO, l'automate choisit : PV, et GV quand la salle dépasse la consigne + l'écart (retour en PV sous la consigne − l'écart).</p>"
+        + "<p><b>Chauffage</b> (<b>R1</b> à <b>R3</b>, dans la gaine du soufflage <b>M2</b>) : <b>S7</b> sur MANU, <b>S8</b> chauffe (<b>KM2</b>, <b>H10</b>) avec le soufflage (<b>KM6</b>, <b>H9</b>), <b>S9</b> arrête ; le soufflage tourne encore 5 s pour refroidir les résistances. Sur AUTO, l'automate chauffe sous la consigne − l'hystérésis et s'arrête à la consigne. Le pupitre opérateur (la carte de <b>PO1</b>) règle la consigne, l'écart et l'hystérésis.</p>"
+        + "<p><b>Défauts</b> : <b>H16</b> (relais thermique <b>F1</b> ou <b>F2</b> de l'extraction), <b>H17</b> (<b>F3</b>, le soufflage), <b>H15</b> (un interrupteur de proximité, <b>IP1</b> ou <b>IP2</b>, ouvert), <b>H13</b> (le CPI voit un défaut d'isolement dans l'îlot).</p>",
+      essai: [
+        { texte: "Au repos : H1, le BAES chargé, rien ne tourne", verifier: { H1: true, E3: false, KM1: false, H6: false, M1: "arret", M2: "arret" } },
+        { texte: "S4 : KM1, H6, H20", faire: [["appuyer", "S4"]], attendre: 300, verifier: { KM1: true, H6: true, H20: true, H13: false, H15: false, H16: false, H17: false, H5: false } },
+        { faire: [["relacher", "S4"]], attendre: 300, verifier: { KM1: true } },
+        { texte: "S5 : éclairage", faire: [["appuyer", "S5"]], attendre: 300, verifier: { KM3: true, E1: true, E2: true, H8: true } },
+        { texte: "S6 : éteint", faire: [["relacher", "S5"], ["appuyer", "S6"]], attendre: 300, verifier: { KM3: false, E1: false, E2: false, H8: false } },
+        { texte: "S10 sur PV, S11", faire: [["relacher", "S6"], ["position", "S10", "PV"], ["appuyer", "S11"]], attendre: 2000, verifier: { KM4: true, KM51: false, M1: "pv", H11: true, CPI: false, H13: false } },
+        { texte: "IP1 ouvert : M1 s'arrête, H15", faire: [["relacher", "S11"], ["ouvrir", "IP1"]], attendre: 300, verifier: { KM4: true, M1: "arret", H15: true } },
+        { texte: "IP1 refermé", faire: [["fermer", "IP1"]], attendre: 2000, verifier: { M1: "pv", H15: false } },
+        { texte: "S12", faire: [["appuyer", "S12"]], attendre: 300, verifier: { KM4: false, M1: "arret", H11: false } },
+        { texte: "S10 sur GV, S13", faire: [["relacher", "S12"], ["position", "S10", "GV"], ["appuyer", "S13"]], attendre: 2000, verifier: { KM51: true, KM5: true, KM4: false, M1: "gv", H12: true, H16: false, CPI: false } },
+        { texte: "F1 en surcharge : tout s'arrête, H16", faire: [["surcharge", "F1"]], attendre: 300, verifier: { KM5: false, KM51: false, M1: "arret", H16: true } },
+        { texte: "F1 réarmé, S14", faire: [["rearmer", "F1"], ["relacher", "S13"], ["appuyer", "S14"]], attendre: 300, verifier: { KM5: false, KM51: false, M1: "arret", H16: false } },
+        { texte: "S7 sur MANU, S8 : chauffage", faire: [["relacher", "S14"], ["position", "S10", "0"], ["position", "S7", "MANU"], ["appuyer", "S8"]], attendre: 1500, verifier: { KM2: true, KM6: true, H10: true, H9: true, M2: "marche" } },
+        { texte: "un défaut d'isolement sur M2 : le CPI le voit, rien ne coupe", faire: [["relacher", "S8"], ["isolement", "M2", "U"]], attendre: 300, verifier: { CPI: true, H13: true, KM6: true, Q0: false } },
+        { texte: "défaut réparé", faire: [["isolement", "M2", "U"]], attendre: 300, verifier: { CPI: false, H13: false } },
+        { texte: "IP2 ouvert : M2 s'arrête, H15", faire: [["ouvrir", "IP2"]], attendre: 300, verifier: { KM6: true, M2: "arret", H15: true } },
+        { texte: "IP2 refermé", faire: [["fermer", "IP2"]], attendre: 1500, verifier: { M2: "marche", H15: false } },
+        { texte: "F3 en surcharge : le soufflage s'arrête, H17", faire: [["surcharge", "F3"]], attendre: 300, verifier: { KM6: false, H17: true, M2: "arret", KM2: true } },
+        { texte: "F3 réarmé, S9", faire: [["rearmer", "F3"], ["appuyer", "S9"]], attendre: 300, verifier: { KM2: false, KM6: true, H17: false } },
+        { texte: "le soufflage s'arrête 5 s après", faire: [["relacher", "S9"], ["position", "S7", "0"]], attendre: 6000, verifier: { KM6: false, M2: "arret" } },
+        { texte: "S7 sur AUTO : la salle chauffe", faire: [["position", "S7", "AUTO"]], attendre: 1500, verifier: { KM2: true, KM6: true, PO1: { chauffe: true, souffle: true } } },
+        { texte: "consigne atteinte", attendre: 12000, verifier: { KM2: false, PO1: { temp: [20.8, 22], lue: [20.6, 22] } } },
+        { texte: "S10 sur AUTO : PV", faire: [["position", "S10", "AUTO"]], attendre: 2000, verifier: { KM4: true, M1: "pv" } },
+        { texte: "la salle pleine : GV", faire: [["public", "PO1", 200]], attendre: 30000, verifier: { M1: "gv", KM51: true, KM5: true, H12: true, H16: false, PO1: { lue: [19.5, 23] } } },
+        { texte: "AU : tout s'arrête, H5", faire: [["basculer", "AU"]], attendre: 500, verifier: { KM1: false, KM4: false, KM51: false, KM2: false, M1: "arret", H6: false, H5: true } },
+        { texte: "AU déverrouillé", faire: [["basculer", "AU"]], attendre: 300, verifier: { KM1: false, H5: false } },
+        { texte: "S4 puis S3", faire: [["appuyer", "S4"], ["relacher", "S4"]], attendre: 2000, verifier: { KM1: true, M1: "gv" } },
+        { faire: [["appuyer", "S3"]], attendre: 300, verifier: { KM1: false, M1: "arret" } },
+        { faire: [["relacher", "S3"]], attendre: 300, verifier: { KM1: false } }] }
   ];
 
   /* ---------- lecture de schéma : on répond en cliquant sur l'appareil ---------- */
@@ -2335,7 +2597,7 @@
       { q: "Dans la branche de KM1, clique sur le contact qui empêche KM1 et KM2 de coller ensemble.", bon: [["KM2", "contact_nf"]], expl: "KM2 21-22 au-dessus de la bobine KM1 : le verrouillage électrique, câblé en plus du programme." }] }
   ];
 
-  const API = { DEPANNAGES, EXEMPLES, DEFIS, PARCOURS, LECTURES, inversion, plan, progMA, progChariot, progVariateur, progCuve, progTapisGrafcet, progTapisLadder, progTri, progTriSurveille, exempleApiLadder, exempleApi230, exempleEclairage, exempleInjection, exempleSilo, progSilo, exempleArrosage, progArrosage, exempleTeletrans, exempleSpbe, progSpbe, exempleApiGrafcet, exempleVariateurApi, exempleVariateurPot, exempleCuve, exempleVaEtVient, exempleTapis, exempleTri, exempleTriSurveille,
+  const API = { DEPANNAGES, EXEMPLES, DEFIS, PARCOURS, LECTURES, inversion, plan, progMA, progChariot, progVariateur, progCuve, progTapisGrafcet, progTapisLadder, progTri, progTriSurveille, exempleApiLadder, exempleApi230, exempleEclairage, exempleInjection, exempleSilo, progSilo, exempleArrosage, progArrosage, exempleTeletrans, exempleSpbe, progSpbe, exemple3sa, prog3sa, pannes3sa, exempleApiGrafcet, exempleVariateurApi, exempleVariateurPot, exempleCuve, exempleVaEtVient, exempleTapis, exempleTri, exempleTriSurveille,
     progBarriere, progMonteCharge, progStation, exempleBarriere, exempleMonteCharge, exempleStation, exempleChaudiere,
     puissanceMoteurs, progFeux, exempleFeux, departDeuxPostes, departACoups, departEtoileTriangle, departCascade };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasExemples = API;

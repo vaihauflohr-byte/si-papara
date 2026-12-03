@@ -222,6 +222,11 @@
       el.textContent = Number(e.val).toFixed(dec).replace(".", ",");
     }
     for (const el of monde.querySelectorAll("[data-temp]")) { const e = o(el, "data-temp"); if (e) el.textContent = Math.round(e.temp || 0) + "°"; }
+    // la salle de spectacle : le thermomètre, la température, ce que le pupitre affiche ; l'entrée analogique du TSX
+    for (const el of monde.querySelectorAll("[data-salt]")) { const e = o(el, "data-salt"); if (e) el.textContent = SY.frT(e.temp); }
+    for (const el of monde.querySelectorAll("[data-salh]")) { const e = o(el, "data-salh"); if (!e) continue; const g = SY.geoThermo(e.temp); el.setAttribute("y", g.y); el.setAttribute("height", g.h); }
+    for (const el of monde.querySelectorAll("[data-salp]")) { const e = o(el, "data-salp"); if (e) el.textContent = "θ " + (e.apiActif && e.tLue != null ? SY.frT(e.tLue) : "—"); }
+    for (const el of monde.querySelectorAll("[data-iw]")) { const e = o(el, "data-iw"); if (e) el.textContent = SY.ioTsx(e); }
     for (const el of monde.querySelectorAll("[data-tsonde]")) { const e = o(el, "data-tsonde"); if (e && e.temp != null) el.textContent = Math.round(e.temp) + " °C"; }
     for (const el of monde.querySelectorAll("[data-pvr]")) { const e = o(el, "data-pvr"); if (e && e.alim && e.sonde) el.textContent = String(Math.round(e.pv == null ? 0 : e.pv)); }
     for (const el of monde.querySelectorAll("[data-out]")) { const e = o(el, "data-out"); if (e) el.classList.toggle("on-s", !!(e.alim && e.sortie)); }
@@ -355,7 +360,7 @@
       if (pc.type === "chaudiere") {   // la chaudière nomme son brûleur et le moteur de sa pompe alimentaire
         const br = schema.pieces.find((q) => q.type === "bruleur" && q.ref), mo = schema.pieces.find((q) => /^moteur/.test(q.type) && q.ref);
         if (br && !p.bruleur) pc.p.bruleur = br.ref; if (mo && !p.pompe) pc.p.pompe = mo.ref;
-      } else if (T.cat === "po" && pc.type !== "station" && pc.type !== "spbe") { const mo = schema.pieces.find((q) => /^moteur/.test(q.type) && q.ref); if (mo && !p.moteur) pc.p.moteur = mo.ref; }
+      } else if (T.cat === "po" && pc.type !== "station" && pc.type !== "spbe" && pc.type !== "salle") { const mo = schema.pieces.find((q) => /^moteur/.test(q.type) && q.ref); if (mo && !p.moteur) pc.p.moteur = mo.ref; }
     }
     return pc;
   }
@@ -590,8 +595,8 @@
     return best;
   }
   const ACTIONNABLES = new Set(["irve", "differentiel", "bp_no", "bp_nf", "arret_urgence", "selecteur", "interrupteur", "fdc_no", "fdc_nf", "capteur", "thermique", "contact_th_nf", "contact_th_no", "sectionneur", "disjoncteur", "disj_moteur", "fusible", "automate", "variateur", "demarreur", "potentiometre", "capteur3", "chariot", "cuve", "tapis", "tri",
-    "pressostat", "flotteur", "thermostat", "bruleur", "afficheur", "chaudiere", "telerupteur", "compteur", "injection", "silo"]);
-  const ELEC = /^(automate|variateur|demarreur|potentiometre|regulateur|afficheur|bruleur)$/, PO = /^(chariot|cuve|tapis|tri|barriere|montecharge|station|surpresseur|four|chaudiere|injection|silo|spbe)$/;
+    "pressostat", "flotteur", "thermostat", "bruleur", "afficheur", "chaudiere", "telerupteur", "compteur", "injection", "silo", "commutateur", "inter_sect", "salle"]);
+  const ELEC = /^(automate|variateur|demarreur|potentiometre|regulateur|afficheur|bruleur)$/, PO = /^(chariot|cuve|tapis|tri|barriere|montecharge|station|surpresseur|four|chaudiere|injection|silo|spbe|salle)$/;
   const GRANDEUR = /^(pressostat|flotteur|thermostat)$/;   // pressostat, niveau, thermostat : un contact qui suit une grandeur
   const actionnable = (pc) => !!pc && ACTIONNABLES.has(pc.type) && !!pc.ref;
 
@@ -1251,6 +1256,10 @@
     if (t === "rm4") return `le relais de niveau ${r}`;
     if (t === "alim24") return `l'alimentation 24 V ${r}`;
     if (t === "spbe") return `la station ${r} (son clapet C4)`;
+    if (t === "salle") return `le pupitre opérateur de la salle ${r}`;
+    if (t === "transfo3") return `le transformateur de séparation ${r}`;
+    if (t === "inter_sect") return `l'interrupteur de proximité ${r}`;
+    if (t === "commutateur") return `le contact ${P.num || ""} du commutateur ${r} (fermé sur ${P.ferme})`;
     if (/^bp_|arret_urgence/.test(t)) return `le bouton ${r}${P.num ? " (" + P.num + ")" : ""}`;
     return `le contact ${r}${P.num ? " " + P.num : ""}`;
   }
@@ -1272,9 +1281,18 @@
     if (p.sorte === "fonction") return `le sélecteur de fonction du relais de niveau ${r} ${etait} sur la mauvaise position (${present ? "il colle" : "il collait"} quand l'eau ne touche pas l'électrode, et inversement)`;
     if (p.sorte === "sensib") return `la sensibilité du relais de niveau ${r} ${etait} réglée au maximum (100 kΩ) : ${present ? "il voit" : "il voyait"} de l'eau même quand l'électrode en est sortie (il reste à 1)`;
     if (p.sorte === "clapet") return `le clapet anti-siphonnage C4 de ${r} ${present ? "ne tient plus" : "ne tenait plus"} : à l'arrêt de P2 et P3, le réservoir se vide dans le bassin`;
+    if (/^(consigne|ecart|hyst)$/.test(p.sorte)) {   // la salle : un réglage changé au pupitre opérateur
+      const P = M.parametres(pc), v = (x) => String(Math.round(Number(x) * 10) / 10).replace(".", ",");
+      if (p.sorte === "consigne") return `au pupitre opérateur de ${r}, la consigne ${etait} réglée à ${v(p.valeur)} °C au lieu de ${v(P.consigne)} °C : la salle ${present ? "chauffe" : "chauffait"} beaucoup trop`;
+      if (p.sorte === "ecart") return `au pupitre opérateur de ${r}, l'écart de ventilation ${etait} réglé à ${v(p.valeur)} °C au lieu de ${v(P.ecart)} °C : l'extraction ${present ? "reste" : "restait"} en petite vitesse quand la salle chauffe`;
+      return `au pupitre opérateur de ${r}, l'hystérésis du chauffage ${etait} réglée à ${v(p.valeur)} °C au lieu de ${v(P.hyst)} °C : le chauffage ${present ? "ne repart" : "ne repartait"} que quand la salle ${present ? "est" : "était"} déjà froide`;
+    }
+    if (p.sorte === "isolement") return `un enroulement du moteur ${r} ${present ? "touche" : "touchait"} sa carcasse (défaut d'isolement${p.borne ? " sur " + p.borne : ""})`;
+    if (p.sorte === "ouvert") return `l'interrupteur de proximité ${r} ${present ? "est resté" : "était resté"} ouvert après une intervention : le moteur qu'il isole ne peut pas tourner`;
+    if (t === "transfo3") return `l'enroulement de la phase ${["L1", "L2", "L3"][p.i] || "?"} du transformateur ${r} ${etait} coupé`;
     if (t === "rm4") return p.i === 0 ? `le contact 15-18 du relais de niveau ${r} ${ferm}` : `le relais de niveau ${r} ${etait} hors service (il ne colle plus)`;
     if (t === "alim24") return `l'alimentation 24 V ${r} ${present ? "ne donne plus rien" : "ne donnait plus rien"}`;
-    if (t === "poles" || t === "disjoncteur" || t === "disj_moteur" || t === "differentiel") return `le pôle ${pole} de ${r} ${cond}`;
+    if (t === "poles" || t === "disjoncteur" || t === "disj_moteur" || t === "differentiel" || t === "inter_sect") return `le pôle ${pole} de ${r} ${cond}`;
     if (t === "sectionneur") return `le fusible ${pole} du sectionneur ${r} ${etait} fondu (sans que ça se voie)`;
     if (t === "thermique") return `l'élément ${pole} du relais thermique ${r} ${etait} coupé`;
     if (t === "fusible") return `le fusible ${r} ${etait} fondu (sans que ça se voie)`;
@@ -1334,7 +1352,7 @@
       <h2>${esc(D.titre)}</h2>
       ${D.prof ? (session && session.nom ? `<p class="dp-qui ok">Connecté(e) : <b>${esc(session.nom)}</b>. Ta note partira au professeur dès que tu auras trouvé.</p>`
         : `<p class="dp-qui ko">Tu n'es pas connecté(e) au site : ta note ne partira pas au professeur. <a href="../index.html">Connecte-toi d'abord</a>, puis rouvre ce lien.</p>`) : ""}
-      <p>Le schéma est juste, mais une <b>panne</b> y est cachée : un fil coupé, un contact qui ne conduit plus ou qui reste collé (soudé), une bobine coupée ou en court-circuit, un voyant ou un fusible, un relais thermique mal réglé, deux phases inversées…${D.pannes ? " Sur cette station : les pannes du CCF, comme un relais de niveau mal réglé (regarde sa face avant), une borne desserrée, un clapet qui fuit (regarde l'eau)." : ""} Ici, les fils ne montrent pas la tension : il faut <b>mesurer</b>.</p>
+      <p>Le schéma est juste, mais une <b>panne</b> y est cachée : un fil coupé, un contact qui ne conduit plus ou qui reste collé (soudé), une bobine coupée ou en court-circuit, un voyant ou un fusible, un relais thermique mal réglé, deux phases inversées…${D.pannes ? (D.id === "p7-3sa" ? " Dans cette salle : les pannes du CCF, comme un réglage changé au pupitre opérateur (regarde la carte de la salle), une borne desserrée, un interrupteur de proximité resté ouvert, un défaut d'isolement (le CPI le signale)." : " Sur cette station : les pannes du CCF, comme un relais de niveau mal réglé (regarde sa face avant), une borne desserrée, un clapet qui fuit (regarde l'eau).") : ""} Ici, les fils ne montrent pas la tension : il faut <b>mesurer</b>.</p>
       <details class="dp-ok" open><summary>Ce qui doit se passer</summary>${D.fonctionnement}</details>
       <ol class="dp-etapes"><li>Essaie le schéma : qu'est-ce qui ne marche pas ?</li><li>Sous tension, prends le <b>voltmètre</b> : pointe rouge sur une borne, pointe noire sur une autre (par exemple N ou 0 V). Cherche où la tension s'arrête.</li><li>Hors tension seulement, l'<b>ohmmètre</b> : <button class="lien" type="button" id="dp-consig">consigne</button> d'abord (couper, cadenas, VAT), puis mesure une bobine, un contact, un enroulement.</li><li>Désigne l'élément en panne.</li></ol>
       <div class="rang"><button class="btn" type="button" id="dp-volt" aria-pressed="${outil === "volt"}">Voltmètre</button><button class="btn sec" type="button" id="dp-ohm" aria-pressed="${outil === "ohm"}">Ohmmètre</button><button class="btn sec" type="button" id="dp-designer" aria-pressed="${outil === "designer"}"${depEtat.trouve || depEtat.repare ? " disabled" : ""}>Désigner la panne</button></div>
@@ -2125,7 +2143,7 @@
   }
   function signature(E) {
     const P = {};
-    for (const [id, o] of Object.entries(E.pieces)) { const c = Object.assign({}, o); if (c.w != null) c.w = Math.round(c.w * 8) / 8; if (c.prog != null) c.prog = Math.round(c.prog * 40) / 40; if (c.chauffe != null) c.chauffe = Math.round(c.chauffe * 4) / 4; if (c.f != null) c.f = Math.round(c.f); delete c.pv; delete c.u; delete c.ai3; delete c.mA; delete c.temp; delete c.tvue; delete c.val; delete c.hf; delete c.vol; delete c.prod; delete c.bidon; delete c.dosage; delete c.tour; delete c.tours; delete c.charge; if (c.pres != null) { c.coule = c.pres > 0.05; delete c.pres; } if (c.po) { c.mv = Math.abs(c.vit || 0) * 1000 > 0.02 ? Math.sign(c.vit) : 0; delete c.pos; delete c.niv; delete c.vit; delete c.r; delete c.voitures; } P[id] = c; }
+    for (const [id, o] of Object.entries(E.pieces)) { const c = Object.assign({}, o); if (c.w != null) c.w = Math.round(c.w * 8) / 8; if (c.prog != null) c.prog = Math.round(c.prog * 40) / 40; if (c.chauffe != null) c.chauffe = Math.round(c.chauffe * 4) / 4; if (c.f != null) c.f = Math.round(c.f); delete c.pv; delete c.u; delete c.ai3; delete c.mA; delete c.iw; delete c.tLue; delete c.temp; delete c.tvue; delete c.val; delete c.hf; delete c.vol; delete c.prod; delete c.bidon; delete c.dosage; delete c.tour; delete c.tours; delete c.charge; if (c.pres != null) { c.coule = c.pres > 0.05; delete c.pres; } if (c.po) { c.mv = Math.abs(c.vit || 0) * 1000 > 0.02 ? Math.sign(c.vit) : 0; delete c.pos; delete c.niv; delete c.vit; delete c.r; delete c.voitures; } P[id] = c; }
     return JSON.stringify([E.noeuds, E.court, P, E.messages.map((m) => m.texte), E.journal.length, E.defaut]);
   }
   function boucle(ts) {
@@ -2195,7 +2213,7 @@
       dernierTap = { ref, t: now };
       appuis.set(e.pointerId, ref); sim.appuyer(ref); majSim(true); return;
     }
-    if (/^(arret_urgence|selecteur|interrupteur|fdc_no|fdc_nf|capteur|capteur3|pressostat|flotteur|thermostat|compteur)$/.test(t)) sim.basculer(ref);
+    if (/^(arret_urgence|selecteur|interrupteur|fdc_no|fdc_nf|capteur|capteur3|pressostat|flotteur|thermostat|compteur|commutateur|inter_sect)$/.test(t)) sim.basculer(ref);
     else if (t === "thermique" || t === "contact_th_nf" || t === "contact_th_no") sim.action(ref, A.declenche ? "rearmer" : "surcharge");
     else if (t === "sectionneur") sim.action(ref, A.fondus && A.fondus.some(Boolean) ? "rearmer" : "basculer");
     else if (t === "disjoncteur" || t === "disj_moteur" || t === "differentiel") sim.action(ref, A.declenche ? "rearmer" : "basculer");
@@ -2206,7 +2224,7 @@
   }
 
   /* ---------- panneau de simulation : les commandes ---------- */
-  const DESCR_CMD = { compteur: "compteur d'eau (impulsions)", telerupteur: "télérupteur", pressostat: "pressostat", flotteur: "niveau (électrode)", thermostat: "thermostat", differentiel: "interrupteur différentiel", bp_no: "bouton à fermeture", bp_nf: "bouton à ouverture", arret_urgence: "arrêt d'urgence", selecteur: "sélecteur", interrupteur: "interrupteur", capteur3: "capteur 3 fils", fdc_no: "fin de course", fdc_nf: "fin de course", capteur: "capteur", thermique: "relais thermique", sectionneur: "sectionneur", disjoncteur: "disjoncteur", disj_moteur: "disjoncteur-moteur", fusible: "fusible", irve: "borne de recharge" };
+  const DESCR_CMD = { commutateur: "commutateur", inter_sect: "interrupteur de proximité", compteur: "compteur d'eau (impulsions)", telerupteur: "télérupteur", pressostat: "pressostat", flotteur: "niveau (électrode)", thermostat: "thermostat", differentiel: "interrupteur différentiel", bp_no: "bouton à fermeture", bp_nf: "bouton à ouverture", arret_urgence: "arrêt d'urgence", selecteur: "sélecteur", interrupteur: "interrupteur", capteur3: "capteur 3 fils", fdc_no: "fin de course", fdc_nf: "fin de course", capteur: "capteur", thermique: "relais thermique", sectionneur: "sectionneur", disjoncteur: "disjoncteur", disj_moteur: "disjoncteur-moteur", fusible: "fusible", irve: "borne de recharge" };
   function commandesSim() {
     const L = [], vus = new Set(), avecModule = schema.pieces.some((q) => q.type === "module");
     if (avecModule) for (const pc of schema.pieces) if (pc.type === "bobine" && pc.ref && !vus.has(pc.ref) && simE.appareils[pc.ref]) { vus.add(pc.ref); L.push({ pc, ref: pc.ref, sorte: "contacteur" }); }   // pour essayer la panne « pôles soudés »
@@ -2250,6 +2268,7 @@
         const A = simE.appareils[ref];
         if (c === "maintenir") sim.action(ref, "maintenir");
         else if (c === "basculer") sim.basculer(ref);
+        else if (c === "pos") sim.action(ref, "position", b.dataset.v);
         else if (c === "surcharge") sim.surcharge(ref);
         else if (c === "rearmer") sim.rearmer(ref);
         else if (c === "ouvrir") sim.action(ref, A && A.ferme ? "ouvrir" : "fermer");
@@ -2265,6 +2284,7 @@
     switch (c.sorte) {
       case "bouton": return `<button type="button" data-c="appui" title="Appuie et garde le doigt dessus">Appuyer</button><button type="button" data-c="maintenir" title="Le bouton reste appuyé">📌</button>`;
       case "au": return `<button type="button" data-c="basculer" class="rouge">Coup de poing</button>`;
+      case "commutateur": return M.positions(c.pc).map((v) => `<button type="button" data-c="pos" data-v="${esc(v)}" title="La manette sur ${esc(v)}">${esc(v)}</button>`).join("");
       case "selecteur": case "interrupteur": case "fdc": case "capteur": return `<button type="button" data-c="basculer">${c.sorte === "selecteur" ? "Tourner" : c.sorte === "interrupteur" ? "Basculer" : c.sorte === "capteur" ? "Détecter" : "Actionner"}</button>`;
       case "thermique": return `<button type="button" data-c="surcharge" class="rouge">Surcharge</button><button type="button" data-c="rearmer">Réarmer</button>`;
       case "disj_moteur": return `<button type="button" data-c="ouvrir">Ouvrir</button><button type="button" data-c="surcharge" class="rouge">Surcharge</button><button type="button" data-c="rearmer">Réarmer</button>`;
@@ -2294,6 +2314,7 @@
       switch (A.sorte) {
         case "bouton": on("appui", A.appuye || A.maintenu); on("maintenir", A.maintenu); txt = A.maintenu ? "maintenu appuyé" : A.appuye ? "appuyé" : "relâché"; break;
         case "au": on("basculer", A.actionne); txt = A.actionne ? "enfoncé : clique pour déverrouiller" : "relâché"; ok = !A.actionne; break;
+        case "commutateur": for (const b of row.querySelectorAll('[data-c="pos"]')) b.classList.toggle("on", b.dataset.v === A.position); txt = "sur " + (A.position || "?"); break;
         case "selecteur": case "interrupteur": case "fdc": case "capteur": on("basculer", A.actionne); txt = A.actionne ? (A.sorte === "selecteur" ? "position 1" : A.sorte === "capteur" ? "objet détecté" : A.sorte === "interrupteur" ? "fermé" : "actionné") : (A.sorte === "selecteur" ? "position 0" : A.sorte === "interrupteur" ? "ouvert" : "au repos"); break;
         case "thermique": { const r = row.querySelector('[data-c="rearmer"]'); if (r) r.disabled = !A.declenche; const s = row.querySelector('[data-c="surcharge"]'); if (s) s.disabled = !!A.declenche; txt = A.declenche ? "déclenché" : "normal"; ok = !A.declenche; break; }
         case "sectionneur": { const b = row.querySelector('[data-c="ouvrir"]'); if (b) b.textContent = A.ferme ? "Ouvrir" : "Fermer"; const r = row.querySelector('[data-c="rearmer"]'); if (r) r.disabled = !(A.fondus || []).some(Boolean); const nf2 = (A.fondus || []).filter(Boolean).length; txt = (A.ferme ? "fermé" : "ouvert") + (nf2 ? ` · ${nf2} fusible${nf2 > 1 ? "s" : ""} fondu${nf2 > 1 ? "s" : ""}` : ""); ok = A.ferme && !nf2; break; }
@@ -2335,8 +2356,8 @@
   function leds(pc, k) {
     const P = SA.validerProg(pc.prog);
     let h = "";
-    const z = M.parametres(pc).modele === "zelio";
-    for (let i = 0; i < (z && k === "e" ? 12 : 8); i++) {
+    const z = M.parametres(pc).modele === "zelio", ts = M.parametres(pc).modele === "tsx";
+    for (let i = 0; i < (z && k === "e" ? 12 : ts ? (k === "e" ? 16 : 12) : 8); i++) {
       const a = (k === "e" ? "%I0." : "%Q0.") + i, n = P.noms[a], lab = z ? (k === "e" ? M.NOMS_ZELIO[i] : "Q" + (i + 1)) : i;
       h += `<i class="ledh" data-k="${i}" title="${a}${z ? " (" + lab + ")" : ""}${n ? " · " + esc(n) : ""}">${lab}${n ? `<small>${esc(n.slice(0, 6))}</small>` : ""}</i>`;
     }
@@ -2394,6 +2415,7 @@
         : pc.type === "chaudiere" ? "chaudière · brûleur " + (P.bruleur || "?") + " · pompe " + (P.pompe || "?")
         : pc.type === "injection" ? "injection · compteur " + (P.compteur || "?") + " · pompe doseuse " + (P.pompe || "?")
         : pc.type === "silo" ? "silo · vis " + (P.vis || "?") + " · vanne " + (P.vanne || "?")
+        : pc.type === "salle" ? "salle · extraction " + (P.extraction || "?") + " · soufflage " + (P.soufflage || "?") + " · sonde " + (P.transmetteur || "?")
         : (ch ? "chariot · moteur " : pc.type === "tri" ? "tri · moteur " : ta ? "tapis · moteur " : ba ? "barrière · moteur " : mc ? "monte-charge · moteur " : pc.type === "surpresseur" ? "surpresseur · pompe " : "cuve · pompe ") + (P.moteur || "?") + (pc.type === "tri" ? " · vérin " + (P.verin || "?") : "");
       h += `<div class="cmd crt" data-ref="${r}" data-type="${pc.type}"><div><b>${r}</b><small>${esc(sous)}</small><span class="etat"></span></div>`
         + (pc.type === "tri" ? `<div class="bt"><button type="button" data-e="coincer" title="Simuler une panne : la tige du vérin reste où elle est">Bloquer la tige</button></div>` : "")
@@ -2402,6 +2424,9 @@
         + (pc.type === "four" ? `<div class="bt"><button type="button" data-e="porte" title="Ouvrir ou fermer la porte du four">Ouvrir la porte</button></div>` : "")
         + (pc.type === "spbe" ? `<div class="bt">${["v1", "v2", "v3"].map((v, i) => `<button type="button" data-e="vanne" data-v="${v}" title="${i < 2 ? "Une vanne de consommation sous le réservoir : l'eau des abonnés retourne au puits" : "La vanne de vidange du bassin de reprise : l'eau retourne au puits"}">Ouvrir V${i + 1}</button>`).join("")}</div>`
           + `<div class="bt"><button type="button" data-e="remplir" title="Toute l'eau retourne au puits : le bassin et le réservoir sont vides">Tout au puits</button>${doc.type === "depannage" ? "" : `<button type="button" data-e="clapet" class="rouge" title="Simuler une panne : le clapet anti-siphonnage C4 ne tient plus">Panne du clapet C4</button>`}</div>` : "")
+        + (pc.type === "salle" ? `<div class="bt"><button type="button" data-e="public" data-v="200" title="Une salle pleine : 200 spectateurs (de la chaleur)">Salle pleine</button><button type="button" data-e="public" data-v="100" title="La moitié des places">À moitié</button><button type="button" data-e="public" data-v="0" title="Tout le monde sort">Salle vide</button></div>`
+          + `<label class="curseur">Dehors (°C) <input type="range" min="-5" max="35" step="1" data-e="exterieur"><output></output></label>`
+          + `<div class="pid-r"><p class="io-pid">Pupitre opérateur (Magelis) : ce qu'il écrit dans l'automate</p><div class="pid-g"><label>Consigne (°C)<input type="number" data-sal="consigne" min="5" max="40" step="1" inputmode="decimal"></label><label>Écart PV ↔ GV (°C)<input type="number" data-sal="ecart" min="0" max="20" step="0.1" inputmode="decimal"></label><label>Hystérésis (°C)<input type="number" data-sal="hyst" min="0" max="10" step="0.1" inputmode="decimal"></label></div></div>` : "")
         + (pc.type === "chaudiere" ? `<div class="bt"><button type="button" data-e="purge" title="La vanne de purge, au bas de la chaudière : le niveau d'eau baisse vite (c'est ainsi qu'on essaie les sécurités de niveau)">Ouvrir la purge</button></div>` : "")
         + (ta ? "" : `<div class="po-jauge${ch || mc ? " ch" : ""}"><i></i></div>`) + `<p class="io-x"></p>` + (pc.type === "four" || pc.type === "surpresseur" || pc.type === "cuve" ? `<p class="io-perf" aria-live="polite"></p>` : "")
         + (eau ? `<label class="curseur">Eau consommée (sortie) <input type="range" min="0" max="100" step="5" data-e="conso"><output></output></label>` : "")
@@ -2483,6 +2508,16 @@
         if (j) j.style.width = Math.max(0, Math.min(100, (tp / tm) * 100)).toFixed(1) + "%";
         x.textContent = [A.chauffe ? `${P.chauffage} chauffe` : `${P.chauffage || "la résistance"} ne chauffe pas`, A.pic > tp + 0.5 ? `plus haut : ${Math.round(A.pic)} °C` : ""].filter(Boolean).join(" · ");
         const bp = row.querySelector('[data-e="porte"]'); if (bp) { bp.textContent = A.porte ? "Fermer la porte" : "Ouvrir la porte"; bp.classList.toggle("rouge", !!A.porte); }
+        continue;
+      }
+      if (A.sorte === "salle") {   // la salle : sa température, ce que l'automate lit, l'extraction, le chauffage ; le pupitre opérateur
+        const NV = { arret: "extraction arrêtée", pv: "extraction en petite vitesse", gv: "extraction en grande vitesse" }, fT = (v) => (v == null ? "—" : nf(Math.round(v * 10) / 10) + " °C");
+        et.textContent = `${fT(A.temp)} dans la salle · ${NV[A.vitesse] || ""}` + (A.sansAir ? " · résistances sans air !" : ""); et.className = "etat " + (A.sansAir ? "ko" : "ok");
+        if (j) j.style.width = Math.max(0, Math.min(100, ((A.temp || 0) / 40) * 100)).toFixed(1) + "%";
+        x.textContent = [`le pupitre affiche ${fT(A.tLue)}`, A.chauffe > 0 ? "le chauffage chauffe" : "chauffage coupé", A.souffle ? "le soufflage tourne" : "soufflage arrêté", `${A.public || 0} spectateurs`, `dehors ${fT(A.ext)}`].join(" · ");
+        const r = row.querySelector('[data-e="exterieur"]'); if (r && document.activeElement !== r) { r.value = Math.round(A.ext || 0); const o = r.parentElement.querySelector("output"); if (o) o.textContent = Math.round(A.ext || 0) + " °C"; }
+        for (const i of row.querySelectorAll("input[data-sal]")) if (document.activeElement !== i && A[i.dataset.sal] != null && Number(i.value) !== Number(A[i.dataset.sal])) i.value = String(A[i.dataset.sal]);   // un champ nombre : le point décimal (le navigateur l'affiche à sa façon)
+        for (const b of row.querySelectorAll('[data-e="public"]')) b.setAttribute("aria-pressed", Number(b.dataset.v) === (A.public || 0) ? "true" : "false");
         continue;
       }
       if (A.sorte === "spbe") {
@@ -2584,6 +2619,7 @@
       else if (b.dataset.e === "remorque") { sim.action(ref, "remorque"); majSim(true); }
       else if (b.dataset.e === "remplir") { sim.action(ref, "remplir"); majSim(true); }
       else if (b.dataset.e === "vanne") { sim.action(ref, "vanne", b.dataset.v); majSim(true); }
+      else if (b.dataset.e === "public") { sim.action(ref, "public", Number(b.dataset.v)); majSim(true); }
       else if (b.dataset.e === "clapet") { const A = simE.appareils[ref]; sim.action(ref, "clapet", !(A && A.fuite)); majSim(true); }
       else if (b.dataset.e === "mesurer") { sim.action(ref, "mesurer"); bulle(`${esc(ref)} : le dosage se mesure à partir de maintenant.`, 2500); majSim(true); }
       else if (b.dataset.e === "panne") { if (!sim.action(ref, "panne")) bulle(`${esc(ref)} n'est pas en marche : pas de flamme à perdre.`, 2500); majSim(true); }
@@ -2597,7 +2633,13 @@
       else if (b.dataset.e === "voir") { const pc = schema.pieces.find((q) => q.ref === ref && q.type === "automate"); if (pc) { if (PR.live.ref() === ref) PR.live.fermer(); else PR.live.ouvrir(pc, simE); } }
     });
     z.addEventListener("change", (e) => {   // la consigne ou un gain du PID, en marche : dans la simulation et dans le schéma
-      const i = e.target; if (!i.matches("input[data-pid]") || !sim) return;
+      const i = e.target;
+      if (i.matches("input[data-sal]") && sim) {   // le pupitre de la salle : seulement dans la simulation (le schéma garde ses réglages)
+        const ref = i.closest(".cmd").dataset.ref, x = Number(String(i.value).replace(",", "."));
+        if (Number.isFinite(x)) sim.action(ref, i.dataset.sal, x);
+        majSim(true); return;
+      }
+      if (!i.matches("input[data-pid]") || !sim) return;
       const ref = i.closest(".cmd").dataset.ref, k = i.dataset.pid, x = Number(String(i.value).replace(",", "."));
       if (!Number.isFinite(x)) return;
       const v = clamp(Math.round(x * 100) / 100, 0, k === "sp" ? 1500 : k === "xp" || k === "ti" || k === "td" ? 3600 : 100);
@@ -2608,6 +2650,7 @@
     z.addEventListener("input", (e) => {
       const i = e.target; if (!i.matches("input[type=range]") || !sim) return;
       const ref = i.closest(".cmd").dataset.ref, deb = i.dataset.e === "debit";   // l'injection : le débit en m³/h
+      if (i.dataset.e === "exterieur") { sim.action(ref, "exterieur", Number(i.value)); const o = i.parentElement.querySelector("output"); if (o) o.textContent = i.value + " °C"; majSim(true); return; }
       sim.action(ref, "regler", deb ? Number(i.value) : Number(i.value) / 100);
       const o = i.parentElement.querySelector("output"); if (o) o.textContent = i.value + (deb ? " m³/h" : " %");
       majSim(true);
@@ -2730,11 +2773,11 @@
     moteur: "Il tourne quand U, V, W reçoivent les trois phases. Croiser deux phases inverse le sens.",
     moteur6: "Six bornes. Étoile : U2, V2, W2 reliées. Triangle : U1 avec W2, V1 avec U2, W1 avec V2.",
     moteur2v: "Moteur deux vitesses à couplage Dahlander : un seul bobinage, six bornes. Petite vitesse : le réseau sur 1U, 1V, 1W, et 2U, 2V, 2W restent libres (triangle). Grande vitesse : le réseau sur 2U, 2V, 2W, et 1U, 1V, 1W reliées entre elles (double étoile). Jamais les deux à la fois. Le même ordre des phases sur 1U 1V 1W et sur 2U 2V 2W donne le même sens de rotation. La grande vitesse est le double de la petite.",
-    automate: "En 24 V continu (+24V, 0V) : une entrée vaut 1 quand elle reçoit 24 V par rapport à COM. En 230 V alternatif (réglage « Alimentation », comme un Zelio ou une LOGO! 230RCE ; bornes L et N) : une entrée vaut 1 quand elle reçoit la phase. Une sortie à relais ferme le contact entre son commun (C0 ou C1) et %Q0.x. Son programme (Ladder, GRAFCET, logigramme ou texte structuré) décide des sorties.",
+    automate: "En 24 V continu (+24V, 0V) : une entrée vaut 1 quand elle reçoit 24 V par rapport à COM. En 230 V alternatif (réglage « Alimentation », comme un Zelio ou une LOGO! 230RCE ; bornes L et N) : une entrée vaut 1 quand elle reçoit la phase. Une sortie à relais ferme le contact entre son commun (C0 ou C1) et %Q0.x. Son programme (Ladder, GRAFCET, logigramme ou texte structuré) décide des sorties. Le TSX 37 de la salle 3SA (réglage « Modèle ») : 16 entrées, 12 sorties (communs C0, C1, C2), une entrée 4-20 mA (%IW3.0) et des mots %MW, que le pupitre opérateur lit et écrit.",
     variateur: "Il reçoit le réseau sur L1, L2, L3 et alimente le moteur sur U, V, W, à la fréquence qu'il faut (rampes ACC, DEC). LI1 : marche avant, LI2 : marche arrière, quand elles reçoivent son +24V. La vitesse vient de AI1 (0-10 V), de sa molette, ou des vitesses présélectionnées (LI3, LI4). En régulation PID, il règle lui-même la vitesse pour que la mesure (un transmetteur 4-20 mA sur AI3) suive la consigne.",
     potentiometre: "Un diviseur de tension : le curseur (2) donne une tension entre celle de la borne 1 et celle de la borne 3. Sur un variateur : 1 au +10V, 2 à AI1, 3 au COM.",
     frein: "Le frein d'un moteur de levage (treuil, monte-charge) : un ressort le serre au repos ; quand sa bobine est alimentée, il se desserre. On l'alimente en même temps que le moteur : si le courant manque, il serre tout seul (frein à manque de courant). Sur le monte-charge, réglage « Frein du treuil » : frein serré, la cabine ne bouge pas (et le moteur force s'il tourne) ; desserré moteur arrêté, elle glisse vers le bas.",
-    transmetteur: "Un capteur qui donne une mesure (une pression, un niveau) par un courant de 4 à 20 mA : 4 mA en bas de son étendue, 20 mA en haut. Deux fils : son + au +24 V, son − sur l'entrée courant AI3 du variateur. Le fil coupé, il n'y a plus de courant : le variateur le voit (défaut LFF). La partie opérative (surpresseur, cuve) le nomme dans son réglage « Transmetteur ».",
+    transmetteur: "Un capteur qui donne une mesure (une pression, un niveau) par un courant de 4 à 20 mA : 4 mA en bas de son étendue, 20 mA en haut. Deux fils : son + au +24 V, son − sur l'entrée courant AI3 du variateur (ou sur l'entrée %IW3.0 du TSX 37). Le fil coupé, il n'y a plus de courant : le variateur le voit (défaut LFF), l'automate lit 0. La partie opérative (surpresseur, cuve, salle) le nomme dans son réglage « Transmetteur ».",
     sonde: "Une sonde de température PT100 : une résistance de 100 Ω à 0 °C, qui augmente avec la température. Ses deux fils vont sur l'entrée T1, T2 du régulateur. Le four la nomme dans son réglage « Sonde ».",
     ssr: "Un relais statique : quand son entrée A1+ A2− reçoit une tension continue (3 à 32 V), sa sortie 1/L1 – 2/T1 conduit. Sans pièce mobile, il peut s'allumer et s'éteindre toutes les secondes sans s'user : c'est lui que commande un régulateur de température.",
     chauffage: "Une résistance chauffante (une phase) : elle chauffe quand elle est sous tension. Le four la nomme dans son réglage « Résistance ».",
@@ -2752,6 +2795,10 @@
     rm4: "Un relais de contrôle de niveau pour liquides conducteurs (comme les RM4-LG01 de la station de pompage) : alimenté en A1-A2 (24 V ~), il mesure la résistance entre son électrode et la masse de la cuve (B1-B2 : on choisit la station et l'électrode dans ses réglages). En fonction « vidange », son relais colle quand l'eau touche l'électrode : 15-18 se ferme, 15-16 s'ouvre. Témoins : U (sous tension), R (relais collé). Sensibilité : 10 kΩ ; au-dessus de 40 kΩ, il voit de l'eau même électrode sortie (il « reste à 1 »).",
     alim24: "Une alimentation 24 V continu (comme l'AL912E de la platine de la station) : elle reçoit le 230 V alternatif entre L et N, et donne le 24 V continu entre + et −. Sans 230 V, plus de 24 V : les entrées de l'automate tombent toutes à 0.",
     spbe: "La station de pompage du labo (SPBE-C, schéma de procédé) : P1 remonte l'eau du puits au bassin de reprise ; P2 et P3 la montent du bassin au réservoir (le château d'eau), par le clapet anti-siphonnage C4 ; V1 et V2 (la consommation des abonnés) et V3 (la vidange du bassin) la rendent au puits ; le trop-plein du réservoir déverse dans le bassin. Électrodes : NBB, NBH (bassin bas, haut), NRB, NRI, NRH (réservoir bas, intermédiaire, haut), lues par des relais de niveau. Une pompe sans eau tourne à sec ; une pompe qui tourne à l'envers débite très mal.",
+    salle: "La salle de spectacle du labo (3SA, partie opérative) : l'extraction (un moteur deux vitesses, PV et GV) et le soufflage (un moteur ; les résistances du chauffage sont dans sa gaine) renouvellent l'air ; les spectateurs (jusqu'à 200) la réchauffent, l'air du dehors la refroidit. La sonde PT100 et son transmetteur 4-20 mA (−50 à +50 °C) donnent la température à l'entrée %IW3.0 de l'automate TSX 37. Au pupitre opérateur (sa carte, pendant la simulation), on règle la consigne, l'écart de ventilation et l'hystérésis du chauffage : l'automate les lit dans %MW201 à %MW203, et le pupitre affiche %MW200 (la température calculée par l'automate). Des résistances sous tension sans soufflage surchauffent la gaine.",
+    transfo3: "Un transformateur triphasé de séparation (400 V / 400 V) : ce qui est branché à son secondaire forme un îlot isolé de la terre (schéma IT), même quand le réseau est en TT. Un premier défaut d'isolement dans l'îlot ne coupe rien et n'est pas dangereux : le contrôleur d'isolement branché sur l'îlot le signale. Un deuxième, sur une autre phase, fait un court-circuit par la terre : la plus petite protection en amont déclenche. Dans la salle 3SA, TR2 alimente les moteurs de ventilation.",
+    inter_sect: "Un interrupteur-sectionneur de proximité (3 pôles, cadenassable), posé près d'un moteur : on l'ouvre et on le cadenasse pour travailler sur le moteur en sécurité ; il coupe même en charge. Deux symboles au même repère : ses six pôles se manœuvrent ensemble (IP1 coupe les deux bobinages du moteur deux vitesses). Son contact auxiliaire, au même repère, allume un voyant quand il est ouvert.",
+    commutateur: "Un commutateur à manette à plusieurs positions (MANU / 0 / AUTO, 0 / PV / GV / AUTO…) : un symbole par contact, tous au même repère ; chaque contact se ferme dans une position (réglage « fermé en position »). En simulation, un clic fait passer la manette à la position suivante ; la liste des commandes et l'armoire le font aussi.",
     teletrans: "Un télétransmetteur d'alarmes (télégestion, type SOFREL) : alimenté en 230 V (L, N), il surveille quatre contacts secs, entre DI1 à DI4 et COM. Quand un contact se ferme, il envoie son alarme par SMS à l'astreinte, et la fin d'alarme quand il s'ouvre ; il signale aussi la coupure de son alimentation (sur sa batterie). Ses entrées attendent des contacts secs : une tension les détruit. Les libellés des alarmes se règlent ici.",
     pompedos: "Une pompe doseuse : alimentée en 230 V (L, N), elle fait un coup à chaque impulsion sur son entrée (un contact sec entre IMP et COM : le contact du compteur d'eau) et injecte « dose » mL de produit, au plus « cadence » coups par minute. Pas de tension sur IMP et COM : l'entrée serait détruite. Dosage = dose ÷ litres par impulsion : 0,2 mL tous les 10 L, c'est 20 mL par m³.",
     injection: "L'injection d'un produit de traitement dans l'eau d'une tour de ruissellement (schéma de procédé) : l'eau passe par le compteur d'eau (son débit se règle sur la carte), la pompe doseuse pique le produit dans son bidon (20 L) et l'injecte dans la conduite. On lit l'eau passée, le produit injecté et le dosage (mL de produit par m³ d'eau), à comparer à la cible. Un interrupteur de niveau monté dessus suit le bidon (« Monté sur »).",
@@ -2831,6 +2878,17 @@
     } else if (T.pref) h += `<label class="ch" for="pc-ref">Repère</label><input type="text" id="pc-ref" data-ch="ref" value="${esc(pc.ref)}" autocomplete="off" maxlength="12" spellcheck="false">`;
     if (T.p.nom !== undefined) h += `<label class="ch" for="pc-nom">${T.cat === "cmd" && !/^(bp_no|bp_nf|arret_urgence|selecteur|interrupteur)$/.test(pc.type) || pc.type === "electrovanne" ? "Nom (facultatif)" : "Nom sur l'armoire (facultatif)"}</label><input type="text" id="pc-nom" data-ch="nom" value="${esc(P.nom)}" maxlength="16" autocomplete="off" placeholder="${pc.type === "voyant" ? "Défaut, En marche…" : pc.type === "bobine" ? "Montée, Pompe 1…" : /^(automate|variateur)$/.test(pc.type) ? "Automate, Variateur…" : "Marche, Arrêt…"}">`;
     if (M.AVEC_NUM.indexOf(pc.type) >= 0 && !/^contact_th/.test(pc.type)) h += `<label class="ch" for="pc-num">Numéros des bornes</label><input type="text" id="pc-num" data-ch="num" value="${esc(P.num)}" maxlength="9" autocomplete="off" placeholder="13-14">`;
+    if (pc.type === "commutateur") {   // les positions de la manette, celle où ce contact se ferme, celle du départ
+      const L = M.positions(pc);
+      h += `<label class="ch" for="pc-positions">Positions (séparées par /)</label><input type="text" id="pc-positions" data-ch="positions" value="${esc(P.positions)}" maxlength="40" spellcheck="false">`
+        + `<label class="ch" for="pc-ferme">Ce contact est fermé en position</label><select id="pc-ferme" data-ch="ferme">${L.map((v) => option(v, v, P.ferme)).join("")}</select>`
+        + `<label class="ch" for="pc-depart">Au départ, la manette est sur</label><select id="pc-depart" data-ch="depart">${L.map((v) => option(v, v, P.depart)).join("")}</select>`
+        + `<p class="discret">Les positions et la position de départ valent pour tous les contacts au repère ${esc(pc.ref || "?")} : c'est la même manette.</p>`;
+    }
+    if (pc.type === "inter_sect") h += `<label class="ch" for="pc-etat">Au départ, il est</label><select id="pc-etat" data-ch="etat">${option("ferme", "fermé (en service)", P.etat)}${option("ouvert", "ouvert (cadenassé)", P.etat)}</select>`
+      + `<p class="discret">Deux symboles au même repère : six pôles, manœuvrés ensemble (IP1 coupe les deux bobinages du moteur deux vitesses). Un contact au même repère suit la poignée.</p>`;
+    if (pc.type === "transfo3") h += `<label class="ch" for="pc-kva">Puissance (kVA)</label><input type="number" id="pc-kva" data-ch="kva" value="${esc(P.kva)}" min="0.1" max="1000" step="0.05" inputmode="decimal">`
+      + `<p class="discret">Son secondaire est un îlot isolé de la terre (schéma IT) : un premier défaut d'isolement d'un récepteur de l'îlot ne coupe rien, le contrôleur d'isolement branché sur l'îlot le signale ; un deuxième, sur une autre phase, est un court-circuit.</p>`;
     if (pc.type === "selecteur") h += `<label class="ch" for="pc-contact">Contact</label><select id="pc-contact" data-ch="contact">${option("no", "à fermeture (fermé en position 1)", P.contact)}${option("nf", "à ouverture (ouvert en position 1)", P.contact)}</select>`;
     if (GRANDEUR.test(pc.type)) {   // pressostat, niveau, thermostat : contact, seuil, différentiel, réarmement, la partie opérative
       const niv = pc.type === "flotteur", u = pc.type === "pressostat" ? "bar" : niv ? "%" : "°C", g = pc.type === "pressostat" ? "la pression" : niv ? "l'eau" : "la température";
@@ -2873,9 +2931,10 @@
     if (pc.type === "moteur6") h += `<label class="ch" for="pc-plaque">Plaque signalétique</label><select id="pc-plaque" data-ch="plaque">${option("400/690", "400 V / 690 V (étoile-triangle sur 400 V)", P.plaque)}${option("230/400", "230 V / 400 V (étoile sur 400 V)", P.plaque)}</select>`;
     if (pc.type === "automate") {
       const r = PR.resume(pc.prog), a230 = P.alim === "230";
-      const z = P.modele === "zelio";
-      h += `<label class="ch" for="pc-modele">Modèle</label><select id="pc-modele" data-ch="modele">${option("", "automate 8 entrées, 8 sorties (comme un M221)", P.modele)}${option("zelio", "module logique 12 entrées, 8 sorties, 24 V continu (Zelio SR1A201BD)", P.modele)}</select>`;
-      if (!z) h += `<label class="ch" for="pc-alim">Alimentation et entrées</label><select id="pc-alim" data-ch="alim">${option("24", "24 V continu (comme un Twido, un M221)", P.alim)}${option("230", "230 V alternatif (comme un Zelio, une LOGO! 230RCE)", P.alim)}</select>`;
+      const z = P.modele === "zelio", ts = P.modele === "tsx";
+      h += `<label class="ch" for="pc-modele">Modèle</label><select id="pc-modele" data-ch="modele">${option("", "automate 8 entrées, 8 sorties (comme un M221)", P.modele)}${option("zelio", "module logique 12 entrées, 8 sorties, 24 V continu (Zelio SR1A201BD)", P.modele)}${option("tsx", "TSX 37 : 16 entrées, 12 sorties, une entrée 4-20 mA (la salle 3SA)", P.modele)}</select>`;
+      if (ts) h += `<p class="discret">+24V et 0V : son alimentation. Une entrée vaut 1 quand elle reçoit le +24 V (par rapport à COM, au 0 V) : %I0.0 à %I0.15. Les sorties à relais %Q0.0 à %Q0.3 ont le commun C0, %Q0.4 à %Q0.7 le commun C1, %Q0.8 à %Q0.11 le commun C2. %IW3.0 lit un transmetteur 4-20 mA (son + au +24 V, son − sur la borne) : de 0 (4 mA) à 10000 (20 mA). Les mots %MW se lisent et s'écrivent en texte structuré.</p>`;
+      if (!z && !ts) h += `<label class="ch" for="pc-alim">Alimentation et entrées</label><select id="pc-alim" data-ch="alim">${option("24", "24 V continu (comme un Twido, un M221)", P.alim)}${option("230", "230 V alternatif (comme un Zelio, une LOGO! 230RCE)", P.alim)}</select>`;
       h += `<div class="pn-carte"><div class="eyebrow">Programme</div><p><b>${esc(r.texte)}</b>${r.vide ? " · vide" : ""}</p>${r.erreurs ? `<p style="color:var(--bad);font-size:.85rem">${r.erreurs} erreur${r.erreurs > 1 ? "s" : ""} à corriger.</p>` : r.alertes ? `<p style="color:var(--warn);font-size:.85rem">${r.alertes} remarque${r.alertes > 1 ? "s" : ""}.</p>` : ""}<div class="rang"><button class="btn" type="button" data-pa="programmer">Programmer ${esc(pc.ref || "l'automate")}</button></div></div>
         <p class="discret">${z ? "+ et − : alimentation en 24 V continu. Une entrée vaut 1 quand elle reçoit le +24 V (par rapport au −) : I1 à I9, IA, IB, IC sont %I0.0 à %I0.11 dans le programme. Chaque sortie Q1 à Q8 (%Q0.0 à %Q0.7) est un contact de relais à elle, entre ses bornes 1 et 2." : a230 ? "L et N : alimentation en 230 V. Une entrée vaut 1 quand elle reçoit la phase (230 V par rapport à N) : phase → bouton → %I0.x, sans COM." : "+24V et 0V : alimentation. COM : commun des entrées (au 0 V)."}${z ? "" : " C0 : commun des sorties %Q0.0 à %Q0.3 ; C1 : de %Q0.4 à %Q0.7. AQ0 : sortie 0-10 V (%QW0)."}</p>`;
     }
@@ -2966,6 +3025,15 @@
         + champRef("ralbas", "Capteur de ralentissement, en bas", capL) + champRef("ralhaut", "Capteur de ralentissement, en haut", capL) + champRef("porte", "Contact de porte (actionné porte fermée)", capL)
         + champRef("frein", "Frein du treuil (facultatif)", refs((q) => q.type === "frein"))
         + nb("duree", "Durée d'une montée à 50 Hz (s)", 1, 120, 0.5) + `<label class="ch" for="pc-depart">Au départ, la cabine est</label><select id="pc-depart" data-ch="depart">${option("bas", "en bas", P.depart)}${option("haut", "en haut", P.depart)}</select>`;
+      else if (pc.type === "salle") {
+        h += champRef("extraction", "Moteur de l'extraction (deux vitesses)", refs((q) => q.type === "moteur2v")) + champRef("soufflage", "Moteur du soufflage", refs((q) => q.type === "moteur"))
+          + `<label class="ch" for="pc-chauffage">Résistances du chauffage (séparées par des virgules)</label><input type="text" id="pc-chauffage" data-ch="chauffage" value="${esc(P.chauffage)}" maxlength="40" spellcheck="false">`
+          + `<label class="ch" for="pc-eclairage">Luminaires (facultatif)</label><input type="text" id="pc-eclairage" data-ch="eclairage" value="${esc(P.eclairage)}" maxlength="40" spellcheck="false">`
+          + champRef("transmetteur", "Transmetteur de la sonde PT100 (4-20 mA, −50 à +50 °C)", refs((q) => q.type === "transmetteur")) + champRef("automate", "Automate TSX 37 du pupitre opérateur", refs((q) => q.type === "automate"))
+          + `<div class="deux"><div>${nb("depart", "Température au départ (°C)", -20, 45, 0.5)}</div><div>${nb("exterieur", "Dehors (°C)", -20, 45, 1)}</div></div>` + nb("public", "Spectateurs au départ (0 à 200)", 0, 200, 10)
+          + `<div class="deux"><div>${nb("consigne", "Consigne (°C, %MW201)", 5, 40, 1)}</div><div>${nb("ecart", "Écart PV ↔ GV (°C)", 0, 20, 0.1)}</div></div>` + nb("hyst", "Hystérésis du chauffage (°C)", 0, 10, 0.1)
+          + `<p class="discret">Le pupitre opérateur écrit dans l'automate la consigne (%MW201, en °C), l'écart de ventilation (%MW202) et l'hystérésis du chauffage (%MW203), en dixièmes de °C, et affiche %MW200 (la température calculée par l'automate, en dixièmes de °C).</p>`;
+      }
       else if (pc.type === "spbe") {
         const nbV = (k) => `<label class="ch" for="pc-${k}">Vanne ${k.toUpperCase()}</label><select id="pc-${k}" data-ch="${k}">${option("fermee", "fermée", P[k])}${option("ouverte", "ouverte", P[k])}</select>`;
         h += champRef("pompe1", "Moteur de P1 (puits → bassin)", motL) + champRef("pompe2", "Moteur de P2 (bassin → réservoir)", motL) + champRef("pompe3", "Moteur de P3 (bassin → réservoir, le renfort)", motL)
@@ -3043,6 +3111,7 @@
     else if (/^(nb|wc|kva|phases|kwh|u|kw)$/.test(k)) { const x = Number(String(v).replace(",", ".")); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p[k] = k === "nb" ? clamp(Math.round(x), 1, 30) : x; }
     else if (k === "ra" || k === "rn") { const x = Number(String(v).replace(",", ".")); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p[k] = clamp(Math.round(x * 10) / 10, 0.1, 1000); }
     else if (k === "puissance" || k === "pv") { const x = Number(String(v).replace(",", ".")); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p[k] = clamp(Math.round(x * 100) / 100, 0.06, 400); }
+    else if (pc.type === "salle" && /^(chauffage|eclairage)$/.test(k)) pc.p[k] = String(v).toUpperCase().split(/[,;\s]+/).map((r) => r.replace(/[^A-Z0-9_.\-]/g, "").slice(0, 12)).filter(Boolean).slice(0, 6).join(",");   // une liste : avant la règle des repères (qui ôterait les virgules)
     else if (T.cat === "po" && /^(moteur|gauche|droite|bas|haut|capteur|verin|rentre|sorti|amont|aval|ralbas|ralhaut|porte|frein|pompe1|pompe2|pompe3|tbas|thaut|badge|vert|rouge|transmetteur|chauffage|sonde|bruleur|pompe|tpression|tniveau|compteur|vis|vanne|ouverte|fermee|rotation|remorque)$/.test(k)) pc.p[k] = String(v).trim().toUpperCase().replace(/[^A-Z0-9_.\-]/g, "").slice(0, 12);
     else if (GRANDEUR.test(pc.type) && k === "po") pc.p.po = String(v).trim().toUpperCase().replace(/[^A-Z0-9_.\-]/g, "").slice(0, 12);
     else if (GRANDEUR.test(pc.type) && (k === "seuil" || k === "ecart")) {
@@ -3106,6 +3175,23 @@
       pc.p[k] = clamp(Math.round(x * 100) / 100, 0, 100);
     }
     else if (pc.type === "transmetteur" && k === "etendue") { const x = Number(String(v).replace(",", ".")); if (!Number.isFinite(x) || x <= 0) { majPanneau(); return; } pc.p.etendue = clamp(Math.round(x * 10) / 10, 0.1, 1000); }
+    else if (pc.type === "salle" && /^(exterieur|depart|public|consigne|ecart|hyst)$/.test(k)) {
+      const x = Number(String(v).replace(",", ".")); if (!Number.isFinite(x)) { majPanneau(); return; }
+      const [a, b, d] = { exterieur: [-20, 45, 1], depart: [-20, 45, 0.5], public: [0, 200, 1], consigne: [5, 40, 1], ecart: [0, 20, 0.1], hyst: [0, 10, 0.1] }[k];
+      pc.p[k] = clamp(Math.round(x / d) * d, a, b); pc.p[k] = Math.round(pc.p[k] * 10) / 10;
+    }
+    else if (pc.type === "salle" && /^(extraction|soufflage|automate)$/.test(k)) pc.p[k] = String(v).trim().toUpperCase().replace(/[^A-Z0-9_.\-]/g, "").slice(0, 12);
+    else if (pc.type === "commutateur" && k === "positions") {
+      const L = String(v).split("/").map((x) => x.replace(/[<>"&]/g, "").trim().toUpperCase().slice(0, 8)).filter(Boolean).slice(0, 8);
+      if (L.length < 2) { bulle("Écris au moins deux positions, séparées par /, par exemple MANU/0/AUTO.", 3500); majPanneau(); return; }
+      const dep = L.indexOf(pc.p.depart) < 0 ? L[0] : pc.p.depart;
+      for (const q of schema.pieces) if (q.type === "commutateur" && (q === pc || (pc.ref && q.ref === pc.ref))) {   // tous les contacts de la même manette
+        q.p.positions = L.join("/"); q.p.depart = dep;
+        if (L.indexOf(q.p.ferme) < 0) q.p.ferme = L[L.length - 1];
+      }
+    }
+    else if (pc.type === "inter_sect" && k === "etat") { const e = v === "ouvert" ? "ouvert" : "ferme"; for (const q of schema.pieces) if (q.type === "inter_sect" && (q === pc || (pc.ref && q.ref === pc.ref))) q.p.etat = e; }   // les six pôles : la même poignée
+    else if (pc.type === "commutateur" && k === "depart") { for (const q of schema.pieces) if (q.type === "commutateur" && (q === pc || (pc.ref && q.ref === pc.ref))) q.p.depart = String(v); }
     else if (T.cat === "po" && /^(duree|conso|niveau|ecart|caisses|course)$/.test(k)) {
       const x = Number(String(v).replace(",", "."));
       if (!Number.isFinite(x)) { majPanneau(); return; }
@@ -3969,14 +4055,14 @@
      PALETTE, BARRE D'OUTILS, BULLES
      ===================================================================== */
   const PALETTE = [
-    { cat: "alim", items: [{ type: "reseau", nom: "Réseau 3~" }, { type: "alim", p: { pot: "L" }, nom: "Phase L" }, { type: "alim", p: { pot: "N" }, nom: "Neutre N" }, { type: "alim", p: { pot: "+24" }, nom: "+24 V" }, { type: "alim", p: { pot: "0V" }, nom: "0 V" }, { type: "alim", p: { pot: "PE" }, nom: "Terre PE" }, { type: "transfo", nom: "Transfo" }, { type: "alim24", nom: "Alim. 24 V =" }] },
-    { cat: "prot", items: [{ type: "fusible", nom: "Fusible" }, { type: "sectionneur", nom: "Sectionneur" }, { type: "disjoncteur", p: { poles: 2 }, nom: "Disjoncteur 2P" }, { type: "disjoncteur", p: { poles: 3 }, nom: "Disjoncteur 3P" }, { type: "disj_moteur", nom: "Disj. moteur" }, { type: "thermique", nom: "Relais thermique" }, { type: "differentiel", p: { poles: 4 }, nom: "Différentiel" }, { type: "cpi", nom: "Contrôleur d'isolement" }] },
-    { cat: "cmd", items: [{ type: "bp_no", nom: "BP marche" }, { type: "bp_nf", nom: "BP arrêt" }, { type: "arret_urgence", nom: "Arrêt d'urgence" }, { type: "selecteur", nom: "Sélecteur" }, { type: "interrupteur", nom: "Interrupteur" }, { type: "fdc_no", nom: "Fin de course NO" }, { type: "fdc_nf", nom: "Fin de course NF" }, { type: "capteur", nom: "Capteur" }, { type: "capteur3", p: { type: "PNP" }, nom: "Capteur 3 fils PNP" }, { type: "capteur3", p: { type: "NPN" }, nom: "Capteur 3 fils NPN" }, { type: "transmetteur", nom: "Transmetteur 4-20 mA" }, { type: "sonde", nom: "Sonde PT100" }, { type: "pressostat", nom: "Pressostat" }, { type: "flotteur", nom: "Niveau (électrode)" }, { type: "thermostat", nom: "Thermostat" }, { type: "compteur", nom: "Compteur d'eau" }] },
+    { cat: "alim", items: [{ type: "reseau", nom: "Réseau 3~" }, { type: "alim", p: { pot: "L" }, nom: "Phase L" }, { type: "alim", p: { pot: "N" }, nom: "Neutre N" }, { type: "alim", p: { pot: "+24" }, nom: "+24 V" }, { type: "alim", p: { pot: "0V" }, nom: "0 V" }, { type: "alim", p: { pot: "PE" }, nom: "Terre PE" }, { type: "transfo", nom: "Transfo" }, { type: "alim24", nom: "Alim. 24 V =" }, { type: "transfo3", nom: "Transfo de séparation" }] },
+    { cat: "prot", items: [{ type: "fusible", nom: "Fusible" }, { type: "sectionneur", nom: "Sectionneur" }, { type: "disjoncteur", p: { poles: 2 }, nom: "Disjoncteur 2P" }, { type: "disjoncteur", p: { poles: 3 }, nom: "Disjoncteur 3P" }, { type: "disj_moteur", nom: "Disj. moteur" }, { type: "thermique", nom: "Relais thermique" }, { type: "differentiel", p: { poles: 4 }, nom: "Différentiel" }, { type: "cpi", nom: "Contrôleur d'isolement" }, { type: "inter_sect", nom: "Inter. de proximité" }] },
+    { cat: "cmd", items: [{ type: "bp_no", nom: "BP marche" }, { type: "bp_nf", nom: "BP arrêt" }, { type: "arret_urgence", nom: "Arrêt d'urgence" }, { type: "selecteur", nom: "Sélecteur" }, { type: "commutateur", nom: "Commutateur" }, { type: "interrupteur", nom: "Interrupteur" }, { type: "fdc_no", nom: "Fin de course NO" }, { type: "fdc_nf", nom: "Fin de course NF" }, { type: "capteur", nom: "Capteur" }, { type: "capteur3", p: { type: "PNP" }, nom: "Capteur 3 fils PNP" }, { type: "capteur3", p: { type: "NPN" }, nom: "Capteur 3 fils NPN" }, { type: "transmetteur", nom: "Transmetteur 4-20 mA" }, { type: "sonde", nom: "Sonde PT100" }, { type: "pressostat", nom: "Pressostat" }, { type: "flotteur", nom: "Niveau (électrode)" }, { type: "thermostat", nom: "Thermostat" }, { type: "compteur", nom: "Compteur d'eau" }] },
     { cat: "rel", items: [{ type: "bobine", nom: "Bobine KM" }, { type: "poles", nom: "Pôles KM" }, { type: "contact_no", nom: "Contact NO" }, { type: "contact_nf", nom: "Contact NF" }, { type: "relais", nom: "Relais KA" }, { type: "tempo_travail", nom: "Tempo. travail" }, { type: "tempo_repos", nom: "Tempo. repos" }, { type: "contact_tno", nom: "Contact tempo. NO" }, { type: "contact_tnf", nom: "Contact tempo. NF" }, { type: "contact_th_nf", nom: "Thermique 95-96" }, { type: "contact_th_no", nom: "Thermique 97-98" }, { type: "module", nom: "Module de sécurité" }, { type: "ssr", nom: "Relais statique" }, { type: "telerupteur", nom: "Télérupteur" }, { type: "rm4", nom: "Relais de niveau" }] },
     { cat: "rec", items: [{ type: "voyant", p: { couleur: "vert" }, nom: "Voyant" }, { type: "electrovanne", nom: "Électrovanne" }, { type: "moteur", nom: "Moteur 3~" }, { type: "moteur6", nom: "Moteur 6 bornes" }, { type: "condensateurs", nom: "Condensateurs" }, { type: "frein", nom: "Frein (levage)" }, { type: "moteur2v", nom: "Moteur 2 vitesses" }, { type: "chauffage", nom: "Résistance chauffante" }, { type: "bruleur", nom: "Brûleur" }, { type: "avertisseur", nom: "Klaxon" }, { type: "luminaire", nom: "Luminaire" }, { type: "prise", nom: "Prise 2P+T" }, { type: "baes", nom: "BAES" }, { type: "pompedos", nom: "Pompe doseuse" }] },
-    { cat: "api", items: [{ type: "automate", nom: "Automate (API)" }, { type: "automate", p: { alim: "230" }, nom: "Automate 230 V" }, { type: "automate", p: { modele: "zelio" }, nom: "Module Zelio 12 E" }, { type: "teletrans", nom: "Télétransmetteur" }, { type: "variateur", nom: "Variateur" }, { type: "potentiometre", nom: "Potentiomètre" }, { type: "demarreur", nom: "Démarreur" }, { type: "regulateur", nom: "Régulateur PID" }, { type: "afficheur", nom: "Afficheur à seuils" }] },
+    { cat: "api", items: [{ type: "automate", nom: "Automate (API)" }, { type: "automate", p: { alim: "230" }, nom: "Automate 230 V" }, { type: "automate", p: { modele: "zelio" }, nom: "Module Zelio 12 E" }, { type: "automate", p: { modele: "tsx" }, nom: "TSX 37 (16 E, 12 S)" }, { type: "teletrans", nom: "Télétransmetteur" }, { type: "variateur", nom: "Variateur" }, { type: "potentiometre", nom: "Potentiomètre" }, { type: "demarreur", nom: "Démarreur" }, { type: "regulateur", nom: "Régulateur PID" }, { type: "afficheur", nom: "Afficheur à seuils" }] },
     { cat: "po", items: [{ type: "chariot", nom: "Chariot sur rail" }, { type: "cuve", nom: "Cuve et pompe" }, { type: "tapis", nom: "Tapis et caisses" }, { type: "tri", nom: "Tapis de tri (vérin)" },
-      { type: "barriere", nom: "Barrière levante" }, { type: "montecharge", nom: "Monte-charge" }, { type: "station", nom: "Station de pompage" }, { type: "surpresseur", nom: "Surpresseur" }, { type: "four", nom: "Four" }, { type: "chaudiere", nom: "Chaudière vapeur" }, { type: "injection", nom: "Injection de produit" }, { type: "silo", nom: "Silo à drêche" }, { type: "spbe", nom: "Station SPBE-C" }] },
+      { type: "barriere", nom: "Barrière levante" }, { type: "montecharge", nom: "Monte-charge" }, { type: "station", nom: "Station de pompage" }, { type: "surpresseur", nom: "Surpresseur" }, { type: "four", nom: "Four" }, { type: "chaudiere", nom: "Chaudière vapeur" }, { type: "injection", nom: "Injection de produit" }, { type: "silo", nom: "Silo à drêche" }, { type: "salle", nom: "Salle de spectacle" }, { type: "spbe", nom: "Station SPBE-C" }] },
     { cat: "sol", items: [{ type: "panneaux", nom: "Panneaux" }, { type: "sect_cc", nom: "Sectionneur continu" }, { type: "parafoudre", p: { poles: 2 }, nom: "Parafoudre" }, { type: "onduleur", nom: "Onduleur" },
       { type: "batterie", nom: "Batterie" }, { type: "irve", nom: "Borne de recharge" }] }
   ];

@@ -58,10 +58,20 @@
   def("transfo", { nom: "Transformateur de commande", court: "Transfo", cat: "alim", pref: "T", p: { prim: 400, sec: 24 }, boite: [-2.4, -4, 2.4, 4],
     bornes: (p) => [{ id: "p1", x: -1, y: -4, d: "n", n: "0" }, { id: "p2", x: 1, y: -4, d: "n", n: String(p.prim) },
       { id: "s1", x: -1, y: 4, d: "s", n: "0" }, { id: "s2", x: 1, y: 4, d: "s", n: String(p.sec) }] });
+  // transformateur triphasé de séparation (TR2 de la salle de spectacle 3SA : 400/400 V, 3150 VA, 2 décembre) : primaire 1U 1V 1W,
+  // secondaire 2U 2V 2W, sans neutre. Son secondaire est un îlot isolé de la terre (schéma IT) : un premier défaut d'isolement d'un
+  // récepteur de l'îlot ne fait pas passer de courant (le contrôleur d'isolement le signale) ; un deuxième, sur une autre phase, est
+  // un court-circuit. Rapport 1 : chaque phase du secondaire suit la même phase du primaire.
+  def("transfo3", { nom: "Transformateur triphasé de séparation (400/400 V, îlot IT)", court: "Transfo de séparation", cat: "alim", pref: "TR", p: { kva: 3.15 }, boite: [-4.4, -5, 4.4, 5],
+    bornes: () => [["1U", -2, -5, "n"], ["1V", 0, -5, "n"], ["1W", 2, -5, "n"], ["2U", -2, 5, "s"], ["2V", 0, 5, "s"], ["2W", 2, 5, "s"]].map(([id, x, y, d]) => ({ id, x, y, d, n: id })) });
 
   // Protections
   def("fusible", { nom: "Fusible", court: "Fusible", cat: "prot", pref: "F", p: { cal: 2 }, boite: [-1, -3, 1, 3], bornes: () => deux("1", "2") });
   def("sectionneur", { nom: "Sectionneur porte-fusibles", court: "Sectionneur", cat: "prot", pref: "Q", p: { cal: 10 }, boite: [-4.2, -3, 2.8, 3], bornes: () => poles(3) });
+  // interrupteur-sectionneur de proximité (IP1, IP2 de la salle 3SA, 2 décembre) : trois pôles sans fusible, manœuvrés à la main près
+  // du moteur (on le cadenasse ouvert pour intervenir) ; un deuxième symbole au même repère donne trois pôles de plus (IP1 coupe les
+  // deux bobinages du moteur deux vitesses) ; un contact au même repère suit sa poignée. etat : « ferme » ou « ouvert » au départ
+  def("inter_sect", { nom: "Interrupteur-sectionneur de proximité (3 pôles, cadenassable)", court: "Inter. de proximité", cat: "prot", pref: "Q", p: { etat: "ferme" }, boite: [-4.6, -3, 2.8, 3], bornes: () => poles(3) });
   def("disjoncteur", { nom: "Disjoncteur", court: "Disjoncteur", cat: "prot", pref: "Q", p: { poles: 2, cal: 10 },
     boite: (p) => [-(p.poles - 1) - 4.6, -3, (p.poles - 1) + 0.8, 3], bornes: (p) => poles(Math.max(1, Math.min(3, p.poles | 0))) });
   def("disj_moteur", { nom: "Disjoncteur-moteur", court: "Disj. moteur", cat: "prot", pref: "Q", p: { cal: 6 }, boite: [-6.6, -3, 2.8, 3], bornes: () => poles(3) });
@@ -81,6 +91,11 @@
   def("arret_urgence", { nom: "Arrêt d'urgence (coup de poing)", court: "Arrêt d'urgence", cat: "cmd", pref: "S", p: { nom: "", num: "11-12" }, boite: [-3.4, -3, 1.6, 3], bornes: (p) => deuxNum(p, "11", "12") });
   def("selecteur", { nom: "Sélecteur 2 positions", court: "Sélecteur", cat: "cmd", pref: "S", p: { nom: "", num: "13-14", contact: "no" }, boite: [-3.2, -3, 1.6, 3], bornes: (p) => deuxNum(p, p.contact === "nf" ? "11" : "13", p.contact === "nf" ? "12" : "14") });
   def("interrupteur", { nom: "Interrupteur", court: "Interrupteur", cat: "cmd", pref: "S", p: { nom: "", num: "13-14" }, boite: [-3, -3, 1, 3], bornes: (p) => deuxNum(p, "13", "14") });
+  // commutateur à plusieurs positions (S7 « MANU / 0 / AUTO » et S10 « 0 / PV / GV / AUTO » de la salle 3SA, 2 décembre) : un symbole par
+  // contact, tous au même repère ; positions : les noms des positions, séparés par « / » (la manette passe de l'une à la suivante) ;
+  // ferme : la position où ce contact est fermé ; depart : la position de la manette au départ
+  def("commutateur", { nom: "Commutateur à positions (un contact par position)", court: "Commutateur", cat: "cmd", pref: "S", p: { nom: "", num: "13-14", positions: "MANU/0/AUTO", ferme: "AUTO", depart: "0" },
+    boite: [-3.6, -3, 1.6, 3], bornes: (p) => deuxNum(p, "13", "14") });
   def("fdc_no", { nom: "Fin de course à fermeture", court: "Fin de course NO", cat: "cmd", pref: "S", p: { nom: "", num: "13-14" }, boite: [-2.4, -3, 1, 3], bornes: (p) => deuxNum(p, "13", "14") });
   def("fdc_nf", { nom: "Fin de course à ouverture", court: "Fin de course NF", cat: "cmd", pref: "S", p: { nom: "", num: "11-12" }, boite: [-2.4, -3, 1.6, 3], bornes: (p) => deuxNum(p, "11", "12") });
   def("capteur", { nom: "Capteur de proximité", court: "Capteur", cat: "cmd", pref: "B", p: { nom: "", num: "13-14" }, boite: [-3.6, -3, 1, 3], bornes: (p) => deuxNum(p, "13", "14") });
@@ -243,8 +258,22 @@
     return L;
   })();
   const zelio = (q) => !!q && q.modele === "zelio";
-  def("automate", { nom: "Automate programmable (API)", court: "Automate", cat: "api", pref: "API", boite: (q) => (zelio(q) ? [-16.4, -6, 16.4, 6] : [-12.4, -6, 10.4, 6]), p: { nom: "", alim: "24", modele: "" },
-    libre: (id) => id !== "p24" && id !== "m0", bornes: (q) => (zelio(q) ? BORNES_ZELIO : q && q.alim === "230" ? BORNES_API_230 : BORNES_API) });
+  // l'automate TSX 37-22 de la salle de spectacle 3SA (modele « tsx », 2 décembre) : +24V et 0V ; 16 entrées 24 V continu, %I0.0…%I0.15
+  // (sur la platine, le module de l'emplacement 1 : %I1.0…%I1.15), lues par rapport à COM (au 0 V) ; une entrée analogique 4-20 mA,
+  // %IW3.0 (le module analogique de l'emplacement 3 ; de 0 à 10000) : le − d'un transmetteur deux fils dont le + est au +24 V ;
+  // 12 sorties à relais, %Q0.0…%Q0.11 (q0…q11 sur les folios), en trois groupes de quatre : communs C0 (%Q0.0…%Q0.3), C1 (%Q0.4…%Q0.7),
+  // C2 (%Q0.8…%Q0.11), au début de la rangée du bas
+  const BORNES_TSX = (() => {
+    const L = [{ id: "p24", x: -21, y: -6, d: "n", n: "+24V" }, { id: "m0", x: -19, y: -6, d: "n", n: "0V" }, { id: "COM", x: -17, y: -6, d: "n", n: "COM" }];
+    for (let k = 0; k < 16; k++) L.push({ id: "I" + k, x: -15 + 2 * k, y: -6, d: "n", n: "%I0." + k });
+    L.push({ id: "IW30", x: 18, y: -6, d: "n", n: "%IW3.0" });
+    for (let g = 0; g < 3; g++) L.push({ id: "C" + g, x: -21 + 2 * g, y: 6, d: "s", n: "C" + g });
+    for (let k = 0; k < 12; k++) L.push({ id: "Q" + k, x: -15 + 2 * k, y: 6, d: "s", n: "%Q0." + k });
+    return L;
+  })();
+  const tsx = (q) => !!q && q.modele === "tsx";
+  def("automate", { nom: "Automate programmable (API)", court: "Automate", cat: "api", pref: "API", boite: (q) => (zelio(q) ? [-16.4, -6, 16.4, 6] : tsx(q) ? [-22.4, -6, 19.4, 6] : [-12.4, -6, 10.4, 6]), p: { nom: "", alim: "24", modele: "" },
+    libre: (id) => id !== "p24" && id !== "m0", bornes: (q) => (zelio(q) ? BORNES_ZELIO : tsx(q) ? BORNES_TSX : q && q.alim === "230" ? BORNES_API_230 : BORNES_API) });
   const BORNES_VAR = [
     { id: "L1", x: -2, y: -5, d: "n", n: "L1" }, { id: "L2", x: 0, y: -5, d: "n", n: "L2" }, { id: "L3", x: 2, y: -5, d: "n", n: "L3" }, { id: "PE", x: 4, y: -5, d: "n", n: "PE" },
     { id: "U", x: -2, y: 17, d: "s", n: "U" }, { id: "V", x: 0, y: 17, d: "s", n: "V" }, { id: "W", x: 2, y: 17, d: "s", n: "W" }, { id: "PE2", x: 4, y: 17, d: "s", n: "PE" },
@@ -358,6 +387,15 @@
     boite: [-14, -9, 14, 11.2], p: { vis: "M1", vanne: "YV1", ouverte: "B1", fermee: "B2", rotation: "B3", remorque: "B4", bas: "B5", stock: 60, course: 2, kgtour: 20, tour: 1 }, bornes: () => [] });
   def("chaudiere", { nom: "Chaudière vapeur : brûleur, pompe alimentaire et vapeur (partie opérative)", court: "Chaudière vapeur", cat: "po", pref: "PO", sansRot: true,
     boite: [-14, -9.2, 14.6, 9.6], p: { bruleur: "E1", pompe: "M1", tpression: "", tniveau: "", sonde: "", conso: 40, niveau: 60, depart: 6, soupape: 10, duree: 60 }, bornes: () => [] });
+  // salle de spectacle (la maquette 3SA, « Specta-Simul », 2 décembre) : l'extraction (un moteur deux vitesses : PV ou GV) renouvelle
+  // l'air, le soufflage (un moteur) pousse l'air sur les résistances du chauffage (leurs repères, séparés par des virgules), le public et
+  // l'éclairage (des luminaires, facultatif) apportent de la chaleur ; le transmetteur 4-20 mA de la sonde PT100 (−50 à +50 °C) la mesure.
+  // Le pupitre opérateur (Magelis) écrit dans l'automate (repère « automate ») la consigne (°C, %MW201), l'écart de ventilation PV ↔ GV
+  // (%MW202) et l'hystérésis du chauffage (%MW203), en dixièmes de °C, et affiche %MW200 : la température lue par l'automate, en
+  // dixièmes de °C. exterieur, depart : °C ; public : le nombre de spectateurs (0 à 200)
+  def("salle", { nom: "Salle de spectacle : extraction, soufflage, chauffage, public (partie opérative)", court: "Salle de spectacle", cat: "po", pref: "PO", sansRot: true,
+    boite: [-18, -12, 18, 12], p: { extraction: "M1", soufflage: "M2", chauffage: "R1,R2,R3", eclairage: "", transmetteur: "B1", automate: "", exterieur: 15, depart: 19, public: 0, consigne: 21, ecart: 1, hyst: 0.5 },
+    bornes: () => [] });
 
   const CATS = [
     { id: "alim", nom: "Alimentation" }, { id: "prot", nom: "Protection" }, { id: "cmd", nom: "Commande" },
@@ -367,7 +405,7 @@
   const SOLAIRES = ["panneaux", "sect_cc", "parafoudre", "onduleur", "batterie"];   // dessinés et câblés, pas simulés (la borne « irve », elle, charge)
   const BOBINES = ["bobine", "relais", "tempo_travail", "tempo_repos", "telerupteur"];
   const TEMPOS = ["tempo_travail", "tempo_repos"];
-  const ORGANES = ["bp_no", "bp_nf", "arret_urgence", "selecteur", "interrupteur", "fdc_no", "fdc_nf", "capteur", "pressostat", "flotteur", "thermostat", "compteur"];   // organe = son propre contact
+  const ORGANES = ["bp_no", "bp_nf", "arret_urgence", "selecteur", "interrupteur", "fdc_no", "fdc_nf", "capteur", "pressostat", "flotteur", "thermostat", "compteur", "commutateur"];   // organe = son propre contact
   const GRANDEURS = { pressostat: "pression", flotteur: "niveau", thermostat: "temperature" };   // le contact suit cette grandeur de la partie opérative
   const CONTACTS_LIES = ["contact_no", "contact_nf", "contact_tno", "contact_tnf", "contact_th_nf", "contact_th_no"];
   const AVEC_NUM = ORGANES.concat(CONTACTS_LIES);
@@ -379,11 +417,13 @@
   const COULEURS = [{ id: "vert", nom: "vert", code: "GN" }, { id: "rouge", nom: "rouge", code: "RD" }, { id: "orange", nom: "orange", code: "OG" },
     { id: "jaune", nom: "jaune", code: "YE" }, { id: "blanc", nom: "blanc", code: "WH" }, { id: "bleu", nom: "bleu", code: "BU" }];
 
+  // commutateur à positions : la liste des positions (« MANU/0/AUTO » → MANU, 0, AUTO), de deux à huit
+  function positions(pc) { const L = String(parametres(pc).positions || "").split("/").map((x) => x.trim()).filter(Boolean).slice(0, 8); return L.length >= 2 ? L : ["0", "1"]; }
   function nature(pc) {   // « no » : contact à fermeture, « nf » : à ouverture (pour les symboles à deux bornes qui coupent)
     const t = pc.type;
     if (t === "selecteur" || GRANDEURS[t]) return parametres(pc).contact === "nf" ? "nf" : "no";
     if (/^(bp_nf|arret_urgence|fdc_nf|contact_nf|contact_tnf|contact_th_nf)$/.test(t)) return "nf";
-    if (/^(bp_no|interrupteur|fdc_no|capteur|contact_no|contact_tno|contact_th_no|compteur)$/.test(t)) return "no";
+    if (/^(bp_no|interrupteur|fdc_no|capteur|contact_no|contact_tno|contact_th_no|compteur|commutateur)$/.test(t)) return "no";
     return null;
   }
 
@@ -629,7 +669,7 @@
     return Number.isFinite(x0) ? [x0, y0, x1, y1] : [0, 0, 40, 30];
   }
 
-  const API = { G, TYPES, CATS, SOLAIRES, BOBINES, TEMPOS, ORGANES, GRANDEURS, CONTACTS_LIES, AVEC_NUM, POTENTIELS, TENSIONS, COULEURS, DIRS,
+  const API = { positions, G, TYPES, CATS, SOLAIRES, BOBINES, TEMPOS, ORGANES, GRANDEURS, CONTACTS_LIES, AVEC_NUM, POTENTIELS, TENSIONS, COULEURS, DIRS,
     rotP, rotDir, paire, parametres, nature, bornesLocales, bornesAbs, boiteLocale, boiteAbs, surSegment, surFil,
     netlist, nettoyer, router, prochainRef, numeroContact, appareilsPour, nouveau, cloner, nouvelId, valider, bornesDe, libreOk, FORMAT, NOMS_ZELIO };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasModele = API;

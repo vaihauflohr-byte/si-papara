@@ -27,10 +27,10 @@
   const r1 = (v) => Math.round(v * 10) / 10;
   const c01 = (v) => Math.min(1, Math.max(0, Number(v) || 0));
   const net = (v) => String(v == null ? "" : v).trim();
-  const RE_PO = /^(chariot|cuve|tapis|tri|barriere|montecharge|station)$/, RE_BOUTON = /^(bp_no|bp_nf|arret_urgence|selecteur|interrupteur)$/;
+  const RE_PO = /^(chariot|cuve|tapis|tri|barriere|montecharge|station)$/, RE_BOUTON = /^(bp_no|bp_nf|arret_urgence|selecteur|interrupteur|commutateur)$/;
   const NOMS = { chariot: "Le chariot", cuve: "La cuve", tapis: "Le tapis", tri: "Le tapis de tri", barriere: "La barrière", montecharge: "Le monte-charge", station: "La station de pompage" };
   const ACTIONS = { barriere: ["voiture", "Une voiture arrive"], montecharge: ["porte", "Ouvrir la porte"], tri: ["coincer", "Bloquer la tige"] };
-  const NOM_BOUTON = { bp_no: "bouton poussoir", bp_nf: "bouton poussoir (arrêt)", arret_urgence: "arrêt d'urgence", selecteur: "sélecteur", interrupteur: "interrupteur" };
+  const NOM_BOUTON = { bp_no: "bouton poussoir", bp_nf: "bouton poussoir (arrêt)", arret_urgence: "arrêt d'urgence", selecteur: "sélecteur", interrupteur: "interrupteur", commutateur: "commutateur (chaque clic : la position suivante)" };
 
   let S = null;              // la vue ouverte : { schema, api, L : les machines, i : celle qu'on montre, el, E, sig, k, t, tenus, tard }
   let replie = false;        // l'élève a réduit la vue : on s'en souvient d'une simulation à l'autre
@@ -386,15 +386,16 @@
     return `<span class="ar-pl" role="button" tabindex="0" data-nom="${r}" title="Clique pour écrire le nom de ${r}">${esc(n || ref)}</span><small class="ar-rf">${n ? r : ""}</small>`; };
   const DANGER = `<svg class="ar-danger" viewBox="0 0 24 22" role="img" aria-label="Danger électrique"><path d="M12 1.5L23 20.5H1Z" fill="#ffd43b" stroke="#1f2d3d" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.2 6.5l-4 6.2h3l-1.4 5 4.4-6.6h-3z" fill="#1f2d3d"/></svg>`;
   const RE_PROT = /^(sectionneur|disjoncteur|disj_moteur|differentiel|fusible)$/, RE_HABITAT = /^(luminaire|prise|baes|irve)$/;
-  const RE_INDUS = /^(automate|variateur|demarreur|arret_urgence|moteur|moteur6|moteur2v|thermique|disj_moteur|module|regulateur|chariot|cuve|tapis|tri|barriere|montecharge|station|four|chaudiere|surpresseur|silo|injection|spbe|rm4)$/;
+  const RE_INDUS = /^(automate|variateur|demarreur|arret_urgence|moteur|moteur6|moteur2v|thermique|disj_moteur|module|regulateur|chariot|cuve|tapis|tri|barriere|montecharge|station|four|chaudiere|surpresseur|silo|injection|spbe|rm4|salle|transfo3|commutateur|inter_sect)$/;
   // un tableau électrique (l'habitat) ou une armoire de commande (l'industrie)
   const tableau = () => S.schema.pieces.some((x) => RE_HABITAT.test(x.type)) && !S.schema.pieces.some((x) => RE_INDUS.test(x.type));
   const couleurBouton = (x) => {   // vert marche, rouge arrêt, bleu réarmement (NF EN 60204-1) ; le nom écrit sur l'étiquette compte
     const n = net(M.parametres(x).nom).toLowerCase();
     if (x.type === "arret_urgence") return "au";
     if (x.type === "selecteur" || x.type === "interrupteur") return "sel";
+    if (x.type === "commutateur") return "com";   // la manette à positions (MANU / 0 / AUTO)
     if (/r[ée]arm|acquit|reset/.test(n)) return "bleu";
-    if (/arr[eê]t|stop/.test(n)) return "rouge";
+    if (/arr[eê]t|stop|extinct/.test(n)) return "rouge";
     if (/marche|d[ée]part|dcy|start/.test(n)) return "vert";
     return x.type === "bp_nf" ? "rouge" : "vert";
   };
@@ -403,9 +404,9 @@
     const ceux = (f, n) => { const L = []; for (const x of S.schema.pieces) if (x.ref && f(x) && !vus.has(x.ref)) { vus.add(x.ref); L.push(x); } return L.sort(tri).slice(0, n); };
     const type = (re) => (x) => re.test(x.type);
     const LA = hab ? ceux(type(/^luminaire$/), 8) : [], MUR = hab ? ceux((x) => RE_BOUTON.test(x.type), 10) : [], IR = hab ? ceux(type(/^irve$/), 3) : [];
-    const AF = ceux(type(/^(afficheur|regulateur)$/), 4), V = ceux(type(/^voyant$/), 12), HA = ceux(type(/^avertisseur$/), 2);
-    const B = ceux((x) => RE_BOUTON.test(x.type), 12), POT = ceux(type(/^potentiometre$/), 3);
-    const Q = ceux(type(RE_PROT), 12), SECT = Q.find((x) => x.type === "sectionneur"), T = ceux(type(/^transfo$/), 2), CPI = ceux(type(/^cpi$/), 1), G = ceux(type(/^alim24$/), 2);
+    const AF = ceux(type(/^(afficheur|regulateur)$/), 4), V = ceux(type(/^voyant$/), 16), HA = ceux(type(/^avertisseur$/), 2);
+    const B = ceux((x) => RE_BOUTON.test(x.type), 16), POT = ceux(type(/^potentiometre$/), 3);
+    const Q = ceux(type(RE_PROT), 16), SECT = Q.find((x) => x.type === "sectionneur"), T = ceux(type(/^(transfo|transfo3)$/), 2), CPI = ceux(type(/^cpi$/), 1), G = ceux(type(/^alim24$/), 2);
     const v24 = !G.length && S.schema.pieces.some((x) => x.type === "alim" && /^\+24/.test(String(M.parametres(x).pot || "")));   // un +24 V sans alimentation dessinée : on la montre quand même
     const K = ceux(type(/^bobine$/), 8), F = ceux(type(/^thermique$/), 8), KA = ceux(type(/^(relais|tempo_travail|tempo_repos|telerupteur|ssr|module|rm4)$/), 10);
     const A = ceux(type(/^automate$/), 2), U = ceux(type(/^(variateur|demarreur)$/), 3), TT = ceux(type(/^teletrans$/), 1);
@@ -418,6 +419,7 @@
     const manoeuvre = (x, cls, dedans) => { const r = esc(x.ref), t = x.type, tenu = /^bp_/.test(t);
       return `<button type="button" class="${cls}" ${tenu ? `data-tenir="${r}"` : `data-ma="basculer" data-ref="${r}" aria-pressed="false"`} data-etat="${r}" aria-label="${r} : ${NOM_BOUTON[t]}" title="${r} : ${NOM_BOUTON[t]}${tenu ? " (appuie et garde le doigt dessus)" : ""}">${dedans}</button>`; };
     const bouton = (x) => { const c = couleurBouton(x), s = c === "vert" ? "I" : c === "rouge" ? "O" : c === "bleu" ? "R" : "";
+      if (c === "com") return `<span class="ar-e">${manoeuvre(x, "ar-bp com", "<i></i>").replace('title="', `data-com="${esc(x.ref)}" title="${esc(M.positions(x).join(" / "))} · `)}<output class="ar-pos" data-pos="${esc(x.ref)}">${esc(M.parametres(x).depart)}</output>${plaque(x.ref)}</span>`;
       return `<span class="ar-e">${manoeuvre(x, "ar-bp " + c, `<i>${s ? `<b>${s}</b>` : ""}</i>`)}${plaque(x.ref)}</span>`; };
     const pot = (x) => `<span class="ar-e"><button type="button" class="ar-pot" data-ma="pot" data-ref="${esc(x.ref)}" data-pot="${esc(x.ref)}" aria-label="${esc(x.ref)} : potentiomètre" title="${esc(x.ref)} : potentiomètre (chaque clic le tourne d'un quart)"><u></u></button>${plaque(x.ref)}</span>`;
     const ecran = (x) => `<span class="ar-e"><span class="ar-ecran" data-ecran="${esc(x.ref)}" title="${esc(x.ref)} : ${x.type === "regulateur" ? "régulateur de température" : "afficheur"}"><output>- - -</output><small>${x.type === "regulateur" ? "régulateur" : "afficheur"}</small></span>${plaque(x.ref)}</span>`;
@@ -435,7 +437,9 @@
       return `<span class="ar-e"><span class="ar-mod ${cl}" style="--n:${n}" data-mod="${r}"><button type="button" class="ar-lev" data-ma="levier" data-ref="${r}" aria-label="${r} : ${quoi}" title="${r} : ${quoi} (clique sur le levier : ouvrir, fermer, réarmer)"><i></i></button>`
         + `${t === "differentiel" ? `<button type="button" class="ar-test" data-ma="tester" data-ref="${r}" title="${r} : le bouton test (il fait passer une petite fuite : le différentiel doit déclencher)">T</button>` : ""}</span>${rf(x)}</span>`;
     };
-    const transfo = (x) => `<span class="ar-e"><span class="ar-mod tr" data-mod="${esc(x.ref)}" title="${esc(x.ref)} : transformateur ${esc(M.parametres(x).prim)} V / ${esc(M.parametres(x).sec)} V"><b>${esc(M.parametres(x).prim)}/${esc(M.parametres(x).sec)} V</b><i></i></span>${rf(x)}</span>`;
+    const transfo = (x) => x.type === "transfo3"   // le transformateur triphasé de séparation : l'îlot IT
+      ? `<span class="ar-e"><span class="ar-mod tr" title="${esc(x.ref)} : transformateur triphasé de séparation 400 V / 400 V, ${esc(M.parametres(x).kva)} kVA (son secondaire est l'îlot IT)"><b>400/400 V IT</b><i></i></span>${rf(x)}</span>`
+      : `<span class="ar-e"><span class="ar-mod tr" data-mod="${esc(x.ref)}" title="${esc(x.ref)} : transformateur ${esc(M.parametres(x).prim)} V / ${esc(M.parametres(x).sec)} V"><b>${esc(M.parametres(x).prim)}/${esc(M.parametres(x).sec)} V</b><i></i></span>${rf(x)}</span>`;
     const psu = v24 ? `<span class="ar-e"><span class="ar-mod psu on" title="L'alimentation 24 V continu : elle donne le +24 V et le 0 V du schéma"><b>24 V</b><i></i></span><small class="ar-ref">+24 V</small></span>` : "";
     const alim24 = (x) => `<span class="ar-e"><span class="ar-mod psu" data-mod="${esc(x.ref)}" title="${esc(x.ref)} : alimentation 24 V continu (230 V ~ → 24 V =)"><b>24 V</b><i></i></span>${rf(x)}</span>`;
     const cpi = (x) => `<span class="ar-e"><span class="ar-mod cpi" data-mod="${esc(x.ref)}" title="${esc(x.ref)} : contrôleur permanent d'isolement"><b>CPI</b><i></i></span>${rf(x)}</span>`;
@@ -445,9 +449,9 @@
     const relais = (x) => { const [c, nom] = SORTE_REL[x.type];
       return `<span class="ar-e"><span class="ar-mod ${c}" data-rel="${esc(x.ref)}" title="${esc(x.ref)} : ${nom}">${c === "kt" ? "<u></u>" : ""}<i></i>${c === "sec" || c === "niv" ? '<i class="k"></i>' : ""}</span>${plaque(x.ref)}</span>`; };
     const api = (x) => { const noms = SA ? SA.validerProg(x.prog).noms || {} : {};
-      const ne = x.p && x.p.modele === "zelio" ? 12 : 8;   // le module logique (Zelio) : 12 entrées
-      const leds = (t, a) => { let h = ""; for (let k = 0; k < (t === "i" ? ne : 8); k++) { const n = noms[a + k]; h += `<i class="ar-led ${t}" data-${t}="${k}" title="${a}${k}${n ? " : " + esc(n) : ""}"><u>${k}</u>${n ? `<small>${esc(String(n).slice(0, 5))}</small>` : ""}</i>`; } return h; };
-      return `<div class="ar-api" data-api="${esc(x.ref)}"><div class="ar-api-t">${plaque(x.ref)}<span>${x.p && x.p.modele === "zelio" ? "module logique" : "automate"}</span><i class="ar-run"></i><em>RUN</em></div><div class="ar-es"><span>entrées</span>${leds("i", "%I0.")}</div><div class="ar-es"><span>sorties</span>${leds("q", "%Q0.")}</div></div>`; };
+      const md = x.p && x.p.modele, ne = md === "zelio" ? 12 : md === "tsx" ? 16 : 8, ns = md === "tsx" ? 12 : 8;   // le module logique (Zelio) : 12 entrées ; le TSX 37 : 16 entrées, 12 sorties
+      const leds = (t, a) => { let h = ""; for (let k = 0; k < (t === "i" ? ne : ns); k++) { const n = noms[a + k]; h += `<i class="ar-led ${t}" data-${t}="${k}" title="${a}${k}${n ? " : " + esc(n) : ""}"><u>${k}</u>${n ? `<small>${esc(String(n).slice(0, 5))}</small>` : ""}</i>`; } return h; };
+      return `<div class="ar-api" data-api="${esc(x.ref)}"><div class="ar-api-t">${plaque(x.ref)}<span>${md === "zelio" ? "module logique" : md === "tsx" ? "automate TSX 37" : "automate"}</span><i class="ar-run"></i><em>RUN</em></div><div class="ar-es"><span>entrées</span>${leds("i", "%I0.")}</div><div class="ar-es"><span>sorties</span>${leds("q", "%Q0.")}</div></div>`; };
     const vari = (x) => `<span class="ar-e"><span class="ar-var" data-var="${esc(x.ref)}" title="${esc(x.ref)} : ${x.type === "demarreur" ? "démarreur progressif" : "variateur de vitesse"}"><output>- - -</output><i></i></span>${plaque(x.ref)}</span>`;
     const tt = (x) => `<span class="ar-e"><span class="ar-mod tt" data-rel="${esc(x.ref)}" title="${esc(x.ref)} : transmetteur d'alarmes"><b>GSM</b><i></i></span>${plaque(x.ref)}</span>`;
     const rail = (h) => (h ? `<div class="ar-rail">${h}</div>` : "");
@@ -508,6 +512,12 @@
     const de = (el, k) => A[el.dataset[k]] || {};
     for (const el of z.querySelectorAll("[data-etat]")) { const a = de(el, "etat"), on = !!(a.appuye || a.maintenu || a.actionne); el.classList.toggle("on", on); if (el.hasAttribute("aria-pressed")) el.setAttribute("aria-pressed", String(on)); }
     for (const el of z.querySelectorAll("[data-voy]")) el.classList.toggle("on", !!de(el, "voy").alim);
+    for (const el of z.querySelectorAll("[data-pos]")) {   // un commutateur : sa position écrite, la manette tournée
+      const a = de(el, "pos"), pc = S.schema.pieces.find((x) => x.ref === el.dataset.pos && x.type === "commutateur"); if (!pc || a.position == null) continue;
+      const L = M.positions(pc), k = Math.max(0, L.indexOf(a.position)), b = el.parentNode.querySelector("[data-com]");
+      if (el.textContent !== a.position) el.textContent = a.position;
+      if (b) { b.style.setProperty("--rot", (L.length > 1 ? -45 + (90 * k) / (L.length - 1) : 0) + "deg"); b.setAttribute("aria-label", `${pc.ref} : commutateur sur ${a.position} (chaque clic : la position suivante)`); }
+    }
     for (const el of z.querySelectorAll("[data-km]")) { const a = de(el, "km"); el.classList.toggle("on", !!a.alim || !!a.soude); el.classList.toggle("ko", !!a.soude || !!a.grille); }
     for (const el of z.querySelectorAll("[data-rel]")) {
       const a = de(el, "rel"), s = a.sorte;

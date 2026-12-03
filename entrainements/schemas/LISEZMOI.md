@@ -61,13 +61,14 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
      voyants dans leur couleur, l'avertisseur (il vibre), les boutons dans leur vraie couleur (NF EN 60204-1 : marche
      verte « I », arrêt rouge « O », réarmement ou acquittement bleu « R », d'après le nom écrit sur l'étiquette, sinon
      d'après le contact : NO vert, NF rouge), le coup de poing rouge sur fond jaune, les sélecteurs et interrupteurs, les
-     potentiomètres (chaque clic les tourne d'un quart).
+     potentiomètres (chaque clic les tourne d'un quart), les commutateurs à positions (la manette tourne, la position est
+     écrite dessous ; chaque clic passe à la suivante).
    - **Par la vitre, les rails** : protections (sectionneur porte-fusibles, disjoncteurs avec leur indicateur I / O,
      disjoncteur moteur, différentiel et son bouton test, fusibles, transformateur, alimentation 24 V s'il y a un +24 V,
      CPI, l'alimentation 24 V dessinée), contacteurs et relais thermiques, relais, temporisations, télérupteurs, relais
      statiques, module de sécurité (voyant d'alimentation et voyant des sorties), relais de contrôle de niveau (voyant
      vert : alimenté ; jaune : son relais colle), puis l'automate ou le module logique Zelio (12 entrées ; ses entrées et
-     ses sorties s'allument), le variateur
+     ses sorties s'allument ; le TSX 37 : 16 entrées, 12 sorties), le variateur
      ou le démarreur (sa fréquence), le transmetteur d'alarmes, et le **bornier X1** (une borne par fil qui part vers le
      terrain, d'après le repérage du folio).
    - Tout se manœuvre comme sur le schéma : poignée, levier (ouvrir, fermer, réarmer), bouton test du différentiel,
@@ -94,6 +95,34 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    deux ne se sont pas ouverts ensemble. Contacteur soudé : son contact NF reste ouvert, la boucle de retour aussi, il ne
    se réarme pas, et « ce qui se passe » le dit. Sur le dessin : deux voyants (canal 1, canal 2) et son état (« armé »,
    « pas armé », « un seul canal »).
+   **La salle de spectacle du labo (3SA)** (2 décembre, demande d'Olivier : « que le schéma sorte sous forme d'atelier où
+   il peut tester le système ») : l'exemple `3sa` (Exemples → Systèmes du labo) est la platine de la salle redessinée sur
+   un folio, avec ses repères ; le dépannage `p7-3sa` y cache une panne du CCF. Ses appareils, aussi dans la palette :
+   - **Transformateur de séparation** (`transfo3`, « Alimentation », repère TR) : triphasé 400 V / 400 V ; ce qui est
+     branché à son secondaire forme un **îlot IT**, isolé de la terre, même quand le réseau est en TT. Un premier défaut
+     d'isolement d'un moteur de l'îlot ne coupe rien (le symbole dit « 1er défaut ») ; le contrôleur d'isolement branché
+     sur l'îlot le signale (son contact 11-14 se ferme). Un deuxième, sur une autre phase : court-circuit par la terre, la
+     plus petite protection en amont déclenche (« 2e défaut ! »).
+   - **Interrupteur de proximité** (`inter_sect`, « Protection », repère IP) : un interrupteur-sectionneur 3 pôles
+     cadenassable, près du moteur. Deux symboles au même repère font six pôles, manœuvrés ensemble (IP1 coupe les deux
+     bobinages du moteur deux vitesses) ; un contact au même repère suit la poignée (IP1 21-22 allume H15). Réglage : fermé
+     ou ouvert au départ (il vaut pour les deux symboles). En simulation : Ouvrir, Fermer.
+   - **Commutateur à positions** (`commutateur`, « Commande », repère S) : une manette à plusieurs positions (MANU / 0 / AUTO,
+     0 / PV / GV / AUTO…) ; un symbole par contact, tous au même repère, chacun fermé dans sa position (écrite à côté du
+     contact). Les positions et celle du départ valent pour tous les contacts de la manette. En simulation : un clic sur le
+     symbole (ou sur la manette dans l'armoire) passe à la position suivante ; la liste des commandes donne chaque position.
+   - **Automate TSX 37** (réglage « Modèle » de l'automate) : 16 entrées %I0.0 à %I0.15, 12 sorties à relais %Q0.0 à %Q0.11
+     (communs C0 pour %Q0.0 à %Q0.3, C1, C2), une entrée 4-20 mA %IW3.0 (0 à 4 mA… 10 000 à 20 mA ; le fil coupé : en
+     dessous de 0) et des mots %MW0 à %MW511 (entiers de −32 768 à 32 767), lus et écrits en texte structuré ; la table
+     d'animation du programme montre les mots.
+   - **Salle de spectacle** (partie opérative `salle`) : l'extraction (un moteur deux vitesses), le soufflage (un moteur ; les
+     résistances du chauffage sont dans sa gaine), les luminaires, le public (0 à 200), l'air du dehors. La sonde PT100 et
+     son transmetteur 4-20 mA (−50 à +50 °C) donnent la température à %IW3.0. Le **pupitre opérateur** (Magelis, sur la
+     carte de la salle pendant la simulation) écrit dans l'automate la consigne (%MW201, en °C), l'écart de ventilation
+     (%MW202) et l'hystérésis du chauffage (%MW203), en dixièmes de °C, et affiche %MW200 (la température calculée par
+     l'automate). Sur le dessin, en coupe : l'extraction sur le toit (un jet d'air en PV, deux en GV), le soufflage et ses
+     résistances (rouges quand elles chauffent), le public, le thermomètre, le pupitre. Des résistances sous tension sans
+     soufflage : alerte (elles risquent de griller).
 5. **Défis** : un schéma à compléter ; « Vérifier » rejoue des essais sur le schéma de l'élève (appuyer sur S2,
    lâcher, surcharge…) et dit, étape par étape, ce qui marche et ce qui ne marche pas, avec un conseil. « Un indice »
    donne une phrase et un petit schéma d'aide. Si l'élève est connecté au site, chaque défi réussi part dans son suivi :
@@ -593,6 +622,7 @@ Au doigt : glisser dans le vide déplace la feuille, deux doigts zooment, un app
 | `monte-charge` | monte-charge (comme celui du labo : automate et ATV31) : variateur U1 réglé SP2 = 10 Hz, SP3 = 40 Hz ; S1 (arrêt), S2 (monter), S3 (descendre), S4 (porte fermée), B1 / B2 (niveaux 0 et 1), B3 / B4 (ralentissements) sur les 8 entrées ; %Q0.0 → LI1 (montée), %Q0.1 → LI2 (descente), %Q0.2 → LI3 (petite vitesse, SP2), %Q0.3 → LI4 (grande vitesse, SP3), C0 au +24V du variateur. GRAFCET : 0 → 10 (monter vite) → `B4` → 11 (lentement) → `B2` → 0, et 20 / 21 pour descendre ; porte ouverte ou S1 : retour à 0 de partout |
 | `station` | station de pompage (comme la Deltalab SPBE-C du labo) : trois départs moteur (KM1-F1-M1 pour P1, KM2-F2-M2, KM3-F3-M3), les contacts 95-96 en série avec chaque bobine ; S1 (arrêt), S2 (marche), S3 (sélecteur : P3 à la place de P1), électrodes B1 (très bas) à B4 (très haut) sur %I0.0 à %I0.6 ; Ladder : S2 / S1 → %M0 (en service) ; sous B2 → S %M1 (pompe principale) ; sous B1 → S %M2 (P2 en renfort) ; B3 ou hors service → R %M1 et %M2 ; KM1 = M1 · /S3, KM3 = M1 · S3, KM2 = M2 ; H1 (alarme) = B4 + M0 · /B1 |
 | `spbe` | la station de pompage du labo telle qu'elle est (SPBE-C, platine Zelio, 2 décembre), redessinée sur un folio d'après le dossier de la platine (repères d'origine ; le dossier lui-même, confidentiel, n'est pas sur le site) : réseau, Q0 (différentiel 30 mA du coffret), F1 (4 A aM) ; P1 : Q1 (disjoncteur-moteur 1,3 A), KM1, M1 (0,63 kW) ; P2 : Q2 (0,85 A), KM2, M2 (0,37 kW) ; P3 : F4 (1 A aM), KM3, F3 (0,85 A), M3 ; F5 (2 A gG) → U1 (alimentation 24 V continu) et T1 (230/24 V), F2 (0,5 A gG). 24 V ~ : S2 (hors énergie), S1 (en énergie) // KA1 13-14, la chaîne de sécurité Q1 13-14, Q2 13-14, F3 95-96, KA1 (et H1) ; KA1 23-24 → Q1 à Q3 du module logique U7 (Zelio, 12 entrées) → KM1 à KM3 ; Q4 → H3 (défaut), Q5 → H11 (cycle). Entrées : I1 KA1 33-34, I2 S4 (AUTO), I3 S11 (DCY), I4 S12 (ACY, NF), I5 S5, I6 S7, I7 S9 (marche manuelle), I8 à IC : les relais de niveau U2 (NRB), U3 (NRI), U4 (NRH), U5 (NBB), U6 (NBH), en 24 V ~, 15 au +24 V, 18 vers l'entrée. Programme Ladder (`progSpbe`) : DCY lance le cycle ; P1 de NBB à NBH ; P2 de NRI à NRH ; P3, 2 s après P2, de NRB à NRI ; P2 et P3 jamais sans eau à NBB ; MANU : S5, S7, S9 tant qu'on appuie ; H3 clignote (%S6) si une électrode voit de l'eau sans celle du dessous |
+| `3sa` | la salle de spectacle du labo telle qu'elle est (3SA, automate TSX 37, 2 décembre), redessinée sur un folio d'après le dossier de la platine (repères d'origine ; le dossier, confidentiel, n'est pas sur le site) : réseau, Q0 (différentiel), Q1 (sectionneur 20 A), KM1 (contacteur de ligne, S4 marche, S3 arrêt, AU) ; chauffage Q2, KM2, R1 à R3 ; éclairage Q4 (fusibles), KM3, E1, E2, le BAES E3 ; ventilation Q5, TR2 (transformateur de séparation : un îlot IT), Q6, le CPI (FU5) ; extraction M1 (deux vitesses) : PV Q8, F2, KM4, GV Q7, F1, KM5 et KM51, IP1 (six pôles) ; soufflage Q9, F3, KM6, IP2, M2 ; commande en 24 V ~ (TR1) et voyants H1 à H20 ; l'automate API1 (TSX 37, alimentation U1 24 V continu) : S5, S6 (éclairage), S7 (MANU / 0 / AUTO du chauffage), S8, S9, S10 (0 / PV / GV / AUTO de l'extraction), S11 à S14, l'incendie et l'AU sur %I0.0 à %I0.14 ; PV, GV, KA1, KA2, KM3, KM6, KA4, KM2 sur les sorties ; le transmetteur B1 sur %IW3.0 ; PO1, la salle. Programme en texte structuré : TEMP := MESURE / 10 − 500 ; en AUTO, chauffe sous la consigne − l'hystérésis, s'arrête à la consigne ; post-ventilation 5 s (TOF) ; extraction AUTO : GV au-dessus de la consigne + l'écart, PV sous la consigne − l'écart |
 | `api-variateur` | automate et variateur : %Q0.0 → LI1 (avant), %Q0.1 → LI2 (arrière), AQ0 → AI1 (5 V : 25 Hz ; 10 V avec S4 : 50 Hz), C0 au +24V du variateur, rampes de 2 s |
 | `variateur-pot` | variateur seul : interrupteurs S2 (LI1) et S3 (LI2) sur son +24V, potentiomètre R1 sur +10V, AI1, COM |
 | `surpresseur` | surpresseur, régulation PID de la pression : Q1, U1 (consigne de vitesse « régulation PID », consigne 30 %, P 1, I 0,7, D 0), M1 (la pompe) ; S1 (interrupteur) entre le +24V et LI1 ; le transmetteur de pression B1 (4-20 mA, 0-10 bar), son + au +24V, son − sur AI3 ; PO1 (pmax 6 bar, ballon 2 s, robinets 30 %). S1 : 3 bar en 5 s environ, la pompe vers 37 Hz ; robinets à 60 % : 41 Hz |
@@ -619,8 +649,9 @@ Au doigt : glisser dans le vide déplace la feuille, deux doigts zooment, un app
 | `p4-automate` | marche-arrêt par automate (Ladder) | repos, S2, lâché (maintien, H1), S1, S2, surcharge, réarmement |
 | `p5-etoile-triangle` | démarrage étoile-triangle (24 V) | S2 étoile, 3,3 s plus tard triangle, S1, S2, surcharge |
 | `p6-spbe` | la station du labo (`spbe`) ; ses pannes sont tirées dans une liste choisie (`pannes: pannesSpbe`, celles du CCF) : U4 et U6 fonction inversée, U5 et U2 sensibilité au maximum, U3 hors service, la borne desserrée sur P2 (le fil KM2 4 → M2 V : M2 sur deux phases, Q2 déclenche, la chaîne de sécurité fait retomber KA1), un fusible de F4, la bobine de KM3, Q2 13-14, KA1 23-24, S12, F2, le fil U6 18 → IC, les phases de M1 (P1 débite mal), le clapet C4 | S1 (KA1, H1), S4 AUTO, DCY (P1), 3 s (P2), 4 s (P3), 12 s (P3 arrêtée à NRI), 15 s (tout arrêté, bassin et réservoir vers 80 %), V3 ouverte 10 s (le réservoir ne bouge pas), V1 et V2 15 s (P2 seule), MANU (tout s'arrête), S7, S9, S5 (une pompe chacun), surcharge F3 (KA1 retombe), réarmement, S1, S2 |
+| `p7-3sa` | la salle du labo (`3sa`) ; ses pannes : une liste choisie (`pannes: pannes3sa`, celles du CCF) : au pupitre, l'écart à 8 °C (l'extraction reste en PV quand la salle chauffe) ou la consigne à 30 °C ; la borne desserrée KM5 → IP1 (M1 sur deux phases en GV) ; IP1 resté ouvert ; un défaut d'isolement de M1 (le CPI le signale) ; F1 réglé trop bas ; un fusible de Q2 ; le fil du transmetteur B1 (l'automate lit −75 °C) ; les bobines de KM2 et de KA2 ; KM51 21-22 ; Q5 13-14 ; une phase de TR2 ; le contact GV de S10 | repos (H1, BAES chargé), S4 (KM1, H6, H20), S5, S6, S10 PV et S11 (KM4, M1 en PV), IP1 ouvert puis fermé (H15), S12, S10 GV et S13 (KM51, KM5), surcharge F1 (H16), réarmement et S14, S7 MANU et S8 (KM2, KM6), un défaut d'isolement de M2 (CPI, H13, rien ne coupe) puis réparé, IP2 ouvert puis fermé, surcharge F3 (H17), réarmement et S9, le soufflage 5 s après, S7 AUTO (chauffe jusqu'à la consigne), S10 AUTO (PV), la salle pleine 30 s (GV), AU, S4, S3 |
 
-Un dépannage peut donner sa propre liste de pannes (`pannes(schema)`, la station du labo) : `nouvellePanne` tire dedans
+Un dépannage peut donner sa propre liste de pannes (`pannes(schema)`, la station et la salle du labo) : `nouvellePanne` tire dedans
 au lieu de `MO.pannesPossibles` (ces pannes en font toutes partie). Chaque essai passe sur le schéma sans panne ; sur les cinq premiers schémas, toutes les pannes simples se voient sauf le fil PE
 (35 à 71 pannes possibles par schéma) ; des pannes réalistes, seules celles que l'essai montre sont tirées (un pôle de
 contacteur soudé, par exemple, ne se voit pas : le moteur s'arrête quand même, sur une seule phase). Les tirer toutes au sort et les essayer prend moins de 0,2 s. La panne en cours,
@@ -829,6 +860,11 @@ la page (« Lire les symboles ») montre chaque symbole avec son numéro.
 | relais de contrôle de niveau (RM4) | pas de symbole normalisé : une boîte | A1, A2 à gauche ; témoins U (vert, sous tension) et R (orange, relais collé) ; la fonction (▲ vidange, ▼ remplissage) et la sensibilité (kΩ) telles qu'elles sont sur la face avant ; l'électrode lue (B1-B2 : NBB…) ; le contact inverseur 15 (commun), 16, 18, la lame dessinée selon le relais |
 | alimentation 24 V continu | 02-02-01 et 02-02-03 (alternatif, continu) | un carré coupé en diagonale, ~ en haut (L, N), = en bas (+, −) ; témoin vert quand elle donne son 24 V |
 | station de pompage SPBE-C (partie opérative) | ISO 10628 | puits (en bas), bassin de reprise et réservoir à la même hauteur, P1, P2 et P3 (pompe, triangle du refoulement, moteur M), clapet C4, trop-plein (pointillés), V1, V2, V3 et le retour au puits ; électrodes NBB, NBH, NRB, NRI, NRH (bleues dans l'eau) ; le pourcentage de chaque cuve (animé) |
+| transformateur triphasé de séparation | 06-09-02 (deux enroulements) | deux cercles enlacés, 1U 1V 1W en haut, 2U 2V 2W en bas ; « 400/400 V », la puissance et « îlot IT » ; en simulation, « 1er défaut (phase) » ou « 2e défaut ! » |
+| interrupteur-sectionneur de proximité | 07-13-08 | trois pôles : la lame, le trait du sectionneur, le rond de l'interrupteur ; la poignée à gauche et son cadenas ; « proximité » ; « ouvert » en simulation |
+| commutateur à positions | 07-02-01 et la commande par manette tournante (02-13-…) | un contact par symbole, la manette, et la position où il se ferme écrite à côté |
+| automate TSX 37 | une boîte comme l'automate | + et − (24 V), 16 entrées %I0.0 à %I0.15 et COM en haut ; C0, C1, C2 et 12 sorties en bas ; l'entrée %IW3.0 et ce qu'elle lit |
+| salle de spectacle 3SA (partie opérative) | pas de symbole normalisé : la salle en coupe | l'extraction sur le toit et ses jets d'air (PV, GV), le soufflage et ses résistances dans la gaine, les luminaires, la scène et le public (une tête pour 10), le thermomètre ; le pupitre opérateur (la température lue par l'automate, les réglages) |
 | module logique (Zelio, 12 entrées) | une boîte comme l'automate | + et −, I1 à IC en haut ; Q1 à Q8 en bas, deux bornes (1 et 2) par sortie ; témoins des entrées et des sorties |
 | silo à drêche (partie opérative) | ISO 10628 | silo et drêche, vis d'extraction (l'hélice tourne) et moteur M, goulotte, vanne guillotine et vérin, fins de course, détecteurs, remorque |
 
@@ -1032,6 +1068,18 @@ Une étape : `{ n, init, com, actions: [{ t: "n" | "s" | "r" | "inc" | "ana", v,
   (24 V continu) ; 12 entrées lues par rapport au − (`I0`…`I11`, écrites I1…I9, IA, IB, IC ; %I0.0…%I0.11 dans le programme :
   `automate.js` accepte jusqu'à %I0.11, `creerAutomate(prog, 12)`) ; chaque sortie est un contact à elle, entre `Qka` (borne 1)
   et `Qk` (borne 2) ; pas de sortie analogique. L'éditeur de programme montre la borne de chaque adresse.
+- **TSX 37** (`modele: "tsx"`, 2 décembre, la salle 3SA) : 16 entrées (%I0.0 à %I0.15, par rapport à COM, au 0 V),
+  12 sorties à relais (%Q0.0 à %Q0.3 sur C0, %Q0.4 à %Q0.7 sur C1, %Q0.8 à %Q0.11 sur C2 ; `BORNES_TSX`), une entrée
+  4-20 mA (borne `IW30`, %IW3.0 : 0 à 4 mA, 10 000 à 20 mA ; moins de 4 mA donne un nombre négatif, le fil coupé
+  −2 500). `automate.js` : `creerAutomate(prog, 16, 12)` ; %MW0 à %MW511 (entiers 16 bits, `entier16`), %IW0.0 à 0.7 et
+  %IW3.0 à 3.3 ; `scan(entrees, t, ana)` reçoit les entrées analogiques ; `ecrireMot(n, v)`, `lireMot(n)` ; `etat()`
+  donne `MW` (les mots lus par le programme) et `IW`. La table d'animation du programme montre les mots.
+- **Commutateur** (`commutateur`, dans `MULTI`) : un appareil par repère ; `pos` (indice dans `positions(pièce)`) ; chaque
+  contact (`num`, `ferme`) est fermé quand la manette est sur sa position. Actions : `position` (valeur : MANU, AUTO…),
+  `basculer` (la suivante). `etat().appareils.S7.position`. Essai : `S10: "GV"`.
+- **Interrupteur de proximité** (`inter_sect`, sorte `interrupteur`) : ses pôles (et ceux du deuxième symbole au même
+  repère) suivent `actionne` ; actions `ouvrir`, `fermer`, `basculer` ; `p.etat` (« ouvert ») au départ ; panne
+  `{ piece, sorte: "ouvert" }` : resté ouvert ; pannes `{ piece, i }` : un pôle ne conduit plus.
 - **Relais de niveau** (`rm4`, 2 décembre) : une charge A1-A2 (sa tension, 24 V ~ par défaut, comme une bobine) ; son relais
   colle (`actionne`) s'il est alimenté et si `eau` ≠ `inverse` ; 15-18 se ferme, 15-16 s'ouvre. Lié à la station (`po`, ou la
   seule station) et à une électrode (`electrode` : bb, bh, rb, ri, rh). `appliquerCapteurs` : l'électrode est dans l'eau à 1 %
@@ -1050,6 +1098,16 @@ Une étape : `{ n, init, com, actions: [{ t: "n" | "s" | "r" | "inc" | "ana", v,
   50 ms quand quelque chose coule). Actions : `vanne`, `ouvrir`, `fermer` (valeur `v1`, `v2`, `v3`), `remplir` (rien : toute
   l'eau retourne au puits ; un nombre : le puits en % ; `{ puits, bassin, reservoir }`), `clapet`. Essais : `PO1: [true, true,
   false]` (les pompes qui pompent), `PO1: { bassin: [45, 75], reservoir: [75, 90] }` (en %), `PO1: true` (jamais débordé).
+- **Salle 3SA** (`salle`, 2 décembre) : la température (°C) avance par pas de 50 ms (continu) : apports (°C/s) : chauffage
+  0,25 × la part des résistances sous tension (un quart seulement sans soufflage : la chaleur reste sur elles, alerte),
+  public 0,15 × spectateurs / 200, 0,004 par luminaire allumé ; pertes : (0,004 + débit d'extraction) × (T − dehors),
+  le débit suivant la vitesse de l'extraction (0,010 en PV, 0,030 en GV). L'extraction, le soufflage, les résistances, les
+  luminaires, le transmetteur et l'automate sont nommés dans ses réglages. Le transmetteur donne
+  4 + 16 × (T + 50) / 100 mA à %IW3.0 ; à chaque dixième de degré, l'automate relit la mesure. Le pupitre écrit dans
+  l'automate %MW201 (consigne, °C), %MW202 (écart × 10), %MW203 (hystérésis × 10) et lit %MW200 (`tLue`). Actions :
+  `public`, `exterieur`, `consigne`, `ecart`, `hyst` (valeur). Pannes `{ piece, sorte: "consigne" | "ecart" | "hyst",
+  valeur }` : un réglage changé au pupitre (`pannesPossibles` : 30 °C, 8 °C, 6 °C). Essais : `PO1: { temp: [20.8, 22],
+  lue: [20.6, 22], chauffe: true, souffle: true }`.
 - **Télérupteur** (`telerupteur`, dans `A_BOBINE` et `M.BOBINES`) : une bobine comme celle d'un relais ; dans `pointFixe`,
   chaque fois que sa bobine passe sous tension, `bascule` s'inverse ; ses contacts suivent `bascule` (`actionne`).
   Action `basculer` : la manette. Essai : `TL1: true` (basculé).
@@ -1231,7 +1289,8 @@ fréquence), la charge mécanique (le chariot va à la même vitesse à vide ou 
 - `pannesPossibles(schema)` : chaque fil, chaque contact, fusible, bobine, voyant, électrovanne, chaque pôle d'un
   sectionneur, d'un contacteur, d'un relais thermique ou d'un disjoncteur ; puis les pannes réalistes : chaque contact
   et chaque pôle de contacteur soudé, chaque bobine (et électrovanne) en court-circuit, chaque relais thermique réglé
-  trop bas, chaque moteur aux phases inversées. `panneVisible(schema, panne, essai)` : l'essai
+  trop bas, chaque moteur aux phases inversées ; la salle 3SA : un réglage du pupitre, un défaut d'isolement de chaque
+  moteur, un interrupteur de proximité resté ouvert, une phase du transformateur de séparation. `panneVisible(schema, panne, essai)` : l'essai
   (sans ses vérifications de protection et de terre) ne passe plus.
 - `sim.mesurer({ piece, borne }, { piece, borne })` → `{ v, ac, texte }`. Un point relié à une source donne son potentiel ;
   un point « en l'air » regarde à travers les récepteurs (bobines, voyants, électrovannes, primaires, capteurs 3 fils,
@@ -1258,6 +1317,14 @@ fréquence), la charge mécanique (le chariot va à la même vitesse à vide ou 
   l'alarme. `sim.action("Q2", "tester")` : sous tension, le différentiel déclenche. La pince voit, en TT, la fuite
   (de la phase vers le PE) ; l'ohmmètre, un défaut franc de 0,5 Ω. `etat().slt`, `etat().appareils.M1.defauts`.
   Essais : `faire: [["isolement", "M1", "U"]]`, `verifier: { Q2: true }` (différentiel déclenché), `{ CPI1: true }`.
+- **Îlots IT** (`transfo3`, 2 décembre, la salle 3SA) : le transformateur de séparation laisse passer ses trois phases
+  (rapport 1, `sep` : la limite de l'îlot) ; ce qui est en aval, jusqu'aux moteurs, est son îlot (on l'obtient en
+  enlevant ses conducteurs de la liste des liaisons). Dans un îlot, les règles de l'IT, quel que soit le réseau : premier
+  défaut, rien ne coupe (`etat().appareils.TR2.itPhase`), le différentiel du réseau ne voit rien ; deuxième défaut vivant
+  sur une autre phase de l'îlot (`itDouble`) : court-circuit, la plus petite protection en amont coupe. Un CPI dont la
+  borne L est dans l'îlot (`c.ilot`) ne surveille que lui (pas d'alarme permanente en TT). Un défaut hors îlot garde la
+  règle du réseau (TT : le différentiel). Panne `{ piece: moteur, sorte: "isolement", borne? }` : un enroulement touche
+  la carcasse dès le départ ; panne `{ piece: TR2, i }` : la phase i ne passe plus.
 - **Consignation** : `sim.couper(true)` coupe les sources « réseau » et « repère » (tout ce qui en dépend s'éteint :
   transformateurs, variateurs, automates) et garde les potentiels d'avant ; `sim.mesurerAvant(a, b)` donne ce que le
   voltmètre lisait juste avant la coupure (la VAT : 0 V maintenant, une tension avant) ; `sim.couper(false)` remet le
@@ -1564,7 +1631,12 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
   `p6-spbe` passe sans panne ; les 15 pannes du CCF se voient, chacune à son étape ; 206 pannes possibles sur 227 se voient),
   `rendu.js` (le folio en image, en simulation), `nav.py` (navigateur, PC et téléphone sombre : cycle automatique, carte de
   la station, vannes, réglages du relais de niveau, du module et de la station, le dépannage) ; `ab3.js` (non-régression :
-  87 schémas identiques à ceux d'avant). Défis 42 à 46 : `t_defis_projets.js` (la solution passe, le départ
+  87 schémas identiques à ceux d'avant). Salle de spectacle du labo (2 décembre) :
+  `t_3sa.js` (l'essai de `p7-3sa`, 29 étapes, passe sans panne ; les 14 pannes du CCF se voient, chacune à son étape ;
+  406 pannes possibles sur 462 se voient), `t_mots.js` (les mots %MW et %IW d'`automate.js`), `rendu.js` (le folio en
+  image), `nav.py` et `nav2.py` (navigateur, PC et téléphone sombre : AUTO et salle pleine, l'armoire et ses commutateurs,
+  la carte et son pupitre, les réglages qui changent, le repérage, le dépannage) ; `ab5.js` (non-régression : 90 schémas
+  identiques ; le dépannage `p6-spbe` compte 3 pannes possibles de plus, le défaut d'isolement de chaque moteur). Défis 42 à 46 : `t_defis_projets.js` (la solution passe, le départ
   échoue, 20 variantes fautives échouent à la bonne étape), `nav_defi_proj.py` (dans le navigateur, PC et téléphone :
   départ refusé, solution acceptée, le parcours 6 dans la fenêtre « Défis »).
 

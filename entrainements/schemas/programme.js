@@ -462,7 +462,7 @@
     }
     return R;
   }
-  const BORNE_ADR = (id) => (/^I\d+$/.test(id) ? "%I0." + id.slice(1) : /^Q\d$/.test(id) ? "%Q0." + id[1] : id === "AQ0" ? "%QW0" : null);
+  const BORNE_ADR = (id) => (/^I\d+$/.test(id) ? "%I0." + id.slice(1) : /^Q\d+$/.test(id) ? "%Q0." + id.slice(1) : id === "AQ0" ? "%QW0" : id === "IW30" ? "%IW3.0" : null);
   const NOM_LI = { LI1: "AVANT", LI2: "ARRIERE", LI3: "VITESSE2", LI4: "VITESSE3", AI1: "CONSIGNE" };
   function texteCablage(L) { return L.map((x) => (x.q.type === "variateur" ? `${x.q.ref} ${x.t.n}` : (x.q.ref || M.TYPES[x.q.type].court) + (x.t.n && !/^(a|b)$/.test(x.t.id) ? " " + x.t.n : ""))).filter((v, i, a) => a.indexOf(v) === i).join(", "); }
   function propositions(s, pc, P) {
@@ -488,6 +488,13 @@
   const prog = () => { const p = pc(); if (!p) return SA.progDefaut(); if (!complet(p.prog)) p.prog = SA.validerProg(p.prog); return p.prog; };
   // le module logique (Zelio) : 12 entrées, ses bornes s'appellent I1…I9, IA, IB, IC et Q1…Q8
   const zelio = () => { const q = pc(); return !!(q && q.p && q.p.modele === "zelio"); };
+  // le TSX 37 de la salle 3SA : 16 entrées, 12 sorties, l'entrée analogique %IW3.0 ; ses mots %MW (le pupitre en écrit certains)
+  const tsx = () => { const q = pc(); return !!(q && q.p && q.p.modele === "tsx"); };
+  const adressesDe = (P) => {
+    const t = tsx(), L = SA.adresses(zelio() ? 12 : t ? 16 : 8, t ? 12 : 8);
+    if (t) { L.splice(L.indexOf("%QW0"), 1, "%IW3.0"); for (const a of Object.keys(P.noms).filter((x) => /^%MW/.test(x)).sort((x, y) => SA.numAdr(x) - SA.numAdr(y))) L.push(a); }
+    return L;
+  };
   const borneZelio = (a) => { const k = SA.numAdr(a); return /^%I/.test(a) ? M.NOMS_ZELIO[k] : /^%Q0/.test(a) ? "Q" + (k + 1) : ""; };
   let tMsg = 0;
   function dire(html, ms) {
@@ -519,7 +526,7 @@
     const cab = piece ? cablage(s, piece) : {};
     const sansNom = Object.entries(cab).filter(([id, L]) => BORNE_ADR(id) && L.length && !P.noms[BORNE_ADR(id)]).length;
     const dl = [];
-    for (const a of SA.adresses(zelio() ? 12 : 8)) dl.push(`<option value="${esc(P.noms[a] || a)}">${esc(P.noms[a] ? a : "")}</option>`);
+    for (const a of adressesDe(P)) dl.push(`<option value="${esc(P.noms[a] || a)}">${esc(P.noms[a] ? a : "")}</option>`);
     for (let k = 0; k < 16; k++) if (!P.noms["%X" + k] && P.lang === "grafcet") dl.push(`<option value="X${k}">étape ${k}</option>`);
     C.innerHTML = `<div class="pg-msg" id="pg-msg" hidden></div><datalist id="pg-dl">${dl.join("")}</datalist>
       <div class="pg-haut">
@@ -545,10 +552,10 @@
   }
 
   /* ---------- mnémoniques ---------- */
-  const QUOI = (a) => (/^%I/.test(a) ? "entrée" : /^%QW/.test(a) ? "sortie 0-10 V" : /^%Q/.test(a) ? "sortie à relais" : /^%M/.test(a) ? "bit interne" : /^%TM/.test(a) ? "temporisation" : /^%C/.test(a) ? "compteur" : "");
+  const QUOI = (a) => (/^%IW/.test(a) ? "entrée analogique 4-20 mA" : /^%I/.test(a) ? "entrée" : /^%QW/.test(a) ? "sortie 0-10 V" : /^%Q/.test(a) ? "sortie à relais" : /^%MW/.test(a) ? "mot (nombre)" : /^%M/.test(a) ? "bit interne" : /^%TM/.test(a) ? "temporisation" : /^%C/.test(a) ? "compteur" : "");
   function tableNoms(P, cab, sansNom) {
     const adrCab = {}; for (const [id, L] of Object.entries(cab)) { const a = BORNE_ADR(id); if (a) adrCab[a] = texteCablage(L); }
-    const z = zelio(), L = SA.adresses(z ? 12 : 8).filter((a) => !(z && a === "%QW0") && (!/^%(M|TM|C)\d+$/.test(a) || SA.numAdr(a) < 4 || P.noms[a]));
+    const z = zelio(), L = adressesDe(P).filter((a) => !(z && a === "%QW0") && (!/^%(M|TM|C)\d+$/.test(a) || SA.numAdr(a) < 4 || P.noms[a]));
     let h = `<p class="discret">Un mnémonique remplace l'adresse dans le programme : <b>S1</b> au lieu de <b>%I0.0</b>. Lettres, chiffres et _, sans espace (S1, dcy, fc_haut, KM1).</p>`;
     h += `<div class="rang"><button class="btn${sansNom ? "" : " sec"}" type="button" data-pg="proposer">Proposer d'après le câblage${sansNom ? ` (${sansNom})` : ""}</button></div>`;
     h += `<table class="pg-t"><thead><tr><th>Adresse</th><th>Mnémonique</th><th>Câblé à</th></tr></thead><tbody>`;
@@ -959,6 +966,7 @@
     <li>Opérateurs : AND (ou &amp;), OR, XOR, NOT ; comparaisons = &lt;&gt; &lt; &lt;= &gt; &gt;= ; calculs + − * /. <b>RE(x)</b> : front montant de x ; <b>FE(x)</b> : front descendant.</li>
     <li>Temporisation : <b>TON(%TM0, condition, T#3S);</b> puis on lit %TM0 (ou %TM0.Q). TOF de même. Compteur : <b>CTU(%C0, comptage, remise_a_zero, 5);</b> puis %C0 (atteint) ou %C0.V (la valeur).</li>
     <li>Consigne 0-10 V : <b>%QW0 := 7.5;</b> (un nombre à virgule s'écrit avec un point). Commentaires : (* … *) ou // jusqu'au bout de la ligne.</li>
+    <li>Des nombres : les mots <b>%MW0</b> à <b>%MW511</b> (des entiers de −32768 à 32767 : <b>%MW10 := %MW11 * 10 + 5;</b> ; une division garde la partie entière), une entrée analogique <b>%IW3.0</b> (TSX 37 : de 0 à 10000 pour 4 à 20 mA). On les compare : <b>IF %MW10 &gt; 210 THEN</b> …</li>
     <li>Une variable qu'aucune ligne n'écrit garde sa valeur : pense au ELSE (ou à écrire la sortie à chaque cycle).</li></ul>`;
 
   function brancher() {
@@ -1138,6 +1146,11 @@
     else if (P.lang === "fbd") corps = P.fbd.map((R, ri) => `<div class="lv-res"><div class="lv-t">Réseau ${ri + 1}${R.com ? ` · ${esc(R.com)}` : ""}</div>${svgFbd(P, R, ri, actif && api && api.flux && api.flux[ri] ? api.flux[ri] : null, {})}</div>`).join("");
     else if (P.lang === "st") { const L = new Set(actif && api && Array.isArray(api.flux) ? api.flux : []); corps = `<pre class="lv-st">${P.st.split("\n").map((l, k) => `<span class="${L.has(k + 1) ? "on" : ""}"><i>${k + 1}</i>${esc(l) || " "}</span>`).join("")}</pre><p class="lv-x">En vert : les lignes exécutées à ce cycle.</p>`; }
     else corps = svgGrafcet(P, actif ? api : null, {}) + (actif && api ? `<p class="lv-x">Étapes actives : ${api.X.map((n) => "X" + n).join(", ") || "aucune"}</p>` : "");
+    // la table d'animation : les mots du programme et l'entrée analogique, leur valeur en ce moment
+    if (actif && api && (api.MW || api.IW)) {
+      const L = Object.entries(api.IW || {}).concat((api.MW || []).map(([n, v]) => ["%MW" + n, v]));
+      corps = `<table class="lv-mots"><caption>Table d'animation</caption><tbody>${L.map(([a, v]) => `<tr><td><code>${esc(a)}</code></td><td>${esc(P.noms[a] || "")}</td><td>${esc(String(v))}</td></tr>`).join("")}</tbody></table>` + corps;
+    }
     const ancien = z.querySelector(".lv-corps"), haut = ancien ? ancien.scrollTop : 0;
     z.innerHTML = `<div class="lv-tete"><b>${esc(livePc.ref)}</b><span class="lv-etat ${etat === "RUN" ? "ok" : "ko"}">${etat}</span><span class="lv-l">${({ ladder: "Ladder", fbd: "Logigramme", st: "Texte structuré" })[P.lang] || "GRAFCET"} · en direct</span><button class="d-x lv-r" type="button" data-lv="r" aria-label="${liveReduit ? "Agrandir" : "Réduire"} la vue du programme" title="${liveReduit ? "Agrandir" : "Réduire"}">${liveReduit ? "▴" : "▾"}</button><button class="d-x" type="button" data-lv="x" aria-label="Fermer la vue du programme">×</button></div><div class="lv-corps"${liveReduit ? " hidden" : ""}>${corps}</div>`;
     const c = z.querySelector(".lv-corps"); if (c) c.scrollTop = haut;

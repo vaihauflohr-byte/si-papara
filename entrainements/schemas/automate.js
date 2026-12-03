@@ -2,9 +2,12 @@
    Atelier schémas — l'AUTOMATE PROGRAMMABLE (API) : variables, Ladder, GRAFCET, logigramme (FBD), texte structuré (ST)
    (aucun accès à la page : marche aussi dans Node)
    - adresses à la manière d'un M221 : %I0.0…%I0.7 (entrées ; jusqu'à %I0.11 sur le module logique à 12 entrées, comme le
-     Zelio SR1A201BD de la station de pompage, où %I0.0…%I0.11 sont ses bornes I1…I9, IA, IB, IC), %Q0.0…%Q0.7 (sorties à relais),
+     Zelio SR1A201BD de la station de pompage, où %I0.0…%I0.11 sont ses bornes I1…I9, IA, IB, IC ; jusqu'à %I0.15 sur le TSX 37
+     de la salle de spectacle 3SA), %Q0.0…%Q0.7 (sorties à relais ; jusqu'à %Q0.11 sur le TSX 37),
      %QW0 (sortie analogique 0-10 V, borne AQ0), %M0…%M63 (bits internes), %TM0…%TM15 (temporisations),
-     %C0…%C15 (compteurs), %X0…%X99 (étapes du GRAFCET) ;
+     %C0…%C15 (compteurs), %X0…%X99 (étapes du GRAFCET), %MW0…%MW511 (mots : des nombres entiers de −32768 à 32767,
+     écrits en texte structuré ; le pupitre opérateur en écrit certains), %IW0.0…%IW0.7 et %IW3.0…%IW3.3 (entrées
+     analogiques : le TSX 37 lit sur %IW3.0 un transmetteur 4-20 mA, de 0 à 10000) ;
    - les mnémoniques (S1, dcy, KM1…) remplacent les adresses dans le programme ;
    - Ladder : des réseaux de 5 colonnes de contacts et une colonne de sorties, lus de gauche à droite ;
      une liaison verticale réunit deux lignes (OU). Une ligne qui a une sortie est reliée à sa sortie
@@ -16,14 +19,16 @@
    ===================================================================== */
 (function (g) {
   "use strict";
-  const NE = 12, NS = 8, NM = 64, NTM = 16, NCP = 16, NX = 100, COLS = 5, LIGNES_MAX = 8, EPS = 1e-6;
+  const NE = 16, NS = 12, NMW = 512, NM = 64, NTM = 16, NCP = 16, NX = 100, COLS = 5, LIGNES_MAX = 8, EPS = 1e-6;
 
   /* ---------- les adresses ---------- */
   function canon(s) {
     const t = String(s == null ? "" : s).trim().replace(/\s+/g, "").toUpperCase();
     let m;
     if ((m = /^%?I0\.(\d{1,2})$/.exec(t)) && +m[1] < NE && String(+m[1]) === m[1]) return "%I0." + m[1];
-    if ((m = /^%?Q0\.([0-7])$/.exec(t))) return "%Q0." + m[1];
+    if ((m = /^%?Q0\.(\d{1,2})$/.exec(t)) && +m[1] < NS && String(+m[1]) === m[1]) return "%Q0." + m[1];
+    if ((m = /^%?MW(\d{1,3})$/.exec(t)) && +m[1] < NMW) return "%MW" + +m[1];
+    if ((m = /^%?IW([03])\.(\d)$/.exec(t)) && +m[2] < (m[1] === "0" ? 8 : 4)) return "%IW" + m[1] + "." + m[2];
     if ((m = /^%?M(\d{1,2})$/.exec(t)) && +m[1] < NM) return "%M" + +m[1];
     if ((m = /^%?X(\d{1,2})$/.exec(t))) return "%X" + +m[1];
     if ((m = /^%?TM(\d{1,2})(\.Q)?$/.exec(t)) && +m[1] < NTM) return "%TM" + +m[1];
@@ -33,7 +38,7 @@
     if (t === "%S6") return "%S6";   // bit système : horloge 1 s (toujours écrit avec %, « S6 » reste un nom de bouton)
     return null;
   }
-  const sorteAdr = (a) => (!a ? "" : /^%I/.test(a) ? "I" : /^%QW/.test(a) ? "QW" : /^%Q/.test(a) ? "Q" : /^%M/.test(a) ? "M" : /^%X/.test(a) ? "X" : /^%TM/.test(a) ? "TM" : /^%S/.test(a) ? "S" : /\.V$/.test(a) ? "CV" : /^%C/.test(a) ? "C" : "");
+  const sorteAdr = (a) => (!a ? "" : /^%IW/.test(a) ? "IW" : /^%I/.test(a) ? "I" : /^%QW/.test(a) ? "QW" : /^%Q/.test(a) ? "Q" : /^%MW/.test(a) ? "MW" : /^%M/.test(a) ? "M" : /^%X/.test(a) ? "X" : /^%TM/.test(a) ? "TM" : /^%S/.test(a) ? "S" : /\.V$/.test(a) ? "CV" : /^%C/.test(a) ? "C" : "");
   const numAdr = (a) => { const m = /(\d+)(?:\.V)?$/.exec(a || ""); return m ? +m[1] : -1; };
   const RE_NOM = /^[A-Za-z_À-ÿ][A-Za-z0-9_À-ÿ]{0,15}$/;
   const MOTS = new Set(["et", "ou", "non", "and", "or", "not", "t"]);
@@ -47,10 +52,10 @@
     return canon(s);
   }
   /* toutes les adresses, dans l'ordre de la table des mnémoniques */
-  function adresses(ne) {   // ne : le nombre d'entrées de l'automate (8, ou 12 pour le module logique)
+  function adresses(ne, ns) {   // ne, ns : le nombre d'entrées et de sorties de l'automate (8 et 8 ; 12 entrées pour le module logique, 16 et 12 pour le TSX 37)
     const L = [];
     for (let k = 0; k < Math.min(NE, ne || 8); k++) L.push("%I0." + k);
-    for (let k = 0; k < NS; k++) L.push("%Q0." + k);
+    for (let k = 0; k < Math.min(NS, ns || 8); k++) L.push("%Q0." + k);
     L.push("%QW0");
     for (let k = 0; k < 16; k++) L.push("%M" + k);
     for (let k = 0; k < 8; k++) L.push("%TM" + k);
@@ -200,10 +205,11 @@
         let w = m[0], j = i + w.length;
         const suite = s.slice(j);
         let m2;
-        if (/^%?I0$/i.test(w) && (m2 = /^\.(1[01]|[0-9])(?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }
-        else if (/^%?Q0$/i.test(w) && (m2 = /^\.[0-7](?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }
+        if (/^%?I0$/i.test(w) && (m2 = /^\.(1[0-5]|[0-9])(?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }
+        else if (/^%?Q0$/i.test(w) && (m2 = /^\.(1[01]|[0-9])(?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }
         else if (/^%?(TM|C)\d+$/i.test(w) && (m2 = /^\.[QDV](?![A-Za-z0-9_])/i.exec(suite))) { w += m2[0]; j += m2[0].length; }
         else if (/^%?QW0$/i.test(w) && (m2 = /^\.0(?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }
+        else if (/^%?IW[03]$/i.test(w) && (m2 = /^\.[0-9](?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }
         let barre = false;
         while (s[j] === "̅" || s[j] === "̄") { barre = !barre; j++; }
         const lw = w.toLowerCase();
@@ -257,13 +263,13 @@
         if (!a) throw erreur(`« ${t.w} » n'est ni une adresse (%I0.0, X2…) ni un mnémonique de la table`);
         if (voir() && voir().k === "cmp") {
           if (sorteAdr(a) === "C") a = a + ".V";
-          if (sorteAdr(a) !== "CV") throw erreur(`on ne compare que la valeur d'un compteur (%C0.V)`);
+          if (!/^(CV|IW|MW)$/.test(sorteAdr(a))) throw erreur(`on ne compare qu'un nombre : la valeur d'un compteur (%C0.V), un mot (%MW10) ou une entrée analogique (%IW3.0)`);
           const op = prendre().op, n = prendre();
           if (!n || n.k !== "nb") throw erreur("il faut un nombre après la comparaison");
           return { k: "cmp", a, op, v: n.v };
         }
         const s = sorteAdr(a);
-        if (s === "CV" || s === "QW") throw erreur(`${a} est un nombre : compare-le (%C0.V >= 3)`);
+        if (/^(CV|QW|IW|MW)$/.test(s)) throw erreur(`${a} est un nombre : compare-le (${s === "MW" || s === "IW" ? a + " >= 100" : "%C0.V >= 3"})`);
         const v = { k: "var", a };
         return t.barre ? { k: "non", e: v } : v;
       }
@@ -280,7 +286,9 @@
        TON(%TM0, condition, T#3S) ;  TOF(%TM1, condition, T#2S) ;  CTU(%C0, comptage, remise_a_zero, 5) ;
      expressions : OR, XOR, AND (ou &), NOT, comparaisons (= <> < <= > >=), + − * /, ( ), TRUE, FALSE, nombres,
        RE(x) et FE(x) (front montant, front descendant d'une condition), variables (mnémoniques ou adresses :
-       %I0.0, %Q0.0, %M0, %TM0 ou %TM0.Q, %C0 ou %C0.D (atteint), %C0.V (valeur), %QW0, %S6).
+       %I0.0, %Q0.0, %M0, %TM0 ou %TM0.Q, %C0 ou %C0.D (atteint), %C0.V (valeur), %QW0, %S6 ; les nombres :
+       %MW0 (un mot, entier de −32768 à 32767 : on y écrit avec « := », la partie après la virgule est perdue),
+       %IW3.0 (une entrée analogique, en lecture)).
      commentaires : (* … *) et // jusqu'au bout de la ligne. */
   const MOTS_ST = new Set(["IF", "THEN", "ELSIF", "ELSE", "END_IF", "AND", "OR", "XOR", "NOT", "TRUE", "FALSE", "MOD"]);
   const FONCTIONS_ST = new Set(["TON", "TOF", "CTU", "RE", "FE", "R_TRIG", "F_TRIG"]);
@@ -313,10 +321,11 @@
       if ((m = /^%?[A-Za-z_À-ÿ][A-Za-z0-9_À-ÿ]*/.exec(r))) {
         let w = m[0], j = i + w.length, m2;
         const suite = s.slice(j, j + 4);
-        if (/^%?I0$/i.test(w) && (m2 = /^\.(1[01]|[0-9])(?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }   // jusqu'à %I0.11 (module logique)
-        else if (/^%?Q0$/i.test(w) && (m2 = /^\.[0-7](?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }
+        if (/^%?I0$/i.test(w) && (m2 = /^\.(1[0-5]|[0-9])(?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }   // jusqu'à %I0.15 (TSX 37)
+        else if (/^%?Q0$/i.test(w) && (m2 = /^\.(1[01]|[0-9])(?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }
         else if (/^%?(TM|C)\d+$/i.test(w) && (m2 = /^\.[QDV](?![A-Za-z0-9_])/i.exec(suite))) { w += m2[0]; j += m2[0].length; }
         else if (/^%?QW0$/i.test(w) && (m2 = /^\.0(?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }
+        else if (/^%?IW[03]$/i.test(w) && (m2 = /^\.[0-9](?![0-9])/.exec(suite))) { w += m2[0]; j += m2[0].length; }
         const up = w.toUpperCase();
         T.push(MOTS_ST.has(up) ? { k: "kw", v: up, ligne } : { k: "id", v: w, ligne });
         i = j; continue;
@@ -430,7 +439,7 @@
   function compiler(P0) {
     const P = validerProg(P0), inv = tableInverse(P.noms);
     const erreurs = [], alertes = [], fronts = new Set();
-    const C = { P, inv, erreurs, alertes, fronts, ladder: [], grafcet: null, fbd: null, st: null, tm: [], cp: [] };
+    const C = { P, inv, erreurs, alertes, fronts, ladder: [], grafcet: null, fbd: null, st: null, tm: [], cp: [], mots: new Set() };
     const res = (v) => resoudre(v, inv);
     const nomR = (a) => (P.noms[a] ? `${P.noms[a]} (${a})` : a);
     if (P.lang === "ladder") {
@@ -501,7 +510,8 @@
             let a = res(b.v);
             if (!b.v || !a) { err(ou, b.v ? `« ${b.v} » n'est ni une adresse ni un mnémonique de la table.` : "la comparaison n'a pas de valeur à comparer (%C0.V…)."); return { t: "vide" }; }
             if (sorteAdr(a) === "C") a += ".V";
-            if (!/^(CV|QW)$/.test(sorteAdr(a))) { err(ou, `on compare un nombre (la valeur d'un compteur, %C0.V, ou la consigne %QW0), pas ${a}.`); return { t: "vide" }; }
+            if (!/^(CV|QW|IW|MW)$/.test(sorteAdr(a))) { err(ou, `on compare un nombre (la valeur d'un compteur, %C0.V, la consigne %QW0, un mot %MW10 ou une entrée analogique %IW3.0), pas ${a}.`); return { t: "vide" }; }
+            if (sorteAdr(a) === "MW") C.mots.add(numAdr(a));
             return { t: "cmp", a, op: b.op, x: b.x };
           }
           const o = { t: b.t, a: b.a.map((x, i) => comp(x, path.concat(i), b.t === "ctu" && i === 1)) };
@@ -543,6 +553,7 @@
           if (!a) { errL(ligne, `« ${n.v} » n'est ni une adresse (%I0.0…) ni un mnémonique de la table.`); return { k: "nb", v: 0 }; }
           if (sorteAdr(a) === "X") alertes.push({ ou: { ligne }, texte: `Ligne ${ligne} : ${a} est une étape de GRAFCET, mais le programme est en texte structuré (elle reste à 0).` });
           if (a === "%S6") C.horloge = true;
+          if (sorteAdr(a) === "MW") C.mots.add(numAdr(a));
           return { k: "var", a };
         }
         function ex(n, ligne) {
@@ -573,10 +584,11 @@
           if (n.k === "aff") {
             const a = res(n.v), k = sorteAdr(a);
             if (!a) errL(n.ligne, `« ${n.v} » n'est ni une adresse ni un mnémonique de la table.`);
-            else if (k === "I") errL(n.ligne, `on n'écrit pas dans une entrée (${nomR(a)}) : seulement dans une sortie %Q0.x, un bit %Mx ou la consigne %QW0.`);
+            else if (k === "I" || k === "IW") errL(n.ligne, `on n'écrit pas dans une entrée (${nomR(a)}) : seulement dans une sortie %Q0.x, un bit %Mx, un mot %MWx ou la consigne %QW0.`);
             else if (k === "TM" || k === "C" || k === "CV") errL(n.ligne, `${nomR(a)} se commande avec ${k === "TM" ? "TON( … ) ou TOF( … )" : "CTU( … )"}, pas avec « := ».`);
-            else if (!/^(Q|M|QW)$/.test(k)) errL(n.ligne, `on n'écrit pas dans ${a}.`);
-            return { k: "aff", a: a && /^(Q|M|QW)$/.test(k) ? a : null, e: ex(n.e, n.ligne), ligne: n.ligne };
+            else if (!/^(Q|M|QW|MW)$/.test(k)) errL(n.ligne, `on n'écrit pas dans ${a}.`);
+            if (a && k === "MW") C.mots.add(numAdr(a));
+            return { k: "aff", a: a && /^(Q|M|QW|MW)$/.test(k) ? a : null, e: ex(n.e, n.ligne), ligne: n.ligne };
           }
           const nom = n.k.toUpperCase();
           if (n.k === "ton" || n.k === "tof") {
@@ -630,7 +642,7 @@
         if (ast) parcourir(ast, (n) => { if (n.k === "fm" || n.k === "fd") fronts.add(n.a); if (n.k === "tempo") { tempos.push(n); if (!nums.has(n.n)) erreurs.push({ ou, texte: `${nom} : la temporisation parle de l'étape ${n.n}, qui n'existe pas.` }); } });
         return { de: t.de, vers: t.vers, ast, ok: !err, tempos };
       });
-      for (const tr of trans) if (tr.ast) parcourir(tr.ast, (n) => { if (n.a === "%S6") C.horloge = true; });
+      for (const tr of trans) if (tr.ast) parcourir(tr.ast, (n) => { if (n.a === "%S6") C.horloge = true; if (n.k === "cmp" && sorteAdr(n.a) === "MW") C.mots.add(numAdr(n.a)); });
       for (const e of etapes) for (const ac of e.actions) if (ac.si) parcourir(ac.si, (n) => { if (n.a === "%S6") C.horloge = true; });
       for (const e of etapes) if (!trans.some((t) => t.de.indexOf(e.n) >= 0) && G.etapes.length > 1) alertes.push({ ou: { e: G.etapes.findIndex((x) => x.n === e.n) }, texte: `L'étape ${e.n} n'a pas de transition après elle : une fois active, elle le reste.` });
       C.grafcet = { etapes, trans };
@@ -640,11 +652,14 @@
 
   /* ---------- l'automate en marche ---------- */
   const FIL = { t: "f" };
-  function creerAutomate(prog, ne) {   // ne : le nombre d'entrées (8 ; 12 pour le module logique)
-    const C = compiler(prog), nI = Math.max(1, Math.min(NE, ne || 8));
+  // un mot (%MW) : un entier signé de 16 bits ; l'automate de l'atelier sature au lieu de déborder, et perd la partie décimale
+  const entier16 = (v) => { const x = Math.trunc(Number(v) || 0); return Math.max(-32768, Math.min(32767, x)); };
+  function creerAutomate(prog, ne, ns) {   // ne, ns : le nombre d'entrées et de sorties (8 et 8 ; 12 entrées pour le module logique ; 16 et 12 pour le TSX 37)
+    const C = compiler(prog), nI = Math.max(1, Math.min(NE, ne || 8)), nQ = Math.max(1, Math.min(NS, ns || 8));
     let t = 0, aq = 0, instable = false, fugaces = false;
-    const I = new Array(nI).fill(false), Q = new Array(NS).fill(false), M = new Array(NM).fill(false);
-    const memoQ = new Array(NS).fill(false), memoM = new Array(NM).fill(false);
+    const I = new Array(nI).fill(false), Q = new Array(nQ).fill(false), M = new Array(NM).fill(false);
+    const memoQ = new Array(nQ).fill(false), memoM = new Array(NM).fill(false);
+    const MW = new Array(NMW).fill(0), IW = new Map(), motsLus = [...C.mots].sort((a, b) => a - b);
     const TM = [], CP = [];
     for (let k = 0; k < NTM; k++) TM.push({ in: false, t0: 0, q: false, p: 0, sorte: "ton" });
     for (let k = 0; k < NCP; k++) CP.push({ v: 0, p: 0, cu: false });
@@ -658,11 +673,12 @@
         case "I": return I[n]; case "Q": return Q[n]; case "M": return M[n]; case "X": return X.has(n);
         case "TM": return TM[n].q; case "C": return CP[n].p > 0 && CP[n].v >= CP[n].p;
         case "CV": return CP[n].v; case "QW": return aq;
+        case "MW": return MW[n]; case "IW": return IW.get(a) || 0;
         case "S": return ((t + EPS) % 1000) < 500;   // %S6 : 1 pendant la première demi-seconde de chaque seconde
       }
       return false;
     }
-    function ecrire(a, v) { const n = numAdr(a), k = sorteAdr(a); if (k === "Q") Q[n] = !!v; else if (k === "M") M[n] = !!v; }
+    function ecrire(a, v) { const n = numAdr(a), k = sorteAdr(a); if (k === "Q") { if (n < nQ) Q[n] = !!v; } else if (k === "M") M[n] = !!v; else if (k === "MW") MW[n] = entier16(v); }
     function evalAst(nd, it) {
       switch (nd.k) {
         case "cst": return nd.v;
@@ -804,7 +820,7 @@
           continue;
         }
         lignes.add(n.ligne);
-        if (n.k === "aff") { if (!n.a) continue; const v = valST(n.e); if (n.a === "%QW0") aq = Math.max(0, Math.min(10, Math.round(v * 100) / 100)); else ecrire(n.a, !!v); }
+        if (n.k === "aff") { if (!n.a) continue; const v = valST(n.e); if (n.a === "%QW0") aq = Math.max(0, Math.min(10, Math.round(v * 100) / 100)); else if (sorteAdr(n.a) === "MW") ecrire(n.a, v); else ecrire(n.a, !!v); }
         else if (n.k === "ton" || n.k === "tof") { if (n.n >= 0) tempo(TM[n.n], !!valST(n.e), n.k, n.p * 1000); }
         else if (n.k === "ctu") { if (n.n < 0) continue; const c = CP[n.n], cu = !!valST(n.cu); c.p = n.p; if (valST(n.r)) c.v = 0; else if (cu && !c.cu) c.v = Math.min(9999, c.v + 1); c.cu = cu; }
       }
@@ -818,8 +834,8 @@
         if (!ac.ok) continue;
         const k = sorteAdr(ac.a), i = numAdr(ac.a);
         if (ac.si && !evalAst(ac.si, 1)) continue;
-        if (ac.t === "s") { if (k === "Q") memoQ[i] = true; else memoM[i] = true; }
-        else if (ac.t === "r") { if (k === "Q") memoQ[i] = false; else if (k === "M") memoM[i] = false; else if (k === "C") CP[i].v = 0; }
+        if (ac.t === "s") { if (k === "Q") { if (i < nQ) memoQ[i] = true; } else memoM[i] = true; }
+        else if (ac.t === "r") { if (k === "Q") { if (i < nQ) memoQ[i] = false; } else if (k === "M") memoM[i] = false; else if (k === "C") CP[i].v = 0; }
         else if (ac.t === "inc") CP[i].v = Math.min(9999, CP[i].v + 1);
       }
     }
@@ -836,7 +852,7 @@
       }
       fugaces = it >= 50;
       for (const a of C.fronts) memF.set(a, !!lire(a));
-      const q = new Array(NS).fill(false), m = new Array(NM).fill(false);
+      const q = new Array(nQ).fill(false), m = new Array(NM).fill(false);
       let v = null;
       for (const e of G.etapes) {
         if (!X.has(e.n)) continue;
@@ -845,10 +861,10 @@
           if (ac.si && !evalAst(ac.si, 1)) continue;
           if (ac.t === "ana") { if (v === null) v = ac.x; continue; }
           const k = sorteAdr(ac.a), i = numAdr(ac.a);
-          if (k === "Q") q[i] = true; else if (k === "M") m[i] = true;
+          if (k === "Q") { if (i < nQ) q[i] = true; } else if (k === "M") m[i] = true;
         }
       }
-      for (let k = 0; k < NS; k++) Q[k] = q[k] || memoQ[k];
+      for (let k = 0; k < nQ; k++) Q[k] = q[k] || memoQ[k];
       for (let k = 0; k < NM; k++) M[k] = m[k] || memoM[k];
       aq = v === null ? 0 : v;
     }
@@ -864,11 +880,12 @@
       s += "|"; for (const [k, v] of memF) s += k + (v ? "1" : "0");
       s += "|"; for (const [k, v] of memB) s += k + (v ? "1" : "0");
       s += "|"; for (const [k, v] of memS) s += k + (v ? "1" : "0");
+      if (motsLus.length) { s += "|"; for (const n of motsLus) s += MW[n] + ","; }
       return s;
     }
     function demarrer(tt) {
       t = tt || 0; aq = 0; instable = false; fugaces = false;
-      Q.fill(false); M.fill(false); memoQ.fill(false); memoM.fill(false); I.fill(false);
+      Q.fill(false); M.fill(false); memoQ.fill(false); memoM.fill(false); I.fill(false); MW.fill(0);
       for (const x of TM) Object.assign(x, { in: false, t0: t, q: false });
       for (const x of CP) Object.assign(x, { v: 0, cu: false });
       for (const [n, c] of C.tm.entries()) if (c) { TM[n].p = c.p * 1000; TM[n].sorte = c.t; }
@@ -877,9 +894,10 @@
       if (C.grafcet) for (const e of C.grafcet.etapes) if (e.init) { X.add(e.n); depuis.set(e.n, t); }
       if (C.grafcet) for (const e of C.grafcet.etapes) if (e.init) activer(e.n);
     }
-    function scan(entrees, tt) {
+    function scan(entrees, tt, ana) {   // ana : les entrées analogiques, { "%IW3.0": 7100 }
       t = tt == null ? t : tt;
       for (let k = 0; k < nI; k++) I[k] = !!(entrees && entrees[k]);
+      if (ana) for (const a of Object.keys(ana)) IW.set(a, entier16(ana[a]));
       let avant = texteEtat(), n = 0;
       for (; n < 60; n++) {
         if (C.P.lang === "ladder") cycleLadder(); else if (C.P.lang === "fbd") cycleFbd(); else if (C.P.lang === "st") cycleSt(); else cycleGrafcet();
@@ -906,7 +924,7 @@
       return e;
     }
     function etat() {
-      return {
+      const o = {
         lang: C.P.lang, t, I: I.slice(), Q: Q.slice(), M: M.slice(0, 16), aq,
         X: [...X].sort((a, b) => a - b), depuis: Object.fromEntries([...depuis].map(([k, v]) => [k, t - v])),
         TM: TM.slice(0, 8).map((x) => ({ q: x.q, in: x.in, p: x.p, sorte: x.sorte, et: x.sorte === "ton" ? (x.in ? Math.min(x.p, t - x.t0) : 0) : (!x.in && x.q ? t - x.t0 : 0) })),
@@ -914,15 +932,21 @@
         flux, instable, fugaces,
         franchissables: C.grafcet ? C.grafcet.trans.map((tr) => tr.ok && tr.de.every((n) => X.has(n))) : []
       };
+      if (motsLus.length) o.MW = motsLus.map((n) => [n, MW[n]]);   // la table d'animation : les mots du programme
+      if (IW.size) o.IW = Object.fromEntries(IW);
+      return o;
     }
+    // le pupitre opérateur (ou la supervision) écrit et lit des mots, entre deux cycles
+    const ecrireMot = (n, v) => { if (n >= 0 && n < NMW) MW[n] = entier16(v); };
+    const lireMot = (n) => (n >= 0 && n < NMW ? MW[n] : 0);
     demarrer(0);
-    return { demarrer, scan, prochain, etat, lire, erreurs: C.erreurs, alertes: C.alertes, compile: C };
+    return { demarrer, scan, prochain, etat, lire, ecrireMot, lireMot, erreurs: C.erreurs, alertes: C.alertes, compile: C };
   }
 
   function analyser(prog) { const C = compiler(prog); return { erreurs: C.erreurs, alertes: C.alertes }; }
   const nomOu = (a, noms) => (noms && noms[a] ? noms[a] : a);
 
-  const API = { NE, NS, COLS, LIGNES_MAX, canon, sorteAdr, numAdr, nomValide, tableInverse, resoudre, adresses,
+  const API = { NE, NS, NMW, COLS, LIGNES_MAX, canon, sorteAdr, numAdr, nomValide, tableInverse, resoudre, adresses,
     progDefaut, reseauVide, ligneVide, validerProg, listeEtapes, parser, lexer, compiler, analyser, creerAutomate, nomOu,
     BLOCS, reseauVideF, validerBloc, lireST, lexST };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasAutomate = API;
