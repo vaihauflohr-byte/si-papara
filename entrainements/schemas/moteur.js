@@ -17,12 +17,17 @@
    Variateur : alimenté par L1, L2, L3, il fournit U, V, W (fréquence variable, rampes ACC/DEC, sens
    par l'ordre des phases) ; ses entrées LI1…LI4 lisent son +24 V ; la consigne vient de AI1 (0-10 V),
    de la molette ou des vitesses présélectionnées. Les tensions analogiques (0-10 V) sont calculées à part.
+   Harmoniques (2 décembre, le banc Harmotris) : à la demande (harmoniques()), le réseau de puissance est refait en impédances
+   (selfs, condensateurs, transformateur Dyn, liaisons des points de mesure) et les récepteurs non linéaires (lampes à gradateur,
+   à ballast, entrée d'un variateur) en sources de courant, rang par rang (harmo.js) : ce que lit un analyseur de réseau à chaque
+   point de mesure.
    Prévu pour plus tard : un système animé n'aura qu'à agir sur les appareils (action()) et à lire l'état (etat()).
    ===================================================================== */
 (function (g) {
   "use strict";
   const M = (typeof module === "object" && module.exports) ? require("./modele.js") : g.SchemasModele;
   const SA = (typeof module === "object" && module.exports) ? require("./automate.js") : g.SchemasAutomate;
+  const HA = (typeof module === "object" && module.exports) ? require("./harmo.js") : g.SchemasHarmo;   // les harmoniques (l'analyseur de réseau)
 
   /* ---------- appareils ---------- */
   const PRINCIPAL = { bobine: "contacteur", relais: "relais", tempo_travail: "travail", tempo_repos: "repos", thermique: "thermique",
@@ -34,7 +39,8 @@
     sonde: "sonde", ssr: "ssr", chauffage: "chauffage", regulateur: "regulateur", four: "four",
     pressostat: "pressostat", flotteur: "flotteur", thermostat: "thermostat", bruleur: "bruleur", afficheur: "afficheur", avertisseur: "klaxon", chaudiere: "chaudiere",
     telerupteur: "telerupteur", luminaire: "luminaire", prise: "prise", baes: "baes", compteur: "compteur", pompedos: "pompedos", injection: "injection", silo: "silo", teletrans: "teletrans",
-    rm4: "rm4", spbe: "spbe", alim24: "alim24", inter_sect: "interrupteur", commutateur: "commutateur", transfo3: "transfo3", salle: "salle" };
+    rm4: "rm4", spbe: "spbe", alim24: "alim24", inter_sect: "interrupteur", commutateur: "commutateur", transfo3: "transfo3", salle: "salle",
+    self: "self", self3: "self", condensateur: "capa", gradateur: "gradateur", mesure: "mesure", ventilateur: "ventilateur", harmotris: "harmotris" };
   // plusieurs contacts pour un même appareil (un pressostat peut avoir un contact à ouverture et un à fermeture, même repère)
   const MULTI = new Set(["bouton", "au", "selecteur", "interrupteur", "fdc", "capteur", "pressostat", "flotteur", "thermostat", "commutateur"]);
   const GRANDEUR = { pressostat: "pression", flotteur: "niveau", thermostat: "temperature" };   // ce que suit le contact
@@ -52,7 +58,8 @@
     telerupteur: "le télérupteur", luminaire: "le luminaire", prise: "la prise de courant", baes: "le bloc de secours (BAES)",
     compteur: "le compteur d'eau", pompedos: "la pompe doseuse", injection: "l'injection de produit", silo: "le silo à drêche", teletrans: "le télétransmetteur",
     rm4: "le relais de contrôle de niveau", spbe: "la station de pompage", alim24: "l'alimentation 24 V continu",
-    commutateur: "le commutateur", transfo3: "le transformateur de séparation", salle: "la salle de spectacle" };
+    commutateur: "le commutateur", transfo3: "le transformateur triphasé", salle: "la salle de spectacle",
+    self: "la self", capa: "le condensateur", gradateur: "le gradateur", mesure: "le point de mesure", ventilateur: "le ventilateur", harmotris: "le banc Harmotris" };
   const T_DS = { U: "2/T1", V: "4/T2", W: "6/T3" };
   // la station SPBE-C (2 décembre) : volumes (L) ; débits (L/s) de P1, P2, P3 ; des vannes V1, V2 (consommation), V3 (vidange du
   // bassin) ; la fuite du clapet C4 ; électrodes : la cuve et la hauteur (fraction) ; résistance (kΩ) vue par un relais de niveau
@@ -67,8 +74,15 @@
   const NOMS_Z = ["I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "IA", "IB", "IC"];
   const nomEntree = (d, k) => (zelioDe(d) ? NOMS_Z[k] : "%I0." + k);   // les sorties d'un démarreur progressif
   // récepteurs simples de l'éclairage du bâtiment (2 décembre) : jugés après le point fixe, comme les voyants
-  const RECEPTEURS_SIMPLES = new Set(["luminaire", "prise", "baes", "pompedos", "teletrans"]);
-  const NOM_RECEPTEUR = { luminaire: "Le luminaire", prise: "La prise", baes: "Le BAES", pompedos: "La pompe doseuse", teletrans: "Le télétransmetteur" };
+  const RECEPTEURS_SIMPLES = new Set(["luminaire", "prise", "baes", "pompedos", "teletrans", "ventilateur"]);
+  const NOM_RECEPTEUR = { luminaire: "Le luminaire", prise: "La prise", baes: "Le BAES", pompedos: "La pompe doseuse", teletrans: "Le télétransmetteur", ventilateur: "Le ventilateur" };
+  // le banc Harmotris (2 décembre) : le coffret (capacité thermique J/K, pertes par ses parois W/K, par ventilateur en marche W/K),
+  // le conducteur neutre (°C de plus par A², constante de temps en ms) ; le réseau de la salle vu du banc (Ω à 50 Hz par
+  // conducteur), la prise de terre (le neutre et les masses, en TT, Ω)
+  const HARMO_TH = { C: 1500, g0: 5, gv: 40, kn: 0.8, tauN: 30000 };
+  const RES_H = { r: 0.15, x: 0.1, terre: 30 };
+  // un gradateur à angle de phase : la part de la puissance qui passe (molette pos, de 0 à 1 ; angle d'amorçage (1 − pos) · 165°)
+  const fracGrad = (pos) => { const a = (1 - clamp(pos, 0, 1)) * 165 * Math.PI / 180; return 1 - a / Math.PI + Math.sin(2 * a) / (2 * Math.PI); };
   const BIDON_L = 20;   // le bidon de produit de l'injection : 20 litres
   const SILO_KG = 20000, REMORQUE_KG = 2000;   // le silo à drêche : 20 t ; la remorque : 2 t
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -201,7 +215,7 @@
           d.actionne = !!(d.principal && d.principal.type === "inter_sect" && P.etat !== "ouvert" && !laisse); break;
         }
         case "commutateur": { const L = d.principal ? M.positions(d.principal) : ["0", "1"]; Object.assign(d, { pos: Math.max(0, L.indexOf(String(P.depart == null ? "" : P.depart).trim())), actionne: false }); break; }
-        case "transfo3": Object.assign(d, { itPhase: null, itDouble: false }); break;
+        case "transfo3": Object.assign(d, { itPhase: null, itDouble: false }); if (P.couplage === "Dyn11") Object.assign(d, { alim: false, grille: false }); break;
         // la salle de spectacle : sa température (°C), le public, l'extérieur ; le pupitre opérateur (consigne, écart, hystérésis) ;
         // tLue : la température que l'automate a calculée (%MW200, en °C) ; chaleurR : la chaleur des résistances qui passe dans l'air
         case "salle": {
@@ -214,6 +228,12 @@
           break;
         }
         case "fusible": d.fondu = false; break;
+        // le gradateur : allumé ou éteint (son bouton), sa molette (pos, de 0 à 1) ; un point de mesure : ses cavaliers en place
+        case "gradateur": Object.assign(d, { on: P.etat === "allume", pos: clamp((P.pos == null || P.pos === "" ? 100 : Number(P.pos) || 0) / 100, 0, 1), grille: false }); break;
+        case "mesure": d.cav = [true, true, true, true]; break;
+        case "ventilateur": Object.assign(d, { alim: false, grille: false }); break;
+        // le banc Harmotris : la température dans le coffret, celle du conducteur neutre (°C), la porte (fermée), la chaleur des lampes (W)
+        case "harmotris": { const ta = clamp(P.ambiante == null || P.ambiante === "" ? 25 : Number(P.ambiante) || 0, 0, 45); Object.assign(d, { temp: ta, tN: ta, iN: 0, porte: false, chaleur: 0, ventiles: 0, chaudDit: false }); break; }
         case "bouton": Object.assign(d, { appuye: false, maintenu: false }); break;
         case "moteur": Object.assign(d, { w: 0, sens: 0, etatM: "arret", couplage: null, chauffe: 0, tente: false, grille: false, var: null, bloque: false, regleBas: false, pointe: 0, dem: false, tourne: false, t0: 0 }); break;
         case "chariot": Object.assign(d, { pos: P.depart === "droite" ? 1 : P.depart === "milieu" ? 0.5 : 0, vit: 0, butee: 0, butees: 0 }); break;
@@ -256,7 +276,7 @@
       nouvelAppareil(ref, ref, sorte, pc);
     }
     for (const pc of pieces) {
-      if (M.CONTACTS_LIES.indexOf(pc.type) < 0 && pc.type !== "poles") continue;
+      if (M.CONTACTS_LIES.indexOf(pc.type) < 0 && pc.type !== "poles" && pc.type !== "mn") continue;
       const ref = (pc.ref || "").trim();
       let d = dev[ref];
       if (!d) {
@@ -278,6 +298,10 @@
         d.avertiPoles = true;
         remarques.push({ niveau: "alerte", texte: `Les pôles ${ref} appartiennent à un contacteur : ${ref} doit être une bobine de contacteur.`, refs: [ref] });
       }
+      if (pc.type === "mn") {   // la bobine à manque de tension d'un disjoncteur
+        if (d.sorte === "disjoncteur") { d.mn = pc; d.alim = false; }   // d.alim : sa bobine MN est alimentée
+        else if (d.sorte !== "absent" && !d.avertiMn) { d.avertiMn = true; remarques.push({ niveau: "alerte", texte: `La bobine à manque de tension ${ref} appartient à un disjoncteur : ${ref} doit être un disjoncteur.`, refs: [ref] }); }
+      }
       d.pieces.push(pc); devDe.set(pc.id, d);
     }
     // bornes et bouts de fils reliés à rien (le réseau peut garder N ou PE libres)
@@ -293,6 +317,13 @@
       if (netR.bouts.length) remarques.push({ niveau: "info", texte: `${netR.bouts.length > 1 ? netR.bouts.length + " bouts de fils ne sont reliés" : "Un bout de fil n'est relié"} à rien.`, refs: [] });
     }
     const appareils = Object.values(dev);
+    for (const d of appareils) if (d.sorte === "luminaire" && d.principal) {   // le gradateur qui commande une lampe (halogène)
+      const r = String(M.parametres(d.principal).gradateur || "").trim(); if (!r) continue;
+      const gr = dev[r];
+      if (gr && gr.sorte === "gradateur") d.grad = gr;
+      else remarques.push({ niveau: "alerte", texte: `Le luminaire ${d.ref} est commandé par le gradateur ${r}, mais ${gr ? r + " n'est pas un gradateur" : "aucun appareil ne porte ce repère"}.`, refs: [d.ref] });
+    }
+    const fracLum = (d) => (d && d.grad ? (d.grad.on ? fracGrad(d.grad.pos) : 0) : 1);   // la part de sa puissance qu'une lampe reçoit
     const bobines = appareils.filter((d) => A_BOBINE.has(d.sorte) || d.sorte === "transfo");
     function actionne(d) {
       switch (d.sorte) {
@@ -305,6 +336,7 @@
         case "sectionneur": case "disjoncteur": case "disj_moteur": case "differentiel": return d.ferme;
         case "bouton": return d.appuye || d.maintenu;
         case "absent": return false;
+        case "variateur": return !!d.alim && !d.grille && !d.defaut;   // son relais R1 (prêt, sans défaut) : un contact « R1A-R1C » à son repère, dessiné dans la commande
         default: return !!d.actionne;
       }
     }
@@ -326,20 +358,29 @@
       if (T === "commutateur" && d) {   // un contact du commutateur : fermé dans sa position (sa manette entre deux positions : ouvert)
         const L = M.positions(pc), k = L.indexOf(String(P.ferme == null ? "" : P.ferme).trim());
         cond.push({ pc, i: 0, n1: nd(pc, "a"), n2: nd(pc, "b"), b1: "a", b2: "b", ferme: () => !d.transit && k >= 0 && d.pos === k });
-      } else if (T === "inter_sect" && d) {   // l'interrupteur-sectionneur de proximité : trois pôles, sans protection
-        for (let k = 0; k < 3; k++) cond.push({ pc, i: k, n1: nd(pc, String(2 * k + 1)), n2: nd(pc, String(2 * k + 2)), b1: String(2 * k + 1), b2: String(2 * k + 2), ferme: () => !d.transit && !!d.actionne });
-      } else if (T === "transfo3" && d) {   // transformateur de séparation : chaque phase du secondaire suit celle du primaire (rapport 1) ; sep : la limite de l'îlot IT
+      } else if (T === "inter_sect" && d) {   // l'interrupteur-sectionneur de proximité : trois (ou quatre) pôles, sans protection
+        for (let k = 0, n = +P.poles === 4 ? 4 : 3; k < n; k++) cond.push({ pc, i: k, n1: nd(pc, String(2 * k + 1)), n2: nd(pc, String(2 * k + 2)), b1: String(2 * k + 1), b2: String(2 * k + 2), ferme: () => !d.transit && !!d.actionne });
+      } else if (T === "transfo3" && d && P.couplage !== "Dyn11") {   // transformateur de séparation : chaque phase du secondaire suit celle du primaire (rapport 1) ; sep : la limite de l'îlot IT
         ["U", "V", "W"].forEach((b, k) => cond.push({ pc, i: k, n1: nd(pc, "1" + b), n2: nd(pc, "2" + b), b1: "1" + b, b2: "2" + b, ferme: () => true, sep: d }));
+      } else if ((T === "self" || T === "self3") && d) {   // une self conduit (pour les harmoniques : une impédance, imp)
+        (T === "self3" ? [["E1", "S1"], ["E2", "S2"], ["E3", "S3"]] : [["a", "b"]]).forEach(([x, y], k) =>
+          cond.push({ pc, i: k, n1: nd(pc, x), n2: nd(pc, y), b1: x, b2: y, ferme: () => true, imp: { mH: Math.max(0.01, Number(P.mH) || 1) } }));
+      } else if (T === "gradateur" && d) {   // le gradateur conduit allumé (sa molette au-dessus du minimum)
+        cond.push({ pc, i: 0, n1: nd(pc, "a"), n2: nd(pc, "b"), b1: "a", b2: "b", ferme: () => d.on && d.pos > 0.01 && !d.grille });
+      } else if (T === "mesure" && d) {   // un point de mesure : chaque conducteur passe par son cavalier (le neutre : une boucle, pour la pince)
+        const n = Math.max(1, Math.min(4, P.poles | 0)), neutre = P.neutre === "oui", sans = P.courant === "non";
+        for (let k = 0; k < n; k++) cond.push({ pc, i: k, n1: nd(pc, String(2 * k + 1)), n2: nd(pc, String(2 * k + 2)), b1: String(2 * k + 1), b2: String(2 * k + 2),
+          ferme: () => sans || (neutre && k === 0) || !!d.cav[k], mes: { d, k, neutre: neutre && k === 0 } });
       } else if (nat && d) {
         const tempo = T === "contact_tno" || T === "contact_tnf";
         // d.transit : un organe qu'on manœuvre a, un instant, tous ses contacts ouverts (coupure avant fermeture)
         cond.push({ pc, i: 0, n1: nd(pc, "a"), n2: nd(pc, "b"), b1: "a", b2: "b", ferme: () => !d.transit && (nat === "no") === (tempo ? actionneRetarde(d) : actionne(d)) });
       } else if (T === "poles" && d) {
-        for (let k = 0; k < 3; k++) cond.push({ pc, i: k, n1: nd(pc, String(2 * k + 1)), n2: nd(pc, String(2 * k + 2)), b1: String(2 * k + 1), b2: String(2 * k + 2), ferme: () => actionne(d) });
+        for (let k = 0, n = +P.n === 4 ? 4 : 3; k < n; k++) cond.push({ pc, i: k, n1: nd(pc, String(2 * k + 1)), n2: nd(pc, String(2 * k + 2)), b1: String(2 * k + 1), b2: String(2 * k + 2), ferme: () => actionne(d) });
       } else if (T === "sectionneur" && d) {
         for (let k = 0; k < 3; k++) cond.push({ pc, i: k, n1: nd(pc, String(2 * k + 1)), n2: nd(pc, String(2 * k + 2)), b1: String(2 * k + 1), b2: String(2 * k + 2), ferme: () => d.ferme && !d.fondus[k], prot: { d, cal: Number(P.cal) || 10, sorte: "fusible" } });
       } else if (T === "disjoncteur" && d) {
-        const n = Math.max(1, Math.min(3, P.poles | 0));
+        const n = Math.max(1, Math.min(4, P.poles | 0));
         for (let k = 0; k < n; k++) cond.push({ pc, i: k, n1: nd(pc, String(2 * k + 1)), n2: nd(pc, String(2 * k + 2)), b1: String(2 * k + 1), b2: String(2 * k + 2), ferme: () => d.ferme, prot: { d, cal: Number(P.cal) || 10, sorte: "disj" } });
       } else if (T === "differentiel" && d) {   // pas de protection contre les surintensités : il ne coupe que sur une fuite
         const n = Math.max(2, Math.min(4, P.poles | 0));
@@ -399,6 +440,13 @@
         INFO[k + "-"] = { chaud: false, net: k, v: sec, nom: `${d.ref} 0 V` };
         d.pots = [k + "+", k + "-"];
         sources.push({ n: nd(pc, "s2"), pot: k + "+", actif: () => d.alim && !d.grille }, { n: nd(pc, "s1"), pot: k + "-", actif: () => d.alim && !d.grille });
+      } else if (pc.type === "transfo3" && P.couplage === "Dyn11") {   // Dyn11 : le secondaire en étoile est un réseau à lui (Y:…) ; 2N, son neutre
+        const d = devDe.get(pc.id); if (!d) continue;
+        const k = "Y:" + d.cle, u2 = clamp(Number(P.u2) || 230, 24, 1000);   // les noms : les bornes du secondaire (2U, 2V, 2W, 2N)
+        ["U", "V", "W"].forEach((b, i) => { INFO[k + ":" + b] = { chaud: true, net: k, ph: i, v: u2, nom: `${d.ref} 2${b}` }; sources.push({ n: nd(pc, "2" + b), pot: k + ":" + b, actif: () => d.alim && !d.grille }); });
+        INFO[k + ":N"] = { chaud: false, net: k, v: u2, nom: `${d.ref} 2N` };
+        sources.push({ n: nd(pc, "2N"), pot: k + ":N", actif: () => d.alim && !d.grille });
+        d.pots = ["U", "V", "W", "N"].map((b) => k + ":" + b); d.k = k; d.dyn = true;
       } else if (pc.type === "variateur") {
         const d = devDe.get(pc.id), k = "V:" + d.cle;
         ["U", "V", "W"].forEach((b, i) => { INFO[k + ":" + b] = { chaud: true, net: k, ph: i, nom: `${d.ref} ${b}`, var: d }; sources.push({ n: nd(pc, b), pot: k + ":" + b, actif: () => sortieVar(d) }); });
@@ -454,6 +502,9 @@
       else if (pc.type === "regulateur") charges.push({ pc, d, n1: nd(pc, "L"), n2: nd(pc, "N"), b1: "L", b2: "N", cote: lireTension("230~"), sorte: "regulateur" });
       else if (pc.type === "frein") charges.push({ pc, d, n1: nd(pc, "a"), n2: nd(pc, "b"), b1: "a", b2: "b", cote: lireTension(P.tension), sorte: "frein" });
       else if (pc.type === "transfo") charges.push({ pc, d, n1: nd(pc, "p1"), n2: nd(pc, "p2"), b1: "p1", b2: "p2", cote: { v: Number(P.prim) || 400, ac: true }, sorte: "transfo" });
+      else if (pc.type === "transfo3" && P.couplage === "Dyn11") charges.push({ pc, d, n1: nd(pc, "1U"), n2: nd(pc, "1V"), b1: "1U", b2: "1V", cote: { v: 400, ac: true }, sorte: "transfo3" });   // jugé sur ses trois enroulements
+      else if (pc.type === "mn" && d.sorte === "disjoncteur") charges.push({ pc, d, n1: nd(pc, "a"), n2: nd(pc, "b"), b1: "a", b2: "b", cote: lireTension(P.tension), sorte: "mn" });
+      else if (pc.type === "ventilateur") charges.push({ pc, d, n1: nd(pc, "a"), n2: nd(pc, "b"), b1: "a", b2: "b", cote: lireTension("230~"), sorte: "ventilateur" });
       else if (pc.type === "capteur3") charges.push({ pc, d, n1: nd(pc, "BN"), n2: nd(pc, "BU"), b1: "BN", b2: "BU", cote: { v: 24, ac: false }, sorte: "capteur3" });
       else if (pc.type === "module") charges.push({ pc, d, n1: nd(pc, "A1"), n2: nd(pc, "A2"), b1: "A1", b2: "A2", cote: lireTension(P.tension), sorte: "module" });
       else if (pc.type === "rm4") charges.push({ pc, d, n1: nd(pc, "A1"), n2: nd(pc, "A2"), b1: "A1", b2: "A2", cote: lireTension(P.tension), sorte: "rm4" });
@@ -567,7 +618,14 @@
       for (const [r, e] of m) { const P = SLT === "IT" ? [...e].filter((p) => p !== "PE") : [...e]; if (P.length > 1 && P.some(chaud)) L.push({ r, pots: P }); }
       return L;
     }
-    function potDe(uf, m, n) { if (n < 0) return null; const e = m.get(uf.find(n)); return e && e.size === 1 ? e.values().next().value : null; }
+    // le potentiel d'un nœud : un seul ; exceptions, le neutre d'un transformateur Dyn ou le 0 V d'un transformateur de commande reliés à la terre
+    function potEns(e) {
+      if (!e || !e.size) return null;
+      if (e.size === 1) return e.values().next().value;
+      if (e.size === 2 && e.has("PE")) for (const p of e) if (p !== "PE" && (p.indexOf("Y:") === 0 || p.indexOf("T:") === 0) && INFO[p] && !INFO[p].chaud) return p;
+      return null;
+    }
+    function potDe(uf, m, n) { if (n < 0) return null; return potEns(m.get(uf.find(n))); }
     function tension(a, b) {
       if (!a || !b) return { v: 0 };
       if (a === b) return { v: 0, meme: true };
@@ -579,6 +637,8 @@
       }
       if (!A.chaud && !B.chaud) return { v: 0, meme: true };
       if (A.net === "R" && B.net === "R") return { v: A.chaud && B.chaud ? 400 : 230, ac: true };
+      if (A.net === B.net && A.net.indexOf("Y:") === 0) return { v: A.chaud && B.chaud ? A.v : Math.round(A.v / Math.sqrt(3)), ac: true };   // le secondaire d'un Dyn : entre phases, ou phase-neutre
+      if ((A.net.indexOf("Y:") === 0 && A.chaud && B.net === "PE") || (B.net.indexOf("Y:") === 0 && B.chaud && A.net === "PE")) return { v: Math.round((A.net === "PE" ? B.v : A.v) / Math.sqrt(3)), ac: true, terre: true };
       if ((A.net === "R" && A.chaud && B.net === "PE") || (B.net === "R" && B.chaud && A.net === "PE")) return { v: 230, ac: true, terre: true };
       if (A.net === "DC" && B.net === "DC") return { v: 24, ac: false };
       if (A.net === B.net && A.net.indexOf("T:") === 0) return { v: A.v, ac: true };
@@ -596,6 +656,13 @@
     }
     const tensionCharge = (ch, uf, m) => tension(potDe(uf, m, ch.n1), potDe(uf, m, ch.n2));
     function jugerCharge(ch, uf, m) {   // un capteur 3 fils veut le +24 V sur BN (marron) et le 0 V sur BU (bleu)
+      if (ch.sorte === "transfo3") {   // le primaire en triangle (Dyn) : ses trois enroulements, chacun entre deux phases
+        const P = ["1U", "1V", "1W"].map((b) => potDe(uf, m, nd(ch.pc, b))), J = [[0, 1], [1, 2], [2, 0]].map(([x, y]) => juger(ch, tension(P[x], P[y])));
+        const gr = J.find((x) => x.grille); if (gr) return gr;
+        if (J.every((x) => x.on)) return J[0];
+        if (J.some((x) => x.on)) return { on: false, etat: "phase", u: J.find((x) => x.on).u };   // il manque une phase
+        return J.find((x) => x.etat) || { on: false, etat: "" };
+      }
       const j = juger(ch, tensionCharge(ch, uf, m));
       if (ch.sorte === "capteur3" && j.on && potDe(uf, m, ch.n1) !== "+24") return { on: false, etat: "inverse", u: j.u };
       return j;
@@ -619,10 +686,10 @@
       courts.push({ t, noeuds: noeudsDe(uf, conf.r) });
       let cands = condValides.filter((c) => c.prot && c.ferme() && separe(c, conf)), coupe = null;
       if (!cands.length) {   // court-circuit au secondaire d'un transformateur : sa protection au primaire
-        const tr = bobines.find((d) => d.sorte === "transfo" && d.pots && conf.pots.some((p) => d.pots.indexOf(p) >= 0));
+        const tr = appareils.find((d) => (d.sorte === "transfo" || d.sorte === "transfo3") && d.pots && conf.pots.some((p) => d.pots.indexOf(p) >= 0));
         if (tr) {
           const ch = charges.find((x) => x.d === tr);
-          cands = condValides.filter((c) => { if (!c.prot || !c.ferme()) return false; const u2 = unir(c), m2 = potentiels(u2); return !juger(ch, tensionCharge(ch, u2, m2)).on; });
+          cands = condValides.filter((c) => { if (!c.prot || !c.ferme()) return false; const u2 = unir(c), m2 = potentiels(u2); return !jugerCharge(ch, u2, m2).on; });
           if (cands.length) coupe = tr;
         }
       }
@@ -642,8 +709,9 @@
       }
     }
     // tout ce que le point fixe peut mettre sous tension : bobines, transformateurs, capteurs 3 fils
-    const sousTension = [...new Set(bobines.concat(charges.filter((ch) => ch.sorte === "capteur3" || ch.sorte === "module" || ch.sorte === "rm4" || ch.sorte === "alim24" || ch.sorte === "ssr" || ch.sorte === "regulateur" || ch.sorte === "bruleur" || ch.sorte === "afficheur").map((ch) => ch.d)))];
+    const sousTension = [...new Set(bobines.concat(charges.filter((ch) => ch.sorte === "capteur3" || ch.sorte === "module" || ch.sorte === "rm4" || ch.sorte === "alim24" || ch.sorte === "ssr" || ch.sorte === "regulateur" || ch.sorte === "bruleur" || ch.sorte === "afficheur" || ch.sorte === "mn" || ch.sorte === "transfo3").map((ch) => ch.d)))];
     const signature = () => sousTension.map((d) => (d.alim ? "1" : "0")).join("");
+    const mns = appareils.filter((d) => d.sorte === "disjoncteur" && d.mn);   // les disjoncteurs à bobine à manque de tension (d.alim : leur bobine MN)
 
     let dernier = null, vibrent = new Set();
     function pointFixe() {
@@ -661,12 +729,18 @@
           const j = ch.coupee ? { on: false, etat: "" } : jugerCharge(ch, uf, m);
           if (j.grille && !d.grille) {
             d.grille = true;
-            log("erreur", `${ch.sorte === "transfo" ? "Le transformateur" : ch.sorte === "capteur3" ? "Le capteur" : ch.sorte === "module" ? "Le module de sécurité" : ch.sorte === "rm4" ? "Le relais de niveau" : ch.sorte === "alim24" ? "L'alimentation 24 V" : ch.sorte === "ssr" ? "L'entrée du relais statique" : ch.sorte === "regulateur" ? "Le régulateur" : ch.sorte === "bruleur" ? "La boîte de contrôle du brûleur" : ch.sorte === "afficheur" ? "L'afficheur" : "La bobine"} ${d.ref} (${txtTension(ch.cote)}) reçoit ${txtTension(j.u)} : ${ch.sorte === "transfo" || ch.sorte === "afficheur" ? "il grille" : ch.sorte === "capteur3" ? "il est détruit" : "elle grille"} !`, { refs: [d.ref] });
+            log("erreur", `${ch.sorte === "transfo" || ch.sorte === "transfo3" ? "Le transformateur" : ch.sorte === "mn" ? "La bobine à manque de tension de" : ch.sorte === "capteur3" ? "Le capteur" : ch.sorte === "module" ? "Le module de sécurité" : ch.sorte === "rm4" ? "Le relais de niveau" : ch.sorte === "alim24" ? "L'alimentation 24 V" : ch.sorte === "ssr" ? "L'entrée du relais statique" : ch.sorte === "regulateur" ? "Le régulateur" : ch.sorte === "bruleur" ? "La boîte de contrôle du brûleur" : ch.sorte === "afficheur" ? "L'afficheur" : "La bobine"} ${d.ref} (${txtTension(ch.cote)}) reçoit ${txtTension(j.u)} : ${ch.sorte === "transfo" || ch.sorte === "transfo3" || ch.sorte === "afficheur" ? "il grille" : ch.sorte === "capteur3" ? "il est détruit" : "elle grille"} !`, { refs: [d.ref] });
           }
           const veut = j.on && !d.grille;
           if (veut !== d.alim) (veut ? on : off).push(d);
         }
-        if (!on.length && !off.length) break;
+        if (!on.length && !off.length) {
+          // tout est stable : un disjoncteur fermé dont la bobine à manque de tension n'est pas alimentée déclenche
+          const L = mns.filter((d) => d.ferme && !d.alim);
+          if (!L.length) break;
+          for (const d of L) { d.ferme = false; d.declenche = true; log("alerte", `${d.ref} a déclenché : sa bobine à manque de tension (MN) n'est pas alimentée (la chaîne de sécurité est ouverte).`, { refs: [d.ref], mn: true }); }
+          continue;
+        }
         const app = off.length ? off : [on[0]];
         for (const d of app) { d.alim = !d.alim; d.depuis = t; d.jamais = false; if (d.sorte === "telerupteur" && d.alim) d.bascule = !d.bascule; }
         histo.push(app);
@@ -1057,8 +1131,8 @@
 
     /* ----- partie opérative animée : chariot sur rail, cuve et pompe, tapis et caisses ----- */
     // Elle lit l'état d'un moteur (sens, vitesse) et actionne des fins de course ou des capteurs, par leurs repères.
-    const systemes = appareils.filter((d) => /^(chariot|cuve|tapis|tri|barriere|montecharge|station|surpresseur|four|chaudiere|injection|silo|spbe|salle)$/.test(d.sorte) && d.principal);
-    const NOM_PO = { chariot: "Le chariot", cuve: "La cuve", tapis: "Le tapis", tri: "Le tapis de tri", barriere: "La barrière", montecharge: "Le monte-charge", station: "La station de pompage", surpresseur: "Le surpresseur", four: "Le four", chaudiere: "La chaudière", injection: "L'injection de produit", silo: "Le silo à drêche", spbe: "La station de pompage", salle: "La salle de spectacle" };
+    const systemes = appareils.filter((d) => /^(chariot|cuve|tapis|tri|barriere|montecharge|station|surpresseur|four|chaudiere|injection|silo|spbe|salle|harmotris)$/.test(d.sorte) && d.principal);
+    const NOM_PO = { chariot: "Le chariot", cuve: "La cuve", tapis: "Le tapis", tri: "Le tapis de tri", barriere: "La barrière", montecharge: "Le monte-charge", station: "La station de pompage", surpresseur: "Le surpresseur", four: "Le four", chaudiere: "La chaudière", injection: "L'injection de produit", silo: "Le silo à drêche", spbe: "La station de pompage", salle: "La salle de spectacle", harmotris: "Le banc Harmotris" };
     // barrière : la lisse va de 0 (fermée) à 1 (levée) en « duree » secondes. Les voitures roulent sur une voie (x : de −1 à 1,6 ;
     // la lisse en 0 ; x est l'avant de la voiture, longue de 0,4). Une voiture attend au pied de la lisse (avant en −0,06) tant que
     // la lisse n'est pas levée à 90 % ; une fois engagée, elle passe. Sous la lisse (de −0,02 à 0,02), elle l'empêche de descendre
@@ -1117,7 +1191,7 @@
         if (!d) remarques.push({ niveau: "alerte", texte: `${nom} : aucun appareil ne porte le repère ${r} (${quoi}).`, refs: [s.ref] });
         return d || null;
       };
-      const m = s.sorte === "four" || s.sorte === "salle" ? null : s.sorte === "chaudiere" ? lien(P.pompe, "sa pompe alimentaire") : s.sorte === "silo" ? lien(P.vis, "le moteur de sa vis") : lien(P.moteur, cu || s.sorte === "surpresseur" ? "sa pompe" : "son moteur");
+      const m = s.sorte === "four" || s.sorte === "salle" || s.sorte === "harmotris" ? null : s.sorte === "chaudiere" ? lien(P.pompe, "sa pompe alimentaire") : s.sorte === "silo" ? lien(P.vis, "le moteur de sa vis") : lien(P.moteur, cu || s.sorte === "surpresseur" ? "sa pompe" : "son moteur");
       s.mot = m && m.sorte === "moteur" ? m : null;
       if (m && !s.mot) remarques.push({ niveau: "alerte", texte: `${nom} : ${m.ref} n'est pas un moteur.`, refs: [s.ref] });
       const capt = (r, quoi) => {
@@ -1197,6 +1271,17 @@
         s.api = a && a.sorte === "automate" && tsxDe(a) ? a : null;
         if (a && !s.api) remarques.push({ niveau: "alerte", texte: `${nom} : ${a.ref} n'est pas un automate TSX 37 (modèle « tsx ») : le pupitre opérateur n'a pas où écrire ses réglages.`, refs: [s.ref] });
         if (s.api) s.api.salle = s;
+      } else if (s.sorte === "harmotris") {   // la porte (son contact), les ventilateurs, les lampes halogènes (leur chaleur), le neutre mesuré
+        const liste = (txt, sorte, quoi, nomS) => String(txt || "").split(/[,;\s]+/).filter(Boolean).map((r) => {
+          const d = lien(r, quoi); if (d && d.sorte !== sorte) { remarques.push({ niveau: "alerte", texte: `${nom} : ${d.ref} n'est pas ${nomS} (${quoi}).`, refs: [s.ref] }); return null; }
+          return d;
+        }).filter(Boolean);
+        s.cP = capt(P.porte, "le contact de sa porte");
+        s.vents = liste(P.ventilateurs, "ventilateur", "sa ventilation", "un ventilateur");
+        s.halos = liste(P.halogenes, "luminaire", "ses lampes halogènes", "un luminaire");
+        const mN = lien(P.neutre, "le point de mesure de son neutre");
+        s.mesN = mN && mN.sorte === "mesure" ? mN : null;
+        if (mN && !s.mesN) remarques.push({ niveau: "alerte", texte: `${nom} : ${mN.ref} n'est pas un point de mesure (le neutre de son afficheur).`, refs: [s.ref] });
       } else if (s.sorte === "station" || s.sorte === "spbe") {
         s.mots = [P.pompe1, P.pompe2, P.pompe3].map((r, k) => {
           const d = lien(r, `la pompe P${k + 1}`); if (!d) return null;
@@ -1218,12 +1303,12 @@
     }
     /* pressostats, interrupteurs de niveau, thermostats : la partie opérative dont ils suivent la grandeur (réglage « po » ; vide :
        la seule qui a cette grandeur). Sans partie opérative, on les actionne à la main. */
-    const DONNE = { pression: /^(chaudiere|surpresseur)$/, niveau: /^(chaudiere|cuve|station|injection)$/, temperature: /^(chaudiere|four)$/ };
+    const DONNE = { pression: /^(chaudiere|surpresseur)$/, niveau: /^(chaudiere|cuve|station|injection)$/, temperature: /^(chaudiere|four|harmotris)$/ };
     function valeurGrandeur(s, g) {   // bar, % du tube de niveau (de la cuve), °C
       if (!s) return null;
       if (g === "pression") return s.sorte === "chaudiere" || s.sorte === "surpresseur" ? s.pres : null;
       if (g === "niveau") return /^(chaudiere|cuve|station)$/.test(s.sorte) ? s.niv * 100 : s.sorte === "injection" ? s.bidon : null;   // injection : le bidon de produit
-      if (g === "temperature") return s.sorte === "chaudiere" || s.sorte === "four" ? s.temp : null;
+      if (g === "temperature") return s.sorte === "chaudiere" || s.sorte === "four" || s.sorte === "harmotris" ? s.temp : null;
       return null;
     }
     for (const d of grandeurs) {
@@ -1310,6 +1395,8 @@
             poser(s.cpt, r >= 0.7 * per - 1e-6);
             if (!av && s.cpt.actionne) s.imp++;
           }
+        } else if (s.sorte === "harmotris") {   // le contact de porte : actionné porte ouverte
+          if (s.cP) poser(s.cP, !!s.porte);
         } else if (s.sorte === "montecharge") {
           const hAv = !!(s.cH && s.cH.actionne), bAv = !!(s.cB && s.cB.actionne);
           if (s.cB) poser(s.cB, s.cB.actionne ? s.pos < 0.05 - E : s.pos <= 0.04 + E);
@@ -1447,6 +1534,8 @@
           integrerChaudiere(s, dt);
         } else if (s.sorte === "salle") {
           integrerSalle(s, dt);
+        } else if (s.sorte === "harmotris") {
+          integrerHarmotris(s, dt);
         } else if (s.sorte === "injection") {
           s.vol += (s.debit / 3600) * (dt / 1000);   // m³
         } else if (s.sorte === "silo") {
@@ -1526,6 +1615,23 @@
       s.temp = clamp(s.temp + (apport - pertes) * k, -20, 60);
       s.pic = Math.max(s.pic, s.temp); s.creux = Math.min(s.creux, s.temp);
       if (Math.round(s.temp * 10) !== avant) sale = true;   // la mesure a changé d'un dixième de degré : l'automate la relit
+    }
+    /* le banc Harmotris : les lampes halogènes chauffent le coffret (leur puissance, gradateur compris) ; ses parois et ses
+       ventilateurs en marche le refroidissent ; le thermostat de surveillance (60 °C) suit cette température. Le conducteur neutre
+       s'échauffe comme le carré de son courant (les harmoniques de rang 3 s'y ajoutent) : l'afficheur « température du neutre ». */
+    function integrerHarmotris(s, dt) {
+      const ta = clamp(Number(M.parametres(s.principal).ambiante) || 25, 0, 45);
+      let q = 0;
+      for (const d of s.halos) if (d.alim && !d.grille) q += Math.max(0, Number(M.parametres(d.principal).watts) || 0) * Math.max(1, Number(M.parametres(d.principal).nb) || 1) * fracLum(d);
+      const nv = s.vents.filter((d) => d.alim && !d.grille).length, gt = HARMO_TH.g0 + HARMO_TH.gv * nv;
+      s.chaleur = q; s.ventiles = nv;
+      s.temp = clamp(s.temp + ((q - gt * (s.temp - ta)) / HARMO_TH.C) * (dt / 1000), -10, 150);
+      const H = s.mesN ? calculerHarmo() : null, pN = H && H.points[s.mesN.ref];
+      s.iN = pN && pN.iN != null ? pN.iN : 0;
+      s.tN += (ta + HARMO_TH.kn * s.iN * s.iN - s.tN) * (1 - Math.exp(-dt / HARMO_TH.tauN));
+      const chaud = s.temp >= 55;
+      if (chaud && !s.chaudDit) log("alerte", `Il fait ${Math.round(s.temp)} °C dans le coffret ${s.ref} : ${nv ? "la ventilation ne suffit plus" : "les ventilateurs ne tournent pas"}. Le thermostat de surveillance va couper.`, { refs: [s.ref] });
+      s.chaudDit = chaud || (s.chaudDit && s.temp > 50);
     }
     function integrerSpbe(s, dt) {
       const h = dt / 1000, q = s.mots.map((m, k) => debitSpbe(m, k));
@@ -1712,7 +1818,7 @@
         unite: s.sorte === "four" ? "°C" : s.sorte === "cuve" ? "%" : "bar" };
     }
     function prochainSysteme(s) {
-      if (s.sorte === "surpresseur" || s.sorte === "four" || s.sorte === "chaudiere" || s.sorte === "injection" || s.sorte === "silo" || s.sorte === "spbe" || s.sorte === "salle") return Infinity;   // continu : avancer() va par petits pas (continu())
+      if (s.sorte === "surpresseur" || s.sorte === "four" || s.sorte === "chaudiere" || s.sorte === "injection" || s.sorte === "silo" || s.sorte === "spbe" || s.sorte === "salle" || s.sorte === "harmotris") return Infinity;   // continu : avancer() va par petits pas (continu())
       if (bande(s)) {   // le prochain bord de caisse devant le capteur, dans un sens ou dans l'autre ; et la course du vérin
         let te = Infinity;
         const vt = vitCible(s, true), vm = Math.max(Math.abs(s.vit), Math.abs(vt));
@@ -1906,7 +2012,7 @@
       }
     }
     // une régulation qui tourne, ou un surpresseur qui vit : avancer() va par pas de 50 ms au plus
-    const continu = () => regulateurs.some((d) => d.alim && !d.grille) || systemes.some((s) => s.sorte === "salle") || systemes.some((s) => s.sorte === "spbe" && spbeBouge(s)) || systemes.some((s) => s.sorte === "injection" && s.debit > 0) || systemes.some((s) => s.sorte === "silo" && (tourne(s.mot) || Math.abs((s.ev && s.ev.alim && !s.ev.grille ? 1 : 0) - s.r) > 1e-9)) || systemes.some((s) => s.sorte === "chaudiere" && (s.temp > 20.05 || s.hf > 1e-3 || s.purge || tourne(s.mot) || flammeDe(s.br))) || systemes.some((s) => s.sorte === "four" && (s.chauffe || Math.abs(s.temp - (Number(M.parametres(s.principal).depart) || 20)) > 0.05)) || variateurs.some((d) => d.origine === "PID" && d.alim && !d.defaut && d.ordre !== 0) || systemes.some((s) => s.sorte === "surpresseur" && (s.vitP > 0 || tourne(s.mot) || (s.pres > 1e-3 && s.conso > 0)));
+    const continu = () => regulateurs.some((d) => d.alim && !d.grille) || systemes.some((s) => s.sorte === "salle" || s.sorte === "harmotris") || systemes.some((s) => s.sorte === "spbe" && spbeBouge(s)) || systemes.some((s) => s.sorte === "injection" && s.debit > 0) || systemes.some((s) => s.sorte === "silo" && (tourne(s.mot) || Math.abs((s.ev && s.ev.alim && !s.ev.grille ? 1 : 0) - s.r) > 1e-9)) || systemes.some((s) => s.sorte === "chaudiere" && (s.temp > 20.05 || s.hf > 1e-3 || s.purge || tourne(s.mot) || flammeDe(s.br))) || systemes.some((s) => s.sorte === "four" && (s.chauffe || Math.abs(s.temp - (Number(M.parametres(s.principal).depart) || 20)) > 0.05)) || variateurs.some((d) => d.origine === "PID" && d.alim && !d.defaut && d.ordre !== 0) || systemes.some((s) => s.sorte === "surpresseur" && (s.vitP > 0 || tourne(s.mot) || (s.pres > 1e-3 && s.conso > 0)));
     function integrer(dt) {
       for (const d of variateurs) { if (d.tr && d.alim) d.ai3 = d.tr.mA; pid(d, dt); }
       for (const d of regulateurs) regPID(d, dt);
@@ -2024,7 +2130,7 @@
     }
     // des contacts qui suivent une grandeur continue (ou les capteurs du silo, l'émetteur d'impulsions du compteur d'eau) :
     // s'ils basculent en route, on réévalue aussitôt, sans attendre la fin du pas
-    const suitGrandeurs = grandeurs.length > 0 || afficheurs.length > 0 || rm4s.length > 0 || systemes.some((s) => s.sorte === "silo" || s.sorte === "injection" || s.sorte === "salle");
+    const suitGrandeurs = grandeurs.length > 0 || afficheurs.length > 0 || rm4s.length > 0 || systemes.some((s) => s.sorte === "silo" || s.sorte === "injection" || s.sorte === "salle" || s.sorte === "harmotris");
     // un moteur qui démarre (ou va démarrer) : on avance par pas de 0,1 s au plus, pour suivre sa pointe de courant
     const demarrage = () => moteurs.some(({ d }) => (d.etatM === "marche" || d.etatM === "surtension") && (d.dem || (!d.tourne && Math.abs(d.w) < 0.05)));
     function avancer(ms) {
@@ -2044,7 +2150,21 @@
     function action(ref, quoi, valeur) {
       const d = dev[ref]; if (!d) return false;
       const S = d.sorte;
-      if (d.pilote && /^(appuyer|relacher|basculer)$/.test(quoi)) return false;   // c'est le chariot ou l'eau qui l'actionne
+      if (d.pilote && /^(appuyer|relacher|basculer)$/.test(quoi)) return false;
+      // un disjoncteur à bobine à manque de tension ne se ferme pas tant qu'elle n'est pas alimentée
+      if (S === "disjoncteur" && d.mn && !d.alim && !d.ferme && /^(basculer|fermer|rearmer)$/.test(quoi)) {
+        log("alerte", `${d.ref} ne se ferme pas : sa bobine à manque de tension (MN) n'est pas alimentée. La chaîne de sécurité est ouverte : cherche pourquoi.`, { refs: [d.ref] });
+        return false;
+      }
+      if (S === "harmotris" && quoi === "porte") {   // la porte du coffret
+        d.porte = valeur == null ? !d.porte : !!valeur; log("info", `Porte du coffret ${d.ref} ${d.porte ? "ouverte" : "fermée"}.`, { refs: [d.ref] });
+        appliquerCapteurs(); evaluer(); return true;
+      }
+      if (S === "mesure" && quoi === "cavalier") {   // enlever (ou remettre) le cavalier d'un conducteur : sans lui, le circuit est ouvert
+        const k = clamp(Math.round(Number(valeur) || 0), 0, 3); d.cav[k] = !d.cav[k];
+        log("info", `${d.ref} : cavalier ${k + 1} ${d.cav[k] ? "remis en place" : "enlevé : ce conducteur est ouvert"}.`, { refs: [d.ref] });
+        evaluer(); return true;
+      }   // c'est le chariot ou l'eau qui l'actionne
       if (quoi === "voiture") {   // barrière : une voiture arrive (5 au plus sur la voie)
         if (S !== "barriere" || d.voitures.length >= 5) return false;
         const der = d.voitures[d.voitures.length - 1];
@@ -2117,7 +2237,7 @@
         log(v ? "alerte" : "info", v ? `Panne : la tige du vérin de ${d.ref} est bloquée.` : `Panne réparée : la tige du vérin de ${d.ref} bouge de nouveau.`, { refs: [d.ref] });
       } else if (quoi === "regler") {   // potentiomètre, ou molette du variateur : valeur de 0 à 1
         const v = clamp(Number(valeur) || 0, 0, 1);
-        if (S === "potentiometre") d.pos = v; else if (S === "variateur") d.molette = v; else if (S === "cuve" || S === "station" || S === "surpresseur" || S === "chaudiere") d.conso = v;
+        if (S === "potentiometre" || S === "gradateur") d.pos = v; else if (S === "variateur") d.molette = v; else if (S === "cuve" || S === "station" || S === "surpresseur" || S === "chaudiere") d.conso = v;
         else if (S === "injection") d.debit = clamp(Number(valeur) || 0, 0, 200);   // l'injection : le débit d'eau en m³/h (pas de 0 à 1)
         else return false;
       } else if (quoi === "run" || quoi === "stop") { if (S !== "automate") return false; d.run = quoi === "run"; }
@@ -2195,6 +2315,7 @@
         if (S === "automate") d.run = !d.run;
         else if (S === "commutateur") d.pos = (d.pos + 1) % M.positions(d.principal).length;
         else if (S === "telerupteur") { d.bascule = !d.bascule; log("info", `${d.ref} basculé à la main (sa manette).`, { refs: [d.ref] }); }
+        else if (S === "gradateur") d.on = !d.on;
         else if (S === "bouton") d.maintenu = !d.maintenu;
         else if (MULTI.has(S)) d.actionne = !d.actionne;
         else if (S === "sectionneur" || S === "disjoncteur" || S === "disj_moteur" || S === "differentiel") { if (d.ferme) d.ferme = false; else { d.ferme = true; d.declenche = false; } }
@@ -2261,7 +2382,7 @@
       const { uf, m } = dernier;
       if (defaut) L.push({ niveau: "erreur", texte: "Court-circuit : l'alimentation est coupée. Corrige le schéma, puis « Remettre le courant ».", refs: [] });
       for (const ch of charges) {
-        const d = ch.d, quoi = ch.sorte === "voyant" ? "Le voyant" : ch.sorte === "transfo" ? "Le primaire du transformateur" : ch.sorte === "capteur3" ? "Le capteur" : ch.sorte === "ev" ? "La bobine de l'électrovanne" : ch.sorte === "frein" ? "La bobine du frein" : ch.sorte === "module" ? "Le module de sécurité" : ch.sorte === "rm4" ? "Le relais de niveau" : ch.sorte === "alim24" ? "L'alimentation 24 V" : ch.sorte === "chauffage" ? "La résistance chauffante" : ch.sorte === "ssr" ? "L'entrée du relais statique" : ch.sorte === "regulateur" ? "Le régulateur" : ch.sorte === "bruleur" ? "Le brûleur" : ch.sorte === "afficheur" ? "L'afficheur" : ch.sorte === "klaxon" ? "L'avertisseur sonore" : NOM_RECEPTEUR[ch.sorte] || (ch.d.sorte === "telerupteur" ? "La bobine du télérupteur" : "La bobine");
+        const d = ch.d, quoi = ch.sorte === "voyant" ? "Le voyant" : ch.sorte === "transfo" ? "Le primaire du transformateur" : ch.sorte === "capteur3" ? "Le capteur" : ch.sorte === "ev" ? "La bobine de l'électrovanne" : ch.sorte === "frein" ? "La bobine du frein" : ch.sorte === "module" ? "Le module de sécurité" : ch.sorte === "rm4" ? "Le relais de niveau" : ch.sorte === "alim24" ? "L'alimentation 24 V" : ch.sorte === "chauffage" ? "La résistance chauffante" : ch.sorte === "ssr" ? "L'entrée du relais statique" : ch.sorte === "regulateur" ? "Le régulateur" : ch.sorte === "bruleur" ? "Le brûleur" : ch.sorte === "afficheur" ? "L'afficheur" : ch.sorte === "klaxon" ? "L'avertisseur sonore" : ch.sorte === "transfo3" ? "Le primaire du transformateur" : ch.sorte === "mn" ? "La bobine à manque de tension de" : NOM_RECEPTEUR[ch.sorte] || (ch.d.sorte === "telerupteur" ? "La bobine du télérupteur" : "La bobine");
         if (ch.coupee) continue;
         if (d.grille) { L.push({ niveau: "erreur", texte: ch.sorte === "capteur3" ? `Le capteur ${d.ref} est détruit (mauvaise tension).` : `${quoi} ${d.ref} a grillé (mauvaise tension).`, refs: [d.ref] }); continue; }
         const j = jugerCharge(ch, uf, m);
@@ -2272,6 +2393,7 @@
         if (j.etat === "faible") L.push({ niveau: "alerte", texte: `${quoi} ${d.ref} (${txtTension(ch.cote)}) ne reçoit que ${txtTension(j.u)} : ${ch.sorte === "voyant" ? "il ne s'allume pas" : "rien ne se passe"}.`, refs: [d.ref] });
         else if (j.etat === "nature") L.push({ niveau: "alerte", texte: `${quoi} ${d.ref} est prévu${ch.sorte === "bobine" || ch.sorte === "ev" || ch.sorte === "prise" ? "e" : ""} pour ${txtTension(ch.cote)} et reçoit ${txtTension(j.u)} : ça ne convient pas.`, refs: [d.ref] });
         else if (j.etat === "sources") L.push({ niveau: "alerte", texte: `${quoi} ${d.ref} a ses deux bornes sur deux alimentations différentes : il n'y a pas de tension entre elles.`, refs: [d.ref] });
+        else if (j.etat === "phase") L.push({ niveau: "alerte", texte: `Le transformateur ${d.ref} ne reçoit pas ses trois phases : son secondaire n'a pas de tension.`, refs: [d.ref] });
       }
       for (const ch of charges) if (ch.sorte === "prise" && ch.d.alim && !ch.d.terre) L.push({ niveau: "alerte", texte: `La prise ${ch.d.ref} n'est pas reliée à la terre (sa borne PE) : un appareil à carcasse métallique branché dessus serait dangereux en cas de défaut.`, refs: [ch.d.ref] });
       for (const { d } of moteurs) {
@@ -2339,6 +2461,10 @@
       }
       for (const d of regulateurs) if (d.alim && !d.grille && !d.sonde) L.push({ niveau: "alerte", texte: `${d.ref} n'a pas de sonde : il affiche « ---- » et ne chauffe pas. Les deux fils de la sonde PT100 vont sur T1 et T2.`, refs: [d.ref] });
       for (const s of systemes) if (s.sorte === "four" && s.porte) L.push({ niveau: "info", texte: `La porte du four ${s.ref} est ouverte : il perd sa chaleur.`, refs: [s.ref] });
+      for (const s of systemes) if (s.sorte === "harmotris") {
+        if (s.porte) L.push({ niveau: "info", texte: `La porte du coffret ${s.ref} est ouverte${s.cP ? ` (${s.cP.ref} est actionné)` : ""}.`, refs: [s.ref] });
+        if (s.temp >= 55) L.push({ niveau: "alerte", texte: `Il fait ${Math.round(s.temp)} °C dans le coffret ${s.ref} : ${s.ventiles ? "la ventilation ne suffit plus" : "ses ventilateurs ne tournent pas"}.`, refs: [s.ref] });
+      }
       for (const s of systemes) if (s.sorte === "chaudiere") {
         if (s.asec) L.push({ niveau: "erreur", texte: `DANGER : le brûleur ${s.br ? s.br.ref : ""} chauffe la chaudière ${s.ref} sans eau (niveau ${Math.round(s.niv * 100)} %). Les sécurités de niveau très bas doivent couper le brûleur.`, refs: [s.ref] });
         if (s.soupape) L.push({ niveau: "erreur", texte: `La soupape de sécurité de la chaudière ${s.ref} souffle : la pression a atteint sa pression d'ouverture. Le pressostat de sécurité doit couper le brûleur avant.`, refs: [s.ref] });
@@ -2395,7 +2521,7 @@
       if (cale) L.push({ niveau: "erreur", texte: "Le groupe électrogène a calé : plus aucune tension. Limite la pointe de courant au démarrage (étoile-triangle, démarreur progressif, variateur), puis « Tout remettre à zéro ».", refs: [] });
       for (const d of appareils) {
         if (d.sorte === "thermique" && d.declenche) L.push({ niveau: "alerte", texte: `${d.ref || "Le relais thermique"} a déclenché : « Réarmer » quand le défaut est réglé.`, refs: [d.ref] });
-        if ((d.sorte === "disjoncteur" || d.sorte === "disj_moteur") && d.declenche) L.push({ niveau: "alerte", texte: `${d.ref} a déclenché : « Réarmer » quand le défaut est réglé.`, refs: [d.ref] });
+        if ((d.sorte === "disjoncteur" || d.sorte === "disj_moteur") && d.declenche) L.push({ niveau: "alerte", texte: d.mn && !d.alim ? `${d.ref} a déclenché, et sa bobine à manque de tension (MN) n'est pas alimentée : il ne se refermera qu'une fois la chaîne de sécurité fermée (porte, arrêt d'urgence, thermostat…).` : `${d.ref} a déclenché : « Réarmer » quand le défaut est réglé.`, refs: [d.ref] });
         if (d.sorte === "fusible" && d.fondu) L.push({ niveau: "alerte", texte: `Le fusible ${d.ref} a fondu : « Remplacer » quand le défaut est réglé.`, refs: [d.ref] });
         if (d.sorte === "sectionneur" && d.fondus.some(Boolean)) L.push({ niveau: "alerte", texte: `Des fusibles de ${d.ref} ont fondu : « Remplacer » quand le défaut est réglé.`, refs: [d.ref] });
       }
@@ -2406,7 +2532,7 @@
       const noeuds = new Array(NB).fill(null);
       if (dernier) {
         const { uf, m } = dernier;
-        for (let i = 0; i < NB; i++) { const e = m.get(uf.find(i)); noeuds[i] = e ? (e.size === 1 ? e.values().next().value : "!") : null; }
+        for (let i = 0; i < NB; i++) { const e = m.get(uf.find(i)); noeuds[i] = e ? potEns(e) || "!" : null; }
       }
       for (const c of condValides) {
         if (c.court || c.iso) continue;
@@ -2420,7 +2546,7 @@
         const o = pieceEtat[pc.id] || (pieceEtat[pc.id] = {});
         o.actionne = actionne(d);
         if (A_BOBINE.has(d.sorte) && M.BOBINES.indexOf(pc.type) >= 0) { o.alim = d.alim; o.grille = d.grille; o.prog = progression(d); o.vibre = vibrentAvant.has(d.cle); o.tempo = d.sorte === "travail" || d.sorte === "repos"; o.soude = !!d.soude; if (d.sorte === "telerupteur") o.bascule = !!d.bascule; }
-        if (RECEPTEURS_SIMPLES.has(d.sorte)) Object.assign(o, { alim: d.alim, grille: d.grille, secours: !!d.secours, charge: !!d.charge, terre: d.terre });
+        if (RECEPTEURS_SIMPLES.has(d.sorte)) Object.assign(o, { alim: d.alim, grille: d.grille, secours: !!d.secours, charge: !!d.charge, terre: d.terre, lum: d.sorte === "luminaire" ? fracLum(d) : null });
         else if (d.sorte === "module") Object.assign(o, { alim: d.alim, grille: d.grille, sorties: d.sorties, c1: d.c1, c2: d.c2, r: d.r, discord: d.discord });
         else if (d.sorte === "alim24") Object.assign(o, { alim: d.alim, grille: d.grille });
         else if (d.sorte === "rm4") Object.assign(o, { alim: d.alim, grille: d.grille, eau: d.eau, dans: d.dans, rel: actionne(d), inverse: !!d.inverse, sensib: d.sensib, lie: d.poRef, elec: d.elec });
@@ -2477,7 +2603,13 @@
           danger: d.danger, mot: d.mot ? d.mot.ref : null });
         if (pc.type === "capteur3") Object.assign(o, { alim: d.alim, grille: d.grille });
         if (d.sorte === "commutateur") o.position = M.positions(d.principal)[d.pos] || "";
-        if (d.sorte === "transfo3") Object.assign(o, { itPhase: d.itPhase, itDouble: d.itDouble });
+        if (d.sorte === "transfo3") Object.assign(o, { itPhase: d.itPhase, itDouble: d.itDouble }, d.dyn ? { alim: !!d.alim, grille: !!d.grille, dyn: true } : {});
+        if (d.sorte === "gradateur") Object.assign(o, { on: d.on, pos: d.pos, grille: d.grille });
+        if (d.sorte === "mesure") o.cav = d.cav.slice();
+        if (d.sorte === "disjoncteur" && d.mn) Object.assign(o, { mn: true, mnAlim: !!d.alim });
+        if (d.sorte === "harmotris") Object.assign(o, { po: 1, temp: d.temp, tN: d.tN, iN: d.iN, porte: !!d.porte, chaleur: d.chaleur, ventiles: d.ventiles, cp: ac(d.cP), cpRef: d.cP ? d.cP.ref : null,
+          th: grandeurs.filter((x) => x.pilote === d).map((x) => ({ ref: x.ref, seuil: Number(M.parametres(x.principal).seuil) || 0, on: !!x.actionne })),
+          halos: (d.halos || []).map((x) => ({ ref: x.ref, on: !!x.alim, f: fracLum(x), w: Number(M.parametres(x.principal).watts) || 0 })), vents: (d.vents || []).map((x) => ({ ref: x.ref, on: !!x.alim })), mesN: d.mesN ? d.mesN.ref : null });
         if (d.sorte === "salle") Object.assign(o, { po: 1, temp: d.temp, tLue: d.tLue, vitesse: d.vitesse, souffle: d.souffle,
           chauffe: d.chauffe, public: d.public, ext: d.ext, consigne: d.consigne, ecart: d.ecart, hyst: d.hyst, lampes: d.lampes, sansAir: d.sansAir,
           extr: d.extr ? d.extr.ref : null, souf: d.souf ? d.souf.ref : null, api: d.api ? d.api.ref : null, apiActif: !!(d.api && d.api.actif), mA: d.tr ? d.tr.mA : null, trAlim: !!(d.tr && d.tr.alim) });
@@ -2493,7 +2625,9 @@
           "vit", "butee", "butees", "niv", "conso", "deborde", "debords", "vide", "envers", "piloteRef", "bloque", "vues", "bac", "entrees", "r", "bac1", "bac2", "cote", "coince",
           "passees", "chocs", "surVoiture", "porte", "dangers", "danger", "brusques", "main", "alarme", "pointe", "dem", "sorties", "discord", "soude", "c1", "c2", "glisse", "glissades", "contreFrein", "forcages", "chutes",
           "pres", "vitP", "pic", "creux", "ecart", "mA", "x", "ai3", "pv", "pidU", "pidE", "pidI", "temp", "tvue", "chauffe", "sortie", "u",
-          "verrou", "val", "err", "r1", "r2", "purge", "soupape", "soupapes", "asec", "asecs", "noye", "nPic", "nCreux", "alimente", "bascule", "secours", "debit", "vol", "prod", "bidon", "imp", "coups", "entree", "sec"]) if (d[k] !== undefined) o[k] = Array.isArray(d[k]) ? d[k].slice() : d[k];
+          "verrou", "val", "err", "r1", "r2", "purge", "soupape", "soupapes", "asec", "asecs", "noye", "nPic", "nCreux", "alimente", "bascule", "secours", "debit", "vol", "prod", "bidon", "imp", "coups", "entree", "sec",
+          "on", "cav", "tN", "iN", "chaleur", "ventiles"]) if (d[k] !== undefined) o[k] = Array.isArray(d[k]) ? d[k].slice() : d[k];
+        if (d.sorte === "disjoncteur" && d.mn) o.mn = true;
         if (d.sorte === "barriere") o.voitures = d.voitures.length;
         if (d.sorte === "pompedos") o.ko = !!d.ko;
         if (d.sorte === "teletrans") { o.ko = !!d.ko; o.entrees = d.entrees.slice(); o.alarmes = d.alarmes; }
@@ -2547,7 +2681,7 @@
     function vu(n) {   // le potentiel d'un point, vu par le voltmètre
       if (!dernier || n < 0) return { k: "air" };
       const { uf, m } = dernier, r0 = uf.find(n), e0 = m.get(r0);
-      if (e0 && e0.size) return e0.size > 1 ? { k: "court" } : { k: "pot", p: e0.values().next().value };
+      if (e0 && e0.size) { const p0 = potEns(e0); return p0 ? { k: "pot", p: p0 } : { k: "court" }; }
       const va = vNoeud(uf, m, n, null, 0);
       if (typeof va === "number" && !Number.isNaN(va)) return { k: "dc", v: va };
       const vus = new Set([r0]), file = [r0], pots = new Set();   // point en l'air : on regarde à travers les récepteurs
@@ -2558,7 +2692,7 @@
           if (autre < 0 || vus.has(autre)) continue;
           vus.add(autre);
           const e = m.get(autre);
-          if (e && e.size) { for (const p of e) pots.add(p); continue; }
+          if (e && e.size) { const p1 = potEns(e); if (p1) pots.add(p1); else for (const p of e) pots.add(p); continue; }
           file.push(autre);
         }
       }
@@ -2575,6 +2709,7 @@
       if (i.net === "DC") return { re: p === "+24" ? 24 : 0, im: 0, sys: "DC" };
       if (i.net.indexOf("T:") === 0) return { re: i.chaud ? i.v : 0, im: 0, sys: i.net };
       if (i.net.indexOf("V:") === 0) return Object.assign(pol(230 * clamp(Math.abs((i.var && i.var.fs) || 0) / 50, 0, 1), [0, -120, 120][i.ph]), { sys: i.net });
+      if (i.net.indexOf("Y:") === 0) return Object.assign(i.chaud ? pol(i.v / Math.sqrt(3), [0, -120, 120][i.ph] + 30) : { re: 0, im: 0 }, { sys: i.net });   // Dyn11 : en avance de 30°
       return null;
     }
     function phasorDe(X) {
@@ -2640,6 +2775,8 @@
       if (ch.sorte === "prise") { const w = Number(M.parametres(ch.pc).charge) || 0; return w > 0 ? U * U / w : Infinity; }   // l'appareil branché ; luminaire et BAES : de l'électronique (OL)
       if (ch.sorte === "ev") return (c.ac ? 0.2 : 1) * U * U / 5;
       if (ch.sorte === "transfo") return 0.04 * U * U / 100;
+      if (ch.sorte === "mn") return 0.1 * U * U / 5;
+      if (ch.sorte === "ventilateur") return 0.3 * U * U / Math.max(1, Number(M.parametres(ch.pc).watts) || 40);
       return Infinity;
     }
     function resistance(a, b) {
@@ -2687,6 +2824,7 @@
       const i = info(p); if (!i) return null;
       if (i.net === "R" || i.net.indexOf("V:") === 0) return i.chaud ? pol(230, ANG_PH[i.ph] || 0) : { re: 0, im: 0 };
       if (i.net.indexOf("T:") === 0) return i.chaud ? { re: i.v, im: 0 } : { re: 0, im: 0 };
+      if (i.net.indexOf("Y:") === 0) return i.chaud ? pol(i.v / RAC3, (ANG_PH[i.ph] || 0) + 30) : { re: 0, im: 0 };
       if (i.net === "DC") return i.chaud ? { re: 24, im: 0 } : { re: 0, im: 0 };
       return { re: 0, im: 0 };
     }
@@ -2742,6 +2880,7 @@
         else if (pc.type === "reseau") for (const id of ["L1", "L2", "L3", "N", "PE"]) ajSrc(pc, id, id);
         else if (pc.type === "transfo" && d && d.pots) { ajSrc(pc, "s2", d.pots[0]); ajSrc(pc, "s1", d.pots[1]); }
         else if ((pc.type === "variateur" || pc.type === "demarreur") && d && d.k) { ["U", "V", "W"].forEach((b) => ajSrc(pc, b, d.k + ":" + b)); ajSrc(pc, "P24", "+24"); ajSrc(pc, "COM", "0V"); }
+        else if (pc.type === "transfo3" && d && d.dyn) { ["U", "V", "W"].forEach((b) => ajSrc(pc, "2" + b, d.k + ":" + b)); ajSrc(pc, "2N", d.k + ":N"); }
       }
       // ce que chaque borne fait entrer (phaseurs)
       const inj = [], bornes = {};
@@ -2750,17 +2889,23 @@
       const dipole = (pc, b1, b2, A, phi) => { const g = argDiff(pot(nd(pc, b1)), pot(nd(pc, b2))); if (!g) return; const I = pol(A, g.deg - phi); entre(pc, b1, I); entre(pc, b2, neg(I)); };
       const VA = { bobine: (pc) => (pc.type === "bobine" ? 8 : 3), voyant: () => 1.5, ev: () => 5, capteur3: () => 0.36, module: () => 3, frein: () => 40, ssr: () => 0.3, regulateur: () => 5, chauffage: (pc) => (Number(M.parametres(pc).puissance) || 2) * 1000,
         klaxon: () => 10, afficheur: () => 4, bruleur: (pc) => { const d = devDe.get(pc.id); return d && flammeDe(d) ? 250 : 180; },   // brûleur : son ventilateur, et l'allumage
-        luminaire: (pc) => { const P = M.parametres(pc); return Math.max(1, Number(P.watts) || 36) * Math.max(1, Number(P.nb) || 1) / 0.95; }, prise: (pc) => Number(M.parametres(pc).charge) || 0, baes: () => 2, pompedos: () => 30, teletrans: () => 10 };
+        luminaire: (pc) => { const P = M.parametres(pc); return Math.max(1, Number(P.watts) || 36) * Math.max(1, Number(P.nb) || 1) / 0.95 * fracLum(devDe.get(pc.id)); }, prise: (pc) => Number(M.parametres(pc).charge) || 0, baes: () => 2, pompedos: () => 30, teletrans: () => 10,
+        mn: () => 8, ventilateur: (pc) => Number(M.parametres(pc).watts) || 40 };
       const secondaire = new Map();   // transformateur : la puissance de ce qu'il alimente
       for (const ch of charges) {
-        if (!ch.d.alim || ch.sorte === "transfo") continue;
-        const va = VA[ch.sorte](ch.pc), phi = ch.sorte === "voyant" || ch.sorte === "chauffage" || ch.sorte === "prise" || ch.sorte === "baes" || ch.sorte === "teletrans" || !ch.cote.ac ? 0 : ch.sorte === "luminaire" ? 18 : ch.sorte === "pompedos" ? 30 : 60;   // luminaire LED : cos φ 0,95
+        if (!ch.d.alim || ch.sorte === "transfo" || ch.sorte === "transfo3" || !VA[ch.sorte]) continue;
+        const lumR = ch.sorte === "luminaire" && M.parametres(ch.pc).techno === "halogene";   // une lampe halogène : un courant en phase
+        const va = VA[ch.sorte](ch.pc), phi = ch.sorte === "voyant" || ch.sorte === "chauffage" || ch.sorte === "prise" || ch.sorte === "baes" || ch.sorte === "teletrans" || lumR || !ch.cote.ac ? 0 : ch.sorte === "luminaire" ? 18 : ch.sorte === "pompedos" ? 30 : ch.sorte === "ventilateur" ? 40 : 60;   // luminaire LED : cos φ 0,95
         if (!(va > 0)) continue;
         dipole(ch.pc, ch.b1, ch.b2, va / ch.cote.v, phi);
-        const p1 = pot(ch.n1) || "", p2 = pot(ch.n2) || "", k = [p1, p2].find((x) => x.indexOf("T:") === 0);
-        if (k) secondaire.set(k.replace(/[+-]$/, ""), (secondaire.get(k.replace(/[+-]$/, "")) || 0) + va);
+        const p1 = pot(ch.n1) || "", p2 = pot(ch.n2) || "", k = [p1, p2].find((x) => x.indexOf("T:") === 0 || x.indexOf("Y:") === 0);
+        if (k) { const kk = k.indexOf("Y:") === 0 ? k.replace(/:[UVWN]$/, "") : k.replace(/[+-]$/, ""); secondaire.set(kk, (secondaire.get(kk) || 0) + va); }
       }
       for (const ch of charges) if (ch.sorte === "transfo" && ch.d.alim) { const va = (secondaire.get("T:" + ch.d.cle) || 0) + 3; dipole(ch.pc, "p1", "p2", va / ch.cote.v, 30); }
+      for (const ch of charges) if (ch.sorte === "transfo3" && ch.d.alim && ch.d.k) {   // le primaire d'un Dyn : ce que prend son secondaire, sur les trois phases
+        const va = (secondaire.get(ch.d.k) || 0) + 20;
+        ["1U", "1V", "1W"].forEach((b) => { const g = argDiff(pot(nd(ch.pc, b)), "N"); if (g) entre(ch.pc, b, pol(va / (RAC3 * 400), g.deg - 20)); });
+      }
       // les moteurs
       const parVar = new Map(), parDS = new Map();
       for (const { pc, d } of moteurs) {
@@ -2828,8 +2973,132 @@
         tensions: pieces.reduce((o, pc) => { const q = {}; for (const b of M.bornesAbs(pc)) { const p = pot(nd(pc, b.id)), v = p ? vPh(p) : null; if (v) q[b.id] = v; } o[pc.id] = q; return o; }, {})
       };
     }
+    /* ----- les harmoniques : ce que lit l'analyseur de réseau à chaque point de mesure (harmo.js) -----
+       Le réseau de puissance est refait pour le calcul : les conducteurs fermés (fils, contacts, pôles) réunissent des nœuds ; les
+       selfs, les condensateurs, les cavaliers des points de mesure (1 mΩ), les charges résistives sont des impédances ; un
+       transformateur Dyn, trois enroulements couplés ; le réseau de la salle, trois f.é.m. derrière leur impédance (le neutre et la
+       terre aussi) ; les lampes, les ventilateurs, l'entrée d'un variateur (pont de diodes) tirent leur courant (sources de courant).
+       L'entrée d'un variateur : ses bosses de courant s'élargissent avec la réactance en amont (sa self de ligne, la self
+       anti-harmonique), calculée sur le réseau lui-même ; sa puissance suit sa vitesse (moteur peu chargé). */
+    const mesures = appareils.filter((d) => d.sorte === "mesure" && d.principal), gradateurs = appareils.filter((d) => d.sorte === "gradateur" && d.principal);
+    const ANG_H = [0, -120, 120];
+    let cacheH = null;
+    function cleHarmo() {
+      let x = coupe || cale || defaut ? "x" : "";
+      for (const c of condValides) x += c.ferme() ? "1" : "0";
+      x += "|"; for (const ch of charges) x += ch.d.alim ? "1" : "0";
+      for (const d of gradateurs) x += "|" + (d.on ? 1 : 0) + ":" + Math.round(d.pos * 200);
+      for (const d of variateurs) x += "|" + Math.round(Math.abs(d.fs)) + (d.alim ? "a" : "");
+      return x;
+    }
+    function calculerHarmo() {
+      if (!HA) return null;
+      if (!dernier) evaluer();
+      const cle = cleHarmo();
+      if (cacheH && cacheH.cle === cle) return cacheH.r;
+      const W = HA.W, uf = new UF(NB);
+      for (const c of condValides) if (!c.imp && !c.mes && c.ferme()) uf.union(c.n1, c.n2);
+      const rac = (n) => (n < 0 ? -1 : uf.find(n));
+      const Z = [], SRC = [], TR = [], CH = [], VARS = [], brMes = new Map();
+      if (!coupe && !cale && !defaut) for (const pc of pieces) {   // le réseau de la salle (et ses repères de potentiel)
+        const P = M.parametres(pc);
+        const src = (b, pot) => {
+          const n = nd(pc, b); if (n < 0) return;
+          const k = { L1: 0, L2: 1, L3: 2 }[pot];
+          if (pot === "PE") SRC.push({ a: rac(n), e: () => [0, 0], z: () => [RES_H.terre, 0] });
+          else SRC.push({ a: rac(n), e: (h) => (h === 1 && k != null ? HA.pol(230, (ANG_H[k] * Math.PI) / 180) : [0, 0]), z: (h) => [RES_H.r, RES_H.x * h] });
+        };
+        if (pc.type === "reseau") for (const id of ["L1", "L2", "L3", "N", "PE"]) src(id, id);
+        else if (pc.type === "alim" && /^(L|N|L1|L2|L3|PE)$/.test(P.pot)) src("a", POT_ALIM[P.pot]);
+      }
+      for (const c of condValides) if (c.ferme()) {
+        if (c.imp) { const L = c.imp.mH / 1000, R = Math.max(0.02, (W * L) / 25); Z.push({ a: rac(c.n1), b: rac(c.n2), z: (h) => [R, W * L * h] }); }
+        else if (c.mes) { const e = { a: rac(c.n1), b: rac(c.n2), z: () => [1e-3, 0] }; Z.push(e); brMes.set(c, e); }
+      }
+      for (const pc of pieces) if (pc.type === "condensateur" && !(panne && panne.piece === pc.id && !panne.sorte)) {
+        const C = Math.max(0.01, Number(M.parametres(pc).uF) || 1) * 1e-6;
+        Z.push({ a: rac(nd(pc, "a")), b: rac(nd(pc, "b")), z: (h) => [0.05, -1 / (W * C * h)] });
+      }
+      for (const ch of charges) {
+        if (ch.coupee || ch.d.grille || ch.n1 < 0 || ch.n2 < 0) continue;
+        const P = M.parametres(ch.pc), a = rac(ch.n1), b = rac(ch.n2);
+        if (ch.sorte === "prise") { const w = Number(P.charge) || 0; if (w > 0) Z.push({ a, b, z: () => [(230 * 230) / w, 0] }); }
+        else if (ch.sorte === "chauffage") { const u = ch.cote.v || 230, w = Math.max(1, (Number(P.puissance) || 2) * 1000); Z.push({ a, b, z: () => [(u * u) / w, 0] }); }
+        else if (!ch.d.alim) continue;
+        else if (ch.sorte === "luminaire") {   // la forme de son courant suit sa technologie (et son gradateur)
+          const d = ch.d, w = Math.max(0, Number(P.watts) || 0) * Math.max(1, Number(P.nb) || 1), t = P.techno || "led", gr = d.grad;
+          const forme = t === "halogene" ? (gr ? "gradateur" : "resistif") : t === "electronique" || t === "magnetique" ? t : "led";
+          CH.push({ a, b, S: HA.spectreRecepteur(forme, forme === "gradateur" ? w * fracGrad(gr.pos) : w, { pos: gr ? gr.pos : 1 }) });
+        } else if (ch.sorte === "ventilateur") CH.push({ a, b, S: HA.spectreRecepteur("moteur1", Math.max(1, Number(P.watts) || 40)) });
+      }
+      for (const d of variateurs) {   // l'entrée d'un variateur : un pont de diodes (et son condensateur)
+        if (!d.alim || d.grille || !d.principal) continue;
+        const ns = ["L1", "L2", "L3"].map((b) => rac(nd(d.principal, b)));
+        if (ns.some((x) => x < 0)) continue;
+        const mo = moteurs.find((x) => x.d.var === d), v = Math.abs(d.fs) / 50;
+        VARS.push({ d, ns, Pw: 40 + (mo && mo.d.etatM === "marche" ? 600 * v * v : 0) });
+      }
+      for (const pc of pieces) if (pc.type === "transfo3" && M.parametres(pc).couplage === "Dyn11") {   // Dyn11 : chaque enroulement du secondaire face à un enroulement du triangle
+        const d = devDe.get(pc.id); if (!d || d.grille) continue;
+        const P = M.parametres(pc), u2 = clamp(Number(P.u2) || 230, 24, 1000), S = Math.max(0.1, Number(P.kva) || 2) * 1000, ucc = clamp(Number(P.ucc) || 5, 1, 20) / 100;
+        const Zb = (u2 * u2) / S, zr = 0.6 * ucc * Zb, zx = 0.8 * ucc * Zb, N = 400 / (u2 / Math.sqrt(3)), n0 = rac(nd(pc, "2N"));
+        [["1U", "1V", "2U"], ["1V", "1W", "2V"], ["1W", "1U", "2W"]].forEach(([p1, p2, s1]) => TR.push({ p1: rac(nd(pc, p1)), p2: rac(nd(pc, p2)), s1: rac(nd(pc, s1)), s2: n0, N, z: (h) => [zr, zx * h] }));
+      }
+      // les nœuds utiles : ceux qu'on atteint depuis le réseau de la salle par des impédances ou un transformateur
+      const adj = new Map(), lier = (x, y) => { if (x < 0 || y < 0 || x === y) return; (adj.get(x) || adj.set(x, []).get(x)).push(y); (adj.get(y) || adj.set(y, []).get(y)).push(x); };
+      for (const e of Z) lier(e.a, e.b);
+      for (const tr of TR) { lier(tr.p1, tr.p2); lier(tr.s1, tr.s2); lier(tr.p1, tr.s1); }
+      const idx = new Map(), file = [];
+      for (const q of SRC) if (q.a >= 0 && !idx.has(q.a)) { idx.set(q.a, idx.size); file.push(q.a); }
+      for (let i = 0; i < file.length; i++) for (const y of adj.get(file[i]) || []) if (!idx.has(y)) { idx.set(y, idx.size); file.push(y); }
+      const I = (x) => (x >= 0 && idx.has(x) ? idx.get(x) : null);   // null : hors du réseau
+      const R = { n: idx.size, fuite: 1e-6, z: [], src: [], tr: [], ch: [] };
+      for (const e of Z) { const a = I(e.a), b = I(e.b); if (a == null || b == null) continue; e.a = a; e.b = b; e.ok = true; R.z.push(e); }
+      for (const q of SRC) { const a = I(q.a); if (a != null) R.src.push({ a, e: q.e, z: q.z }); }
+      for (const tr of TR) { const q = [tr.p1, tr.p2, tr.s1, tr.s2].map(I); if (!q.some((x) => x == null)) R.tr.push({ p1: q[0], p2: q[1], s1: q[2], s2: q[3], N: tr.N, z: tr.z }); }
+      for (const c of CH) { const a = I(c.a), b = I(c.b); if (a != null && b != null && a !== b) R.ch.push({ a, b, S: c.S, ref: [a, b] }); }
+      if (VARS.length && R.n) {   // la réactance vue par chaque variateur (un ampère tiré de sa borne L1, les f.é.m. éteintes)
+        const R0 = Object.assign({}, R, { src: R.src.map((q) => ({ a: q.a, e: () => [0, 0], z: q.z })) });
+        for (const v of VARS) {
+          const q = v.ns.map(I); if (q.some((x) => x == null)) continue;
+          const V0 = HA.resoudreRang(R0, 1, [{ a: q[0], b: -1, i: [1, 0] }]), X = Math.abs(V0[q[0]][1]);
+          const x = clamp((100 * X * v.Pw) / (3 * 230 * 230), 0.5, 12), S1 = HA.spectreRecepteur("pont6", v.Pw / 3, { x });
+          v.x = x;
+          q.forEach((a) => R.ch.push({ a, b: -1, S: S1, ref: [a, -1] }));
+        }
+      }
+      const sol = R.n ? HA.resoudre(R) : null;
+      // chaque point de mesure : par conducteur, la tension (par rapport à son neutre, ou à celui du réseau) et le courant (son cavalier)
+      const zero = () => { const S = {}; for (const h of HA.RANGS) S[h] = [0, 0]; return S; };
+      const vSpec = (i) => { const S = {}; for (const h of HA.RANGS) S[h] = sol && i != null ? sol.V[h][i] : [0, 0]; return S; };
+      const moins = (A, B) => { const S = {}; for (const h of HA.RANGS) S[h] = HA.sub(A[h], B[h]); return S; };
+      const nN = pcRes ? I(rac(nd(pcRes, "N"))) : null, points = {};
+      for (const d of mesures) {
+        const P = M.parametres(d.principal), L = condValides.filter((c) => c.mes && c.mes.d === d).sort((x, y) => x.i - y.i);
+        // la tension : par rapport au neutre du point ; sans neutre, à deux conducteurs (un circuit d'éclairage), entre les deux (le
+        // premier est le retour) ; sinon, par rapport au neutre du réseau
+        const cN = L.find((c) => c.mes.neutre), deux = !cN && L.length === 2, refV = cN ? I(rac(cN.n1)) : deux ? I(rac(L[0].n1)) : nN, VN = refV != null ? vSpec(refV) : zero();
+        const poles = L.map((c, k) => {
+          const e = brMes.get(c), top = I(rac(c.n1)), retour = deux && k === 0;
+          const Is = e && e.ok && sol ? (() => { const S = {}; for (const h of HA.RANGS) S[h] = HA.courantBranche(sol, e, h); return S; })() : zero();
+          const Vs = c.mes.neutre || top == null ? zero() : retour ? moins(VN, vSpec(I(rac(L[1].n1)))) : moins(vSpec(top), VN);
+          const pp = dernier ? potDe(dernier.uf, dernier.m, c.n1) : null;
+          return { i: c.i, neutre: c.mes.neutre, retour, nom: c.mes.neutre ? "N" : pp ? nomPot(pp) : "—", ouvert: !c.ferme(), V: Vs, I: Is, g: HA.grandeurs(Vs, Is) };
+        });
+        const ph = poles.filter((q) => !q.neutre && !q.retour), pN = poles.find((q) => q.neutre);
+        const tot = ph.reduce((a, q) => ({ P: a.P + q.g.P, Q: a.Q + q.g.Q1, S: a.S + q.g.S, D: a.D + q.g.D }), { P: 0, Q: 0, S: 0, D: 0 });
+        tot.lambda = tot.S > 1e-6 ? tot.P / tot.S : null;
+        const o = { ref: d.ref, nom: String(P.nom || "").trim(), poles, iN: pN ? HA.efficace(pN.I) : null, total: tot };
+        const pv = L.length && dernier ? potDe(dernier.uf, dernier.m, L[0].n1) : null, iv = pv && info(pv);   // en sortie d'un variateur : sa fréquence, sa tension
+        if (iv && iv.var) { const v = iv.var, mo = moteurs.find((x) => x.d.var === v), c0 = mo ? courantMoteur(mo.pc, mo.d) : null; o.variateur = { ref: v.ref, f: Math.abs(v.fs), U: 400 * clamp(Math.abs(v.fs) / 50, 0, 1), I: c0 ? c0.I : 0 }; }
+        points[d.ref] = o;
+      }
+      const r = { points, rangs: HA.RANGS.slice(), noeuds: R.n, variateurs: VARS.map((v) => ({ ref: v.d.ref, P: v.Pw, x: v.x || null })) };
+      cacheH = { cle, r };
+      return r;
+    }
     const api = {
-      action, avancer, evaluer: () => { evaluer(); return api; }, etat, reinitialiser, rearmerAlimentation, enChemin, courants,
+      action, avancer, evaluer: () => { evaluer(); return api; }, etat, reinitialiser, rearmerAlimentation, enChemin, courants, harmoniques: calculerHarmo,
       puissances: (ref) => { const pc = pieces.find((q) => (q.ref || "") === ref && /^(sectionneur|disjoncteur|disj_moteur|differentiel|poles|thermique|moteur|moteur6|moteur2v|condensateurs|irve|variateur|demarreur|transfo)$/.test(q.type)) || (ref === "réseau" ? pieces.find((q) => q.type === "reseau") : null); return pc ? puissances(courants(), s, pc) : null; },
       couper, mesurerAvant, resistance, coupe: () => coupe, pousser: (r, v) => action(r, "pousser", v),
       appuyer: (r) => action(r, "appuyer"), relacher: (r) => action(r, "relacher"), basculer: (r) => action(r, "basculer"),
@@ -2924,6 +3193,21 @@
       if (mpf[1] === "tr5") return { ok: p.tr <= attendu * 1000 + 1e-6, dit: `${p.sorte === "echelon" ? "temps de réponse à 5 %" : "temps de retour"} : ${fs(p.tr)}`, attendu: att };
       return { ok: Math.abs(p.eps) <= attendu + 1e-6, dit: `erreur statique : ${fv(Math.abs(p.eps))}`, attendu: att };
     }
+    const mh = /^(thdi|thdu|ieff|in|lambda):([^:]+)(?::(\d))?$/.exec(ref);
+    if (mh) {   // l'analyseur de réseau sur un point de mesure : « thdi:I1 » le THD du courant (%, le plus fort de ses conducteurs, ou celui du
+      // conducteur n° 3e champ) ; « thdu:I1 » celui de la tension ; « ieff:I1 » le courant efficace (A) ; « in:I1 » le courant du neutre (A) ;
+      // « lambda:I1 » le facteur de puissance de l'ensemble. attendu : [mini, maxi]
+      const H = sim.harmoniques ? sim.harmoniques() : null, p = H && H.points[mh[2]];
+      if (!p) return { ok: false, dit: `je ne trouve pas le point de mesure ${mh[2]} dans ton schéma` };
+      const ph = p.poles.filter((q) => !q.neutre && (mh[3] == null || q.i === +mh[3] - 1)), fr = (v, k) => (v == null ? "—" : v.toFixed(k).replace(".", ","));
+      let v = null, u = "", quoi = "";
+      if (mh[1] === "in") { v = p.iN; u = " A"; quoi = `le courant du neutre à ${mh[2]}`; }
+      else if (mh[1] === "lambda") { v = p.total.lambda; quoi = `le facteur de puissance à ${mh[2]}`; }
+      else if (mh[1] === "ieff") { v = ph.length ? Math.max(...ph.map((q) => q.g.I)) : null; u = " A"; quoi = `le courant à ${mh[2]}`; }
+      else { const L = ph.map((q) => (mh[1] === "thdi" ? q.g.thdI : q.g.thdV)).filter((x) => x != null); v = L.length ? Math.max(...L) : null; u = " %"; quoi = `le THD ${mh[1] === "thdi" ? "du courant" : "de la tension"} à ${mh[2]}`; }
+      const k = u === " %" ? 0 : 2, ok = v != null && v >= attendu[0] - 1e-9 && v <= attendu[1] + 1e-9;
+      return { ok, dit: v == null ? `${quoi} : rien à mesurer` : `${quoi} vaut ${fr(v, k)}${u}`, attendu: `${quoi} doit être entre ${fr(attendu[0], k)} et ${fr(attendu[1], k)}${u}` };
+    }
     if (ref === "groupe") return { ok: !!E.cale === !!attendu, dit: E.cale ? "le groupe électrogène a calé" : "le groupe électrogène tient", attendu: attendu ? "le groupe électrogène doit caler" : "le groupe électrogène ne doit pas caler" };
     if (!a) return { ok: false, dit: `je ne trouve pas ${ref} dans ton schéma` };
     if (a.sorte === "moteur") {
@@ -3013,6 +3297,13 @@
     if (a.sorte === "klaxon") return { ok: !!a.alim === !!attendu, dit: `${ref} ${a.alim ? "sonne" : "se tait"}`, attendu: `${ref} doit ${attendu ? "sonner" : "se taire"}` };
     if (a.sorte === "telerupteur") return { ok: !!a.bascule === !!attendu, dit: `les contacts de ${ref} sont ${a.bascule ? "basculés (travail)" : "au repos"}`, attendu: `les contacts de ${ref} doivent être ${attendu ? "basculés (travail)" : "au repos"}` };
     if (a.sorte === "luminaire") return { ok: !!a.alim === !!attendu, dit: `${ref} ${a.alim ? "est allumé" : "est éteint"}`, attendu: `${ref} doit être ${attendu ? "allumé" : "éteint"}` };
+    if (a.sorte === "ventilateur") return { ok: !!a.alim === !!attendu, dit: `${ref} ${a.alim ? "tourne" : "est arrêté"}`, attendu: `${ref} doit ${attendu ? "tourner" : "être arrêté"}` };
+    if (a.sorte === "disjoncteur" && a.mn) return { ok: !!a.ferme === !!attendu, dit: `${ref} ${a.ferme ? "est fermé" : a.declenche ? "a déclenché" : "est ouvert"}${a.alim ? "" : " (sa bobine MN n'est pas alimentée)"}`, attendu: `${ref} doit être ${attendu ? "fermé" : "ouvert"}` };
+    if (a.sorte === "harmotris") {   // { temp: [min, max] } : la température du coffret (°C)
+      const dit = `il fait ${nf1(a.temp || 0)} °C dans le coffret ${ref}`;
+      if (attendu && Array.isArray(attendu.temp)) return { ok: a.temp >= attendu.temp[0] - 1e-6 && a.temp <= attendu.temp[1] + 1e-6, dit, attendu: `il doit faire entre ${attendu.temp[0]} et ${attendu.temp[1]} °C dans le coffret` };
+      return { ok: !a.porte, dit: dit + (a.porte ? ", porte ouverte" : ""), attendu: `la porte du coffret ${ref} doit être fermée` };
+    }
     if (a.sorte === "baes") return { ok: !!a.secours === !!attendu, dit: `${ref} ${a.secours ? "est allumé (secours, sur sa batterie)" : a.alim ? "est en veille (le secteur est là)" : "est éteint"}`, attendu: `${ref} doit ${attendu ? "s'allumer (secours)" : "rester éteint"}` };
     if (a.sorte === "teletrans" && typeof attendu === "string") {   // « DI1 », « DI2 DI3 », « aucune » : exactement ces entrées fermées
       const voulu = [1, 2, 3, 4].map((k) => attendu.split(/\s+/).includes("DI" + k)), vu = [0, 1, 2, 3].map((k) => !!(a.entrees || [])[k]);
@@ -3156,11 +3447,19 @@
     for (const pc of schema.pieces || []) {
       const t = pc.type;
       if (M.nature(pc) || t === "fusible" || M.BOBINES.indexOf(t) >= 0 || t === "voyant" || t === "electrovanne" || t === "frein") L.push({ piece: pc.id });
-      else if (t === "poles" || t === "sectionneur" || t === "thermique" || t === "disj_moteur" || t === "inter_sect" || t === "transfo3") for (let i = 0; i < 3; i++) L.push({ piece: pc.id, i });
-      else if (t === "disjoncteur") { const n = clamp(M.parametres(pc).poles | 0, 1, 3); for (let i = 0; i < n; i++) L.push({ piece: pc.id, i }); }
+      else if (t === "poles" || t === "sectionneur" || t === "thermique" || t === "disj_moteur" || t === "inter_sect" || (t === "transfo3" && M.parametres(pc).couplage !== "Dyn11")) {
+        const n = (t === "poles" && +M.parametres(pc).n === 4) || (t === "inter_sect" && +M.parametres(pc).poles === 4) ? 4 : 3;
+        for (let i = 0; i < n; i++) L.push({ piece: pc.id, i });
+      }
+      else if (t === "disjoncteur") { const n = clamp(M.parametres(pc).poles | 0, 1, 4); for (let i = 0; i < n; i++) L.push({ piece: pc.id, i }); }
       else if (t === "differentiel") { const n = clamp(M.parametres(pc).poles | 0, 2, 4); for (let i = 0; i < n; i++) L.push({ piece: pc.id, i }); }
       if (M.nature(pc)) L.push({ piece: pc.id, sorte: "soude" });
-      else if (t === "poles") for (let i = 0; i < 3; i++) L.push({ piece: pc.id, i, sorte: "soude" });
+      else if (t === "poles") for (let i = 0; i < (+M.parametres(pc).n === 4 ? 4 : 3); i++) L.push({ piece: pc.id, i, sorte: "soude" });
+      // l'Harmotris (2 décembre) : une lampe grillée, un ventilateur, une bobine MN, un condensateur, un gradateur hors service ;
+      // une self coupée ; un cavalier de point de mesure absent
+      if (t === "luminaire" || t === "ventilateur" || t === "mn" || t === "condensateur" || t === "gradateur") L.push({ piece: pc.id });
+      if (t === "self" || t === "self3") for (let i = 0; i < (t === "self3" ? 3 : 1); i++) L.push({ piece: pc.id, i });
+      if (t === "mesure") { const P = M.parametres(pc), n = clamp(P.poles | 0, 1, 4); if (P.courant !== "non") for (let i = P.neutre === "oui" ? 1 : 0; i < n; i++) L.push({ piece: pc.id, i }); }
       if (M.BOBINES.indexOf(t) >= 0 || t === "electrovanne" || t === "frein") L.push({ piece: pc.id, sorte: "court" });
       if (t === "thermique") L.push({ piece: pc.id, sorte: "reglage" });
       if (t === "moteur" || t === "moteur6" || t === "moteur2v") L.push({ piece: pc.id, sorte: "phases" });

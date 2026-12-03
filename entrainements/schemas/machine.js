@@ -29,10 +29,10 @@
   const r1 = (v) => Math.round(v * 10) / 10;
   const c01 = (v) => Math.min(1, Math.max(0, Number(v) || 0));
   const net = (v) => String(v == null ? "" : v).trim();
-  const RE_PO = /^(chariot|cuve|tapis|tri|barriere|montecharge|station|four|surpresseur|chaudiere|injection|silo|spbe|salle)$/, RE_BOUTON = /^(bp_no|bp_nf|arret_urgence|selecteur|interrupteur|commutateur)$/;
-  const NOMS = { chariot: "Le chariot", cuve: "La cuve", tapis: "Le tapis", tri: "Le tapis de tri", barriere: "La barrière", montecharge: "Le monte-charge", station: "La station de pompage", four: "Le four", surpresseur: "Le surpresseur", chaudiere: "La chaudière vapeur", injection: "L'injection de produit", silo: "Le silo à drêche", spbe: "La station de pompage du labo", salle: "La salle de spectacle" };
+  const RE_PO = /^(chariot|cuve|tapis|tri|barriere|montecharge|station|four|surpresseur|chaudiere|injection|silo|spbe|salle|harmotris)$/, RE_BOUTON = /^(bp_no|bp_nf|arret_urgence|selecteur|interrupteur|commutateur)$/;
+  const NOMS = { chariot: "Le chariot", cuve: "La cuve", tapis: "Le tapis", tri: "Le tapis de tri", barriere: "La barrière", montecharge: "Le monte-charge", station: "La station de pompage", four: "Le four", surpresseur: "Le surpresseur", chaudiere: "La chaudière vapeur", injection: "L'injection de produit", silo: "Le silo à drêche", spbe: "La station de pompage du labo", salle: "La salle de spectacle", harmotris: "Le banc Harmotris" };
   const ACTIONS = { barriere: ["voiture", "Une voiture arrive"], montecharge: ["porte", "Ouvrir la porte"], tri: ["coincer", "Bloquer la tige"],
-    four: ["porte", "Ouvrir la porte"], chaudiere: ["purge", "Ouvrir la purge"], silo: ["remorque", "Une remorque arrive"], injection: ["bidon", "Bidon plein"] };
+    four: ["porte", "Ouvrir la porte"], chaudiere: ["purge", "Ouvrir la purge"], silo: ["remorque", "Une remorque arrive"], injection: ["bidon", "Bidon plein"], harmotris: ["porte", "Ouvrir la porte"] };
   const NOM_BOUTON = { bp_no: "bouton poussoir", bp_nf: "bouton poussoir (arrêt)", arret_urgence: "arrêt d'urgence", selecteur: "sélecteur", interrupteur: "interrupteur", commutateur: "commutateur (chaque clic : la position suivante)" };
 
   let S = null;              // la vue ouverte : { schema, api, L : les machines, i : celle qu'on montre, el, E, sig, k, t, tenus, tard }
@@ -763,6 +763,75 @@
     }
   };
 
+  /* ---------- le banc Harmotris (2 décembre) : le coffret coupé (on voit dedans) : les trois lampes halogènes (leur halo suit
+     le gradateur, la chaleur monte au-dessus), les deux ventilateurs (l'air sort à droite), la sonde du thermostat ; dehors, le
+     thermomètre du coffret (et le seuil du thermostat), l'afficheur du neutre (son courant, sa température). La porte vitrée,
+     qu'on ouvre en cliquant dessus : son contact coupe la chaîne de sécurité (Q1 déclenche, sauf la clé sur HS). ---------- */
+  const HAR = { X0: -168, X1: 60, Y0: -100, Y1: 56, P: 40, LX: [-138, -92, -46], VX: 20, VY: [-62, 2], TY: -86, TH: 104 };
+  SCENES.harmotris = {
+    cadre: [-190, -124, 380, 224],
+    dessin(pc) {
+      const p = M.parametres(pc), { X0, X1, Y0, Y1, P, LX, VX, VY, TY, TH } = HAR, hal = listeRefs(p.halogenes, 3), ven = listeRefs(p.ventilateurs, 2);
+      let h = sol(-186, 186, Y1 + 8);
+      // le fond du coffret, sa paroi de gauche et son plancher (coupé : on voit dedans)
+      h += `<polygon points="${q(X0, Y0, P)} ${q(X1, Y0, P)} ${q(X1, Y1, P)} ${q(X0, Y1, P)}" class="ma-mur f"/>` + teinte("#aab4bf", pave(X0 - 8, Y0 - 8, X0, Y1 + 8, 0, P))
+        + teinte("#aab4bf", pave(X0, Y1, X1, Y1 + 8, 0, P));
+      // les lampes halogènes, sur le fond : le projecteur, la lampe, son halo ; la chaleur qui monte au-dessus
+      hal.forEach((r, k) => {
+        const x = LX[k];
+        h += `<g data-hal="${k}" class="ma-lum"${at(30)}><circle cx="${x}" cy="-36" r="22" class="h"/>` + teinte("#5b6773", pave(x - 13, -46, x + 13, -26, 0, 6))
+          + `<circle cx="${x}" cy="-36" r="6.5" class="b"/></g>`
+          + `<g data-ch="${k}" style="display:none"${at(30)}><path d="M${x - 8} -60q-5 -6 0 -12t0 -12M${x} -62q-5 -6 0 -12t0 -12M${x + 8} -60q-5 -6 0 -12t0 -12" class="ma-chaleur"/></g>`
+          + `<text x="${r1(x + PX * 30)}" y="${r1(-6 + PY * 30)}" class="ma-tm ma-ref ma-sur ma-fonce">${esc(r)}</text><text data-n="w${k}" x="${r1(x + PX * 30)}" y="${r1(6 + PY * 30)}" class="ma-tm ma-nom ma-sur ma-fonce"></text>`;
+      });
+      // les ventilateurs, à droite : le carter, les pales (elles tournent), l'air qui sort par la paroi de droite
+      ven.forEach((r, k) => {
+        const y = VY[k];
+        h += `<g data-vent="${k}" class="ma-vent"${at(22)}><circle cx="${VX}" cy="${y}" r="16" class="c"/><g class="ma-pales"><circle cx="${VX}" cy="${y}" r="14" fill="none" stroke="none"/><path d="M${VX} ${y}l-3 -13q3 -3 6 0zM${VX} ${y}l12.6 4q0 4.2 -4.4 5.3zM${VX} ${y}l-9.6 9q-3.6 -2.2 -1.6 -6.3z"/></g><circle cx="${VX}" cy="${y}" r="2.6" class="ma-axe"/></g>`
+          + `<text x="${r1(VX + PX * 22)}" y="${r1(y + 30 + PY * 22)}" class="ma-tm ma-ref ma-sur ma-fonce">${esc(r)}</text>`;
+      });
+      // le toit et la paroi de droite (coupés), devant le reste ; l'air des ventilateurs sort par le toit
+      h += teinte("#c3ccd6", pave(X0 - 8, Y0 - 8, X1 + 8, Y0, 0, P)) + teinte("#c3ccd6", pave(X1, Y0, X1 + 8, Y1 + 8, 0, P))
+        + ven.map((r, k) => `<path data-air="${k}" class="ma-air" style="display:none" d="M${qq(VX - 8 + 16 * k, Y0 - 9, 22)}v-20"/>`).join("");
+      // la porte vitrée : fermée, devant l'ouverture ; ouverte, rabattue vers la gauche ; on clique dessus
+      const fermee = `<g data-porte="f"><path d="M${X0 - 4} ${Y0 - 4}h${X1 - X0 + 8}v${Y1 - Y0 + 8}h-${X1 - X0 + 8}zM${X0 + 8} ${Y0 + 8}v${Y1 - Y0 - 16}h${X1 - X0 - 16}v-${Y1 - Y0 - 16}z" fill-rule="evenodd" class="ma-four-p"/>`
+        + `<rect x="${X0 + 8}" y="${Y0 + 8}" width="${X1 - X0 - 16}" height="${Y1 - Y0 - 16}" rx="3" class="ma-hublot"/><rect x="${X1 - 11}" y="14" width="5" height="30" rx="2" class="ma-four-p"/></g>`;
+      const ouverte = `<g data-porte="o" style="display:none"><path d="M${X0 - 4} ${Y0 - 4}L${X0 - 26} ${Y0 - 20}V${Y1 - 6}L${X0 - 4} ${Y1 + 4}Z" class="ma-four-p"/><path d="M${X0 - 9} ${Y0 + 8}L${X0 - 21} ${Y0 - 1}V${Y1 - 14}L${X0 - 9} ${Y1 - 6}Z" class="ma-hublot"/></g>`;
+      h += clic("porte", null, "Ouvrir ou fermer la porte du coffret", fermee + ouverte + `<rect x="${X0 - 4}" y="${Y0 - 4}" width="${X1 - X0 + 8}" height="${Y1 - Y0 + 8}" class="ma-zone-clic"/>`);
+      h += `<text x="${X0 - 6}" y="${Y1 + 22}" class="ma-tg"><tspan class="ma-ref">${esc(net(p.porte) || "?")}</tspan><tspan data-n="porte" class="ma-nom" dx="4">contact de porte</tspan></text>`;
+      // dehors : le thermomètre du coffret (0 à 80 °C), le seuil du thermostat, la température ; l'afficheur du neutre
+      h += `<rect x="${TH - 5}" y="${TY}" width="10" height="100" rx="5" class="ma-thermo"/><rect data-th x="${TH - 2}" y="${TY + 96}" width="4" height="0" class="ma-thermo-r"/><circle cx="${TH}" cy="${TY + 104}" r="8" class="ma-thermo-b"/>`
+        + `<path data-seuil d="" class="ma-seuil"/><text data-n="seuil" x="${TH + 9}" y="0" class="ma-tg ma-nom"></text>`
+        + `<text x="${TH + 9}" y="${TY + 4}" class="ma-tg ma-nom">80 °C</text><text x="${TH + 9}" y="${TY + 100}" class="ma-tg ma-nom">0</text>`
+        + `<text data-n="temp" x="${TH + 12}" y="${TY + 68}" class="ma-tg ma-gros"></text><text x="${TH + 12}" y="${TY + 80}" class="ma-tg ma-nom">dans le coffret</text>`;
+      h += `<rect x="98" y="38" width="88" height="34" rx="3" class="ma-ecran"/><text data-n="in" x="104" y="51" class="ma-ecran-t"></text><text data-n="tn" x="104" y="65" class="ma-ecran-t"></text>`
+        + `<text x="142" y="84" class="ma-tm ma-nom">le neutre (${esc(net(p.neutre) || "?")})</text>`;
+      return h + `<text data-n="al" x="${TH - 8}" y="${TY - 16}" class="ma-tg ma-alerte"></text>`;
+    },
+    maj(g, pc, e) {
+      const { TY } = HAR, t = Number(e.temp), fT = (x) => (Number.isFinite(x) ? nf1(x) + " °C" : "—"), ouvert = !!e.porte;
+      const H = e.halos || [], V = e.vents || [], th = (e.th || [])[0];
+      H.forEach((x, k) => {
+        const f = x.on ? c01(x.f) : 0, el = g.querySelector(`[data-hal="${k}"]`);
+        if (el) { el.classList.toggle("on", f > 0.02); const hh = el.querySelector(".h"); if (hh) hh.style.opacity = f > 0.02 ? String(r1(15 + 55 * f) / 100) : ""; }
+        voir(g, `[data-ch="${k}"]`, f > 0.3); ecrire(g, `[data-n="w${k}"]`, f > 0.02 ? `${Math.round(f * (Number(x.w) || 0))} W` : "éteinte");
+      });
+      V.forEach((x, k) => { pose(g, `[data-vent="${k}"]`, x.on); voir(g, `[data-air="${k}"]`, x.on); });
+      voir(g, '[data-porte="f"]', !ouvert); voir(g, '[data-porte="o"]', ouvert); ecrire(g, '[data-n="porte"]', ouvert ? "porte ouverte : son contact est actionné" : "contact de porte");
+      remplir(g, "[data-th]", TY, 96, (Number.isFinite(t) ? t : 0) / 80); ecrire(g, '[data-n="temp"]', fT(t));
+      const sl = g.querySelector("[data-seuil]");
+      if (sl && th) { const y = r1(TY + 96 - 96 * c01(th.seuil / 80)); sl.setAttribute("d", `M${HAR.TH - 8} ${y}h16`); const ts = g.querySelector('[data-n="seuil"]'); if (ts) { ts.setAttribute("y", y + 3.5); ecrire(g, '[data-n="seuil"]', `${th.ref} ${th.seuil} °C`); } }
+      ecrire(g, '[data-n="in"]', "IN " + nbFr(e.iN, 2) + " A"); ecrire(g, '[data-n="tn"]', "θN " + fT(Number(e.tN)));
+      const nv = V.filter((x) => x.on).length, ch = Math.round(Number(e.chaleur) || 0);
+      ecrire(g, '[data-n="al"]', th && th.on ? `${th.ref} a coupé !` : t >= 55 ? "trop chaud !" : ouvert ? "porte ouverte !" : "");
+      if (th && th.on) return { txt: `${th.ref} a coupé : ${fT(t)} dans le coffret (seuil ${th.seuil} °C). La chaîne de sécurité s'ouvre.`, ko: true };
+      if (t >= 55) return { txt: `${fT(t)} dans le coffret : ${nv ? "la ventilation ne suffit plus" : "ses ventilateurs ne tournent pas"} !`, ko: true };
+      if (ouvert) return { txt: `La porte du coffret est ouverte : son contact ${net(M.parametres(pc).porte) || ""} coupe la chaîne de sécurité (sauf la clé sur HS).`, ko: true };
+      const lx = ch ? `les lampes chauffent le coffret (${ch} W)` : "les lampes sont éteintes";
+      return { txt: `${fT(t)} dans le coffret : ${lx} ; ${nv} ventilateur${nv > 1 ? "s" : ""} sur ${V.length} ${nv > 1 ? "tournent" : "tourne"}. Neutre : ${nbFr(e.iN, 2)} A.` };
+    }
+  };
+
   /* =====================================================================
      LE PANNEAU
      ===================================================================== */
@@ -806,11 +875,11 @@
     const ceux = (f, n) => { const L = []; for (const x of S.schema.pieces) if (x.ref && f(x) && !vus.has(x.ref)) { vus.add(x.ref); L.push(x); } return L.sort(tri).slice(0, n); };
     const type = (re) => (x) => re.test(x.type);
     const LA = hab ? ceux(type(/^luminaire$/), 8) : [], MUR = hab ? ceux((x) => RE_BOUTON.test(x.type), 10) : [], IR = hab ? ceux(type(/^irve$/), 3) : [];
-    const AF = ceux(type(/^(afficheur|regulateur)$/), 4), V = ceux(type(/^voyant$/), 16), HA = ceux(type(/^avertisseur$/), 2);
-    const B = ceux((x) => RE_BOUTON.test(x.type), 16), POT = ceux(type(/^potentiometre$/), 3);
+    const AF = ceux(type(/^(afficheur|regulateur)$/), 4), V = ceux(type(/^voyant$/), 20), HA = ceux(type(/^avertisseur$/), 2);   // le banc Harmotris : 16 voyants, 17 boutons
+    const B = ceux((x) => RE_BOUTON.test(x.type), 20), POT = ceux(type(/^(potentiometre|gradateur)$/), 6);
     const Q = ceux(type(RE_PROT), 16), SECT = Q.find((x) => x.type === "sectionneur"), T = ceux(type(/^(transfo|transfo3)$/), 2), CPI = ceux(type(/^cpi$/), 1), G = ceux(type(/^alim24$/), 2);
     const v24 = !G.length && S.schema.pieces.some((x) => x.type === "alim" && /^\+24/.test(String(M.parametres(x).pot || "")));   // un +24 V sans alimentation dessinée : on la montre quand même
-    const K = ceux(type(/^bobine$/), 8), F = ceux(type(/^thermique$/), 8), KA = ceux(type(/^(relais|tempo_travail|tempo_repos|telerupteur|ssr|module|rm4)$/), 10);
+    const K = ceux(type(/^bobine$/), 14), F = ceux(type(/^thermique$/), 8), KA = ceux(type(/^(relais|tempo_travail|tempo_repos|telerupteur|ssr|module|rm4)$/), 10);
     const A = ceux(type(/^automate$/), 2), U = ceux(type(/^(variateur|demarreur)$/), 3), TT = ceux(type(/^teletrans$/), 1);
     let bornier = [];
     if (!hab) try { if (window.SchemasFolio) bornier = window.SchemasFolio.analyser(S.schema).bornier || []; } catch (x) { bornier = []; }
@@ -823,7 +892,9 @@
     const bouton = (x) => { const c = couleurBouton(x), s = c === "vert" ? "I" : c === "rouge" ? "O" : c === "bleu" ? "R" : "";
       if (c === "com") return `<span class="ar-e">${manoeuvre(x, "ar-bp com", "<i></i>").replace('title="', `data-com="${esc(x.ref)}" title="${esc(M.positions(x).join(" / "))} · `)}<output class="ar-pos" data-pos="${esc(x.ref)}">${esc(M.parametres(x).depart)}</output>${plaque(x.ref)}</span>`;
       return `<span class="ar-e">${manoeuvre(x, "ar-bp " + c, `<i>${s ? `<b>${s}</b>` : ""}</i>`)}${plaque(x.ref)}</span>`; };
-    const pot = (x) => `<span class="ar-e"><button type="button" class="ar-pot" data-ma="pot" data-ref="${esc(x.ref)}" data-pot="${esc(x.ref)}" aria-label="${esc(x.ref)} : potentiomètre" title="${esc(x.ref)} : potentiomètre (chaque clic le tourne d'un quart)"><u></u></button>${plaque(x.ref)}</span>`;
+    const pot = (x) => x.type === "gradateur"   // le gradateur : allumé à un quart, puis un quart de plus à chaque clic ; à fond, le clic l'éteint
+      ? `<span class="ar-e"><button type="button" class="ar-pot grad" data-ma="grad" data-ref="${esc(x.ref)}" data-pot="${esc(x.ref)}" data-grad="${esc(x.ref)}" aria-label="${esc(x.ref)} : gradateur" title="${esc(x.ref)} : gradateur (éteint : le clic l'allume à un quart ; puis un quart de plus à chaque clic ; à fond, le clic l'éteint)"><u></u></button>${plaque(x.ref)}</span>`
+      : `<span class="ar-e"><button type="button" class="ar-pot" data-ma="pot" data-ref="${esc(x.ref)}" data-pot="${esc(x.ref)}" aria-label="${esc(x.ref)} : potentiomètre" title="${esc(x.ref)} : potentiomètre (chaque clic le tourne d'un quart)"><u></u></button>${plaque(x.ref)}</span>`;
     const ecran = (x) => `<span class="ar-e"><span class="ar-ecran" data-ecran="${esc(x.ref)}" title="${esc(x.ref)} : ${x.type === "regulateur" ? "régulateur de température" : "afficheur"}"><output>- - -</output><small>${x.type === "regulateur" ? "régulateur" : "afficheur"}</small></span>${plaque(x.ref)}</span>`;
     const poignee = SECT ? `<span class="ar-e ar-poig"><button type="button" class="ar-poignee" data-ma="poignee" data-ref="${esc(SECT.ref)}" data-poignee="${esc(SECT.ref)}" aria-pressed="false" aria-label="${esc(SECT.ref)} : poignée du sectionneur" title="${esc(SECT.ref)} : la poignée du sectionneur (0 : ouvert, I : fermé)"><span class="o">0</span><span class="i">I</span><i></i></button><span class="ar-pl fixe">${esc(SECT.ref)}</span></span>` : "";
     const facade = (AF.length ? `<div class="ar-rang">${AF.map(ecran).join("")}</div>` : "") + (V.length || HA.length ? `<div class="ar-rang">${V.map(voyant).join("")}${HA.map(sirene).join("")}</div>` : "")
@@ -839,7 +910,9 @@
       return `<span class="ar-e"><span class="ar-mod ${cl}" style="--n:${n}" data-mod="${r}"><button type="button" class="ar-lev" data-ma="levier" data-ref="${r}" aria-label="${r} : ${quoi}" title="${r} : ${quoi} (clique sur le levier : ouvrir, fermer, réarmer)"><i></i></button>`
         + `${t === "differentiel" ? `<button type="button" class="ar-test" data-ma="tester" data-ref="${r}" title="${r} : le bouton test (il fait passer une petite fuite : le différentiel doit déclencher)">T</button>` : ""}</span>${rf(x)}</span>`;
     };
-    const transfo = (x) => x.type === "transfo3"   // le transformateur triphasé de séparation : l'îlot IT
+    const transfo = (x) => x.type === "transfo3" && M.parametres(x).couplage === "Dyn11"   // le T1 de l'Harmotris : triangle / étoile et neutre
+      ? `<span class="ar-e"><span class="ar-mod tr" data-mod="${esc(x.ref)}" title="${esc(x.ref)} : transformateur triphasé Dyn11, 400 V / ${esc(M.parametres(x).u2 || 230)} V, ${esc(M.parametres(x).kva)} kVA (secondaire en étoile, son neutre 2N à la terre)"><b>Dyn11</b><i></i></span>${rf(x)}</span>`
+      : x.type === "transfo3"   // le transformateur triphasé de séparation : l'îlot IT
       ? `<span class="ar-e"><span class="ar-mod tr" title="${esc(x.ref)} : transformateur triphasé de séparation 400 V / 400 V, ${esc(M.parametres(x).kva)} kVA (son secondaire est l'îlot IT)"><b>400/400 V IT</b><i></i></span>${rf(x)}</span>`
       : `<span class="ar-e"><span class="ar-mod tr" data-mod="${esc(x.ref)}" title="${esc(x.ref)} : transformateur ${esc(M.parametres(x).prim)} V / ${esc(M.parametres(x).sec)} V"><b>${esc(M.parametres(x).prim)}/${esc(M.parametres(x).sec)} V</b><i></i></span>${rf(x)}</span>`;
     const psu = v24 ? `<span class="ar-e"><span class="ar-mod psu on" title="L'alimentation 24 V continu : elle donne le +24 V et le 0 V du schéma"><b>24 V</b><i></i></span><small class="ar-ref">+24 V</small></span>` : "";
@@ -932,12 +1005,13 @@
     for (const el of z.querySelectorAll("[data-poignee]")) { const a = de(el, "poignee"); el.classList.toggle("on", !!a.ferme); el.setAttribute("aria-pressed", String(!!a.ferme)); }
     for (const el of z.querySelectorAll("[data-mod]")) {
       const a = de(el, "mod"), s = a.sorte, fondus = a.fondus || [];
-      el.classList.toggle("on", s === "fusible" ? !a.fondu : s === "thermique" ? !a.declenche : s === "transfo" || s === "alim24" ? !!a.alim : s === "cpi" ? !a.alarme : !!a.ferme);
+      el.classList.toggle("on", s === "fusible" ? !a.fondu : s === "thermique" ? !a.declenche : s === "transfo" || s === "alim24" || s === "transfo3" ? !!a.alim : s === "cpi" ? !a.alarme : !!a.ferme);
       el.classList.toggle("dec", !!a.declenche || !!a.fondu || fondus.some(Boolean) || !!a.alarme);
       if (s === "sectionneur") el.querySelectorAll("i").forEach((f, k) => f.classList.toggle("ko", !!fondus[k]));
       if (s === "fusible") el.disabled = !a.fondu;
     }
     for (const el of z.querySelectorAll("[data-pot]")) el.style.setProperty("--pos", Math.round(Math.max(0, Math.min(1, Number(de(el, "pot").pos) || 0)) * 100));
+    for (const el of z.querySelectorAll("[data-grad]")) { const a = de(el, "grad"); el.classList.toggle("on", !!a.on); el.classList.toggle("ko", !!a.grille); el.setAttribute("aria-label", `${el.dataset.grad} : gradateur ${a.on ? `allumé, à ${Math.round((Number(a.pos) || 0) * 100)} %` : "éteint"}`); }
     for (const el of z.querySelectorAll("[data-ecran]")) {
       const a = de(el, "ecran"), o = el.querySelector("output"), pc = S.schema.pieces.find((x) => x.ref === el.dataset.ecran), p = pc ? M.parametres(pc) : {};
       const v = a.sorte === "regulateur" ? a.pv : a.val, u = a.sorte === "regulateur" ? " °C" : p.unite ? " " + p.unite : "";
@@ -1041,6 +1115,12 @@
         if (a.sorte === "fusible") { if (a.fondu) S.api.action(r, "rearmer"); }
         else if ((a.fondus || []).some(Boolean)) { const ouvert = !a.ferme; S.api.action(r, "rearmer"); if (ouvert) S.api.action(r, "ouvrir"); }
         else S.api.action(r, "basculer");
+      }
+      else if (q === "grad") {   // le gradateur : éteint → un quart ; puis un quart de plus ; à fond → éteint
+        const r = b.dataset.ref, a = (S.E.appareils || {})[r] || {}, x = Number(a.pos) || 0;
+        if (!a.on) { S.api.action(r, "regler", 0.25); S.api.action(r, "basculer"); }
+        else if (x >= 0.999) S.api.action(r, "basculer");
+        else S.api.action(r, "regler", Math.min(1, Math.round(x * 4 + 1) / 4));
       }
       else if (q === "pot") { const a = (S.E.appareils || {})[b.dataset.ref] || {}, x = Number(a.pos) || 0; S.api.action(b.dataset.ref, "regler", x >= 0.999 ? 0 : Math.min(1, Math.round(x * 4 + 1) / 4)); }
       else if (q === "po" && pc) {   // dans la scène : un robinet, une vanne, la porte, la remorque, le bidon…

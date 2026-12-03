@@ -987,6 +987,229 @@
     return b.s;
   }
 
+  /* ---------- le banc Harmotris du labo (2 décembre ; redessiné d'après son dossier électrique, folios 003 à 009) ----------
+     L'arrivée (TT) : Q0 (4 pôles), Q1 (4 pôles, bobine à manque de tension MN : la chaîne de sécurité TH1, S12 ou la clé SA0, S11
+     alimente KA0, et KA0 13-14 la bobine MN), U1/I1. Avant KM1 : la source séparée (KM2, T1 Dyn11 400/230 V, U2/I2) ; après KM1 : la
+     self anti-harmonique L11-L13 (KM14 la court-circuite), U10 et le jeu de barres B : le filtre de rang 3 (KM15, I12, L21-L23,
+     C21-C23, en étoile sur le neutre), celui de rang 5 (KM16, I13, L31-L33, C31-C33, étoile isolée), le variateur (I11, L10, Q10,
+     KM10, A1, UM/IM, M1) et le réseau direct (KM3, U3/I3). Les trois circuits d'éclairage (KM4, KM5, KM6) : en séparé entre deux
+     phases du secondaire de T1, en direct entre une phase et le neutre. Les valeurs des selfs et des condensateurs sont choisies
+     pour l'atelier (le dossier ne les donne pas). */
+  function exempleHarmotris(o) {
+    o = o || {};
+    const b = plan(o.titre || "Banc Harmotris du labo (harmoniques, filtres)");
+    const PE = (x, y, haut) => b.p("alim", x, y, "", { pot: "PE" }, haut ? 0 : undefined);   // une prise de terre (haut : sa borne en dessous)
+    // --- l'arrivée (TT) : Q0 (interrupteur général, 4 pôles : N, L1, L2, L3), Q1 (4 pôles, bobine MN), H0, U1/I1 ---
+    b.p("reseau", 2, 0);
+    b.p("inter_sect", 13, 10, "Q0", { poles: 4, etat: "ferme" });
+    b.f([2, 2], [2, 5], [12, 5], [12, 7]).f([4, 2], [4, 4], [14, 4], [14, 7]).f([6, 2], [6, 3], [16, 3], [16, 7]).f([8, 2], [8, 6], [10, 6], [10, 7]);
+    b.p("disjoncteur", 13, 24, "Q1", { poles: 4, cal: 10 });
+    for (const x of [10, 12, 14, 16]) b.f([x, 13], [x, 21]).f([x, 27], [x, 30]);
+    b.p("voyant", 5, 33, "H0", { couleur: "blanc", tension: "230~", nom: "sous tension" });
+    b.p("mesure", 13, 33, "I1", { poles: 4, neutre: "oui", nom: "U1 I1" });
+    b.f([12, 28], [5, 28], [5, 30]).f([5, 36], [5, 38], [10, 38]);
+    // le jeu de barres après I1 : N (y 47), L1 (48), L2 (49), L3 (50), jusqu'à KM1 ; KM2 s'y prend (avant KM1)
+    b.f([10, 36], [10, 47], [71, 47], [71, 53]).f([12, 36], [12, 48], [73, 48], [73, 53]).f([14, 36], [14, 49], [75, 49], [75, 53]).f([16, 36], [16, 50], [77, 50], [77, 53]);
+    // --- les auxiliaires, entre Q0 et Q1 : L1 (y 15), N (y 17) ---
+    b.f([12, 15], [59, 15]).f([10, 17], [57, 17]);
+    // Q9 (1P+N, 1 A), U9/I9, les ventilateurs M2 et M3 (toujours alimentés) ; KA0 13-14 et la bobine MN de Q1
+    b.p("disjoncteur", 26, 22, "Q9", { poles: 2, cal: 1 });
+    b.f([25, 17], [25, 19]).f([27, 15], [27, 19]);
+    b.p("mesure", 26, 30, "I9", { poles: 2, neutre: "oui", nom: "U9 I9" });
+    b.f([25, 25], [25, 27]).f([27, 25], [27, 27]);
+    b.p("ventilateur", 31, 39, "M2", { nom: "ventilateur", watts: 40 }); b.p("ventilateur", 38, 39, "M3", { nom: "ventilateur", watts: 40 });
+    b.f([27, 33], [27, 35], [38, 35], [38, 36]).f([31, 35], [31, 36]);
+    b.f([25, 33], [25, 44], [48, 44], [48, 40]).f([31, 42], [31, 44]).f([38, 42], [38, 44]);
+    b.p("contact_no", 48, 30, "KA0", { num: "13-14" }); b.p("mn", 48, 37, "Q1", { tension: "230~" });
+    b.f([27, 26], [48, 26], [48, 27]).f([48, 33], [48, 34]);
+    // Q8, T2 (230 / 24 V, son 0 V à la terre), Q11 : la commande en 24 V ~
+    b.p("disjoncteur", 58, 22, "Q8", { poles: 2, cal: 1 });
+    b.f([57, 17], [57, 19]).f([59, 15], [59, 19]);
+    b.p("transfo", 58, 31, "T2", { prim: 230, sec: 24 });
+    b.f([57, 25], [57, 27]).f([59, 25], [59, 27]);
+    b.p("disjoncteur", 58, 41, "Q11", { poles: 2, cal: 6 });
+    b.f([57, 35], [57, 38]).f([59, 35], [59, 38]).f([57, 36], [54, 36]); PE(54, 38);
+    b.f([59, 44], [59, 45], [3, 45], [3, 206]).f([57, 44], [57, 46], [2, 46], [2, 264]);   // le 24 V (x 3) et le 0 V (x 2) descendent à gauche
+    // --- la source séparée : KM2, Q2P, T1 (Dyn11 400 V / 230 V, 2 kVA, son neutre à la terre), Q2S, U2/I2 ---
+    b.p("poles", 25, 56, "KM2");
+    b.f([23, 48], [23, 53]).f([25, 49], [25, 53]).f([27, 50], [27, 53]);
+    b.p("disjoncteur", 25, 64, "Q2P", { poles: 3, cal: 3 });
+    for (const x of [23, 25, 27]) b.f([x, 59], [x, 61]).f([x, 67], [x, 70]).f([x, 80], [x, 83]).f([x, 89], [x, 92]);
+    b.p("transfo3", 25, 75, "T1", { couplage: "Dyn11", u2: 230, kva: 2, ucc: 5 });
+    b.p("disjoncteur", 25, 86, "Q2S", { poles: 3, cal: 4 });
+    b.p("mesure", 24, 95, "I2", { poles: 4, neutre: "oui", nom: "U2 I2" });
+    b.f([29, 80], [29, 81], [17, 81], [17, 90], [21, 90], [21, 92]).f([17, 85], [15, 85]); PE(15, 87);
+    // le secondaire vers les éclairages : a (y 100), b (101), c (102)
+    b.f([23, 98], [23, 100], [82, 100]).f([25, 98], [25, 101], [108, 101]).f([27, 98], [27, 102], [120, 102]);
+    // --- le réseau direct : KM1 (4 pôles), la self anti-harmonique L11, L12, L13 (KM14 la court-circuite), U10 ---
+    b.p("poles", 74, 56, "KM1", { n: 4 });
+    b.p("poles", 75, 70, "KM14");
+    b.p("self", 80, 70, "L11", { mH: 10 }); b.p("self", 85, 70, "L12", { mH: 10 }); b.p("self", 90, 70, "L13", { mH: 10 });
+    b.f([73, 59], [73, 67]).f([75, 59], [75, 67]).f([77, 59], [77, 67]);
+    b.f([73, 61], [80, 61], [80, 67]).f([75, 63], [85, 63], [85, 67]).f([77, 65], [90, 65], [90, 67]);
+    b.f([73, 73], [73, 84]).f([75, 73], [75, 84]).f([77, 73], [77, 84]);
+    b.f([80, 73], [80, 79], [73, 79]).f([85, 73], [85, 77], [75, 77]).f([90, 73], [90, 75], [77, 75]);
+    b.f([71, 59], [71, 60], [66, 60], [66, 82], [71, 82], [71, 84]);
+    b.p("mesure", 74, 87, "U10", { poles: 4, neutre: "oui", courant: "non", nom: "U10" });
+    // le jeu de barres B : N (y 94), L1 (95), L2 (96), L3 (97) ; il finit en KM15 (N) et au variateur (les phases)
+    b.f([71, 90], [71, 94], [187, 94], [187, 101]).f([73, 90], [73, 95], [246, 95], [246, 110]).f([75, 90], [75, 96], [248, 96], [248, 110]).f([77, 90], [77, 97], [250, 97], [250, 100]);
+    // --- le réseau direct vers les éclairages : KM3 (4 pôles), U3/I3 ; N (y 123), L1 (124), L2 (125), L3 (126), vers la gauche ---
+    b.p("poles", 175, 108, "KM3", { n: 4 });
+    b.f([172, 94], [172, 105]).f([174, 95], [174, 105]).f([176, 96], [176, 105]).f([178, 97], [178, 105]);
+    b.p("mesure", 175, 116, "I3", { poles: 4, neutre: "oui", nom: "U3 I3" });
+    for (const x of [172, 174, 176, 178]) b.f([x, 111], [x, 113]);
+    b.f([172, 119], [172, 123], [38, 123], [38, 129]).f([174, 119], [174, 124], [50, 124], [50, 129]).f([176, 119], [176, 125], [88, 125], [88, 129]).f([178, 119], [178, 126], [126, 126], [126, 129]);
+    b.f([76, 123], [76, 129]).f([114, 123], [114, 129]);
+    // --- le filtre passif de rang 3 (150 Hz) : KM15, I12 (sur le neutre), L21 à L23 et C21 à C23, en étoile sur le neutre ---
+    b.p("poles", 190, 104, "KM15", { n: 4 });
+    b.f([189, 95], [189, 101]).f([191, 96], [191, 101]).f([193, 97], [193, 101]);
+    b.f([189, 107], [189, 109], [197, 109], [197, 112]).f([191, 107], [191, 110], [202, 110], [202, 112]).f([193, 107], [193, 111], [207, 111], [207, 112]);
+    b.p("self", 197, 115, "L21", { mH: 56 }); b.p("self", 202, 115, "L22", { mH: 56 }); b.p("self", 207, 115, "L23", { mH: 56 });
+    b.p("condensateur", 197, 123, "C21", { uF: 20 }); b.p("condensateur", 202, 123, "C22", { uF: 20 }); b.p("condensateur", 207, 123, "C23", { uF: 20 });
+    for (const x of [197, 202, 207]) b.f([x, 118], [x, 120]);
+    b.f([197, 126], [197, 128], [207, 128], [207, 126]).f([202, 126], [202, 128]);
+    b.p("mesure", 187, 120, "I12", { poles: 1, neutre: "oui", nom: "I12" });
+    b.f([187, 107], [187, 117]).f([187, 123], [187, 128], [197, 128]);
+    // --- le filtre passif de rang 5 (250 Hz) : KM16, I13, L31 à L33 et C31 à C33, en étoile isolée ---
+    b.p("poles", 219, 104, "KM16");
+    b.f([217, 95], [217, 101]).f([219, 96], [219, 101]).f([221, 97], [221, 101]);
+    b.p("mesure", 219, 112, "I13", { poles: 3, nom: "I13" });
+    for (const x of [217, 219, 221]) b.f([x, 107], [x, 109]);
+    b.f([217, 115], [217, 117], [224, 117], [224, 120]).f([219, 115], [219, 118], [229, 118], [229, 120]).f([221, 115], [221, 119], [234, 119], [234, 120]);
+    b.p("self", 224, 123, "L31", { mH: 20 }); b.p("self", 229, 123, "L32", { mH: 20 }); b.p("self", 234, 123, "L33", { mH: 20 });
+    b.p("condensateur", 224, 131, "C31", { uF: 20 }); b.p("condensateur", 229, 131, "C32", { uF: 20 }); b.p("condensateur", 234, 131, "C33", { uF: 20 });
+    for (const x of [224, 229, 234]) b.f([x, 126], [x, 128]);
+    b.f([224, 134], [224, 136], [234, 136], [234, 134]).f([229, 134], [229, 136]);
+    // --- le variateur : U11/I11 (sur L3), la self de ligne L10, Q10, KM10, A1 (ATV31), UM/IM, M1 (1,5 kW, étoile) ---
+    b.p("mesure", 250, 103, "I11", { poles: 1, nom: "U11 I11" });
+    b.p("self3", 248, 113, "L10", { mH: 6 });
+    b.f([250, 106], [250, 110]);
+    b.p("disj_moteur", 248, 122, "Q10", { cal: 6.3 });
+    b.p("poles", 248, 130, "KM10");
+    b.p("variateur", 248, 142, "A1", { nom: "ATV31", acc: 3, dec: 3, hsp: 50 });
+    for (const x of [246, 248, 250]) b.f([x, 116], [x, 119]).f([x, 125], [x, 127]).f([x, 133], [x, 137]).f([x, 159], [x, 163]).f([x, 169], [x, 172]);
+    b.f([252, 135], [252, 137]); PE(252, 133, true);
+    b.p("mesure", 248, 166, "IM", { poles: 3, nom: "UM IM" });
+    b.p("moteur", 248, 176, "M1", { puissance: 1.5 });
+    b.f([252, 172], [256, 172]); PE(256, 174);
+    // C6 (AV / 0 / AR) : le +24V vers LI1 ou LI2 ; P1, la consigne de vitesse (+10V, AI1, COM)
+    const C6 = { positions: "AV/0/AR", depart: "0" };
+    b.p("commutateur", 265, 141, "C6", Object.assign({ num: "13-14", ferme: "AV", nom: "AV 0 AR" }, C6)); b.p("commutateur", 272, 141, "C6", Object.assign({ num: "23-24", ferme: "AR" }, C6));
+    b.f([256, 143], [260, 143], [260, 136], [272, 136], [272, 138]).f([265, 136], [265, 138]);
+    b.f([265, 144], [265, 145], [256, 145]).f([272, 144], [272, 147], [256, 147]);
+    b.p("potentiometre", 260, 155, "P1", { pos: 50 });
+    b.f([256, 153], [258, 153]).f([256, 155], [258, 155]).f([256, 157], [258, 157]);
+    // --- les trois circuits d'éclairage : en séparé, entre deux phases du secondaire de T1 (les contacts à fermeture de KM4, KM5,
+    // KM6) ; en direct, entre une phase et le neutre (leurs contacts à ouverture). Côté retour (x0 + 8), côté phase (x0 + 10) ---
+    const circuit = (x0, km, q, mes) => {   // les quatre contacts, leurs jonctions, le disjoncteur, le point de mesure
+      b.p("contact_no", x0, 132, km, { num: "1-2" }); b.p("contact_nf", x0 + 6, 132, km, { num: "R1-R2" });
+      b.p("contact_no", x0 + 12, 132, km, { num: "3-4" }); b.p("contact_nf", x0 + 18, 132, km, { num: "R3-R4" });
+      b.f([x0, 135], [x0, 137], [x0 + 6, 137]).f([x0 + 12, 135], [x0 + 12, 138], [x0 + 18, 138]);
+      b.f([x0 + 6, 135], [x0 + 6, 140], [x0 + 8, 140], [x0 + 8, 142]).f([x0 + 18, 135], [x0 + 18, 141], [x0 + 10, 141], [x0 + 10, 142]);
+      b.p("disjoncteur", x0 + 9, 145, q, { poles: 2, cal: 3 });
+      b.p("mesure", x0 + 9, 153, mes, { poles: 2, nom: "U" + mes.slice(1) + " " + mes });
+      b.f([x0 + 8, 148], [x0 + 8, 150]).f([x0 + 10, 148], [x0 + 10, 150]);
+    };
+    // le circuit 1 : KM4 (a et c ; N et L1), PC1, Q4, U4/I4, VAR1 et HAL1 (halogène 500 W), S1 et HL1 (ballast électronique 23 W)
+    circuit(32, "KM4", "Q4", "I4");
+    b.f([32, 100], [32, 129]).f([44, 102], [44, 129]);
+    b.p("prise", 26, 147, "PC1", { nom: "PC1", charge: 0 });
+    b.f([50, 136], [24, 136], [24, 144]).f([38, 138], [26, 138], [26, 144]).f([28, 143], [28, 144]); PE(28, 141, true);
+    b.f([42, 156], [42, 158], [58, 158], [58, 159]).f([40, 156], [40, 183], [58, 183]);
+    b.p("gradateur", 48, 162, "VAR1", { pos: 50, etat: "eteint" }); b.p("luminaire", 48, 170, "HAL1", { watts: 500, techno: "halogene", gradateur: "VAR1" });
+    b.f([48, 158], [48, 159]).f([48, 165], [48, 167]).f([48, 173], [48, 183]);
+    b.p("interrupteur", 58, 162, "S1", { num: "13-14" }); b.p("luminaire", 58, 170, "HL1", { watts: 23, techno: "electronique" }); b.p("interrupteur", 58, 178, "S1", { num: "23-24" });
+    b.f([58, 165], [58, 167]).f([58, 173], [58, 175]).f([58, 181], [58, 183]);
+    // le circuit 2 : KM5 (b et a ; N et L2), Q5, U5/I5, VAR2 et HAL2 (500 W), S2 et HL2 (halogène 100 W)
+    circuit(70, "KM5", "Q5", "I5");
+    b.f([70, 101], [70, 129]).f([82, 100], [82, 129]);
+    b.f([80, 156], [80, 158], [96, 158], [96, 159]).f([78, 156], [78, 183], [96, 183]);
+    b.p("gradateur", 86, 162, "VAR2", { pos: 50, etat: "eteint" }); b.p("luminaire", 86, 170, "HAL2", { watts: 500, techno: "halogene", gradateur: "VAR2" });
+    b.f([86, 158], [86, 159]).f([86, 165], [86, 167]).f([86, 173], [86, 183]);
+    b.p("interrupteur", 96, 162, "S2", { num: "13-14" }); b.p("luminaire", 96, 170, "HL2", { watts: 100, techno: "halogene" });
+    b.f([96, 165], [96, 167]).f([96, 173], [96, 183]);
+    // le circuit 3 : KM6 (b et c ; N et L3), Q6, U6/I6 ; KM7 : la charge externe (PC3) ou VAR3 et HAL3 ; S3, BL1 et HL3 (ballast
+    // magnétique) ; KM8, I8 : le condensateur de compensation C41-C42, derrière la self L41 (KM9 la court-circuite)
+    circuit(108, "KM6", "Q6", "I6");
+    b.f([108, 101], [108, 129]).f([120, 102], [120, 129]);
+    b.f([118, 156], [118, 158], [154, 158], [154, 159]).f([116, 156], [116, 199], [154, 199], [154, 197]);
+    b.p("contact_no", 124, 162, "KM7", { num: "1-2" }); b.p("prise", 126, 171, "PC3", { nom: "charge externe", charge: 0 });
+    b.f([124, 158], [124, 159]).f([124, 165], [124, 168]).f([116, 166], [126, 166], [126, 168]).f([128, 166], [128, 168]); PE(128, 164, true);
+    b.p("contact_nf", 134, 162, "KM7", { num: "R1-R2" }); b.p("gradateur", 134, 170, "VAR3", { pos: 50, etat: "eteint" });
+    b.p("luminaire", 134, 178, "HAL3", { watts: 500, techno: "halogene", gradateur: "VAR3" });
+    b.f([134, 158], [134, 159]).f([134, 165], [134, 167]).f([134, 173], [134, 175]).f([134, 181], [134, 199]);
+    b.p("interrupteur", 144, 162, "S3", { num: "13-14" }); b.p("self", 144, 170, "BL1", { mH: 900, nom: "ballast" });
+    b.p("luminaire", 144, 178, "HL3", { watts: 9, techno: "magnetique" });
+    b.f([144, 158], [144, 159]).f([144, 165], [144, 167]).f([144, 173], [144, 175]).f([144, 181], [144, 199]);
+    b.p("contact_no", 154, 162, "KM8", { num: "1-2" }); b.p("mesure", 154, 170, "I8", { poles: 1, nom: "I8" });
+    b.p("self", 154, 178, "L41", { mH: 700 }); b.p("contact_no", 163, 178, "KM9", { num: "1-2" });
+    b.p("condensateur", 154, 186, "C41", { uF: 2 }); b.p("condensateur", 154, 194, "C42", { uF: 2 });
+    b.f([154, 165], [154, 167]).f([154, 173], [154, 175]).f([154, 174], [163, 174], [163, 175]).f([163, 181], [163, 182], [154, 182]).f([154, 181], [154, 183]).f([154, 189], [154, 191]);
+    // --- la commande en 24 V ~ (T2, Q11) : le rail 24 V (y 206), le 0 V (y 264) ---
+    b.f([3, 206], [32, 206]).f([2, 264], [222, 264]);
+    // Q0 13-14 : la balise H1 (sous tension)
+    b.p("contact_no", 8, 211, "Q0", { num: "13-14" }); b.p("voyant", 8, 221, "H1", { couleur: "orange", tension: "24~", nom: "balise" });
+    b.f([8, 206], [8, 208]).f([8, 214], [8, 218]).f([8, 224], [8, 264]);
+    // la chaîne de sécurité : TH1 (thermostat, 60 °C), S12 (porte) ou SA0 (clé « HS »), S11 (arrêt d'urgence) : KA0
+    b.p("thermostat", 14, 211, "TH1", { contact: "nf", num: "11-12", seuil: 60, ecart: 5, po: "PO1" });
+    b.p("fdc_nf", 14, 219, "S12", { num: "21-22", nom: "porte" }); b.p("selecteur", 20, 219, "SA0", { num: "3-4", nom: "clé ES / HS" });
+    b.p("arret_urgence", 14, 229, "S11", { num: "11-12" }); b.p("relais", 14, 240, "KA0", { tension: "24~" });
+    b.f([14, 206], [14, 208]).f([14, 214], [14, 216]).f([14, 215], [20, 215], [20, 216]).f([20, 222], [20, 223], [14, 223]).f([14, 222], [14, 226]).f([14, 232], [14, 237]).f([14, 243], [14, 264]);
+    b.p("selecteur", 26, 211, "SA0", { num: "13-14" }); b.p("voyant", 26, 221, "H3", { couleur: "orange", tension: "24~", nom: "sécurité porte HS" });
+    b.f([26, 206], [26, 208]).f([26, 214], [26, 218]).f([26, 224], [26, 264]);
+    // KA0 23-24 : le rail de commande (y 218)
+    b.p("contact_no", 32, 211, "KA0", { num: "23-24" });
+    b.f([32, 206], [32, 208]).f([32, 214], [32, 218], [222, 218]);
+    // les branches de commande : un, deux ou trois éléments (y 223, 231, 239), puis la bobine (y 255) ; un voyant (y 233)
+    const branche = (x, L, bob) => {
+      let y = 218;
+      L.forEach(([t, r, p], k) => { const yc = 223 + 8 * k; b.p(t, x, yc, r, p); b.f([x, y], [x, yc - 3]); y = yc + 3; });
+      b.p("bobine", x, 255, bob, { tension: "24~" }); b.f([x, y], [x, 252]).f([x, 258], [x, 264]);
+    };
+    const voyant = (x, t, r, num, h, couleur, nom, pp) => {
+      b.p(t, x, 223, r, Object.assign({ num }, pp || {})); b.p("voyant", x, 233, h, { couleur, tension: "24~", nom });
+      b.f([x, 218], [x, 220]).f([x, 226], [x, 230]).f([x, 236], [x, 264]);
+    };
+    // KM10 (le variateur) : Q10 43-44, SA1 (arrêt), SM1 (marche) ; l'auto-maintien KM10 13-14 et le relais R1 du variateur (prêt)
+    branche(40, [["contact_no", "Q10", { num: "43-44" }], ["bp_nf", "SA1", { num: "11-12", nom: "arrêt variateur" }], ["bp_no", "SM1", { num: "13-14", nom: "marche variateur" }]], "KM10");
+    b.p("contact_no", 46, 239, "KM10", { num: "13-14" }); b.p("contact_no", 46, 247, "A1", { num: "R1A-R1C" });
+    b.f([40, 235], [46, 235], [46, 236]).f([46, 242], [46, 244]).f([46, 250], [46, 251], [40, 251]);
+    voyant(54, "contact_nf", "KM10", "61-62", "HSA1", "rouge", "arrêt variateur");
+    voyant(61, "contact_no", "KM10", "53-54", "HSM1", "vert", "marche variateur");
+    // S7 : KM1 (le réseau direct) ; S8 : KM14 (la self anti-harmonique est en service quand KM14 est retombé)
+    branche(68, [["selecteur", "S7", { num: "13-14", nom: "réseau direct" }]], "KM1");
+    voyant(75, "contact_no", "KM1", "13-14", "HS7", "vert", "réseau direct");
+    branche(82, [["selecteur", "S8", { num: "13-14", nom: "self anti-harmonique" }]], "KM14");
+    voyant(89, "contact_nf", "KM14", "21-22", "HS8", "bleu", "self en service");
+    // S9, S10 : les filtres de rang 3 (KM15) et de rang 5 (KM16), verrouillés l'un par l'autre
+    branche(96, [["selecteur", "S9", { num: "13-14", nom: "filtre rang 3" }], ["contact_nf", "KM16", { num: "21-22" }]], "KM15");
+    voyant(103, "contact_no", "KM15", "13-14", "HS9", "bleu", "filtre rang 3");
+    branche(110, [["selecteur", "S10", { num: "13-14", nom: "filtre rang 5" }], ["contact_nf", "KM15", { num: "21-22" }]], "KM16");
+    voyant(117, "contact_no", "KM16", "13-14", "HS10", "bleu", "filtre rang 5");
+    // S5 : KM8 (la compensation du circuit 3) ; S6 : KM9 (court-circuite L41 : la self en série est en service quand KM9 est retombé)
+    branche(124, [["selecteur", "S5", { num: "13-14", nom: "compensation" }]], "KM8");
+    voyant(131, "contact_no", "KM8", "13-14", "HS5", "bleu", "compensation");
+    branche(138, [["selecteur", "S6", { num: "13-14", nom: "self L41" }]], "KM9");
+    voyant(145, "contact_nf", "KM9", "21-22", "HS6", "bleu", "self L41 en service");
+    // S0 (SÉPARÉ / 0 / DIRECT) : séparé, KM2 (T1) et KM4, KM5, KM6 ; direct, KM3
+    const S0 = { positions: "SÉPARÉ/0/DIRECT", depart: "0" };
+    branche(152, [["commutateur", "S0", Object.assign({ num: "13-14", ferme: "SÉPARÉ", nom: "source" }, S0)]], "KM2");
+    for (const [x, r] of [[159, "KM4"], [166, "KM5"], [173, "KM6"]]) { b.p("bobine", x, 255, r, { tension: "24~" }); b.f([x, 245], [x, 252]).f([x, 258], [x, 264]); }
+    b.f([152, 245], [173, 245]);
+    voyant(180, "contact_no", "KM2", "13-14", "H4", "blanc", "source séparée");
+    branche(187, [["commutateur", "S0", Object.assign({ num: "23-24", ferme: "DIRECT" }, S0)]], "KM3");
+    voyant(194, "contact_no", "KM3", "13-14", "H5", "blanc", "réseau direct");
+    // S4 : KM7 (la charge externe, PC3, à la place de VAR3 et HAL3)
+    branche(201, [["selecteur", "S4", { num: "13-14", nom: "charge externe" }]], "KM7");
+    voyant(208, "contact_no", "KM7", "13-14", "H6", "jaune", "charge externe");
+    voyant(215, "contact_nf", "KM7", "21-22", "H7", "jaune", "charge interne");
+    // S14 : le filtre CEM du variateur relié à la terre (son voyant)
+    voyant(222, "selecteur", "S14", "13-14", "HS14", "vert", "filtre CEM", { nom: "filtre CEM" });
+    // --- la partie opérative : le banc (ses lampes, sa ventilation, sa porte) et l'afficheur du neutre ---
+    b.p("harmotris", 100, 22, "PO1", Object.assign({ porte: "S12", ventilateurs: "M2,M3", halogenes: "HAL1,HAL2,HAL3", neutre: "I1", ambiante: 25 }, o.po || {}));
+    return b.s;
+  }
+
   /* ---------- départs des défis 16 à 20 ---------- */
   function departDeuxPostes() {
     const b = plan("Défi · Deux postes de commande"); MA(b); commandeMA(b);
@@ -1180,6 +1403,9 @@
     { id: "3sa", titre: "Salle de spectacle du labo (3SA, automate TSX 37)", niveau: "Systèmes du labo",
       resume: "La vraie salle du labo, sur un folio : l'extraction deux vitesses derrière le transformateur de séparation TR2 (un îlot IT, surveillé par le CPI), le soufflage et ses trois résistances, l'éclairage, l'automate TSX 37 et son pupitre opérateur. S4 met en service ; S7 et S10 sur AUTO : l'automate tient la température. Remplis la salle (carte PO1) et regarde l'extraction passer en grande vitesse.",
       construire() { return exemple3sa(); } },
+    { id: "harmotris", titre: "Banc Harmotris du labo (harmoniques, filtres)", niveau: "Systèmes du labo",
+      resume: "Le vrai banc du labo, sur un folio : la source séparée (T1, Dyn11) ou le réseau direct, la self anti-harmonique, les filtres de rang 3 et de rang 5, la compensation, le variateur ATV31, les trois circuits d'éclairage (halogènes à gradateur, lampes à ballast). Allume les halogènes à 50 % et mesure à U1/I1 avec l'analyseur (carte PO1, ou clic sur un point de mesure) : le rang 3 dans le neutre, puis S9.",
+      construire() { return exempleHarmotris(); } },
     { id: "feux", titre: "Feux de carrefour (GRAFCET)", niveau: "Automate",
       resume: "S2 lance le cycle : voie 1 au vert 5 s, à l'orange 2 s, puis voie 2 au vert 5 s, à l'orange 2 s ; le rouge de l'une pendant que l'autre roule. S1 éteint tout. Un GRAFCET avec des temporisations.",
       construire() { return exempleFeux(); } },
@@ -2446,6 +2672,28 @@
     ajoute({ piece: id(pc("S10", "commutateur", "23-24")) });
     return L;
   }
+  function pannesHarmotris(s) {
+    const pc = (ref, type, num) => s.pieces.find((q) => q.ref === ref && (!type || q.type === type) && (!num || (q.p || {}).num === num)), L = [];
+    const bout = (q, x) => q[0] === x[0] && q[1] === x[1];
+    const fil = (a, b) => s.fils.find((f) => f.pts.length >= 2 && bout(f.pts[0], a) && bout(f.pts[f.pts.length - 1], b));
+    const ajoute = (o) => { if (o && (o.fil || o.piece)) L.push(o); };
+    const id = (q) => (q ? q.id : null);
+    ajoute({ piece: id(pc("KA0", "relais")) });                       // la bobine de KA0 coupée : Q1 ne tient pas
+    ajoute({ piece: id(pc("S12", "fdc_nf")) });                        // le contact de porte ne conduit plus
+    ajoute({ piece: id(pc("Q1", "mn")) });                             // la bobine MN de Q1 coupée
+    ajoute({ piece: id(pc("M3", "ventilateur")) });                    // un ventilateur hors service
+    ajoute({ piece: id(pc("I4", "mesure")), i: 1 });                   // un cavalier de I4 oublié (côté phase)
+    ajoute({ piece: id(pc("VAR1", "gradateur")) });                    // le gradateur VAR1 hors service
+    ajoute({ piece: id(pc("KM16", "contact_nf", "21-22")) });          // le verrouillage KM16 21-22 (branche de KM15) ne conduit plus
+    ajoute({ piece: id(pc("C21", "condensateur")) });                  // un condensateur du filtre de rang 3 coupé
+    ajoute({ piece: id(pc("KM3", "contact_no", "13-14")) });           // le contact du voyant H5
+    ajoute({ piece: id(pc("Q2P", "disjoncteur")), i: 0 });             // un pôle de Q2P : T1 sans une phase
+    ajoute({ piece: id(pc("KM10", "contact_no", "13-14")) });          // l'auto-maintien du variateur
+    ajoute({ piece: id(pc("Q10", "contact_no", "43-44")) });           // le contact de Q10 dans la commande de KM10
+    ajoute({ fil: id(fil([176, 119], [88, 129])) });                   // L2 du réseau direct vers KM5 (R3-R4) : la borne desserrée
+    ajoute({ piece: id(pc("SA0", "selecteur", "3-4")) });              // la clé SA0 ne shunte plus la porte
+    return L;
+  }
   const DEPANNAGES = [
     { id: "p1-marche-arret", titre: "Démarrage direct", niveau: 1, base: ex("marche-arret"),
       resume: "Marche-arrêt d'un moteur : S2, S1, auto-maintien, relais thermique.",
@@ -2554,7 +2802,47 @@
         { texte: "AU déverrouillé", faire: [["basculer", "AU"]], attendre: 300, verifier: { KM1: false, H5: false } },
         { texte: "S4 puis S3", faire: [["appuyer", "S4"], ["relacher", "S4"]], attendre: 2000, verifier: { KM1: true, M1: "gv" } },
         { faire: [["appuyer", "S3"]], attendre: 300, verifier: { KM1: false, M1: "arret" } },
-        { faire: [["relacher", "S3"]], attendre: 300, verifier: { KM1: false } }] }
+        { faire: [["relacher", "S3"]], attendre: 300, verifier: { KM1: false } }] },
+    { id: "p8-harmotris", titre: "Banc Harmotris du labo (harmoniques)", niveau: 3, base: ex("harmotris"), pannes: pannesHarmotris,
+      resume: "Le banc Harmotris : la chaîne de sécurité et la bobine MN de Q1, la source séparée ou le réseau direct, la self anti-harmonique, les filtres, la compensation, le variateur. Les pannes du CCF, à trouver aussi avec l'analyseur de réseau.",
+      fonctionnement: "<p><b>Mise sous tension</b> : <b>Q0</b> fermé (la balise <b>H1</b>), la chaîne de sécurité — le thermostat <b>TH1</b> (60 °C), le contact de porte <b>S12</b> (ou la clé <b>SA0</b> sur HS : <b>H3</b>), l'arrêt d'urgence <b>S11</b> — alimente <b>KA0</b> ; son contact 13-14 alimente la bobine à manque de tension (MN) de <b>Q1</b> : sans elle, <b>Q1</b> déclenche et ne se referme pas. <b>H0</b> : sous tension. Les ventilateurs <b>M2</b>, <b>M3</b> tournent dès <b>Q9</b>.</p>"
+        + "<p><b>Source</b> : <b>S7</b> ferme le réseau direct (<b>KM1</b>, <b>HS7</b>). <b>S0</b> sur DIRECT : <b>KM3</b> (<b>H5</b>) : chaque circuit d'éclairage est entre une phase et le neutre. Sur SÉPARÉ : <b>KM2</b> alimente le transformateur <b>T1</b> (Dyn11, 400 / 230 V) et <b>KM4</b>, <b>KM5</b>, <b>KM6</b> basculent les circuits entre deux phases de son secondaire (<b>H4</b>) : le rang 3 ne remonte plus dans le neutre.</p>"
+        + "<p><b>Éclairages</b> : les halogènes <b>HAL1</b> à <b>HAL3</b> derrière leur gradateur <b>VAR1</b> à <b>VAR3</b> (clic : allumer, molette sur la carte) ; <b>S1</b>, <b>S2</b>, <b>S3</b> : <b>HL1</b> (ballast électronique), <b>HL2</b> (halogène), <b>HL3</b> (ballast magnétique <b>BL1</b>). <b>S4</b> : la charge externe <b>PC3</b> (<b>KM7</b>, <b>H6</b>) à la place de <b>HAL3</b> (<b>H7</b>).</p>"
+        + "<p><b>Filtrage</b> : <b>S8</b> court-circuite la self anti-harmonique <b>L11</b>-<b>L13</b> (<b>KM14</b> ; <b>HS8</b> : la self en service). <b>S9</b> : le filtre de rang 3 (<b>KM15</b>, <b>HS9</b>) ; <b>S10</b> : celui de rang 5 (<b>KM16</b>, <b>HS10</b>) ; l'un verrouille l'autre. <b>S5</b> : la compensation du circuit 3 (<b>KM8</b>, <b>HS5</b>), derrière la self <b>L41</b> que <b>S6</b> court-circuite (<b>KM9</b> ; <b>HS6</b> : la self en service).</p>"
+        + "<p><b>Variateur</b> : <b>SM1</b> lance <b>KM10</b> (<b>HSM1</b>), qui se maintient par son 13-14 et le relais R1 du variateur <b>A1</b> (prêt) ; <b>SA1</b> l'arrête (<b>HSA1</b>). <b>C6</b> : avant ou arrière, <b>P1</b> la vitesse. <b>S14</b> : le filtre CEM du variateur à la terre (<b>HS14</b>).</p>"
+        + "<p><b>Mesures</b> : l'analyseur de réseau (la carte <b>PO1</b>, ou un clic sur un point de mesure, <b>U1</b>/<b>I1</b> à <b>I13</b>) : tensions, courants, THD, P, Q, S, D, λ, cos φ1, le spectre. L'afficheur du neutre : son courant et sa température.</p>",
+      essai: [
+        { texte: "Au repos : Q1 fermé (sa bobine MN alimentée par KA0), H0, la balise H1, les ventilateurs", verifier: { Q1: true, KA0: true, H0: true, H1: true, M2: true, M3: true, KM1: false, H3: false,
+          HSA1: true, HSM1: false, HS7: false, HS8: true, HS9: false, HS10: false, HS5: false, HS6: true, H4: false, H5: false, H6: false, H7: true, HS14: false } },
+        { texte: "S7 : le réseau direct (KM1) ; la self anti-harmonique en service (HS8)", faire: [["basculer", "S7"]], attendre: 300, verifier: { KM1: true, HS7: true, KM14: false, HS8: true } },
+        { texte: "S0 sur DIRECT : KM3, H5", faire: [["position", "S0", "DIRECT"]], attendre: 300, verifier: { KM3: true, H5: true, KM2: false, H4: false } },
+        { texte: "VAR1, VAR2, VAR3 à 50 % : les halogènes ; le rang 3 s'ajoute dans le neutre", faire: [["basculer", "VAR1"], ["basculer", "VAR2"], ["basculer", "VAR3"]], attendre: 300,
+          verifier: { HAL1: true, HAL2: true, HAL3: true, "in:I1": [1.5, 2.7], "thdi:I1": [40, 75] } },
+        { texte: "S1, S2, S3 : HL1, HL2, HL3", faire: [["basculer", "S1"], ["basculer", "S2"], ["basculer", "S3"]], attendre: 300, verifier: { HL1: true, HL2: true, HL3: true } },
+        { texte: "S8 : KM14 court-circuite la self anti-harmonique (HS8 s'éteint) : la tension redevient presque sinusoïdale", faire: [["basculer", "S8"]], attendre: 300, verifier: { KM14: true, HS8: false, "thdu:I3": [0, 2] } },
+        { texte: "S8 ouvert : la self en service ; S9 : le filtre de rang 3 (KM15, HS9) : le courant du neutre baisse", faire: [["basculer", "S8"]], attendre: 300, verifier: { KM14: false, HS8: true, "thdu:I3": [4, 12] } },
+        { texte: "S9 : le filtre de rang 3 (KM15, HS9) : le courant du neutre baisse", faire: [["basculer", "S9"]], attendre: 300, verifier: { KM15: true, HS9: true, "in:I1": [0, 0.9] } },
+        { texte: "S10 (S9 ouvert) : le filtre de rang 5 (KM16, HS10)", faire: [["basculer", "S9"], ["basculer", "S10"]], attendre: 300, verifier: { KM15: false, KM16: true, HS10: true, HS9: false, "ieff:I13:1": [1.4, 1.7], "ieff:I13:2": [1.4, 1.7], "ieff:I13:3": [1.4, 1.7] } },
+        { texte: "S5 (S10 ouvert) : la compensation (KM8, HS5), derrière la self L41 (HS6)", faire: [["basculer", "S10"], ["basculer", "S5"]], attendre: 300, verifier: { KM16: false, KM8: true, HS5: true, HS6: true, "ieff:I8": [0.04, 0.3] } },
+        { texte: "S6 : KM9 court-circuite L41 (HS6 s'éteint)", faire: [["basculer", "S6"]], attendre: 300, verifier: { KM9: true, HS6: false } },
+        { texte: "S4 : la charge externe (KM7, H6) à la place de HAL3", faire: [["basculer", "S6"], ["basculer", "S5"], ["basculer", "S4"]], attendre: 300, verifier: { KM7: true, H6: true, H7: false, HAL3: false } },
+        { texte: "S0 sur SÉPARÉ : KM2 (T1), KM4, KM5, KM6, H4 ; plus de rang 3 dans le neutre", faire: [["basculer", "S4"], ["position", "S0", "SÉPARÉ"]], attendre: 300,
+          verifier: { KM2: true, KM4: true, KM5: true, KM6: true, KM3: false, H4: true, H7: true, HAL1: true, HAL2: true, HAL3: true, HL1: true, "in:I1": [0, 0.1] } },
+        { texte: "S0 sur 0, SM1 : le variateur (KM10, HSM1)", faire: [["position", "S0", "0"], ["appuyer", "SM1"]], attendre: 300, verifier: { KM10: true, HSM1: true, HSA1: false } },
+        { texte: "C6 sur AV : M1 tourne (P1 à 50 % : 25 Hz)", faire: [["relacher", "SM1"], ["position", "C6", "AV"]], attendre: 4000, verifier: { KM10: true, M1: "sens1", A1: 25 } },
+        { texte: "C6 sur AR : M1 repart dans l'autre sens", faire: [["position", "C6", "AR"]], attendre: 8000, verifier: { KM10: true, M1: "sens2", A1: 25 } },
+        { texte: "SA1 : le variateur s'arrête", faire: [["appuyer", "SA1"]], attendre: 300, verifier: { KM10: false, HSA1: true, HSM1: false } },
+        { texte: "S14 : le filtre CEM du variateur (HS14)", faire: [["relacher", "SA1"], ["basculer", "S14"]], attendre: 300, verifier: { HS14: true } },
+        { texte: "Les halogènes à fond une minute : la ventilation tient le coffret", faire: [["basculer", "S14"], ["position", "C6", "0"], ["position", "S0", "DIRECT"], ["regler", "VAR1", 1], ["regler", "VAR2", 1], ["regler", "VAR3", 1]], attendre: 60000,
+          verifier: { KA0: true, Q1: true, PO1: { temp: [30, 50] } } },
+        { texte: "La porte ouverte : KA0 retombe, Q1 déclenche (sa bobine MN)", faire: [["porte", "PO1"]], attendre: 300, verifier: { KA0: false, Q1: false, H0: false } },
+        { texte: "La clé SA0 sur HS : KA0, H3 ; Q1 se referme", faire: [["basculer", "SA0"]], attendre: 300, verifier: { KA0: true, H3: true } },
+        { faire: [["basculer", "Q1"]], attendre: 300, verifier: { Q1: true, H0: true } },
+        { texte: "La porte refermée, SA0 sur ES", faire: [["porte", "PO1"], ["basculer", "SA0"]], attendre: 300, verifier: { KA0: true, H3: false, Q1: true } },
+        { texte: "L'arrêt d'urgence S11 : KA0 retombe, Q1 déclenche", faire: [["appuyer", "S11"]], attendre: 300, verifier: { KA0: false, Q1: false } },
+        { texte: "S11 déverrouillé, Q1 refermé", faire: [["basculer", "S11"]], attendre: 300, verifier: { KA0: true } },
+        { faire: [["basculer", "Q1"]], attendre: 300, verifier: { Q1: true, H0: true } }
+      ] }
   ];
 
   /* ---------- lecture de schéma : on répond en cliquant sur l'appareil ---------- */
@@ -2597,7 +2885,7 @@
       { q: "Dans la branche de KM1, clique sur le contact qui empêche KM1 et KM2 de coller ensemble.", bon: [["KM2", "contact_nf"]], expl: "KM2 21-22 au-dessus de la bobine KM1 : le verrouillage électrique, câblé en plus du programme." }] }
   ];
 
-  const API = { DEPANNAGES, EXEMPLES, DEFIS, PARCOURS, LECTURES, inversion, plan, progMA, progChariot, progVariateur, progCuve, progTapisGrafcet, progTapisLadder, progTri, progTriSurveille, exempleApiLadder, exempleApi230, exempleEclairage, exempleInjection, exempleSilo, progSilo, exempleArrosage, progArrosage, exempleTeletrans, exempleSpbe, progSpbe, exemple3sa, prog3sa, pannes3sa, exempleApiGrafcet, exempleVariateurApi, exempleVariateurPot, exempleCuve, exempleVaEtVient, exempleTapis, exempleTri, exempleTriSurveille,
+  const API = { DEPANNAGES, EXEMPLES, DEFIS, PARCOURS, LECTURES, inversion, plan, progMA, progChariot, progVariateur, progCuve, progTapisGrafcet, progTapisLadder, progTri, progTriSurveille, exempleApiLadder, exempleApi230, exempleEclairage, exempleInjection, exempleSilo, progSilo, exempleArrosage, progArrosage, exempleTeletrans, exempleSpbe, progSpbe, exemple3sa, prog3sa, pannes3sa, exempleHarmotris, pannesHarmotris, exempleApiGrafcet, exempleVariateurApi, exempleVariateurPot, exempleCuve, exempleVaEtVient, exempleTapis, exempleTri, exempleTriSurveille,
     progBarriere, progMonteCharge, progStation, exempleBarriere, exempleMonteCharge, exempleStation, exempleChaudiere,
     puissanceMoteurs, progFeux, exempleFeux, departDeuxPostes, departACoups, departEtoileTriangle, departCascade };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasExemples = API;

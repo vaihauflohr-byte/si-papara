@@ -34,6 +34,8 @@
   const ioTsx = (E) => "%IW3.0 = " + (E.iw == null ? "—" : E.iw) + " (" + frBar(E.mA) + " mA)";
   const frT = (v) => (v == null || !Number.isFinite(Number(v)) ? "—" : frBar(v)) + " °C";
   function geoThermo(temp) { const hh = n1(60 * c01((Number(temp) || 0) / 40)); return { y: n1(-10 - hh), h: hh }; }
+  // le banc Harmotris : son thermomètre (0 à 80 °C, de y = 60 vers le haut, sur 110 px)
+  function geoHarmo(temp) { const hh = n1(110 * c01((Number(temp) || 0) / 80)); return { y: n1(60 - hh), h: hh }; }
   /* chaudière : la surface de l'eau (niveau 0 % : y = 12, sous les tubes ; 100 % : y = −24, en haut du tube de niveau), l'eau du corps
      et celle du tube de niveau, l'aiguille du manomètre (0 à 16 bar) */
   function geoChaudiere(niv, pres) {
@@ -205,14 +207,70 @@
         break;
       }
       case "luminaire": {   // luminaire (tube, LED ; EN 60617 11-15-04) : le tube et ses deux extrémités
-        const lit = sim && E.alim;
-        if (lit) h += `<rect x="-26" y="-11" width="52" height="22" rx="11" class="halo" style="fill:#ffd43b"/>`;
+        const lit = sim && E.alim && (E.lum == null || E.lum > 0.02);
+        if (lit) h += `<rect x="-26" y="-11" width="52" height="22" rx="11" class="halo" style="fill:#ffd43b${E.lum != null && E.lum < 0.98 ? `;opacity:${n1(0.2 + 0.8 * E.lum)}` : ""}"/>`;
         h += P("M0 -30V-4", c.a) + P("M0 30V4", c.b);
         h += R(-20, -4, 40, 8, "corps-v", ` rx="1"` + (lit ? ` style="fill:#ffe066"` : ""));
         h += P("M-20 -9V9M20 -9V9");
         if (sim && E.grille) h += P("M-14 -8L14 8", null, "barre");
         const n = Math.max(1, Math.round(Number(p.nb) || 1)), w = Math.max(1, Math.round(Number(p.watts) || 36));
         tx.push(T(-24, 1, ref, "end", "ref"), T(4, -21, "L", "start"), T(4, 25, "N", "start"), T(-24, 13, (n > 1 ? n + " × " : "") + w + " W", "end", "info"));
+        if (p.techno && p.techno !== "led") tx.push(T(-24, -11, { halogene: "halogène", electronique: "ballast élec.", magnetique: "ballast magn." }[p.techno] || "", "end", "info"));   // la forme de son courant
+        break;
+      }
+      case "self": {   // inductance (04-03-01) : quatre spires
+        h += P("M0 -30V-12", c.a) + P("M0 30V12", c.b) + P("M0 -12a3 3 0 0 1 0 6a3 3 0 0 1 0 6a3 3 0 0 1 0 6a3 3 0 0 1 0 6");
+        tx.push(T(8, -5, ref, "start", "ref"), T(8, 8, frN(p.mH, 0) + " mH", "start", "info"));
+        if (p.nom) tx.push(T(8, 19, p.nom, "start", "info"));
+        break;
+      }
+      case "self3": {   // self triphasée (inductance de ligne d'un variateur) : trois enroulements, un noyau
+        [-20, 0, 20].forEach((x, k) => { h += P(`M${x} -30V-12`, c["E" + (k + 1)]) + P(`M${x} 30V12`, c["S" + (k + 1)]) + P(`M${x} -12a3 3 0 0 1 0 6a3 3 0 0 1 0 6a3 3 0 0 1 0 6a3 3 0 0 1 0 6`); });
+        h += P("M-27 -14V14M27 -14V14", null, "fin2");
+        tx.push(T(-31, -4, ref, "end", "ref"), T(-31, 8, frN(p.mH, 0) + " mH", "end", "info"));
+        nums(["E1", "S1", "E2", "S2", "E3", "S3"]);
+        break;
+      }
+      case "condensateur": {   // condensateur (04-02-01) : deux armatures
+        h += P("M0 -30V-3", c.a) + P("M0 30V3", c.b) + `<path d="M-9 -3H9M-9 3H9" style="stroke-width:2.2"/>`;
+        tx.push(T(12, -5, ref, "start", "ref"), T(12, 8, frN(p.uF, 1) + " µF", "start", "info"));
+        break;
+      }
+      case "gradateur": {   // gradateur (variateur de lumière, triac) : sa boîte, la flèche de la variation, un morceau de sinusoïde coupé
+        const on = sim && !!E.on;
+        h += P("M0 -30V-12", c.a) + P("M0 30V12", c.b) + R(-11, -12, 22, 24, "corps-b" + (on ? " alim" : ""), ` rx="2"`);
+        h += P("M-7 9L7 -9M7 -9l-4.6 1.2M7 -9l-1.2 4.6", null, "fin2") + P("M-8 1h3q1.6 -6 3.2 0q0 0 0 0M2 -1v4q1.6 4 3.2 0", null, "fin");
+        tx.push(T(-15, 1, ref, "end", "ref"), T(15, -5, sim ? (on ? Math.round((E.pos || 0) * 100) + " %" : "éteint") : Math.round(Number(p.pos) || 0) + " %", "start", "info"));
+        break;
+      }
+      case "mesure": {   // point de mesure : par conducteur, une douille (la tension) et un cavalier (le courant : on l'enlève pour brancher
+        // un ampèremètre) ; le neutre : une boucle, pour la pince. Courant « non » : seulement les douilles.
+        const n = Math.max(1, Math.min(4, p.poles | 0)), neutre = p.neutre === "oui", sans = p.courant === "non", cav = sim && E.cav ? E.cav : [true, true, true, true];
+        for (let k = 0; k < n; k++) {
+          const x = 20 * k - 10 * (n - 1), cA = c[String(2 * k + 1)], cB = c[String(2 * k + 2)], N = neutre && k === 0;
+          h += P(`M${x} -30V-9`, cA) + P(`M${x} 30V9`, cB) + P(`M${x} -20H${x + 5}`, cA) + `<circle cx="${x + 7.4}" cy="-20" r="2.4" class="corps-v"/>`;
+          if (sans) h += P(`M${x} -9V9`, cA);
+          else if (N) h += P(`M${x} -9C${x + 11} -9 ${x + 11} 9 ${x} 9`, cA);
+          else if (cav[k]) h += R(x - 3, -9, 6, 18, "corps-f", ` rx="2"`) + P(`M${x} -9V9`, cA);
+          else h += R(x - 3, -9, 6, 18, "fin", ` rx="2" stroke-dasharray="2 2"`);
+          tx.push(T(x + 4, 25, N ? "N" : "", "start"));
+        }
+        const xr = 10 * (n - 1) + 14;
+        tx.push(T(xr, -6, p.nom || ref, "start", "ref"));
+        if (sim && !sans && cav.slice(0, n).some((x, k) => !x && !(neutre && k === 0))) tx.push(T(xr, 7, "cavalier enlevé", "start", "alerte"));
+        break;
+      }
+      case "mn": {   // bobine à manque de tension d'un disjoncteur (sa boîte, « U< ») ; la liaison vers le disjoncteur de même repère
+        h += P("M0 -30V-8", c.a) + P("M0 30V8", c.b) + R(-12, -8, 24, 16, "corps-b" + (sim && E.mnAlim ? " alim" : ""));
+        h += P("M12 0H22", null, "lien");
+        tx.push(T(0, 1, "U<", "middle", "petit"), T(-16, 1, ref, "end", "ref"), T(-16, 13, "MN", "end", "info"), T(4, -21, "D1", "start"), T(4, 25, "D2", "start"));
+        break;
+      }
+      case "ventilateur": {   // ventilateur : moteur monophasé (M 1~) et son hélice
+        const on = sim && !!E.alim;
+        h += P("M0 -30V-14", c.a) + P("M0 30V14", c.b) + `<circle r="14" class="corps-m${on ? " tourne" : ""}${sim && E.grille ? " grille" : ""}"/>`;
+        h += P("M20 -6q6 -2 6 4q0 4 -6 2M20 6q6 2 6 -4", null, "fin2");
+        tx.push(T(0, -3, "M", "middle", "moyen"), T(0, 8, "1~", "middle", "petit"), T(-18, 1, ref, "end", "ref"), T(-18, 13, (Number(p.watts) || 40) + " W", "end", "info"));
         break;
       }
       case "prise": {   // prise de courant 2P+T (EN 60617 11-13) : le boîtier, ses deux alvéoles et la broche de terre ; L, N, PE en haut
@@ -259,7 +317,7 @@
         break;
       }
       case "disjoncteur": case "disj_moteur": {
-        const n = t === "disjoncteur" ? Math.max(1, Math.min(3, p.poles | 0)) : 3, ouvert = sim ? !!E.ouvert : true;
+        const n = t === "disjoncteur" ? Math.max(1, Math.min(4, p.poles | 0)) : 3, ouvert = sim ? !!E.ouvert : true;
         const xs = []; for (let k = 0; k < n; k++) xs.push(20 * k - 10 * (n - 1));
         xs.forEach((x, k) => {
           const cA = c[String(2 * k + 1)], cB = c[String(2 * k + 2)];
@@ -268,8 +326,9 @@
         const my = -0.5, x0 = xs[0] + (ouvert ? -5.5 : -1.2), xl = xs[0] - 17;
         h += P(`M${x0} ${my}H${xs[n - 1] + (ouvert ? -5.5 : -1.2)}`, null, "lien") + P(`M${x0} ${my}H${xl}`, null, "lien");
         h += P(`M${xl - 7} ${my - 7}V${my - 3.5}H${xl}V${my + 3.5}H${xl - 7}V${my + 7}`, null, "act") + P(`M${xl - 7} ${my}H${xl - 11}`, null, "lien") + R(xl - 22, my - 6, 11, 12, "act boite");
-        tx.push(T(xl - 16.5, my + 0.5, "I>", "middle", "petit"), T(xl - 26, 1, ref, "end", "ref"), T(xl - 26, 13, (t === "disj_moteur" ? "Ir " : "") + p.cal + " A", "end", "info"));
-        nums(["1", "2", "3", "4", "5", "6"].slice(0, 2 * n));
+        tx.push(T(xl - 16.5, my + 0.5, "I>", "middle", "petit"), T(xl - 26, 1, ref, "end", "ref"), T(xl - 26, 13, (t === "disj_moteur" ? "Ir " : "") + String(p.cal).replace(".", ",") + " A", "end", "info"));
+        if (sim && E.mn) tx.push(T(xs[n - 1] + 9, -6, E.mnAlim ? "MN alimentée" : "MN sans tension", "start", E.mnAlim ? "info" : "alerte"));
+        nums(["1", "2", "3", "4", "5", "6", "7", "8"].slice(0, 2 * n));
         break;
       }
       case "differentiel": {   // interrupteur différentiel : les pôles, le tore autour des conducteurs, le déclencheur IΔ
@@ -301,15 +360,15 @@
         break;
       }
       case "poles": {
-        const F = E.fermes || [];
-        [-20, 0, 20].forEach((x, k) => {
+        const F = E.fermes || [], XS = +p.n === 4 ? [-30, -10, 10, 30] : [-20, 0, 20];
+        XS.forEach((x, k) => {
           const cA = c[String(2 * k + 1)], cB = c[String(2 * k + 2)];
           h += P(`M${x} -30V-12`, cA) + P(`M${x} -16.5A3 3 0 0 0 ${x} -10.5`, cA) + P(`M${x} 30V12`, cB) + lamePole(x, sim && !!F[k], cB);   // 07-13-02
         });
         const off = sim && F[0] ? -1.2 : -5.5;
-        h += P(`M${-20 + off} -0.5H${20 + off}`, null, "lien");
-        tx.push(T(-34, 1, ref, "end", "ref"));
-        nums(["1", "2", "3", "4", "5", "6"]);
+        h += P(`M${XS[0] + off} -0.5H${XS[XS.length - 1] + off}`, null, "lien");
+        tx.push(T(XS[0] - 14, 1, ref, "end", "ref"));
+        nums(["1", "2", "3", "4", "5", "6", "7", "8"].slice(0, 2 * XS.length));
         break;
       }
       case "condensateurs": {   // batterie de condensateurs triphasée : trois condensateurs (04-02-01) et leur point commun, dans leur coffret
@@ -413,11 +472,14 @@
         break;
       }
       case "transfo3": {   // transformateur triphasé de séparation : deux cercles enlacés, trois bornes en haut (1U 1V 1W), trois en bas (2U 2V 2W)
-        const on = sim && ["2U", "2V", "2W"].some((b) => c[b]);
+        const on = sim && ["2U", "2V", "2W"].some((b) => c[b]), dyn = p.couplage === "Dyn11";
         h += P("M-20 -50V-34L-9 -24", c["1U"]) + P("M0 -50V-25", c["1V"]) + P("M20 -50V-34L9 -24", c["1W"]);
         h += P("M-20 50V34L-9 24", c["2U"]) + P("M0 50V25", c["2V"]) + P("M20 50V34L9 24", c["2W"]);
         h += `<circle cx="0" cy="-9" r="16" class="corps-tr${on ? " alim" : ""}"/><circle cx="0" cy="9" r="16" class="corps-tr${on ? " alim" : ""}"/>`;
-        tx.push(T(-26, -4, ref, "end", "ref"), T(-26, 8, "400/400 V", "end", "info"), T(-26, 19, String(p.kva).replace(".", ",") + " kVA", "end", "info"), T(24, 12, "îlot IT", "start", "info"));
+        if (dyn) {   // Dyn11 : le triangle du primaire, l'étoile du secondaire et son neutre sorti (2N)
+          h += P("M-5 -9L0 -17L5 -9Z", null, "fin2") + P("M0 13V8M0 13L-4.5 16M0 13L4.5 16", null, "fin2") + P("M40 50V30L14 17", c["2N"]);
+          tx.push(T(-26, -4, ref, "end", "ref"), T(-26, 8, "400/" + (Number(p.u2) || 230) + " V", "end", "info"), T(-26, 19, "Dyn11 · " + String(p.kva).replace(".", ",") + " kVA", "end", "info"), T(44, 45, "2N", "start"));
+        } else tx.push(T(-26, -4, ref, "end", "ref"), T(-26, 8, "400/400 V", "end", "info"), T(-26, 19, String(p.kva).replace(".", ",") + " kVA", "end", "info"), T(24, 12, "îlot IT", "start", "info"));
         tx.push(T(-22, -43, "1U", "end"), T(4, -43, "1V", "start"), T(24, -43, "1W", "start"), T(-22, 47, "2U", "end"), T(4, 47, "2V", "start"), T(24, 47, "2W", "start"));
         if (sim && E.itDouble) tx.push(T(24, 24, "2e défaut !", "start", "alerte"));
         else if (sim && E.itPhase) tx.push(T(24, 24, "1er défaut (" + E.itPhase + ")", "start", "alerte"));
@@ -425,17 +487,17 @@
       }
       case "inter_sect": {   // interrupteur-sectionneur (07-13-08) : la lame, le trait du sectionneur et le rond de l'interrupteur au contact fixe ;
         // la poignée à gauche, cadenassable (on le cadenasse ouvert pour travailler sur le moteur)
-        const F = E.fermes || [], ferme = sim && !!F[0];
-        [-20, 0, 20].forEach((x, k) => {
+        const F = E.fermes || [], ferme = sim && !!F[0], XS = +p.poles === 4 ? [-30, -10, 10, 30] : [-20, 0, 20], dx = XS[0] + 20;
+        XS.forEach((x, k) => {
           const cA = c[String(2 * k + 1)], cB = c[String(2 * k + 2)];
           h += P(`M${x} -30V-14M${x - 4} -14H${x + 4}`, cA) + `<circle cx="${x}" cy="-11.5" r="2.4"/>` + P(`M${x} 30V12`, cB) + lamePole(x, ferme, cB);
         });
         const off = ferme ? -1.2 : -5.5;
-        h += P(`M${-20 + off} -0.5H${20 + off}`, null, "lien") + P(`M${-20 + off} -0.5H-34`, null, "lien") + P("M-34 -6V5", null, "act");
-        h += R(-43, -2, 7, 6, "act boite", ` rx="1"`) + P("M-41.5 -2V-4.5A2 2 0 0 1 -37.5 -4.5V-2");   // le cadenas
-        tx.push(T(-47, 1, ref, "end", "ref"), T(-47, 13, "proximité", "end", "info"));
-        if (sim && !ferme) tx.push(T(26, 1, "ouvert", "start", "alerte"));
-        nums(["1", "2", "3", "4", "5", "6"]);
+        h += P(`M${XS[0] + off} -0.5H${XS[XS.length - 1] + off}`, null, "lien") + P(`M${XS[0] + off} -0.5H${-34 + dx}`, null, "lien") + P(`M${-34 + dx} -6V5`, null, "act");
+        h += R(-43 + dx, -2, 7, 6, "act boite", ` rx="1"`) + P(`M${-41.5 + dx} -2V-4.5A2 2 0 0 1 ${-37.5 + dx} -4.5V-2`);   // le cadenas
+        tx.push(T(-47 + dx, 1, ref, "end", "ref"), T(-47 + dx, 13, XS.length === 4 ? "4 pôles" : "proximité", "end", "info"));
+        if (sim && !ferme) tx.push(T(XS[XS.length - 1] + 6, 1, "ouvert", "start", "alerte"));
+        nums(["1", "2", "3", "4", "5", "6", "7", "8"].slice(0, 2 * XS.length));
         break;
       }
       case "alim": {
@@ -1217,6 +1279,44 @@
         if (sim && E.envers) tx.push(T(80, 96, "la pompe tourne à l'envers", "end", "alerte"));
         break;
       }
+      case "harmotris": {
+        // le banc Harmotris : sous le coffret, les trois lampes halogènes (leur lumière suit leur gradateur) ; les deux ventilateurs ;
+        // le thermomètre du coffret (le thermostat de surveillance coupe à son seuil) ; l'afficheur du neutre ; la porte et son contact
+        const nb = (k, d0) => (p[k] == null || p[k] === "" ? d0 : Number(p[k]) || 0), temp = sim ? E.temp : nb("ambiante", 25);
+        h += R(-176, -116, 352, 232, "corps-a", ` rx="6"`) + P("M-176 -84H176", null, "fin");
+        tx.push(T(-168, -100, ref, "start", "ref"), T(-140, -100, "banc Harmotris : lampes, ventilation, porte", "start", "info"));
+        const halos = sim && E.halos ? E.halos : String(p.halogenes || "").split(/[,;\s]+/).filter(Boolean).map((r) => ({ ref: r, on: false, f: 0 }));
+        halos.slice(0, 3).forEach((q, k) => {
+          const x = -130 + 50 * k, on = sim && q.on && q.f > 0.02;
+          if (on) h += `<circle cx="${x}" cy="-44" r="20" class="halo" style="fill:#ffd43b;opacity:${n1(0.25 + 0.75 * q.f)}"/>`;
+          h += `<circle cx="${x}" cy="-44" r="9" class="corps-v"${on ? ` style="fill:#ffe066"` : ""}/>` + P(`M${x - 6.4} -50.4L${x + 6.4} -37.6M${x - 6.4} -37.6L${x + 6.4} -50.4`) + P(`M${x} -84V-53`);
+          tx.push(T(x, -20, q.ref, "middle", "info"), T(x, -9, sim ? (on ? Math.round(q.f * 100) + " %" : "éteinte") : "500 W", "middle", "info"));
+        });
+        const vents = sim && E.vents ? E.vents : String(p.ventilateurs || "").split(/[,;\s]+/).filter(Boolean).map((r) => ({ ref: r, on: false }));
+        vents.slice(0, 2).forEach((q, k) => {
+          const x = 34 + 44 * k, on = sim && q.on;
+          h += `<circle cx="${x}" cy="-46" r="14" class="corps-m${on ? " tourne" : ""}"/>` + P(`M${x - 9} -46H${x + 9}M${x} -55V-37`, null, "fin2");
+          tx.push(T(x, -24, q.ref + (sim ? (on ? " tourne" : " arrêté") : ""), "middle", "info"));
+        });
+        tx.push(T(56, -72, "ventilation", "middle", "info"), T(-80, -72, "lampes halogènes", "middle", "info"));
+        // le thermomètre du coffret (0 à 80 °C) et le seuil du thermostat
+        const g = geoHarmo(temp), seuil = sim && E.th && E.th[0] ? E.th[0].seuil : 60, ys = n1(60 - 110 * c01(seuil / 80));
+        h += R(146, -50, 10, 110, "", ` rx="5" fill="none"`) + R(147.5, g.y, 7, g.h, "", ` style="fill:#e03131;stroke:none" data-hah="${esc(pc.id)}"`) + `<circle cx="151" cy="64" r="7" style="fill:#e03131"/>`;
+        h += P(`M140 ${ys}H162`, null, "fin2");
+        h += texte(136, -32, frT(temp), "moyen", "end", ` data-hat="${esc(pc.id)}"`);
+        tx.push(T(136, -46, "coffret", "end", "info"), T(166, ys, (sim && E.th && E.th[0] ? E.th[0].ref + " " : "") + frN(seuil, 0) + " °C", "start", "info"));
+        // l'afficheur du neutre : son courant, sa température
+        h += R(-160, 4, 112, 44, "corps-a", ` rx="3"`) + R(-154, 10, 100, 32, "ecran", ` rx="2"`);
+        const lig = (y, t, attr) => `<text x="-148" y="${y}" class="ecran-t" text-anchor="start" dominant-baseline="central" style="fill:#69db7c;stroke:none;font-size:9px"${attr || ""}>${esc(t)}</text>`;
+        h += lig(19, "IN " + (sim ? frBar(E.iN) + " A" : "—"), sim ? ` data-han="${esc(pc.id)}"` : "") + lig(33, "θN " + (sim ? frT(E.tN) : "—"), sim ? ` data-hatn="${esc(pc.id)}"` : "");
+        tx.push(T(-104, 58, "neutre (" + (p.neutre || "—") + ")", "middle", "info"));
+        // la porte du coffret et son contact
+        const ouv = sim && !!E.porte;
+        h += P("M10 100H90", null, "paroi") + (ouv ? P("M10 100L58 70", null, "paroi") : P("M10 96H90", null, "fin2"));
+        tx.push(T(50, 84, ouv ? "porte ouverte" : "porte fermée", "middle", ouv ? "alerte" : "info"), T(96, 98, p.porte || "", "start", "info"));
+        if (sim && E.chaleur != null) tx.push(T(-40, 100, "lampes : " + Math.round(E.chaleur) + " W de chaleur", "middle", "info"));
+        break;
+      }
       case "potentiometre": {
         h += P("M-20 -20H12V-16", c["1"]) + P("M-20 20H12V16", c["3"]) + P("M-20 0H3", c["2"]);
         h += R(6, -16, 12, 32, "corps-b") + `<path d="M0 -4.2L6.5 0L0 4.2Z" class="act plein"/>`;
@@ -1303,6 +1403,6 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0} ${y0} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}"><style>${CSS_FEUILLE}</style><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#fff"/>${P.join("")}</svg>`;
   }
 
-  const API = { geoThermo, ioTsx, frT, dessiner, icone, geoChariot, geoCuve, geoSurpresseur, geoChaudiere, geoInjection, geoSilo, frBar, lueurFour, geoTapis, geoTri, geoBarriere, geoVoiture, geoCabine, COUL_POT, COUL_VOYANT, NOM_POT, CSS_FEUILLE, schemaSvg };
+  const API = { geoThermo, geoHarmo, ioTsx, frT, dessiner, icone, geoChariot, geoCuve, geoSurpresseur, geoChaudiere, geoInjection, geoSilo, frBar, lueurFour, geoTapis, geoTri, geoBarriere, geoVoiture, geoCabine, COUL_POT, COUL_VOYANT, NOM_POT, CSS_FEUILLE, schemaSvg };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasSymboles = API;
 })(typeof window !== "undefined" ? window : globalThis);

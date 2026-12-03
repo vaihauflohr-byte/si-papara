@@ -52,14 +52,20 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    Toutes les parties opératives l'ont : barrière, chariot, cuve, tapis, tri, monte-charge, station de pompage et, depuis
    le 2 décembre (demande d'Olivier : « continue sur tous les systèmes »), le four, le surpresseur, la chaudière vapeur,
    l'injection de produit, le silo à drêche, la station de pompage du labo et la salle de spectacle (3SA, en coupe : les
-   gradins et le public, la scène, le thermomètre ; sur le toit, le soufflage avec ses résistances et l'extraction). Ce
+   gradins et le public, la scène, le thermomètre ; sur le toit, le soufflage avec ses résistances et l'extraction), et le
+   banc Harmotris (le coffret coupé : les trois halogènes, leur halo qui suit le gradateur et la chaleur qui monte, les deux
+   ventilateurs et l'air qui sort par le toit ; le thermomètre du coffret et le seuil du thermostat ; l'afficheur du
+   neutre ; la porte vitrée, qu'on ouvre d'un clic : Q1 déclenche). Ce
    qui bouge suit la simulation (la porte et la chaleur du four, l'eau dans le ballon, la flamme et le niveau de la
    chaudière, les impulsions du compteur et les coups de la pompe doseuse, la vis et la drêche qui tombe, l'eau des trois
    réserves et les électrodes qui s'allument, l'air soufflé, chaud ou non, et l'air extrait en PV ou en GV). On clique
    sur le dessin ce qu'on manœuvre à la main : la porte du four, les trois robinets du surpresseur, la purge et la vanne
    de vapeur de la chaudière, le bidon de produit (un plein), la remorque du silo (elle arrive ou repart), les vannes V1,
    V2 et V3 du labo, le public de la salle (vide, à moitié, pleine) — aussi au clavier (Tab, puis Entrée). Le bouton du haut fait l'action principale
-   (« Ouvrir la porte », « Ouvrir la purge », « Une remorque arrive », « Bidon plein »).
+   (« Ouvrir la porte », « Ouvrir la purge », « Une remorque arrive », « Bidon plein » ; « Ouvrir la porte » du coffret
+   Harmotris). L'armoire du banc Harmotris : ses 17 boutons et commutateurs, ses 16 voyants, ses 13 contacteurs (les
+   limites sont passées à 20 boutons, 20 voyants, 14 contacteurs), le transformateur Dyn11, et les trois gradateurs à côté
+   du potentiomètre (un bouton rond qui s'éclaire quand il est allumé).
    **L'armoire** (`machine.js`, 2 décembre, demande d'Olivier : « les boutons, l'armoire en fonction de ce que l'on met ») :
    pendant la simulation, l'armoire est dessinée en grand, remplie avec ce que le schéma contient — à droite de la feuille
    sur PC, en bas sur une tablette ou un téléphone (« Réduire » la plie). Sous une partie opérative, elle accompagne la
@@ -136,6 +142,47 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
      l'automate). Sur le dessin, en coupe : l'extraction sur le toit (un jet d'air en PV, deux en GV), le soufflage et ses
      résistances (rouges quand elles chauffent), le public, le thermomètre, le pupitre. Des résistances sous tension sans
      soufflage : alerte (elles risquent de griller).
+   **Le banc Harmotris du labo** (2 décembre, la même demande) : l'exemple `harmotris` (Exemples → Systèmes du labo) est le
+   banc redessiné sur un folio d'après son dossier électrique (folios 003 à 009), avec ses repères ; le dépannage
+   `p8-harmotris` y cache une panne du CCF. Les valeurs des selfs et des condensateurs sont choisies pour l'atelier (le dossier
+   ne les donne pas) : self anti-harmonique 10 mH ; filtre de rang 3 : 56 mH et 20 µF (150 Hz) ; de rang 5 : 20 mH et 20 µF
+   (252 Hz) ; self de ligne du variateur 6 mH ; compensation : L41 700 mH, C41 et C42 2 µF. Ses appareils, aussi dans la palette :
+   - **Disjoncteur 4 pôles** (réglage « Nombre de pôles » : N, L1, L2, L3) et **bobine à manque de tension** (`mn`,
+     « Protection », bornes D1 D2, au repère de son disjoncteur) : tant qu'elle n'est pas alimentée, le disjoncteur ne se
+     ferme pas (le clic est refusé, avec un message) ; elle perd sa tension, il déclenche. On l'alimente par la chaîne de
+     sécurité (Q1 : KA0 13-14, KA0 tenu par TH1, la porte S12 ou la clé SA0, l'arrêt d'urgence S11). Les pôles d'un
+     contacteur (`poles`) et l'interrupteur de proximité vont aussi à 4 (le premier : le neutre).
+   - **Point de mesure** (`mesure`, « Protection », repère I) : les douilles U et les cavaliers I d'un banc, 1 à 4
+     conducteurs ; le premier peut être le neutre (une boucle pour la pince, sans cavalier). Réglages : conducteurs, le
+     premier conducteur, courant (douilles et cavaliers, ou douilles seulement), nom (« U1 I1 », écrit à côté). En
+     simulation, un clic (ou « Analyseur à I1 » sur la carte du banc) y pose l'**analyseur de réseau** : le conducteur (N,
+     L1, L2, L3), U, I, THD U, THD I, P, Q1, S, D, λ, cos φ1, le courant du neutre ; le spectre de i ou de u (rangs impairs
+     1 à 25, en % du fondamental ; une infobulle par barre) ; une période de u et de i (chacun à son échelle, à partir du
+     passage à zéro montant de u) ; « Garder en mémoire » (THD I, I, IN) pour comparer avant et après ; les cavaliers
+     (Enlever, Remettre : sans lui, le conducteur est ouvert). À deux conducteurs sans neutre (un circuit d'éclairage), la
+     tension se lit entre les deux. En sortie du variateur, l'analyseur (réglé sur 50 Hz) ne mesure pas : il le dit.
+   - **Gradateur** (`gradateur`, « Commande », repère VAR) : un variateur de lumière à triac, en série avec une lampe
+     halogène (la lampe le nomme : réglage « Gradateur » du luminaire). Son bouton l'allume ou l'éteint ; sa molette (0 à
+     100 %, dans la liste des commandes) règle l'angle d'amorçage, α = (1 − molette) × 165° : moins de lumière, un courant
+     déformé (beaucoup de rang 3). Dans l'armoire : un bouton rond ; éteint, un clic l'allume à un quart, puis un quart de plus
+     à chaque clic ; à fond, le clic l'éteint.
+   - **Luminaire** : réglage « Technologie » (LED, halogène, lampe à ballast électronique, à ballast magnétique) : la forme
+     de son courant pour l'analyseur ; écrite à gauche de la lampe.
+   - **Self** (`self`, repère L, en mH), **self triphasée** (`self3`, E1-S1, E2-S2, E3-S3), **condensateur** (`condensateur`,
+     repère C, en µF) : pour la simulation ordinaire, une self conduit, un condensateur ne conduit pas ; pour l'analyseur,
+     leurs impédances au rang h (jLωh, 1 / jCωh). Leur panneau donne X à 50 Hz.
+   - **Ventilateur** (`ventilateur`, repère M, en W) : un moteur monophasé (L, N), M 1~ sur le dessin ; il tourne sous tension.
+   - **Transformateur Dyn11** (réglage « Couplage » du transformateur triphasé, palette « Transfo Dyn11 ») : primaire en
+     triangle, secondaire en étoile, en avance de 30°, son neutre 2N ; le secondaire est un réseau à lui (230 ou 400 V entre
+     phases ; tension de court-circuit en %). Les potentiels de son secondaire s'appellent T1 2U, T1 2V, T1 2W, T1 2N. Le
+     triangle garde les courants de rang 3 : en SÉPARÉ, plus de rang 3 dans le neutre du réseau.
+   - **Banc Harmotris** (partie opérative `harmotris`) : le coffret et ce qui le chauffe. Réglages : le contact de porte
+     (S12), les ventilateurs (M2, M3), les halogènes qui chauffent le coffret (HAL1 à HAL3), le point de mesure du neutre
+     (I1, pour l'afficheur), la température de la salle. Le thermostat de surveillance (TH1, « Monté sur » PO1) suit la
+     température du coffret. Sa carte, pendant la simulation : la température, la porte (Ouvrir, Fermer : son contact ouvre
+     la chaîne de KA0, Q1 déclenche), « Analyseur à I1 », la chaleur des lampes, les ventilateurs, le courant et la
+     température du neutre. Sur le dessin : les lampes et leur halo, les ventilateurs, le thermomètre (et le seuil de TH1),
+     l'afficheur IN / θN, la porte.
 5. **Défis** : un schéma à compléter ; « Vérifier » rejoue des essais sur le schéma de l'élève (appuyer sur S2,
    lâcher, surcharge…) et dit, étape par étape, ce qui marche et ce qui ne marche pas, avec un conseil. « Un indice »
    donne une phrase et un petit schéma d'aide. Si l'élève est connecté au site, chaque défi réussi part dans son suivi :
@@ -636,6 +683,7 @@ Au doigt : glisser dans le vide déplace la feuille, deux doigts zooment, un app
 | `station` | station de pompage (comme la Deltalab SPBE-C du labo) : trois départs moteur (KM1-F1-M1 pour P1, KM2-F2-M2, KM3-F3-M3), les contacts 95-96 en série avec chaque bobine ; S1 (arrêt), S2 (marche), S3 (sélecteur : P3 à la place de P1), électrodes B1 (très bas) à B4 (très haut) sur %I0.0 à %I0.6 ; Ladder : S2 / S1 → %M0 (en service) ; sous B2 → S %M1 (pompe principale) ; sous B1 → S %M2 (P2 en renfort) ; B3 ou hors service → R %M1 et %M2 ; KM1 = M1 · /S3, KM3 = M1 · S3, KM2 = M2 ; H1 (alarme) = B4 + M0 · /B1 |
 | `spbe` | la station de pompage du labo telle qu'elle est (SPBE-C, platine Zelio, 2 décembre), redessinée sur un folio d'après le dossier de la platine (repères d'origine ; le dossier lui-même, confidentiel, n'est pas sur le site) : réseau, Q0 (différentiel 30 mA du coffret), F1 (4 A aM) ; P1 : Q1 (disjoncteur-moteur 1,3 A), KM1, M1 (0,63 kW) ; P2 : Q2 (0,85 A), KM2, M2 (0,37 kW) ; P3 : F4 (1 A aM), KM3, F3 (0,85 A), M3 ; F5 (2 A gG) → U1 (alimentation 24 V continu) et T1 (230/24 V), F2 (0,5 A gG). 24 V ~ : S2 (hors énergie), S1 (en énergie) // KA1 13-14, la chaîne de sécurité Q1 13-14, Q2 13-14, F3 95-96, KA1 (et H1) ; KA1 23-24 → Q1 à Q3 du module logique U7 (Zelio, 12 entrées) → KM1 à KM3 ; Q4 → H3 (défaut), Q5 → H11 (cycle). Entrées : I1 KA1 33-34, I2 S4 (AUTO), I3 S11 (DCY), I4 S12 (ACY, NF), I5 S5, I6 S7, I7 S9 (marche manuelle), I8 à IC : les relais de niveau U2 (NRB), U3 (NRI), U4 (NRH), U5 (NBB), U6 (NBH), en 24 V ~, 15 au +24 V, 18 vers l'entrée. Programme Ladder (`progSpbe`) : DCY lance le cycle ; P1 de NBB à NBH ; P2 de NRI à NRH ; P3, 2 s après P2, de NRB à NRI ; P2 et P3 jamais sans eau à NBB ; MANU : S5, S7, S9 tant qu'on appuie ; H3 clignote (%S6) si une électrode voit de l'eau sans celle du dessous |
 | `3sa` | la salle de spectacle du labo telle qu'elle est (3SA, automate TSX 37, 2 décembre), redessinée sur un folio d'après le dossier de la platine (repères d'origine ; le dossier, confidentiel, n'est pas sur le site) : réseau, Q0 (différentiel), Q1 (sectionneur 20 A), KM1 (contacteur de ligne, S4 marche, S3 arrêt, AU) ; chauffage Q2, KM2, R1 à R3 ; éclairage Q4 (fusibles), KM3, E1, E2, le BAES E3 ; ventilation Q5, TR2 (transformateur de séparation : un îlot IT), Q6, le CPI (FU5) ; extraction M1 (deux vitesses) : PV Q8, F2, KM4, GV Q7, F1, KM5 et KM51, IP1 (six pôles) ; soufflage Q9, F3, KM6, IP2, M2 ; commande en 24 V ~ (TR1) et voyants H1 à H20 ; l'automate API1 (TSX 37, alimentation U1 24 V continu) : S5, S6 (éclairage), S7 (MANU / 0 / AUTO du chauffage), S8, S9, S10 (0 / PV / GV / AUTO de l'extraction), S11 à S14, l'incendie et l'AU sur %I0.0 à %I0.14 ; PV, GV, KA1, KA2, KM3, KM6, KA4, KM2 sur les sorties ; le transmetteur B1 sur %IW3.0 ; PO1, la salle. Programme en texte structuré : TEMP := MESURE / 10 − 500 ; en AUTO, chauffe sous la consigne − l'hystérésis, s'arrête à la consigne ; post-ventilation 5 s (TOF) ; extraction AUTO : GV au-dessus de la consigne + l'écart, PV sous la consigne − l'écart |
+| `harmotris` | le banc Harmotris du labo tel qu'il est (2 décembre), redessiné sur un folio d'après son dossier électrique (folios 003 à 009 ; repères d'origine ; le dossier, protégé, n'est pas sur le site) : Q0, Q1 4 pôles et sa bobine MN (chaîne KA0 : TH1, S12 ou SA0, S11), KM2 et T1 Dyn11 (SÉPARÉ) ou KM1 (DIRECT, S7), la self L11-L13 (KM14, S8), les filtres de rang 3 (KM15, S9) et 5 (KM16, S10), la compensation (KM8, S5 ; L41, KM9, S6), le variateur ATV31 (Q10, L10, KM10, SM1, SA1, C6, P1, M1), les éclairages (S0, KM3 à KM7, VAR1 à VAR3 et HAL1 à HAL3, HL1 à HL3, S1 à S4, la charge externe PC3), 13 points de mesure, 16 voyants, la partie opérative PO1 (coffret, M2, M3) ; valeurs des selfs et des condensateurs choisies pour l'atelier |
 | `api-variateur` | automate et variateur : %Q0.0 → LI1 (avant), %Q0.1 → LI2 (arrière), AQ0 → AI1 (5 V : 25 Hz ; 10 V avec S4 : 50 Hz), C0 au +24V du variateur, rampes de 2 s |
 | `variateur-pot` | variateur seul : interrupteurs S2 (LI1) et S3 (LI2) sur son +24V, potentiomètre R1 sur +10V, AI1, COM |
 | `surpresseur` | surpresseur, régulation PID de la pression : Q1, U1 (consigne de vitesse « régulation PID », consigne 30 %, P 1, I 0,7, D 0), M1 (la pompe) ; S1 (interrupteur) entre le +24V et LI1 ; le transmetteur de pression B1 (4-20 mA, 0-10 bar), son + au +24V, son − sur AI3 ; PO1 (pmax 6 bar, ballon 2 s, robinets 30 %). S1 : 3 bar en 5 s environ, la pompe vers 37 Hz ; robinets à 60 % : 41 Hz |
@@ -664,7 +712,9 @@ Au doigt : glisser dans le vide déplace la feuille, deux doigts zooment, un app
 | `p6-spbe` | la station du labo (`spbe`) ; ses pannes sont tirées dans une liste choisie (`pannes: pannesSpbe`, celles du CCF) : U4 et U6 fonction inversée, U5 et U2 sensibilité au maximum, U3 hors service, la borne desserrée sur P2 (le fil KM2 4 → M2 V : M2 sur deux phases, Q2 déclenche, la chaîne de sécurité fait retomber KA1), un fusible de F4, la bobine de KM3, Q2 13-14, KA1 23-24, S12, F2, le fil U6 18 → IC, les phases de M1 (P1 débite mal), le clapet C4 | S1 (KA1, H1), S4 AUTO, DCY (P1), 3 s (P2), 4 s (P3), 12 s (P3 arrêtée à NRI), 15 s (tout arrêté, bassin et réservoir vers 80 %), V3 ouverte 10 s (le réservoir ne bouge pas), V1 et V2 15 s (P2 seule), MANU (tout s'arrête), S7, S9, S5 (une pompe chacun), surcharge F3 (KA1 retombe), réarmement, S1, S2 |
 | `p7-3sa` | la salle du labo (`3sa`) ; ses pannes : une liste choisie (`pannes: pannes3sa`, celles du CCF) : au pupitre, l'écart à 8 °C (l'extraction reste en PV quand la salle chauffe) ou la consigne à 30 °C ; la borne desserrée KM5 → IP1 (M1 sur deux phases en GV) ; IP1 resté ouvert ; un défaut d'isolement de M1 (le CPI le signale) ; F1 réglé trop bas ; un fusible de Q2 ; le fil du transmetteur B1 (l'automate lit −75 °C) ; les bobines de KM2 et de KA2 ; KM51 21-22 ; Q5 13-14 ; une phase de TR2 ; le contact GV de S10 | repos (H1, BAES chargé), S4 (KM1, H6, H20), S5, S6, S10 PV et S11 (KM4, M1 en PV), IP1 ouvert puis fermé (H15), S12, S10 GV et S13 (KM51, KM5), surcharge F1 (H16), réarmement et S14, S7 MANU et S8 (KM2, KM6), un défaut d'isolement de M2 (CPI, H13, rien ne coupe) puis réparé, IP2 ouvert puis fermé, surcharge F3 (H17), réarmement et S9, le soufflage 5 s après, S7 AUTO (chauffe jusqu'à la consigne), S10 AUTO (PV), la salle pleine 30 s (GV), AU, S4, S3 |
 
-Un dépannage peut donner sa propre liste de pannes (`pannes(schema)`, la station et la salle du labo) : `nouvellePanne` tire dedans
+| `p8-harmotris` | le banc du labo (`harmotris`) ; ses pannes : une liste choisie (`pannes: pannesHarmotris`, celles du CCF) : la bobine de KA0, le contact de porte S12, la bobine MN de Q1, le ventilateur M3, un cavalier oublié sur I4, le gradateur VAR1, le verrouillage KM16 21-22 (KM15 ne colle plus), le condensateur C21 (le filtre de rang 3 ne filtre plus : l'analyseur le montre), KM3 13-14 (H5), un pôle de Q2P (T1 sans une phase), l'auto-maintien KM10 13-14, Q10 43-44, la borne desserrée du L2 direct vers KM5, la clé SA0 (elle ne shunte plus la porte). L'essai (26 étapes) : le repos (Q1 fermé par sa MN, les ventilateurs), DIRECT et les halogènes à 50 % (`in:I1` de 1,5 à 2,7 A, `thdi:I1` de 40 à 75 %), la self (`thdu:I3`), les filtres de rang 3 (`in:I1` sous 0,9 A) et 5 (`ieff:I13:1`…), la compensation, la charge externe, SÉPARÉ (`in:I1` sous 0,1 A), le variateur (AV, AR, arrêt), le filtre CEM, une minute à fond (`PO1: { temp: [30, 50] }`), la porte, la clé SA0, l'arrêt d'urgence |
+
+Un dépannage peut donner sa propre liste de pannes (`pannes(schema)`, la station, la salle et le banc du labo) : `nouvellePanne` tire dedans
 au lieu de `MO.pannesPossibles` (ces pannes en font toutes partie). Chaque essai passe sur le schéma sans panne ; sur les cinq premiers schémas, toutes les pannes simples se voient sauf le fil PE
 (35 à 71 pannes possibles par schéma) ; des pannes réalistes, seules celles que l'essai montre sont tirées (un pôle de
 contacteur soudé, par exemple, ne se voit pas : le moteur s'arrête quand même, sur une seule phase). Les tirer toutes au sort et les essayer prend moins de 0,2 s. La panne en cours,
@@ -878,6 +928,14 @@ la page (« Lire les symboles ») montre chaque symbole avec son numéro.
 | commutateur à positions | 07-02-01 et la commande par manette tournante (02-13-…) | un contact par symbole, la manette, et la position où il se ferme écrite à côté |
 | automate TSX 37 | une boîte comme l'automate | + et − (24 V), 16 entrées %I0.0 à %I0.15 et COM en haut ; C0, C1, C2 et 12 sorties en bas ; l'entrée %IW3.0 et ce qu'elle lit |
 | salle de spectacle 3SA (partie opérative) | pas de symbole normalisé : la salle en coupe | l'extraction sur le toit et ses jets d'air (PV, GV), le soufflage et ses résistances dans la gaine, les luminaires, la scène et le public (une tête pour 10), le thermomètre ; le pupitre opérateur (la température lue par l'automate, les réglages) |
+| bobine à manque de tension (MN) | 07-15-01 (bobine) et le déclencheur à minimum de tension (U<) | un rectangle, « U< » dedans, D1 en haut, D2 en bas, « MN » sous le repère (celui du disjoncteur) |
+| point de mesure (douilles et cavaliers) | pas de symbole normalisé : les douilles d'un banc | par conducteur, une douille de tension et un cavalier (deux bornes et la barrette) ; le neutre en boucle (pour la pince) ; « cavalier enlevé » écrit quand il manque |
+| gradateur (variateur de lumière) | pas de numéro retenu : une boîte et la flèche oblique du réglage | un carré et la flèche oblique du réglage, 1 en haut, 2 en bas ; la position de la molette à droite |
+| self, self triphasée | 04-03-01 (inductance) | des demi-cercles sur le fil ; trois côte à côte pour la self triphasée (E1-S1…) ; la valeur en mH |
+| condensateur | 04-02-01 | deux traits parallèles ; la valeur en µF |
+| ventilateur | 06-04-01 (moteur) | un cercle, M 1~, L et N ; il tourne sous tension |
+| transformateur Dyn11 | 06-09-02 (deux enroulements) et les marques du couplage | deux cercles enlacés, le triangle au primaire, l'étoile et 2N au secondaire ; « 400/230 V », « Dyn11 · 2 kVA » |
+| banc Harmotris (partie opérative) | pas de symbole normalisé : le coffret | les trois lampes halogènes et leur halo, les deux ventilateurs, le thermomètre (et le seuil du thermostat), l'afficheur du neutre (IN, θN), la porte et son contact |
 | module logique (Zelio, 12 entrées) | une boîte comme l'automate | + et −, I1 à IC en haut ; Q1 à Q8 en bas, deux bornes (1 et 2) par sortie ; témoins des entrées et des sorties |
 | silo à drêche (partie opérative) | ISO 10628 | silo et drêche, vis d'extraction (l'hélice tourne) et moteur M, goulotte, vanne guillotine et vérin, fins de course, détecteurs, remorque |
 
@@ -899,10 +957,11 @@ rouleaux, magasin, cellule, bacs, volet), pas des symboles.
 | `modele.js` | le **modèle**, sans la page (marche dans Node) : catalogue des symboles (bornes, paramètres, préfixe du repère), rotation, liste des liaisons (`netlist`), repères et numéros automatiques, tracé automatique des fils (`router`), lecture sûre d'un `.json` (`valider`) |
 | `symboles.js` | les **dessins** SVG de chaque symbole, au repos ou dans l'état de la simulation (couleur de chaque borne, contact ouvert ou fermé…) ; icônes de la palette |
 | `moteur.js` | le **moteur de simulation**, séparé de l'interface (marche dans Node) ; `scenario()` rejoue les essais des défis |
+| `harmo.js` | les **harmoniques** (2 décembre, le banc Harmotris ; marche dans Node, chargé avant `moteur.js`) : les complexes, les rangs impairs 1 à 25, la forme du courant de chaque récepteur (`spectreRecepteur` : résistif, gradateur, ballast électronique ou magnétique, LED, moteur monophasé, pont de diodes), l'analyse nodale d'un rang (`resoudreRang`), les grandeurs d'un conducteur (`grandeurs` : V, I, THD, P, Q1, S, D, λ, cos φ1) et une période (`forme`) ; `moteur.js` s'en sert pour `harmoniques()` |
 | `exemples.js` | les exemples et les défis, construits sur la grille (puissance à gauche, commande à droite) |
 | `folio.js` | le **repérage du folio** et la **nomenclature** (sans accès à la page, testé en Node) : `analyser(schéma)` (colonnes, noms des équipotentielles, étiquettes des fils, renvois, nomenclature, bornier X1), `svg(schéma, analyse)` (le dessin par-dessus la feuille), `tableaux(analyse, séparateur)` (texte pour « Copier » et le CSV), `CSS` (pour les images exportées) |
 | `dimensionnement.js` | le **calcul des câbles**, sans la page (marche dans Node) : tableaux (poses, K2, K3, courants admissibles, calibres), `calculer(dim)` (arrivée et départs : Ib, In, K, I'z, section, chute de tension), `etapes` (le calcul pas à pas), `verifierChamp` (les réponses de l'élève, avec une aide), `unifilaire` (SVG), `tableaux` (HTML), `EXERCICES`, lecture sûre (`valider`) |
-| `machine.js` | la **machine en grand et son armoire** pendant la simulation : la partie opérative redessinée en relief (barrière, chariot, cuve, tapis, tri, monte-charge, station ; depuis le 2 décembre four, surpresseur, chaudière, injection, silo, station du labo, salle de spectacle : `SCENES[type] = { cadre, dessin(pc), maj(g, pc, e) }`, ce qu'on clique porte `data-ma="po"`) et l'**armoire** remplie avec ce que le schéma contient (porte, poignée, rails, bornier ; le tableau électrique dans l'habitat) ; `demarrer(schema, E, api)` rend `true` (une machine), `"armoire"` ou `"tableau"` (seuls) ou `false` (rien à montrer) |
+| `machine.js` | la **machine en grand et son armoire** pendant la simulation : la partie opérative redessinée en relief (barrière, chariot, cuve, tapis, tri, monte-charge, station ; depuis le 2 décembre four, surpresseur, chaudière, injection, silo, station du labo, salle de spectacle, banc Harmotris : `SCENES[type] = { cadre, dessin(pc), maj(g, pc, e) }`, ce qu'on clique porte `data-ma="po"`) et l'**armoire** remplie avec ce que le schéma contient (porte, poignée, rails, bornier ; le tableau électrique dans l'habitat) ; `demarrer(schema, E, api)` rend `true` (une machine), `"armoire"` ou `"tableau"` (seuls) ou `false` (rien à montrer) |
 | `chrono.js` | le **chronogramme** : les lignes d'après le schéma (`construire`), l'enregistrement des changements (`echantillon`, 10 min gardées), le tracé SVG, l'image PNG |
 | `editeur.js` | l'**éditeur** : dessin de la feuille, souris et doigt, clavier, historique, sauvegarde, panneau, simulation à l'écran, défis, fichiers, aide (dont « Le PID en images ») |
 
@@ -1338,6 +1397,32 @@ fréquence), la charge mécanique (le chariot va à la même vitesse à vide ou 
   borne L est dans l'îlot (`c.ilot`) ne surveille que lui (pas d'alarme permanente en TT). Un défaut hors îlot garde la
   règle du réseau (TT : le différentiel). Panne `{ piece: moteur, sorte: "isolement", borne? }` : un enroulement touche
   la carcasse dès le départ ; panne `{ piece: TR2, i }` : la phase i ne passe plus.
+- **Harmoniques** (`harmo.js`, 2 décembre, le banc Harmotris) : `sim.harmoniques()` refait le réseau de puissance en
+  impédances, à la demande (le résultat est gardé tant que rien ne change) : une analyse nodale (Gauss sur les complexes)
+  à chaque rang impair, de 1 à 25. Les conducteurs fermés sont réunis, sauf les impédances : les selfs (jLωh, plus un peu
+  de résistance), les cavaliers des points de mesure (1 mΩ : on y lit le courant), les condensateurs (1 / jCωh), les
+  récepteurs résistifs. Sources : le réseau, 230 V entre phase et neutre (0°, −120°, +120° ; impédance 0,15 + j0,1·h Ω),
+  le neutre, la terre du TT (30 Ω) ; le transformateur Dyn11 (les enroulements 1U-1V → 2U-2N…, rapport
+  400 / (u2 / √3), impédance 0,6·ucc·Zb + j0,8·ucc·Zb·h). Les récepteurs non linéaires sont des sources de courant, d'après
+  la forme de leur courant (`spectreRecepteur`) : l'halogène derrière son gradateur (l'angle d'amorçage), la lampe à ballast
+  électronique (des pointes), à ballast magnétique, la LED, le ventilateur (moteur monophasé) ; le variateur (pont de
+  diodes, son condensateur : sa réactance vient de celle que le réseau lui présente ; 40 W + 600 W × (f / 50)² quand le
+  moteur tourne). On ne garde que ce qui est relié aux sources. Résultat : `{ points: { I1: { ref, nom, poles: [{ i,
+  neutre, retour, nom, ouvert, V, I, g }], iN, total, variateur? } }, rangs, noeuds, variateurs }` (V et I : les spectres,
+  `g` : V, I, THD U, THD I, P, Q1, S, D, λ, cos φ1 ; sous 0,5 V ou 1 mA, pas de THD). Essais : `verifier: { "thdi:I1":
+  [40, 75], "thdu:I3": [0, 2], "in:I1": [0, 0.9], "ieff:I13:1": [1.4, 1.7], "lambda:I1": [0.9, 1] }` (un troisième
+  champ : le n° du conducteur dans le point, de 1 à 4 ; sans lui, le plus fort de ses conducteurs de phase ; `lambda` : le
+  facteur de puissance de l'ensemble). Action `sim.action("I4", "cavalier", 1)` : enlève ou remet le cavalier du conducteur
+  d'indice 1 (le deuxième).
+- **Bobine à manque de tension** (`mn`) : liée au disjoncteur de son repère (`d.mn`) ; à chaque pas, si elle n'est pas
+  alimentée, le disjoncteur fermé déclenche (journal : « Q1 a déclenché : sa bobine à manque de tension (MN) n'est pas
+  alimentée »), et « basculer », « fermer » ou « réarmer » sont refusés. `etat().pieces[id].mnAlim`.
+- **Banc Harmotris** (`harmotris`) : la température du coffret avance par pas de 50 ms :
+  dT/dt = (q − (5 + 40 × ventilateurs en marche) × (T − salle)) / 1500, q la chaleur des halogènes (W × la part de
+  lumière que donne le gradateur). Les trois à fond (1,5 kW) : environ 43 °C avec les deux ventilateurs, 58 °C avec un
+  seul ; sans eux, le seuil de TH1 (60 °C) est atteint en moins d'une minute. Le neutre : sa température suit
+  salle + 0,8 × IN² (constante de temps 30 s), IN lu par l'analyseur au point de mesure du neutre ; alerte à 55 °C dans le
+  coffret. Actions : `porte` (le contact de porte est actionné porte ouverte). Essais : `PO1: { temp: [30, 50] }`.
 - **Consignation** : `sim.couper(true)` coupe les sources « réseau » et « repère » (tout ce qui en dépend s'éteint :
   transformateurs, variateurs, automates) et garde les potentiels d'avant ; `sim.mesurerAvant(a, b)` donne ce que le
   voltmètre lisait juste avant la coupure (la VAT : 0 V maintenant, une tension avant) ; `sim.couper(false)` remet le
@@ -1657,7 +1742,16 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
   406 pannes possibles sur 462 se voient), `t_mots.js` (les mots %MW et %IW d'`automate.js`), `rendu.js` (le folio en
   image), `nav.py` et `nav2.py` (navigateur, PC et téléphone sombre : AUTO et salle pleine, l'armoire et ses commutateurs,
   la carte et son pupitre, les réglages qui changent, le repérage, le dépannage) ; `ab5.js` (non-régression : 90 schémas
-  identiques ; le dépannage `p6-spbe` compte 3 pannes possibles de plus, le défaut d'isolement de chaque moteur). Défis 42 à 46 : `t_defis_projets.js` (la solution passe, le départ
+  identiques ; le dépannage `p6-spbe` compte 3 pannes possibles de plus, le défaut d'isolement de chaque moteur).
+  Banc Harmotris du labo (2 décembre) : `t_ex.js` (l'essai de `p8-harmotris`, 26 étapes, passe sans panne ; les 14 pannes
+  du CCF se voient, chacune à son étape ; 537 pannes possibles sur 605 se voient ; `-n` : ce que lit l'analyseur à chaque
+  point de mesure, en DIRECT, en SÉPARÉ, avec le variateur), `t_filtre.js` (les filtres et la self : IN 2,10 A en direct
+  avec les halogènes à 50 %, 0,49 A avec le filtre de rang 3, 0 en séparé), `rendu.js` (le folio en image), `nav.py`
+  (navigateur, PC et téléphone sombre : le gradateur par sa ligne de commande et dans l'armoire, l'analyseur sur I1, le
+  neutre, le spectre de u, un cavalier, la porte, les réglages des nouveaux symboles, le dépannage), `pal.py` (chaque
+  nouveau symbole de la palette se pose et se simule), `nav_machine.py` (la machine du banc, PC et téléphone sombre : les
+  lampes, les ventilateurs, le seuil du thermostat, la porte d'un clic sur le dessin puis par le bouton du haut) ; `ab.js` (non-régression : 1121 comparaisons, 5 différences, toutes
+  l'état « actionné » d'un variateur sous tension, pour son contact R1A-R1C ; aucun essai ne change). Défis 42 à 46 : `t_defis_projets.js` (la solution passe, le départ
   échoue, 20 variantes fautives échouent à la bonne étape), `nav_defi_proj.py` (dans le navigateur, PC et téléphone :
   départ refusé, solution acceptée, le parcours 6 dans la fenêtre « Défis »).
 

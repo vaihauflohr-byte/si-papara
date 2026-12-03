@@ -62,8 +62,11 @@
   // secondaire 2U 2V 2W, sans neutre. Son secondaire est un îlot isolé de la terre (schéma IT) : un premier défaut d'isolement d'un
   // récepteur de l'îlot ne fait pas passer de courant (le contrôleur d'isolement le signale) ; un deuxième, sur une autre phase, est
   // un court-circuit. Rapport 1 : chaque phase du secondaire suit la même phase du primaire.
-  def("transfo3", { nom: "Transformateur triphasé de séparation (400/400 V, îlot IT)", court: "Transfo de séparation", cat: "alim", pref: "TR", p: { kva: 3.15 }, boite: [-4.4, -5, 4.4, 5],
-    bornes: () => [["1U", -2, -5, "n"], ["1V", 0, -5, "n"], ["1W", 2, -5, "n"], ["2U", -2, 5, "s"], ["2V", 0, 5, "s"], ["2W", 2, 5, "s"]].map(([id, x, y, d]) => ({ id, x, y, d, n: id })) });
+  // couplage « Dyn11 » (2 décembre, T1 de l'Harmotris : la source séparée, 400 V / 230 V, 2 kVA) : primaire en triangle, secondaire en
+  // étoile, son neutre 2N (relié à la terre) ; le secondaire est un réseau à lui (230 V entre phases, en avance de 30°) ; u2 : la
+  // tension entre phases au secondaire ; ucc : sa tension de court-circuit (%)
+  def("transfo3", { nom: "Transformateur triphasé (de séparation, ou Dyn 400/230 V)", court: "Transfo triphasé", cat: "alim", pref: "TR", p: { kva: 3.15, couplage: "Yy0", u2: 400, ucc: 5 }, boite: [-4.4, -5, 4.4, 5],
+    bornes: (p) => [["1U", -2, -5, "n"], ["1V", 0, -5, "n"], ["1W", 2, -5, "n"], ["2U", -2, 5, "s"], ["2V", 0, 5, "s"], ["2W", 2, 5, "s"]].concat(p.couplage === "Dyn11" ? [["2N", 4, 5, "s"]] : []).map(([id, x, y, d]) => ({ id, x, y, d, n: id })) });
 
   // Protections
   def("fusible", { nom: "Fusible", court: "Fusible", cat: "prot", pref: "F", p: { cal: 2 }, boite: [-1, -3, 1, 3], bornes: () => deux("1", "2") });
@@ -71,9 +74,10 @@
   // interrupteur-sectionneur de proximité (IP1, IP2 de la salle 3SA, 2 décembre) : trois pôles sans fusible, manœuvrés à la main près
   // du moteur (on le cadenasse ouvert pour intervenir) ; un deuxième symbole au même repère donne trois pôles de plus (IP1 coupe les
   // deux bobinages du moteur deux vitesses) ; un contact au même repère suit sa poignée. etat : « ferme » ou « ouvert » au départ
-  def("inter_sect", { nom: "Interrupteur-sectionneur de proximité (3 pôles, cadenassable)", court: "Inter. de proximité", cat: "prot", pref: "Q", p: { etat: "ferme" }, boite: [-4.6, -3, 2.8, 3], bornes: () => poles(3) });
+  def("inter_sect", { nom: "Interrupteur-sectionneur (3 ou 4 pôles, cadenassable)", court: "Inter.-sectionneur", cat: "prot", pref: "Q", p: { etat: "ferme", poles: 3 },
+    boite: (p) => (+p.poles === 4 ? [-5.6, -3, 3.8, 3] : [-4.6, -3, 2.8, 3]), bornes: (p) => poles(+p.poles === 4 ? 4 : 3) });
   def("disjoncteur", { nom: "Disjoncteur", court: "Disjoncteur", cat: "prot", pref: "Q", p: { poles: 2, cal: 10 },
-    boite: (p) => [-(p.poles - 1) - 4.6, -3, (p.poles - 1) + 0.8, 3], bornes: (p) => poles(Math.max(1, Math.min(3, p.poles | 0))) });
+    boite: (p) => { const n = Math.max(1, Math.min(4, p.poles | 0)); return [-(n - 1) - 4.6, -3, (n - 1) + 0.8, 3]; }, bornes: (p) => poles(Math.max(1, Math.min(4, p.poles | 0))) });   // 4 pôles : N, L1, L2, L3
   def("disj_moteur", { nom: "Disjoncteur-moteur", court: "Disj. moteur", cat: "prot", pref: "Q", p: { cal: 6 }, boite: [-6.6, -3, 2.8, 3], bornes: () => poles(3) });
   def("thermique", { nom: "Relais thermique", court: "Relais thermique", cat: "prot", pref: "F", p: { cal: 6 }, boite: [-3, -3, 3, 3], bornes: () => poles(3) });
   // interrupteur différentiel : 2, 3 ou 4 pôles (en 2 et 4 pôles, le dernier est le neutre) ; idn : sensibilité IΔn en mA
@@ -84,6 +88,16 @@
   // contrôleur permanent d'isolement (schéma IT) : entre le réseau (L) et la terre (PE) ; son contact d'alarme : un contact lié, repère CPI1
   def("cpi", { nom: "Contrôleur permanent d'isolement", court: "Contrôleur d'isolement", cat: "prot", pref: "CPI", boite: [-2.6, -3, 2.6, 3],
     bornes: () => [{ id: "L", x: 0, y: -3, d: "n", n: "L" }, { id: "PE", x: 0, y: 3, d: "s", n: "PE" }] });
+
+  // bobine à manque de tension (MN, 2 décembre, Q1 de l'Harmotris) : elle appartient au disjoncteur de même repère ; tant qu'elle
+  // n'est pas alimentée, il ne se ferme pas, et il s'ouvre dès qu'elle perd sa tension (la chaîne de sécurité)
+  def("mn", { nom: "Bobine à manque de tension (MN) d'un disjoncteur", court: "Bobine MN", cat: "prot", pref: "Q", lien: true, p: { tension: "230~" }, boite: [-1.6, -3, 2.6, 3], bornes: () => deux("D1", "D2") });
+  // point de mesure (2 décembre, l'Harmotris : U1, I1… sur le flanc du coffret) : des douilles de tension et, si courant = « oui »,
+  // un cavalier par conducteur, qu'on enlève pour brancher un ampèremètre (sans lui, le circuit est ouvert) ; neutre = « oui » :
+  // le premier conducteur est le neutre (une boucle, sans cavalier, pour la pince)
+  def("mesure", { nom: "Point de mesure (douilles de tension, cavaliers de courant)", court: "Point de mesure", cat: "prot", pref: "I", p: { poles: 3, courant: "oui", neutre: "non", nom: "" },
+    boite: (p) => { const n = Math.max(1, Math.min(4, p.poles | 0)); return [-(n - 1) - 1.6, -3, (n - 1) + 4.4, 3]; }, bornes: (p) => poles(Math.max(1, Math.min(4, p.poles | 0))),
+    libre: (id, p) => !!p && p.neutre === "oui" && id === "2" });   // son neutre peut ne servir qu'à mesurer la tension
 
   // Commande (organes que l'on actionne à la main pendant la simulation)
   def("bp_no", { nom: "Bouton poussoir à fermeture", court: "BP marche", cat: "cmd", pref: "S", p: { nom: "", num: "13-14" }, boite: [-3, -3, 1, 3], bornes: (p) => deuxNum(p, "13", "14") });
@@ -123,6 +137,10 @@
   grandeur("flotteur", "Interrupteur de niveau (électrode ou flotteur)", "Niveau", { contact: "no", seuil: 30, ecart: 0 });
   grandeur("thermostat", "Thermostat (contact actionné par la température)", "Thermostat", { contact: "nf", seuil: 90, ecart: 5 });
 
+  // gradateur (variateur de lumière à triac, 2 décembre, VAR1 à VAR3 de l'Harmotris) : en série avec une lampe halogène ; un
+  // bouton poussoir l'allume ou l'éteint, la molette (pos, en %) règle l'angle d'amorçage : moins de puissance, plus d'harmoniques
+  def("gradateur", { nom: "Gradateur (variateur de lumière à triac)", court: "Gradateur", cat: "cmd", pref: "VAR", p: { nom: "", pos: 100, etat: "eteint" }, boite: [-2.8, -3, 3.4, 3], bornes: () => deux("1", "2") });
+
   // Contacteurs et relais
   def("bobine", { nom: "Bobine de contacteur", court: "Bobine KM", cat: "rel", pref: "KM", p: { nom: "", tension: "230~" }, boite: [-1.4, -3, 1.4, 3], bornes: () => deux("A1", "A2") });
   def("relais", { nom: "Bobine de relais auxiliaire", court: "Relais KA", cat: "rel", pref: "KA", p: { tension: "230~" }, boite: [-1.4, -3, 1.4, 3], bornes: () => deux("A1", "A2") });
@@ -155,7 +173,8 @@
       { id: "A2", x: -3, y: 3, d: "s", n: "A2" }, { id: "16", x: 1, y: 3, d: "s", n: "16" }, { id: "18", x: 3, y: 3, d: "s", n: "18" }] });
   def("module", { nom: "Module de sécurité (arrêt d'urgence)", court: "Module de sécurité", cat: "rel", pref: "KA", p: { tension: "24=" }, boite: [-13.4, -4, 12.4, 4],
     libre: (id) => /^(41|42)$/.test(id), bornes: () => BORNES_MS });
-  def("poles", { nom: "Pôles de puissance d'un contacteur", court: "Pôles KM", cat: "rel", pref: "KM", lien: true, boite: [-3.4, -3, 2.6, 3], bornes: () => poles(3) });
+  def("poles", { nom: "Pôles de puissance d'un contacteur", court: "Pôles KM", cat: "rel", pref: "KM", lien: true, p: { n: 3 },
+    boite: (p) => (+p.n === 4 ? [-4.4, -3, 3.6, 3] : [-3.4, -3, 2.6, 3]), bornes: (p) => poles(+p.n === 4 ? 4 : 3) });
   def("contact_no", { nom: "Contact à fermeture (NO)", court: "Contact NO", cat: "rel", pref: "KM", lien: true, p: { num: "13-14" }, boite: [-1.4, -3, 1, 3], bornes: (p) => deuxNum(p, "13", "14") });
   def("contact_nf", { nom: "Contact à ouverture (NF)", court: "Contact NF", cat: "rel", pref: "KM", lien: true, p: { num: "21-22" }, boite: [-1.2, -3, 1.6, 3], bornes: (p) => deuxNum(p, "21", "22") });
   def("contact_tno", { nom: "Contact temporisé à fermeture", court: "Tempo. NO", cat: "rel", pref: "KA", lien: true, p: { num: "67-68" }, boite: [-2.4, -3, 1, 3], bornes: (p) => deuxNum(p, "67", "68") });
@@ -172,7 +191,18 @@
   def("voyant", { nom: "Voyant", court: "Voyant", cat: "rec", pref: "H", p: { nom: "", couleur: "vert", tension: "230~" }, boite: [-1.2, -3, 1.6, 3], bornes: () => deux("X1", "X2") });
   // éclairage du bâtiment (2 décembre, projets U61-U62) : luminaire (LED, tube ; EN 60617 11-15-04), prise de courant 2P+T
   // (11-13), bloc autonome d'éclairage de sécurité (BAES : il s'allume quand le secteur disparaît, sur sa batterie)
-  def("luminaire", { nom: "Luminaire (LED, tube, plafonnier)", court: "Luminaire", cat: "rec", pref: "E", p: { nom: "", watts: 36, nb: 1, tension: "230~" }, boite: [-2.6, -3, 2.6, 3], bornes: () => deux("L", "N") });
+  // techno (2 décembre, l'Harmotris) : « led », « halogene », « electronique » (lampe à ballast électronique), « magnetique » (à
+  // ballast magnétique) : la forme de son courant (ses harmoniques) ; gradateur : le repère du gradateur qui le commande (halogène)
+  def("luminaire", { nom: "Luminaire (LED, halogène, lampe à ballast)", court: "Luminaire", cat: "rec", pref: "E", p: { nom: "", watts: 36, nb: 1, tension: "230~", techno: "led", gradateur: "" }, boite: [-2.6, -3, 2.6, 3], bornes: () => deux("L", "N") });
+  // les éléments des filtres (2 décembre, l'Harmotris) : self (inductance, en mH), self triphasée (L10, l'inductance de ligne d'un
+  // variateur), condensateur (µF). Une self conduit (elle ne coupe rien) ; pour les harmoniques, son impédance croît avec le rang,
+  // celle du condensateur diminue.
+  def("self", { nom: "Inductance (self)", court: "Self", cat: "rec", pref: "L", p: { nom: "", mH: 3 }, boite: [-1.6, -3, 3, 3], bornes: () => deux("1", "2") });
+  def("self3", { nom: "Self triphasée (inductance de ligne)", court: "Self triphasée", cat: "rec", pref: "L", p: { mH: 6 }, boite: [-3.8, -3, 3.8, 3],
+    bornes: () => [["E1", "S1", -2], ["E2", "S2", 0], ["E3", "S3", 2]].flatMap(([a, b, x]) => [{ id: a, x, y: -3, d: "n", n: a }, { id: b, x, y: 3, d: "s", n: b }]) });
+  def("condensateur", { nom: "Condensateur", court: "Condensateur", cat: "rec", pref: "C", p: { uF: 20 }, boite: [-2.4, -3, 3, 3], bornes: () => deux("1", "2") });
+  // ventilateur (moteur monophasé, 230 V) : il refroidit la partie opérative de l'Harmotris
+  def("ventilateur", { nom: "Ventilateur (moteur monophasé)", court: "Ventilateur", cat: "rec", pref: "M", p: { nom: "", watts: 40 }, boite: [-3, -3, 3, 3], bornes: () => deux("L", "N") });
   def("prise", { nom: "Prise de courant 2P+T", court: "Prise 2P+T", cat: "rec", pref: "XD", p: { nom: "", charge: 0 }, boite: [-3, -3, 3, 3],
     bornes: () => [{ id: "L", x: -2, y: -3, d: "n", n: "L" }, { id: "N", x: 0, y: -3, d: "n", n: "N" }, { id: "PE", x: 2, y: -3, d: "n", n: "PE" }] });
   def("baes", { nom: "Bloc autonome d'éclairage de sécurité (BAES)", court: "BAES", cat: "rec", pref: "E", p: { nom: "", autonomie: 1 }, boite: [-2.6, -3, 2.6, 3], bornes: () => deux("L", "N") });
@@ -397,6 +427,13 @@
     boite: [-18, -12, 18, 12], p: { extraction: "M1", soufflage: "M2", chauffage: "R1,R2,R3", eclairage: "", transmetteur: "B1", automate: "", exterieur: 15, depart: 19, public: 0, consigne: 21, ecart: 1, hyst: 0.5 },
     bornes: () => [] });
 
+  // le banc Harmotris (2 décembre) : la partie opérative (les lampes, sous l'armoire, et ses deux ventilateurs), la porte de l'armoire,
+  // et l'analyseur de réseau : ce que mesurent les points de mesure (harmoniques). porte : le repère du contact de porte (fin de course
+  // à ouverture, actionné porte ouverte) ; ventilateurs, halogenes : les repères (leur chaleur, leur refroidissement, pour le
+  // thermostat de surveillance) ; neutre : le point de mesure dont le neutre passe dans l'afficheur « température du neutre »
+  def("harmotris", { nom: "Banc Harmotris : lampes, ventilation, porte, analyseur (partie opérative)", court: "Harmotris", cat: "po", pref: "PO", sansRot: true,
+    boite: [-18, -12, 18, 12], p: { porte: "S12", ventilateurs: "M1,M2", halogenes: "HAL1,HAL2,HAL3", neutre: "I1", ambiante: 25 }, bornes: () => [] });
+
   const CATS = [
     { id: "alim", nom: "Alimentation" }, { id: "prot", nom: "Protection" }, { id: "cmd", nom: "Commande" },
     { id: "rel", nom: "Contacteurs et relais" }, { id: "rec", nom: "Récepteurs" }, { id: "api", nom: "Automate, variateur, démarreur" }, { id: "po", nom: "Partie opérative" }, { id: "sol", nom: "Solaire et recharge" }];
@@ -613,6 +650,7 @@
       else if ((type === "contact_tno" || type === "contact_tnf") && TEMPOS.indexOf(T(pc)) >= 0) add(pc.ref);
       else if ((type === "contact_th_nf" || type === "contact_th_no") && (T(pc) === "thermique" || T(pc) === "disj_moteur")) add(pc.ref);
       else if ((type === "contact_no" || type === "contact_nf") && (BOBINES.indexOf(T(pc)) >= 0 || /^(sectionneur|disjoncteur|disj_moteur)$/.test(T(pc)))) add(pc.ref);
+      else if (type === "mn" && T(pc) === "disjoncteur") add(pc.ref);   // la bobine à manque de tension : le repère de son disjoncteur
     }
     return L;
   }
@@ -631,7 +669,7 @@
   function automateJs() { if (typeof module === "object" && module.exports) { try { return require("./automate.js"); } catch (e) { return null; } } return g.SchemasAutomate || null; }
   // le calcul des câbles (Fichier → Calcul des câbles) est vérifié par dimensionnement.js
   function dimJs() { if (typeof module === "object" && module.exports) { try { return require("./dimensionnement.js"); } catch (e) { return null; } } return g.SchemasDim || null; }
-  const libreOk = (pc, id) => { const T = TYPES[pc.type]; return !!(T && T.libre && T.libre(id)); };
+  const libreOk = (pc, id) => { const T = TYPES[pc.type]; return !!(T && T.libre && T.libre(id, parametres(pc))); };
   const texte = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u001f<>]/g, "").slice(0, max);
   function valider(o) {
     if (!o || typeof o !== "object") throw new Error("Ce fichier ne contient pas de schéma.");
