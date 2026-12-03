@@ -253,6 +253,11 @@
         <div><div class="eyebrow">Robots · MakeCode dans le site</div><div class="bac-titre">Programmer <span>ton robot</span></div>
         <p class="discret" style="margin:0">Le robot Keyestudio ou la Maqueen : les blocs Robot en français, le tutoriel sumo en cinq missions, ou ton propre programme.</p></div>
         <div class="bac-d"><span class="btn">Ouvrir →</span></div>
+      </a>
+      <a class="carte bac-hero" href="entrainements/telecommande.html">
+        <div><div class="eyebrow">Robots · avec ton téléphone</div><div class="bac-titre">Télécommande <span>pilote ton robot</span></div>
+        <p class="discret" style="margin:0">Ton robot a le programme de l'activité Télécommande, le professeur a ouvert la page Relais : touche le nom de ton robot et pilote.</p></div>
+        <div class="bac-d"><span class="btn">Piloter →</span></div>
       </a>`;
   }
 

@@ -755,7 +755,7 @@
         <li>Envoie ce programme au robot (<b>Télécharger</b>), puis allume-le : il fait défiler son <b>nom</b> (5 lettres, par exemple « zogev »).</li>
         <li>Le professeur ouvre la page <a href="${esc(ADRESSE_RELAIS)}" target="_blank" rel="noopener"><b>Relais</b></a> sur l'ordinateur de la salle,
           avec la micro:bit relais branchée : ton robot y apparaît.</li>
-        <li>Sur ton téléphone, dans l'appli SI Papara : <a href="${esc(ADRESSE_TELECOMMANDE)}" target="_blank" rel="noopener"><b>Télécommande</b></a>
+        <li>Sur ton téléphone, dans l'appli SI Papara : la tuile <a href="${esc(ADRESSE_TELECOMMANDE)}" target="_blank" rel="noopener"><b>Télécommande</b></a>
           (ou scanne ce code), puis touche le nom de ton robot : ${E.oui} s'affiche sur le robot.
           <span class="rb-qr">${codeQR(ADRESSE_TELECOMMANDE)}</span></li>
         <li>Le joystick fait rouler le robot ; A allume les phares en vert, B les éteint ; la distance s'affiche sur le téléphone.</li>

@@ -85,7 +85,8 @@
   const ELEVE = (() => { try { const x = JSON.parse(lireLS("sip_session") || "null"); return x && x.nom ? String(x.nom).slice(0, 30) : ""; } catch (e) { return ""; } })();
   const L = {
     sb: null, annuaire: null, relais: [], salle: null, code: null, nomSalle: "", robots: [], recuListe: 0,
-    canal: null, robot: null, robotNom: "", attache: false, demande: 0, dernierEnvoi: 0, verrou: null, enLigne: false, garderMessage: 0
+    canal: null, canaux: new Map(), robot: null, robotNom: "", attache: false, demande: 0, dernierEnvoi: 0, verrou: null, enLigne: false,
+    garderMessage: 0, silence: false
   };
   const relie = () => !!(window.supabase && CFG.supabaseUrl && CFG.supabaseAnonKey);
 
@@ -110,6 +111,14 @@
   }
   // « je suis là », chaque seconde où rien d'autre n'est parti (le relais libère un robot dont le téléphone se tait 4 s)
   setInterval(() => {
+    if (L.code && L.recuListe && !L.silence && Date.now() - L.recuListe > 12000) {
+      L.silence = true;
+      L.robots = [];
+      const raison = "Le relais de la salle ne répond plus (page Relais fermée, ou réseau coupé). Attends qu'il revienne.";
+      if (L.robot) lacherRobot(raison, true);
+      else { etat(raison, "erreur"); L.garderMessage = Date.now() + 6000; }
+      dessinerChoix();
+    }
     if (!L.attache) return;
     if (joy.x || joy.y) envoyerJoystick(true);
     else if (Date.now() - L.dernierEnvoi > 900) envoyerOrdre("K");
@@ -118,10 +127,13 @@
   const valeurs = {};
   const messages = [];
   function duRobot(o) {
-    if (o.t === "V" && o.n != null) {
-      const nom = String(o.n).toLowerCase(), val = String(o.v);
-      valeurs[nom] = val;
-      document.querySelectorAll(".tc-aff").forEach((e) => { if (e.dataset.nom.slice(0, 9) === nom.slice(0, 9)) e.querySelector(".tc-val").textContent = val; });
+    if (o.t === "V") {
+      const vals = o.vals && typeof o.vals === "object" ? o.vals : (o.n != null ? { [o.n]: o.v } : {});
+      Object.keys(vals).forEach((n) => {
+        const nom = String(n).toLowerCase(), val = String(vals[n]);
+        valeurs[nom] = val;
+        document.querySelectorAll(".tc-aff").forEach((e) => { if (e.dataset.nom.slice(0, 9) === nom.slice(0, 9)) e.querySelector(".tc-val").textContent = val; });
+      });
     } else if (o.t === "T") {
       messages.unshift({ quand: new Date(), texte: String(o.x == null ? "" : o.x) });
       messages.length = Math.min(messages.length, 6);
@@ -166,7 +178,12 @@
   }
   function rejoindre(code) {
     if (L.code === code && L.salle) return;
-    if (L.salle) { lacherRobot("", false); try { L.sb.removeChannel(L.salle); } catch (e) { /* rien */ } }
+    if (L.salle) {
+      lacherRobot("", false);
+      try { L.sb.removeChannel(L.salle); } catch (e) { /* rien */ }
+      L.canaux.forEach((e) => { try { L.sb.removeChannel(e.ch); } catch (x) { /* rien */ } });
+      L.canaux.clear();
+    }
     L.code = code;
     L.robots = [];
     L.recuListe = 0;
@@ -183,6 +200,7 @@
   }
   function recevoirListe(p) {
     L.recuListe = Date.now();
+    L.silence = false;
     L.robots = Array.isArray(p.robots) ? p.robots : [];
     L.nomSalle = String(p.nom || "Salle " + L.code);
     const moi = L.robot && L.robots.find((r) => r.id === L.robot);
@@ -211,6 +229,17 @@
     }
     dessinerChoix();
   }
+  function canalDe(id) {
+    let e = L.canaux.get(id);
+    if (e) return e;
+    e = { ch: L.sb.channel("sip-relais-" + L.code + "-" + id, { config: { broadcast: { self: false } } }), pret: false, ensuite: null };
+    e.ch.on("broadcast", { event: "r" }, ({ payload }) => { if (L.robot === id) duRobot(payload || {}); });
+    e.ch.subscribe((st) => {
+      if (st === "SUBSCRIBED") { e.pret = true; const f = e.ensuite; e.ensuite = null; if (f) f(); }
+    });
+    L.canaux.set(id, e);
+    return e;
+  }
   function prendreRobot(r) {
     if (!L.salle || !r) return;
     lacherRobot("", false);
@@ -218,30 +247,29 @@
     L.robotNom = r.nom;
     L.attache = false;
     L.demande = Date.now();
-    L.canal = L.sb.channel("sip-relais-" + L.code + "-" + r.id, { config: { broadcast: { self: false } } });
-    L.canal.on("broadcast", { event: "r" }, ({ payload }) => duRobot(payload || {}));
-    const canal = L.canal;
-    L.canal.subscribe((s) => {
-      if (s === "SUBSCRIBED" && L.canal === canal) L.salle.send({ type: "broadcast", event: "prendre", payload: { id: r.id, q: ID, eleve: ELEVE } }).catch(() => {});
-    });
+    const e = canalDe(r.id);
+    L.canal = e.ch;
+    const demander = () => { if (L.robot === r.id) L.salle.send({ type: "broadcast", event: "prendre", payload: { id: r.id, q: ID, eleve: ELEVE } }).catch(() => {}); };
+    if (e.pret) demander(); else e.ensuite = demander;
     etat("Je demande " + r.nom + " au relais…");
     boutonConnexion();
     setTimeout(() => { if (L.robot === r.id && !L.attache) { lacherRobot("Le relais ne répond pas : vérifie que la page Relais est ouverte, puis réessaie.", false); } }, 6000);
   }
   function lacherRobot(raison, deLaPart) {
     const avant = L.robot;
-    if (avant && L.attache && !deLaPart) {
-      envoyerOrdre("J", 0, 0);
+    if (avant && !deLaPart) {
+      if (L.attache) envoyerOrdre("J", 0, 0);
+      // même pas encore donné : le relais pourrait le donner juste après
       if (L.salle) L.salle.send({ type: "broadcast", event: "lacher", payload: { id: avant, q: ID } }).catch(() => {});
     }
-    if (L.canal) { const c = L.canal; setTimeout(() => { try { L.sb.removeChannel(c); } catch (e) { /* rien */ } }, 300); }
-    L.canal = null;
+    L.canal = null;          // le canal du robot reste ouvert : il resservira si on le reprend
     L.robot = null;
     L.attache = false;
     joy.x = 0; joy.y = 0; joy.clavier.clear();
     document.querySelectorAll(".tc-bouton.appuye").forEach((x) => x.classList.remove("appuye"));
     lacherEcran();
     boutonConnexion();
+    if (avant) { $("tc-choix").hidden = false; dessinerChoix(); }          // la liste des robots revient
     if (raison) { etat(raison, "erreur"); L.garderMessage = Date.now() + 6000; }
     else if (avant) { etat("Robot lâché.", ""); L.garderMessage = Date.now() + 1500; }
   }
@@ -339,7 +367,7 @@
   }
 
   // joystick : x, y de -100 à 100, réduits à la vitesse max, par pas de 5 ; une position part au plus toutes les
-  // 150 ms, et elle est redite chaque seconde tant qu'on le tient (le relais la redit au robot 4 fois par seconde)
+  // 200 ms, et elle est redite chaque seconde tant qu'on le tient (le relais la redit au robot 4 fois par seconde)
   const joy = { x: 0, y: 0, tenu: false, dernier: "", quand: 0, minuterie: null, clavier: new Set() };
   function vitesseMax() { const c = tc.controles.find((x) => x.t === "joystick"); return c ? c.vitesse : 60; }
   const pas5 = (v) => Math.round(v / 5) * 5;
@@ -353,9 +381,9 @@
     const ligne = joy.x + "," + joy.y;
     const t = Date.now();
     if (!force && ligne === joy.dernier) return;
-    if (!force && t - joy.quand < 150) {
+    if (!force && t - joy.quand < 200) {
       clearTimeout(joy.minuterie);
-      joy.minuterie = setTimeout(() => envoyerJoystick(false), 150 - (t - joy.quand));
+      joy.minuterie = setTimeout(() => envoyerJoystick(false), 200 - (t - joy.quand));
       return;
     }
     clearTimeout(joy.minuterie);

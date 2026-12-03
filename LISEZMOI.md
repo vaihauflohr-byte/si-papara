@@ -810,7 +810,16 @@ WebKit, qui n'a pas Web Bluetooth). Choix d'Olivier : **le relais**. Le téléph
   par robot ; un identifiant par onglet). Le joystick part par pas de 5, au plus toutes les 150 ms et redit chaque
   seconde ; « je suis là » chaque seconde. Le reste ne change pas : « Modifier » (sa télécommande, gardée et dans
   l'adresse), code QR, clavier, écran allumé.
-- **Réseau** : ~130 ms d'aller-retour téléphone → Supabase → téléphone mesurés depuis Tahiti (2 décembre). Plan gratuit
+- **Relecture du 2 décembre (corrigé)** : le client Supabase rend le même canal pour le même nom ; fermer le canal
+  d'un robot après un « lâcher » coupait le téléphone qui le reprenait tout de suite → un canal par robot, ouvert une
+  fois et gardé (relais et téléphone). Le robot remet ses numéros d'ordre à zéro à chaque connexion (un relais rechargé
+  repart à n° 1 : le premier bouton était perdu). Micro:bit relais débranchée ou page Relais fermée : les téléphones
+  sont prévenus et la liste des robots revient. Une seule page Relais par ordinateur. Les valeurs d'un robot partent
+  groupées (2 fois par seconde au plus), le joystick 5 fois par seconde au plus. Sur le téléphone, « Robots →
+  Télécommande » menait à l'activité MakeCode : tuile **Télécommande** au tableau de bord (Lycée SI) et bouton
+  « Piloter avec mon téléphone » sur la page Robots.
+- **Réseau** : ~130 ms d'aller-retour téléphone → Supabase → téléphone mesurés depuis Tahiti (2 décembre), 129 ms
+  d'une touche du téléphone au câble du relais (essai en ligne, fausse micro:bit relais). Plan gratuit
   de Supabase : 100 messages par seconde et 2 millions par mois pour tout le site ; un téléphone qui pilote envoie 1 à
   4 messages par seconde.
 - **Tatami** : dans cette activité, le clavier joue le téléphone (flèches = joystick à 60 %, A B C D et 1 à 8 = boutons).
@@ -819,7 +828,7 @@ WebKit, qui n'a pas Web Bluetooth). Choix d'Olivier : **le relais**. Le téléph
   renomme les éventuelles lignes `bluetooth` de la première version).
 - Vérifications : `tester-pilotes.js` (ce que fait chaque paquet sur les deux robots : roues, bornes, boutons envoyés
   3 fois, curseurs, arrêts de sécurité, valeurs, messages en morceaux ; la micro:bit relais), `tester-tatami.js`,
-  49 sur les pages avec un faux Supabase et une fausse salle (relais, deux robots, deux téléphones : trouver le relais,
+  54 sur les pages avec un faux Supabase (qui rend, comme le vrai, le même canal pour le même nom) et une fausse salle (relais, deux robots, deux téléphones : trouver le relais,
   prendre un robot, piloter, boutons, messages, robot déjà pris, téléphone muet, lâcher, « Tout arrêter », robot
   éteint, micro:bit débranchée, sa télécommande, mode démo, activité, tatami), compilation des trois programmes
   (`pxt build`). **Pas encore essayé avec de vrais robots.**

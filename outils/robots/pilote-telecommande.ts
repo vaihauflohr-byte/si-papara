@@ -127,6 +127,7 @@ namespace telephone {
 
     function deconnecter(): void {
         connecte = false
+        dernierOrdre = -1
         enfonces = 0
         arreterJoystick()
         control.raiseEvent(EV_TELEPHONE, 201)
@@ -143,6 +144,7 @@ namespace telephone {
         derniereNouvelle = input.runningTime()
         if (!connecte) {
             connecte = true
+            dernierOrdre = -1          // le relais a pu redémarrer : ses numéros d'ordre aussi
             control.raiseEvent(EV_TELEPHONE, 200)
         }
         // boutons et curseurs : le relais les envoie trois fois (la radio peut en perdre un) ; on ne les prend qu'une fois

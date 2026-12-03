@@ -53,7 +53,7 @@
     if (!o || o.length < 6 || o[0] !== 0x52) return null;
     const d = new DataView(o.buffer, o.byteOffset, o.byteLength), serie = d.getInt32(2, true);
     if (o[1] === 0 && o.length >= 11) return { type: "ici", serie, nom: texte(o.subarray(6, 11)).replace(/[^a-z]/g, "") };
-    if (o[1] === 1 && o.length >= 11) {
+    if (o[1] === 1 && o.length >= 10) {
       const v = d.getFloat32(6, true);
       return { type: "valeur", serie, nom: texte(o.subarray(10)), valeur: Math.round(v * 1000) / 1000 };
     }

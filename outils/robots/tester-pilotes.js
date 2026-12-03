@@ -348,6 +348,12 @@ for (const [R, F, voies] of [["Keyestudio", PK, (m) => m.voies([0, 1, 2, 3])], [
     attendu("relâché (n° 2) → « … est relâché », et « bouton A enfoncé » faux", [vus.slice(), m.lancer("telephone.boutonEnfonce(BoutonTelephone.A)")], [[5, 105], false]);
     m.ordre(T.P, 16, 0, 3); m.ordre(T.P, 0, 0, 4); m.ordre(T.P, 17, 0, 5);
     attendu("boutons 1 à 16 seulement (16 compte ; 0 et 17 ignorés)", [m.lancer("telephone.boutonEnfonce(BoutonTelephone.Huit)"), m.evenements.filter((e) => e[0] === EV).map((e) => e[1])], [true, [200, 5, 105, 16]]);
+    { const m2 = TC(); const vus2 = [];
+      m2.lancer("telephone.surBouton(BoutonTelephone.A, () => {})");
+      m2.ecoutes.forEach((e) => { const f = e[2]; e[2] = () => { vus2.push(e[1]); f(); }; });
+      m2.ordre(T.P, 5, 0, 1); m2.ordre(T.FIN, 0, 0, 0);          // bouton A n° 1, puis le téléphone part
+      m2.ordre(T.LIEN, 0, 0, 0); m2.ordre(T.P, 5, 0, 1);          // un téléphone revient : le relais rechargé recommence à n° 1
+      attendu("après une déconnexion (relais rechargé : ses numéros repartent), les mêmes numéros sont repris", vus2.filter((n) => n === 5).length, 2); }
     m.ordre(T.C, 2, 75, 6); m.ordre(T.C, 5, 9, 7); m.ordre(T.C, 0, 9, 8);
     attendu("curseur n° 2 réglé à 75 (curseurs 1 à 4 seulement)", [1, 2, 3, 4].map((n) => m.lancer("telephone.curseur(" + n + ")")), [0, 75, 0, 0]);
     m.radio.recu(Tampon.from([0x53, 1, 0x92])); m.radio.recu(Tampon.from([0x52, 0, 0x92, 0x10, 0, 0, 0x61, 0x62, 0x63, 0x64, 0x65]));

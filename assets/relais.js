@@ -98,6 +98,7 @@
   function perduRelais() {
     Object.assign(R, { port: null, lecteur: null, ecrivain: null, ok: false });
     etatRelais("Micro:bit débranchée. Rebranche-la : elle se reconnecte toute seule.", "erreur");
+    for (const r of R.robots.values()) if (r.qui) liberer(r, "La micro:bit du relais est débranchée : attends qu'elle soit rebranchée, puis reprends ton robot.");
     majBoutons();
   }
   function ligneDuRelais(l) {
@@ -106,9 +107,10 @@
       return;
     }
     if (l[0] !== "B" && l[0] !== "b") return;
-    if (!R.ok) { R.ok = true; etatRelais("Relais prêt : la micro:bit parle aux robots par radio.", "ok"); majBoutons(); }
     const p = P.lirePaquetRobot(P.deHex(l.slice(1)));
-    if (p) duRobot(p);
+    if (!p) return;
+    if (!R.ok) { R.ok = true; etatRelais("Relais prêt : la micro:bit parle aux robots par radio.", "ok"); majBoutons(); }
+    duRobot(p);
   }
 
   // ---------- les robots ----------
@@ -116,8 +118,8 @@
     const id = P.serieHex(serie);
     let r = R.robots.get(id);
     if (!r) {
-      r = { id, serie, nom: nom || "?", vu: 0, present: true, qui: null, eleve: "", canal: null, numero: 0, j: { x: 0, y: 0, quand: 0 },
-            jEnvoye: 0, lien: 0, dernierTel: 0, valeurs: new Map(), textes: new Map(), dernierMessage: "" };
+      r = { id, serie, nom: nom || "?", vu: 0, present: true, qui: null, eleve: "", canal: null, canalPret: null, numero: 0,
+            j: { x: 0, y: 0, quand: 0 }, jEnvoye: 0, lien: 0, dernierTel: 0, valeurs: new Map(), valeursEnvoyees: 0, textes: new Map(), dernierMessage: "" };
       R.robots.set(id, r);
       changement();
     }
@@ -132,7 +134,7 @@
       r.vu = t;
     } else if (p.type === "valeur") {
       r.vu = t;
-      const v = r.valeurs.get(p.nom) || { v: null, frais: false, envoye: 0 };
+      const v = r.valeurs.get(p.nom) || { v: null, frais: false };
       v.v = p.valeur; v.frais = true;
       r.valeurs.set(p.nom, v);
     } else if (p.type === "texte") {
@@ -184,14 +186,17 @@
     if (!changementPrevu) changementPrevu = setTimeout(() => { changementPrevu = 0; envoyerListe(); }, 150);
   }
   function canalRobot(r) {
-    return new Promise((ok) => {
-      const c = R.sb.channel("sip-relais-" + code + "-" + r.id, { config: { broadcast: { self: false } } });
-      c.on("broadcast", { event: "c" }, ({ payload }) => duTelephone(r, payload || {}));
+    if (r.canalPret) return r.canalPret;
+    const c = R.sb.channel("sip-relais-" + code + "-" + r.id, { config: { broadcast: { self: false } } });
+    c.on("broadcast", { event: "c" }, ({ payload }) => duTelephone(r, payload || {}));
+    r.canal = c;
+    r.canalPret = new Promise((ok) => {
       let fini = false;
       const fin = () => { if (!fini) { fini = true; ok(c); } };
       c.subscribe((s) => { if (s === "SUBSCRIBED") fin(); });
       setTimeout(fin, 4000);
     });
+    return r.canalPret;
   }
   async function prendre(p) {
     const r = R.robots.get(String(p.id || ""));
@@ -201,7 +206,7 @@
     if (r.qui && r.qui !== p.q) liberer(r, "Un autre téléphone a pris ce robot.");
     const nouveau = r.qui !== p.q;
     Object.assign(r, { qui: p.q, eleve: String(p.eleve || "").slice(0, 30), dernierTel: t, j: { x: 0, y: 0, quand: t }, lien: 0 });
-    if (!r.canal) r.canal = await canalRobot(r);
+    await canalRobot(r);
     if (r.qui !== p.q) return;
     ordreAuRobot(r, P.TYPES.LIEN, 0, 0, 1);
     if (nouveau) r.valeurs.forEach((v) => { v.frais = v.v != null; });
@@ -212,9 +217,7 @@
     ordreAuRobot(r, P.TYPES.J, 0, 0, 1);
     ordreAuRobot(r, P.TYPES.FIN, 0, 0, 3);
     if (raison) versTelephone(r, { t: "F", x: raison });
-    const c = r.canal;
-    Object.assign(r, { qui: null, eleve: "", canal: null, j: { x: 0, y: 0, quand: 0 } });
-    if (c) setTimeout(() => { try { R.sb.removeChannel(c); } catch (e) { /* rien */ } }, 1500);
+    Object.assign(r, { qui: null, eleve: "", j: { x: 0, y: 0, quand: 0 } });          // le canal du robot reste ouvert
     changement();
   }
   function duTelephone(r, o) {
@@ -267,10 +270,19 @@
         if ((r.j.x || r.j.y) && t - r.j.quand > 2500) { r.j = { x: 0, y: 0, quand: t }; ordreAuRobot(r, P.TYPES.J, 0, 0, 1); }
         if ((r.j.x || r.j.y) && t - r.jEnvoye >= 250) { ordreAuRobot(r, P.TYPES.J, r.j.x, r.j.y, 1); r.jEnvoye = t; r.lien = t; }
         else if (t - r.lien >= 600) { ordreAuRobot(r, P.TYPES.LIEN, 0, 0, 1); r.lien = t; }
-        for (const [n, v] of r.valeurs) if (v.frais && t - v.envoye >= 300) { v.frais = false; v.envoye = t; versTelephone(r, { t: "V", n, v: v.v }); }
+        if (t - r.valeursEnvoyees >= 500) {
+          const vals = {};
+          let n = 0;
+          for (const [nom, v] of r.valeurs) if (v.frais) { v.frais = false; vals[nom] = v.v; n++; }
+          if (n) { r.valeursEnvoyees = t; versTelephone(r, { t: "V", vals }); }
+        }
       }
       if (r.present && t - r.vu > 6000) { r.present = false; changement(); }
-      if (!r.present && !r.qui && t - r.vu > 120000) { R.robots.delete(r.id); changement(); }
+      if (!r.present && !r.qui && t - r.vu > 120000) {
+        R.robots.delete(r.id);
+        if (r.canal) { const c = r.canal; r.canal = null; r.canalPret = null; try { R.sb.removeChannel(c); } catch (e) { /* rien */ } }
+        changement();
+      }
     }
     if (t - R.listeEnvoyee > 5000) envoyerListe();
   }
@@ -326,9 +338,30 @@
   async function garderEcran() { try { if (navigator.wakeLock && !verrou) { verrou = await navigator.wakeLock.request("screen"); verrou.addEventListener("release", () => { verrou = null; }); } } catch (e) { /* rien */ } }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") garderEcran(); });
 
-  function demarrer() {
+  // une autre page Relais déjà ouverte sur cet ordinateur ? (même code de salle : elles se disputeraient les robots)
+  function seuleSurCetOrdinateur() {
+    return new Promise((ok) => {
+      if (typeof BroadcastChannel !== "function") { ok(true); return; }
+      const bc = new BroadcastChannel("sip-relais-ordinateur");
+      let seule = true;
+      bc.onmessage = (e) => {
+        if (e.data === "?" && R.actif) bc.postMessage("ici");          // seule la page qui relaie répond
+        else if (e.data === "ici") seule = false;
+      };
+      bc.postMessage("?");
+      setTimeout(() => { R.actif = seule; ok(seule); }, 400);
+    });
+  }
+
+  async function demarrer() {
     dessinerSalle();
     dessinerRobots();
+    if (!(await seuleSurCetOrdinateur())) {
+      $("r-brancher").disabled = true;
+      etatRelais("Une autre page Relais est déjà ouverte sur cet ordinateur : sers-toi de celle-là (ou ferme-la, puis recharge celle-ci).", "erreur");
+      etatSite("Cette page ne fait rien tant que l'autre est ouverte.", "erreur");
+      return;
+    }
     if (!navigator.serial) {
       $("r-brancher").disabled = true;
       etatRelais("Ce navigateur ne sait pas parler à une micro:bit branchée : ouvre cette page dans Chrome ou Edge, sur un ordinateur.", "erreur");
