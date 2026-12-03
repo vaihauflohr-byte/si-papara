@@ -231,7 +231,7 @@
       { id: F1.osi, titre: "Modèle OSI, TCP/IP et encapsulation",
         recto: "Cite les 7 couches du modèle OSI et l'unité de données (PDU) des couches 1 à 4.",
         verso: `<div class="formule">7 Application · 6 Présentation · 5 Session · 4 Transport · 3 Réseau · 2 Liaison · 1 Physique</div>
-          <ul><li>PDU : bit (1) · trame (2) · paquet / datagramme (3) · segment (4) · données (5-7)</li>
+          <ul><li>PDU : bit (1) · trame (2) · paquet ou datagramme (3) · segment (4) · données (5-7)</li>
           <li>TCP/IP (4 couches) : hôte-réseau · internet · transport · application</li>
           <li>Émission : chaque couche <b>ajoute son en-tête</b> (encapsulation) ; réception : elle le retire.</li></ul>
           <p class="astuce">De 1 à 7 : « Pour Le Réseau, Tout Se Passe Automatiquement ».</p>`,
@@ -272,9 +272,9 @@
                { enonce: "DHCP sert à…", choix: ["Attribuer automatiquement une adresse IP", "Chiffrer les pages web", "Envoyer des courriels"], bonne: 0 }] },
       { id: F1.ar, titre: "Portée, topologie et débit",
         recto: "Comment calcule-t-on la durée d'une transmission ? Quelles portées et topologies de réseau connais-tu ?",
-        verso: `<div class="formule">t = taille (bits) / débit (bit/s) · 1 octet = 8 bits</div>
+        verso: `<div class="formule">t = ${FR("taille (bits)", "débit (bit/s)")} · 1 octet = 8 bits</div>
           <ul><li>Portée : bus de terrain &lt; LAN (lycée, maison) &lt; MAN (ville) &lt; WAN (Internet).</li>
-          <li>Topologies : étoile (équipement central), bus, anneau, maillée (n(n−1)/2 liaisons si tous reliés).</li>
+          <li>Topologies : étoile (équipement central), bus, anneau, maillée (${FR(`n(n−1)`, `2`)} liaisons si tous reliés).</li>
           <li>Supports : cuivre (paires torsadées), fibre optique (lumière), air (Wi-Fi, Bluetooth).</li></ul>
           <p class="astuce">Mo → Mbit : × 8 ! 1 Mbit/s = 10<sup>6</sup> bit/s.</p>`,
         quiz: [{ enonce: "10 Mo à 8 Mbit/s durent…", choix: ["10 s", "1,25 s", "80 s"], bonne: 0 },
@@ -599,7 +599,7 @@
                { enonce: "Les variables sont déclarées dans…", choix: ["La partie déclarative (VAR)", "L'entête", "La partie exécutive"], bonne: 0 }] },
       { id: F3.var, titre: "Variables, types et opérateurs en Python",
         recto: "Quels sont les types de base en Python, et que font =, ==, //, % ?",
-        verso: `<ul><li>Types : <b>int</b> (entier), <b>float</b> (réel), <b>str</b> (texte), <b>bool</b> (True / False).</li>
+        verso: `<ul><li>Types : <b>int</b> (entier), <b>float</b> (réel), <b>str</b> (texte), <b>bool</b> (True ou False).</li>
           <li><code>x = 5</code> affecte ; <code>x == 5</code> compare.</li>
           <li><code>7 / 2</code> → 3.5 · <code>7 // 2</code> → 3 (quotient) · <code>7 % 2</code> → 1 (reste) · <code>2 ** 3</code> → 8</li>
           <li><code>"4" + "2"</code> → "42" ; <code>input()</code> renvoie un str → <code>int(input())</code>.</li></ul>
@@ -759,13 +759,13 @@
         verso: `<ul><li><b>Série</b> : bits un par un sur un fil ; <b>parallèle</b> : plusieurs bits à la fois sur plusieurs fils.</li>
           <li><b>Synchrone</b> : horloge commune (I²C : SCL) ; <b>asynchrone</b> : bit de start (UART).</li>
           <li><b>Simplex</b> : un sens · <b>half-duplex</b> : deux sens, chacun son tour · <b>full-duplex</b> : deux sens en même temps.</li></ul>
-          <p class="astuce">CAN : automobile · KNX : bâtiment · I²C / SPI : entre circuits · USB : périphériques · Ethernet : ordinateurs.</p>`,
+          <p class="astuce">CAN : automobile · KNX : bâtiment · I²C, SPI : entre circuits · USB : périphériques · Ethernet : ordinateurs.</p>`,
         quiz: [{ enonce: "Talkie-walkie :", choix: ["Half-duplex", "Full-duplex", "Simplex"], bonne: 0 },
                { enonce: "Bus de la domotique :", choix: ["KNX", "CAN", "I²C"], bonne: 0 },
                { enonce: "Une liaison synchrone…", choix: ["Partage une horloge commune", "Utilise un bit de start", "N'a qu'un seul sens"], bonne: 0 }] },
       { id: F4.ua, titre: "Liaison série asynchrone (UART)",
         recto: "Comment est construite une trame UART, et combien de temps dure-t-elle ?",
-        verso: `<div class="formule">t = nombre de bits / débit · D<sub>utile</sub> = D × bits de données / bits de la trame</div>
+        verso: `<div class="formule">t = ${FR("nombre de bits", "débit")} · D<sub>utile</sub> = D × ${FR("bits de données", "bits de la trame")}</div>
           <ul><li>Repos à 1 → <b>start</b> (0) → 7 ou 8 bits de données → <b>parité</b> (option) → <b>stop</b> (1 ou 2 bits à 1).</li>
           <li>1 + 8 + 1 = 10 bits : à 9 600 bauds → 960 caractères/s.</li>
           <li>Parité paire : nombre total de 1 pair (impaire : impair).</li></ul>
@@ -784,7 +784,7 @@
                { enonce: "Périodes de SCL par octet transmis :", choix: ["9", "8", "10"], bonne: 0 }] },
       { id: F4.can, titre: "Bus CAN",
         recto: "Comment est constitué le bus CAN, et que contient une trame CAN standard ?",
-        verso: `<ul><li>2 fils torsadés CAN-H / CAN-L (niveau = différence de tension) + 2 résistances de terminaison (anti-réflexion).</li>
+        verso: `<ul><li>2 fils torsadés CAN-H et CAN-L (niveau = différence de tension) + 2 résistances de terminaison (anti-réflexion).</li>
           <li>Diffusion : aucun nœud n'est adressé ; l'<b>identificateur</b> (11 bits, 29 en étendu) caractérise le message.</li></ul>
           <div class="formule">SOF 1 · arbitrage 12 · commande 6 · données 0 à 64 · CRC 16 · ACK 2 · EOF 7 bits</div>
           <p class="astuce">Dominant = 0, récessif = 1. 1 Mbit/s à 50 m, 10 kbit/s à 5 000 m.</p>`,

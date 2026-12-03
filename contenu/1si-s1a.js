@@ -520,7 +520,7 @@
         ] },
       { id: "1si-s1-puis-p", titre: "Puissance = effort × flux",
         recto: "Comment calcule-t-on la puissance transmise dans chaque domaine ?",
-        verso: `<div class="formule">P = effort × flux (W)</div><ul><li>P = U·I · P = F·V · P = C·ω · P = p·Q<sub>v</sub></li><li>ω (rad/s) = N (tr/min) × 2π / 60</li><li>Énergie transmise pendant Δt : W = P·Δt (J)</li></ul><p class="astuce">Unités SI obligatoires : N·mm → × 10⁻³ N·m ; bar → × 10⁵ Pa ; L/s → × 10⁻³ m³/s.</p>`,
+        verso: `<div class="formule">P = effort × flux (W)</div><ul><li>P = U·I · P = F·V · P = C·ω · P = p·Q<sub>v</sub></li><li>ω (rad/s) = N (tr/min) × ${FR(`2π`, `60`)}</li><li>Énergie transmise pendant Δt : W = P·Δt (J)</li></ul><p class="astuce">Unités SI obligatoires : N·mm → × 10⁻³ N·m ; bar → × 10⁵ Pa ; L/s → × 10⁻³ m³/s.</p>`,
         quiz: [
           { enonce: "C = 2 N·m, ω = 100 rad/s → P = …", choix: ["200 W", "50 W", "0,02 W"], bonne: 0 },
           { enonce: "1500 tr/min ≈ …", choix: ["157 rad/s", "1500 rad/s", "25 rad/s"], bonne: 0 },
@@ -528,14 +528,14 @@
         ] },
       { id: "1si-s1-puis-rend", titre: "Pertes et rendement",
         recto: "Comment définir le rendement et les pertes d'un constituant ?",
-        verso: `<div class="formule">η = P<sub>sortie</sub> / P<sub>entrée</sub> = E<sub>u</sub> / E<sub>a</sub></div><ul><li>Pertes : P<sub>e</sub> − P<sub>s</sub>, surtout en <b>chaleur</b> (effet Joule, frottements)</li><li>η sans unité, toujours <b>&lt; 1</b> (1 = système parfait, théorique)</li><li>Ex. lampe : 70 W absorbés → 10 W de lumière</li></ul><p class="astuce">Noté η ou μ. Plus de puissance en sortie ≠ meilleur rendement : on compare les rapports.</p>`,
+        verso: `<div class="formule">η = ${FR(`P<sub>sortie</sub>`, `P<sub>entrée</sub>`)} = ${FR(`E<sub>u</sub>`, `E<sub>a</sub>`)}</div><ul><li>Pertes : P<sub>e</sub> − P<sub>s</sub>, surtout en <b>chaleur</b> (effet Joule, frottements)</li><li>η sans unité, toujours <b>&lt; 1</b> (1 = système parfait, théorique)</li><li>Ex. lampe : 70 W absorbés → 10 W de lumière</li></ul><p class="astuce">Noté η ou μ. Plus de puissance en sortie ≠ meilleur rendement : on compare les rapports.</p>`,
         quiz: [
           { enonce: "Moteur : 10 W absorbés, 8 W utiles → η = …", choix: ["0,8", "1,25", "2 W"], bonne: 0 },
           { enonce: "Les pertes sont surtout…", choix: ["de la chaleur", "de la lumière", "de l'énergie utile"], bonne: 0 }
         ] },
       { id: "1si-s1-puis-global", titre: "Rendement global d'une chaîne",
         recto: "Comment calcule-t-on le rendement global d'une chaîne de puissance ?",
-        verso: `<div class="formule">η<sub>g</sub> = η<sub>1</sub> × η<sub>2</sub> × … × η<sub>n</sub></div><div class="formule">P<sub>sortie</sub> = P<sub>entrée</sub> × η<sub>g</sub></div><ul><li>Ex. voiture RC : 72 W × 0,91 × 0,90 × 0,84 ≈ 49,5 W au différentiel</li><li>Aussi : η<sub>g</sub> = P<sub>sortie finale</sub> / P<sub>entrée</sub></li></ul><p class="astuce">On multiplie, on n'additionne pas : η<sub>g</sub> est plus petit que le plus petit des η.</p>`,
+        verso: `<div class="formule">η<sub>g</sub> = η<sub>1</sub> × η<sub>2</sub> × … × η<sub>n</sub></div><div class="formule">P<sub>sortie</sub> = P<sub>entrée</sub> × η<sub>g</sub></div><ul><li>Ex. voiture RC : 72 W × 0,91 × 0,90 × 0,84 ≈ 49,5 W au différentiel</li><li>Aussi : η<sub>g</sub> = ${FR(`P<sub>sortie finale</sub>`, `P<sub>entrée</sub>`)}</li></ul><p class="astuce">On multiplie, on n'additionne pas : η<sub>g</sub> est plus petit que le plus petit des η.</p>`,
         quiz: [
           { enonce: "η<sub>1</sub> = 0,9 et η<sub>2</sub> = 0,8 → η<sub>g</sub> = …", choix: ["0,72", "1,7", "0,85"], bonne: 0 },
           { enonce: "η<sub>g</sub> est toujours…", choix: ["inférieur au plus petit η", "égal à la somme des η", "supérieur au plus grand η"], bonne: 0 }
@@ -677,7 +677,7 @@
         ] },
       { id: "1si-s1-ener-elec", titre: "Énergies électriques stockées",
         recto: "Comment calcule-t-on l'énergie d'une batterie, d'un condensateur, d'une bobine ?",
-        verso: `<div class="formule">Batterie : E = Q·U · Q = I·t</div><div class="formule">Condensateur : E = ½·C·U² · Bobine : E = ½·L·I²</div><ul><li>Q en Ah et U en V → E en <b>Wh</b> (× 3600 → J)</li><li>Q en C (A·s) → E en J ; C en F ; L en H</li><li>Ex. 36 V × 10 Ah = 360 Wh</li></ul><p class="astuce">Autonomie ≈ E (Wh) / P (W), en heures.</p>`,
+        verso: `<div class="formule">Batterie : E = Q·U · Q = I·t</div><div class="formule">Condensateur : E = ½·C·U² · Bobine : E = ½·L·I²</div><ul><li>Q en Ah et U en V → E en <b>Wh</b> (× 3600 → J)</li><li>Q en C (A·s) → E en J ; C en F ; L en H</li><li>Ex. 36 V × 10 Ah = 360 Wh</li></ul><p class="astuce">Autonomie ≈ ${FR("E (Wh)", "P (W)")}, en heures.</p>`,
         quiz: [
           { enonce: "Batterie 12 V, 5 Ah : E = …", choix: ["60 Wh", "2,4 Wh", "17 Wh"], bonne: 0 },
           { enonce: "2 A pendant 3 h → Q = …", choix: ["6 Ah", "1,5 Ah", "5 Ah"], bonne: 0 },
@@ -692,7 +692,7 @@
         ] },
       { id: "1si-s1-ener-puis", titre: "Puissance moyenne et travail",
         recto: "Comment relier puissance, énergie (travail) et durée ?",
-        verso: `<div class="formule">P = W / Δt · W = P·Δt</div><div class="formule">W = F·d·cos α · W = C·θ</div><ul><li>P (W), W (J), Δt (s) ; d (m), θ (rad) ; 1 tour = 2π rad</li><li>P = F·V · P = C·ω · 1 Ch = 736 W</li></ul><p class="astuce">Force perpendiculaire au déplacement : cos 90° = 0 → travail nul.</p>`,
+        verso: `<div class="formule">P = ${FR(`W`, `Δt`)} · W = P·Δt</div><div class="formule">W = F·d·cos α · W = C·θ</div><ul><li>P (W), W (J), Δt (s) ; d (m), θ (rad) ; 1 tour = 2π rad</li><li>P = F·V · P = C·ω · 1 Ch = 736 W</li></ul><p class="astuce">Force perpendiculaire au déplacement : cos 90° = 0 → travail nul.</p>`,
         quiz: [
           { enonce: "600 J en 10 s → P = …", choix: ["60 W", "6000 W", "0,017 W"], bonne: 0 },
           { enonce: "F = 100 N sur 5 m, α = 0° → W = …", choix: ["500 J", "20 J", "0 J"], bonne: 0 },

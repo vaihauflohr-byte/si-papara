@@ -217,7 +217,7 @@
         ] },
       { id: C.vit, titre: "Vitesse moyenne et conversions",
         recto: "Comment calculer une vitesse moyenne (linéaire et angulaire) et convertir les unités ?",
-        verso: `<div class="formule">v<sub>moy</sub> = Δx / Δt &nbsp;·&nbsp; ω<sub>moy</sub> = Δθ / Δt</div><div class="formule">ω = π·N / 30</div><ul><li>km/h → m/s : on divise par 3,6 ; m/s → km/h : on multiplie par 3,6</li><li>1 tour = 2π rad = 360° ; N en tr/min, ω en rad/s</li></ul><p class="astuce">Toujours passer en unités SI (m, s, rad) avant de calculer.</p>`,
+        verso: `<div class="formule">v<sub>moy</sub> = ${FR(`Δx`, `Δt`)} &nbsp;·&nbsp; ω<sub>moy</sub> = ${FR(`Δθ`, `Δt`)}</div><div class="formule">ω = ${FR(`π·N`, `30`)}</div><ul><li>km/h → m/s : on divise par 3,6 ; m/s → km/h : on multiplie par 3,6</li><li>1 tour = 2π rad = 360° ; N en tr/min, ω en rad/s</li></ul><p class="astuce">Toujours passer en unités SI (m, s, rad) avant de calculer.</p>`,
         quiz: [
           { enonce: "72 km/h = …", choix: ["20 m/s", "259,2 m/s", "1,2 m/s"], bonne: 0 },
           { enonce: "N = 300 tr/min → ω ≈ …", choix: ["31,4 rad/s", "5 rad/s", "1885 rad/s"], bonne: 0 },
@@ -232,7 +232,7 @@
         ] },
       { id: C.acc, titre: "Accélérations",
         recto: "Comment calculer l'accélération moyenne, et les accélérations tangentielle et normale d'un point en rotation ?",
-        verso: `<div class="formule">a<sub>moy</sub> = Δv / Δt</div><div class="formule">a<sub>t</sub> = α·R &nbsp;·&nbsp; a<sub>n</sub> = ω²·R = V²/R</div><ul><li>a en m/s², α en rad/s².</li><li>a<sub>n</sub> est dirigée vers le centre de courbure.</li><li>Rotation uniforme (ω constante) : a<sub>t</sub> = 0 mais a<sub>n</sub> ≠ 0.</li></ul><p class="astuce">a &lt; 0 : la vitesse diminue (freinage).</p>`,
+        verso: `<div class="formule">a<sub>moy</sub> = ${FR(`Δv`, `Δt`)}</div><div class="formule">a<sub>t</sub> = α·R &nbsp;·&nbsp; a<sub>n</sub> = ω²·R = ${FR(`V²`, `R`)}</div><ul><li>a en m/s², α en rad/s².</li><li>a<sub>n</sub> est dirigée vers le centre de courbure.</li><li>Rotation uniforme (ω constante) : a<sub>t</sub> = 0 mais a<sub>n</sub> ≠ 0.</li></ul><p class="astuce">a &lt; 0 : la vitesse diminue (freinage).</p>`,
         quiz: [
           { enonce: "En rotation uniforme, a<sub>t</sub> = …", choix: ["0", "ω²·R", "" + FR("V", "R") + ""], bonne: 0 },
           { enonce: "a<sub>n</sub> est dirigée…", choix: ["Vers le centre de courbure", "Vers l'extérieur", "Selon la tangente"], bonne: 0 }
@@ -435,7 +435,7 @@
     fiches: [
       { id: E.mru, titre: "Mouvement rectiligne uniforme (MRU)",
         recto: "Quelles sont les équations horaires d'un MRU et l'allure de ses graphes ?",
-        verso: `<div class="formule">a = 0 &nbsp;·&nbsp; v = v<sub>0</sub> = constante &nbsp;·&nbsp; x = v<sub>0</sub>·t + x<sub>0</sub></div><ul><li>x<sub>0</sub> : position à t = 0 ; v<sub>0</sub> : vitesse (conditions initiales).</li><li>x(t) : droite de pente v<sub>0</sub> ; v(t) : droite horizontale.</li><li>Durée : t = (x − x<sub>0</sub>) / v<sub>0</sub>.</li></ul><p class="astuce">Pente de x(t) = vitesse. Penser aux km/h → m/s.</p>`,
+        verso: `<div class="formule">a = 0 &nbsp;·&nbsp; v = v<sub>0</sub> = constante &nbsp;·&nbsp; x = v<sub>0</sub>·t + x<sub>0</sub></div><ul><li>x<sub>0</sub> : position à t = 0 ; v<sub>0</sub> : vitesse (conditions initiales).</li><li>x(t) : droite de pente v<sub>0</sub> ; v(t) : droite horizontale.</li><li>Durée : t = ${FR(`x − x<sub>0</sub>`, `v<sub>0</sub>`)}.</li></ul><p class="astuce">Pente de x(t) = vitesse. Penser aux km/h → m/s.</p>`,
         quiz: [
           { enonce: "En MRU, a = …", choix: ["0", "une constante non nulle", "" + FR("v", "t") + ""], bonne: 0 },
           { enonce: "x = 2·t + 5 (SI) : v<sub>0</sub> = …", choix: ["2 m/s", "5 m/s", "7 m/s"], bonne: 0 }
@@ -450,21 +450,21 @@
         ] },
       { id: E.frein, titre: "La formule sans le temps (freinage)",
         recto: "Quelle formule relie v, v0, a et la distance sans passer par le temps ? Comment l'utiliser pour un freinage ?",
-        verso: `<div class="formule">v² = v<sub>0</sub>² + 2·a·(x − x<sub>0</sub>)</div><ul><li>Arrêt (v = 0) : distance de freinage d = v<sub>0</sub>² / (2·|a|).</li><li>Durée de freinage : t = v<sub>0</sub> / |a|.</li><li>Distance d'arrêt = v<sub>0</sub>·t<sub>réaction</sub> + distance de freinage.</li></ul><p class="astuce">Vitesse × 2 → distance de freinage × 4. Convertir les km/h en m/s !</p>`,
+        verso: `<div class="formule">v² = v<sub>0</sub>² + 2·a·(x − x<sub>0</sub>)</div><ul><li>Arrêt (v = 0) : distance de freinage d = ${FR(`v<sub>0</sub>²`, `2·|a|`)}.</li><li>Durée de freinage : t = ${FR(`v<sub>0</sub>`, `|a|`)}.</li><li>Distance d'arrêt = v<sub>0</sub>·t<sub>réaction</sub> + distance de freinage.</li></ul><p class="astuce">Vitesse × 2 → distance de freinage × 4. Convertir les km/h en m/s !</p>`,
         quiz: [
           { enonce: "v<sub>0</sub> = 10 m/s, a = −5 m/s² : distance de freinage = …", choix: ["10 m", "20 m", "1 m"], bonne: 0 },
           { enonce: "Vitesse triplée → distance de freinage…", choix: ["× 9", "× 3", "× 6"], bonne: 0 }
         ] },
       { id: E.trap, titre: "Profil de vitesse en trapèze",
         recto: "Comment décrire et calculer un mouvement en trois phases (accélération, palier, décélération) ?",
-        verso: `<ul><li><b>Phase 1</b> (MRUV, a &gt; 0) : t<sub>1</sub> = V/a ; d<sub>1</sub> = V²/(2a) = ½·V·t<sub>1</sub></li><li><b>Phase 2</b> (palier, MRU, a = 0) : d<sub>2</sub> = V·t<sub>2</sub></li><li><b>Phase 3</b> (MRUV, a &lt; 0) jusqu'à l'arrêt : d<sub>3</sub> = ½·V·t<sub>3</sub></li></ul><div class="formule">distance totale = aire sous v(t)</div><p class="astuce">Si d &lt; V²/a (phases 1 et 3 symétriques) : pas de palier, profil triangulaire.</p>`,
+        verso: `<ul><li><b>Phase 1</b> (MRUV, a &gt; 0) : t<sub>1</sub> = ${FR(`V`, `a`)} ; d<sub>1</sub> = ${FR(`V²`, `2a`)} = ½·V·t<sub>1</sub></li><li><b>Phase 2</b> (palier, MRU, a = 0) : d<sub>2</sub> = V·t<sub>2</sub></li><li><b>Phase 3</b> (MRUV, a &lt; 0) jusqu'à l'arrêt : d<sub>3</sub> = ½·V·t<sub>3</sub></li></ul><div class="formule">distance totale = aire sous v(t)</div><p class="astuce">Si d &lt; ${FR(`V²`, `a`)} (phases 1 et 3 symétriques) : pas de palier, profil triangulaire.</p>`,
         quiz: [
           { enonce: "Pendant le palier, a = …", choix: ["0", "" + FR("V", "t") + "", "une constante positive"], bonne: 0 },
           { enonce: "V = 1 m/s, a = 0,5 m/s² : durée d'accélération", choix: ["2 s", "0,5 s", "1,5 s"], bonne: 0 }
         ] },
       { id: E.rot, titre: "Rotation uniforme et uniformément variée",
         recto: "Quelles sont les équations horaires d'une rotation (MCU et MCUV) ?",
-        verso: `<div class="formule">MCU : α = 0 · θ = ω<sub>0</sub>·t + θ<sub>0</sub></div><div class="formule">MCUV : ω = α·t + ω<sub>0</sub> · θ = ½·α·t² + ω<sub>0</sub>·t + θ<sub>0</sub></div><div class="formule">ω² = ω<sub>0</sub>² + 2·α·(θ − θ<sub>0</sub>)</div><p>θ en rad, ω en rad/s (ω = π·N/30), α en rad/s² ; nb de tours = θ / 2π.</p><p class="astuce">Mêmes équations qu'en translation : x → θ, v → ω, a → α.</p>`,
+        verso: `<div class="formule">MCU : α = 0 · θ = ω<sub>0</sub>·t + θ<sub>0</sub></div><div class="formule">MCUV : ω = α·t + ω<sub>0</sub> · θ = ½·α·t² + ω<sub>0</sub>·t + θ<sub>0</sub></div><div class="formule">ω² = ω<sub>0</sub>² + 2·α·(θ − θ<sub>0</sub>)</div><p>θ en rad, ω en rad/s (ω = ${FR(`π·N`, `30`)}), α en rad/s² ; nb de tours = ${FR(`θ`, `2π`)}.</p><p class="astuce">Mêmes équations qu'en translation : x → θ, v → ω, a → α.</p>`,
         quiz: [
           { enonce: "Départ arrêté, α = 10 rad/s², t = 2 s : ω = …", choix: ["20 rad/s", "40 rad/s", "5 rad/s"], bonne: 0 },
           { enonce: "θ = 4π rad correspond à…", choix: ["2 tours", "4 tours", "1 tour"], bonne: 0 }
@@ -725,7 +725,7 @@
         ] },
       { id: L.tors, titre: "Torseur cinématique d'une liaison",
         recto: "Quelle est la forme du torseur cinématique d'une liaison, et comment la relier aux ddl ?",
-        verso: `<div class="formule">{V<sub>2/1</sub>}<sub>O</sub> = { ω<sub>x</sub> V<sub>x</sub> ; ω<sub>y</sub> V<sub>y</sub> ; ω<sub>z</sub> V<sub>z</sub> }</div><ul><li>Colonne ω : rotations ; colonne V : translations.</li><li>ddl autorisé → composante <b>non nulle</b> ; mouvement interdit → <b>0</b>.</li><li>Pivot d'axe x : seul ω<sub>x</sub> ≠ 0 ; glissière d'axe x : seul V<sub>x</sub> ≠ 0.</li></ul><p class="astuce">Hélicoïdale de pas p : ω<sub>x</sub> et V<sub>x</sub> liés (V<sub>x</sub> = p·ω<sub>x</sub>/2π) → 1 seul ddl ; 1 tour = avance d'un pas.</p>`,
+        verso: `<div class="formule">{V<sub>2/1</sub>}<sub>O</sub> = { ω<sub>x</sub> V<sub>x</sub> ; ω<sub>y</sub> V<sub>y</sub> ; ω<sub>z</sub> V<sub>z</sub> }</div><ul><li>Colonne ω : rotations ; colonne V : translations.</li><li>ddl autorisé → composante <b>non nulle</b> ; mouvement interdit → <b>0</b>.</li><li>Pivot d'axe x : seul ω<sub>x</sub> ≠ 0 ; glissière d'axe x : seul V<sub>x</sub> ≠ 0.</li></ul><p class="astuce">Hélicoïdale de pas p : ω<sub>x</sub> et V<sub>x</sub> liés (V<sub>x</sub> = ${FR(`p·ω<sub>x</sub>`, `2π`)}) → 1 seul ddl ; 1 tour = avance d'un pas.</p>`,
         quiz: [
           { enonce: "Pivot d'axe x : composante(s) non nulle(s)", choix: ["ω<sub>x</sub> seulement", "V<sub>x</sub> seulement", "ω<sub>x</sub> et V<sub>x</sub>"], bonne: 0 },
           { enonce: "Une composante nulle correspond à…", choix: ["Un mouvement interdit", "Un mouvement autorisé", "Une liaison hélicoïdale"], bonne: 0 },

@@ -138,18 +138,18 @@
                { enonce: "Un volant d'inertie stocke l'énergie sous forme…", choix: ["cinétique", "chimique", "potentielle de pesanteur"], bonne: 0 }] },
       { id: "tsi-s8-src-batterie", titre: "Sources continues et batteries",
         recto: "Comment calcule-t-on l'énergie et l'autonomie d'une batterie ? Que change une association série ou parallèle ?",
-        verso: `<div class="formule">Q (Ah) = I × t &nbsp;·&nbsp; W (Wh) = U × Q &nbsp;·&nbsp; t = Q / I = W / P</div>
+        verso: `<div class="formule">Q (Ah) = I × t &nbsp;·&nbsp; W (Wh) = U × Q &nbsp;·&nbsp; t = ${FR(`Q`, `I`)} = ${FR(`W`, `P`)}</div>
           <ul><li><b>Série</b> : les tensions s'ajoutent, la capacité reste celle d'un élément.</li>
           <li><b>Parallèle</b> : les capacités s'ajoutent, la tension reste celle d'un élément.</li>
-          <li>En continu : P = U·I ; effet Joule : P = R·I² = U²/R.</li></ul>
+          <li>En continu : P = U·I ; effet Joule : P = R·I² = ${FR(`U²`, `R`)}.</li></ul>
           <p class="astuce">1 000 mAh = 1 Ah. Le Ah est une charge, pas une énergie. Robot Sumo : 5 éléments NiMH 1,2 V en série = 6 V.</p>`,
         quiz: [{ enonce: "3 éléments 3,7 V – 2 Ah en série :", choix: ["11,1 V – 2 Ah", "3,7 V – 6 Ah", "11,1 V – 6 Ah"], bonne: 0 },
                { enonce: "Batterie 12 V – 5 Ah : énergie ?", choix: ["60 Wh", "2,4 Wh", "17 Wh"], bonne: 0 },
                { enonce: "10 Ah débités sous 2 A durent…", choix: ["5 h", "20 h", "0,2 h"], bonne: 0 }] },
       { id: "tsi-s8-src-sinus", titre: "Signal sinusoïdal",
         recto: "Quelles relations lient T, f, ω, U<sub>max</sub>, U<sub>eff</sub> et le déphasage ?",
-        verso: `<div class="formule">f = 1 / T &nbsp;·&nbsp; ω = 2π·f &nbsp;·&nbsp; U<sub>eff</sub> = U<sub>max</sub> / √2</div>
-          <div class="formule">φ = Δt × 360 / T (°) = Δt × 2π / T (rad)</div>
+        verso: `<div class="formule">f = ${FR(`1`, `T`)} &nbsp;·&nbsp; ω = 2π·f &nbsp;·&nbsp; U<sub>eff</sub> = ${FR(`U<sub>max</sub>`, `√2`)}</div>
+          <div class="formule">φ = Δt × ${FR(`360`, `T`)} (°) = Δt × ${FR(`2π`, `T`)} (rad)</div>
           <ul><li>U<sub>moy</sub> = ${FR("aire algébrique", "T")} (nulle pour une sinusoïde).</li>
           <li>R : u et i en phase ; L : i en retard de 90° ; C : i en avance de 90°.</li></ul>
           <p class="astuce">« 230 V » est une valeur efficace : U<sub>max</sub> = 230 × √2 ≈ 325 V.</p>`,
@@ -159,8 +159,8 @@
       { id: "tsi-s8-src-puissances", titre: "Puissances P, Q, S — Boucherot",
         recto: "Comment calcule-t-on P, Q, S et cos φ en monophasé ? Que dit la méthode de Boucherot ?",
         verso: `<div class="formule">P = U·I·cos φ (W) &nbsp;·&nbsp; Q = U·I·sin φ (var) &nbsp;·&nbsp; S = U·I (VA)</div>
-          <div class="formule">S² = P² + Q² &nbsp;·&nbsp; k = cos φ = P / S &nbsp;·&nbsp; tan φ = Q / P</div>
-          <ul><li><b>Boucherot</b> : P = ΣP<sub>i</sub> et Q = ΣQ<sub>i</sub>, puis S = √(P² + Q²) et I = S / U.</li>
+          <div class="formule">S² = P² + Q² &nbsp;·&nbsp; k = cos φ = ${FR(`P`, `S`)} &nbsp;·&nbsp; tan φ = ${FR(`Q`, `P`)}</div>
+          <ul><li><b>Boucherot</b> : P = ΣP<sub>i</sub> et Q = ΣQ<sub>i</sub>, puis S = √(P² + Q²) et I = ${FR(`S`, `U`)}.</li>
           <li>Inductif (moteur) : Q > 0 ; capacitif : Q < 0.</li></ul>
           <p class="astuce">Les S (et les courants) ne s'additionnent pas : S ≠ S<sub>1</sub> + S<sub>2</sub>.</p>`,
         quiz: [{ enonce: "P = 300 W et Q = 400 var ⇒ S = …", choix: ["500 VA", "700 VA", "100 VA"], bonne: 0 },
@@ -170,7 +170,7 @@
         recto: "Quelle relation lie tension simple et tension composée ? Comment calcule-t-on la puissance en triphasé ?",
         verso: `<ul><li>3 tensions de même fréquence et même valeur efficace, déphasées de <b>120°</b>.</li>
           <li><b>V</b> : phase–neutre (simple) ; <b>U</b> : entre deux phases (composée).</li></ul>
-          <div class="formule">U = V·√3 (230 V / 400 V) &nbsp;·&nbsp; triangle : I = J·√3</div>
+          <div class="formule">U = V·√3 (230 V et 400 V) &nbsp;·&nbsp; triangle : I = J·√3</div>
           <div class="formule">P = √3·U·I·cos φ &nbsp;·&nbsp; Q = √3·U·I·sin φ &nbsp;·&nbsp; S = √3·U·I</div>
           <p class="astuce">Dans ces formules, U = tension composée et I = courant en ligne : ne pas oublier √3.</p>`,
         quiz: [{ enonce: "V = 230 V ⇒ U = …", choix: ["400 V", "230 V", "325 V"], bonne: 0 },
@@ -284,8 +284,8 @@
       { id: "tsi-s8-ene-travail", titre: "Travail et puissance mécaniques",
         recto: "Comment calcule-t-on le travail et la puissance d'une force, puis d'un couple ?",
         verso: `<div class="formule">W = F·d·cos α &nbsp;·&nbsp; W = C·θ (θ en rad)</div>
-          <div class="formule">P = W / t &nbsp;·&nbsp; P = F·V·cos α &nbsp;·&nbsp; P = C·ω</div>
-          <ul><li>ω = 2π·N / 60 (N en tr/min) ; 1 tour = 2π rad.</li>
+          <div class="formule">P = ${FR(`W`, `t`)} &nbsp;·&nbsp; P = F·V·cos α &nbsp;·&nbsp; P = C·ω</div>
+          <ul><li>ω = ${FR(`2π·N`, `60`)} (N en tr/min) ; 1 tour = 2π rad.</li>
           <li>1 J = 1 N × 1 m ; 1 W = 1 J/s ; 1 ch = 736 W.</li></ul>
           <p class="astuce">Couple moteur : C et ω de même signe (W > 0) ; couple résistant (frein) : signes opposés (W < 0).</p>`,
         quiz: [{ enonce: "Dans P = C·ω, ω s'exprime en…", choix: ["rad/s", "tr/min", "Hz"], bonne: 0 },
@@ -311,7 +311,7 @@
                { enonce: "Chute libre de 5 m : V ≈ …", choix: ["9,9 m/s", "49 m/s", "5 m/s"], bonne: 0 }] },
       { id: "tsi-s8-ene-rendement", titre: "Rendement d'une chaîne de puissance",
         recto: "Comment calcule-t-on le rendement d'un constituant, puis d'une chaîne de constituants en série ?",
-        verso: `<div class="formule">η = P<sub>utile</sub> / P<sub>absorbée</sub> &lt; 1 &nbsp;·&nbsp; pertes = P<sub>a</sub> − P<sub>u</sub></div>
+        verso: `<div class="formule">η = ${FR(`P<sub>utile</sub>`, `P<sub>absorbée</sub>`)} &lt; 1 &nbsp;·&nbsp; pertes = P<sub>a</sub> − P<sub>u</sub></div>
           <div class="formule">η<sub>global</sub> = η<sub>1</sub> × η<sub>2</sub> × … × η<sub>n</sub></div>
           <ul><li>Pertes : frottements, effet Joule, fuites, vibrations… (surtout chaleur).</li>
           <li>Treuil : η<sub>global</sub> = η<sub>MOT</sub> × η<sub>R</sub> × η<sub>T</sub>.</li></ul>
@@ -320,10 +320,10 @@
                { enonce: "P<sub>a</sub> = 1 000 W, η = 0,8 : pertes ?", choix: ["200 W", "800 W", "1 250 W"], bonne: 0 }] },
       { id: "tsi-s8-ene-dimension", titre: "Dimensionner une motorisation",
         recto: "Quelle puissance faut-il pour lever une masse m à la vitesse V (ascenseur, treuil) ou faire rouler un véhicule ?",
-        verso: `<div class="formule">Levage à vitesse constante : P<sub>u</sub> = m·g·V &nbsp;·&nbsp; P<sub>moteur</sub> = P<sub>u</sub> / η</div>
-          <ul><li>Treuil : C<sub>tambour</sub> = m·g·R ; V = ω·R ; réducteur 1/k : C<sub>moteur</sub> = C<sub>tambour</sub> / (k·η<sub>R</sub>).</li>
+        verso: `<div class="formule">Levage à vitesse constante : P<sub>u</sub> = m·g·V &nbsp;·&nbsp; P<sub>moteur</sub> = ${FR(`P<sub>u</sub>`, `η`)}</div>
+          <ul><li>Treuil : C<sub>tambour</sub> = m·g·R ; V = ω·R ; réducteur 1/k : C<sub>moteur</sub> = ${FR(`C<sub>tambour</sub>`, `k·η<sub>R</sub>`)}.</li>
           <li>Véhicule : P = F<sub>résistante</sub> × V.</li>
-          <li>Énergie de montée E = m·g·h ; durée t = E / P.</li></ul>
+          <li>Énergie de montée E = m·g·h ; durée t = ${FR(`E`, `P`)}.</li></ul>
           <p class="astuce">Au démarrage il faut en plus fournir ½·m·V² : la puissance de pointe est plus élevée.</p>`,
         quiz: [{ enonce: "500 kg levés à 1 m/s (η = 1) :", choix: ["≈ 4,9 kW", "500 W", "≈ 49 kW"], bonne: 0 },
                { enonce: "P<sub>u</sub> = 3 kW et η = 0,75 ⇒ P<sub>moteur</sub> = …", choix: ["4 kW", "2,25 kW", "3,75 kW"], bonne: 0 }] }
@@ -433,16 +433,16 @@
       { id: "tsi-s8-mac-mcc", titre: "MCC : constitution et équations",
         recto: "Quelles sont les trois équations du moteur à courant continu ?",
         verso: `<div class="formule">U = E + R·I &nbsp;·&nbsp; E = K<sub>e</sub>·Ω &nbsp;·&nbsp; C = k<sub>c</sub>·I</div>
-          <ul><li>Ω = 2π·N / 60 ; en unités SI, K<sub>e</sub> = k<sub>c</sub> = k.</li>
+          <ul><li>Ω = ${FR(`2π·N`, `60`)} ; en unités SI, K<sub>e</sub> = k<sub>c</sub> = k.</li>
           <li>Stator = inducteur (aimants), rotor = induit ; collecteur + balais inversent le courant à chaque demi-tour.</li>
           <li>La tension règle la vitesse (hacheur MLI) ; le couple résistant impose le courant.</li></ul>
-          <p class="astuce">Au démarrage, Ω = 0 donc E = 0 : I<sub>d</sub> = U / R, très élevé.</p>`,
+          <p class="astuce">Au démarrage, Ω = 0 donc E = 0 : I<sub>d</sub> = ${FR(`U`, `R`)}, très élevé.</p>`,
         quiz: [{ enonce: "E = K<sub>e</sub>·Ω : la f.é.m. est proportionnelle…", choix: ["à la vitesse", "au courant", "au couple"], bonne: 0 },
                { enonce: "Si le couple résistant augmente, le courant…", choix: ["augmente", "diminue", "ne change pas"], bonne: 0 },
                { enonce: "Un pont en H permet…", choix: ["les deux sens de rotation", "de régler la fréquence", "de mesurer la vitesse"], bonne: 0 }] },
       { id: "tsi-s8-mac-bilan", titre: "Bilan de puissances et rendement",
         recto: "Comment se répartit la puissance absorbée par un moteur ? Comment calculer son rendement ?",
-        verso: `<div class="formule">η = P<sub>u</sub> / P<sub>a</sub> &nbsp;·&nbsp; P<sub>u</sub> = C·Ω &nbsp;·&nbsp; P<sub>a</sub> = P<sub>u</sub> + pertes</div>
+        verso: `<div class="formule">η = ${FR(`P<sub>u</sub>`, `P<sub>a</sub>`)} &nbsp;·&nbsp; P<sub>u</sub> = C·Ω &nbsp;·&nbsp; P<sub>a</sub> = P<sub>u</sub> + pertes</div>
           <ul><li><b>MCC</b> : P<sub>a</sub> = U·I (+ u·i si l'inducteur est bobiné).</li>
           <li><b>MAS</b> : P<sub>a</sub> = √3·U·I·cos φ.</li>
           <li>Pertes : Joule (R·I²), fer (Foucault, hystérésis), mécaniques (frottements, ventilation).</li></ul>
@@ -451,7 +451,7 @@
                { enonce: "MCC 24 V ; 5 A ; P<sub>u</sub> = 96 W ⇒ η = …", choix: ["80 %", "96 %", "125 %"], bonne: 0 }] },
       { id: "tsi-s8-mac-mas", titre: "MAS : vitesse, glissement, couplage",
         recto: "Comment calcule-t-on la vitesse de synchronisme et le glissement d'un moteur asynchrone ? Comment le coupler ?",
-        verso: `<div class="formule">N<sub>S</sub> = f / p (tr/s) = 60·f / p (tr/min) &nbsp;·&nbsp; g = (N<sub>S</sub> − N<sub>R</sub>) / N<sub>S</sub></div>
+        verso: `<div class="formule">N<sub>S</sub> = ${FR(`f`, `p`)} (tr/s) = ${FR(`60·f`, `p`)} (tr/min) &nbsp;·&nbsp; g = ${FR(`N<sub>S</sub> − N<sub>R</sub>`, `N<sub>S</sub>`)}</div>
           <ul><li>50 Hz : p = 1 → 3 000 ; p = 2 → 1 500 ; p = 3 → 1 000 tr/min.</li>
           <li>Inverser le sens : permuter 2 phases.</li>
           <li>Plaque « 230/400 V » : 230 V = tension d'un enroulement → <b>étoile</b> sur réseau 400 V, triangle sur réseau 230 V.</li></ul>
