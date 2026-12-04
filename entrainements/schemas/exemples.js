@@ -2516,6 +2516,28 @@
         { texte: "Consommation à 100 % : même à deux, l'eau passe sous B1 : alarme H1", faire: [["regler", "PO1", 1]], attendre: 12000, verifier: { KM3: true, KM2: true, H1: true }, si: "H1 doit s'allumer quand l'eau est sous l'électrode très bas, en service." },
         { texte: "S1 : hors service, tout s'arrête", faire: arret, attendre: 300, verifier: { KM1: false, KM2: false, KM3: false, H1: false }, si: "S1 doit mettre hors service : plus de pompe, plus d'alarme de niveau bas." }
       ] },
+    { id: "d47-mc-labo", titre: "Programme le Twido du monte-charge", niveau: 3,
+      resume: "Le vrai monte-charge du labo, son programme effacé : appels, renvois, arrêts aux étages, voyants, en Ladder.",
+      consigne: "<p>Le monte-charge du labo est câblé comme le vrai (DEC Industrie), mais le programme de l'automate <b>AUT</b> (Twido) est effacé. Ses entrées : <b>S8</b> (appel étage 1), <b>S9</b> (renvoi étage 1), <b>S10</b> (renvoi étage 2), <b>S11</b> (appel étage 2) sur %I0.0 à %I0.3 ; <b>S12</b> (à ouverture : ouvert quand la cabine est en face de la porte de l'étage 1) sur %I0.4 ; <b>S13</b> et <b>S16</b> (portes de l'étage 2 et de l'étage 1 fermées) sur %I0.5 et %I0.8 ; <b>S14</b> et <b>S15</b> (la cabine à l'étage 1, à l'étage 2) sur %I0.6 et %I0.7 ; <b>KA1</b> 53-54 (en service) sur %I0.9. Ses sorties : %Q0.0 → <b>LI1</b> (montée), %Q0.1 → <b>LI2</b> (descente) du variateur, %Q0.2 → voyants rouges <b>L2</b>, <b>L3</b>, %Q0.5 → verts <b>L6</b>, <b>L7</b>, %Q0.6 → blancs <b>L8</b>, <b>L9</b>. Programme-le en Ladder :</p><ul><li>S8 ou S9 : la cabine <b>descend</b> à l'étage 1 et s'arrête à S14 ; S10 ou S11 : elle <b>monte</b> à l'étage 2 et s'arrête à S15 ;</li><li>elle ne part que <b>portes fermées</b> et <b>en service</b> ; une porte ouverte ou hors service : elle s'arrête, et ne repart pas toute seule ;</li><li>voyants : verts la cabine à l'étage 1, blancs à l'étage 2, rouges une porte ouverte.</li></ul><p class=\"discret\">S7 met en service (KA1). La porte : « Ouvrir la porte » dans la carte de PO1 (simulation).</p>",
+      indice: "Comme le vrai programme : (S8 + S9) · S13 · S16 · KA1 · /LI1 → S %Q0.1 ; S14 + /KA1 + /S13 + /S16 → R %Q0.1 ; (S11 + S10) · S13 · S16 · KA1 · /LI2 → S %Q0.0 ; S15 + /KA1 + /S13 + /S16 → R %Q0.0 ; %Q0.5 = /S12 ; %Q0.6 = S15 ; %Q0.2 = /S13 + /S16. Bonus du vrai : les verts clignotent pendant la descente (+ LI2 · %S6), les blancs pendant la montée (+ LI1 · %S6), et le buzzer de l'étage sonne 2 s à l'arrivée (front montant de S14 ou S15, une temporisation sur %Q0.3 ou %Q0.4).",
+      depart() { return exempleMonteChargeLabo({ sansProg: true, titre: "Défi · Monte-charge du labo : programme le Twido" }); },
+      exige: { AUT: "automate", VAR1: "variateur", M1: "moteur", KA1: "contacteur", S8: "bouton", S9: "bouton", S10: "bouton", S11: "bouton", S12: "fdc", S13: "fdc", S14: "fdc", S15: "fdc", S16: "fdc", L2: "voyant", L6: "voyant", L8: "voyant", PO1: "montecharge" },
+      etapes: [
+        { texte: "Au repos : la cabine à l'étage 1, les voyants verts", verifier: { L6: true, L7: true, L8: false, L2: false, PO1: "etage1" }, si: "Les voyants verts (%Q0.5) s'allument quand la cabine est en face de l'étage 1 : S12 (%I0.4, à ouverture) est alors ouvert. Les rouges (%Q0.2) seulement si une porte est ouverte." },
+        { texte: "S7 : en service", faire: [["appuyer", "S7"], ["relacher", "S7"]], attendre: 300, verifier: { KA1: true } },
+        { texte: "S11 : la cabine monte", faire: [["appuyer", "S11"], ["relacher", "S11"]], attendre: 2000, verifier: { VAR1: "avant", M1: "sens1", L6: false }, si: "S11 (%I0.3), portes fermées (S13 %I0.5, S16 %I0.8), en service (KA1 %I0.9) : %Q0.0 (LI1, montée) à 1 avec S (set), pour qu'il reste à 1 quand on lâche S11." },
+        { texte: "Elle s'arrête en face de l'étage 2 ; les voyants blancs", attendre: 9000, verifier: { PO1: "etage2", VAR1: "arret", L8: true, L9: true }, si: "S15 (%I0.7, la cabine à l'étage 2) doit remettre %Q0.0 à 0 (R). Les voyants blancs (%Q0.6) : S15." },
+        { texte: "Porte ouverte : voyants rouges, et S8 ne fait rien", faire: [["porte", "PO1"], ["appuyer", "S8"], ["relacher", "S8"]], attendre: 1500, verifier: { L2: true, L3: true, VAR1: "arret", PO1: "etage2" }, si: "Les voyants rouges (%Q0.2) : une porte ouverte (/S13 + /S16). Et la cabine ne part jamais porte ouverte : S13 et S16 dans les conditions de départ." },
+        { texte: "Porte refermée, S9 : la cabine descend", faire: [["porte", "PO1"], ["appuyer", "S9"], ["relacher", "S9"]], attendre: 2000, verifier: { VAR1: "arriere", M1: "sens2", L2: false }, si: "S8 (appel) ou S9 (renvoi), portes fermées, en service : %Q0.1 (LI2, descente) à 1 (S)." },
+        { texte: "Elle s'arrête en face de l'étage 1", attendre: 9000, verifier: { PO1: "etage1", VAR1: "arret", L6: true }, si: "S14 (%I0.6, la cabine à l'étage 1) doit remettre %Q0.1 à 0 (R)." },
+        { texte: "S10 (renvoi à l'étage 2) : elle monte", faire: [["appuyer", "S10"], ["relacher", "S10"]], attendre: 11000, verifier: { PO1: "etage2" }, si: "S10 (%I0.2) fait monter la cabine, comme S11." },
+        { texte: "S8 (appel de l'étage 1) : elle redescend", faire: [["appuyer", "S8"], ["relacher", "S8"]], attendre: 11000, verifier: { PO1: "etage1" }, si: "S8 (%I0.0) fait descendre la cabine, comme S9." },
+        { texte: "S11, puis S6 en route : hors service, la cabine s'arrête", faire: [["appuyer", "S11"], ["relacher", "S11"]], attendre: 2500, verifier: { VAR1: "avant" } },
+        { faire: [["appuyer", "S6"], ["relacher", "S6"]], attendre: 2000, verifier: { KA1: false, VAR1: "arret" } },
+        { texte: "S7 : remise en service, elle ne repart pas toute seule", faire: [["appuyer", "S7"], ["relacher", "S7"]], attendre: 2000, verifier: { KA1: true, VAR1: "arret" }, si: "Hors service (KA1, %I0.9, à 0), remets les ordres à 0 (R par /KA1) : sinon la cabine repart toute seule à la remise en service." },
+        { texte: "S8 : elle revient à l'étage 1 ; jamais porte ouverte, jamais en surcourse", faire: [["appuyer", "S8"], ["relacher", "S8"]], attendre: 11000, verifier: { PO1: "etage1" } },
+        { verifier: { PO1: "sur" }, si: "La cabine a bougé porte ouverte, ou dépassé un étage jusqu'à la surcourse : vérifie les conditions de départ et les arrêts (S14, S15)." }
+      ] },
     { id: "d24-differentiel", titre: "Le différentiel protège les personnes", niveau: 1,
       resume: "En schéma TT, câbler l'interrupteur différentiel pour qu'il coupe au défaut d'isolement.",
       consigne: "<p>Le réseau est en schéma <b>TT</b>. Si une phase touche la carcasse du moteur, le courant de défaut (environ 8 A) passe par la terre : c'est trop peu pour faire fondre les fusibles de Q1, et la carcasse reste à 153 V. Câble l'interrupteur différentiel <b>Q2</b> (300 mA), déjà posé, entre Q1 et KM1, sur les trois phases.</p><p class=\"discret\">Pour essayer : Simuler, S2, puis la carte « Défaut d'isolement » : U de M1.</p>",
@@ -2875,7 +2897,9 @@
     { id: "chaudiere", nom: "Chaudière vapeur", court: "Chaudière", resume: "Brûleur, pressostats, sécurités de manque d'eau, pompe alimentaire, voyants, afficheurs à seuils, alarme : le coffret d'une chaufferie.",
       defis: ["d36-bruleur", "d37-securites-chaudiere", "d38-pompe-alimentaire", "d39-voyants-chaudiere", "d40-afficheurs", "d41-alarme-chaudiere"] },
     { id: "projets", nom: "Projets BTS", court: "Projets", resume: "Les systèmes des projets U61-U62 : la télégestion, l'éclairage du magasin, l'injection proportionnelle, l'arrosage autonome, le silo à drêche (automates 230 V).",
-      defis: ["d46-telegestion", "d42-eclairage", "d43-injection", "d45-arrosage", "d44-silo"] }
+      defis: ["d46-telegestion", "d42-eclairage", "d43-injection", "d45-arrosage", "d44-silo"] },
+    // en dernier, pour ne pas changer le numéro des autres défis (il est dans les résultats envoyés au professeur)
+    { id: "labo", nom: "Systèmes du labo", court: "Labo", resume: "Les vrais systèmes du labo, comme au CCF : le programme du Twido du monte-charge.", defis: ["d47-mc-labo"] }
   ];
   {
     const parId = {}; DEFIS.forEach((d) => { parId[d.id] = d; });
@@ -2957,6 +2981,33 @@
     ajoute({ piece: id(pc("Q10", "contact_no", "43-44")) });           // le contact de Q10 dans la commande de KM10
     ajoute({ fil: id(fil([176, 119], [88, 129])) });                   // L2 du réseau direct vers KM5 (R3-R4) : la borne desserrée
     ajoute({ piece: id(pc("SA0", "selecteur", "3-4")) });              // la clé SA0 ne shunte plus la porte
+    return L;
+  }
+  /* les pannes du monte-charge du labo (4 décembre), comme on en cache au CCF : la chaîne du frein (F4, la bobine de KA2, celle de FR1 :
+     le frein reste serré, le moteur force et le variateur se met en défaut), un capteur de position (le fil de S14 : la cabine
+     descend jusqu'à la surcourse), un contact de porte (S16), les contacts de KA1 (53-54 vers l'automate, 13-14 l'auto-maintien),
+     la porte de la machinerie (S4), l'ordre de montée (le fil de %Q0.0 vers LI1), un pôle de Q2 (le variateur sans une phase), la
+     consigne de vitesse (le fil de P1 vers AI1 : 0 Hz), deux phases inversées au moteur (la cabine part à l'envers), une lampe
+     (L9), le fil de S12 (les voyants verts restent allumés). Les fils sont repérés par leur premier point (exempleMonteChargeLabo). */
+  function pannesMcLabo(s) {
+    const pc = (ref, type, num) => s.pieces.find((q) => q.ref === ref && (!type || q.type === type) && (!num || (q.p || {}).num === num)), L = [];
+    const fil = (x, y) => s.fils.find((f) => f.pts.length >= 2 && f.pts[0][0] === x && f.pts[0][1] === y);
+    const ajoute = (o) => { if (o && (o.fil || o.piece)) L.push(o); };
+    const id = (q) => (q ? q.id : null);
+    ajoute({ piece: id(pc("F4", "fusible")) });                        // le fusible du secondaire 48 V : le frein reste serré
+    ajoute({ piece: id(pc("KA2", "relais")) });                        // la bobine de KA2 coupée
+    ajoute({ piece: id(pc("FR1", "frein")) });                         // la bobine du frein coupée
+    ajoute({ fil: id(fil(166, 87)) });                                 // S14 → %I0.6 : l'automate ne voit pas l'étage 1
+    ajoute({ piece: id(pc("S16", "fdc_no")) });                        // le contact de la porte de l'étage 1 ne conduit plus
+    ajoute({ piece: id(pc("KA1", "contact_no", "53-54")) });           // KA1 53-54 : l'automate croit l'installation hors service
+    ajoute({ piece: id(pc("KA1", "contact_no", "13-14")) });           // l'auto-maintien de KA1
+    ajoute({ piece: id(pc("S4", "fdc_nf")) });                         // le contact de la porte de la machinerie ne conduit plus
+    ajoute({ fil: id(fil(64, 49)) });                                  // %Q0.0 → LI1 : la cabine ne monte plus
+    ajoute({ piece: id(pc("Q2", "disj_moteur")), i: 1 });              // un pôle de Q2 : le variateur sans une phase
+    ajoute({ fil: id(fil(64, 59)) });                                  // P1 → AI1 : la consigne à 0 Hz
+    ajoute({ piece: id(pc("M1", "moteur")), sorte: "phases" });        // deux phases inversées au bornier de M1
+    ajoute({ piece: id(pc("L9", "voyant")) });                         // la lampe blanche de l'étage 2
+    ajoute({ fil: id(fil(154, 87)) });                                 // S12 → %I0.4 : les voyants verts restent allumés
     return L;
   }
   const DEPANNAGES = [
@@ -3112,7 +3163,30 @@
         { texte: "L'arrêt d'urgence S11 : KA0 retombe, Q1 déclenche", faire: [["appuyer", "S11"]], attendre: 300, verifier: { KA0: false, Q1: false } },
         { texte: "S11 déverrouillé, Q1 refermé", faire: [["basculer", "S11"]], attendre: 300, verifier: { KA0: true } },
         { faire: [["basculer", "Q1"]], attendre: 300, verifier: { Q1: true, H0: true } }
-      ] }
+      ] },
+    { id: "p9-mc-labo", titre: "Monte-charge du labo (automate Twido)", niveau: 3, base: ex("mc-labo"), pannes: pannesMcLabo,
+      resume: "Le monte-charge DEC Industrie du labo : la ligne de sécurité et KA1, l'automate Twido, le variateur ATV31 et son relais de frein, les deux portes palières. Des pannes comme au CCF.",
+      fonctionnement: "<p><b>L1</b> : sous tension. <b>S7</b> met en service : <b>KA1</b> colle et se maintient par KA1 13-14, si toute la ligne de sécurité est fermée : les arrêts d'urgence des deux étages (<b>S1</b>, <b>AU</b>) et de l'armoire (<b>S5</b>), les surcourses <b>S2</b> (en bas) et <b>S3</b> (en haut), la porte de la machinerie <b>S4</b>, l'arrêt <b>S6</b>. KA1 alimente le variateur <b>VAR1</b> et dit à l'automate (KA1 53-54) que l'installation est en service.</p>"
+        + "<p>À chaque étage, la boîte d'étage : le bouton blanc envoie la cabine à l'étage 2 (<b>S11</b> en haut, <b>S10</b> en bas), le vert à l'étage 1 (<b>S9</b> en haut, <b>S8</b> en bas). L'automate (Twido) donne l'ordre de montée (<b>LI1</b>) ou de descente (<b>LI2</b>) au variateur, si les deux portes sont fermées (<b>S13</b>, <b>S16</b>) ; il l'enlève quand le capteur de position de l'étage voulu (<b>S14</b> ou <b>S15</b>) voit la cabine. La vitesse : <b>P1</b> sur la porte de l'armoire (0 à 50 Hz) ; le variateur ralentit avec sa rampe <b>DEC</b> et la cabine s'arrête en face de l'étage.</p>"
+        + "<p>Le frein <b>FR1</b> (48 V, par <b>AL1</b>, <b>F4</b> et les deux contacts de <b>KA2</b>) est serré sans courant : le relais <b>R2</b> du variateur colle <b>KA2</b> et desserre le frein pendant que le moteur tourne.</p>"
+        + "<p>Les voyants : verts (<b>L6</b>, <b>L7</b>) la cabine à l'étage 1 (<b>S12</b>), ils clignotent pendant la descente ; blancs (<b>L8</b>, <b>L9</b>) la cabine à l'étage 2, ils clignotent pendant la montée ; rouges (<b>L2</b>, <b>L3</b>) une porte ouverte ; les buzzers <b>L4</b>, <b>L5</b> sonnent 2 s quand la cabine arrive. Une porte ne s'ouvre que si la cabine est arrêtée en face (la carte de <b>PO1</b>).</p>",
+      essai: [
+        { texte: "Au repos : L1, la cabine à l'étage 1 (voyants verts), portes fermées", verifier: { L1: true, KA1: false, L6: true, L7: true, L8: false, L9: false, L2: false, L3: false, M1: "arret", PO1: "etage1" } },
+        { texte: "S7 : KA1 colle et se maintient", faire: [["appuyer", "S7"], ["relacher", "S7"]], attendre: 300, verifier: { KA1: true, KA2: false, FR1: false, M1: "arret" } },
+        { texte: "S11 (appel de l'étage 2) : la cabine monte, frein desserré", faire: [["appuyer", "S11"], ["relacher", "S11"]], attendre: 2000, verifier: { VAR1: "avant", KA2: true, FR1: true, M1: "sens1", L6: false, L7: false, L2: false } },
+        { texte: "la cabine s'arrête en face de l'étage 2, frein serré, voyants blancs", attendre: 9000, verifier: { PO1: "etage2", M1: "arret", KA2: false, FR1: false, L8: true, L9: true, L6: false, L7: false } },
+        { texte: "la porte de l'étage 2 ouverte : voyants rouges ; S8 ne fait rien", faire: [["porte", "PO1"], ["appuyer", "S8"], ["relacher", "S8"]], attendre: 1500, verifier: { L2: true, L3: true, M1: "arret", PO1: "etage2" } },
+        { texte: "la porte refermée, S9 (renvoi à l'étage 1) : la cabine descend", faire: [["porte", "PO1"], ["appuyer", "S9"], ["relacher", "S9"]], attendre: 2000, verifier: { L2: false, L3: false, VAR1: "arriere", KA2: true, FR1: true, M1: "sens2", L8: false, L9: false } },
+        { texte: "la cabine s'arrête en face de l'étage 1", attendre: 9000, verifier: { PO1: "etage1", M1: "arret", FR1: false, L6: true, L7: true } },
+        { texte: "S5 (arrêt d'urgence de l'armoire) : KA1 retombe", faire: [["basculer", "S5"]], attendre: 300, verifier: { KA1: false } },
+        { texte: "S5 déverrouillé, S7", faire: [["basculer", "S5"], ["appuyer", "S7"], ["relacher", "S7"]], attendre: 300, verifier: { KA1: true } },
+        { texte: "l'arrêt d'urgence de l'étage 2 (AU)", faire: [["basculer", "AU"]], attendre: 300, verifier: { KA1: false } },
+        { texte: "AU déverrouillé, S7", faire: [["basculer", "AU"], ["appuyer", "S7"], ["relacher", "S7"]], attendre: 300, verifier: { KA1: true } },
+        { texte: "l'arrêt d'urgence de l'étage 1 (S1)", faire: [["basculer", "S1"]], attendre: 300, verifier: { KA1: false } },
+        { texte: "S1 déverrouillé, S7", faire: [["basculer", "S1"], ["appuyer", "S7"], ["relacher", "S7"]], attendre: 300, verifier: { KA1: true } },
+        { texte: "la porte de la machinerie ouverte : KA1 retombe", faire: [["machinerie", "PO1"]], attendre: 300, verifier: { KA1: false } },
+        { texte: "la porte de la machinerie refermée, S7", faire: [["machinerie", "PO1"], ["appuyer", "S7"], ["relacher", "S7"]], attendre: 300, verifier: { KA1: true } },
+        { texte: "S6 (arrêt) : KA1 retombe ; la cabine n'a jamais bougé porte ouverte ni dépassé un étage", faire: [["appuyer", "S6"], ["relacher", "S6"]], attendre: 300, verifier: { KA1: false, PO1: "sur" } }] }
   ];
 
   /* ---------- lecture de schéma : on répond en cliquant sur l'appareil ---------- */
@@ -3152,10 +3226,17 @@
       { q: "Clique sur le contacteur qui baisse la lisse.", bon: KM("KM2"), expl: "KM2 inverse deux phases : le moteur tourne dans l'autre sens et baisse la lisse." },
       { q: "Clique sur le feu vert.", bon: [["H1"]], expl: "H1, vert : la voiture peut passer." },
       { q: "Clique sur le bouton du lecteur de badge.", bon: [["S2"]], expl: "S2 représente le badge : avec une voiture sur B1, il fait lever la lisse." },
-      { q: "Dans la branche de KM1, clique sur le contact qui empêche KM1 et KM2 de coller ensemble.", bon: [["KM2", "contact_nf"]], expl: "KM2 21-22 au-dessus de la bobine KM1 : le verrouillage électrique, câblé en plus du programme." }] }
+      { q: "Dans la branche de KM1, clique sur le contact qui empêche KM1 et KM2 de coller ensemble.", bon: [["KM2", "contact_nf"]], expl: "KM2 21-22 au-dessus de la bobine KM1 : le verrouillage électrique, câblé en plus du programme." }] },
+    { id: "l6-mc-labo", titre: "Lire le monte-charge du labo", niveau: 3, base: ex("mc-labo"), questions: [
+      { q: "Tu es à l'étage 1 et tu viens de charger la cabine : clique sur le bouton qui l'envoie à l'étage 2.", bon: [["S10"]], expl: "S10, « renvoi étage 2 » : le bouton blanc de la boîte de l'étage 1. S11, le blanc de l'étage 2, appelle la cabine là-haut." },
+      { q: "Clique sur le capteur qui dit à l'automate que la cabine est arrivée à l'étage 2.", bon: [["S15"]], expl: "S15, le capteur de position de l'étage 2 (sur %I0.7) : l'automate enlève alors l'ordre de montée LI1." },
+      { q: "Clique sur le contact qui coupe tout si la cabine dépasse l'étage 2.", bon: [["S3"]], expl: "S3, la surcourse haute, dans la ligne de sécurité : il fait retomber KA1, qui coupe le variateur ; le frein se serre." },
+      { q: "Clique sur l'appareil qui règle la vitesse de la cabine.", bon: [["P1"]], expl: "P1, sur la porte de l'armoire : sa tension (0 à 10 V) arrive sur AI1 du variateur, qui en fait 0 à 50 Hz." },
+      { q: "Clique sur le relais qui desserre le frein.", bon: [["KA2"]], expl: "KA2 : le relais R2 du variateur le colle pendant que le moteur tourne ; ses deux contacts (1-2 et 3-4) alimentent le frein FR1." },
+      { q: "Clique sur l'appareil qui donne le 48 V du frein.", bon: [["AL1"]], expl: "AL1, le transformateur 230 V / 48 V, derrière F2 ; F4 protège son secondaire." }] }
   ];
 
-  const API = { DEPANNAGES, EXEMPLES, DEFIS, PARCOURS, LECTURES, inversion, plan, progMA, progChariot, progVariateur, progCuve, progTapisGrafcet, progTapisLadder, progTri, progTriSurveille, exempleApiLadder, exempleApi230, exempleEclairage, exempleInjection, exempleSilo, progSilo, exempleArrosage, progArrosage, exempleTeletrans, exempleSpbe, progSpbe, exemple3sa, prog3sa, pannes3sa, exempleHarmotris, pannesHarmotris, exempleApiGrafcet, exempleVariateurApi, exempleVariateurPot, exempleCuve, exempleVaEtVient, exempleTapis, exempleTri, exempleTriSurveille,
+  const API = { DEPANNAGES, EXEMPLES, DEFIS, PARCOURS, LECTURES, inversion, plan, progMA, progChariot, progVariateur, progCuve, progTapisGrafcet, progTapisLadder, progTri, progTriSurveille, exempleApiLadder, exempleApi230, exempleEclairage, exempleInjection, exempleSilo, progSilo, exempleArrosage, progArrosage, exempleTeletrans, exempleSpbe, progSpbe, exemple3sa, prog3sa, pannes3sa, exempleHarmotris, pannesHarmotris, pannesMcLabo, exempleApiGrafcet, exempleVariateurApi, exempleVariateurPot, exempleCuve, exempleVaEtVient, exempleTapis, exempleTri, exempleTriSurveille,
     progBarriere, progMonteCharge, progStation, exempleBarriere, exempleMonteCharge, exempleStation, exempleChaudiere, progMcLabo, exempleMonteChargeLabo,
     puissanceMoteurs, progFeux, exempleFeux, departDeuxPostes, departACoups, departEtoileTriangle, departCascade };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasExemples = API;

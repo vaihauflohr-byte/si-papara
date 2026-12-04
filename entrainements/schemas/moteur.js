@@ -488,7 +488,9 @@
       }
     }
     const sortieVar = (d) => d.alim && !d.grille && !d.defaut && (Math.abs(d.cible) > 0 || Math.abs(d.fs) > 1e-9);
-    const freinVar = (d) => !!d.alim && !d.grille && !d.defaut && (d.ordre !== 0 || Math.abs(d.fs) > 1e-9);   // le relais R2 en logique de frein
+    // le relais R2 en logique de frein : il desserre le frein quand le variateur a un ordre de marche et une consigne (0 Hz demandés :
+    // il le laisse serré, comme l'ATV31 qui attend sa fréquence de levée de frein), et le garde desserré jusqu'à la fin de la rampe d'arrêt
+    const freinVar = (d) => !!d.alim && !d.grille && !d.defaut && ((d.ordre !== 0 && Math.abs(d.cible) >= 0.5) || Math.abs(d.fs) > 1e-9);
     // brûleur : la flamme brûle quand il est alimenté depuis la fin du prébalayage (prevent), sans s'être mis en sécurité
     const preventDe = (d) => clamp(Number(M.parametres(d.principal).prevent) || 0, 0, 120) * 1000;
     function flammeDe(d) { return !!d && d.sorte === "bruleur" && d.alim && !d.grille && !d.defaut && !d.jamais && t - d.depuis >= preventDe(d) - 1e-6; }
