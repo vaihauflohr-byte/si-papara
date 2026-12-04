@@ -669,6 +669,7 @@
   function automateJs() { if (typeof module === "object" && module.exports) { try { return require("./automate.js"); } catch (e) { return null; } } return g.SchemasAutomate || null; }
   // le calcul des câbles (Fichier → Calcul des câbles) est vérifié par dimensionnement.js
   function dimJs() { if (typeof module === "object" && module.exports) { try { return require("./dimensionnement.js"); } catch (e) { return null; } } return g.SchemasDim || null; }
+  function dossierJs() { if (typeof module === "object" && module.exports) { try { return require("./dossier.js"); } catch (e) { return null; } } return g.SchemasDossier || null; }   // le dossier (page de garde, cartouche, indices…), 3 décembre
   const libreOk = (pc, id) => { const T = TYPES[pc.type]; return !!(T && T.libre && T.libre(id, parametres(pc))); };
   const texte = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u001f<>]/g, "").slice(0, max);
   function valider(o) {
@@ -699,6 +700,7 @@
       s.fils.push({ id, pts });
     }
     if (o.dim && typeof o.dim === "object") { const D = dimJs(), d = D ? D.valider(o.dim) : null; if (d && (d.departs.length || d.arrivee)) s.dim = d; }
+    if (o.dossier && typeof o.dossier === "object") { const DJ = dossierJs(), d = DJ ? DJ.valider(o.dossier) : null; if (d) s.dossier = d; }
     return s;
   }
   function bornesDe(s) { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;

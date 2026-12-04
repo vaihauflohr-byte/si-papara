@@ -918,6 +918,20 @@ dialog.sc-d.sc-dim .d-corps{flex:1 1 auto;min-height:0;overflow:auto}
   #sc-impression h2{font:700 11pt Arial,sans-serif;margin:5mm 0 2mm}
 }
 
+/* ---------- le dossier, comme un pro (schemas/dossier.js, 3 décembre) : le formulaire du cartouche ---------- */
+.do-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 12px;margin-bottom:14px}
+.do-form label,.do-ajout label{display:flex;flex-direction:column;gap:3px;font-size:.86rem;color:var(--ink-2)}
+.do-form input,.do-ajout input,.do-folios input,.do-refs input{font:inherit;font-size:16px;padding:8px;border:1px solid var(--rule);border-radius:6px;background:var(--paper);color:var(--ink);min-width:0;box-sizing:border-box}
+.do-ajout{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin:8px 0}
+.do-ajout label{flex:1 1 220px}
+.do-folios{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}
+.do-folios li{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;padding:8px 10px;border:1px solid var(--rule);border-radius:8px}
+.do-folios li span{font-size:.82rem;color:var(--ink-3)}
+.do-folios li input{grid-column:1/-1;width:100%}
+.do-alerte{padding:8px 10px;border-radius:8px;border:1px solid var(--bad);color:var(--ink)}
+.do-refs{margin:10px 0}
+.do-refs summary{cursor:pointer;font-weight:600;padding:8px 0}
+.do-refs input{width:100%;font-size:15px;padding:6px}
 /* ---------- la machine en grand, au bas de la feuille pendant la simulation (schemas/machine.js) ---------- */
 .sc-machine{position:absolute;left:10px;right:10px;bottom:10px;z-index:6;display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--rule);border-radius:10px;box-shadow:var(--sc-ombre);overflow:hidden}
 body.chrono .sc-machine{bottom:calc(16px + var(--ch-h,0px))}
@@ -1717,6 +1731,7 @@ text.ma-alerte{fill:var(--bad)}
 <dialog class="sc-d" id="d-exemples"><div class="d-tete"><h2>Exemples tout faits</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-exemples-c"></div></dialog>
 <dialog class="sc-d" id="d-defis"><div class="d-tete"><h2>Défis</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-defis-c"></div></dialog>
 <dialog class="sc-d sc-prog" id="d-prog"><div class="d-tete"><h2 id="d-prog-t">Programmer l'automate</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-prog-c"></div></dialog>
+<dialog class="sc-d" id="d-dossier"><div class="d-tete"><h2>Dossier, comme un pro</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-dossier-c"></div></dialog>
 <dialog class="sc-d" id="d-nomen"><div class="d-tete"><h2>Nomenclature et bornier</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-nomen-c"></div></dialog>
 <dialog class="sc-d sc-dim" id="d-dim"><div class="d-tete"><h2 id="d-dim-t">Calcul des câbles</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-dim-c"></div></dialog>
 <dialog class="sc-d sc-dim" id="d-icc"><div class="d-tete"><h2 id="d-icc-t">Courts-circuits et sélectivité</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-icc-c"></div></dialog>
@@ -1731,6 +1746,7 @@ text.ma-alerte{fill:var(--bad)}
 <script src="schemas/modele.js"></script>
 <script src="schemas/symboles.js"></script>
 <script src="schemas/folio.js"></script>
+<script src="schemas/dossier.js"></script>
 <script src="schemas/harmo.js"></script>
 <script src="schemas/moteur.js"></script>
 <script src="schemas/exemples.js"></script>

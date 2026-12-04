@@ -22,6 +22,7 @@
   const session = lire("sip_session");
   const QUI = session && session.nom ? String(session.nom) : "local";
   const FO = window.SchemasFolio || null;   // repérage du folio et nomenclature (folio.js)
+  const DO = window.SchemasDossier || null;   // le dossier, comme un pro : page de garde, folios et cartouches, nomenclature (dossier.js)
   const CLE = { sv: (id) => "schemas:service:" + QUI + ":" + id, svProgres: "schemas:services:" + QUI, folio: "schemas:folio", lec: (id) => "schemas:lecture:" + QUI + ":" + id, lecProgres: "schemas:lectures:" + QUI, libre: "schemas:libre", defi: (id) => "schemas:defi:" + QUI + ":" + id, progres: "schemas:progres:" + QUI, dep: (id) => "schemas:dep:" + QUI + ":" + id, depProgres: "schemas:depannage:" + QUI, prep: "schemas:prep:" + QUI, prepC: "schemas:prepc:" + QUI, cplt: "schemas:cplt:" + QUI, cpltCode: (id) => "schemas:cpltcode:" + id, defiStats: "schemas:defistats:" + QUI, envois: "schemas:envois:" + QUI, copies: "schemas:copies", dernier: "schemas:dernier", aide: "schemas:aide-vue",
     dimEx: (id) => "schemas:dimex:" + QUI + ":" + id, dimProgres: "schemas:dims:" + QUI };
 
@@ -3611,6 +3612,7 @@
         <button type="button" data-f="png"><span><b>Image PNG</b><small>Le schéma avec son cartouche, pour un compte rendu</small></span></button>
         <button type="button" data-f="svg"><span><b>Image SVG</b><small>Dessin vectoriel (net à toutes les tailles)</small></span></button>
         <button type="button" data-f="imprimer"><span><b>Imprimer</b><small>Feuille A4 paysage</small></span></button>
+        ${DO && FO ? `<button type="button" data-f="dossier"><span><b>Dossier, comme un pro</b><small>Le dossier complet, à imprimer ou à enregistrer en PDF : page de garde, sommaire, folios dans leur cadre avec le cartouche, renvois, nomenclature, bornier, entrées et sorties de l'automate</small></span></button>` : ""}
         <button type="button" data-f="nomenclature"><span><b>Nomenclature et bornier</b><small>La liste des appareils (repère, désignation, caractéristiques, colonnes) et le bornier X1 des appareils du terrain</small></span></button>
         ${PT ? `<button type="button" data-f="icc"><span><b>Courts-circuits et sélectivité</b><small>Le courant de court-circuit au TGBT et au tableau, les pouvoirs de coupure, les courbes de déclenchement de deux disjoncteurs</small></span></button>` : ""}
         ${SO ? `<button type="button" data-f="solaire"><span><b>Solaire, batterie et borne de recharge</b><small>Une journée d'autoconsommation : production, consommation, batterie, recharge des voitures, et le schéma de l'installation</small></span></button>` : ""}
@@ -3718,6 +3720,61 @@
       fermerDialogues(); setTimeout(() => window.print(), 80);
     };
     ouvrirDialogue("d-nomen");
+  }
+  /* ---------- le dossier, comme un pro (dossier.js, 3 décembre) : page de garde, sommaire, folios dans leur cadre avec le cartouche,
+     renvois folio.colonne, nomenclature, bornier, entrées et sorties ; ce qu'on écrit pour le cartouche est gardé dans le fichier (schema.dossier) ---------- */
+  function svgZone(s, net, z) {   // le dessin, seulement ce qui touche la fenêtre d'un folio (z : x0, y0, x1, y1, en pas)
+    const dans = (b) => b[2] >= z[0] && b[0] <= z[2] && b[3] >= z[1] && b[1] <= z[3], P = [];
+    for (const f of s.fils) { let b = [Infinity, Infinity, -Infinity, -Infinity]; for (const q of f.pts) b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])]; if (dans(b)) P.push(svgFil(f, net, null, false)); }
+    for (const pc of s.pieces) if (dans(M.boiteAbs(pc))) P.push(svgPiece(pc, net, null, s));
+    for (const q of net.points) if (dans([q[0], q[1], q[0], q[1]])) P.push(`<circle class="jonction" cx="${q[0] * G}" cy="${q[1] * G}" r="2.8"/>`);
+    return P.join("");
+  }
+  const aujourdhui = () => new Date().toLocaleDateString("fr-FR");
+  function ouvrirDossier() {
+    if (!DO || !FO) return;
+    const net = M.netlist(schema), A = FO.analyser(schema, net), r = DO.composer(schema, net, A, { G, date: aujourdhui(), qui: QUI !== "local" ? QUI : "" }), D = r.dossier;
+    const champ = (id, lab, v, ph, max) => `<label>${lab}<input type="text" id="${id}" value="${esc(v)}" placeholder="${esc(ph || "")}" maxlength="${max || 80}" autocomplete="off"></label>`;
+    const I = D.indices, suivant = String.fromCharCode(Math.min(90, (I.length ? I[I.length - 1].i.charCodeAt(0) : 64) + 1)), bandes = r.folios.some((f) => f.bande);
+    const coupes = [...new Set(r.coupes.map((c) => c.ref))];
+    $("d-dossier-c").innerHTML = `<p class="discret">Le dossier de ton schéma, comme celui d'un professionnel : la page de garde, le sommaire, ${r.folios.length} folio${r.folios.length > 1 ? "s" : ""} de schéma (chacun dans son cadre, avec ses colonnes et son cartouche ; les renvois au format folio.colonne), la nomenclature, le bornier${schema.pieces.some((p) => p.type === "automate") ? ", les entrées et sorties de l'automate" : ""}. En tout <b>${r.N} folios</b>, en A4 paysage.</p>
+      <h3>Le cartouche</h3>
+      <div class="do-form">${champ("do-projet", "Projet", D.projet, "Le titre du schéma")}${champ("do-client", "Installation, lieu", D.client, "Ex. : station de pompage du lycée")}${champ("do-classe", "Classe", D.classe, "Ex. : BTS 2", 40)}${champ("do-dessine", "Dessiné par", D.dessine, "Ton nom", 40)}${champ("do-verifie", "Vérifié par", D.verifie, "Le professeur", 40)}</div>
+      <h3>Les indices <span class="discret">(une lettre à chaque modification du schéma)</span></h3>
+      <div class="nomen-defil"><table class="nomen do-ind"><thead><tr><th>Ind.</th><th>Date</th><th>Modification</th><th>Dessiné</th></tr></thead><tbody>${I.map((q) => `<tr><td>${esc(q.i)}</td><td class="n">${esc(q.date)}</td><td>${esc(q.modif)}</td><td>${esc(q.par)}</td></tr>`).join("")}</tbody></table></div>
+      <div class="do-ajout"><label>Indice ${esc(suivant)} : ce qui a changé<input type="text" id="do-modif" maxlength="80" placeholder="Ex. : ajout du voyant H2" autocomplete="off"></label><button class="btn sec" type="button" id="do-indice">Ajouter l'indice ${esc(suivant)}</button></div>
+      <h3>Les folios du schéma</h3>
+      <p class="discret">Un folio, ce sont 10 colonnes de la feuille (le <b>Repérage</b> les numérote)${bandes ? ", et ta feuille est coupée en bandes parce qu'elle est haute" : ""}. Pour mettre la puissance, la commande et l'automate sur des folios différents, place-les dans des colonnes différentes. Le titre de chaque folio se change ici.</p>
+      <ul class="do-folios">${r.folios.map((f) => `<li><b>Folio ${f.n}</b><span>colonnes ${f.colonnes[0]} à ${f.colonnes[1]}${bandes ? `, bande ${f.bande + 1}` : ""}</span><input type="text" data-folio="${esc(f.cle)}" value="${esc(D.folios[f.cle] || "")}" placeholder="${esc(f.titreAuto)}" maxlength="40" aria-label="Titre du folio ${f.n}"></li>`).join("")}</ul>
+      ${coupes.length ? `<p class="do-alerte"><b>À cheval sur deux folios :</b> ${coupes.map(esc).join(", ")}. Décale-${coupes.length > 1 ? "les" : "le"} de quelques pas pour qu'${coupes.length > 1 ? "ils tiennent" : "il tienne"} sur un seul folio.</p>` : ""}
+      <details class="do-refs"><summary>Références fabricant <span class="discret">(dans la nomenclature, ${A.nomenclature.length} repère${A.nomenclature.length > 1 ? "s" : ""})</span></summary>
+        <div class="nomen-defil"><table class="nomen"><thead><tr><th>Repère</th><th>Désignation</th><th>Référence fabricant</th></tr></thead><tbody>${A.nomenclature.map((n) => `<tr><td>${esc(n.ref)}</td><td>${esc(n.designation)}</td><td><input type="text" data-ref="${esc(n.ref)}" value="${esc(D.refs[n.ref] || "")}" placeholder="Ex. : LC1D09BD" maxlength="40" aria-label="Référence de ${esc(n.ref)}"></td></tr>`).join("")}</tbody></table></div></details>
+      <div class="rang"><button class="btn" type="button" id="do-ouvrir">Voir le dossier, l'imprimer ou l'enregistrer en PDF</button></div>
+      <p class="discret">Le dossier s'ouvre dans un nouvel onglet : « Imprimer ou enregistrer en PDF », puis l'imprimante ou « Enregistrer au format PDF ». Ce que tu écris ici est gardé avec le schéma (et dans le fichier .json).</p>`;
+    const C = $("d-dossier-c");
+    const formulaire = () => {
+      const folios = {}, refs = {};
+      for (const i of C.querySelectorAll("[data-folio]")) if (i.value.trim()) folios[i.dataset.folio] = i.value;
+      for (const i of C.querySelectorAll("[data-ref]")) if (i.value.trim()) refs[i.dataset.ref] = i.value;
+      return DO.valider({ projet: $("do-projet").value, client: $("do-client").value, classe: $("do-classe").value, dessine: $("do-dessine").value, verifie: $("do-verifie").value, indices: I, folios, refs });
+    };
+    const garderDossier = () => { schema.dossier = formulaire(); sauverBientot(); };
+    for (const i of C.querySelectorAll("input")) if (i.id !== "do-modif") i.addEventListener("change", garderDossier);
+    $("do-indice").onclick = () => {
+      const m = $("do-modif").value.trim(); if (!m) { toast("Écris d'abord ce qui a changé."); $("do-modif").focus(); return; }
+      I.push({ i: suivant, date: aujourdhui(), modif: m, par: $("do-dessine").value.trim() }); garderDossier(); ouvrirDossier(); toast(`Indice ${suivant} ajouté.`);
+    };
+    $("do-ouvrir").onclick = () => { garderDossier(); voirDossier(); };
+    ouvrirDialogue("d-dossier");
+  }
+  async function voirDossier() {
+    // l'onglet d'abord, tout de suite dans le clic (sinon le navigateur le bloque), le dossier ensuite
+    let w = null;
+    try { w = window.open("", "_blank"); if (w) w.document.write(`<!DOCTYPE html><meta charset="utf-8"><title>Dossier</title><p style="font:16px Arial,sans-serif;padding:20px">Préparation du dossier…</p>`); } catch (e) { w = null; }
+    const net = M.netlist(schema), A = FO.analyser(schema, net);
+    const r = DO.composer(schema, net, A, { G, date: aujourdhui(), qui: QUI !== "local" ? QUI : "", logo: await logo(), css: CSS_EXPORT + FO.CSS, dessinZone: (z) => svgZone(schema, net, z) });
+    if (!w || w.closed) { telecharger(new Blob([r.html], { type: "text/html;charset=utf-8" }), "dossier-" + nomFichier() + ".html"); toast("Le dossier est téléchargé : ouvre-le, puis imprime-le."); return; }
+    w.document.open(); w.document.write(r.html); w.document.close();
   }
   /* ---------- calcul des câbles (dimensionnement.js) : Ib, In, K, I'z, section, chute de tension, schéma unifilaire ----------
      page libre (Fichier → Calcul des câbles) : le calcul est gardé avec le schéma (schema.dim) ;
@@ -3974,6 +4031,7 @@
     if (f === "preparer") { prepC = null; ouvrirPreparation(); return; }
     if (f === "completer") { ouvrirPrepC(); return; }
     if (f === "nomenclature") { ouvrirNomenclature(); return; }
+    if (f === "dossier") { ouvrirDossier(); return; }
     if (f === "cables") { ouvrirDim(); return; }
     if (f === "icc") { ouvrirIcc(); return; }
     if (f === "solaire") { ouvrirSolaire(); return; }
@@ -4201,6 +4259,7 @@
       <div class="sym-g">${SYMBOLES_AIDE.map(([t, p, nom, ref, o]) => `<figure>${SY.icone(t, p, o)}<figcaption>${esc(nom)}<small>${esc(ref)}</small></figcaption></figure>`).join("")}</div>
       <h3 style="margin-top:14px">Les repères</h3>
       <p class="discret"><b>Repérage</b> (barre d'outils) : comme sur un vrai folio, des colonnes numérotées en haut de la feuille, un numéro sur chaque fil (les fils reliés entre eux ont le même numéro ; L, N, +24, 0V, PE et L1, L2, L3 gardent leur nom) et, sous chaque bobine, ses contacts avec la colonne où ils sont (« 13-14 NO /4 » : le contact 13-14 est dans la colonne 4). Près de chaque contact, « /2 » : sa bobine est dans la colonne 2. <b>Fichier → Nomenclature et bornier</b> : la liste des appareils et le bornier X1, à copier, télécharger ou imprimer.</p>
+      <p class="discret"><b>Fichier → Dossier, comme un pro</b> : le dossier électrique complet, à imprimer ou à enregistrer en PDF (A4 paysage) : la page de garde (projet, installation, classe, dessiné et vérifié par, les indices de révision), le sommaire, les folios du schéma (10 colonnes par folio, chacun dans son cadre avec son cartouche ; les renvois « 3.4 » = folio 3, colonne 4 ; une flèche là où un fil continue sur un autre folio), la nomenclature avec les références fabricant, le bornier X1 et les entrées et sorties de l'automate. Ce qu'on écrit pour le cartouche est gardé avec le schéma.</p>
       <p class="discret"><b>Fichier → Calcul des câbles</b> : pour chaque départ du tableau (les moteurs du schéma, du chauffage, de l'éclairage…), le courant d'emploi Ib, le calibre de la protection, le coefficient K, la section du câble et la chute de tension, pas à pas, avec les tableaux de la norme et le schéma unifilaire. Trois exercices sont dans <b>Défis</b> ; le professeur peut donner son propre calcul en exercice (un lien).</p>
       <p class="discret">Une bobine et ses contacts portent le <b>même repère</b> (KM1) : c'est comme ça que la simulation sait quels contacts bougent quand KM1 est alimenté. Les numéros des bornes suivent les règles : 13-14 et 43-44 pour les contacts à fermeture, 21-22 et 31-32 pour les contacts à ouverture, 95-96 et 97-98 pour le relais thermique, 55-56 et 67-68 pour les contacts temporisés, A1-A2 pour les bobines.</p>`;
     ouvrirDialogue("d-aide");

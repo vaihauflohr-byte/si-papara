@@ -77,7 +77,7 @@
     // ---------- renvois : la tête (bobine, ou relais thermique) et ses contacts
     const parRef = new Map();
     for (const pc of s.pieces) if (pc.ref && !PO.has(pc.type)) (parRef.get(pc.ref) || parRef.set(pc.ref, []).get(pc.ref)).push(pc);
-    const renvois = {}, retours = {};
+    const renvois = {}, retours = {}, retoursId = {};   // retoursId : la tête de chaque contact (pour le dossier : son folio)
     for (const [, L] of parRef) {
       const bob = L.find((pc) => BOB.has(pc.type)), th = L.find((pc) => pc.type === "thermique");
       for (const tete of [bob, th]) {
@@ -86,7 +86,7 @@
         for (const pc of L) {
           const nat = LIES[pc.type]; if (!nat || /^contact_th/.test(pc.type) !== (tete === th)) continue;
           lignes.push({ nat, num: nat === "poles" ? "1-2 3-4 5-6" : M.parametres(pc).num || "", col: col(pc.x), id: pc.id });
-          retours[pc.id] = col(tete.x);
+          retours[pc.id] = col(tete.x); retoursId[pc.id] = tete.id;
         }
         const ordre = { poles: 0, no: 1, nf: 2 };
         lignes.sort((a, z) => ordre[a.nat] - ordre[z.nat] || naturel(a.num, z.num));
@@ -178,19 +178,21 @@
       const pot = (sur.get(k) || []).some(([q]) => q.type === "alim" || q.type === "reseau");
       if (!autres.length && !pot) continue;   // borne libre, ou reliée seulement au terrain
       const a = autres[0], bn = (q, id) => { const x = M.bornesAbs(q).find((z) => z.id === id); return x && x.n ? x.n : id; };
-      bornier.push({ borne: bornier.length + 1, fil: nom.get(k) || "?", armoire: a ? `${a[0].ref || M.TYPES[a[0].type].court}:${bn(a[0], a[1])}` : nom.get(k), terrain: `${pc.ref}:${bo.n || bo.id}` });
+      bornier.push({ borne: bornier.length + 1, fil: nom.get(k) || "?", armoire: a ? `${a[0].ref || M.TYPES[a[0].type].court}:${bn(a[0], a[1])}` : nom.get(k), terrain: `${pc.ref}:${bo.n || bo.id}`, pid: pc.id });
     }
-    return { x0, n, W, y0: vide ? 0 : b[1], col, nom, etiquettes, renvois, retours, nomenclature, bornier };
+    return { x0, n, W, y0: vide ? 0 : b[1], col, nom, etiquettes, renvois, retours, retoursId, nomenclature, bornier };
   }
 
-  /* ---------- le dessin, par-dessus le schéma (pixels : G par pas) ---------- */
-  function svg(s, A, G) {
-    G = G || M.G;
+  /* ---------- le dessin, par-dessus le schéma (pixels : G par pas) ----------
+     o.bande : la bande des colonnes en haut (oui par défaut ; le dossier dessine la sienne, folio par folio) ;
+     o.renvoi(colonne, id de la pièce) : le texte d'un renvoi (par défaut « /colonne » ; le dossier : « folio.colonne ») */
+  function svg(s, A, G, o) {
+    G = G || M.G; o = o || {};
     if (!A.n) return "";
-    const yb = (Math.floor(A.y0) - 4) * G, h = [];
+    const yb = (Math.floor(A.y0) - 4) * G, h = [], rv = o.renvoi || ((c) => "/" + c);
     // la bande des colonnes, en haut
     h.push(`<g class="fo">`);
-    for (let i = 0; i < A.n; i++) {
+    if (o.bande !== false) for (let i = 0; i < A.n; i++) {
       const x = (A.x0 + i * A.W) * G;
       h.push(`<rect class="fo-c" x="${x}" y="${yb}" width="${A.W * G}" height="${1.8 * G}"/><text class="fo-n" x="${x + (A.W * G) / 2}" y="${yb + 0.9 * G}">${i + 1}</text>`);
     }
@@ -206,9 +208,9 @@
       const L = A.renvois[pc.id], bx = M.boiteAbs(pc);
       if (L) {
         const th = pc.type === "thermique", x = th ? bx[2] * G + 4 : pc.x * G + 5, y = th ? ((bx[1] + bx[3]) / 2) * G - (L.length - 1) * 4.5 + 3 : bx[3] * G + 9;
-        L.forEach((l, i) => h.push(`<text class="fo-r" x="${x}" y="${y + i * 9}">${esc(l.num)}${l.nat === "poles" ? "" : " " + (l.nat === "no" ? "NO" : "NF")} /${l.col}</text>`));
+        L.forEach((l, i) => h.push(`<text class="fo-r" x="${x}" y="${y + i * 9}">${esc(l.num)}${l.nat === "poles" ? "" : " " + (l.nat === "no" ? "NO" : "NF")} ${esc(rv(l.col, l.id))}</text>`));
       }
-      if (A.retours[pc.id] != null) h.push(`<text class="fo-k" x="${bx[0] * G - 2}" y="${(bx[1] + 0.9) * G}" text-anchor="end">/${A.retours[pc.id]}</text>`);
+      if (A.retours[pc.id] != null) h.push(`<text class="fo-k" x="${bx[0] * G - 2}" y="${(bx[1] + 0.9) * G}" text-anchor="end">${esc(rv(A.retours[pc.id], (A.retoursId || {})[pc.id]))}</text>`);
     }
     h.push(`</g>`);
     return h.join("");

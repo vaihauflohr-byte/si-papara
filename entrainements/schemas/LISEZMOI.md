@@ -714,6 +714,35 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    de bobine, contacts utilisés, rôle dans une partie opérative ; colonnes où il apparaît) et le **bornier X1** des
    appareils du terrain (moteurs, capteurs, fins de course, électrovannes) : borne, numéro de fil, côté armoire, côté
    terrain. « Copier » (pour un tableur), « Télécharger (CSV) », « Imprimer ».
+16 bis. **Dossier, comme un pro** (Fichier, `dossier.js`, 3 décembre ; demande du professeur : « que l'on puisse faire
+   des schémas comme des professionnels, c'est-à-dire que lorsqu'on imprime il y a toutes les infos, comme un schéma
+   pro : folio et tout le truc nomenclature ») : le **dossier électrique** complet, dans un nouvel onglet, à imprimer ou
+   à enregistrer en PDF (A4 paysage, sans marges : chaque page a son cadre à 10 mm du bord) :
+   - **folio 1, la page de garde** : le logo et le lycée, la classe, « DOSSIER ÉLECTRIQUE », le projet, l'installation,
+     l'indice et sa date, le tableau des **indices de révision** (indice, date, modification, dessiné, vérifié) et ce que
+     contient le dossier ;
+   - **folio 2, le sommaire** (une page de plus s'il y a beaucoup de folios) ;
+   - **les folios du schéma** : la feuille est coupée en folios de **10 colonnes** (les colonnes du Repérage : colonnes 1
+     à 10 de la feuille = premier folio, 11 à 20 = le suivant…) et, si elle est plus haute que 64 pas, en **bandes**
+     d'environ 62 pas, coupées là où aucun appareil n'est coupé et où passent le moins de fils. Chaque folio a la bande de
+     ses colonnes 1 à 10, son dessin (la même échelle pour tous, au plus 2,77 mm par pas) et son **cartouche** ; ses
+     **renvois** sont au format **folio.colonne** (« 13-14 NO 3.4 » : le contact est au folio 3, colonne 4 ; « 3.1 » près
+     d'un contact : sa bobine est au folio 3, colonne 1) ; là où un fil continue sur un autre folio, une **flèche** et le
+     folio.colonne où il reprend (« 16 → 4.1 », avec le numéro du fil). Le titre d'un folio se devine d'après ce qu'il
+     contient (puissance, commande, automate, partie opérative, distribution, liaisons) et se change dans la fenêtre ;
+   - **la nomenclature** (repère, désignation, caractéristiques, **référence fabricant**, folios où il est), **le bornier
+     X1** (avec le folio de l'appareil du terrain) et, pour chaque automate, **l'affectation de ses entrées et sorties**
+     (adresse, borne, mnémonique du programme, ce qui est raccordé, folio) ; un tableau trop long continue sur une autre
+     page (« (suite) »).
+   - **le cartouche**, en bas de chaque page : le logo, le lycée, la classe ; le projet et l'installation ; le titre du
+     folio ; dessiné, vérifié, date ; l'indice ; « folio n/N ».
+   La fenêtre « Dossier, comme un pro » : le projet (le titre du schéma, par défaut), l'installation, la classe, dessiné
+   par (le nom de l'élève connecté, par défaut), vérifié par ; les indices (« Ajouter l'indice B » avec ce qui a changé) ;
+   les folios et leur titre ; une alerte si un appareil est **à cheval sur deux folios** (à décaler de quelques pas) ; les
+   références fabricant (repliées). Tout est gardé avec le schéma (`schema.dossier`, relu par `valider` : textes nettoyés
+   et limités, 12 indices, 60 titres de folio, 400 références), donc aussi dans le `.json` et sur le compte. Si le
+   navigateur bloque l'onglet, le dossier est téléchargé (une page `.html` à ouvrir puis imprimer). Marche hors ligne
+   (le logo vient de `assets/logo-papara.js`).
 17. **Calcul des câbles** (Fichier, `dimensionnement.js`) : pour chaque départ du tableau (récepteur, triphasé ou
    monophasé, puissance, cos φ, rendement, protection, longueur, façon de poser avec un petit dessin, isolant, câbles
    côte à côte, température de l'air) : **Ib**, le calibre **In**, **K = K1 × K2 × K3**, **I'z**, la **section** (tableau
@@ -1047,6 +1076,7 @@ rouleaux, magasin, cellule, bacs, volet), pas des symboles.
 | `moteur.js` | le **moteur de simulation**, séparé de l'interface (marche dans Node) ; `scenario()` rejoue les essais des défis |
 | `harmo.js` | les **harmoniques** (2 décembre, le banc Harmotris ; marche dans Node, chargé avant `moteur.js`) : les complexes, les rangs impairs 1 à 25, la forme du courant de chaque récepteur (`spectreRecepteur` : résistif, gradateur, ballast électronique ou magnétique, LED, moteur monophasé, pont de diodes), l'analyse nodale d'un rang (`resoudreRang`), les grandeurs d'un conducteur (`grandeurs` : V, I, THD, P, Q1, S, D, λ, cos φ1) et une période (`forme`) ; `moteur.js` s'en sert pour `harmoniques()` |
 | `exemples.js` | les exemples et les défis, construits sur la grille (puissance à gauche, commande à droite) |
+| `dossier.js` | le **dossier, comme un pro** (3 décembre, sans accès à la page, testé en Node) : `composer(schéma, netlist, analyse, ctx)` → la page HTML du dossier (page de garde, sommaire, folios du schéma dans leur cadre avec le cartouche, renvois folio.colonne et flèches entre folios, nomenclature, bornier, entrées et sorties) ; `decouper` (les folios de 10 colonnes et les bandes), `valider` (ce que garde `schema.dossier`), `titreAuto`. Le dessin des folios vient de l'éditeur (`svgZone`) |
 | `folio.js` | le **repérage du folio** et la **nomenclature** (sans accès à la page, testé en Node) : `analyser(schéma)` (colonnes, noms des équipotentielles, étiquettes des fils, renvois, nomenclature, bornier X1), `svg(schéma, analyse)` (le dessin par-dessus la feuille), `tableaux(analyse, séparateur)` (texte pour « Copier » et le CSV), `CSS` (pour les images exportées) |
 | `dimensionnement.js` | le **calcul des câbles**, sans la page (marche dans Node) : tableaux (poses, K2, K3, courants admissibles, calibres), `calculer(dim)` (arrivée et départs : Ib, In, K, I'z, section, chute de tension), `etapes` (le calcul pas à pas), `verifierChamp` (les réponses de l'élève, avec une aide), `unifilaire` (SVG), `tableaux` (HTML), `EXERCICES`, lecture sûre (`valider`) |
 | `machine.js` | la **machine en grand et son armoire** pendant la simulation : la partie opérative redessinée en relief (barrière, chariot, cuve, tapis, tri, monte-charge, station ; depuis le 2 décembre four, surpresseur, chaudière, injection, silo, station du labo, salle de spectacle, banc Harmotris : `SCENES[type] = { cadre, dessin(pc), maj(g, pc, e) }`, ce qu'on clique porte `data-ma="po"`) et l'**armoire** remplie avec ce que le schéma contient (porte, poignée, rails, bornier ; le tableau électrique dans l'habitat) ; `demarrer(schema, E, api)` rend `true` (une machine), `"armoire"` ou `"tableau"` (seuls) ou `false` (rien à montrer) |
@@ -1588,6 +1618,19 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
   sécurité (réarmement, coup de poing) ; la borne de recharge du solaire (débranchée d'un clic) et « Q4 est ouvert » ; la
   bulle posée sur l'armoire au téléphone, l'analyseur (l'armoire s'efface au téléphone, l'afficheur à sa gauche sur PC) ;
   pas d'armoire seule en mise en service ; une machine (cuve) ; un schéma vide (pas d'armoire) ; aucune erreur.
+- `t_dossier.js` (Node, dans `/tmp/dossier`, 449 contrôles) et `e2e_dossier.py` (PC, tablette, téléphone, 48 contrôles) :
+  le **dossier, comme un pro**. En Node, sur tous les exemples : autant de pages que de folios, numérotées 1 à N, chacune
+  avec son cartouche « n/N » ; la page de garde et le sommaire ; chaque appareil a son folio.colonne ; tous les renvois et
+  toutes les flèches au format folio.colonne (aucune flèche s'il n'y a qu'un folio) ; l'échelle lisible ; la grande
+  feuille Harmotris en bandes et en folios ; la colonne « Folio » de la nomenclature et du bornier remplie ; la page de
+  garde au-dessus du cartouche ; `valider` (textes nettoyés, indice en majuscule, clés de folio valides, export / import).
+  Dans le navigateur : « Dossier, comme un pro » dans Fichier ; la fenêtre (le projet = le titre du schéma, le folio et son
+  titre deviné, les références) tient dans l'écran, cases en 16 px ; l'indice B s'ajoute ; tout est gardé avec le schéma,
+  dans le `.json` et après un rechargement ; l'onglet du dossier : 5 pages A4 paysage (rapport 1,41) à la largeur de
+  l'écran, le bouton d'impression de 44 px, la page de garde complète, le titre choisi du folio, les renvois « 3.x », la
+  référence fabricant et les folios dans la nomenclature ; le PDF fait 5 pages A4 paysage ; onglet bloqué : le dossier est
+  téléchargé ; la station SPBE-C : 4 folios de schéma, l'alerte « U7 à cheval », 10 folios avec les entrées et sorties du
+  module logique et les flèches entre folios. `e2e_hors_ligne.py` ouvre aussi le dossier depuis le disque (logo compris).
 - `e2e_vraies.py` (dans `/tmp/arm`, PC, grand écran, tablette et téléphone, 228 contrôles) : les vraies armoires du labo. La
   SPBE-C : le coffret de confinement (pas l'armoire générique), les 12 postes de la zone 3 dans l'ordre et leurs repères,
   S8 et S6 grisés, la platine (Q0, T1, borniers, modules, contacteurs, Zelio), la zone 1 ; MISE EN ÉNERGIE tenu (KA1
