@@ -1565,7 +1565,9 @@ façons : comme le chariot et la cuve, dans `moteur.js` (section « parties opé
 - lire l'état : `sim.etat().appareils` (bobines alimentées, moteurs : sens, vitesse `w` de −1 à 1, couplage,
   variateur ; automate : entrées, sorties, étapes actives ; variateur : fréquence `fs`) ;
 - avancer le temps : `sim.avancer(ms)`.
-Dans la page, `window.SchemasAtelier` donne accès au schéma et à la simulation en cours.
+Dans la page, `window.SchemasAtelier` donne accès au schéma et à la simulation en cours. Quand rien ne bouge, la
+page ne relit l'état de la simulation que 4 fois par seconde : une action faite de l'extérieur s'y voit en moins
+d'un quart de seconde.
 
 ## Ajouter…
 

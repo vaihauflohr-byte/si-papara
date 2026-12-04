@@ -2232,12 +2232,14 @@
     for (const [id, o] of Object.entries(E.pieces)) { const c = Object.assign({}, o); if (c.w != null) c.w = Math.round(c.w * 8) / 8; if (c.prog != null) c.prog = Math.round(c.prog * 40) / 40; if (c.chauffe != null) c.chauffe = Math.round(c.chauffe * 4) / 4; if (c.f != null) c.f = Math.round(c.f); delete c.pv; delete c.u; delete c.ai3; delete c.mA; delete c.iw; delete c.tLue; delete c.temp; delete c.tvue; delete c.val; delete c.hf; delete c.vol; delete c.prod; delete c.bidon; delete c.dosage; delete c.tour; delete c.tours; delete c.charge; if (c.pres != null) { c.coule = c.pres > 0.05; delete c.pres; } if (c.po) { c.mv = Math.abs(c.vit || 0) * 1000 > 0.02 ? Math.sign(c.vit) : 0; delete c.pos; delete c.niv; delete c.vit; delete c.r; delete c.voitures; } P[id] = c; }
     return JSON.stringify([E.noeuds, E.court, P, E.messages.map((m) => m.texte), E.journal.length, E.defaut]);
   }
+  let tRevu = 0;   // quand rien ne bouge, l'état n'est relu que 4 fois par seconde : une action venue d'ailleurs (SchemasAtelier.simulation()) se voit quand même
   function boucle(ts) {
     rafId = requestAnimationFrame(boucle);
     if (!sim) return;
     const dt = tPrec ? Math.min(250, ts - tPrec) : 16; tPrec = ts;
     const bouge = sim.enMarche() || sim.prochainEvenement() < Infinity || Object.values(simE.pieces).some((o) => o.w);
-    if (!bouge && simSig) { $("sc-horloge").textContent = "t = " + nf(sim.temps() / 1000) + " s"; sim.avancer(dt); CH.tic(sim.temps()); return; }
+    if (!bouge && simSig && ts - tRevu < 250) { $("sc-horloge").textContent = "t = " + nf(sim.temps() / 1000) + " s"; sim.avancer(dt); CH.tic(sim.temps()); return; }
+    tRevu = ts;
     sim.avancer(dt);
     simE = masquer(sim.etat());
     if (pince) { const r = lirePince(); simE.pinceI = r ? r.I : null; }
