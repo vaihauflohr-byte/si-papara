@@ -1,12 +1,14 @@
 /* =====================================================================
-   SI Papara — service worker. Généré par si_papara_appli.py : ne pas modifier à la main.
+   SI Papara — service worker. Généré par si_papara_appli.py.
+   Retouché à la main le 3 déc. 2026 (délais 2,5 s / 2 s et mémoire du réseau lent) : à reporter dans
+   si_papara_appli.py avant de le régénérer, sinon l'appli se remet à attendre quand le réseau rame.
    Grâce à lui, l'appli installée s'ouvre même sans réseau.
    Stratégie : le RÉSEAU D'ABORD, pour que les élèves voient toujours la dernière version
    déposée sur GitHub (dates des DS, nouvelles séries, contenu/calendrier.js corrigé en ligne) ;
-   la copie gardée sur le téléphone ne sert que sans réseau, ou quand il est trop lent.
+   la copie gardée sur le téléphone sert sans réseau, ou dès qu'il met plus de 2,5 s à répondre.
    Les données des élèves (Supabase) ne passent jamais par ici.
    ===================================================================== */
-const VERSION = "2026-12-02T02:40";
+const VERSION = "2026-12-03T22:40";
 const CACHE = "sip-site-v1";
 const COEUR = [
   "./",
@@ -73,7 +75,10 @@ const COEUR = [
   "assets/fonts/ibm-plex-sans-600.woff2",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
 ];
-const DELAI_PAGE = 6000, DELAI_FICHIER = 5000;   // au-delà (réseau très lent), la copie du téléphone répond
+const DELAI_PAGE = 2500, DELAI_FICHIER = 2000;   // au-delà (réseau qui rame), la copie du téléphone répond
+// Une attente dépassée = réseau inutilisable : pendant deux minutes, tout ce qui est gardé répond tout de suite
+// (sinon chaque fichier de la page refait attendre), et la mise à jour continue derrière.
+let lentJusqua = 0;
 
 self.addEventListener("install", (e) => {
   e.waitUntil((async () => {
@@ -121,12 +126,21 @@ self.addEventListener("fetch", (e) => {
     if (r && (r.ok || r.type === "opaque")) { const copie = r.clone(); return caches.open(CACHE).then((c) => c.put(req, copie)); }
   }).catch(() => {}));
   e.respondWith((async () => {
-    try { const r = await course(reseau, page ? DELAI_PAGE : DELAI_FICHIER); if (r) return r; } catch (x) { /* pas de réseau */ }
     const c = await caches.open(CACHE);
-    let garde = await c.match(req, { ignoreSearch: page });
-    const racine = new URL("./", self.registration.scope);
-    if (!garde && page && (url.pathname === racine.pathname || url.pathname === racine.pathname + "index.html"))
-      garde = (await c.match(new URL("index.html", racine).href)) || (await c.match(racine.href));
+    const gardee = async () => {
+      let garde = await c.match(req, { ignoreSearch: page });
+      const racine = new URL("./", self.registration.scope);
+      if (!garde && page && (url.pathname === racine.pathname || url.pathname === racine.pathname + "index.html"))
+        garde = (await c.match(new URL("index.html", racine).href)) || (await c.match(racine.href));
+      return garde;
+    };
+    if (navigator.onLine === false || Date.now() < lentJusqua) { const g = await gardee(); if (g) return g; }
+    try {
+      const r = await course(reseau, page ? DELAI_PAGE : DELAI_FICHIER);
+      if (r) return r;
+      lentJusqua = Date.now() + 120000;
+    } catch (x) { /* pas de réseau */ }
+    const garde = await gardee();
     if (garde) return garde;
     try { return await reseau; } catch (x) { return horsLigne(page); }   // pas de copie : on attend encore le réseau
   })());

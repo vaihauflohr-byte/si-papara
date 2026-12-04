@@ -897,6 +897,8 @@ Rien à configurer : `manifest.webmanifest`, `sw.js` et `assets/appli.js` suffis
 
 Le site n'a pas besoin d'être fini : l'appli affiche le site en ligne. Le service worker va **d'abord au réseau** (les élèves ont toujours la dernière version déposée sur GitHub, `contenu/calendrier.js` compris) ; la copie gardée sur le téléphone ne sert que sans réseau. Les données (Supabase) ne passent jamais par lui. Quand la liste des scripts de `index.html` change, relancer `si_papara_appli.py` (il regénère `sw.js`).
 
+**Réseau qui rame (3 déc. 2026)** : `sw.js` a été retouché à la main — la copie du téléphone répond au bout de 2,5 s pour la page et 2 s pour un fichier (au lieu de 6 s et 5 s), et après une attente dépassée tout ce qui est gardé répond tout de suite pendant deux minutes. Ces réglages (`DELAI_PAGE`, `DELAI_FICHIER`, `lentJusqua`) sont **à reporter dans `si_papara_appli.py`** avant de régénérer `sw.js`.
+
 ## Signalements d'erreurs (à activer une fois)
 
 Dans Supabase : **SQL Editor → New query**, colle tout `supabase/signalements.sql` → **Run**. Rien d'autre dans la base n'est touché (le même bloc est à la fin de `schema.sql` pour une installation neuve).
