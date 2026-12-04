@@ -220,11 +220,11 @@
     const DI = dimJs(), dimV = DI && s.dim && !D.sansCalcul ? DI.valider(s.dim) : null;
     const calc = dimV && dimV.departs.length ? { dim: dimV, res: DI.calculer(dimV) } : null;
     const pUni = calc ? DI.pagesUnifilaire(calc.dim, calc.res, 8) : [], nbU = pUni.length;
-    const noteCols = [{ t: "Circuit", w: 46, b: 1 }, { t: "Ib", w: 14 }, { t: "Protection", w: 36 }, { t: "K", w: 11 }, { t: "Câble (cuivre)", w: 34 }, { t: "Iz", w: 14 },
-      { t: "ΔU cumulée", w: 18 }, { t: "Icc", w: 15 }, { t: "PdC", w: 18 }, { t: "Personnes", w: 36 }, { t: "Sélectivité", w: 35 }];
+    const noteCols = [{ t: "Circuit", w: 42, b: 1 }, { t: "Ib", w: 13 }, { t: "Protection", w: 34 }, { t: "K", w: 10 }, { t: "Câble (cuivre)", w: 32 }, { t: "Iz", w: 13 },
+      { t: "ΔU cumulée", w: 17 }, { t: "Ik3 max", w: 14 }, { t: "Ik min au bout", w: 20 }, { t: "PdC", w: 15 }, { t: "Personnes", w: 33 }, { t: "Sélectivité", w: 34 }];
     const note = calc ? DI.noteCalcul(calc.dim, calc.res) : [];
-    const noteRows = note.map((x) => (x.erreur ? [(x.sous ? "› " : "") + x.nom, "", x.erreur, "", "", "", "", "", "", "", ""]
-      : [(x.sous ? "› " : "") + x.nom, x.ib + " A", x.prot, x.k, x.cable, x.iz + " A", x.du + " %", x.icc ? x.icc + " kA" : "", x.pdc, x.pers, x.selec]));
+    const noteRows = note.map((x) => (x.erreur ? [(x.sous ? "› " : "") + x.nom, "", x.erreur, "", "", "", "", "", "", "", "", ""]
+      : [(x.sous ? "› " : "") + x.nom, x.ib + " A", x.prot, x.k, x.cable, x.iz + " A", x.du + " %", x.icc ? x.icc + " kA" : "", x.ikmin ? x.ikmin.replace(/ (✓|✗)$/, " kA $1") : "", x.pdc, x.pers, x.selec]));
     const pNote = calc ? paginer(noteCols, noteRows) : [];
     // le folio et la colonne d'un point de la feuille (en pas)
     const bande = (y) => { for (let j = 0; j < C.bandes.length - 1; j++) if (y < C.bandes[j + 1]) return j; return Math.max(0, C.bandes.length - 2); };

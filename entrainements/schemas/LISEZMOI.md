@@ -657,12 +657,15 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
 12 quater. **Courts-circuits et sélectivité** (`protections.js` ; Fichier, trois exercices dans « Défis », liens `#icc` et
    `#icc=<id>`) — BTS : épreuve E4, C8 dimensionner, C9 choisir les constituants. Une installation en deux étages :
    transformateur HTA/BT → câble C1 → TGBT (disjoncteur Q1) → câble C2 → tableau (disjoncteur Q2). **Icc triphasé par la
-   méthode des impédances** : Icc = U20 / (√3 · Z), U20 = 410 V ; réseau amont 500 MVA ; transformateur Z = Ucc · U20² / Sn
-   (Ucc 4 % jusqu'à 630 kVA, 6 % au-delà), R = 0,29 Z, X = 0,957 Z ; câble cuivre R = 0,0225 L / S, X = 0,08 mΩ/m (les
-   valeurs du calcul des câbles). **Pouvoir de coupure** : au moins l'Icc à l'endroit du disjoncteur, valeur du catalogue
+   méthode des impédances**, comme Caneco et le « Calcul de l'installation » (depuis le 4 décembre) : Icc = 1,1 × 400 /
+   (√3 · Z) ; réseau amont 500 MVA (Z = 1,1 × 420² / Pcc, X = 0,995 Z, R = 0,1 X) ; transformateur Z = Ucc · 420² / Sn
+   (Ucc 4 % jusqu'à 630 kVA, 6 % au-delà ; 420 V, la tension à vide), R = 0,31 Z, X = 0,95 Z (ce que prend Caneco sans les
+   pertes du constructeur) ; câble cuivre à 20 °C R = 0,01851 L / S, X = 0,08 mΩ/m. Les réponses faites avec la méthode
+   des sujets de BTS (guide Schneider : U20 = 410 V, R = 0,29 Z, X = 0,957 Z, ρ = 0,0225 ; environ 5 % de moins) sont
+   acceptées aussi (`r.bts` : ses Icc, ses pouvoirs de coupure, sa sélectivité). **Pouvoir de coupure** : au moins l'Icc à l'endroit du disjoncteur, valeur du catalogue
    juste au-dessus (4,5 · 6 · 10 · 15 · 25 · 36 · 50 · 70 · 100 kA). **Sélectivité** jusqu'à l'Icc du tableau : en
    surcharge In amont ≥ 1,6 In aval ; en court-circuit, limite = seuil magnétique bas de l'amont (B 3 In, C 5 In,
-   D 10 In) : totale si l'Icc reste dessous, partielle sinon, nulle si les seuils se chevauchent ; amont temporisé :
+   D 10 In ; seuils hauts 5, 10, 20 In) : totale si l'Icc reste dessous, partielle sinon, nulle si les seuils se chevauchent ; amont temporisé :
    totale. **Dessins** : le schéma unifilaire avec l'Icc écrit à chaque étage (et « ✗ trop faible » sous un disjoncteur),
    les **courbes de déclenchement** des deux disjoncteurs en échelles logarithmiques (bandes entre bord rapide et bord
    lent), la ligne de l'Icc et celle de la limite de sélectivité. Page libre : tout se règle, les résultats suivent
@@ -827,35 +830,59 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    (module `schemas-dim-<id>`, colonne « Câbles » de la page « Atelier schémas » du professeur). Le professeur donne
    son propre calcul en exercice : « Professeur : donner ce calcul en exercice » (titre, puis le lien `#cables=z…` :
    les données seulement ; module `schemas-dim-p<empreinte>`). `#cables` ouvre le calcul, `#cables=pompage` un exercice.
-   **Les courts-circuits et les personnes** (3 décembre) : chaque départ a aussi sa **courbe** (B, C, D : seuils 3-5,
-   5-10, 10-20 In) et peut avoir un **différentiel** (30 ou 300 mA). L'outil calcule, pas à pas : l'**Icc** là où est la
-   protection (méthode des impédances du guide UTE C 15-105 : réseau HTA Za = U20² / Scc, Xa = 0,995 Za, Ra = 0,1 Xa ;
-   transformateur Zt = ucc U20² / Sn, Rt = Pcu U20² / Sn², Xt = √(Zt² − Rt²) ; câble R = ρ0 L / S avec ρ0 = 0,01851 à
-   20 °C, le court-circuit le plus fort, X = 0,08 mΩ/m ; Icc = 410 / (√3 Z)) et le **pouvoir de coupure** (le premier
-   de 3, 4,5, 6, 10, 15… 150 kA au moins égal ; fusibles gG : 100 kA) ; la **protection des personnes** : TT, le
-   différentiel du départ ou le général doit couper avant 50 V (IΔn ≤ 50 / RA) ; TN, la **longueur maximale protégée**
-   (méthode conventionnelle : Lmax = 0,8 U0 S / (ρ (1 + m) Im), ρ = 0,0225, m = S / SPE, Im = 5, 10, 20 In) ; IT au
-   second défaut : × √3 / 2 sans neutre (moteurs, chauffage), × 1 / 2 avec ; un différentiel sur le départ protège
-   quand le câble est trop long ; fusibles : « la longueur se lit chez le fabricant » ; la **sélectivité** avec la
-   protection en amont (Q0, ou celle du tableau divisionnaire) : In amont ≥ 1,6 In, totale si l'Icc reste sous le seuil
-   magnétique bas de l'amont, partielle sinon (jusqu'à ce seuil). Le récepteur « **Tableau divisionnaire** » : ses
-   départs (12 au plus, un seul étage) sont dans sa carte (« Ajouter un départ dans ce tableau ») ; son câble se calcule
-   avec leur bilan (Boucherot, son ks), sa chute de tension s'ajoute à la leur, son Icc est celui de ses départs ; il
-   redevient un autre récepteur sans perdre ses départs (le temps de la page). Sous les départs : **l'installation**
-   (Icc aux bornes du transformateur ou au point de livraison, au tableau principal, aux tableaux divisionnaires ; la
-   charge du transformateur ; « À revoir : … (pouvoir de coupure, protection des personnes) » ; le pas à pas) ; le
-   **schéma unifilaire** montre le poste ou le réseau, le régime de neutre, Q0 et son PdC, l'Icc des jeux de barres, le
-   calibre, la courbe et le PdC de chaque protection, les tableaux divisionnaires et leurs départs (Q2.1…) ; la **note
-   de calcul** (une ligne par circuit : Ib, protection, K, câble, Iz, ΔU cumulée, Icc, PdC, personnes, sélectivité) ;
-   « Charger un exemple » : un atelier et son poste 250 kVA (TN), avec un tableau divisionnaire. Dans le **dossier** :
-   le schéma unifilaire après le sommaire (coupé en pages de 8 départs au plus, entre deux départs, « → folio n » au
-   bout du jeu de barres), la note de calcul à la fin ; la fenêtre du dossier a une case pour l'en retirer
-   (`schema.dossier.sansCalcul`). Les exercices (Défis, lien du professeur) demandent toujours Ib, In, K, I'z, S, ΔU :
-   les courts-circuits, la note de calcul et l'installation se montrent à la fin. Les anciens calculs se relisent
-   (source et régime par défaut).
-   Pas dans l'outil : la contrainte thermique des câbles (I²t), la sélectivité par les tables des fabricants, câbles
-   enterrés (lettre D), aluminium, plusieurs câbles par phase, neutre chargé (Kn). L'outil « Courts-circuits et
-   sélectivité » (`protections.js`) reste un exercice à part (son câble : ρ = 0,0225, sa courbe D : 10-14 In).
+   **Les courts-circuits et les personnes**, avec les règles de Caneco (3 décembre, refait le 4 décembre : « est-ce que
+   le site calcule les mêmes choses que Caneco ? ») : chaque départ a aussi sa **courbe** (B, C, D : seuils 3-5, 5-10,
+   10-20 In) et peut avoir un **différentiel** (30 ou 300 mA) ; l'installation a sa **fréquence** (50 Hz, ou 60 Hz pour la
+   Polynésie : les réactances des câbles × 1,2, comme Caneco). Les règles sont celles de Caneco BT (NF C 15-100, guide
+   FD C 15-500 de 2020, d'après le rapport CENELEC TR 50480), retrouvées sur deux vraies notes de calcul Caneco BT 2023
+   et vérifiées par le **banc de comparaison** `outils/caneco` (53 valeurs, toutes identiques au chiffre affiché par
+   Caneco). Méthode des impédances, en mΩ : réseau HTA ZQ = c × UrT² / S"kQ (c = 1,1 pour les courants maximaux, 1 pour
+   les minimaux ; XQ = 0,995 ZQ, RQ = 0,1 XQ) ; transformateur ZT = ucc × UrT² / Sn, RT = Pcu × UrT² / Sn²,
+   XT = √(ZT² − RT²), UrT = 420 V (1,05 × 400 V) ; couplage Dyn : la boucle phase-neutre voit le transformateur et les
+   2/3 du réseau HTA ; câble R = ρ L / S, X = 0,08 mΩ/m. Un « nœud » (`zSource`, `ajouterCable`) garde les impédances de
+   cinq boucles : une phase et phase + neutre à 20 °C (ρ0 = 0,01851) pour les courants maximaux, une phase, phase +
+   neutre et phase + PE avec les conducteurs chauds (ρ1 = 1,28 ρ0 en PR, 1,20 ρ0 en PVC) pour les minimaux. Les courants
+   (`iksDe`) : Ik3 max = 1,1 × 400 / (√3 Z), Ik2 max = 1,1 × 400 / (2 Z), Ik1 max = 1,1 × 230,9 / Z(phase + neutre) ;
+   Ik2 min = 0,9 × 400 / (2 Z), Ik1 min = 0,9 × 230,9 / Z(phase + neutre), If = α × 0,9 × 230,9 / Z(phase + PE) (α = 1 en
+   TN ; IT, second défaut : 0,86 sans neutre, 0,5 avec). Le **pouvoir de coupure** : au moins l'Ik3 max du jeu de barres
+   (3, 4,5, 6, 10, 15… 150 kA ; fusibles gG : 100 kA). La **protection contre les courts-circuits** (nouveau) : le plus
+   petit court-circuit au bout du câble (Ik1 min si le neutre est distribué, Ik2 min sinon) doit dépasser le seuil
+   magnétique haut Im (5, 10, 20 In), sinon le disjoncteur ne coupe pas tout de suite ; la **protection des personnes** :
+   TT, le différentiel du départ ou le général doit couper avant 50 V (IΔn ≤ 50 / RA) ; TN et IT, If au bout ≥ Im. La
+   **longueur maximale protégée** est celle où Ik min (ou If) vaut Im (`lmaxBoucle`) ; la méthode conventionnelle des
+   sujets de BTS (0,8 U0 S / (ρ (1 + m) Im), ρ = 0,0225, sans l'amont) est écrite à côté, pour comparer (elle trouve
+   plus long). Comme Caneco (« dimensionné sur In, ΔU et CC »), **la section monte** aussi tant que le magnétique ne
+   couperait pas au bout (courts-circuits ; défaut d'isolement en TN et IT quand le départ n'a pas de différentiel) ; le
+   pas à pas dit pourquoi (« Court-circuit au bout avec 2,5 mm² : Ik min = 241 A < Im = 250 A ✗ : section au-dessus »),
+   l'aide de l'élève aussi. La **chute de tension** prend aussi ρ1 (0,0237 en PR, 0,0222 en PVC) et U0 = 400 / √3 ;
+   l'élève qui la fait avec la formule des sujets de BTS (0,0225 et 230 V) a juste aussi (`dUpBts`) ; les trois
+   exercices sont réglés pour que les deux formules donnent la même section (l'éclairage du bâtiment est passé de 70 à
+   60 m). Le **conducteur de protection** : dans un câble multiconducteur (poses en câble, jusqu'à 50 mm² : 5G25…), la
+   même section que les phases ; en fils ou en câbles à un conducteur, la section minimale de la norme. Fusibles : Ik
+   min est donné, à comparer à la courbe du fusible ; « la longueur se lit chez le fabricant ». La **sélectivité** avec
+   la protection en amont (Q0, ou celle du tableau divisionnaire) : In amont ≥ 1,6 In, totale si l'Ik3 max reste sous
+   le seuil magnétique bas de l'amont, partielle sinon (jusqu'à ce seuil). Le récepteur « **Tableau divisionnaire** » :
+   ses départs (12 au plus, un seul étage) sont dans sa carte (« Ajouter un départ dans ce tableau ») ; son câble se
+   calcule avec leur bilan (Boucherot, son ks), sa chute de tension s'ajoute à la leur, son Ik3 max est celui de ses
+   départs ; il redevient un autre récepteur sans perdre ses départs (le temps de la page). Sous les départs :
+   **l'installation** (Ik3 max aux bornes du transformateur ou au point de livraison, au tableau principal, aux tableaux
+   divisionnaires ; « Mêmes règles que Caneco BT » ; la charge du transformateur ; « À revoir : … (pouvoir de coupure,
+   court-circuit trop faible au bout, protection des personnes) » ; le pas à pas, avec la méthode) ; le **schéma
+   unifilaire** montre le poste ou le réseau, la fréquence, le régime de neutre, Q0 et son PdC, l'Ik3 max des jeux de
+   barres, le calibre, la courbe et le PdC de chaque protection, les tableaux divisionnaires et leurs départs (Q2.1…) ;
+   la **note de calcul** (une ligne par circuit : Ib, protection, K, câble, Iz, ΔU cumulée, Ik3 max, Ik min au bout ✓ ou
+   ✗, PdC, personnes, sélectivité) ; « Charger un exemple » : un atelier et son poste 250 kVA (TN), avec un tableau
+   divisionnaire. Dans le **dossier** : le schéma unifilaire après le sommaire (coupé en pages de 8 départs au plus,
+   entre deux départs, « → folio n » au bout du jeu de barres), la note de calcul à la fin ; la fenêtre du dossier a une
+   case pour l'en retirer (`schema.dossier.sansCalcul`). Les exercices (Défis, lien du professeur) demandent toujours
+   Ib, In, K, I'z, S, ΔU : les courts-circuits, la note de calcul et l'installation se montrent à la fin. Les anciens
+   calculs se relisent (source, régime et fréquence par défaut).
+   Pas dans l'outil (Caneco les fait avec les catalogues des fabricants) : la contrainte thermique des câbles (I²t), les
+   courbes des fusibles, la sélectivité par les tables des fabricants, l'impédance des disjoncteurs eux-mêmes (Caneco
+   l'ajoute quand son catalogue la donne : moins de 1 % sur les Ik min), câbles enterrés (lettre D), aluminium, plusieurs
+   câbles par phase, neutre chargé (Kn). Les notes de calcul de Caneco 5 (référentiel de 2003, encore utilisé par des
+   bureaux d'études) donnent d'autres Ik min : ce n'est pas le même guide. L'outil « Courts-circuits et sélectivité »
+   (`protections.js`) suit les mêmes règles depuis le 4 décembre.
 18. **En direct** : quand l'élève est connecté au site, l'atelier envoie son schéma quand il change (au plus toutes les
    10 s, `pousserDirect`) avec ce qu'il fait (`infoDirect` : `quoi` « Défi 3 : … », `sim`, `n`, `f`, `doc`), et un signe de
    vie toutes les 30 s tant que la page est visible (`SIP.api.directPousser`, `supabase/direct.sql`). Il s'arrête tout seul
@@ -1937,20 +1964,28 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
 - `t_dim.js` (Node, dans `/tmp/dim`) : les trois exercices calculés à la main (Ib, In, K, I'z, sections, chutes de
   tension, Boucherot, cumul arrivée + départ, poste privé), désignation des câbles et PE, cas limites (plus de 630 A,
   aucune section), lecture sûre, les moteurs du schéma, la vérification des réponses et ses aides, les étapes,
-  l'unifilaire (masqué ou non), `SchemasModele.valider` qui garde le calcul ; l'installation (3 décembre, 64 contrôles en
-  tout) : transformateur 400 kVA calculé à la main (Za 0,336, Zt 16,81, Rt 4,83, Xt 16,10 mΩ, Icc 13,81 kA), réseau public,
-  câble R = 0,01851 L / S, ucc et Pcu du tableau, valeurs par défaut, Lmax en TN (61 m pour 10 A C en 1,5 mm² ; 31,9 m
-  pour des prises 16 A D en 2,5 mm² : ✗, puis ✓ avec un différentiel 30 mA), IT (× 1/2 avec neutre, × √3/2 sans), TT
-  (300 mA avec RA 30 Ω ✓, RA 200 Ω ✗, 30 mA ✓), pouvoir de coupure (3,06 kA → 4,5 kA ; fusibles 100 kA), sélectivité
-  partielle jusqu'à 5 × 80 A, tableau divisionnaire (bilan avec ks, chute de tension cumulée, Icc qui baisse, sélectivité
-  avec sa protection, pas de tableau dans un tableau, sans départ : le dire), charge du transformateur, note de calcul,
-  étapes de l'installation, unifilaire, un ancien calcul relu ;
+  l'unifilaire (masqué ou non), `SchemasModele.valider` qui garde le calcul ; l'installation (règles de Caneco depuis le
+  4 décembre, 88 contrôles en tout) : chutes de tension refaites à la main avec ρ1 = 1,28 ρ0 et U0 = 400 / √3 (et la
+  formule des sujets de BTS, acceptée aussi ; les trois exercices donnent la même section avec les deux formules) ;
+  transformateur 400 kVA calculé à la main (ZQ 0,388, ZT 17,64, RT 5,07, XT 16,89 mΩ, Ik3 max 14,10 kA ; Ik2 min avec le
+  réseau HTA à c = 1 ; Ik1 max en Dyn), réseau public, câble R = 0,01851 L / S, PE (25 mm² dans un câble 5G25, 16 mm² en
+  fils), valeurs par défaut, TN : If et Lmax refaits à la main (10 A C en 1,5 mm² : 54 m, la méthode conventionnelle dit
+  61 m), IT (If × 0,5 avec neutre, × 0,86 sans), des prises 16 A D à 40 m (2,5 mm² ne fait pas couper le magnétique →
+  4 mm², même avec un différentiel), un moteur à 80 m en TN (If < Im en 1,5 mm² → 2,5 mm², sauf avec un différentiel), TT
+  (300 mA avec RA 30 Ω ✓, RA 200 Ω ✗, 30 mA ✓), pouvoir de coupure (3,27 kA → 4,5 kA ; fusibles 100 kA, leur Ik min
+  donné), sélectivité partielle jusqu'à 5 × 80 A, tableau divisionnaire (bilan avec ks, chute de tension cumulée, Ik3 max
+  qui baisse, Ik min < Ik3 max, sélectivité avec sa protection, pas de tableau dans un tableau, sans départ : le dire),
+  le calcul des départs = `ajouterCable` + `iksDe` (le cœur du banc Caneco), charge du transformateur, note de calcul
+  (Ik min vérifié), étapes de l'installation (6, avec la méthode), unifilaire (50 Hz), 60 Hz, un ancien calcul relu ;
+- `outils/caneco/banc.js` (Node, dans le dépôt) : le banc de comparaison avec Caneco (voir `outils/caneco/LISEZMOI.md`) ;
 - `e2e_installation.py` (Playwright, PC et téléphone, mode démo, 38 contrôles) : le menu (« Calcul de l'installation »,
   « Une étape possible ») ; la section L'installation (réseau public : Icc 10 kA, TT, RA, 300 mA) ; « Charger un
-  exemple » (poste 250 kVA, TN : 8,7 kA aux bornes, 4,44 kA au tableau, le tableau atelier, rien à revoir, le pas à pas) ;
-  le tableau divisionnaire (ks, 4 départs dedans, Boucherot, Icc 0,69 kA, sélectivité « non » avec Q2) ; l'unifilaire et
-  la note de calcul (9 lignes, 4 en retrait) ; 400 kVA (ucc et Pcu suivent, 13,81 kA) ; courbe D à 60 m → « À revoir »,
-  puis le différentiel 30 mA ; TT avec RA 200 Ω, puis le général à 30 mA ; ajouter et supprimer un départ du tableau ;
+  exemple » (poste 250 kVA, TN : Ik3 max 8,88 kA aux bornes, 4,67 kA au tableau, le tableau atelier, « Mêmes règles que
+  Caneco », rien à revoir, le pas à pas) ; le tableau divisionnaire (ks, 4 départs dedans, Boucherot, 2,5 mm² qui ne
+  fait pas couper le magnétique → 5G4, Ik3 max 4,67 kA, Ik min 0,36 kA, sélectivité « non » avec Q2 pour le tour) ;
+  l'unifilaire (50 Hz, Ik3 max des tableaux) et la note de calcul (9 lignes, 4 en retrait, les colonnes Ik3 max et Ik min
+  au bout) ; 400 kVA (ucc et Pcu suivent, 14,1 kA) ; courbe D à 60 m → la section monte jusqu'à 16 mm² (4 et 6 mm² ne
+  font pas couper le magnétique, 10 mm² pas sur un défaut), puis 10 mm² avec un différentiel 30 mA ; TT avec RA 200 Ω, puis le général à 30 mA ; ajouter et supprimer un départ du tableau ;
   le tableau devenu moteur puis redevenu tableau ; imprimer ; gardé et relu ; le dossier (unifilaire après le sommaire,
   note de calcul à la fin, la case qui les retire : 2 folios de moins) ; l'exercice du professeur (54 cases, les
   départs du tableau cachés dans l'unifilaire, rien des courts-circuits avant la fin, puis la note et l'installation) ;

@@ -2,14 +2,17 @@
    Atelier schémas — COURTS-CIRCUITS ET SÉLECTIVITÉ (aucun accès à la page : marche aussi dans Node)
    BTS Électrotechnique, épreuve E4 (C8 dimensionner, C9 choisir les constituants). Une installation en deux étages :
      transformateur HTA/BT → câble C1 → TGBT (disjoncteur Q1) → câble C2 → tableau divisionnaire (disjoncteur Q2).
-   - Courant de court-circuit triphasé par la méthode des impédances (guide UTE C 15-105, guide Schneider) :
-       Icc = U20 / (√3 · Z), U20 = 410 V ; réseau amont 500 MVA (X = U20² / Pcc) ;
-       transformateur : Z = Ucc · U20² / Sn (Ucc = 4 % jusqu'à 630 kVA, 6 % au-delà), R = 0,29 Z, X = 0,957 Z ;
-       câble en cuivre : R = ρ L / S avec ρ = 0,0225 Ω·mm²/m, X = 0,08 mΩ/m (les valeurs du calcul des câbles).
+   - Courant de court-circuit triphasé maximal par la méthode des impédances, comme Caneco BT (guide FD C 15-500) et le
+     « Calcul de l'installation » :
+       Icc = 1,1 × 400 / (√3 · Z) ; réseau amont 500 MVA (ZQ = 1,1 × UrT² / Pcc, XQ = 0,995 ZQ, RQ = 0,1 XQ), UrT = 420 V ;
+       transformateur : Z = Ucc · UrT² / Sn (Ucc = 4 % jusqu'à 630 kVA, 6 % au-delà), R = 0,31 Z, X = 0,95 Z (les valeurs
+       que prend Caneco sans données du constructeur) ; câble en cuivre à 20 °C : R = ρ0 L / S, ρ0 = 0,01851 Ω·mm²/m,
+       X = 0,08 mΩ/m. La méthode des sujets de BTS (guide Schneider : U20 = 410 V, R = 0,29 Z, ρ = 0,0225) donne environ
+       5 % de moins : les réponses faites avec elle sont acceptées aussi.
    - Pouvoir de coupure : PdC ≥ Icc à l'endroit où le disjoncteur est posé (Q1 au TGBT, Q2 au tableau divisionnaire).
    - Sélectivité entre Q1 (amont) et Q2 (aval), jusqu'à l'Icc du tableau divisionnaire :
        surcharge : In amont ≥ 1,6 × In aval ;
-       court-circuit : limite Is = seuil magnétique bas de l'amont (courbe B : 3 In, C : 5 In, D : 10 In) ;
+       court-circuit : limite Is = seuil magnétique bas de l'amont (courbe B : 3 à 5 In, C : 5 à 10 In, D : 10 à 20 In) ;
        Icc ≤ Is : totale ; sinon partielle jusqu'à Is ; amont temporisé (court retard) : totale ;
        seuil bas de l'amont sous le seuil haut de l'aval : nulle en court-circuit.
    - Les dessins : le schéma unifilaire avec l'Icc écrit à chaque étage ; les courbes de déclenchement des deux
@@ -17,12 +20,13 @@
    ===================================================================== */
 (function (g) {
   "use strict";
-  const U20 = 410, R3 = Math.sqrt(3), RHO = 0.0225, LAMBDA = 0.00008, PCC = 500e6;
+  const U = 400, URT = 420, CMAX = 1.1, R3 = Math.sqrt(3), RHO0 = 0.01851, LAMBDA = 0.00008, PCC = 500e6;
+  const U20 = 410, RHO_BTS = 0.0225;   // la méthode des sujets de BTS (guide Schneider), pour accepter aussi ses résultats
   const TRANSFOS = [100, 160, 250, 400, 630, 800, 1000, 1250];
   const SECTIONS = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240, 300];
   const CALIBRES = [10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 400, 630, 800, 1000, 1250, 1600];
   const PDC = [4.5, 6, 10, 15, 25, 36, 50, 70, 100];
-  const COURBES = { B: [3, 5], C: [5, 10], D: [10, 14] };
+  const COURBES = { B: [3, 5], C: [5, 10], D: [10, 20] };
   const ucc = (Sn) => (Sn <= 630 ? 4 : 6);
   const fr = (x, d) => Number(x).toLocaleString("fr-FR", { maximumFractionDigits: d == null ? 2 : d, minimumFractionDigits: 0 });
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -39,22 +43,29 @@
 
   /* ---------- le calcul ---------- */
   function calculer(inst) {
-    const i = valider(inst), Xa = (U20 * U20) / PCC, ZT = ((ucc(i.Sn) / 100) * U20 * U20) / (i.Sn * 1000), RT = 0.29 * ZT, XT = 0.957 * ZT;
-    const R1 = (RHO * i.L1) / i.S1, X1 = LAMBDA * i.L1, R2 = (RHO * i.L2) / i.S2, X2 = LAMBDA * i.L2;
-    const pt = (R, X) => { const Z = Math.hypot(R, X); return { R, X, Z, Icc: U20 / (R3 * Z) }; };
-    const T = pt(RT, Xa + XT), A = pt(RT + R1, Xa + XT + X1), B = pt(RT + R1 + R2, Xa + XT + X1 + X2);
+    const i = valider(inst), Za = (CMAX * URT * URT) / PCC, Xa = 0.995 * Za, Ra = 0.1 * Xa;
+    const ZT = ((ucc(i.Sn) / 100) * URT * URT) / (i.Sn * 1000), RT = 0.31 * ZT, XT = 0.95 * ZT;
+    const R1 = (RHO0 * i.L1) / i.S1, X1 = LAMBDA * i.L1, R2 = (RHO0 * i.L2) / i.S2, X2 = LAMBDA * i.L2;
+    const pt = (R, X) => { const Z = Math.hypot(R, X); return { R, X, Z, Icc: (CMAX * U) / (R3 * Z) }; };
+    const T = pt(Ra + RT, Xa + XT), A = pt(Ra + RT + R1, Xa + XT + X1), B = pt(Ra + RT + R1 + R2, Xa + XT + X1 + X2);
+    // les mêmes courants avec la méthode des sujets de BTS (U20 = 410 V, R = 0,29 Z, X = 0,957 Z, ρ = 0,0225)
+    const bts = (() => {
+      const xa = (U20 * U20) / PCC, zt = ((ucc(i.Sn) / 100) * U20 * U20) / (i.Sn * 1000), rt = 0.29 * zt, xt = 0.957 * zt, r1 = (RHO_BTS * i.L1) / i.S1, r2 = (RHO_BTS * i.L2) / i.S2;
+      const icc = (R, X) => U20 / (R3 * Math.hypot(R, X));
+      return { A: icc(rt + r1, xa + xt + X1), B: icc(rt + r1 + r2, xa + xt + X1 + X2) };
+    })();
     const seuils = (q) => ({ bas: COURBES[q.courbe][0] * q.In, haut: COURBES[q.courbe][1] * q.In });
     const m1 = seuils(i.q1), m2 = seuils(i.q2);
     const pdcMin = (Icc) => PDC.find((p) => p * 1000 >= Icc) || null;
     const sel = { surcharge: i.q1.In >= 1.6 * i.q2.In - 1e-9, rapport: i.q1.In / i.q2.In, Is: m1.bas };
-    sel.type = i.q1.tempo ? "totale" : m1.bas <= m2.haut ? "nulle" : B.Icc <= m1.bas ? "totale" : "partielle";
-    if (sel.type === "totale" && !sel.surcharge) sel.type = "partielle";   // les deux déclenchent en surcharge
+    const typeSel = (Icc) => { const t = i.q1.tempo ? "totale" : m1.bas <= m2.haut ? "nulle" : Icc <= m1.bas ? "totale" : "partielle"; return t === "totale" && !sel.surcharge ? "partielle" : t; };   // en surcharge, les deux déclenchent
+    sel.type = typeSel(B.Icc); bts.sel = typeSel(bts.B); bts.pdc1 = pdcMin(bts.A); bts.pdc2 = pdcMin(bts.B);
     sel.pourquoi = i.q1.tempo ? "Q1 est temporisé (court retard) : il laisse à Q2 le temps de couper, quel que soit le courant."
       : m1.bas <= m2.haut ? `Le seuil magnétique de Q1 (à partir de ${fr(m1.bas, 0)} A) est sous celui de Q2 (jusqu'à ${fr(m2.haut, 0)} A) : sur un court-circuit, les deux peuvent déclencher.`
       : !sel.surcharge ? `En surcharge, les calibres sont trop proches (${fr(i.q1.In, 0)} A pour ${fr(i.q2.In, 0)} A : il faut au moins 1,6 fois) : les deux peuvent déclencher.`
       : B.Icc <= m1.bas ? `Le plus fort court-circuit derrière Q2 (${fr(B.Icc / 1000, 1)} kA) reste sous le seuil magnétique de Q1 (${fr(m1.bas, 0)} A) : seul Q2 coupe.`
       : `Jusqu'à ${fr(m1.bas, 0)} A, seul Q2 coupe. Au-delà (jusqu'à ${fr(B.Icc / 1000, 1)} kA), Q1 déclenche aussi : tout ce qu'il alimente est coupé.`;
-    return { inst: i, ucc: ucc(i.Sn), Xa, ZT, RT, XT, R1, X1, R2, X2, T, A, B, m1, m2, pdc1: pdcMin(A.Icc), pdc2: pdcMin(B.Icc), ok1: i.q1.pdc * 1000 >= A.Icc, ok2: i.q2.pdc * 1000 >= B.Icc, sel };
+    return { inst: i, ucc: ucc(i.Sn), Za, Xa, Ra, ZT, RT, XT, R1, X1, R2, X2, T, A, B, m1, m2, pdc1: pdcMin(A.Icc), pdc2: pdcMin(B.Icc), ok1: i.q1.pdc * 1000 >= A.Icc, ok2: i.q2.pdc * 1000 >= B.Icc, sel, bts };
   }
 
   /* ---------- courbes de déclenchement : temps (s) en fonction du courant (A), bord rapide et bord lent ---------- */
@@ -93,12 +104,12 @@
     const barre = (y, nom, pt, k) => `<path d="M${x - 46} ${y}H${x + 46}" class="pr-barre"/>` + T(x - 52, y + 4, nom, "pr-t", "end") + `<g class="pr-icc-e"><rect x="${x + 54}" y="${y - 11}" width="118" height="21" rx="5"/>${T(x + 113, y + 4, c[k] ? "Icc = ? kA" : `Icc = ${fr(pt.Icc / 1000, 1)} kA`, c[k] ? "pr-q" : "pr-tk", "middle")}</g>`;
     return `<svg viewBox="0 0 300 372" class="pr-uni" role="img" aria-label="Schéma unifilaire de l'installation">
       <path d="M${x} 6V20" class="pr-f"/><circle cx="${x}" cy="31" r="11" class="pr-f"/><circle cx="${x}" cy="45" r="11" class="pr-f"/><path d="M${x} 56V96" class="pr-f"/>
-      ${T(x + 18, 34, `${fr(i.Sn, 0)} kVA · 20 kV / 410 V`)}${T(x + 18, 48, `Ucc ${r.ucc} % · Icc ${fr(r.T.Icc / 1000, 1)} kA à ses bornes`, "pr-d")}${T(x + 8, 80, `C1 : ${fr(i.L1, 0)} m · ${fr(i.S1, 1)} mm² cuivre`, "pr-d")}
+      ${T(x + 18, 34, `${fr(i.Sn, 0)} kVA · 20 kV / 400 V`)}${T(x + 18, 48, `Ucc ${r.ucc} % · Icc ${fr(r.T.Icc / 1000, 1)} kA à ses bornes`, "pr-d")}${T(x + 8, 80, `C1 : ${fr(i.L1, 0)} m · ${fr(i.S1, 1)} mm² cuivre`, "pr-d")}
       ${barre(96, "TGBT", r.A, "A")}<path d="M${x} 96V110" class="pr-f"/>${dj(126, "Q1", i.q1, r.ok1, "p1")}<path d="M${x} 144V206" class="pr-f"/>${T(x + 8, 180, `C2 : ${fr(i.L2, 0)} m · ${fr(i.S2, 1)} mm² cuivre`, "pr-d")}
       ${barre(206, "Tableau", r.B, "B")}<path d="M${x} 206V220" class="pr-f"/>${dj(236, "Q2", i.q2, r.ok2, "p2")}<path d="M${x} 254V300" class="pr-f"/>
       <rect x="${x - 16}" y="300" width="32" height="26" rx="3" class="pr-f"/>${T(x, 317, "M", "pr-ref", "middle")}${T(x + 24, 317, "récepteur", "pr-d")}
       <path d="M${x - 9} 262l18 14M${x - 9} 276l18 -14" class="pr-cc"/>${T(x + 16, 274, "court-circuit le plus fort derrière Q2", "pr-d")}
-      ${T(8, 362, "Réseau amont : 500 MVA. U20 = 410 V.", "pr-d")}
+      ${T(8, 362, "Réseau amont : 500 MVA. Icc = 1,1 × 400 / (√3 Z).", "pr-d")}
     </svg>`;
   }
 
@@ -106,11 +117,11 @@
   function etapes(r) {
     const i = r.inst, m = (v) => fr(v * 1000, 2) + " mΩ";
     return [
-      `Réseau amont : X = U20² / Pcc = 410² / 500 000 000 = ${m(r.Xa)}.`,
-      `Transformateur : Z = Ucc × U20² / Sn = ${r.ucc} % × 410² / ${fr(i.Sn * 1000, 0)} = ${m(r.ZT)} ; R = 0,29 Z = ${m(r.RT)} ; X = 0,957 Z = ${m(r.XT)}.`,
-      `Câble C1 : R = ρ L / S = 0,0225 × ${fr(i.L1, 0)} / ${fr(i.S1, 1)} = ${m(r.R1)} ; X = 0,08 mΩ/m × ${fr(i.L1, 0)} = ${m(r.X1)}.`,
-      `Au TGBT : R = ${m(r.A.R)}, X = ${m(r.A.X)}, Z = √(R² + X²) = ${m(r.A.Z)} ; <b>Icc = 410 / (√3 × Z) = ${fr(r.A.Icc / 1000, 1)} kA</b>.`,
-      `Câble C2 : R = 0,0225 × ${fr(i.L2, 0)} / ${fr(i.S2, 1)} = ${m(r.R2)} ; X = ${m(r.X2)}.`,
+      `Réseau amont : Z = 1,1 × UrT² / Pcc = 1,1 × 420² / 500 000 000 = ${m(r.Za)} ; X = 0,995 Z = ${m(r.Xa)} ; R = 0,1 X = ${m(r.Ra)}.`,
+      `Transformateur : Z = Ucc × UrT² / Sn = ${r.ucc} % × 420² / ${fr(i.Sn * 1000, 0)} = ${m(r.ZT)} ; R = 0,31 Z = ${m(r.RT)} ; X = 0,95 Z = ${m(r.XT)} (UrT = 420 V, la tension à vide).`,
+      `Câble C1 (cuivre à 20 °C) : R = ρ0 L / S = 0,01851 × ${fr(i.L1, 0)} / ${fr(i.S1, 1)} = ${m(r.R1)} ; X = 0,08 mΩ/m × ${fr(i.L1, 0)} = ${m(r.X1)}.`,
+      `Au TGBT : R = ${m(r.A.R)}, X = ${m(r.A.X)}, Z = √(R² + X²) = ${m(r.A.Z)} ; <b>Icc = 1,1 × 400 / (√3 × Z) = ${fr(r.A.Icc / 1000, 1)} kA</b>.`,
+      `Câble C2 : R = 0,01851 × ${fr(i.L2, 0)} / ${fr(i.S2, 1)} = ${m(r.R2)} ; X = ${m(r.X2)}.`,
       `Au tableau : R = ${m(r.B.R)}, X = ${m(r.B.X)}, Z = ${m(r.B.Z)} ; <b>Icc = ${fr(r.B.Icc / 1000, 1)} kA</b>.`,
       `Pouvoirs de coupure : Q1 au moins ${fr(r.A.Icc / 1000, 1)} kA, donc <b>${r.pdc1 ? fr(r.pdc1, 1) + " kA" : "plus de 100 kA"}</b> ; Q2 au moins ${fr(r.B.Icc / 1000, 1)} kA, donc <b>${r.pdc2 ? fr(r.pdc2, 1) + " kA" : "plus de 100 kA"}</b>.`,
       `Sélectivité : seuil magnétique de Q1 = ${COURBES[i.q1.courbe][0]} × ${fr(i.q1.In, 0)} = ${fr(r.m1.bas, 0)} A (courbe ${i.q1.courbe}). <b>${r.sel.type === "totale" ? "Totale" : r.sel.type === "partielle" ? "Partielle" : "Nulle"}</b>. ${r.sel.pourquoi}`
@@ -125,14 +136,15 @@
   ];
   const attendu = (r, k) => (k === "IccA" ? r.A.Icc / 1000 : k === "IccB" ? r.B.Icc / 1000 : k === "pdc1" ? r.pdc1 : k === "pdc2" ? r.pdc2 : r.sel.type);
   function verifier(r, k, saisie) {
-    const a = attendu(r, k);
-    if (k === "sel") return String(saisie) === a;
+    // juste avec la méthode de Caneco, ou avec celle des sujets de BTS (U20 = 410 V)
+    const a = attendu(r, k), b = r.bts ? (k === "IccA" ? r.bts.A / 1000 : k === "IccB" ? r.bts.B / 1000 : r.bts[k]) : a;
+    if (k === "sel") return String(saisie) === a || String(saisie) === b;
     const v = Number(String(saisie == null ? "" : saisie).replace(",", ".").replace(/[^0-9.\-]/g, "")); if (!Number.isFinite(v)) return false;
-    return k === "IccA" || k === "IccB" ? Math.abs(v - a) <= Math.max(0.1, 0.04 * a) : v === a;
+    return k === "IccA" || k === "IccB" ? Math.abs(v - a) <= Math.max(0.1, 0.04 * a) || Math.abs(v - b) <= Math.max(0.1, 0.04 * b) : v === a || v === b;
   }
   function aide(r, k, essais) {
     const E = etapes(r);
-    if (k === "IccA") return essais < 2 ? "Ajoute les résistances d'un côté, les réactances de l'autre (réseau, transformateur, câble C1), puis Z = √(R² + X²) et Icc = 410 / (√3 × Z)." : E.slice(0, 4).join(" ");
+    if (k === "IccA") return essais < 2 ? "Ajoute les résistances d'un côté, les réactances de l'autre (réseau, transformateur, câble C1), puis Z = √(R² + X²) et Icc = 1,1 × 400 / (√3 × Z)." : E.slice(0, 4).join(" ");
     if (k === "IccB") return essais < 2 ? "Repars des R et X du TGBT, ajoute ceux du câble C2. Plus on s'éloigne du transformateur, plus l'Icc baisse." : E.slice(4, 6).join(" ");
     if (k === "pdc1" || k === "pdc2") return essais < 2 ? "Le pouvoir de coupure doit être au moins égal à l'Icc à l'endroit où le disjoncteur est posé : prends la valeur du catalogue juste au-dessus." : E[6];
     return essais < 2 ? "Compare le seuil magnétique de Q1 (courbe B : 3 In, C : 5 In, D : 10 In) à l'Icc du tableau, et regarde les deux courbes." : E[7];
@@ -148,6 +160,6 @@
       inst: { Sn: 1000, L1: 10, S1: 300, L2: 30, S2: 95, q1: { In: 400, courbe: "C", pdc: 36, tempo: true }, q2: { In: 160, courbe: "C", pdc: 25 } } }
   ];
 
-  const API = { U20, TRANSFOS, SECTIONS, CALIBRES, PDC, COURBES, valider, calculer, temps, courbesSvg, unifilaire, etapes, CHAMPS, attendu, verifier, aide, note, EXERCICES, fr };
+  const API = { U, URT, CMAX, U20, TRANSFOS, SECTIONS, CALIBRES, PDC, COURBES, valider, calculer, temps, courbesSvg, unifilaire, etapes, CHAMPS, attendu, verifier, aide, note, EXERCICES, fr };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasProtections = API;
 })(typeof window !== "undefined" ? window : globalThis);

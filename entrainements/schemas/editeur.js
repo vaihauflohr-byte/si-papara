@@ -1607,7 +1607,7 @@
     $("d-icc-t").textContent = exo ? "Courts-circuits : " + exo.titre : "Courts-circuits et sélectivité";
     const opt = (L, v, f) => L.map((x) => `<option value="${x}"${x === v ? " selected" : ""}>${esc(f ? f(x) : x)}</option>`).join("");
     let h = exo ? `<p>${esc(exo.resume)} Calcule les deux courants de court-circuit, choisis les pouvoirs de coupure dans le catalogue, puis dis si la sélectivité entre Q1 et Q2 est totale, partielle ou nulle.</p>`
-      : `<p class="discret">Un transformateur, un TGBT, un tableau : change les valeurs, les courants de court-circuit, les pouvoirs de coupure et les courbes suivent. Méthode des impédances (U20 = 410 V).</p>`;
+      : `<p class="discret">Un transformateur, un TGBT, un tableau : change les valeurs, les courants de court-circuit, les pouvoirs de coupure et les courbes suivent. Méthode des impédances, comme Caneco (Icc = 1,1 × 400 / (√3 × Z)).</p>`;
     h += `<div class="pr-cols"><div class="dim-uni">${PT.unifilaire(r, exo && !fini ? { A: !clos("IccA"), B: !clos("IccB"), p1: !clos("pdc1"), p2: !clos("pdc2") } : null)}</div><div class="pr-droite">`;
     if (!exo) {
       const dj = (k, q, nom) => `<fieldset class="pr-fs"><legend>${nom}</legend><div class="dim-g"><label>Calibre In<select data-ic="${k}.In">${opt(PT.CALIBRES, q.In, (x) => x + " A")}</select></label><label>Courbe<select data-ic="${k}.courbe">${opt(Object.keys(PT.COURBES), q.courbe, (x) => `${x} (magnétique : ${PT.COURBES[x][0]} à ${PT.COURBES[x][1]} In)`)}</select></label><label>Pouvoir de coupure<select data-ic="${k}.pdc">${opt(PT.PDC, q.pdc, (x) => PT.fr(x, 1) + " kA")}</select></label>${k === "q1" ? `<label class="pr-coche"><input type="checkbox" data-ic="q1.tempo"${q.tempo ? " checked" : ""}> temporisé (court retard)</label>` : ""}</div></fieldset>`;
@@ -1633,7 +1633,7 @@
     h += `</div></div>`;
     if (!exo || clos("IccB")) h += `<h3 style="margin-top:12px">Les courbes de déclenchement</h3><div class="dim-uni">${PT.courbesSvg(r)}</div>`;
     if (!exo || fini) h += `<p class="pr-verdict ${r.sel.type}"><b>Sélectivité ${r.sel.type}.</b> ${esc(r.sel.pourquoi)}</p><details class="dim-prof"><summary>La méthode, pas à pas</summary><ol class="pr-met">${PT.etapes(r).map((t) => `<li>${t}</li>`).join("")}</ol></details>`;
-    else if (exo) h += `<details class="dim-prof"><summary>Les formules</summary><p>Icc = U20 / (√3 × Z), avec U20 = 410 V et Z = √(R² + X²). Réseau amont : X = U20² / Pcc (Pcc = 500 MVA). Transformateur : Z = Ucc × U20² / Sn, R = 0,29 Z, X = 0,957 Z. Câble en cuivre : R = 0,0225 × L / S (Ω, m, mm²), X = 0,08 mΩ par mètre. Seuil magnétique : courbe B 3 à 5 In, C 5 à 10 In, D 10 à 14 In.</p></details>`;
+    else if (exo) h += `<details class="dim-prof"><summary>Les formules</summary><p>Comme Caneco (guide FD C 15-500) : Icc = 1,1 × 400 / (√3 × Z), avec Z = √(R² + X²). Réseau amont : Z = 1,1 × 420² / Pcc (Pcc = 500 MVA), X = 0,995 Z, R = 0,1 X. Transformateur : Z = Ucc × 420² / Sn, R = 0,31 Z, X = 0,95 Z (420 V : la tension à vide). Câble en cuivre à 20 °C : R = 0,01851 × L / S (Ω, m, mm²), X = 0,08 mΩ par mètre. Seuil magnétique : courbe B 3 à 5 In, C 5 à 10 In, D 10 à 20 In. Les sujets de BTS donnent souvent Icc = 410 / (√3 × Z), R = 0,29 Z, X = 0,957 Z et ρ = 0,0225 : environ 5 % de moins ; tes réponses faites ainsi sont acceptées aussi.</p></details>`;
     $("d-icc-c").innerHTML = h;
   }
   function brancherIcc() {
@@ -3923,22 +3923,23 @@
   function recapDim() {
     const N = DI.noteCalcul(dimEtat.dim, dimEtat.res);
     if (!N.some((x) => !x.erreur)) return "";
-    return `<div class="nomen-defil"><table class="nomen dim-note"><thead><tr><th>Circuit</th><th>Ib</th><th>Protection</th><th>K</th><th>Câble (cuivre)</th><th>Iz</th><th>ΔU cumulée</th><th>Icc</th><th>Pouvoir de coupure</th><th>Personnes</th><th>Sélectivité</th></tr></thead><tbody>${N.map((x) => x.erreur
-      ? `<tr class="ko${x.sous ? " sous" : ""}"><td>${esc(x.nom)}</td><td colspan="10">${esc(x.erreur)}</td></tr>`
-      : `<tr class="${x.ok ? "" : "ko"}${x.sous ? " sous" : ""}"><td>${esc(x.nom)}</td><td class="n">${x.ib} A</td><td class="n">${esc(x.prot)}</td><td class="n">${x.k}</td><td class="n">${esc(x.cable)}</td><td class="n">${x.iz} A</td><td class="n">${x.du} %</td><td class="n">${x.icc ? x.icc + " kA" : ""}</td><td class="n">${esc(x.pdc)}</td><td>${esc(x.pers)}</td><td>${esc(x.selec)}</td></tr>`).join("")}</tbody></table></div>`;
+    return `<div class="nomen-defil"><table class="nomen dim-note"><thead><tr><th>Circuit</th><th>Ib</th><th>Protection</th><th>K</th><th>Câble (cuivre)</th><th>Iz</th><th>ΔU cumulée</th><th>Ik3 max</th><th>Ik min au bout</th><th>Pouvoir de coupure</th><th>Personnes</th><th>Sélectivité</th></tr></thead><tbody>${N.map((x) => x.erreur
+      ? `<tr class="ko${x.sous ? " sous" : ""}"><td>${esc(x.nom)}</td><td colspan="11">${esc(x.erreur)}</td></tr>`
+      : `<tr class="${x.ok ? "" : "ko"}${x.sous ? " sous" : ""}"><td>${esc(x.nom)}</td><td class="n">${x.ib} A</td><td class="n">${esc(x.prot)}</td><td class="n">${x.k}</td><td class="n">${esc(x.cable)}</td><td class="n">${x.iz} A</td><td class="n">${x.du} %</td><td class="n">${x.icc ? x.icc + " kA" : ""}</td><td class="n">${x.ikmin ? esc(x.ikmin.replace(/ (✓|✗)$/, " kA $1")) : ""}</td><td class="n">${esc(x.pdc)}</td><td>${esc(x.pers)}</td><td>${esc(x.selec)}</td></tr>`).join("")}</tbody></table></div>`;
   }
   // l'installation : les Icc (origine, tableau principal, tableaux divisionnaires), la charge du transformateur, ce qui est à revoir, le pas à pas
   function instDimHtml() {
     const E = dimEtat, R = E.res, d = E.dim; if (!d.departs.length) return "";
     const N = DI.noteCalcul(d, R), revoir = N.filter((x) => x.erreur || !x.ok);
     const tds = d.departs.map((x, i) => (x.recepteur === "td" && R.departs[i] && R.departs[i].iccTD != null ? `${esc(x.nom)} ${nf(R.departs[i].iccTD, 2)} kA` : "")).filter(Boolean);
-    const L = [`<b>Icc ${d.origine === "prive" ? "aux bornes du transformateur" : "au point de livraison"}</b> ${nf(R.icc0, 2)} kA`];
+    const L = [`<b>Ik3 max ${d.origine === "prive" ? "aux bornes du transformateur" : "au point de livraison"}</b> ${nf(R.icc0, 2)} kA`];
     if (R.arrivee && R.arrivee.S != null) L.push(`<b>au tableau principal</b> ${nf(R.iccTab, 2)} kA`);
     if (tds.length) L.push(`<b>aux tableaux divisionnaires</b> ${tds.join(" ; ")}`);
     if (R.charge != null) L.push(`<b>Charge du transformateur</b> ${nf(R.Sappelee / 1000, 1)} kVA sur ${R.Sn} kVA (${nf(100 * R.charge, 0)} %) ${R.charge > 1 ? '<span class="ko">✗</span>' : '<span class="ok">✓</span>'}`);
-    const pourquoi = (x) => (x.erreur ? "pas de solution" : [/✗/.test(x.pdc) ? "pouvoir de coupure" : "", /✗/.test(x.pers) ? "protection des personnes" : ""].filter(Boolean).join(", "));
+    const pourquoi = (x) => (x.erreur ? "pas de solution" : [/✗/.test(x.pdc) ? "pouvoir de coupure" : "", /✗/.test(x.ikmin) ? "court-circuit trop faible au bout" : "", /✗/.test(x.pers) ? "protection des personnes" : ""].filter(Boolean).join(", "));
     const E2 = DI.etapesInstallation(d, R);
     return `<h3>L'installation : les courts-circuits</h3><p class="dim-res">${L.join(" · ")}</p>
+      <p class="discret">Mêmes règles que Caneco BT (NF C 15-100, guide FD C 15-500) : vérifiées sur de vraies notes de calcul Caneco, mêmes résultats au chiffre près.</p>
       ${revoir.length ? `<p class="dim-err">À revoir : ${revoir.map((x) => `${esc(x.nom)} (${esc(pourquoi(x))})`).join(" ; ")}</p>` : `<p class="dim-res"><span class="ok">✓</span> Rien à revoir dans ces calculs.</p>`}
       <details class="dim-pas" data-pas="inst"${E.ouverts && E.ouverts.inst ? " open" : ""}><summary>Le calcul pas à pas</summary><ol class="dim-et">${E2.map((x) => `<li${x.ok === true ? ' class="ok"' : x.ok === false ? ' class="ko"' : ""}><b>${esc(x.t)}</b>${esc(x.f)}</li>`).join("")}</ol></details>`;
   }
@@ -3953,7 +3954,8 @@
       : P.fusible ? (P.parDdr ? `différentiel du départ${m(true)}` : "fusibles : longueur à lire chez le fabricant")
       : P.Lmax != null ? `Lmax ${nf(P.Lmax, 0)} m${P.parDdr && P.Lmax < r.L ? " (le différentiel protège)" : ""}${m(P.ok)}` : "";
     const sel = !S ? "" : ` · <b>Sélectivité</b> avec ${esc(r.amontProt.nom)} : ${S.type === "totale" ? "totale" + m(true) : S.type === "partielle" ? `partielle (jusqu'à ${nf(S.ImA / 1000, 2)} kA)` : S.type === "non" ? "non" + m(false) : "à vérifier (fusibles et disjoncteur)"}`;
-    return `<p class="dim-res dim-res2"><b>Icc</b> ${nf(r.icc, 2)} kA · <b>Pouvoir de coupure</b> ${r.pdc ? nf(r.pdc) + " kA" + (r.prot === "fus" ? " (gG)" : "") : "plus de 150 kA"}${m(r.pdcOk)} · <b>Personnes</b> (${esc(P.regime || "")}) ${pers}${sel}</p>`;
+    const C = r.cc || {}, ccTxt = r.ikMin == null ? "" : ` · <b>Ik min au bout</b> ${nf(r.ikMin, 2)} kA${C.ok != null ? ` (seuil magnétique ${nf(C.Im)} A)${m(C.ok)}` : C.fusible ? " (à comparer à la courbe du fusible)" : ""}`;
+    return `<p class="dim-res dim-res2"><b>Ik3 max</b> ${nf(r.icc, 2)} kA · <b>Pouvoir de coupure</b> ${r.pdc ? nf(r.pdc) + " kA" + (r.prot === "fus" ? " (gG)" : "") : "plus de 150 kA"}${m(r.pdcOk)}${ccTxt} · <b>Personnes</b> (${esc(P.regime || "")}) ${pers}${sel}</p>`;
   }
   function resultatDim(x, ouvert) {
     const r = x.r;
@@ -4011,14 +4013,15 @@
         <label>ucc (%)<input type="number" inputmode="decimal" id="dim-ucc" min="2" max="10" step="0.5" value="${S0.ucc}"></label>
         <label>Pertes cuivre Pcu (W)<input type="number" inputmode="decimal" id="dim-pcu" min="100" max="60000" step="50" value="${S0.pcu}"></label>
         <label>Réseau HTA : Scc (MVA)<input type="number" inputmode="decimal" id="dim-scc" min="20" max="2000" step="10" value="${S0.scc}"></label>`
-        : `<label>Icc au point de livraison (kA)<input type="number" inputmode="decimal" id="dim-icc" min="0.5" max="100" step="0.5" value="${S0.icc}"></label>`}
+        : `<label>Ik3 max au point de livraison (kA)<input type="number" inputmode="decimal" id="dim-icc" min="0.5" max="100" step="0.5" value="${S0.icc}"></label>`}
+        <label>Fréquence du réseau<select id="dim-freq"><option value="50"${E.dim.freq === 60 ? "" : " selected"}>50 Hz (métropole)</option><option value="60"${E.dim.freq === 60 ? " selected" : ""}>60 Hz (Polynésie)</option></select></label>
         <label class="dim-large">Régime de neutre (schéma de liaison à la terre)<select id="dim-neutre">${opt(DI.NEUTRES, E.dim.neutre)}</select></label>
         ${E.dim.neutre === "TT" ? `<label>Prise de terre RA (Ω)<input type="number" inputmode="decimal" id="dim-ra" min="0.1" max="2000" step="1" value="${E.dim.ra}"></label>
         <label>Différentiel général<select id="dim-ddr">${DI.DDRS.map((x) => `<option value="${x}"${x === E.dim.ddr ? " selected" : ""}>${x ? x + " mA" : "Aucun"}</option>`).join("")}</select></label>` : ""}</div>
         <label class="dim-case"><input type="checkbox" id="dim-arr"${E.dim.arrivee ? " checked" : ""}> Câble d'arrivée (du compteur ou du transformateur jusqu'au tableau)</label></section>`;
     const nbM = exo ? 0 : DI.departsDuSchema(schema).length;
     C.innerHTML = `${exo ? `<p class="discret">Les données sont fixées. Pour chaque circuit, calcule <b>Ib</b>, le calibre <b>In</b>, le coefficient <b>K</b>, le courant <b>I'z</b>, la section <b>S</b> et la chute de tension <b>ΔU</b> (en %), puis appuie sur <b>Vérifier</b>. Chaque résultat compte à ta <b>première réponse</b>. « Voir le calcul » montre la méthode, mais ce que tu n'as pas encore trouvé ne compte plus.</p>`
-        : `<p class="discret">Une étape possible, pas obligatoire : ton installation calculée comme dans un bureau d'études. Pour chaque départ : le courant d'emploi, la protection, la section du câble et la chute de tension ; puis les courts-circuits (Icc et pouvoir de coupure), la protection des personnes et la sélectivité (NF C 15-100 et guide UTE C 15-105, câbles en cuivre). Ce calcul est gardé avec ton schéma et entre dans son dossier.</p>`}
+        : `<p class="discret">Une étape possible, pas obligatoire : ton installation calculée comme dans un bureau d'études. Pour chaque départ : le courant d'emploi, la protection, la section du câble et la chute de tension ; puis les courts-circuits (le plus fort pour le pouvoir de coupure, le plus faible pour vérifier que le disjoncteur coupe au bout du câble), la protection des personnes et la sélectivité. Mêmes règles que Caneco BT (NF C 15-100, guide FD C 15-500), câbles en cuivre. Ce calcul est gardé avec ton schéma et entre dans son dossier.</p>`}
       <div class="dim-regle"><span><b>Ib</b>le courant que demande le récepteur</span><i>≤</i><span><b>In</b>le calibre de la protection</span><i>≤</i><span><b>Iz</b>le courant que le câble supporte sans trop chauffer</span></div>
       <details class="dim-tables"><summary>Les tableaux de la norme : poses, K1, K2, K3, sections, calibres, chute de tension, courts-circuits</summary>${DI.tableaux()}</details>
       ${inst}
@@ -4034,7 +4037,7 @@
         <label for="dim-pt">Titre de l'exercice</label><input id="dim-pt" maxlength="80" value="${esc(schema.titre && schema.titre !== "Mon schéma" ? schema.titre : "")}" placeholder="Par exemple : le tableau de l'atelier">
         <div class="rang" style="margin-top:8px"><button class="btn" type="button" id="dim-lien">Créer le lien pour les élèves</button></div>
         <div id="dim-lien-z" hidden><input id="dim-lien-v" readonly aria-label="Lien de l'exercice"><div class="rang" style="margin-top:6px"><button class="btn sec" type="button" id="dim-copier">Copier le lien</button><a class="btn sec" id="dim-essayer" target="_blank" rel="noopener">L'essayer comme un élève</a></div></div></details>`}
-      <p class="discret dim-limites">Pas dans cet outil (à vérifier à part) : la contrainte thermique des câbles (I²t), la sélectivité par les tables des fabricants, les câbles enterrés, l'aluminium, plusieurs câbles par phase, un neutre chargé par des harmoniques.</p>`;
+      <p class="discret dim-limites">Pas dans cet outil (Caneco les fait avec les catalogues des fabricants ; à vérifier à part) : la contrainte thermique des câbles (I²t), les courbes des fusibles (leur longueur protégée), la sélectivité par les tables des fabricants, l'impédance des disjoncteurs eux-mêmes (moins de 1 % sur les courants de court-circuit), les câbles enterrés, l'aluminium, plusieurs câbles par phase, un neutre chargé par des harmoniques.</p>`;
     majUniDim(); majScoreDim();
     brancherDim();
   }
@@ -4087,6 +4090,7 @@
     else if (id === "dim-sn") { s0.sn = Number(v); delete s0.ucc; delete s0.pcu; }   // un autre transformateur : son ucc et ses pertes
     else if (id === "dim-ra") d.ra = v;
     else if (id === "dim-ddr") d.ddr = Number(v);
+    else if (id === "dim-freq") d.freq = Number(v) === 60 ? 60 : 50;
     else if (id === "dim-neutre") { d.neutre = v; if (v === "TT" && !d.ddr) d.ddr = 300; }
     else if (id === "dim-origine") {   // le régime par défaut suit l'alimentation (TT au réseau public, TN au poste privé) tant qu'il n'a pas été changé
       const avant = d.origine; d.origine = v === "prive" ? "prive" : "public";
@@ -4094,7 +4098,7 @@
       if (d.neutre === "TT" && !d.ddr) d.ddr = 300;
     }
     const w = DI.valider(Object.assign({}, d, { source: s0, departs: [] }));
-    d.source = w.source; d.neutre = w.neutre; d.ra = w.ra; d.ddr = w.ddr;
+    d.source = w.source; d.neutre = w.neutre; d.ra = w.ra; d.ddr = w.ddr; d.freq = w.freq;
     if (fin && t.type === "number") { const m = { "dim-icc": d.source.icc, "dim-ucc": d.source.ucc, "dim-pcu": d.source.pcu, "dim-scc": d.source.scc, "dim-ra": d.ra }[id]; if (m != null && Number(t.value) !== m) t.value = m; }
     garderDimLibre();
     if (id === "dim-origine" || id === "dim-sn" || id === "dim-neutre") rerendreDim(); else majDim();
@@ -4133,7 +4137,7 @@
         E.vu[b.dataset.voir] = true; verifierDim(true); garderDimEx(); finirDim(); rerendreDim(); });
       return;
     }
-    for (const id of ["dim-origine", "dim-sn", "dim-neutre", "dim-ddr"]) { const el = $(id); if (el) el.onchange = () => instDim(id, el, true); }
+    for (const id of ["dim-origine", "dim-sn", "dim-neutre", "dim-ddr", "dim-freq"]) { const el = $(id); if (el) el.onchange = () => instDim(id, el, true); }
     for (const id of ["dim-icc", "dim-ucc", "dim-pcu", "dim-scc", "dim-ra"]) { const el = $(id); if (el) { el.oninput = () => instDim(id, el, false); el.onchange = () => instDim(id, el, true); } }
     const ca = $("dim-arr"); if (ca) ca.onchange = () => { E.dim.arrivee = ca.checked ? DI.arrivee({ L: 30, pose: "perfore", ks: 1 }) : null; garderDimLibre(); rerendreDim(); };
     on("dim-ajout", () => {
