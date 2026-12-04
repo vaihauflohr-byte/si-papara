@@ -718,8 +718,8 @@
     b.p("relais", 46, 62, "KA2", { tension: "24=" });
     b.f([51, 59], [46, 59]).f([51, 57], [49, 57], [49, 80]);                                     // R2C → KA2 ; R2A au +24 V
     // --- les rails de la commande : +24 V (227) en y = 80, 0 V (226) en y = 158 ---
-    b.f([22, 40], [22, 80]).f([6, 80], [196, 80]);                                              // + de AL2
-    b.f([26, 40], [26, 158]).f([6, 158], [196, 158]);                                           // − de AL2
+    b.f([22, 40], [22, 80]).f([6, 80], [184, 80]);                                              // + de AL2 (jusqu'à KA1 53, la dernière entrée)
+    b.f([26, 40], [26, 158]).f([6, 158], [168, 158]);                                           // − de AL2 (jusqu'à L9, la dernière lampe)
     b.f([46, 65], [46, 158]).f([66, 61], [66, 158]);                                             // KA2 A2 ; COM du variateur (avec P1)
     // --- folio 03 : la ligne de sécurité et KA1 ---
     const chaine = [["arret_urgence", "S1", { num: "1-2", nom: "AU étage 1" }], ["arret_urgence", "AU", { num: "1-2", nom: "AU étage 2" }],
