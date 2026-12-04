@@ -5,8 +5,9 @@
    composer(schéma, netlist, analyse du folio, ctx) → une page HTML autonome, à imprimer ou à enregistrer en PDF :
    - folio 1 : la page de garde (le projet, l'installation, la classe, dessiné / vérifié, le tableau des indices) ;
    - folio 2 : le sommaire ;
-   - les folios du schéma : la feuille coupée en folios de 10 colonnes (et en bandes, si elle est haute), chacun dans
-     son cadre, avec la bande de ses colonnes 1 à 10, son cartouche (folio n/N, indice…) ; les renvois sous les bobines
+   - les folios du schéma : la feuille coupée en folios de 10 colonnes au plus, entre deux appareils, jamais au milieu
+     d'un appareil (et en bandes, si elle est haute), chacun dans son cadre, avec la bande de ses colonnes 1 à 10, son
+     cartouche (folio n/N, indice…) ; les renvois sous les bobines
      et près des contacts au format folio.colonne (« 3.4 ») ; une flèche et son folio.colonne là où un fil passe
      sur un autre folio ;
    - la nomenclature (repère, désignation, caractéristiques, référence fabricant, folios), le bornier X1, et
@@ -25,8 +26,10 @@
 
   // la page, en millimètres : A4 paysage, cadre à 10 mm du bord ; en haut du cadre la bande des colonnes, en bas le cartouche
   const PW = 297, PH = 210, MG = 10, BD = 6, CA = 24;
-  const ZX = MG, ZY = MG + BD, ZW = PW - 2 * MG, ZH = PH - 2 * MG - BD - CA;   // la zone du dessin : 277 × 154 mm
-  const NB = 10;              // colonnes par folio
+  const ZX = MG, ZY = MG + BD, ZW = PW - 2 * MG, ZH = PH - 2 * MG - BD - CA;   // la zone du dessin : 277 × 160 mm
+  const ZD = ZH - 2;          // la hauteur du dessin : 1 mm de marge sous la bande des colonnes et au-dessus du cartouche
+  const NB = 10;              // colonnes par folio, au plus
+  const NBMIN = 5;            // un folio plus étroit que 5 colonnes est évité (sauf s'il le faut pour ne pas couper un appareil)
   const HMAX = 64, HB = 62;   // en pas : une feuille plus haute que HMAX est coupée en bandes d'environ HB
   const CAR = 0.54;           // largeur moyenne d'un caractère, en fraction de la taille du texte (Arial)
 
@@ -89,7 +92,7 @@
     return s[0].toUpperCase() + s.slice(1);
   }
   function decouper(s, A) {
-    const W = A.W || 10, vide = { blocs: [], k: ZW / (NB * W), coupes: [], bandes: [], nbc: 0, W };
+    const W = A.W || 10, vide = { blocs: [], k: ZW / (NB * W), coupes: [], bandes: [], bords: [0], nbc: 0, W };
     if (!A.n) return vide;
     const b = M.bornesDe(s), boites = s.pieces.map((pc) => M.boiteAbs(pc));
     const haut = Math.floor(b[1]) - 2, bas = Math.ceil(b[3]) + 5, H = bas - haut;
@@ -109,22 +112,38 @@
       }
     }
     bandes.push(bas);
-    const nbc = Math.ceil(A.n / NB), segs = [];
-    for (const f of s.fils) for (let q = 1; q < f.pts.length; q++) { const a = f.pts[q - 1], c = f.pts[q]; segs.push([Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[0], c[0]), Math.max(a[1], c[1])]); }
-    const blocs = [];
+    // en folios de 10 colonnes au plus : les bords entre deux colonnes de la feuille, là où aucun appareil n'est coupé
+    // (ni son repère, écrit à sa gauche) et où le moins de fils passent ; le moins de folios possible, pas trop étroits
+    // (le meilleur découpage de toute la feuille, pas folio après folio)
+    const segs = [], hz = [], vx = [];
+    for (const f of s.fils) for (let q = 1; q < f.pts.length; q++) {
+      const a = f.pts[q - 1], c = f.pts[q];
+      segs.push([Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[0], c[0]), Math.max(a[1], c[1])]);
+      if (a[1] === c[1] && a[0] !== c[0]) hz.push([Math.min(a[0], c[0]), Math.max(a[0], c[0])]); else if (a[0] === c[0]) vx.push(a[0]);
+    }
+    const coupeA = (xb) => boites.filter((x) => x[0] < xb && xb < x[2]).length;
+    const cout = (xb) => coupeA(xb) * 1000 + boites.filter((x) => x[0] - 3 < xb && xb <= x[0]).length * 60
+      + vx.filter((x) => Math.abs(x - xb) < 0.5).length * 20 + hz.filter((h) => h[0] < xb && xb < h[1]).length * 3;
+    const meil = [0], prec = [0];
+    for (let c = 1; c <= A.n; c++) {
+      const bord = c < A.n ? cout(A.x0 + c * W) : 0; meil[c] = Infinity;
+      for (let p = Math.max(0, c - NB); p < c; p++) { const v = meil[p] + bord + 50 + Math.max(0, NBMIN - (c - p)) * 30; if (v < meil[c]) { meil[c] = v; prec[c] = p; } }
+    }
+    const bords = [A.n]; while (bords[0] > 0) bords.unshift(prec[bords[0]]);
+    const nbc = bords.length - 1, blocs = [];
     for (let j = 0; j < bandes.length - 1; j++) for (let i = 0; i < nbc; i++) {
-      const x0 = A.x0 + i * NB * W, x1 = x0 + NB * W, y0 = bandes[j], y1 = bandes[j + 1];
+      const x0 = A.x0 + bords[i] * W, x1 = A.x0 + bords[i + 1] * W, y0 = bandes[j], y1 = bandes[j + 1];
       const touche = (x) => x[2] >= x0 && x[0] < x1 && x[3] >= y0 && x[1] < y1;
       const pieces = s.pieces.filter((pc, q) => touche(boites[q]));
       if (!pieces.length && !segs.some(touche)) continue;
-      blocs.push({ i, j, x0, x1, y0, y1, cle: j + "-" + i, pieces, titreAuto: titreAuto(pieces) });
+      blocs.push({ i, j, x0, x1, c0: bords[i], c1: bords[i + 1], y0, y1, cle: j + "-" + i, pieces, titreAuto: titreAuto(pieces) });
     }
     const hmax = Math.max(1, ...blocs.map((x) => x.y1 - x.y0));
-    const k = Math.min(ZW / (NB * W), ZH / hmax);   // millimètres par pas, le même sur tous les folios
-    // les appareils coupés par le bord de deux folios (à déplacer de quelques pas)
+    const k = Math.min(ZW / (NB * W), ZD / hmax);   // millimètres par pas, le même sur tous les folios
+    // les appareils encore coupés par le bord de deux folios (rare : à déplacer de quelques pas)
     const coupes = [];
-    s.pieces.forEach((pc, q) => { const x = boites[q]; for (let i = 1; i < nbc; i++) { const xb = A.x0 + i * NB * W; if (x[0] < xb && xb < x[2]) coupes.push({ ref: pc.ref || (M.TYPES[pc.type] ? M.TYPES[pc.type].court : pc.type), colonne: i * NB }); } });
-    return { blocs, k, coupes, bandes, nbc, W };
+    s.pieces.forEach((pc, q) => { const x = boites[q]; for (let i = 1; i < nbc; i++) { const xb = A.x0 + bords[i] * W; if (x[0] < xb && xb < x[2]) coupes.push({ ref: pc.ref || (M.TYPES[pc.type] ? M.TYPES[pc.type].court : pc.type), colonne: bords[i] }); } });
+    return { blocs, k, coupes, bandes, bords, nbc, W };
   }
 
   /* ---------- le cartouche, en bas de chaque page ---------- */
@@ -169,13 +188,12 @@
     h.push(rect(MG, MG, ZW, 9, "do-fond"), txt(MG + 3, MG + 6.3, titre.toUpperCase() + (suite ? " (suite)" : ""), 4, { b: 1, ls: 0.4 }), trait(MG, y0, PW - MG, y0));
     h.push(rect(MG, y0, ZW, 6.4, "do-entete"));
     cols.forEach((c, i) => h.push(txt(X[i] + 1.4, y0 + 4.3, c.t, 2.5, { b: 1 })));
-    let y = y0 + 6.4;
-    h.push(trait(MG, y, PW - MG, y));
-    lignes.forEach((r, q) => {
-      if (q % 2) h.push(rect(MG, y, ZW, r.h, "do-alt"));
-      r.L.forEach((L, i) => L.forEach((l, k) => h.push(txt(X[i] + 1.4, y + PAD + (k + 0.78) * LH, l, FS, cols[i].b ? { b: 1 } : {}))));
-      y += r.h; h.push(trait(MG, y, PW - MG, y));
-    });
+    // les fonds d'abord (une ligne sur deux), puis les textes, puis les traits : tous les traits pareils
+    const Y = [y0 + 6.4];
+    lignes.forEach((r, q) => { if (q % 2) h.push(rect(MG, Y[q], ZW, r.h, "do-alt")); Y.push(Y[q] + r.h); });
+    lignes.forEach((r, q) => r.L.forEach((L, i) => L.forEach((l, k) => h.push(txt(X[i] + 1.4, Y[q] + PAD + (k + 0.78) * LH, l, FS, cols[i].b ? { b: 1 } : {})))));
+    const y = Y[Y.length - 1];
+    for (const yy of Y) h.push(trait(MG, yy, PW - MG, yy));
     for (let i = 1; i < X.length - 1; i++) h.push(trait(X[i], y0, X[i], y));
     return h.join("");
   }
@@ -196,9 +214,11 @@
     const bande = (y) => { for (let j = 0; j < C.bandes.length - 1; j++) if (y < C.bandes[j + 1]) return j; return Math.max(0, C.bandes.length - 2); };
     const ou = (x, y) => {
       if (!C.blocs.length) return "";
-      const i = Math.max(0, Math.min(C.nbc - 1, Math.floor((x - A.x0) / (NB * W)))), bl = parCle.get(bande(y) + "-" + i);
+      const c = Math.floor((x - A.x0) / W);   // la colonne de la feuille (0 : la première)
+      let i = 0; while (i < C.nbc - 1 && c >= C.bords[i + 1]) i++;
+      const bl = parCle.get(bande(y) + "-" + i);
       if (!bl) return "";
-      return bl.n + "." + Math.max(1, Math.min(NB, Math.floor((x - A.x0) / W) - i * NB + 1));
+      return bl.n + "." + Math.max(1, Math.min(NB, c - C.bords[i] + 1));
     };
     const ouPiece = (id) => { const pc = parId.get(id); return pc ? ou(pc.x, pc.y) : ""; };
     const listeOu = (L) => [...new Set(L.map((pc) => ou(pc.x, pc.y)).filter(Boolean))].sort(naturel).join(" · ");
@@ -282,11 +302,11 @@
     // 3. les folios du schéma
     const fo = FO.svg(s, A, G, { bande: false, renvoi: (c, id) => ouPiece(id) || "/" + c });
     for (const bl of C.blocs) {
-      const h = [], k = C.k, wd = NB * W * k, hd = (bl.y1 - bl.y0) * k;
-      // la bande des colonnes 1 à 10
+      const h = [], k = C.k, wc = NB * W * k, wd = (bl.x1 - bl.x0) * k, hd = (bl.y1 - bl.y0) * k;
+      // la bande des colonnes 1 à 10 (le folio en montre parfois moins : la feuille est coupée entre deux appareils)
       h.push(rect(MG, MG, ZW, BD, "do-fond"));
       for (let c = 0; c < NB; c++) { const x = MG + c * W * k; h.push(trait(x, MG, x, MG + BD), txt(x + (W * k) / 2, MG + 4.3, String(c + 1), 3, { a: "middle", b: 1 })); }
-      h.push(trait(MG + wd, MG, MG + wd, MG + BD), trait(MG, MG + BD, PW - MG, MG + BD));
+      h.push(trait(MG + wc, MG, MG + wc, MG + BD), trait(MG, MG + BD, PW - MG, MG + BD));
       // le dessin : la feuille entière, vue par la fenêtre du folio ; les flèches là où un fil passe sur un autre folio
       const f = [], vus = new Set();
       for (const fil of s.fils) {
@@ -304,12 +324,16 @@
           }
         }
       }
+      // à gauche et à droite : sous le fil (son numéro est au-dessus) ; en haut et en bas : le long du fil, à sa droite
+      // (son numéro est à sa gauche), écrit de bas en haut, la flèche du côté du bord (« ← » tourné pointe vers le bas)
       const fl = f.map((q) => {
-        const t = { d: `${q.nm ? q.nm + " " : ""}→ ${q.vers}`, g: `${q.vers} ←${q.nm ? " " + q.nm : ""}`, b: `↓ ${q.vers}`, h: `↑ ${q.vers}` }[q.cote];
-        const x = q.cote === "d" ? q.x * G - 3 : q.cote === "g" ? q.x * G + 3 : q.x * G + 4, y = q.cote === "b" ? q.y * G - 4 : q.cote === "h" ? q.y * G + 9 : q.y * G - 3;
-        return `<text class="do-rv" x="${r2(x)}" y="${r2(y)}"${q.cote === "d" ? ' text-anchor="end"' : ""}>${esc(t)}</text>`;
+        const X = q.x * G, Y = q.y * G;
+        if (q.cote === "d") return `<text class="do-rv" x="${r2(X - 2)}" y="${r2(Y + 8.5)}" text-anchor="end">${esc(`${q.nm ? q.nm + " " : ""}→ ${q.vers}`)}</text>`;
+        if (q.cote === "g") return `<text class="do-rv" x="${r2(X + 2)}" y="${r2(Y + 8.5)}">${esc(`${q.vers} ←${q.nm ? " " + q.nm : ""}`)}</text>`;
+        const x = r2(X + 7.2), y = r2(q.cote === "b" ? Y - 2 : Y + 2);
+        return `<text class="do-rv" x="${x}" y="${y}" transform="rotate(-90 ${x} ${y})"${q.cote === "h" ? ' text-anchor="end"' : ""}>${esc(q.cote === "b" ? `← ${q.vers}` : `${q.vers} →`)}</text>`;
       }).join("");
-      h.push(`<svg x="${ZX}" y="${ZY + 1}" width="${r2(wd)}" height="${r2(hd)}" viewBox="${bl.x0 * G} ${bl.y0 * G} ${NB * W * G} ${(bl.y1 - bl.y0) * G}" overflow="hidden">`
+      h.push(`<svg x="${ZX}" y="${ZY + 1}" width="${r2(wd)}" height="${r2(hd)}" viewBox="${bl.x0 * G} ${bl.y0 * G} ${(bl.x1 - bl.x0) * G} ${(bl.y1 - bl.y0) * G}" overflow="hidden">`
         + (ctx.dessinZone ? ctx.dessinZone([bl.x0 - 1, bl.y0 - 1, bl.x1 + 1, bl.y1 + 1]) : "") + fo + fl + `</svg>`);
       pages.push(page(bl.n, N, D.folios[bl.cle] || bl.titreAuto, h.join(""), D, ctx, "schema"));
     }
@@ -320,7 +344,7 @@
       + `<style>${CSS}${ctx.css || ""}</style></head><body><div class="do-barre"><b>${esc(D.projet)}</b><span>Dossier électrique · ${N} folios · A4 paysage</span>`
       + `<button type="button" onclick="print()">Imprimer ou enregistrer en PDF</button><button type="button" class="sec" onclick="close()">Fermer</button></div>`
       + `<main>${pages.join("")}</main></body></html>`;
-    return { html, N, titres, folios: C.blocs.map((bl) => ({ n: bl.n, cle: bl.cle, titre: D.folios[bl.cle] || bl.titreAuto, titreAuto: bl.titreAuto, colonnes: [bl.i * NB + 1, bl.i * NB + NB], bande: bl.j })),
+    return { html, N, titres, folios: C.blocs.map((bl) => ({ n: bl.n, cle: bl.cle, titre: D.folios[bl.cle] || bl.titreAuto, titreAuto: bl.titreAuto, colonnes: [bl.c0 + 1, bl.c1], bande: bl.j })),
       coupes: C.coupes, k: C.k, dossier: D, ou };
   }
 
@@ -335,7 +359,7 @@ main{padding:14px 10px 30px}
 .do-page{width:min(297mm,calc(100vw - 20px));margin:0 auto 14px;background:#fff;box-shadow:0 2px 10px #0003}
 .do-svg{display:block;width:100%;height:auto}
 .do-cadre{fill:none;stroke:#000;stroke-width:.5}
-.do-l{fill:none;stroke:#000;stroke-width:.25}
+.do-l{fill:none;stroke:#000;stroke-width:.25;shape-rendering:crispEdges}
 .do-fond{fill:#eef0f2;stroke:none}
 .do-entete{fill:#dfe3e7;stroke:none}
 .do-alt{fill:#f6f7f8;stroke:none}

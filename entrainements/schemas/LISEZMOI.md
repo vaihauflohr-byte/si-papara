@@ -722,13 +722,17 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
      l'indice et sa date, le tableau des **indices de révision** (indice, date, modification, dessiné, vérifié) et ce que
      contient le dossier ;
    - **folio 2, le sommaire** (une page de plus s'il y a beaucoup de folios) ;
-   - **les folios du schéma** : la feuille est coupée en folios de **10 colonnes** (les colonnes du Repérage : colonnes 1
-     à 10 de la feuille = premier folio, 11 à 20 = le suivant…) et, si elle est plus haute que 64 pas, en **bandes**
-     d'environ 62 pas, coupées là où aucun appareil n'est coupé et où passent le moins de fils. Chaque folio a la bande de
-     ses colonnes 1 à 10, son dessin (la même échelle pour tous, au plus 2,77 mm par pas) et son **cartouche** ; ses
+   - **les folios du schéma** : la feuille est coupée en folios de **10 colonnes au plus** (les colonnes du Repérage),
+     **entre deux appareils** : chaque bord de folio est le plus loin possible (5 colonnes au moins), là où aucun
+     appareil n'est coupé, ni son repère (écrit à sa gauche), et où passent le moins de fils ; un folio montre donc
+     parfois 8 ou 9 colonnes et la fin de sa bande de colonnes reste vide. Si la feuille est plus haute que 64 pas, elle
+     est aussi coupée en **bandes** d'environ 62 pas, de la même façon. Chaque folio a la bande de ses colonnes 1 à 10,
+     son dessin (la même échelle pour tous, au plus 2,77 mm par pas, 1 mm de marge au-dessus du cartouche) et son
+     **cartouche** ; ses
      **renvois** sont au format **folio.colonne** (« 13-14 NO 3.4 » : le contact est au folio 3, colonne 4 ; « 3.1 » près
      d'un contact : sa bobine est au folio 3, colonne 1) ; là où un fil continue sur un autre folio, une **flèche** et le
-     folio.colonne où il reprend (« 16 → 4.1 », avec le numéro du fil). Le titre d'un folio se devine d'après ce qu'il
+     folio.colonne où il reprend : à droite ou à gauche, sous le fil (« 16 → 4.1 », avec le numéro du fil) ; en haut ou
+     en bas, écrit le long du fil, à sa droite, pour que deux fils voisins ne se gênent pas. Le titre d'un folio se devine d'après ce qu'il
      contient (puissance, commande, automate, partie opérative, distribution, liaisons) et se change dans la fenêtre ;
    - **la nomenclature** (repère, désignation, caractéristiques, **référence fabricant**, folios où il est), **le bornier
      X1** (avec le folio de l'appareil du terrain) et, pour chaque automate, **l'affectation de ses entrées et sorties**
@@ -1076,7 +1080,7 @@ rouleaux, magasin, cellule, bacs, volet), pas des symboles.
 | `moteur.js` | le **moteur de simulation**, séparé de l'interface (marche dans Node) ; `scenario()` rejoue les essais des défis |
 | `harmo.js` | les **harmoniques** (2 décembre, le banc Harmotris ; marche dans Node, chargé avant `moteur.js`) : les complexes, les rangs impairs 1 à 25, la forme du courant de chaque récepteur (`spectreRecepteur` : résistif, gradateur, ballast électronique ou magnétique, LED, moteur monophasé, pont de diodes), l'analyse nodale d'un rang (`resoudreRang`), les grandeurs d'un conducteur (`grandeurs` : V, I, THD, P, Q1, S, D, λ, cos φ1) et une période (`forme`) ; `moteur.js` s'en sert pour `harmoniques()` |
 | `exemples.js` | les exemples et les défis, construits sur la grille (puissance à gauche, commande à droite) |
-| `dossier.js` | le **dossier, comme un pro** (3 décembre, sans accès à la page, testé en Node) : `composer(schéma, netlist, analyse, ctx)` → la page HTML du dossier (page de garde, sommaire, folios du schéma dans leur cadre avec le cartouche, renvois folio.colonne et flèches entre folios, nomenclature, bornier, entrées et sorties) ; `decouper` (les folios de 10 colonnes et les bandes), `valider` (ce que garde `schema.dossier`), `titreAuto`. Le dessin des folios vient de l'éditeur (`svgZone`) |
+| `dossier.js` | le **dossier, comme un pro** (3 décembre, sans accès à la page, testé en Node) : `composer(schéma, netlist, analyse, ctx)` → la page HTML du dossier (page de garde, sommaire, folios du schéma dans leur cadre avec le cartouche, renvois folio.colonne et flèches entre folios, nomenclature, bornier, entrées et sorties) ; `decouper` (les folios de 10 colonnes au plus, coupés entre deux appareils, et les bandes), `valider` (ce que garde `schema.dossier`), `titreAuto`. Le dessin des folios vient de l'éditeur (`svgZone`) |
 | `folio.js` | le **repérage du folio** et la **nomenclature** (sans accès à la page, testé en Node) : `analyser(schéma)` (colonnes, noms des équipotentielles, étiquettes des fils, renvois, nomenclature, bornier X1), `svg(schéma, analyse)` (le dessin par-dessus la feuille), `tableaux(analyse, séparateur)` (texte pour « Copier » et le CSV), `CSS` (pour les images exportées) |
 | `dimensionnement.js` | le **calcul des câbles**, sans la page (marche dans Node) : tableaux (poses, K2, K3, courants admissibles, calibres), `calculer(dim)` (arrivée et départs : Ib, In, K, I'z, section, chute de tension), `etapes` (le calcul pas à pas), `verifierChamp` (les réponses de l'élève, avec une aide), `unifilaire` (SVG), `tableaux` (HTML), `EXERCICES`, lecture sûre (`valider`) |
 | `machine.js` | la **machine en grand et son armoire** pendant la simulation : la partie opérative redessinée en relief (barrière, chariot, cuve, tapis, tri, monte-charge, station ; depuis le 2 décembre four, surpresseur, chaudière, injection, silo, station du labo, salle de spectacle, banc Harmotris : `SCENES[type] = { cadre, dessin(pc), maj(g, pc, e) }`, ce qu'on clique porte `data-ma="po"`) et l'**armoire** remplie avec ce que le schéma contient (porte, poignée, rails, bornier ; le tableau électrique dans l'habitat) ; `demarrer(schema, E, api)` rend `true` (une machine), `"armoire"` ou `"tableau"` (seuls) ou `false` (rien à montrer) |
