@@ -60,7 +60,7 @@
       const i = texte(q.i, 3).toUpperCase(); if (i) d.indices.push({ i, date: texte(q.date, 20), modif: texte(q.modif, 80), par: texte(q.par, 40) });
     }
     if (o.folios && typeof o.folios === "object") for (const k of Object.keys(o.folios).slice(0, 60)) if (/^\d{1,2}-\d{1,2}$/.test(k)) { const t = texte(o.folios[k], 40); if (t) d.folios[k] = t; }
-    if (o.refs && typeof o.refs === "object") for (const k of Object.keys(o.refs).slice(0, 400)) { const r = texte(k, 12), t = texte(o.refs[k], 40); if (r && t) d.refs[r] = t; }
+    if (o.refs && typeof o.refs === "object") for (const k of Object.keys(o.refs).slice(0, 400)) { const r = texte(k, 12), t = texte(o.refs[k], 80); if (r && t) d.refs[r] = t; }
     return d;
   }
   // le dossier d'un schéma, complété : le projet = le titre du schéma, l'indice A « Création » s'il n'y en a pas
@@ -206,7 +206,7 @@
     const parId = new Map(s.pieces.map((pc) => [pc.id, pc])), parCle = new Map();
     // les numéros : 1 la page de garde, 2 le sommaire (une page, ou deux s'il y a beaucoup de folios), puis les folios du schéma
     const ind = indiceDe(D);
-    const nomCols = [{ t: "Repère", w: 20, b: 1 }, { t: "Désignation", w: 58 }, { t: "Caractéristiques", w: 112 }, { t: "Référence fabricant", w: 44 }, { t: "Folio", w: 43 }];
+    const nomCols = [{ t: "Repère", w: 20, b: 1 }, { t: "Désignation", w: 58 }, { t: "Caractéristiques", w: 104 }, { t: "Référence fabricant", w: 70 }, { t: "Folio", w: 25 }];
     const borCols = [{ t: "Borne", w: 22, b: 1 }, { t: "Fil", w: 20 }, { t: "Côté armoire", w: 86 }, { t: "Côté terrain", w: 86 }, { t: "Folio", w: 63 }];
     const esCols = [{ t: "Adresse", w: 26, b: 1 }, { t: "Borne", w: 22 }, { t: "Mnémonique", w: 40 }, { t: "Raccordé à", w: 146 }, { t: "Folio", w: 43 }];
     const somCols = [{ t: "Folio", w: 22, b: 1 }, { t: "Titre", w: 175 }, { t: "Indice", w: 30 }, { t: "Date", w: 50 }];

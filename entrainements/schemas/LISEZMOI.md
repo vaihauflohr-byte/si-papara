@@ -746,9 +746,14 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    par (le nom de l'élève connecté, par défaut), vérifié par ; les indices (« Ajouter l'indice B » avec ce qui a changé) ;
    les folios et leur titre ; une alerte si un appareil est **à cheval sur deux folios** (à décaler de quelques pas) ; les
    références fabricant (repliées). Tout est gardé avec le schéma (`schema.dossier`, relu par `valider` : textes nettoyés
-   et limités, 12 indices, 60 titres de folio, 400 références), donc aussi dans le `.json` et sur le compte. Si le
-   navigateur bloque l'onglet, le dossier est téléchargé (une page `.html` à ouvrir puis imprimer). Marche hors ligne
-   (le logo vient de `assets/logo-papara.js`).
+   et limités, 12 indices, 60 titres de folio, 400 références de 80 caractères), donc aussi dans le `.json` et sur le
+   compte. Si le navigateur bloque l'onglet, le dossier est téléchargé (une page `.html` à ouvrir puis imprimer). Marche
+   hors ligne (le logo vient de `assets/logo-papara.js`).
+   Les trois systèmes du labo arrivent avec les **références fabricant de leurs dossiers techniques** (`REFS_LABO` dans
+   `exemples.js`, mises dans `schema.dossier.refs` par `avecRefs`) : la station SPBE-C (nomenclature de la platine Zelio,
+   dossier 03ET04E « Papara »), la salle 3SA (nomenclature SPECTA-SIMUL v 2000) et le banc Harmotris (nomenclature du
+   dossier électrique de la notice MDG9AD191, folios 010 à 019). Seulement là où l'appareil de l'exemple est bien celui
+   du dossier : les autres restent vides (l'élève les complète) ; le détail est en tête de `REFS_LABO`.
 17. **Calcul des câbles** (Fichier, `dimensionnement.js`) : pour chaque départ du tableau (récepteur, triphasé ou
    monophasé, puissance, cos φ, rendement, protection, longueur, façon de poser avec un petit dessin, isolant, câbles
    côte à côte, température de l'air) : **Ib**, le calibre **In**, **K = K1 × K2 × K3**, **I'z**, la **section** (tableau

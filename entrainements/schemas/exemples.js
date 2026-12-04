@@ -739,6 +739,76 @@
           { de: [1, 4, 8], vers: [0], r: RAZ }] } };
   }
   // o.sansProg : le programme vide (défi) ; o.station : les réglages de la partie opérative
+  /* ---------- les références fabricant des systèmes du labo, pour la nomenclature du dossier (Fichier → Dossier) ----------
+     Recopiées de leurs dossiers techniques, repère par repère, seulement là où l'appareil de l'exemple est bien celui du
+     dossier ; les autres restent vides (l'élève les complète dans la fenêtre du dossier).
+     - station SPBE-C : nomenclature de la platine Zelio, dossier 03ET04E « Papara » (Hydro Technic, folios 07 et 08) ;
+     - salle 3SA : nomenclature du dossier technique SPECTA-SIMUL 3SA v 2000 (Ateliers de Villetaneuse) ; elle est d'avant
+       l'automate TSX 37 : pas de référence pour l'automate, ni pour les relais thermiques F1 à F3, le transmetteur B1 et
+       FU6 qui n'y sont pas ; les boutons d'arrêt S6, S9, S12, S14 y ont un contact à ouverture (à fermeture ici) : vides ;
+       H16 et H17 (voyants rouges) : la nomenclature donne la tête ZA2BV03, recopiée telle quelle ;
+     - banc Harmotris : nomenclature du dossier électrique de sa notice MDG9AD191 (Institut Schneider Formation, folios 010
+       à 019) ; les ventilateurs M2 et M3 y sont V1 et V2 ; le voyant d'un bouton lumineux (HS14, HSA1, HSM1) est dans le
+       corps de son bouton ; pas de référence pour M1 (le moteur est en option), les points de mesure, ni S4 (un contact à
+       ouverture dans la nomenclature, à fermeture ici). */
+  const TE = " (Telemecanique)";
+  const REFS_LABO = {
+    spbe: {
+      F1: "423664 (ABB) ; cartouches 013004, aM 4 A (Legrand)", F2: "423661 (ABB) ; cartouche 013394, gG 0,5 A (Legrand)",
+      F3: "LRD05, 0,63-1 A" + TE, F4: "420696 (ABB) ; cartouches 013001, aM 1 A (Legrand)", F5: "423661 (ABB) ; cartouche 013302, gG 2 A (Legrand)",
+      KA1: "CA2DN22B7" + TE, KM1: "LC1D09B7" + TE, KM2: "LC1D09B7" + TE, KM3: "LC1D09B7" + TE,
+      Q1: "GV2ME06, 1-1,6 A + contact GVAE11" + TE, Q2: "GV2ME05, 0,63-1 A + contact GVAE11" + TE,
+      S1: "ZB4BW33 + ZB4BW061 + lampe DL1CE024" + TE, S2: "ZB4BL2 + ZB4BZ102" + TE, S12: "ZB4BL2 + ZB4BZ102" + TE, S4: "XB4BD21" + TE,
+      U1: "AL912E (ELC)", U2: "RM4LG01" + TE, U3: "RM4LG01" + TE, U4: "RM4LG01" + TE, U5: "RM4LG01" + TE, U6: "RM4LG01" + TE,
+      U7: "SR1A201BD" + TE },
+    "3sa": (() => {
+      const vert = "ZA2BV03 + ZA2BV6 + lampe DL1CE024" + TE, jaune = "ZA2BV05 + ZA2BV6 + lampe DL1CE024" + TE, bp = "ZA2BA3 + ZA2BZ101" + TE;
+      const fu = (r, c) => r + " (Merlin Gerin) ; " + c + " (Legrand)", ls = "LS1D2531A65 + LA8D25915" + TE + " ; ";
+      return {
+        AU: "ZA2BS14 + ZA2BZ101 + 2 × ZB2BE102" + TE, CPI: "50559 (Merlin Gerin)", E3: "60825 (Legrand)",
+        FU0: fu("15624", "cartouche 13301, 1 A"), FU2: fu("15624", "cartouche 13301, 1 A"), FU3: fu("15624", "cartouche 13002, 2 A"),
+        FU4: fu("15624", "cartouche 13304, 4 A"), FU5: fu("15651", "2 cartouches 13301, 1 A"),
+        H1: "ZA2BV01 + ZA2BV7" + TE, H5: jaune, H15: jaune, H13: "ZA2BV04 + ZA2BV6 + lampe DL1CE024" + TE, H16: vert, H17: vert,
+        H6: vert, H8: vert, H9: vert, H10: vert, H11: vert, H12: vert, H19: vert, H20: vert,
+        IP1: "V02 + 3 × VZ02 + VZ7 + KCF1PZ" + TE, IP2: "V02 + VZ7 + KCF1PZ" + TE,
+        KA1: "CA2DN31B7 + LA1DN31" + TE, KA2: "CA2DN31B7 + LA1DN11" + TE, KA4: "CA2DN22B7" + TE,
+        KM1: "LC1D25004B7 + LA1DN22" + TE, KM2: "LC1D12004B7 + LA1DN31" + TE, KM3: "LC1D12004B7" + TE, KM5: "LC1D12004B7" + TE,
+        KM4: "LC2D1201B7 (KM4 + KM51) + LA1DN31 + LA1DN22" + TE, KM51: "LC2D1201B7 (KM4 + KM51) + LA1DN31 + LA1DN22" + TE,
+        KM6: "LC1D12004B7 + LA1DN22" + TE, M1: "AEP (moteur VEM)", M2: "AEP (moteur Electrim)",
+        Q0: "24229 + différentiel 30 mA 26531 (Merlin Gerin)", Q1: "GK1FM + DK1AP07" + TE + " ; cartouches 15020, 20 A (Legrand)",
+        Q2: ls + "cartouches 13302, 2 A gG (Legrand)", Q4: ls + "cartouche 13301, 1 A gG (Legrand)",
+        Q5: ls + "cartouches 13004, 4 A aM (Legrand)", Q6: ls + "cartouches 13304, 4 A gG (Legrand)",
+        Q7: "GV2M05 + GV2AN11" + TE, Q8: "GV2M04 + GV2AN11" + TE, Q9: "GV2M05 + GV2AN11" + TE,
+        R1: "RW 20×117 N, 680 Ω (Langlade)", R2: "RW 20×117 N, 680 Ω (Langlade)", R3: "RW 20×117 N, 680 Ω (Langlade)",
+        S3: "ZA2BL4 + ZA2BZ102" + TE, S4: bp, S5: bp, S8: bp, S11: bp, S13: bp, S7: "ZA2BD3 + ZA2BZ101 + ZB2BE101" + TE,
+        S10: "XBCD 19154 M12" + TE, TR1: "230/24 V, 250 VA (Trabo)", TR2: "400/400 V, 3,15 kVA (Trabo)", U1: "ALR 2402 (Diffuselec)" };
+    })(),
+    harmotris: (() => {
+      const r = {}, mettre = (reps, t) => { for (const k of reps.split(" ")) r[k] = t; }, MG = " (Merlin Gerin)";
+      mettre("A1", "ATV31HU15N4" + TE); mettre("BL1", "ballast PTL10L31V (Philips)"); mettre("C6 S0", "ZB4BD3 + ZB4BZ103" + TE);
+      mettre("C21 C22 C23 C31 C32 C33 C41 C42", "D12A, 24,8 µF 600 V (Rectiphase)");
+      mettre("H0", "XB4BVM1" + TE); mettre("H1", "balise XVBL0B7" + TE); mettre("H3", "XALD01 + ZB5AV053 + ZALVB5" + TE); mettre("H4 H5 H6 H7", "XVLA233" + TE);
+      mettre("HAL1 HAL2 HAL3", "spot 984811 + lampe 090185 (Mazda)"); mettre("HL1", "lampe 751447 (Philips) ; douille 91134 (Legrand)");
+      mettre("HL2", "lampe 511300 (Philips) ; douille 91134 (Legrand)"); mettre("HL3", "lampe PH.E260796 + douille 0890656 (Philips)");
+      mettre("HS5 HS6 HS8 HS9 HS10", "ZB4BW0B61" + TE); mettre("HS7", "ZB4BW0B31" + TE); mettre("HS14", "dans le corps ZB4BW0B61 de S14" + TE);
+      mettre("HSA1", "dans le corps ZB4BW0B42 de SA1" + TE); mettre("HSM1", "dans le corps ZB4BW0B31 de SM1" + TE);
+      mettre("KA0", "ABR1E418B" + TE); mettre("KM1 KM3 KM15", "LC1DT20B7 + LAD4RCE" + TE); mettre("KM2 KM8 KM9 KM14 KM16", "LC1D09B7 + LAD4RCE" + TE);
+      mettre("KM4 KM5 KM6 KM7", "LC1D098B7 + LAD4RCE" + TE); mettre("KM10", "LC1D09B7 + LAD4RCE + LADN11" + TE); mettre("L10", "VW3A66501" + TE);
+      mettre("L11 L12 L13", "20332, 15 mH 10 A (Agecelec)"); mettre("L21 L22 L23", "20333, 46 mH 4 A (Agecelec)");
+      mettre("L31 L32 L33", "20334, 16,5 mH 5 A (Agecelec)"); mettre("L41", "20335, 122 mH 4 A (Agecelec)");
+      mettre("M2 M3", "AEC-VM250 (Telemecanique), V1 et V2 dans la nomenclature"); mettre("P1", "SZ1RV1202" + TE);
+      mettre("PC1 PC3", "90335 + boîtier 90349 (Legrand)"); mettre("PO1", "banc MDG99190 (Schneider Electric)");
+      mettre("Q0", "VN20 + KAF1PZ + VZN05 + VZN11 + VZN08" + TE); mettre("Q1", "C60N 24616 + Vigi 26737 + MNS 26960" + MG);
+      mettre("Q2P", "C60N 24597" + MG); mettre("Q2S", "C60N 24212 + Vigi 26518" + MG); mettre("Q4 Q5 Q6", "C60N 24198" + MG);
+      mettre("Q8", "GB2CD06" + TE); mettre("Q9", "DT40 21019" + MG); mettre("Q10", "GV2L10 + GVAN11" + TE); mettre("Q11", "GB2CD12" + TE);
+      mettre("S1 S2 S3", "ZB4BD2 + ZB4BZ103" + TE); mettre("S5 S6 S8 S9 S10", "ZB4BK1263" + TE); mettre("S7", "ZB4BK1233" + TE);
+      mettre("S11", "ZB4BS94412 + ZB4BZ102" + TE); mettre("S12", "XCSPA592 + clé XCSZ12" + TE); mettre("S14", "ZB4BK1263 + ZB4BW0B61" + TE);
+      mettre("SA0", "ZB4BG210 + ZB4BZ103" + TE); mettre("SA1", "ZB4BA48 + ZB4BW0B42" + TE); mettre("SM1", "ZB4BA38 + ZB4BW0B31" + TE);
+      mettre("T1", "20330, 2 kVA 400/230 V (Agecelec)"); mettre("T2", "ABL6TS16B" + TE); mettre("TH1", "AEC-MT1" + TE);
+      mettre("VAR1 VAR2 VAR3", "605-82 + plaque 608-05 (Arnoult)");
+      return r;
+    })() };
+  const avecRefs = (s, id) => { s.dossier = { refs: Object.assign({}, REFS_LABO[id]) }; return s; };
   function exempleSpbe(o) {
     o = o || {};
     const b = plan(o.titre || "Station de pompage du labo (SPBE-C, platine Zelio)");
@@ -813,7 +883,7 @@
     });
     // --- la partie opérative ---
     b.p("spbe", 166, 92, "PO1", Object.assign({ pompe1: "M1", pompe2: "M2", pompe3: "M3", puits: 80, bassin: 0, reservoir: 0, v1: "fermee", v2: "fermee", v3: "fermee" }, o.station || {}));
-    return b.s;
+    return avecRefs(b.s, "spbe");
   }
 
   /* ---------- la salle de spectacle du labo : la maquette 3SA (« Specta-Simul », Ateliers de Villetaneuse, 2 décembre), redessinée
@@ -1011,7 +1081,7 @@
     // --- la partie opérative : la salle, son pupitre opérateur ---
     b.p("salle", 215, 50, "PO1", Object.assign({ extraction: "M1", soufflage: "M2", chauffage: "R1,R2,R3", eclairage: "E1,E2", transmetteur: "B1", automate: "API1",
       exterieur: 15, depart: 19, public: 0, consigne: 21, ecart: 1, hyst: 0.5 }, o.salle || {}));
-    return b.s;
+    return avecRefs(b.s, "3sa");
   }
 
   /* ---------- le banc Harmotris du labo (2 décembre ; redessiné d'après son dossier électrique, folios 003 à 009) ----------
@@ -1234,7 +1304,7 @@
     voyant(222, "selecteur", "S14", "13-14", "HS14", "bleu", "filtre CEM", { nom: "filtre CEM" });   // bleu, comme les cinq autres commutateurs des filtres (notice, page 43)
     // --- la partie opérative : le banc (ses lampes, sa ventilation, sa porte) et l'afficheur du neutre ---
     b.p("harmotris", 100, 22, "PO1", Object.assign({ porte: "S12", ventilateurs: "M2,M3", halogenes: "HAL1,HAL2,HAL3", neutre: "I1", ambiante: 25 }, o.po || {}));
-    return b.s;
+    return avecRefs(b.s, "harmotris");
   }
 
   /* ---------- départs des défis 16 à 20 ---------- */
