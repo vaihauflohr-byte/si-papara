@@ -1548,7 +1548,7 @@ Une étape : `{ n, init, com, actions: [{ t: "n" | "s" | "r" | "inc" | "ana", v,
   variateur sont bien réglées) ; les surcourses `surbas` et `surhaut` s'ouvrent à 5 % au-delà des étages (la cabine
   peut aller de −10 % à 110 %, `MC_BUTEE`) ; `machinerie`, le contact de la porte de la machinerie. Actions :
   `"porte"`, `"ouvrir"`, `"fermer"` (la porte de l'étage où est la cabine), `"machinerie"` (ouvre ou ferme sa porte),
-  `"volant"` (+1 ou −1 : un cran de 2 % à la main, refusé si le moteur tourne ou si le variateur a un ordre). Remarques :
+  `"volant"` (+1 ou −1 : un cran de 2 % à la main, refusé si le moteur tourne, si le variateur a un ordre, ou si une porte palière est ouverte : on ne bouge jamais la cabine porte ouverte). Remarques :
   une porte ouverte, la machinerie ouverte, la surcourse (alerte : « Ramène-la au volant »), la cabine arrêtée à côté
   d'un étage (alerte : ses portes restent verrouillées). `verifier` : `"etage1"`, `"etage2"`, `"sur"` (jamais en
   surcourse). Carte de PO1 : « Ouvrir la porte », « Volant ▲ », « Volant ▼ », « Porte machinerie ».

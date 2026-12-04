@@ -2274,6 +2274,8 @@
       if (S === "montecharge" && quoi === "volant") {   // à la main : on desserre le frein par sa manette, on tourne le volant du moteur
         const sens = Number(valeur) < 0 ? -1 : 1, m = d.mot;
         if (m && (tourne(m) || (m.var && m.var.alim && m.var.ordre !== 0))) { log("alerte", `On ne tourne pas le volant du monte-charge ${d.ref} pendant que le moteur tourne.`, { refs: [d.ref] }); return false; }
+        // une porte palière ouverte : on ne bouge jamais la cabine (on se ferait cisailler entre la cabine et le palier)
+        if (d.labo && d.porteOuverte) { log("alerte", `Ferme d'abord la porte de l'étage ${d.porteOuverte} : on ne bouge jamais la cabine du monte-charge ${d.ref} porte palière ouverte, même à la main.`, { refs: [d.ref] }); return false; }
         const [lo, hi] = d.labo ? MC_BUTEE : [0, 1], p = clamp(d.pos + 0.02 * sens, lo, hi);
         if (p === d.pos) return false;
         d.pos = p; d.vit = 0;
