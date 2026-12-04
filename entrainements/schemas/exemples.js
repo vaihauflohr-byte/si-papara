@@ -700,7 +700,8 @@
      (intermédiaire, NRI), U4 (haut, NRH), U5 (bassin bas, NBB), U6 (bassin haut, NBH), leur contact 18 au +24 V, 15 vers
      l'entrée (folio 03) ; I6 KA1 43-44 (en énergie), I7 S4 (fermé en AUTO), I8 S11 (DCY), I9 S12 (ACY, à ouverture), IA S5, IB S7,
      IC S9 (marche P1, P2, P3). Le bouton POMPE 3 MARCHE : S9 au folio 04 (et sa lampe au folio 05), S8 pour son contact au
-     folio 05 et au folio 06 ; on suit le folio 04. Module : la nomenclature donne un SR1A201BD (12 entrées, 8 sorties) ; le
+     folio 05 et au folio 06 ; on suit le folio 04, comme l'indice C du même dossier (03ET04C, 2004 : S5, S7, S9 les marches,
+     S6, S8, S10 les arrêts ; l'indice E a réuni les arrêts de P2 et P3 et mélangé S8 et S9). Module : la nomenclature donne un SR1A201BD (12 entrées, 8 sorties) ; le
      programme 2.1 est écrit pour un SR3B261BD. */
   const NOMS_SPBE = { "%I0.0": "NRB", "%I0.1": "NRI", "%I0.2": "NRH", "%I0.3": "NBB", "%I0.4": "NBH", "%I0.5": "KA1", "%I0.6": "AUTO",
     "%I0.7": "DCY", "%I0.8": "ACY", "%I0.9": "P1", "%I0.10": "P2", "%I0.11": "P3",
@@ -711,21 +712,27 @@
        remettent le GRAFCET à l'étape 0 (dans le Zelio : l'étape initiale « RESET-INIT », remise à zéro par la fin de la marche).
        Ici, chaque séquence revient à son début par /ACY + /KA1 + /AUTO, puis les trois reviennent ensemble à l'étape 0 ;
      - trois séquences en même temps, depuis l'étape 0 : le remplissage du bassin par P1 (1, 2, 3 ; D : MANQUE D'EAU si l'eau
-       n'a pas atteint NBB au bout de 5 s, la temporisation TT3), l'appoint du bassin par P1 quand l'eau quitte NBH (8, 9 ; A :
-       BASSIN A SEC si l'eau quitte NBB pendant l'appoint), le remplissage du réservoir par P2 puis P2 et P3 (4, 5, 6 ; 7 :
-       RESERVOIR SEC si l'eau quitte NRB) ; P2 et P3 ne tournent que si l'eau touche NBB ;
+       n'a pas atteint NBB au bout de 5 s, la temporisation TT3), puis, une fois le bassin rempli (X3), l'appoint du bassin par
+       P1 quand l'eau quitte NBH (8, 9 ; A : BASSIN A SEC si l'eau quitte NBB pendant l'appoint) et le remplissage du réservoir
+       quand l'eau quitte NRI, par P2 puis P2 et P3 (4, 5, 6 ; 7 : RESERVOIR SEC si l'eau quitte NRB alors que P2 et P3
+       tournent, depuis l'étape 6 seulement) ; P2 et P3 ne tournent que si l'eau touche NBB ;
      - les étapes A et D du Zelio sont ici 10 et 13 ; une étape de défaut le reste jusqu'à ACY ;
+     - Q2 (le voyant départ cycle) : dans le Zelio, la mémoire de marche elle-même (KA1 · ACY · AUTO · (DCY + elle-même)) ;
+       ici, les étapes de la séquence du bassin (1, 2, 3, 13), actives tant que la marche dure : le même voyant ;
      - l'appoint (8 → 9) : dans le Zelio, X3 · /TT1, TT1 = NBH depuis 0,5 s. Écrit tel quel, il fait battre P1 pendant 0,5 s à la
        fin de chaque appoint (8 et 9 s'échangent à chaque cycle du Zelio) ; ici, X3 · /NBH · t/X8/0,5s : le même demi-seconde,
        sans le battement ;
-     - l'afficheur du Zelio : MANQUE D'EAU, BASSIN A SEC, RESERVOIR SEC, sinon HYDRO TECHNIC ;
+     - l'afficheur du Zelio : MANQUE D'EAU, BASSIN A SEC, RESERVOIR SEC, sinon HYDRO TECHNIC. Quand plusieurs blocs TEXT sont
+       actifs, le Zelio montre celui de plus grand numéro (B17 RESERVOIR SEC, B16 BASSIN A SEC, B15 MANQUE D'EAU ; B18 HYDRO
+       TECHNIC seulement sans défaut) : la liste `afficheur` est dans cet ordre (BASSIN A SEC et RESERVOIR SEC peuvent venir
+       ensemble ; MANQUE D'EAU, jamais avec un autre) ;
      - la marche manuelle (version de 2013) : S4 sur MANU, à l'étape 0, S5, S7, S9 (IA, IB, IC) font tourner P1, P2, P3 tant
        qu'on appuie ; P2 et P3 seulement si l'eau touche NBB (la version de 2013 laissait tourner P3 sans eau ; protégée comme P2
        à la demande d'Olivier, 3 décembre). */
   function progSpbe() {
     const RAZ = "/ACY + /KA1 + /AUTO", n = (v, si) => (si ? { t: "n", v, si } : { t: "n", v });
     return { lang: "grafcet", noms: Object.assign({}, NOMS_SPBE),
-      afficheur: [{ X: [13], t: "MANQUE D'EAU" }, { X: [10], t: "BASSIN A SEC" }, { X: [7], t: "RESERVOIR SEC" }, { t: "HYDRO TECHNIC" }],
+      afficheur: [{ X: [7], t: "RESERVOIR SEC" }, { X: [10], t: "BASSIN A SEC" }, { X: [13], t: "MANQUE D'EAU" }, { t: "HYDRO TECHNIC" }],
       grafcet: {
         etapes: [{ n: 0, init: true, com: "arrêt ; en MANU : S5, S7, S9", actions: [n("%Q0.2", "/AUTO · P1"), n("%Q0.3", "/AUTO · P2 · NBB"), n("%Q0.4", "/AUTO · P3 · NBB")] },
           { n: 1, com: "bassin : départ du cycle", actions: [n("%Q0.1")] },
@@ -856,7 +863,7 @@
     // --- les rails : 24 V ~ (après F2), 0 V ~ (T10), +24 V et 0 V (U1) ---
     b.f([61, 50], [63, 50]).f([63, 31], [63, 59], [6, 59]).f([63, 31], [153, 31]);            // 24 V ~ : vers les relais de niveau (y = 31) et la commande (y = 59)
     b.f([59, 42], [59, 54], [153, 54]).f([59, 54], [59, 112], [6, 112]);                       // 0 V ~ : sous les relais de niveau (y = 54), en bas de la commande (y = 112)
-    b.f([48, 41], [48, 56], [65, 56], [65, 33], [162, 33], [162, 62], [104, 62]);              // +24 V : relais de niveau (15), puis les boutons (y = 62)
+    b.f([48, 41], [48, 56], [65, 56], [65, 33], [162, 33], [162, 62], [104, 62]);              // +24 V : relais de niveau (18), puis les boutons (y = 62)
     b.f([65, 56], [65, 80], [87, 80], [87, 82]);                                               // +24 V : le + du module, par la gauche
     b.f([52, 41], [52, 81], [89, 81], [89, 82]);                                               // 0 V : le − du module
     // --- KA1 (folio 04) : la chaîne de sécurité (F3, Q2, Q1), S2, S1 et KA1 13-14 qui le maintient ; derrière (le fil 22 du
@@ -885,7 +892,7 @@
     });
     b.f([59, 112], [145, 112]);
     // --- les entrées 24 V continu (folio 04) : I1 à I5, les relais de niveau ; I6 KA1 43-44 ; I7 à IC, S4, S11, S12, S5, S7, S9.
-    //     Les relais de niveau U2 à U6 : A1-A2 en 24 V ~, 15 au +24 V, 18 vers I1 à I5 (en escalier, sous le 0 V ~) ---
+    //     Les relais de niveau U2 à U6 : A1-A2 en 24 V ~, 18 au +24 V, 15 vers I1 à I5 (folio 03 ; en escalier, sous le 0 V ~) ---
     [["U2", "rb"], ["U3", "ri"], ["U4", "rh"], ["U5", "bb"], ["U6", "bh"]].forEach(([r, el], j) => {
       const rx = 108 + 12 * j, ti = zx - 11 + 2 * j, y = 56 + j;
       b.p("rm4", rx, 40, r, { tension: "24~", electrode: el, fonction: "vidange", sensib: 10 });
@@ -2865,7 +2872,7 @@
     { id: "p6-spbe", titre: "Station de pompage du labo (SPBE-C)", niveau: 3, base: ex("spbe"), pannes: pannesSpbe,
       resume: "La platine Zelio de la station : mise en énergie, relais de niveau, trois pompes, le programme de la platine (version 2.1, avec la marche manuelle de 2013). Les pannes du CCF.",
       fonctionnement: "<p><b>S1</b> met la platine en énergie : <b>KA1</b> colle et se maintient par KA1 13-14, si la chaîne de sécurité est fermée (contacts de <b>F3</b>, <b>Q2</b> et <b>Q1</b>) ; <b>H1</b> s'allume. <b>S2</b> la met hors énergie. KA1 13-14 alimente aussi le commun des sorties du module logique <b>U7</b>.</p>"
-        + "<p><b>S4</b> sur AUTO, <b>S11</b> (DCY) lance le cycle (<b>H11</b> allumé) ; <b>S12</b> (ACY) ou S4 sur MANU l'arrête et remet le programme au départ. Le programme du Zelio (version 2.1, un GRAFCET) mène trois séquences en même temps. <b>P1</b> remplit le bassin jusqu'à l'électrode <b>NBH</b> ; si l'eau n'a pas atteint <b>NBB</b> au bout de 5 s : défaut MANQUE D'EAU. Ensuite, P1 refait l'appoint chaque fois que l'eau quitte NBH (défaut BASSIN A SEC si elle quitte NBB pendant l'appoint). Quand l'eau quitte <b>NRI</b>, <b>P2</b> remplit le réservoir ; s'il n'est pas à <b>NRH</b> 15 s plus tard, <b>P3</b> l'aide ; elles s'arrêtent à NRH (défaut RESERVOIR SEC si l'eau quitte <b>NRB</b>). P2 et P3 ne tournent que si l'eau touche NBB. Un défaut allume <b>H3</b>, s'écrit sur l'afficheur du Zelio et reste jusqu'à ACY.</p>"
+        + "<p><b>S4</b> sur AUTO, <b>S11</b> (DCY) lance le cycle (<b>H11</b> allumé) ; <b>S12</b> (ACY) ou S4 sur MANU l'arrête et remet le programme au départ. Le programme du Zelio (version 2.1, un GRAFCET) mène trois séquences en même temps. <b>P1</b> remplit le bassin jusqu'à l'électrode <b>NBH</b> ; si l'eau n'a pas atteint <b>NBB</b> au bout de 5 s : défaut MANQUE D'EAU. Une fois le bassin rempli, P1 y refait l'appoint chaque fois que l'eau quitte NBH (défaut BASSIN A SEC si elle quitte NBB pendant l'appoint) ; et quand l'eau quitte <b>NRI</b>, <b>P2</b> remplit le réservoir ; s'il n'est pas à <b>NRH</b> 15 s plus tard, <b>P3</b> l'aide ; elles s'arrêtent à NRH (défaut RESERVOIR SEC si l'eau quitte quand même <b>NRB</b> alors que P2 et P3 tournent). P2 et P3 ne tournent que si l'eau touche NBB. Un défaut allume <b>H3</b>, s'écrit sur l'afficheur du Zelio (s'il y en a deux, RESERVOIR SEC passe avant BASSIN A SEC) et reste jusqu'à ACY.</p>"
         + "<p>S4 sur MANU (la marche manuelle de la version de 2013) : <b>S5</b>, <b>S7</b>, <b>S9</b> font tourner P1, P2, P3 tant qu'on appuie ; P2 et P3 seulement si l'eau touche NBB. Les électrodes sont lues par les relais de niveau <b>U2</b> à <b>U6</b> (fonction vidange, 10 kΩ), sur les entrées I1 à I5.</p>",
       essai: [
         { verifier: { KA1: false, H1: false, KM1: false, KM2: false, KM3: false, H11: false, H3: false, U2: false, U3: false, U4: false, U5: false, U6: false } },

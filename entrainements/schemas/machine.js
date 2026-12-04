@@ -1007,8 +1007,8 @@
       // la zone 3, en bas de la porte (folio 06 « implantation coffret » de la platine Zelio pour Papara) : en haut, des boutons
       // lumineux verts ; en bas, des têtes noires, un bouchon et le bouton tournant MANU / AUTO. Le bouton POMPE 3 MARCHE (vers IC,
       // sa lampe sur KM3) : S9 au folio 04, et pour sa lampe au folio 05 ; S8 pour son contact au folio 05 et au folio 06 (qui
-      // écrit S9 sous POMPE 2 3 ARRÊT). On suit le folio 04, celui des entrées du module (3 décembre) : POMPE 3 MARCHE est S9,
-      // l'arrêt (non câblé) S8
+      // écrit S9 sous POMPE 2 3 ARRÊT). On suit le folio 04, celui des entrées du module (3 décembre), et l'indice C du même
+      // dossier (03ET04C : S5, S7, S9 les marches, S6, S8, S10 les arrêts) : POMPE 3 MARCHE est S9, l'arrêt (non câblé) S8
       z3: { titre: "Station de pompage SPBE", rangs: [
         [PO_("POMPE 1|MARCHE", "lum", "S5"), PO_("POMPE 2|MARCHE", "lum", "S7"), PO_("POMPE 3|MARCHE", "lum", "S9"), PO_("DÉFAUT|acquittement", "lum", "S3"), PO_("DCY|départ cycle", "lum", "S11"), PO_("MISE EN|ÉNERGIE", "lum", "S1")],
         [PO_("POMPE 1|ARRÊT", "noir", "S6"), PO_("", "bouchon"), PO_("POMPE 2 3|ARRÊT", "noir", "S8"), PO_("MODE DE MARCHE|MANU · AUTO", "tournant", "S4"), PO_("ACY|arrêt cycle", "noir", "S12"), PO_("MISE HORS|ÉNERGIE", "noir", "S2")]] },
