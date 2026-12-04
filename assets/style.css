@@ -146,6 +146,11 @@ b, strong { font-weight: 600; }
 .bac-lot li.ok::before { background: var(--good); border-color: var(--good); }
 .bac-hero .bac-regle { font-size: .82rem; color: var(--ink-3); margin: 10px 0 0; }
 .bac-d { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; text-align: right; }
+/* la tuile du projet planeur (Seconde SI) : la mission du moment, le planeur de l'élève, « Continuer → » */
+.tp-m { margin: 0 0 3px; } .tp-m b { color: var(--accent); }
+.tp-t { margin: 0; color: var(--ink-2); line-height: 1.45; }
+.tp-pl { margin: 6px 0 0; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: .92rem; }
+.tp-avion { flex: none; }
 /* tableau de bord BTS : chaque possibilité du site en tuile, côte à côte, avec son icône (assets/app.js, tableauBTS) */
 .outils { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); margin: 0 0 10px; }
 .outil { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 14px 14px 12px; background: var(--paper); border: 1px solid var(--rule);

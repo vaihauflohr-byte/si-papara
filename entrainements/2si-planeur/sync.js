@@ -29,7 +29,7 @@
     clearTimeout(minuterie); minuterie = 0; clearTimeout(relance); relance = 0;
     if (enVol) { encore = true; return; }                // un envoi à la fois : le suivant part juste après, avec le travail le plus récent
     enVol = true; sale = false; const a = lire(K2), r = window.PLANEUR_RESUME ? window.PLANEUR_RESUME() : {}, t = +localStorage.getItem(KT) || Date.now();
-    if (a && a.idees) { const c = a.idees[a.choisi == null ? a.n || 0 : a.choisi]; r.planeur = c && c.nom ? c.nom : ""; r.choisi = a.choisi != null; }
+    if (a && a.idees) { const c = a.idees[a.choisi == null ? a.n || 0 : a.choisi]; r.planeur = c && c.nom ? c.nom : ""; r.choisi = a.choisi != null; if (c && (c.nom || a.choisi != null)) r.pl = { nom: c.nom || "", cf: c.cf, ca: c.ca }; }
     try { await SIP.api.projetEnregistrer(Object.assign({}, distant, { planeur: { d: lire(K1) || {}, a, t, r } })); nEssais = 0; envoye(t); if (!sale) dire("ok"); }
     catch (e) { sale = true; if (expiree(e)) { arret = true; dire("hors"); } else { dire("erreur"); plusTard(pousser); } }
     finally { enVol = false; if (encore) { encore = false; if (!arret) pousser(); } }

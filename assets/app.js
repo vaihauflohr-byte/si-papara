@@ -232,18 +232,39 @@
     if (s.niveau === "TSI") afficherMesSignalements();
   }
 
-  // Seconde SI : le projet planeur (entrainements/2si-planeur.html) et l'avancement des trois séries notées qui vont avec
+  // Seconde SI : le projet planeur (entrainements/2si-planeur.html) et l'avancement des trois séries notées qui vont avec.
+  // La mission du moment et « Continuer → », qui ouvre la page droit sur elle (#continuer, 4 décembre) : ce que la page a noté
+  // sur cet appareil (sip_2si_planeur_points), puis le compte s'il est plus récent (le travail fait sur un autre appareil).
+  const couleurOk = (c) => (/^#[0-9a-f]{6}$/i.test(String(c || "")) ? c : null);
+  function avionMini(pl) {          // un petit planeur à ses couleurs (le fuselage, l'aile)
+    const f = couleurOk(pl && pl.cf) || "#1d4f9c", a = couleurOk(pl && pl.ca) || "#f08c00";
+    return `<svg class="tp-avion" viewBox="0 0 48 24" width="42" height="21" aria-hidden="true"><path d="M3 15 L39 9 L43 2 L46 2 L45 10 L5 17 Z" fill="${f}"/><path d="M16 12.5 L29 4 L34 5 L24 13 Z" fill="${a}" opacity=".8"/><path d="M17 14 L34 20 L28.5 21.5 L15.5 15 Z" fill="${a}"/></svg>`;
+  }
+  function missionPlaneur(m, pl, faites, nb) {
+    if (!m || !m.n) return `<p class="discret" style="margin:0">Le défi et le cahier des charges, les étapes, l'atelier 3D, ton carnet d'essais, et tes points : des défis de plus en plus difficiles (${faites} série${faites > 1 ? "s" : ""} du projet faite${faites > 1 ? "s" : ""} sur ${nb}).</p>`;
+    return `<p class="tp-m"><b>Mission ${m.n} sur ${m.total}</b>${m.etape ? ` · étape ${m.etape}${m.titre ? " : " + esc(m.titre) : ""}` : ""}</p>${m.t ? `<p class="tp-t">${esc(m.t)}</p>` : ""}${pl && pl.nom ? `<p class="tp-pl">${avionMini(pl)}<span>Ton planeur « ${esc(pl.nom)} »</span></p>` : ""}`;
+  }
   function tuilePlaneur(hist) {
     const ids = ["2si-pl-vol", "2si-pl-onshape", "2si-pl-essais"];
     const faites = ids.filter((id) => hist.some((h) => h.module === id)).length;
     // la note du moment, calculée par la page du projet (entrainements/2si-planeur/points.js) la dernière fois qu'il l'a ouverte ici
     let P = null; try { P = JSON.parse(localStorage.getItem("sip_2si_planeur_points")); } catch (e) { P = null; }
-    const s = SIP.session.get(), note = P && typeof P.note === "number" && isFinite(P.note) && (!P.qui || !s || P.qui === s.eleve_id) ? P.note : null;
-    return `<a class="carte bac-hero ${faites === ids.length ? "fait" : "a-faire"}" href="entrainements/2si-planeur.html${note != null ? "#eval" : ""}">
+    const s = SIP.session.get(), aMoi = !!P && (!P.qui || !s || P.qui === s.eleve_id);
+    const note = aMoi && typeof P.note === "number" && isFinite(P.note) ? P.note : null, m = aMoi && P.m && P.m.n ? P.m : null, pl = aMoi && P.pl ? P.pl : null;
+    if (s && !s.apercu) setTimeout(() => majTuilePlaneur(aMoi ? +P.t || 0 : 0, faites, ids.length), 0);
+    return `<a class="carte bac-hero ${faites === ids.length ? "fait" : "a-faire"}" id="tuile-planeur" href="entrainements/2si-planeur.html#continuer">
         <div><div class="eyebrow">Seconde SI · projet de l'année</div><div class="bac-titre">Mon projet <span>le planeur qui va le plus loin</span></div>
-        <p class="discret" style="margin:0">Le défi et le cahier des charges, les étapes, l'atelier 3D, ton carnet d'essais, et tes points : des défis de plus en plus difficiles${note != null ? "" : ` (${faites} série${faites > 1 ? "s" : ""} du projet faite${faites > 1 ? "s" : ""} sur ${ids.length})`}.</p></div>
-        <div class="bac-d">${note != null ? `<div><div class="grand">${note.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}<small> / 20</small></div><div class="discret">ma note du moment</div></div>` : `<div><div class="grand">${faites}<small> / ${ids.length}</small></div><div class="discret">séries du projet faites</div></div>`}<span class="btn">Ouvrir →</span></div>
+        <div id="tuile-planeur-m">${missionPlaneur(m, pl, faites, ids.length)}</div></div>
+        <div class="bac-d">${note != null ? `<div><div class="grand">${note.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}<small> / 20</small></div><div class="discret">ma note du moment</div></div>` : `<div><div class="grand">${faites}<small> / ${ids.length}</small></div><div class="discret">séries du projet faites</div></div>`}<span class="btn">${m ? "Continuer →" : "Ouvrir →"}</span></div>
       </a>`;
+  }
+  async function majTuilePlaneur(tLocal, faites, nb) {          // le travail fait sur un autre appareil : le compte le donne
+    if (!SIP.api.projetEtat) return;
+    let r; try { r = await SIP.api.projetEtat(); } catch (e) { return; }
+    const p = r && r.etat && r.etat.planeur, R = p && p.r; if (!R || !R.m || !(+p.t > tLocal)) return;          // le compte n'est pas plus récent que cet appareil
+    const el = document.getElementById("tuile-planeur-m"); if (!el) return;
+    el.innerHTML = missionPlaneur(R.m, R.pl || (R.planeur ? { nom: R.planeur } : null), faites, nb);
+    const b = document.querySelector("#tuile-planeur .bac-d .btn"); if (b) b.textContent = "Continuer →";
   }
 
   // Lycée SI (Terminale, Première, Seconde) : la page Robots (entrainements/robots.html), pour programmer le robot

@@ -319,6 +319,7 @@
       const f = ev.target.closest("[data-gfait]"); if (f && M()) { accompli = null; M().cocher(f.dataset.gfait); return; }
       const l = ev.target.closest("[data-lire]"); if (l && g.PLANEUR_LECTURES) { accompli = null; g.PLANEUR_LECTURES.ouvrir(l.dataset.lire); return; }
       const t = ev.target.closest("[data-mm-tout]"); if (t && L()) { L().eteindre(); return; }
+      const cv = ev.target.closest("[data-carte]"); if (cv && g.PLANEUR_IMMERSION) { g.PLANEUR_IMMERSION.carte(); return; }
       if (ev.target.closest("[data-aller]")) accompli = null;
     });
     return barre;
@@ -328,10 +329,13 @@
     const b = laBarre(), m = M() ? M().courante() : null, lum = L(), ici = !!m && !!lum && lum.active() && lum.mission() === m.id;
     const ok = accompli && Date.now() - accompli.t < 20000 ? accompli : null;
     const bravo = ok ? `<span class="mm-bravo-t">Mission accomplie ✓${ok.plus > 0 ? ` <b>+${ok.plus} point${ok.plus > 1 ? "s" : ""}</b>` : ""}</span>` : "";
-    const replier = `<button type="button" class="mm-petit" data-mm-petit aria-label="${petit ? "Agrandir la barre de mission" : "Réduire la barre de mission"}" title="${petit ? "Agrandir" : "Réduire"}">${petit ? "▴" : "▾"}</button>`;
-    b.classList.toggle("mm-ok", !!ok); b.classList.toggle("mm-red", petit); b.classList.toggle("mm-ici-on", ici);
+    const replier = `<button type="button" class="mm-petit" data-mm-petit aria-label="${petit ? "Agrandir la barre de mission" : "Réduire la barre de mission"}" title="${petit ? "Agrandir" : "Réduire"}">${petit ? "▴" : "▾"}</button>`
+      + `<button type="button" class="mm-carte-b" data-carte aria-label="La carte du vol : toutes tes missions" title="La carte du vol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18c3-1 4-6 7-6s3 3 5 3 3-5 6-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.5 3"/><circle cx="3" cy="18" r="2" fill="currentColor"/><path d="M21 4l-4.2 1.3 1.6 1.6z" fill="currentColor"/></svg></button>`;
+    let ic = ""; try { ic = g.PLANEUR_IMMERSION ? g.PLANEUR_IMMERSION.icone() : ""; } catch (e) { ic = ""; }
+    const avion = ic ? `<span class="mm-avion" aria-hidden="true">${ic}</span>` : "";          // le planeur de l'élève, posé sur la barre
+    b.classList.toggle("mm-ok", !!ok); b.classList.toggle("mm-red", petit); b.classList.toggle("mm-ici-on", ici); b.classList.toggle("mm-a-avion", !!avion);
     if (!m) {
-      b.innerHTML = `<div class="mm-in"><div class="mm-l">${bravo}<span class="mm-et">Toutes les missions sont faites</span><b class="mm-t">Bravo à ton équipe ! Pour monter encore : les défis bonus, en haut de la page.</b></div><div class="mm-b">${replier}</div></div>`;
+      b.innerHTML = `${avion}<div class="mm-in"><div class="mm-l">${bravo}<span class="mm-et">Toutes les missions sont faites</span><b class="mm-t">Bravo à ton équipe ! Pour monter encore : les défis bonus, en haut de la page.</b></div><div class="mm-b">${replier}</div></div>`;
       return;
     }
     const gn = gain(m.id), auto = m.auto || (!!m.module && !!session()), suivante = !!ok;          // une série se coche toute seule si l'élève est connecté (ou en aperçu)
@@ -349,7 +353,7 @@
       b.innerHTML = `<div class="mm-in mm-ligne">${bravo}<span class="mm-t1"><span class="mm-n">Mission ${m.n}/${m.total}</span> ${esc(texte(String(m.t).replace(/\s+ci-dessous\b/g, "")))}</span><div class="mm-b">${un}${replier}</div></div>`;
       return;
     }
-    b.innerHTML = `<div class="mm-in"><div class="mm-l">${bravo}<span class="mm-et">Mission ${m.n} sur ${m.total} · Étape ${m.etape} : ${esc(m.titre)}</span><p class="mm-t">${String(m.t).replace(/\s+ci-dessous\b/g, "")}</p></div>
+    b.innerHTML = `${avion}<div class="mm-in"><div class="mm-l">${bravo}<span class="mm-et">Mission ${m.n} sur ${m.total} · Étape ${m.etape} : ${esc(m.titre)}</span><p class="mm-t">${String(m.t).replace(/\s+ci-dessous\b/g, "")}</p></div>
       <div class="mm-b">${gainH}${actions}${replier}</div></div>`;
   }
   function rendre() {
@@ -380,8 +384,11 @@
         <div class="pl-scroll"><table class="pl pts-tab"><tr><th></th><th>Bloc de compétences</th>${PALIERS.map((P) => `<th class="n">${"★".repeat(P.e)}</th>`).join("")}<th class="n">Total</th><th class="n">Toi</th><th class="n">Ta note</th></tr>
         ${Object.keys(BLOCS).map((k) => `<tr><td class="n"><b>${esc(BLOCS[k].ens)}</b></td><td>${esc(BLOCS[k].nom)}</td>${PALIERS.map((P) => `<td class="n">${DEFIS.filter((x) => x.b === k && x.e === P.e).reduce((s2, x) => s2 + x.pts, 0)}</td>`).join("")}<td class="n"><b>${R.parB[k].max}</b></td><td class="n">${R.parB[k].pts}</td><td class="n"><b>${fr(R.parB[k].note)}</b></td></tr>`).join("")}
         <tr><th colspan="2">Total</th>${PALIERS.map((P) => `<th class="n">${R.parE[P.e].max}</th>`).join("")}<th class="n">200</th><th class="n">${R.pts}</th><th class="n">${fr(R.note)}</th></tr></table></div></div>`;
-    try { localStorage.setItem(KP, JSON.stringify({ pts: R.pts, note: R.note, t: Date.now(), qui: (s && s.eleve_id) || "" })); } catch (e) { /* rien */ }          // pour la tuile du tableau de bord
+    const mc = M() ? M().courante() : null; let pl = null; try { pl = g.PlaneurAtelier && g.PlaneurAtelier.mien ? g.PlaneurAtelier.mien() : null; } catch (e) { pl = null; }
+    try { localStorage.setItem(KP, JSON.stringify({ pts: R.pts, note: R.note, t: Date.now(), qui: (s && s.eleve_id) || "",          // pour la tuile du tableau de bord : la note, la mission du moment, le planeur
+      m: mc ? { id: mc.id, n: mc.n, total: mc.total, etape: mc.etape, titre: mc.titre, t: M().texte ? M().texte(mc.t, 140) : "" } : null, pl: pl ? { nom: pl.nom || "", cf: pl.cf, ca: pl.ca } : null })); } catch (e) { /* rien */ }
     feter();
+    try { document.dispatchEvent(new CustomEvent("planeur-points")); } catch (e) { /* rien */ }          // immersion.js : le haut de la page, la carte du vol
   }
   // les messages qui fêtent : empilés en bas de l'écran, avec une croix ; « J'y vais » mène à la mission suivante
   let boite = null;
@@ -436,7 +443,14 @@
   document.addEventListener("planeur-retours", plusTard);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) lireSeries().then(plusTard); });
   let bientotT = 0;
+  function continuer() {          // ce que fait « J'y vais » (ou « Ouvrir la série ») pour la mission du moment ; une mission à faire en vrai : la barre s'anime
+    const m = M() ? M().courante() : null; if (!m) return false;
+    if (m.module) { aller("module:" + m.module, m.id); return true; }
+    if (m.va) { aller(m.va, m.id); return true; }
+    const b = laBarre(); b.classList.remove("mm-fete"); void b.offsetWidth; b.classList.add("mm-fete"); return false;
+  }
   g.PLANEUR_POINTS = { calcul, rendre: () => rendre(), dernier: () => R, relireSeries: () => lireSeries(true).then(rendre),          // pour la page et les essais
+    continuer, aller, niveau: () => { if (!R) return null; const N = niveauDe(R.note); return { n: N.n, nom: N.nom, note: R.note, pts: R.pts, niveaux: NIVEAUX }; },
     bientot: () => { clearTimeout(bientotT); bientotT = setTimeout(rendre, 30); } };          // une case cochée, une mission finie : le jeu suit tout de suite
   rendre();
   lireSeries(true).then(rendre);

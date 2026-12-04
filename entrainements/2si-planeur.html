@@ -674,6 +674,90 @@ html.cao-fige .mm-quiz{z-index:3150}
 #a3-svg .a3-or.guide{fill:rgba(240,140,0,.5);stroke:#f08c00;stroke-width:2;animation:a3-clig 1.1s ease-in-out infinite}
 .cao select.guide,.cao input.guide{outline:3px solid rgba(240,140,0,.7);outline-offset:1px}
 @media print{.dj-mode,.dj-rj,.dj-fete{display:none!important}}
+/* ---------- L'immersion (4 décembre, 2si-planeur/immersion.js) : le planeur de l'élève (en haut de la page, sur la barre de mission,
+   dans le simulateur), la carte du vol, la carte « Bon retour » ---------- */
+.pl-mon{margin:0;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink)}
+.pl-mon .pl-portrait{width:100%;max-width:520px;max-height:280px;height:auto;display:block}
+.pl-mon-et{align-self:flex-start;font-family:var(--f-disp);font-weight:600;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.pl-mon-mod{font-size:.9rem}
+.pl-portrait-nom{font-family:var(--f-disp);letter-spacing:.02em}
+/* sur la barre de mission : le planeur, posé dessus (il dépasse en haut, à gauche) ; le bouton de la carte du vol */
+.mm.mm-a-avion{padding-top:16px}
+.mm-avion{position:absolute;left:14px;top:-30px;width:74px;height:46px;pointer-events:none;filter:drop-shadow(0 3px 3px rgba(10,20,40,.25))}
+.mm-avion svg{width:100%;height:100%;display:block}
+.mm.mm-red .mm-avion,html.cao-fige .mm-avion{display:none}.mm.mm-red.mm-a-avion,html.cao-fige .mm.mm-a-avion{padding-top:10px}
+.mm{padding-right:94px}
+.mm-carte-b{position:absolute;top:50%;right:48px;transform:translateY(-50%);appearance:none;border:1px solid var(--rule);background:var(--paper-2);color:var(--accent);border-radius:8px;width:36px;height:34px;padding:4px;cursor:pointer;display:grid;place-items:center}
+.mm-carte-b svg{width:22px;height:22px}.mm-carte-b:hover{border-color:var(--accent);background:var(--accent-soft)}
+html.cao-fige .mm-carte-b{display:none}html.cao-fige .mm{padding-right:10px}
+@media (max-width:640px){.mm{padding-right:50px}.mm-carte-b{top:48px;right:8px;transform:none}.mm.mm-red .mm-carte-b{top:50%;right:48px;transform:translateY(-50%)}.mm.mm-red{padding-right:92px}.mm-avion{left:10px;top:-28px;width:64px;height:40px}}
+/* la carte du vol */
+.cv{--cv-c1:#bfe0f7;--cv-c2:#eef7fd;--cv-mer:#5fc1c7;--cv-mer2:#3aa3ad;--cv-mont:#2f6b4f;--cv-mont2:#3f8a5f;--cv-sable:#f2dfae;--cv-nuage:#fff;--cv-reste:#8a96a3;--cv-pt:var(--paper);color:var(--ink)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cv{--cv-c1:#13263a;--cv-c2:#1c3550;--cv-mer:#1c5a63;--cv-mer2:#2a7882;--cv-mont:#1d3b2d;--cv-mont2:#28513b;--cv-sable:#6e6146;--cv-nuage:#2b3e52;--cv-reste:#6f7c89}}
+:root[data-theme="dark"] .cv{--cv-c1:#13263a;--cv-c2:#1c3550;--cv-mer:#1c5a63;--cv-mer2:#2a7882;--cv-mont:#1d3b2d;--cv-mont2:#28513b;--cv-sable:#6e6146;--cv-nuage:#2b3e52;--cv-reste:#6f7c89}
+.cv-tete{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;margin-bottom:6px;padding-right:40px;position:relative}
+.cv-t{font-family:var(--f-disp);font-weight:700;font-size:1.15rem;text-transform:uppercase;letter-spacing:.03em}
+.cv-st{color:var(--accent);font-weight:600;font-size:.95rem}
+.cv-x{position:absolute;right:0;top:-4px;appearance:none;border:0;background:none;font-size:1.6rem;line-height:1;color:var(--ink-3);cursor:pointer;padding:2px 8px;min-height:40px;min-width:40px}
+.cv-corps{display:grid;grid-template-columns:minmax(0,1fr) 124px;gap:10px;align-items:start}
+.cv-defil{overflow-x:auto;overflow-y:hidden;border-radius:12px;border:1px solid var(--rule);-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.cv-defil:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.cv-svg{display:block;font-family:var(--f-body,inherit)}
+.cv-c1{stop-color:var(--cv-c1)}.cv-c2{stop-color:var(--cv-c2)}
+.cv-mer{fill:var(--cv-mer)}.cv-vague{fill:none;stroke:var(--cv-mer2);stroke-width:2;opacity:.7}
+.cv-mont{fill:var(--cv-mont)}.cv-mont2{fill:var(--cv-mont2)}.cv-sable{fill:var(--cv-sable)}
+.cv-nuage ellipse{fill:var(--cv-nuage);opacity:.85}
+.cv-lbl{font-size:12px;font-weight:700;fill:var(--ink)}
+.cv-drap line{stroke:var(--ink);stroke-width:2}.cv-drap path{fill:var(--bad)}
+.cv-vole{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.cv-reste{fill:none;stroke:var(--cv-reste);stroke-width:1.6;stroke-dasharray:4 5;stroke-linecap:round}
+.cv-et line{stroke:var(--cv-reste);stroke-width:1}.cv-et circle{fill:var(--paper);stroke:var(--accent);stroke-width:1.5}.cv-et text{font-size:11px;font-weight:700;fill:var(--accent)}
+.cv-et.cv-et-ici circle{fill:var(--accent)}.cv-et.cv-et-ici text{fill:var(--accent-ink)}
+.cv-n{cursor:pointer;outline:none}.cv-cible{fill:transparent}
+.cv-pt{fill:var(--cv-pt);stroke:var(--cv-reste);stroke-width:1.6}
+.cv-fait .cv-pt{fill:var(--accent);stroke:var(--accent)}.cv-v{fill:none;stroke:var(--accent-ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.cv-ici .cv-pt{fill:#f6c445;stroke:#14213d;stroke-width:2}
+@media (prefers-reduced-motion: no-preference){.cv-ici .cv-pt{animation:cv-pouls 1.6s ease-in-out infinite}}
+@keyframes cv-pouls{0%,100%{stroke-width:2}50%{stroke-width:5}}
+.cv-n:hover .cv-pt,.cv-choisi .cv-pt{stroke:#f08c00;stroke-width:3}
+.cv-avion{pointer-events:none}.cv-avion svg{overflow:visible}
+.cv-avion-std path{stroke:var(--accent)}.cv-avion-std path+path{stroke:#f08c00}
+.cv-alti{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:.78rem;color:var(--ink-2);line-height:1.3}
+.cv-z{fill:var(--rule)}.cv-z2{fill:color-mix(in srgb,var(--accent) 25%,var(--rule))}.cv-z3{fill:color-mix(in srgb,var(--accent) 50%,var(--rule))}.cv-z4{fill:color-mix(in srgb,#f08c00 60%,var(--rule))}
+.cv-z.cv-z-ici{stroke:#f6c445;stroke-width:2}
+.cv-zl{font-size:11.5px;fill:var(--ink-2)}.cv-zl.cv-zl-ici{font-weight:700;fill:var(--ink)}
+.cv-alti-m{fill:#f08c00}.cv-alti-l{stroke:#f08c00;stroke-width:2}.cv-alti-n{font-family:var(--f-mono);font-size:13px;font-weight:700;fill:var(--ink)}
+.cv-info{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--paper-2);border:1px solid var(--rule);min-height:3.2em}
+.cv-info p{margin:.25em 0 .4em;line-height:1.45}.cv-i-et{font-family:var(--f-disp);font-weight:600;font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
+.cv-i-pas{color:var(--ink-3)}.cv-i-b{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.cv-i-q{font-size:.88rem;color:var(--ink-2)}
+.cv-inline{margin:0 0 16px;padding:12px 14px;border:1px solid var(--rule);border-radius:14px;background:var(--paper)}
+.pl-sec .cv svg{max-width:none;margin:0}.cv .cv-avion-svg{width:64px;height:40px}.cv .cv-alti svg{width:118px}
+.cv-pan{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:56;width:min(1000px,calc(100vw - 20px));max-height:min(88vh,640px);overflow:auto;box-sizing:border-box;background:var(--paper);color:var(--ink);border:2px solid var(--accent);border-radius:14px;box-shadow:0 12px 40px rgba(10,20,40,.35);padding:12px 16px 14px}
+.cv-pan[hidden]{display:none}html.cv-ouvert .mm{visibility:hidden}
+@media (max-width:640px){.cv-corps{grid-template-columns:minmax(0,1fr)}.cv-alti{flex-direction:row;align-items:center;gap:10px}.cv-alti svg{width:96px;height:auto}
+  .cv-pan{left:0;right:0;bottom:0;transform:none;width:auto;border-radius:14px 14px 0 0;border-width:2px 0 0;max-height:86vh;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}}
+/* la carte « Bon retour » */
+.br-fond{position:fixed;inset:0;z-index:60;background:rgba(10,18,32,.55);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;overscroll-behavior:contain}
+.br-fond[hidden]{display:none}html.br-ouvert,html.br-ouvert body{overflow:hidden}
+.br-carte{position:relative;margin:auto;width:min(560px,100%);box-sizing:border-box;background:var(--paper);color:var(--ink);border-radius:18px;border-top:6px solid #f6c445;box-shadow:0 20px 60px rgba(0,0,0,.4);padding:18px 20px 18px}
+@media (prefers-reduced-motion: no-preference){.br-carte{animation:br-arrive .45s ease-out}}
+@keyframes br-arrive{0%{opacity:0;transform:translateY(24px) scale(.97)}100%{opacity:1;transform:none}}
+.br-x{position:absolute;right:8px;top:6px;appearance:none;border:0;background:none;font-size:1.7rem;line-height:1;color:var(--ink-3);cursor:pointer;padding:4px 10px;min-height:44px;min-width:44px}
+.br-et{display:block;font-family:var(--f-disp);font-weight:600;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);padding-right:40px}
+.br-carte h2{font-family:var(--f-disp);text-transform:uppercase;font-size:1.7rem;line-height:1.05;margin:.15em 0 .3em}
+.br-avion{display:flex;justify-content:center;margin:-4px 0 4px}.br-avion svg{width:100%;max-width:330px;height:auto}
+.br-bloc ul{margin:.3em 0 .6em;padding-left:1.1em;list-style:none}.br-bloc li{margin:.15em 0;line-height:1.4}.br-bloc li span{color:var(--good);font-weight:700;margin-left:-1.1em;display:inline-block;width:1.1em}
+.br-prog{margin:.4em 0 .8em}.br-prog span{font-weight:600;font-size:.95rem}.br-prog small{color:var(--ink-2)}
+.br-jauge{height:10px;border-radius:999px;background:var(--rule);overflow:hidden;margin:6px 0 4px}.br-jauge i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#f08c00);border-radius:999px}
+.br-mission{background:var(--accent-soft);border-left:4px solid var(--accent);border-radius:8px;padding:9px 12px}.br-mission p{margin:.25em 0 0;font-weight:600;line-height:1.45}
+.br-b{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:14px}.br-b .btn{font-weight:700}
+@media (max-width:640px){.br-fond{padding:10px}.br-carte{padding:14px 14px 16px;border-radius:14px}.br-carte h2{font-size:1.4rem}.br-avion svg{max-width:230px}.br-bloc li{font-size:.95rem}.br-mission p{font-size:.97rem}}
+.cv-alti-h{display:none}
+@media (max-width:640px){.cv-alti{display:none}.cv-alti-h{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;font-size:.88rem;color:var(--ink-2);margin-top:6px}
+  .cv-ah{position:relative;flex:1 1 140px;height:10px;border-radius:999px;display:flex;overflow:visible;background:var(--rule)}.cv-ah i{display:block;height:100%}.cv-ah i:first-child{border-radius:999px 0 0 999px}.cv-ah i:nth-child(4){border-radius:0 999px 999px 0}
+  .cv-ah i:nth-child(1){background:var(--rule)}.cv-ah i:nth-child(2){background:color-mix(in srgb,var(--accent) 25%,var(--rule))}.cv-ah i:nth-child(3){background:color-mix(in srgb,var(--accent) 50%,var(--rule))}.cv-ah i:nth-child(4){background:color-mix(in srgb,#f08c00 60%,var(--rule))}
+  .cv-ah b{position:absolute;top:-5px;width:4px;height:20px;margin-left:-2px;background:#f08c00;border-radius:2px}.cv-alti-h strong{color:var(--ink)}}
+@media print{.br-fond,.cv-pan,.mm-carte-b,.mm-avion{display:none!important}}
 </style>
 </head>
 <body>
@@ -684,7 +768,7 @@ html.cao-fige .mm-quiz{z-index:3150}
 <main>
 <div class="eyebrow">Seconde SI · projet de l'année</div>
 <h1>Le planeur qui va le plus loin</h1>
-<div class="pl-hero"><div><p>Ton équipe conçoit un planeur dans l'atelier 3D du site. Il est imprimé en 3D, puis lancé à la main. <b>La même ligne de départ et les mêmes règles pour tous</b> : c'est ta conception, et ta façon de lancer, qui font la différence.</p></div><img class="" src="2si-planeur/img/hero.webp" width="1500" height="620" onerror="this.onerror=null;this.src=this.src.replace('.webp','.png')" alt="Un planeur imprimé en 3D, fuselage bleu et aile orange, vu en vol"></div>
+<div class="pl-hero"><div><p>Ton équipe conçoit un planeur dans l'atelier 3D du site. Il est imprimé en 3D, puis lancé à la main. <b>La même ligne de départ et les mêmes règles pour tous</b> : c'est ta conception, et ta façon de lancer, qui font la différence.</p></div><img class="" src="2si-planeur/img/hero.webp" width="1500" height="620" onerror="this.onerror=null;this.src=this.src.replace('.webp','.png')" alt="Un planeur imprimé en 3D, fuselage bleu et aile orange, vu en vol"><figure class="pl-mon" id="pl-mon" hidden></figure></div>
 
 <div class="pl-nav" role="tablist">
   <button role="tab" data-s="defi" aria-selected="true">Le défi</button>
@@ -924,6 +1008,7 @@ html.cao-fige .mm-quiz{z-index:3150}
 
 <!-- ============ LES ÉTAPES ============ -->
 <section class="pl-sec" id="s-etapes" hidden>
+  <div id="cv-etapes" class="no-print"></div>
   <p><b>Suis les étapes dans l'ordre.</b> Le cadre bleu en haut de la page te dit toujours la prochaine chose à faire. Ouvre l'étape en cours, fais chaque ligne, coche-la. On passe à l'étape suivante quand tout est coché. <span class="discret">Connecté, tes réponses sont gardées sur ton compte.</span></p>
   <div id="etapes"></div>
 </section>
@@ -1276,7 +1361,8 @@ window.addEventListener("afterprint", () => document.body.classList.remove("impr
 document.querySelector(".pl-som").addEventListener("click", (ev) => { const a = ev.target.closest("a[href^='#n']"); if (!a) return; ev.preventDefault(); const c = document.getElementById(a.getAttribute("href").slice(1)); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); });          // l'adresse garde #comprendre : en rechargeant, on revient sur l'onglet
 { const h = document.getElementById("pl-haut"); let f = 0; addEventListener("scroll", () => { if (f) return; f = requestAnimationFrame(() => { f = 0; h.hidden = scrollY < 1400; }); }, { passive: true }); h.addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" })); }          // les onglets sont longs sur téléphone : un bouton pour remonter au cadre bleu
 let tVerif = 0;
-const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(D)); } catch (e) { /* stockage indisponible : on continue sans */ } if (window.PLANEUR_SYNC) window.PLANEUR_SYNC();
+const horodater = () => { if (!D.c) return; D.ct = D.ct || {}; for (const k in D.c) if (D.c[k] && D.ct[k] == null) D.ct[k] = Date.now(); for (const k in D.ct) if (!D.c[k]) delete D.ct[k]; };          // quand chaque mission a été faite (0 : avant le 4 décembre, on ne sait pas)
+const garder = () => { horodater(); try { localStorage.setItem(CLE, JSON.stringify(D)); } catch (e) { /* stockage indisponible : on continue sans */ } if (window.PLANEUR_SYNC) window.PLANEUR_SYNC();
   clearTimeout(tVerif); tVerif = setTimeout(() => { if (typeof verifier === "function") verifier(); }, 400); };          // après chaque changement, les cases que la page sait vérifier se mettent à jour
 const nbfr = (x, n = 2) => x.toFixed(n).replace(".", ",");
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1284,6 +1370,7 @@ const pt = (s) => String(s == null ? "" : s).trim().replace(/\s+/g, "").replace(
 
 /* ---------- Étapes : parcours guidé ---------- */
 D.c = D.c || {}; D.f = D.f || {};
+if (!D.ct) { D.ct = {}; Object.keys(D.c).forEach((k) => { if (D.c[k]) D.ct[k] = 0; }); }          // les missions faites avant : sans date
 const champ = (k, ph, type = "text", st = "") => type === "number" ? `<input type="text" inputmode="decimal" autocomplete="off" data-nb data-f="${k}" value="${esc(virg(D.f[k]))}" placeholder="${ph}" style="${st}">` : `<input type="${type}" data-f="${k}" value="${esc(D.f[k])}" placeholder="${ph}" style="${st}">`;
 const BLOCS = {
   obs: () => `<div class="pl-scroll"><table class="pl"><tr><th>Planeur</th><th>Ce qu'il fait en vol</th><th class="n">Équilibre : distance nez → doigt (mm)</th></tr>` +
@@ -1361,7 +1448,12 @@ const VA = { "0a": "defi", "1o": "etapes", "1d": "comprendre#n1", "1c": "module:
 document.querySelectorAll("#s-onshape .eyebrow").forEach((e) => { const m = /^Mission (\d)/.exec(e.textContent); if (m) e.parentElement.id = "mi" + m[1]; });
 function prochaine() { for (let i = 0; i < ETAPES.length; i++) for (const x of ETAPES[i].items) if (x.k === "c" && !D.c[x.id]) return { i, x }; return null; }
 window.PLANEUR_RESUME = () => { const tous = [].concat(...ETAPES.map((e) => e.items.filter((x) => x.k === "c"))), p = prochaine(), m = (i) => { const x = moyenne(i); return x == null ? null : Math.round(x * 100) / 100; };
-  return { faits: tous.filter((x) => D.c[x.id]).length, total: tous.length, etape: p ? p.i + 1 : ETAPES.length + 1, titre: p ? ETAPES[p.i].t : "Terminé", equipe: D.equipe || (D.f || {}).equipe || "", moy: [m(0), m(1), m(2)] }; };
+  const mc = window.PLANEUR_MISSIONS ? window.PLANEUR_MISSIONS.courante() : null;
+  return { faits: tous.filter((x) => D.c[x.id]).length, total: tous.length, etape: p ? p.i + 1 : ETAPES.length + 1, titre: p ? ETAPES[p.i].t : "Terminé", equipe: D.equipe || (D.f || {}).equipe || "", moy: [m(0), m(1), m(2)],
+    m: mc ? { id: mc.id, n: mc.n, total: mc.total, etape: mc.etape, t: texteSeul(mc.t, 140) } : null }; };
+function texteSeul(h, n) {          // le texte d'une mission, sans ses balises ni la note de l'atelier ; coupé à n caractères
+  const d = document.createElement("div"); d.innerHTML = String(h || "").replace(/\s+ci-dessous\b/g, ""); d.querySelectorAll(".pl-note, .discret").forEach((x) => x.remove());
+  const t = d.textContent.replace(/\s+/g, " ").trim(); return n && t.length > n ? t.slice(0, n - 1).replace(/\s\S*$/, "") + "…" : t; }
 const AUTO = new Set(["a2", "a3", "a8", "a9", "a13", "a10", "a11", "a12", "a7", "4e", "6c", "1o", "2e", "4d", "5i", "5j", "5p", "5d", "5e", "5s", "5g", "6s", "6d", "7b", "7o"]);          // ce que le site vérifie lui-même : le cadre bleu attend que ce soit vraiment fait (la case de la liste reste cochable à la main)
 /* ---------- Le jeu (2si-planeur/points.js) : en haut de chaque onglet, le niveau, LA mission du moment (la prochaine ligne des étapes)
    et un défi bonus. Ici, ce que la page fournit au jeu : la mission, la cocher, y aller en faisant clignoter ce qu'il faut toucher. ---------- */
@@ -1474,6 +1566,10 @@ window.PLANEUR_MISSIONS = {
     return { id: x.id, n: k + 1, total: LIGNES.length, etape: i + 1, titre: ETAPES[i].t, t: x.t, auto: AUTO.has(x.id), va: va.startsWith("module:") ? "" : va, module: va.startsWith("module:") ? va.slice(7) : "" };
   },
   fait: (id) => !!D.c[id],
+  liste: () => LIGNES.map((l, k) => { const va = VA[l.x.id] || ""; return { id: l.x.id, n: k + 1, etape: l.i + 1, titre: ETAPES[l.i].t, t: l.x.t, fait: !!D.c[l.x.id], quand: D.ct && D.ct[l.x.id] ? D.ct[l.x.id] : 0,
+    va: va.startsWith("module:") ? "" : va, module: va.startsWith("module:") ? va.slice(7) : "" }; }),
+  etapes: () => ETAPES.map((e) => e.t),
+  texte: texteSeul,
   cocher(id) { if (D.c[id]) return; D.c[id] = true; const c = $q(`[data-c="${id}"]`); if (c) c.checked = true; garder(); verifier(); },
   aller: allerA,
   lu(id, info) { D.lu = D.lu || {}; D.lu[id] = info; },          // « Vérifie que tu as compris » : le nombre d'erreurs, pour le professeur (gardé avec la mission cochée)
@@ -1629,15 +1725,18 @@ document.querySelectorAll("table.pl-pile").forEach((t) => { const H = [...t.rows
   let ech = null, anim = 0;
   function jouer() {
     cancelAnimationFrame(anim); const r = dernier, svg = document.querySelector("#sim-svg svg"); if (!r || !svg || !ech) return;
-    const mob = svg.querySelector("#sim-mobile"), poses = svg.querySelector("#sim-poses"), ecran = document.getElementById("sim-svg"), t0 = performance.now(); let i = 0;
+    const mob = svg.querySelector("#sim-mobile"), poses = svg.querySelector("#sim-poses"), ecran = document.getElementById("sim-svg"), t0 = performance.now(), T = teintes(); let i = 0;
     poses.style.opacity = 0.18;
     const pas = (t) => { const tt = (t - t0) / 1000; while (i < r.pts.length - 1 && r.pts[i][3] < tt) i++;
       const p = r.pts[i], a = -Math.atan2(Math.sin(p[2]) * ech.sz, Math.cos(p[2]) * ech.sx) * 180 / Math.PI, x = ech.X(p[0]);
-      mob.innerHTML = `<g transform="translate(${x.toFixed(1)} ${ech.Z(p[1]).toFixed(1)}) rotate(${a.toFixed(1)}) scale(1.7)"><path d="M16 0 H-14 L-14 -9 L-9 -9 L-5 0" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linejoin="round"/><path d="M-4 -2.5 h11" stroke="var(--sim-aile)" stroke-width="4.5" stroke-linecap="round"/></g>`;
+      mob.innerHTML = `<g transform="translate(${x.toFixed(1)} ${ech.Z(p[1]).toFixed(1)}) rotate(${a.toFixed(1)}) scale(1.7)"><path d="M16 0 H-14 L-14 -9 L-9 -9 L-5 0" fill="none" stroke="${T.f}" stroke-width="2.6" stroke-linejoin="round"/><path d="M-4 -2.5 h11" stroke="${T.a}" stroke-width="4.5" stroke-linecap="round"/></g>`;
       if (ecran.scrollWidth > ecran.clientWidth) ecran.scrollLeft = Math.max(0, x / 900 * ecran.scrollWidth - ecran.clientWidth / 2);
       if (i < r.pts.length - 1) anim = requestAnimationFrame(pas); else setTimeout(() => { mob.innerHTML = ""; poses.style.opacity = 1; }, 700); };
     anim = requestAnimationFrame(pas);
   }
+  // les couleurs du planeur de l'élève (immersion.js), sinon celles du site
+  const teintes = () => { let t = null; try { t = window.PLANEUR_TEINTES ? window.PLANEUR_TEINTES() : null; } catch (e) { t = null; } return t || { f: "var(--accent)", a: "var(--sim-aile)", nom: "" }; };
+  window.PLANEUR_SIM_REDESSINER = () => calculer();
   function dessin(r) {
     const s = D.sim, W = 900, H = 350, mg = 50, mb = 50, mh = 20; const dmax = Math.max(12, Math.ceil(Math.max(r.distance, ref ? ref.distance : 0) + 1.5)), zmax = Math.max(2.4, Math.max(r.hmax, ref ? ref.hmax : 0) + 0.4);
     const sx = (W - mg - 16) / dmax, sz = (H - mb - mh) / zmax, X = (x) => mg + Math.max(0, x) * sx, Z = (z) => H - mb - z * sz;
@@ -1645,9 +1744,9 @@ document.querySelectorAll("table.pl-pile").forEach((t) => { const H = [...t.rows
     let g = ""; const pas = dmax > 24 ? 5 : dmax > 12 ? 2 : 1;
     for (let x = 0; x <= dmax; x += pas) g += `<line x1="${X(x)}" y1="${Z(0)}" x2="${X(x)}" y2="${Z(0) + 7}" stroke="currentColor"/><text x="${X(x)}" y="${Z(0) + 22}" font-size="13" text-anchor="middle" fill="currentColor">${x}</text>`;
     for (let z = 1; z <= zmax; z++) g += `<text x="${mg - 9}" y="${Z(z) + 4}" font-size="12" text-anchor="end" fill="currentColor">${z} m</text><line x1="${mg}" y1="${Z(z)}" x2="${W}" y2="${Z(z)}" stroke="currentColor" stroke-width=".6" stroke-dasharray="2 7" opacity=".45"/>`;
-    let av = ""; const dtg = Math.max(0.15, r.duree / 8);
+    let av = ""; const dtg = Math.max(0.15, r.duree / 8), T = teintes();
     for (let t = dtg, i = 0; i < r.pts.length - 1; i++) if (r.pts[i][3] >= t) { const p = r.pts[i]; const a = -Math.atan2(Math.sin(p[2]) * sz, Math.cos(p[2]) * sx) * 180 / Math.PI;
-      av += `<g transform="translate(${X(p[0]).toFixed(1)} ${Z(p[1]).toFixed(1)}) rotate(${a.toFixed(1)})"><path d="M16 0 H-14 L-14 -9 L-9 -9 L-5 0" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round"/><path d="M-4 -2.5 h11" stroke="var(--sim-aile)" stroke-width="4" stroke-linecap="round"/></g>`; t += dtg; }
+      av += `<g transform="translate(${X(p[0]).toFixed(1)} ${Z(p[1]).toFixed(1)}) rotate(${a.toFixed(1)})"><path d="M16 0 H-14 L-14 -9 L-9 -9 L-5 0" fill="none" stroke="${T.f}" stroke-width="2.4" stroke-linejoin="round"/><path d="M-4 -2.5 h11" stroke="${T.a}" stroke-width="4" stroke-linecap="round"/></g>`; t += dtg; }
     const lancer = ["h0", "v0", "g0"].indexOf(actif) >= 0, cl = lancer ? "#d1341f" : "var(--good)", gr = s.g0 * Math.PI / 180, fx = X(0) + s.v0 * 6.5 * Math.cos(gr), fy = Z(s.h0) - s.v0 * 6.5 * Math.sin(gr);
     const xd = X(r.distance), drap = Math.min(xd, W - 74);
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Trajectoire prévue du planeur, vue de côté : il se pose à ${fmt(r.distance, 1)} mètres">
@@ -1659,7 +1758,7 @@ document.querySelectorAll("table.pl-pile").forEach((t) => { const H = [...t.rows
       ${ref ? `<path d="${chemin(ref.pts)}" fill="none" stroke="currentColor" stroke-width="2.5" opacity=".33"/><circle cx="${X(ref.distance)}" cy="${Z(0)}" r="5" fill="currentColor" opacity=".45"/><text x="${X(ref.distance) - 9}" y="${Z(0) - 9}" font-size="12.5" text-anchor="end" fill="currentColor" opacity=".7">vol gris : ${fmt(ref.distance, 1)} m</text>` : ""}
       <path d="${chemin(r.pts)}" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-dasharray="8 6" stroke-linecap="round"/><g id="sim-poses">${av}</g><g id="sim-mobile"></g>
       <line x1="${xd}" y1="${Z(0)}" x2="${xd}" y2="${Z(0) - 44}" stroke="var(--bad)" stroke-width="2.5"/><circle cx="${xd}" cy="${Z(0)}" r="6" fill="var(--bad)"/>
-      <rect x="${drap}" y="${Z(0) - 64}" width="68" height="24" rx="4" fill="var(--bad)"/><text x="${drap + 34}" y="${Z(0) - 47}" font-size="14" font-weight="700" text-anchor="middle" fill="#fff">${fmt(Math.max(0, r.distance), 1)} m</text>
+      <rect x="${drap}" y="${Z(0) - 64}" width="68" height="24" rx="4" fill="var(--bad)"/><text x="${drap + 34}" y="${Z(0) - 47}" font-size="14" font-weight="700" text-anchor="middle" fill="#fff">${fmt(Math.max(0, r.distance), 1)} m</text>${T.nom ? `<text x="${Math.min(drap + 68, W - 6)}" y="${Z(0) - 72}" font-size="13" font-weight="700" text-anchor="end" fill="currentColor">${esc(T.nom)}</text>` : ""}
     </svg>`;
   }
 
@@ -1707,5 +1806,6 @@ document.querySelectorAll("table.pl-pile").forEach((t) => { const H = [...t.rows
 <script src="2si-planeur/sync.js"></script>
 <script src="2si-planeur/lectures.js"></script>
 <script src="2si-planeur/points.js"></script>
+<script src="2si-planeur/immersion.js"></script>
 </body>
 </html>

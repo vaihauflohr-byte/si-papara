@@ -13,7 +13,7 @@
   "use strict";
   // le travail de l'élève sur cet appareil (les préférences d'affichage de l'atelier, sip_cao_*, restent communes)
   const CLES = ["sip_2si_planeur", "sip_2si_planeur_atelier", "sip_2si_planeur_t", "sip_2si_planeur_envoye",
-    "sip_2si_planeur_gagnes", "sip_2si_planeur_jeu", "sip_2si_planeur_points"];
+    "sip_2si_planeur_gagnes", "sip_2si_planeur_jeu", "sip_2si_planeur_points", "sip_2si_planeur_vu"];          // _vu : la dernière visite (immersion.js, « Bon retour »)
   const KQ = "sip_2si_planeur_qui", RANG = "sip_2si_planeur_range:", MAX = 8;
   let L; try { L = window.localStorage; L.getItem(KQ); } catch (e) { return; }          // stockage indisponible : rien à faire
   let s = null; try { s = JSON.parse(L.getItem("sip_session")); } catch (e) { s = null; }

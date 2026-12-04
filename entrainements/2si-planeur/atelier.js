@@ -49,10 +49,47 @@
       <path d="${aileD(d)}" fill="${d.ca}" fill-opacity=".88" stroke="${bord(d.ca)}" stroke-width=".6"/><path d="${stabD(d)}" fill="${d.ca}" fill-opacity=".88" stroke="${bord(d.ca)}" stroke-width=".6"/>
       <rect x="${d.der === "basse" ? 182 : 190}" y="-.6" width="${d.der === "basse" ? 28 : 20}" height="1.2" fill="${d.cf}" stroke="${bord(d.cf)}" stroke-width=".3"/></g>`;
   }
+  const fusD = (d) => (P3 && d.cao && d.cao.fus ? libres(d, "fus", 0) : `M52 0 ${NEZ[d.nez][1]} L140 10 L150 5 L180 5 L180 8 ${DER[d.der][1]} Z`);          // le fuselage vu de côté (x, z vers le haut)
   function cote(d, F, fx, fy) {
-    return `<g transform="translate(${fx} ${fy}) scale(${F} ${-F})"><path d="${P3 && d.cao && d.cao.fus ? libres(d, "fus", 0) : `M52 0 ${NEZ[d.nez][1]} L140 10 L150 5 L180 5 L180 8 ${DER[d.der][1]} Z`}" fill="${d.cf}" stroke="${bord(d.cf)}" stroke-width=".5"/>
+    return `<g transform="translate(${fx} ${fy}) scale(${F} ${-F})"><path d="${fusD(d)}" fill="${d.cf}" stroke="${bord(d.cf)}" stroke-width=".5"/>
       <circle cx="12" cy="8" r="2.1" fill="var(--paper)"/><line x1="${XA}" y1="${5.7 + d.c0 * 0.0523}" x2="${XA + d.c0}" y2="5.7" stroke="${d.ca}" stroke-width="1.6" stroke-linecap="round"/>
       <line x1="${XS}" y1="4.4" x2="${XS + d.sc}" y2="4.4" stroke="${d.ca}" stroke-width="1.3" stroke-linecap="round"/></g>`;
+  }
+  /* ---------- Ton planeur en volume, vu de trois quarts (immersion.js, 4 décembre) : en haut de la page, dans la barre de mission,
+     dans la carte « Bon retour » et sur la carte du vol. x le long du fuselage (du nez à la queue), y l'envergure (la moitié
+     y > 0 est devant), z vers le haut, en mm. Dessiné de l'arrière vers l'avant : l'ombre, la moitié de l'aile et du
+     stabilisateur qui est derrière, le fuselage (son flanc caché plus sombre), puis la moitié de devant. ---------- */
+  let nPortrait = 0;
+  const sombre = (c, k) => { const n = parseInt(String(c).slice(1), 16); if (!isFinite(n)) return c; const f = (v) => Math.round(v * k); return `rgb(${f((n >> 16) & 255)},${f((n >> 8) & 255)},${f(n & 255)})`; };
+  function portrait(d, o) {
+    o = o || {}; d = Object.assign({}, BASE, d);
+    const q = "pp" + (++nPortrait) + "-", th = 13 * Math.PI / 180, ph = 30 * Math.PI / 180, ky = 0.52;
+    const ax = Math.cos(th), bx = -Math.sin(th), cy = ky * Math.cos(ph), dy = ky * Math.sin(ph);
+    const P = (x, y, z) => [ax * x + cy * y, bx * x + dy * y - z];
+    let b2 = d.b / 2; try { if (P3 && d.cao && d.cao.aile) b2 = Math.max(...[].concat(...P3.vues(d).aile).map((p) => Math.abs(p[1]))); } catch (e) { /* le dessin des curseurs */ }
+    const s2 = d.sb / 2, xb = XA + d.fl + d.c0 + 12;
+    const B = [P(0, 0, 0), P(0, 0, 16), P(212, 0, 0), P(212, 0, 38), P(XA - 4, -b2, 9), P(XA - 4, b2, 9), P(xb, -b2, 9), P(xb, b2, 9), P(XS + d.sc + 4, -s2, 6), P(XS + d.sc + 4, s2, 6)].concat(o.ombre === false ? [] : [P(50, b2 * 0.45, -20), P(190, -b2 * 0.45, -20)]);
+    const xs = B.map((p) => p[0]), ys = B.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const avecNom = o.nom !== false, m = o.marge == null ? 8 : o.marge, hT = avecNom ? (d.devise ? 33 : 20) : 0, W = x1 - x0 + 2 * m, H = y1 - y0 + 2 * m + hT;
+    const hor = (z) => `matrix(${ax.toFixed(4)} ${bx.toFixed(4)} ${cy.toFixed(4)} ${dy.toFixed(4)} 0 ${-z})`;          // un plan horizontal, à la hauteur z
+    const ver = (y) => `matrix(${ax.toFixed(4)} ${bx.toFixed(4)} 0 -1 ${(cy * y).toFixed(3)} ${(dy * y).toFixed(3)})`;          // un plan vertical, à la distance y de l'axe
+    const moitie = (cote) => `url(#${q}${cote})`;
+    const net = (c) => (c === "#eef1f4" || c === "#f1c40f" || c === "#2b2b2b" ? "var(--ink-3)" : "none");          // le blanc, le jaune et le noir : un bord, pour qu'ils se voient sur un fond clair ou sombre
+    const aile = aileD(d), stab = stabD(d), fus = fusD(d), ca = d.ca, cf = d.cf, bA = net(ca), bF = net(cf);
+    const piece = (path, z, cl, c, b) => `<g transform="${hor(z - 1.3)}"><path d="${path}" fill="${sombre(c, 0.62)}" clip-path="${cl}"/></g><g transform="${hor(z)}"><path d="${path}" fill="${c}" stroke="${b === "none" ? sombre(c, 0.8) : b}" stroke-width="${b === "none" ? 0.6 : 0.9}" stroke-linejoin="round" clip-path="${cl}"/></g>`;
+    const ombre = o.ombre === false ? "" : (() => { const c = P(118, 0, -20); return `<ellipse cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" rx="${(100 + b2 * 0.4).toFixed(1)}" ry="${(10 + b2 * 0.14).toFixed(1)}" fill="url(#${q}o)"/>`; })();
+    return `<svg class="${o.classe || "pl-portrait"}" viewBox="${(x0 - m).toFixed(1)} ${(y0 - m).toFixed(1)} ${W.toFixed(1)} ${H.toFixed(1)}"${o.w ? ` width="${o.w}"` : ""}${o.h ? ` height="${o.h}"` : ""} role="img" aria-label="${esc(o.titre || ("Ton planeur" + (d.nom ? " « " + d.nom + " »" : "") + ", vu de trois quarts"))}">
+      <defs><clipPath id="${q}loin" clipPathUnits="userSpaceOnUse"><rect x="-60" y="-400" width="420" height="400"/></clipPath><clipPath id="${q}pres" clipPathUnits="userSpaceOnUse"><rect x="-60" y="0" width="420" height="400"/></clipPath>
+        <radialGradient id="${q}o"><stop offset="0" stop-color="#0c1422" stop-opacity=".26"/><stop offset="1" stop-color="#0c1422" stop-opacity="0"/></radialGradient></defs>
+      ${ombre}${piece(stab, 4.4, moitie("loin"), ca, bA)}${piece(aile, 7, moitie("loin"), ca, bA)}
+      <g transform="${ver(-2.5)}"><path d="${fus}" fill="${sombre(cf, 0.6)}"/></g><g transform="${ver(2.5)}"><path d="${fus}" fill="${cf}" stroke="${bF === "none" ? sombre(cf, 0.75) : bF}" stroke-width=".7" stroke-linejoin="round"/><circle cx="12" cy="8" r="2.1" fill="${sombre(cf, 0.45)}"/></g>
+      ${piece(stab, 4.4, moitie("pres"), ca, bA)}${piece(aile, 7, moitie("pres"), ca, bA)}
+      ${avecNom ? `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${(y1 + m + 12).toFixed(1)}" text-anchor="middle" class="pl-portrait-nom" font-size="15" font-weight="700" fill="currentColor">${esc(d.nom) || "Planeur sans nom"}</text>${d.devise ? `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${(y1 + m + 27).toFixed(1)}" text-anchor="middle" class="pl-portrait-dev" font-size="11" font-style="italic" fill="currentColor" opacity=".75">${esc(d.devise)}</text>` : ""}` : ""}
+    </svg>`;
+  }
+  function mien() {          // le planeur de l'élève : l'idée choisie ; sinon l'idée en cours, dès qu'elle a un nom ; sinon aucun
+    const ch = A.choisi != null ? A.idees[A.choisi] : null; if (ch) return ch;
+    const d = A.idees[A.n]; return d && String(d.nom || "").trim() ? d : null;
   }
   let dessinEtroit = false;
   const estEtroit = () => { const el = document.getElementById("at-dessin"), w = el ? el.clientWidth : 0; return w > 0 && w < 520 && !!window.matchMedia && window.matchMedia("(max-width: 820px)").matches; };          // téléphone (une seule colonne) ; sur ordinateur, le dessin reste en largeur car sa carte reste collée en haut de l'écran
@@ -144,7 +181,8 @@
   if (!A.essai || !Array.isArray(A.essai.f)) A.essai = { f: [] };   // pièce d'essai de l'atelier 3D : vide au départ
   if (!Array.isArray(A.rendus)) A.rendus = [];   // les versions rendues au professeur (atelier 3D, « Fabriquer ton planeur ») : une copie figée de chacune, il en tire les STL
   window.PlaneurAtelier = { idee: () => A.idees[A.n], titre: () => "l'idée " + "ABC"[A.n] + (A.idees[A.n].nom ? " « " + A.idees[A.n].nom + " »" : ""), lettre: () => "ABC"[A.n], libre: () => A.essai, garder, rafraichir: () => maj(true),
-    n: () => A.n, choisi: () => A.choisi, aller: (i) => { if (A.idees[i]) { A.n = i; maj(true); } }, rendus: () => (Array.isArray(A.rendus) ? A.rendus : (A.rendus = [])) };
+    n: () => A.n, choisi: () => A.choisi, aller: (i) => { if (A.idees[i]) { A.n = i; maj(true); } }, rendus: () => (Array.isArray(A.rendus) ? A.rendus : (A.rendus = [])),
+    portrait, mien };
 
   racine.addEventListener("input", (ev) => { const t = ev.target, d = A.idees[A.n];
     if (t.dataset.k) { d[t.dataset.k] = parseFloat(t.value); if (d.cao) delete d.cao[t.dataset.k[0] === "s" ? "stab" : "aile"]; maj(); }
