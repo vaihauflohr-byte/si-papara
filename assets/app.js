@@ -295,6 +295,7 @@
     station: '<path d="M3.5 9.5v8.5a1.5 1.5 0 0 0 1.5 1.5h4.5a1.5 1.5 0 0 0 1.5-1.5V9.5M13.5 9.5v8.5a1.5 1.5 0 0 0 1.5 1.5h4.5a1.5 1.5 0 0 0 1.5-1.5V9.5"/><path d="M3.5 14h7M13.5 12.5h7"/><path d="M8 9.5V5.5h8.5v4"/><circle cx="12.2" cy="5.5" r="1.6"/>',   // deux cuves, la pompe entre les deux
     salle: '<path d="M6.5 14.3V5.2a2 2 0 0 1 4 0v9.1a3.4 3.4 0 1 1-4 0z"/><path d="M8.5 9.5v6.6"/><circle cx="17.3" cy="12" r="4.6"/><path d="M17.3 12V7.6M17.3 12l3.8 2.2M17.3 12l-3.8 2.2"/>',   // le thermomètre et le ventilateur
     harmo: '<path d="M2.5 9.5c1.3-4.6 3-4.6 4.2 0s2.9 4.6 4.2 0"/><path d="M3 20.5h18.5"/><path d="M14.5 20.5V5.5M17.5 20.5v-7M20.5 20.5v-4"/>',   // une sinusoïde et son spectre (Harmotris)
+    monte: '<rect x="5" y="2.5" width="14" height="19" rx="1.5"/><path d="M12 2.5v4"/><rect x="8" y="6.5" width="8" height="7" rx="1"/><path d="M9.5 17.5l2.5-2 2.5 2"/>',   // la gaine, le câble, la cabine, une flèche (monte-charge)
     planning: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4M7 13.5h5M10 17h6"/>',
     docs: '<path d="M13.5 3h-7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4.5"/><path d="M13.5 3l5 5h-5z"/><path d="M8 10h3.5M8 13.5h2.5"/><circle cx="15.8" cy="15.8" r="3.2"/><path d="M18.2 18.2L21 21"/>',
     schema: '<path d="M12 2.2v5M12 12.4L7.2 7.6M12 12.4v1.3"/><rect x="6.5" y="13.7" width="11" height="5" rx=".7"/><path d="M12 18.7v3.1"/>',   // contact à fermeture, puis bobine
@@ -322,7 +323,7 @@
   const uniteModule = (m) => (/option adm/i.test(m.sequence || "") ? "U51" : "U4");
   function tableauBTS(s, hist, modules) {
     const bts2 = /^BTS2/.test(s.niveau), opt = optionDe(s.niveau);
-    const T = { U4: [], U51: [outilStation(s), outilSalle(s), outilHarmotris(s), outilDepannages(s)], U52: [], U6: [] }, Q = { U4: [], U51: [], U52: [], U6: [] };
+    const T = { U4: [], U51: [outilStation(s), outilSalle(s), outilHarmotris(s), outilMonteCharge(s), outilDepannages(s)], U52: [], U6: [] }, Q = { U4: [], U51: [], U52: [], U6: [] };
     if (bts2) { T.U4.push(outilPronostic(), outilE4(hist), outilDevoirs(hist), outilDocsU4()); T.U52.push(outilPlanning()); T.U6.push(outilProjet()); }
     if (bts2) T.U6.push(outilSchemas(s, true));   // les défis des projets, sous U61 · U62
     modules.forEach((m) => Q[uniteModule(m)].push(m));
@@ -354,7 +355,7 @@
   // les défis réussis de l'atelier schémas restent dans le navigateur de l'élève (clé schemas:progres:<nom>, écrite par entrainements/schemas/editeur.js)
   function defisSchemas(s) { try { return Object.keys(JSON.parse(localStorage.getItem("schemas:progres:" + ((s && s.nom) || "local"))) || {}).length; } catch (e) { return 0; } }
   function outilSchemas(s, projets) {
-    const n = defisSchemas(s), tot = +localStorage.getItem("schemas:nbdefis") || 46;   // l'atelier écrit le vrai nombre à sa première ouverture ; 46 défis le 2 décembre
+    const n = defisSchemas(s), tot = +localStorage.getItem("schemas:nbdefis") || 47;   // l'atelier écrit le vrai nombre à sa première ouverture ; 47 défis le 4 décembre
     if (projets) {   // BTS 2, sous U61 · U62 : les défis du parcours « Projets BTS » (sa liste est gardée par l'atelier : schemas:parcours)
       let L = []; try { L = ((JSON.parse(localStorage.getItem("schemas:parcours")) || []).find((x) => x[0] === "projets") || [])[1] || []; } catch (e) { L = []; }
       let P = {}; try { P = JSON.parse(localStorage.getItem("schemas:progres:" + ((s && s.nom) || "local"))) || {}; } catch (e) { P = {}; }
@@ -392,6 +393,13 @@
     let ok = false; try { ok = !!(JSON.parse(localStorage.getItem("schemas:depannage:" + ((s && s.nom) || "local"))) || {})["p8-harmotris"]; } catch (e) { ok = false; }
     return tuileOutil({ href: "entrainements/schemas.html#depannage=p8-harmotris", ic: "harmo", t: "t-elec", sur: "Schéma simu · système du labo", titre: "Banc Harmotris",
       sous: "les harmoniques du labo : mesure-les à l'analyseur de réseau, filtre-les, puis trouve la panne cachée, comme au CCF", info: ok ? "panne trouvée" : "", etat: ok ? "fait" : "" });
+  }
+  // U51 : le monte-charge du labo (DEC Industrie, automate Twido, ATV31), redessiné de la même façon : la ligne de sécurité, les deux
+  // portes palières, le frein piloté par le variateur, le réglage de la vitesse et de la rampe ; puis la panne cachée (p9-mc-labo)
+  function outilMonteCharge(s) {
+    let ok = false; try { ok = !!(JSON.parse(localStorage.getItem("schemas:depannage:" + ((s && s.nom) || "local"))) || {})["p9-mc-labo"]; } catch (e) { ok = false; }
+    return tuileOutil({ href: "entrainements/schemas.html#depannage=p9-mc-labo", ic: "monte", t: "t-elec", sur: "Schéma simu · système du labo", titre: "Monte-charge",
+      sous: "le monte-charge du labo, automate Twido et variateur : fais-le monter et descendre, puis trouve la panne cachée, comme au CCF", info: ok ? "panne trouvée" : "", etat: ok ? "fait" : "" });
   }
   // U52 : la conduite de son projet (planning, commandes et délais, risques, revues) — l'onglet Planning de son projet
   function outilPlanning() {
