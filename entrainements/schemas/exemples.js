@@ -693,14 +693,15 @@
      sorties du module logique U7 (Zelio) : Q1 → voyant défaut (H3, celui de S3), Q2 → voyant départ cycle (H11, celui de S11),
      Q3 → KM1 et H5 (celui de S5), Q4 → KM2 et H7, Q5 → KM3 et H9. Entrées 24 V continu : I1 à I5, les relais de niveau U2
      (réservoir bas, NRB), U3 (intermédiaire, NRI), U4 (haut, NRH), U5 (bassin bas, NBB), U6 (bassin haut, NBH) ; I6 KA1 43-44
-     (en énergie), I7 S4 (MANU / AUTO), I8 S11 (DCY), I9 S12 (ACY, à ouverture), IA S5, IB S7, IC S9 (marche P1, P2, P3). */
-  const NOMS_SPBE = { "%I0.0": "NRB", "%I0.1": "NRI", "%I0.2": "NRH", "%I0.3": "NBB", "%I0.4": "NBH", "%I0.5": "KA1", "%I0.6": "MANU_AUTO",
+     (en énergie), I7 S4 (fermé en AUTO), I8 S11 (DCY), I9 S12 (ACY, à ouverture), IA S5, IB S7, IC S9 (marche P1, P2, P3). */
+  const NOMS_SPBE = { "%I0.0": "NRB", "%I0.1": "NRI", "%I0.2": "NRH", "%I0.3": "NBB", "%I0.4": "NBH", "%I0.5": "KA1", "%I0.6": "AUTO",
     "%I0.7": "DCY", "%I0.8": "ACY", "%I0.9": "P1", "%I0.10": "P2", "%I0.11": "P3",
     "%Q0.0": "DEFAUT", "%Q0.1": "CYCLE", "%Q0.2": "KM1", "%Q0.3": "KM2", "%Q0.4": "KM3" };
-  /* le programme du Zelio de la platine (version 2.1, en blocs avec un GRAFCET), redit en GRAFCET :
-     - marche : DCY (I8), si ACY (I9, à ouverture) et KA1 (I6) ; ACY ou la mise hors énergie remettent le GRAFCET à l'étape 0
-       (dans le Zelio : l'étape initiale « RESET-INIT », remise à zéro par /ACY + /KA1). Ici, chaque séquence revient à son début
-       par /ACY + /KA1, puis les trois reviennent ensemble à l'étape 0 ;
+  /* le programme du Zelio de la platine (version 2.1, en blocs avec un GRAFCET), redit en GRAFCET, avec la marche manuelle de la
+     version de 2013 (que la 2.1 n'a plus ; demandée le 3 décembre) :
+     - marche : DCY (I8), si ACY (I9, à ouverture), KA1 (I6) et S4 sur AUTO (I7) ; ACY, la mise hors énergie ou S4 sur MANU
+       remettent le GRAFCET à l'étape 0 (dans le Zelio : l'étape initiale « RESET-INIT », remise à zéro par la fin de la marche).
+       Ici, chaque séquence revient à son début par /ACY + /KA1 + /AUTO, puis les trois reviennent ensemble à l'étape 0 ;
      - trois séquences en même temps, depuis l'étape 0 : le remplissage du bassin par P1 (1, 2, 3 ; D : MANQUE D'EAU si l'eau
        n'a pas atteint NBB au bout de 5 s, la temporisation TT3), l'appoint du bassin par P1 quand l'eau quitte NBH (8, 9 ; A :
        BASSIN A SEC si l'eau quitte NBB pendant l'appoint), le remplissage du réservoir par P2 puis P2 et P3 (4, 5, 6 ; 7 :
@@ -710,14 +711,14 @@
        fin de chaque appoint (8 et 9 s'échangent à chaque cycle du Zelio) ; ici, X3 · /NBH · t/X8/0,5s : le même demi-seconde,
        sans le battement ;
      - l'afficheur du Zelio : MANQUE D'EAU, BASSIN A SEC, RESERVOIR SEC, sinon HYDRO TECHNIC ;
-     - MANU / AUTO (I7) et les boutons P1, P2, P3 (IA, IB, IC) arrivent au module, mais la version 2.1 ne s'en sert pas
-       (pas de marche manuelle). */
+     - la marche manuelle (version de 2013) : S4 sur MANU, à l'étape 0, S5, S7, S9 (IA, IB, IC) font tourner P1, P2, P3 tant
+       qu'on appuie ; P2 seulement si l'eau touche NBB ; P3, comme dans la version de 2013, même sans eau à NBB. */
   function progSpbe() {
-    const RAZ = "/ACY + /KA1", n = (v, si) => (si ? { t: "n", v, si } : { t: "n", v });
+    const RAZ = "/ACY + /KA1 + /AUTO", n = (v, si) => (si ? { t: "n", v, si } : { t: "n", v });
     return { lang: "grafcet", noms: Object.assign({}, NOMS_SPBE),
       afficheur: [{ X: [13], t: "MANQUE D'EAU" }, { X: [10], t: "BASSIN A SEC" }, { X: [7], t: "RESERVOIR SEC" }, { t: "HYDRO TECHNIC" }],
       grafcet: {
-        etapes: [{ n: 0, init: true, com: "attente : cycle arrêté", actions: [] },
+        etapes: [{ n: 0, init: true, com: "arrêt ; en MANU : S5, S7, S9", actions: [n("%Q0.2", "/AUTO · P1"), n("%Q0.3", "/AUTO · P2 · NBB"), n("%Q0.4", "/AUTO · P3")] },
           { n: 1, com: "bassin : départ du cycle", actions: [n("%Q0.1")] },
           { n: 2, com: "P1 remplit le bassin", actions: [n("%Q0.2"), n("%Q0.1")] },
           { n: 3, com: "bassin rempli", actions: [n("%Q0.1")] },
@@ -729,8 +730,8 @@
           { n: 8, com: "appoint du bassin : attente", actions: [] },
           { n: 9, com: "P1 fait l'appoint du bassin", actions: [n("%Q0.2")] },
           { n: 10, com: "étape A : défaut BASSIN A SEC", actions: [n("%Q0.0")] }],
-        transitions: [{ de: [0], vers: [1, 4, 8], r: "DCY · ACY · KA1" },
-          { de: [1], vers: [2], r: "ACY · KA1" }, { de: [2], vers: [3], r: "NBH" }, { de: [2], vers: [13], r: "/NBB · t/X2/5s" },
+        transitions: [{ de: [0], vers: [1, 4, 8], r: "DCY · ACY · KA1 · AUTO" },
+          { de: [1], vers: [2], r: "ACY · KA1 · AUTO" }, { de: [2], vers: [3], r: "NBH" }, { de: [2], vers: [13], r: "/NBB · t/X2/5s" },
           { de: [2], vers: [1], r: RAZ }, { de: [3], vers: [1], r: RAZ }, { de: [13], vers: [1], r: RAZ },
           { de: [8], vers: [9], r: "X3 · /NBH · t/X8/0,5s" }, { de: [9], vers: [8], r: "NBH + " + RAZ }, { de: [9], vers: [10], r: "/NBB" }, { de: [10], vers: [8], r: RAZ },
           { de: [4], vers: [5], r: "X3 · /NRI" }, { de: [5], vers: [6], r: "t/X5/15s · /NRH" }, { de: [5], vers: [4], r: "NRH + " + RAZ },
@@ -1424,7 +1425,7 @@
       resume: "S2 met en service. Sous l'électrode bas B2, la pompe principale démarre (P1, ou P3 si S3 est tourné) ; sous l'électrode très bas B1, P2 vient en renfort ; à l'électrode haut B3, elles s'arrêtent. H1 : alarme. Règle l'eau consommée dans le panneau de simulation.",
       construire() { return exempleStation(); } },
     { id: "spbe", titre: "Station de pompage du labo (SPBE-C, platine Zelio)", niveau: "Systèmes du labo",
-      resume: "La vraie station du labo, sur un folio : puits, bassin de reprise, château d'eau ; P1, P2, P3 ; les relais de niveau U2 à U6 ; le module logique U7 et le programme de la platine (version 2.1, un GRAFCET). S1 met en énergie, S11 (DCY) lance le cycle : P1 remplit le bassin, puis P2 le réservoir (P3 l'aide après 15 s). Ouvre V1 et V2 (la consommation) dans le panneau de simulation, et regarde P2 repartir quand l'eau quitte NRI.",
+      resume: "La vraie station du labo, sur un folio : puits, bassin de reprise, château d'eau ; P1, P2, P3 ; les relais de niveau U2 à U6 ; le module logique U7 et le programme de la platine (version 2.1, un GRAFCET, avec la marche manuelle de 2013). S1 met en énergie, S4 sur AUTO, S11 (DCY) lance le cycle : P1 remplit le bassin, puis P2 le réservoir (P3 l'aide après 15 s). Ouvre V1 et V2 (la consommation) dans le panneau de simulation, et regarde P2 repartir quand l'eau quitte NRI.",
       construire() { return exempleSpbe(); } },
     { id: "3sa", titre: "Salle de spectacle du labo (3SA, automate TSX 37)", niveau: "Systèmes du labo",
       resume: "La vraie salle du labo, sur un folio : l'extraction deux vitesses derrière le transformateur de séparation TR2 (un îlot IT, surveillé par le CPI), le soufflage et ses trois résistances, l'éclairage, l'automate TSX 37 et son pupitre opérateur. S4 met en service ; S7 et S10 sur AUTO : l'automate tient la température. Remplis la salle (carte PO1) et regarde l'extraction passer en grande vitesse.",
@@ -2773,14 +2774,15 @@
         { faire: marche, attendre: 3300, verifier: { M1: "triangle" } },
         { faire: [["surcharge", "F1"]], verifier: { KM1: false, KM3: false } }] },
     { id: "p6-spbe", titre: "Station de pompage du labo (SPBE-C)", niveau: 3, base: ex("spbe"), pannes: pannesSpbe,
-      resume: "La platine Zelio de la station : mise en énergie, relais de niveau, trois pompes, le programme de la platine (version 2.1). Les pannes du CCF.",
+      resume: "La platine Zelio de la station : mise en énergie, relais de niveau, trois pompes, le programme de la platine (version 2.1, avec la marche manuelle de 2013). Les pannes du CCF.",
       fonctionnement: "<p><b>S1</b> met la platine en énergie : <b>KA1</b> colle et se maintient par KA1 13-14, si la chaîne de sécurité est fermée (contacts de <b>F3</b>, <b>Q2</b> et <b>Q1</b>) ; <b>H1</b> s'allume. <b>S2</b> la met hors énergie. KA1 13-14 alimente aussi le commun des sorties du module logique <b>U7</b>.</p>"
-        + "<p><b>S11</b> (DCY) lance le cycle (<b>H11</b> allumé), <b>S12</b> (ACY) l'arrête et remet le programme au départ. Le programme du Zelio (version 2.1, un GRAFCET) mène trois séquences en même temps. <b>P1</b> remplit le bassin jusqu'à l'électrode <b>NBH</b> ; si l'eau n'a pas atteint <b>NBB</b> au bout de 5 s : défaut MANQUE D'EAU. Ensuite, P1 refait l'appoint chaque fois que l'eau quitte NBH (défaut BASSIN A SEC si elle quitte NBB pendant l'appoint). Quand l'eau quitte <b>NRI</b>, <b>P2</b> remplit le réservoir ; s'il n'est pas à <b>NRH</b> 15 s plus tard, <b>P3</b> l'aide ; elles s'arrêtent à NRH (défaut RESERVOIR SEC si l'eau quitte <b>NRB</b>). P2 et P3 ne tournent que si l'eau touche NBB. Un défaut allume <b>H3</b>, s'écrit sur l'afficheur du Zelio et reste jusqu'à ACY.</p>"
-        + "<p>Les électrodes sont lues par les relais de niveau <b>U2</b> à <b>U6</b> (fonction vidange, 10 kΩ), sur les entrées I1 à I5. <b>S4</b> (MANU / AUTO), <b>S5</b>, <b>S7</b> et <b>S9</b> arrivent au module (I7, IA, IB, IC), mais le programme 2.1 ne s'en sert pas : pas de marche manuelle.</p>",
+        + "<p><b>S4</b> sur AUTO, <b>S11</b> (DCY) lance le cycle (<b>H11</b> allumé) ; <b>S12</b> (ACY) ou S4 sur MANU l'arrête et remet le programme au départ. Le programme du Zelio (version 2.1, un GRAFCET) mène trois séquences en même temps. <b>P1</b> remplit le bassin jusqu'à l'électrode <b>NBH</b> ; si l'eau n'a pas atteint <b>NBB</b> au bout de 5 s : défaut MANQUE D'EAU. Ensuite, P1 refait l'appoint chaque fois que l'eau quitte NBH (défaut BASSIN A SEC si elle quitte NBB pendant l'appoint). Quand l'eau quitte <b>NRI</b>, <b>P2</b> remplit le réservoir ; s'il n'est pas à <b>NRH</b> 15 s plus tard, <b>P3</b> l'aide ; elles s'arrêtent à NRH (défaut RESERVOIR SEC si l'eau quitte <b>NRB</b>). P2 et P3 ne tournent que si l'eau touche NBB. Un défaut allume <b>H3</b>, s'écrit sur l'afficheur du Zelio et reste jusqu'à ACY.</p>"
+        + "<p>S4 sur MANU (la marche manuelle de la version de 2013) : <b>S5</b>, <b>S7</b>, <b>S9</b> font tourner P1, P2, P3 tant qu'on appuie ; P2 seulement si l'eau touche NBB. Les électrodes sont lues par les relais de niveau <b>U2</b> à <b>U6</b> (fonction vidange, 10 kΩ), sur les entrées I1 à I5.</p>",
       essai: [
         { verifier: { KA1: false, H1: false, KM1: false, KM2: false, KM3: false, H11: false, H3: false, U2: false, U3: false, U4: false, U5: false, U6: false } },
         { faire: [["appuyer", "S1"], ["relacher", "S1"]], attendre: 300, verifier: { KA1: true, H1: true, KM1: false, H11: false } },
-        { faire: [["appuyer", "S11"], ["relacher", "S11"]], attendre: 2000, verifier: { H11: true, KM1: true, M1: "marche", KM2: false, KM3: false, H3: false } },
+        { faire: [["appuyer", "S11"], ["relacher", "S11"]], attendre: 500, verifier: { H11: false, KM1: false } },
+        { faire: [["basculer", "S4"], ["appuyer", "S11"], ["relacher", "S11"]], attendre: 2000, verifier: { H11: true, KM1: true, M1: "marche", KM2: false, KM3: false, H3: false } },
         { attendre: 18000, verifier: { KM2: true, M2: "marche", KM3: false, H3: false } },
         { attendre: 14000, verifier: { KM2: true, KM3: true, M3: "marche", H3: false } },
         { attendre: 16000, verifier: { KM1: false, KM2: false, KM3: false, H3: false, PO1: { bassin: [70, 90], reservoir: [70, 90] } } },
@@ -2789,8 +2791,11 @@
         { faire: [["fermer", "PO1", "v3"], ["appuyer", "S11"], ["relacher", "S11"]], attendre: 6000, verifier: { H11: true, KM1: false, KM2: false, KM3: false, H3: false, PO1: { bassin: [75, 90] } } },
         { faire: [["ouvrir", "PO1", "v1"], ["ouvrir", "PO1", "v2"]], attendre: 8000, verifier: { KM2: false, KM3: false } },
         { attendre: 6000, verifier: { KM2: true, KM3: false, H3: false } },
-        { faire: [["appuyer", "S12"], ["relacher", "S12"]], attendre: 500, verifier: { KM1: false, KM2: false, KM3: false, H11: false } },
-        { faire: [["fermer", "PO1", "v1"], ["fermer", "PO1", "v2"], ["surcharge", "F3"]], attendre: 300, verifier: { KA1: false, H1: false } },
+        { faire: [["fermer", "PO1", "v1"], ["fermer", "PO1", "v2"], ["basculer", "S4"]], attendre: 500, verifier: { KM1: false, KM2: false, KM3: false, H11: false } },
+        { faire: [["appuyer", "S7"]], attendre: 1000, verifier: { KM2: true, M2: "marche", KM1: false } },
+        { faire: [["relacher", "S7"], ["appuyer", "S9"]], attendre: 1000, verifier: { KM2: false, KM3: true, M3: "marche" } },
+        { faire: [["relacher", "S9"], ["appuyer", "S5"]], attendre: 1000, verifier: { KM3: false, KM1: true, M1: "marche" } },
+        { faire: [["relacher", "S5"], ["surcharge", "F3"]], attendre: 300, verifier: { KM1: false, KA1: false, H1: false } },
         { faire: [["rearmer", "F3"], ["appuyer", "S1"], ["relacher", "S1"]], attendre: 300, verifier: { KA1: true, H1: true } },
         { faire: [["appuyer", "S2"], ["relacher", "S2"]], attendre: 300, verifier: { KA1: false, H1: false } }] },
     { id: "p7-3sa", titre: "Salle de spectacle du labo (3SA)", niveau: 3, base: ex("3sa"), pannes: pannes3sa,
