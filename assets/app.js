@@ -313,14 +313,15 @@
   const modulesRevision = (n) => (/^BTS2-/.test(n || "") ? SIP.modulesDu("BTS1-" + optionDe(n)).filter((m) => !m.niveaux.includes(n)) : []);
   const moduleOuvert = (m, n) => !!m && (m.niveaux.includes(n) || modulesRevision(n).some((x) => x.id === m.id));
   // les unités d'épreuve du BTS Électrotechnique (référentiel 2020) : chaque outil, et chaque module de questions de cours,
-  // sous la sienne (2 décembre) ; une unité sans rien pour l'élève n'est pas affichée. Modules : option ADM → U51, le reste → U4.
+  // sous la sienne (2 décembre) ; une unité sans rien pour l'élève n'est pas affichée. Modules : option ADM et systèmes du labo
+  // (le Ciné 3S, 4 décembre : les deux options) → U51, le reste → U4.
   const UNITES_BTS = [
     { id: "U4", nom: "Conception – étude préliminaire", sous: "épreuve écrite E4, 4 h" },
     { id: "U51", nom: "Analyse, diagnostic, maintenance", sous: "CCF sur les systèmes du labo" },
     { id: "U52", nom: "Conduite de projet/chantier", sous: "CCF" },
     { id: "U6", code: "U61 · U62", nom: "Projet", sous: "U61 conception – étude détaillée · U62 réalisation, mise en service" }
   ];
-  const uniteModule = (m) => (/option adm/i.test(m.sequence || "") ? "U51" : "U4");
+  const uniteModule = (m) => (/option adm|systèmes du labo/i.test(m.sequence || "") ? "U51" : "U4");
   function tableauBTS(s, hist, modules) {
     const bts2 = /^BTS2/.test(s.niveau), opt = optionDe(s.niveau);
     const T = { U4: [], U51: [outilStation(s), outilSalle(s), outilHarmotris(s), outilMonteCharge(s), outilDepannages(s)], U52: [], U6: [] }, Q = { U4: [], U51: [], U52: [], U6: [] };
@@ -346,7 +347,7 @@
   function tuilesCours(ms, hist) {
     return ms.map((m) => {
       const essais = hist.filter((x) => x.module === m.id), best = essais.reduce((b, x) => Math.max(b, sur20(x.score, x.score_max)), -1);
-      const sur = /^option/i.test(m.sequence || "") ? String(m.sequence).split("·")[0].trim() : "Tronc commun";
+      const sur = /^(option|systèmes du labo)/i.test(m.sequence || "") ? String(m.sequence).split("·")[0].trim() : "Tronc commun";
       const d = String(m.description || ""), court = d.length > 80 ? d.slice(0, 78).replace(/\s+\S*$/, "") + "…" : d;
       return tuileOutil({ href: "#/module/" + m.id, ic: "qc", t: "t-qc", sur: esc(sur), titre: esc(m.titre), sous: esc(court),
         info: essais.length ? `meilleure note ${SIP.nb(best, 3)} / 20` : "pas encore fait", etat: essais.length ? "fait" : "" });
@@ -355,7 +356,7 @@
   // les défis réussis de l'atelier schémas restent dans le navigateur de l'élève (clé schemas:progres:<nom>, écrite par entrainements/schemas/editeur.js)
   function defisSchemas(s) { try { return Object.keys(JSON.parse(localStorage.getItem("schemas:progres:" + ((s && s.nom) || "local"))) || {}).length; } catch (e) { return 0; } }
   function outilSchemas(s, projets) {
-    const n = defisSchemas(s), tot = +localStorage.getItem("schemas:nbdefis") || 47;   // l'atelier écrit le vrai nombre à sa première ouverture ; 47 défis le 4 décembre
+    const n = defisSchemas(s), tot = +localStorage.getItem("schemas:nbdefis") || 48;   // l'atelier écrit le vrai nombre à sa première ouverture ; 48 défis le 4 décembre
     if (projets) {   // BTS 2, sous U61 · U62 : les défis du parcours « Projets BTS » (sa liste est gardée par l'atelier : schemas:parcours)
       let L = []; try { L = ((JSON.parse(localStorage.getItem("schemas:parcours")) || []).find((x) => x[0] === "projets") || [])[1] || []; } catch (e) { L = []; }
       let P = {}; try { P = JSON.parse(localStorage.getItem("schemas:progres:" + ((s && s.nom) || "local"))) || {}; } catch (e) { P = {}; }
@@ -380,12 +381,12 @@
     return tuileOutil({ href: "entrainements/schemas.html#depannage=p6-spbe", ic: "station", t: "t-elec", sur: "Schéma simu · système du labo", titre: "Station de pompage",
       sous: "la platine Zelio de la SPBE-C : fais tourner la station, puis trouve la panne cachée, comme au CCF", info: ok ? "panne trouvée" : "", etat: ok ? "fait" : "" });
   }
-  // U51 : la salle de spectacle du labo (3SA, automate TSX 37), redessinée de la même façon : l'extraction deux vitesses dans un
-  // îlot IT, le soufflage et le chauffage, le pupitre opérateur ; puis la panne cachée (dépannage p7-3sa)
+  // U51 : le Ciné 3S, la salle de spectacle du labo (Specta-Simul 3SA, automate TSX 37), redessinée de la même façon : l'éclairage
+  // par gradateur, l'extraction deux vitesses dans un îlot IT, le chauffage, le désenfumage et le BAES, le pupitre ; puis la panne cachée (dépannage p7-3sa)
   function outilSalle(s) {
     let ok = false; try { ok = !!(JSON.parse(localStorage.getItem("schemas:depannage:" + ((s && s.nom) || "local"))) || {})["p7-3sa"]; } catch (e) { ok = false; }
-    return tuileOutil({ href: "entrainements/schemas.html#depannage=p7-3sa", ic: "salle", t: "t-elec", sur: "Schéma simu · système du labo", titre: "Salle de spectacle",
-      sous: "la platine TSX 37 de la 3SA : règle la température au pupitre, puis trouve la panne cachée, comme au CCF", info: ok ? "panne trouvée" : "", etat: ok ? "fait" : "" });
+    return tuileOutil({ href: "entrainements/schemas.html#depannage=p7-3sa", ic: "salle", t: "t-elec", sur: "Schéma simu · système du labo", titre: "Ciné 3S",
+      sous: "la salle de spectacle du labo (TSX 37) : éclairage, chauffage, désenfumage, spectacle ; puis trouve la panne cachée, comme au CCF", info: ok ? "panne trouvée" : "", etat: ok ? "fait" : "" });
   }
   // U51 : le banc Harmotris du labo (harmoniques, filtres), redessiné de la même façon : les éclairages et le variateur qui polluent,
   // la self, les filtres accordés, le transformateur Dyn11, l'analyseur de réseau sur les points de mesure ; puis la panne cachée (p8-harmotris)
