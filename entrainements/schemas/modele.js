@@ -304,8 +304,19 @@
     return L;
   })();
   const tsx = (q) => !!q && q.modele === "tsx";
-  def("automate", { nom: "Automate programmable (API)", court: "Automate", cat: "api", pref: "API", boite: (q) => (zelio(q) ? [-16.4, -6, 16.4, 6] : tsx(q) ? [-22.4, -6, 19.4, 6] : [-12.4, -6, 10.4, 6]), p: { nom: "", alim: "24", modele: "" },
-    libre: (id) => id !== "p24" && id !== "m0", bornes: (q) => (zelio(q) ? BORNES_ZELIO : tsx(q) ? BORNES_TSX : q && q.alim === "230" ? BORNES_API_230 : BORNES_API) });
+  // l'automate Twido TWDLMDA20DRT du monte-charge (modele « twido », 4 décembre) : +24V et 0V ; 12 entrées 24 V continu,
+  // %I0.0…%I0.11, lues par rapport à COM (au 0 V) ; 8 sorties : %Q0.0 et %Q0.1 à transistors (source : COM+ au +24 V, −V au 0 V),
+  // %Q0.2 à %Q0.4 à relais sur COM1, %Q0.5 et %Q0.6 sur COM2, %Q0.7 sur COM3
+  const BORNES_TWIDO = (() => {
+    const L = [{ id: "p24", x: -15, y: -6, d: "n", n: "+24V" }, { id: "m0", x: -13, y: -6, d: "n", n: "0V" }, { id: "COM", x: -11, y: -6, d: "n", n: "COM" }];
+    for (let k = 0; k < 12; k++) L.push({ id: "I" + k, x: -9 + 2 * k, y: -6, d: "n", n: "%I0." + k });
+    [["CP", "COM+"], ["MV", "−V"], ["Q0"], ["Q1"], ["C1", "COM1"], ["Q2"], ["Q3"], ["Q4"], ["C2", "COM2"], ["Q5"], ["Q6"], ["C3", "COM3"], ["Q7"]]
+      .forEach(([id, n], k) => L.push({ id, x: -15 + 2 * k, y: 6, d: "s", n: n || "%Q0." + id.slice(1) }));
+    return L;
+  })();
+  const twido = (q) => !!q && q.modele === "twido";
+  def("automate", { nom: "Automate programmable (API)", court: "Automate", cat: "api", pref: "API", boite: (q) => (zelio(q) ? [-16.4, -6, 16.4, 6] : tsx(q) ? [-22.4, -6, 19.4, 6] : twido(q) ? [-16.4, -6, 14.4, 6] : [-12.4, -6, 10.4, 6]), p: { nom: "", alim: "24", modele: "" },
+    libre: (id) => id !== "p24" && id !== "m0", bornes: (q) => (zelio(q) ? BORNES_ZELIO : tsx(q) ? BORNES_TSX : twido(q) ? BORNES_TWIDO : q && q.alim === "230" ? BORNES_API_230 : BORNES_API) });
   const BORNES_VAR = [
     { id: "L1", x: -2, y: -5, d: "n", n: "L1" }, { id: "L2", x: 0, y: -5, d: "n", n: "L2" }, { id: "L3", x: 2, y: -5, d: "n", n: "L3" }, { id: "PE", x: 4, y: -5, d: "n", n: "PE" },
     { id: "U", x: -2, y: 17, d: "s", n: "U" }, { id: "V", x: 0, y: 17, d: "s", n: "V" }, { id: "W", x: 2, y: 17, d: "s", n: "W" }, { id: "PE2", x: 4, y: 17, d: "s", n: "PE" },
@@ -313,12 +324,15 @@
     { id: "LI1", x: 8, y: 3, d: "e", n: "LI1" }, { id: "LI2", x: 8, y: 5, d: "e", n: "LI2" }, { id: "LI3", x: 8, y: 7, d: "e", n: "LI3" }, { id: "LI4", x: 8, y: 9, d: "e", n: "LI4" },
     { id: "P10", x: 8, y: 11, d: "e", n: "+10V" }, { id: "AI1", x: 8, y: 13, d: "e", n: "AI1" }, { id: "COM", x: 8, y: 15, d: "e", n: "COM" },
     { id: "AI3", x: 8, y: 17, d: "e", n: "AI3" }];   // AI3 : entrée 4-20 mA (le retour d'une régulation PID)
+  const BORNES_VAR_R2 = BORNES_VAR.concat([{ id: "R2A", x: -5, y: 11, d: "o", n: "R2A" }, { id: "R2C", x: -5, y: 13, d: "o", n: "R2C" }]);
   def("variateur", { nom: "Variateur de vitesse (ATV)", court: "Variateur", cat: "api", pref: "U",
     // ref « pid » : la consigne de vitesse vient de sa régulation PID (retour sur AI3, consigne interne rpi en % de l'étendue du
     // transmetteur ; gains rpg, rig en 1/s, rdg en s, comme rPG, rIG, rdG d'un ATV)
     // mode « manu » (régulation PID) : la vitesse est imposée (man, en % de HSP), la mesure n'est plus suivie (boucle ouverte)
-    p: { nom: "", hsp: 50, lsp: 0, acc: 3, dec: 3, sp2: 10, sp3: 25, sp4: 50, ref: "AI1", rpi: 30, rpg: 1, rig: 1, rdg: 0, mode: "auto", man: 50 }, boite: [-3.4, -5, 8, 17],
-    libre: (id) => !/^(L1|L2|L3|U|V|W)$/.test(id), bornes: () => BORNES_VAR });
+    // r2 « frein » (levage, comme l'ATV31 du monte-charge) : son relais R2 en logique de frein, ses bornes R2A et R2C à gauche
+    p: { nom: "", hsp: 50, lsp: 0, acc: 3, dec: 3, sp2: 10, sp3: 25, sp4: 50, ref: "AI1", rpi: 30, rpg: 1, rig: 1, rdg: 0, mode: "auto", man: 50, r2: "" },
+    boite: (q) => (q && q.r2 === "frein" ? [-5.4, -5, 8, 17] : [-3.4, -5, 8, 17]),
+    libre: (id) => !/^(L1|L2|L3|U|V|W)$/.test(id), bornes: (q) => (q && q.r2 === "frein" ? BORNES_VAR_R2 : BORNES_VAR) });
   // potentiomètre : les trois bornes à gauche (1 en haut, 2 = curseur, 3 en bas), à poser contre +10V, AI1, COM d'un variateur
   // démarreur progressif (ATS) : 1/L1, 3/L2, 5/L3 en haut, 2/T1, 4/T2, 6/T3 en bas ; commande deux fils : RUN reçoit son +24V,
   // il démarre le moteur (rampe ACC, courant limité à ILt fois In) ; RUN ouvert, il l'arrête (roue libre si DEC = 0, sinon rampe).
@@ -367,7 +381,12 @@
   def("barriere", { nom: "Barrière levante et voitures (partie opérative)", court: "Barrière", cat: "po", pref: "PO", sansRot: true, boite: [-16, -7.4, 17, 5.4],
     p: { moteur: "M1", sens: "1", haut: "S3", bas: "S4", amont: "B1", aval: "B2", duree: 3, badge: "", vert: "", rouge: "" }, bornes: () => [] });   // badge, vert, rouge : facultatifs, montrés sur la machine en grand (machine.js)
   def("montecharge", { nom: "Monte-charge à deux étages (partie opérative)", court: "Monte-charge", cat: "po", pref: "PO", sansRot: true, boite: [-12, -11, 14, 10],
-    p: { moteur: "M1", sens: "1", bas: "B1", haut: "B2", ralbas: "B3", ralhaut: "B4", porte: "S4", duree: 8, depart: "bas", frein: "" }, bornes: () => [] });   // frein : le repère du frein du moteur (facultatif)
+    p: { moteur: "M1", sens: "1", bas: "B1", haut: "B2", ralbas: "B3", ralhaut: "B4", porte: "S4", duree: 8, depart: "bas", frein: "",
+      porte1: "", porte2: "", verrou1: "", surbas: "", surhaut: "", machinerie: "", avance: 0 }, bornes: () => [] });   // frein : le repère du frein du moteur (facultatif)
+  // le monte-charge du labo (DEC Industrie, 4 décembre) : porte1 et porte2, les contacts des deux portes palières (fermés porte
+  // fermée) ; verrou1, le contact de la porte de l'étage 1 actionné quand la cabine est en face ; surbas et surhaut, les surcourses ;
+  // machinerie, le contact de la porte de la machinerie (actionné porte ouverte) ; avance : les capteurs de position (bas et haut)
+  // s'actionnent ce pourcentage de la course avant l'étage, la rampe de décélération du variateur finit le trajet
   def("station", { nom: "Station de pompage à trois pompes (partie opérative)", court: "Station de pompage", cat: "po", pref: "PO", sansRot: true, boite: [-14, -8.8, 13, 8.4],
     p: { pompe1: "M1", pompe2: "M2", pompe3: "M3", tbas: "B1", bas: "B2", haut: "B3", thaut: "B4", duree: 20, conso: 40, niveau: 50 }, bornes: () => [] });
   // la station de pompage du labo telle qu'elle est (SPBE-C, 2 décembre) : le puits d'exhaure (60 L), le bassin de reprise (25 L,

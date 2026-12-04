@@ -491,7 +491,7 @@
   // le TSX 37 de la salle 3SA : 16 entrées, 12 sorties, l'entrée analogique %IW3.0 ; ses mots %MW (le pupitre en écrit certains)
   const tsx = () => { const q = pc(); return !!(q && q.p && q.p.modele === "tsx"); };
   const adressesDe = (P) => {
-    const t = tsx(), L = SA.adresses(zelio() ? 12 : t ? 16 : 8, t ? 12 : 8);
+    const t = tsx(), tw = (() => { const q = pc(); return !!(q && q.p && q.p.modele === "twido"); })(), L = SA.adresses(zelio() || tw ? 12 : t ? 16 : 8, t ? 12 : 8);
     if (t) { L.splice(L.indexOf("%QW0"), 1, "%IW3.0"); for (const a of Object.keys(P.noms).filter((x) => /^%MW/.test(x)).sort((x, y) => SA.numAdr(x) - SA.numAdr(y))) L.push(a); }
     return L;
   };

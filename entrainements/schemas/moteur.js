@@ -71,6 +71,7 @@
   const ELEC_SPBE = { bb: ["bassin", 0.2, "bassin bas"], bh: ["bassin", 0.8, "bassin haut"], rb: ["res", 0.2, "réservoir bas"], ri: ["res", 0.5, "réservoir intermédiaire"], rh: ["res", 0.8, "réservoir haut"] };
   const zelioDe = (d) => !!(d && d.principal && d.principal.type === "automate" && d.principal.p && d.principal.p.modele === "zelio");
   const tsxDe = (d) => !!(d && d.principal && d.principal.type === "automate" && d.principal.p && d.principal.p.modele === "tsx");   // le TSX 37 de la salle 3SA : 16 entrées, 12 sorties
+  const twidoDe = (d) => !!(d && d.principal && d.principal.type === "automate" && d.principal.p && d.principal.p.modele === "twido");   // le Twido du monte-charge : 12 entrées, 8 sorties
   const NOMS_Z = ["I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "IA", "IB", "IC"];
   const nomEntree = (d, k) => (zelioDe(d) ? NOMS_Z[k] : "%I0." + k);   // les sorties d'un démarreur progressif
   // récepteurs simples de l'éclairage du bâtiment (2 décembre) : jugés après le point fixe, comme les voyants
@@ -245,9 +246,10 @@
         case "transmetteur": Object.assign(d, { mA: 4, x: 0, alim: false, envers: false }); break;
         case "station": Object.assign(d, { niv: clamp((Number(P.niveau) || 0) / 100, 0, 1), conso: clamp((Number(P.conso) || 0) / 100, 0, 1), deborde: false, debords: 0, vide: false, envers: false }); break;
         case "barriere": Object.assign(d, { pos: 0, vit: 0, butee: 0, butees: 0, voitures: [], passees: 0, chocs: 0, surVoiture: false }); break;
-        case "montecharge": Object.assign(d, { pos: P.depart === "haut" ? 1 : 0, vit: 0, butee: 0, butees: 0, porte: true, dangers: 0, danger: false, brusques: 0, glisse: false, glissades: 0, contreFrein: false, forcages: 0, chutes: 0 }); break;
+        case "montecharge": Object.assign(d, { pos: P.depart === "haut" ? 1 : 0, vit: 0, butee: 0, butees: 0, porte: true, dangers: 0, danger: false, brusques: 0, glisse: false, glissades: 0, contreFrein: false, forcages: 0, chutes: 0,
+          porteOuverte: 0, machOuverte: false, surcourses: 0, surcourse: 0 }); break;   // le monte-charge du labo : la porte ouverte (0 : aucune, 1 ou 2 : celle de cet étage), la porte de la machinerie
         case "automate": {
-          const nE = zelioDe(d) ? 12 : tsxDe(d) ? 16 : 8, nS = tsxDe(d) ? 12 : 8;
+          const nE = zelioDe(d) || twidoDe(d) ? 12 : tsxDe(d) ? 16 : 8, nS = tsxDe(d) ? 12 : 8;
           Object.assign(d, { alim: false, grille: false, run: d.run === false ? false : true, actif: false, entrees: new Array(nE).fill(false), sorties: new Array(nS).fill(false), aq: 0, ko: new Set(), instable: false, api: SA.creerAutomate(d.principal && d.principal.prog, nE, nS), alimTxt: "" });
           if (tsxDe(d)) Object.assign(d, { mA: 0, iw: 0, tr: null });   // l'entrée analogique %IW3.0 : le courant de la boucle, la valeur lue
           break;
@@ -397,10 +399,14 @@
       } else if (T === "automate" && d) {
         if (zelioDe(d)) for (let k = 0; k < 8; k++) cond.push({ pc, i: k, n1: nd(pc, "Q" + k + "a"), n2: nd(pc, "Q" + k), b1: "Q" + k + "a", b2: "Q" + k, ferme: () => d.actif && d.sorties[k] });
         else if (tsxDe(d)) for (let k = 0; k < 12; k++) { const c = "C" + Math.floor(k / 4); cond.push({ pc, i: k, n1: nd(pc, c), n2: nd(pc, "Q" + k), b1: c, b2: "Q" + k, ferme: () => d.actif && d.sorties[k] }); }
+        // le Twido : %Q0.0 et %Q0.1 à transistors (source, depuis COM+), %Q0.2 à %Q0.4 sur COM1, %Q0.5 et %Q0.6 sur COM2, %Q0.7 sur COM3
+        else if (twidoDe(d)) for (let k = 0; k < 8; k++) { const c = k < 2 ? "CP" : k < 5 ? "C1" : k < 7 ? "C2" : "C3"; cond.push({ pc, i: k, n1: nd(pc, c), n2: nd(pc, "Q" + k), b1: c, b2: "Q" + k, ferme: () => d.actif && d.sorties[k] }); }
         else for (let k = 0; k < 8; k++) cond.push({ pc, i: k, n1: nd(pc, k < 4 ? "C0" : "C1"), n2: nd(pc, "Q" + k), b1: k < 4 ? "C0" : "C1", b2: "Q" + k, ferme: () => d.actif && d.sorties[k] });
       } else if (T === "variateur" && d) {
         cond.push({ pc, i: 0, n1: nd(pc, "R1A"), n2: nd(pc, "R1C"), b1: "R1A", b2: "R1C", ferme: () => d.alim && !d.grille && !d.defaut });
         cond.push({ pc, i: 1, n1: nd(pc, "PE"), n2: nd(pc, "PE2"), b1: "PE", b2: "PE2", ferme: () => true });   // la borne de terre traverse le variateur
+        // R2 affecté à la logique de frein (levage) : R2A-R2C fermé de l'ordre de marche jusqu'à l'arrêt (fin de la rampe DEC)
+        if (M.parametres(pc).r2 === "frein") cond.push({ pc, i: 2, n1: nd(pc, "R2A"), n2: nd(pc, "R2C"), b1: "R2A", b2: "R2C", ferme: () => freinVar(d) });
       } else if (T === "ssr" && d) {
         cond.push({ pc, i: 0, n1: nd(pc, "1"), n2: nd(pc, "2"), b1: "1", b2: "2", ferme: () => d.alim && !d.grille });
       } else if (T === "module" && d) {
@@ -482,6 +488,7 @@
       }
     }
     const sortieVar = (d) => d.alim && !d.grille && !d.defaut && (Math.abs(d.cible) > 0 || Math.abs(d.fs) > 1e-9);
+    const freinVar = (d) => !!d.alim && !d.grille && !d.defaut && (d.ordre !== 0 || Math.abs(d.fs) > 1e-9);   // le relais R2 en logique de frein
     // brûleur : la flamme brûle quand il est alimenté depuis la fin du prébalayage (prevent), sans s'être mis en sécurité
     const preventDe = (d) => clamp(Number(M.parametres(d.principal).prevent) || 0, 0, 120) * 1000;
     function flammeDe(d) { return !!d && d.sorte === "bruleur" && d.alim && !d.grille && !d.defaut && !d.jamais && t - d.depuis >= preventDe(d) - 1e-6; }
@@ -922,7 +929,7 @@
       if (actif && !d.actif) d.api.demarrer(t);   // mise sous tension, ou passage en RUN : démarrage à froid
       d.actif = actif;
       const z = zelioDe(d), x = tsxDe(d), pcom = pb(z ? "m0" : "COM");   // le module logique (Zelio) lit ses entrées par rapport à son −
-      for (let k = 0; k < (z ? 12 : x ? 16 : 8); k++) {
+      for (let k = 0; k < (z || twidoDe(d) ? 12 : x ? 16 : 8); k++) {   // le Twido : 12 entrées
         const pi = pb("I" + k), i = info(pi);
         if (i && i.chaud && (i.net === "R" || (i.net.indexOf("T:") === 0 && i.v >= 100)) && !d.ko.has(k)) {
           d.ko.add(k);
@@ -966,6 +973,8 @@
       const n = new Set(ph.filter((x) => x !== null)).size;
       const avant = d.alim && !d.defaut && Math.abs(d.fs) > 0.05;
       d.defaut = !d.grille && n > 0 && n < 3 ? "PHF" : null;
+      if (n === 0) d.olf = false;   // OLF (surcharge du moteur) : il reste en défaut jusqu'à ce qu'on coupe son alimentation
+      if (!d.defaut && d.olf && !d.grille) d.defaut = "OLF";
       const dejaAlim = d.alim;   // déjà alimenté au passage d'avant : son +24 V est là (pas de faux LFF à la mise sous tension)
       d.alim = n === 3 && !d.grille;
       // AI3 (4-20 mA) : le courant d'un transmetteur deux fils, son + au +24 V et son − sur AI3 (à l'envers : rien ne passe)
@@ -979,7 +988,7 @@
       if (P.ref === "pid" && dejaAlim && d.alim && !d.defaut && d.ai3 < 3) d.defaut = "LFF";   // régulation sans retour : perte du 4-20 mA
       if (d.defaut === "LFF") { if (!d.lff) { d.lff = true; log("erreur", `${d.ref} affiche LFF : son entrée 4-20 mA (AI3) ne reçoit rien, la régulation n'a plus de mesure. Le moteur s'arrête.`, { refs: [d.ref] }); } }
       else d.lff = false;
-      if (!d.alim || d.defaut) { if (avant) log("alerte", `${d.ref} n'est plus alimenté : le moteur s'arrête en roue libre.`, { refs: [d.ref] }); d.fs = 0; }
+      if (!d.alim || d.defaut) { if (avant && !(d.olf && d.alim)) log("alerte", `${d.ref} n'est plus alimenté : le moteur s'arrête en roue libre.`, { refs: [d.ref] }); d.fs = 0; }   // OLF : déjà dit
       const pcom = pb("COM");
       d.LI = ["LI1", "LI2", "LI3", "LI4"].map((b) => { const u = tension(pb(b), pcom); return d.alim && !d.defaut && u.v === 24 && !u.ac; });
       const av = d.LI[0], ar = d.LI[1];
@@ -1156,9 +1165,9 @@
       while (s.voitures.length && s.voitures[0].x - VOIE.long >= VOIE.sortie - 1e-9) s.voitures.shift();
     }
     // monte-charge : la cabine va de 0 (en bas) à 1 (en haut) ; capteurs de niveau à 4 % des bouts, de ralentissement à 15 %
-    function arriveeCabine(s, ou) {
+    function arriveeCabine(s, ou) {   // sans capteur de ralentissement (le monte-charge du labo), elle arrive à pleine vitesse : la rampe DEC l'arrête
       const v = s.mot && s.mot.var, f = v ? Math.abs(v.fs) : 0;
-      if (v && f > 15) { s.brusques++; log("alerte", `La cabine du monte-charge ${s.ref} arrive ${ou} à ${nf1(f)} Hz : trop vite. Elle doit passer en petite vitesse dès le capteur de ralentissement.`, { refs: [s.ref] }); }
+      if (v && f > 15 && (s.cRB || s.cRH)) { s.brusques++; log("alerte", `La cabine du monte-charge ${s.ref} arrive ${ou} à ${nf1(f)} Hz : trop vite. Elle doit passer en petite vitesse dès le capteur de ralentissement.`, { refs: [s.ref] }); }
     }
     // station : P1 (0,75 kW) débite deux fois plus que P2 ou P3 (0,37 kW) ; « duree » : temps pour remplir la bâche vide avec
     // une petite pompe ; la consommation est en % du débit des trois pompes ensemble ; électrodes à 10, 30, 70 et 90 %
@@ -1183,6 +1192,8 @@
     // seuils des capteurs, avec un peu d'hystérésis : un fin de course est actionné à 4 % du bout et relâché à 5 % ;
     // le capteur de niveau bas retombe sous 20 % (et remonte à 22 %), le capteur haut monte à 80 % (et retombe sous 78 %)
     const SEUILS_CH = [0, 0.04, 0.05, 0.95, 0.96, 1], SEUILS_CU = [0, 0.2, 0.22, 0.78, 0.8, 1], TAU_CH = 120;
+    // le monte-charge du labo : les étages en 0 et 1 ; en face d'une porte à 3 % près ; les surcourses à 5 % au-delà ; les butées à 10 %
+    const MC_FACE = 0.03, MC_SUR = [-0.05, 1.05], MC_BUTEE = [-0.1, 1.1];
     for (const s of systemes) {
       const P = M.parametres(s.principal), ch = s.sorte === "chariot", cu = s.sorte === "cuve", nom = `${NOM_PO[s.sorte]} ${s.ref}`;
       const lien = (r, quoi) => {
@@ -1251,6 +1262,15 @@
       else if (s.sorte === "montecharge") {
         s.cB = capt(P.bas, "cabine en bas"); s.cH = capt(P.haut, "cabine en haut"); s.cRB = capt(P.ralbas, "ralentissement en bas"); s.cRH = capt(P.ralhaut, "ralentissement en haut");
         s.cP = capt(P.porte, "porte fermée");
+        // le monte-charge du labo (DEC Industrie) : une porte palière par étage (son contact : fermé porte fermée), le contact de
+        // la porte de l'étage 1 actionné quand la cabine est en face, les deux surcourses (dans la ligne de sécurité), la porte de
+        // la machinerie ; la cabine peut dépasser l'étage (jusqu'aux butées, à 10 % de la course) ; les capteurs de position
+        // s'actionnent « avance » % avant l'étage (la boule sur le câble) : la rampe de décélération du variateur finit le trajet
+        s.cP1 = capt(P.porte1, "porte de l'étage 1 fermée"); s.cP2 = capt(P.porte2, "porte de l'étage 2 fermée"); s.cV1 = capt(P.verrou1, "cabine en face de la porte de l'étage 1");
+        s.cSB = capt(P.surbas, "surcourse en bas"); s.cSH = capt(P.surhaut, "surcourse en haut"); s.cM = capt(P.machinerie, "porte de la machinerie ouverte");
+        s.labo = !!(String(P.porte1 || "").trim() || String(P.porte2 || "").trim());
+        s.av = s.labo ? clamp((Number(P.avance) || 0) / 100, 0, 0.45) : 0;
+        if (s.labo) s.seuilsMC = [...new Set([MC_BUTEE[0], MC_SUR[0], MC_SUR[0] + 0.01, -MC_FACE, MC_FACE, s.av, s.av + 0.01, 1 - s.av - 0.01, 1 - s.av, 1 - MC_FACE, 1 + MC_FACE, MC_SUR[1] - 0.01, MC_SUR[1], MC_BUTEE[1]])].sort((a, b) => a - b);
         const fr = lien(P.frein, "son frein");
         s.frein = fr && fr.sorte === "frein" ? fr : null;
         if (fr && !s.frein) remarques.push({ niveau: "alerte", texte: `${nom} : ${fr.ref} n'est pas un frein.`, refs: [s.ref] });
@@ -1397,6 +1417,21 @@
           }
         } else if (s.sorte === "harmotris") {   // le contact de porte : actionné porte ouverte
           if (s.cP) poser(s.cP, !!s.porte);
+        } else if (s.sorte === "montecharge" && s.labo) {   // le monte-charge du labo
+          const hAv = !!(s.cH && s.cH.actionne), bAv = !!(s.cB && s.cB.actionne), a = s.av;
+          if (s.cB) poser(s.cB, s.cB.actionne ? s.pos < a + 0.01 - E : s.pos <= a + E);
+          if (s.cH) poser(s.cH, s.cH.actionne ? s.pos > 1 - a - 0.01 + E : s.pos >= 1 - a - E);
+          if (s.cP1) poser(s.cP1, s.porteOuverte !== 1);
+          if (s.cP2) poser(s.cP2, s.porteOuverte !== 2);
+          if (s.cV1) poser(s.cV1, Math.abs(s.pos) <= MC_FACE + E);
+          if (s.cSB) poser(s.cSB, s.cSB.actionne ? s.pos < MC_SUR[0] + 0.01 - E : s.pos <= MC_SUR[0] + E);
+          if (s.cSH) poser(s.cSH, s.cSH.actionne ? s.pos > MC_SUR[1] - 0.01 + E : s.pos >= MC_SUR[1] - E);
+          if (s.cM) poser(s.cM, !!s.machOuverte);
+          const sc = (s.cSB && s.cSB.actionne) ? -1 : (s.cSH && s.cSH.actionne) ? 1 : 0;
+          if (sc && sc !== s.surcourse) { s.surcourses++; log("erreur", `Surcourse ${sc > 0 ? "en haut" : "en bas"} : la cabine du monte-charge ${s.ref} a dépassé l'étage ${sc > 0 ? 2 : 1}, ${(sc > 0 ? s.cSH : s.cSB).ref} ouvre la ligne de sécurité. Pour repartir, il faut ramener la cabine à la main (volant moteur, frein desserré par sa manette).`, { refs: [s.ref, (sc > 0 ? s.cSH : s.cSB).ref] }); }
+          s.surcourse = sc;
+          if (s.cH && !hAv && s.cH.actionne) arriveeCabine(s, "en haut");
+          if (s.cB && !bAv && s.cB.actionne) arriveeCabine(s, "en bas");
         } else if (s.sorte === "montecharge") {
           const hAv = !!(s.cH && s.cH.actionne), bAv = !!(s.cB && s.cB.actionne);
           if (s.cB) poser(s.cB, s.cB.actionne ? s.pos < 0.05 - E : s.pos <= 0.04 + E);
@@ -1426,7 +1461,7 @@
       const m = s.mot, P = M.parametres(s.principal), D = clamp(Number(P.duree) || 4, 0.5, 120) * 1000;
       if (s.sorte === "montecharge" && s.frein) {   // frein serré : la cabine ne bouge pas ; desserré sans moteur : elle glisse vers le bas
         if (freinSerre(s)) return 0;
-        if (!tourne(m)) return s.pos > 1e-9 ? -1.5 / D : 0;
+        if (!tourne(m)) return s.pos > (s.labo ? MC_BUTEE[0] : 0) + 1e-9 ? -1.5 / D : 0;
       }
       if (!tourne(m)) return 0;
       return (String(P.sens) === "2" ? -1 : 1) * (m.sens || 1) * facteurVit(m, maxi) / D;
@@ -1490,24 +1525,24 @@
           s.butee = pousse;
           if (s.mot && (pousse || s.surVoiture)) s.mot.bloque = true;
         } else if (s.sorte === "montecharge") {
-          const vt = vitCible(s, false), e = Math.exp(-dt / TAU_CH);
+          const vt = vitCible(s, false), e = Math.exp(-dt / TAU_CH), [lo, hi] = s.labo ? MC_BUTEE : [0, 1];   // le labo : elle peut dépasser l'étage
           let p = s.pos + vt * dt + (s.vit - vt) * TAU_CH * (1 - e);
           s.vit = vt + (s.vit - vt) * e;
-          if (p <= 0) { p = 0; if (s.vit < 0) s.vit = 0; }
-          if (p >= 1) { p = 1; if (s.vit > 0) s.vit = 0; }
+          if (p <= lo) { p = lo; if (s.vit < 0) s.vit = 0; }
+          if (p >= hi) { p = hi; if (s.vit > 0) s.vit = 0; }
           if (s.frein) {   // le frein du moteur de levage
             const m = s.mot, serre = freinSerre(s);
             if (serre && tourne(m)) {
               m.bloque = true; m.parFrein = true;
               if (!s.contreFrein) { s.contreFrein = true; s.forcages++; log("erreur", `${m.ref} tourne, mais le frein ${s.frein.ref} est serré (pas alimenté) : le moteur force contre le frein et chauffe. Le frein doit être alimenté (desserré) pendant que le moteur tourne.`, { refs: [m.ref, s.frein.ref] }); }
             } else s.contreFrein = false;
-            const glisse = !serre && !tourne(m) && s.pos > 1e-9;
+            const glisse = !serre && !tourne(m) && s.pos > lo + 1e-9;
             if (glisse && !s.glisse) { s.glissades++; log("erreur", `Danger : la cabine du monte-charge ${s.ref} glisse vers le bas ! Le frein ${s.frein.ref} est desserré (alimenté) alors que le moteur ne la retient pas. Il ne doit être alimenté que pendant que le moteur tourne.`, { refs: [s.ref, s.frein.ref] }); }
-            if (s.glisse && p <= 1e-9 && s.pos > 1e-9) { s.chutes++; log("erreur", `La cabine du monte-charge ${s.ref} est retombée jusqu'en bas.`, { refs: [s.ref] }); }
-            s.glisse = glisse && p > 1e-9;
+            if (s.glisse && p <= lo + 1e-9 && s.pos > lo + 1e-9) { s.chutes++; log("erreur", `La cabine du monte-charge ${s.ref} est retombée jusqu'en bas.`, { refs: [s.ref] }); }
+            s.glisse = glisse && p > lo + 1e-9;
           }
           s.pos = p;
-          const pousse = !tourne(s.mot) ? 0 : p <= 1e-9 && vt < -1e-12 ? -1 : p >= 1 - 1e-9 && vt > 1e-12 ? 1 : 0;   // une cabine qui glisse (moteur arrêté) ne force pas
+          const pousse = !tourne(s.mot) ? 0 : p <= lo + 1e-9 && vt < -1e-12 ? -1 : p >= hi - 1e-9 && vt > 1e-12 ? 1 : 0;   // une cabine qui glisse (moteur arrêté) ne force pas
           if (pousse && !s.butee) { s.butees++; log("alerte", `La cabine du monte-charge ${s.ref} arrive en butée ${pousse > 0 ? "en haut" : "en bas"} et ${s.mot.ref} force : il est bloqué et chauffe.`, { refs: [s.ref, s.mot.ref] }); }
           s.butee = pousse;
           if (s.mot && pousse) s.mot.bloque = true;
@@ -1845,7 +1880,7 @@
       if (s.sorte === "barriere") return prochainBarriere(s);
       let x, vm, seuils;
       if (s.sorte === "chariot" || s.sorte === "montecharge") {
-        x = s.pos; seuils = s.sorte === "chariot" ? SEUILS_CH : SEUILS_MC;
+        x = s.pos; seuils = s.sorte === "chariot" ? SEUILS_CH : s.seuilsMC || SEUILS_MC;
         const vt = vitCible(s, true);
         if (s.butee && Math.sign(vt) === s.butee && Math.abs(s.vit) < 1e-12) return Infinity;   // il pousse contre la butée : il ne bouge plus
         vm = Math.max(Math.abs(s.vit), Math.abs(vt));
@@ -2084,6 +2119,11 @@
           continue;
         }
         const pourquoi = d.bloque && d.etatM === "marche" ? (d.parFrein ? "est bloqué (il force contre le frein serré)" : "est bloqué (le chariot force contre la butée)") : d.etatM === "2ph" ? "marche sur deux phases" : d.etatM === "surtension" ? "a ses enroulements sous une tension trop forte" : "est mal couplé";
+        if (d.chauffe >= SEUIL_TH - 1e-6 && !d.tente && d.var && d.var.alim && !d.var.grille && !d.var.defaut) {   // derrière un variateur : c'est lui qui le protège
+          const va = d.var; va.olf = true; d.chauffe = 0; sale = true;
+          log("erreur", `${va.ref} se met en défaut OLF (surcharge du moteur) : ${d.ref} ${pourquoi}. Le variateur arrête le moteur ; pour le réarmer, on coupe son alimentation, une fois la cause trouvée.`, { refs: [va.ref, d.ref], thermique: true });
+          continue;
+        }
         if (d.chauffe >= SEUIL_TH - 1e-6 && !d.tente) {
           d.tente = true;
           const c = condValides.find((x) => x.therm && x.ferme() && !(x.therm.sorte === "thermique" && x.therm.declenche) && cheminMoteur(mo, x));
@@ -2208,6 +2248,35 @@
       if (S === "four" && quoi === "porte") {   // la porte du four
         d.porte = valeur == null ? !d.porte : !!valeur; log("info", `Porte du four ${d.ref} ${d.porte ? "ouverte" : "fermée"}.`, { refs: [d.ref] });
         evaluer(); return true;
+      }
+      if (S === "montecharge" && d.labo && (quoi === "ouvrir" || quoi === "fermer" || quoi === "porte")) {   // le labo : la porte de l'étage où est la cabine
+        const fermer = quoi === "porte" ? (valeur == null ? !!d.porteOuverte : !!valeur) : quoi === "fermer";
+        if (fermer) { if (d.porteOuverte) { log("info", `Porte de l'étage ${d.porteOuverte} du monte-charge ${d.ref} fermée.`, { refs: [d.ref] }); d.porteOuverte = 0; } }
+        else if (!d.porteOuverte) {   // chaque porte a un verrou mécanique : elle ne s'ouvre que si la cabine est en face, arrêtée
+          const k = Math.abs(d.pos) <= MC_FACE ? 1 : Math.abs(d.pos - 1) <= MC_FACE ? 2 : 0;
+          if (!k || Math.abs(d.vit) * 1000 > 1e-3) {
+            const ou = d.pos > 1 + MC_FACE ? `au-dessus de l'étage 2 (${Math.round((d.pos - 1) * 100)} % de la course)` : d.pos < -MC_FACE ? `sous l'étage 1 (${Math.round(-d.pos * 100)} % de la course)` : d.pos < 0.5 ? `à ${Math.round(d.pos * 100)} % de la course au-dessus de l'étage 1` : `à ${Math.round((1 - d.pos) * 100)} % de la course sous l'étage 2`;
+            log("info", `Les portes du monte-charge ${d.ref} restent verrouillées : ${k ? "la cabine bouge" : "la cabine n'est en face d'aucune porte, elle est " + ou}.`, { refs: [d.ref] });
+            return false;
+          }
+          d.porteOuverte = k; log("info", `Porte de l'étage ${k} du monte-charge ${d.ref} ouverte.`, { refs: [d.ref] });
+        }
+        d.porte = !d.porteOuverte;
+        appliquerCapteurs(); evaluer(); return true;
+      }
+      if (S === "montecharge" && quoi === "machinerie") {   // la porte de la machinerie : son contact coupe la ligne de sécurité
+        d.machOuverte = valeur == null ? !d.machOuverte : !!valeur;
+        log("info", `Porte de la machinerie du monte-charge ${d.ref} ${d.machOuverte ? "ouverte" : "fermée"}.`, { refs: [d.ref] });
+        appliquerCapteurs(); evaluer(); return true;
+      }
+      if (S === "montecharge" && quoi === "volant") {   // à la main : on desserre le frein par sa manette, on tourne le volant du moteur
+        const sens = Number(valeur) < 0 ? -1 : 1, m = d.mot;
+        if (m && (tourne(m) || (m.var && m.var.alim && m.var.ordre !== 0))) { log("alerte", `On ne tourne pas le volant du monte-charge ${d.ref} pendant que le moteur tourne.`, { refs: [d.ref] }); return false; }
+        const [lo, hi] = d.labo ? MC_BUTEE : [0, 1], p = clamp(d.pos + 0.02 * sens, lo, hi);
+        if (p === d.pos) return false;
+        d.pos = p; d.vit = 0;
+        log("info", `Volant du monte-charge ${d.ref} : la cabine ${sens > 0 ? "monte" : "descend"} à la main (frein desserré par sa manette).`, { refs: [d.ref] });
+        appliquerCapteurs(); evaluer(); return true;
       }
       if (S === "montecharge" && (quoi === "ouvrir" || quoi === "fermer" || quoi === "porte")) {   // la porte palière
         const v = quoi === "porte" ? (valeur == null ? !d.porte : !!valeur) : quoi === "fermer";
@@ -2439,7 +2508,17 @@
         if (s.sorte === "barriere" && s.surVoiture) L.push({ niveau: "erreur", texte: `La lisse de la barrière ${s.ref} est posée sur une voiture : ${s.mot ? s.mot.ref : "le moteur"} force pour la descendre.`, refs: [s.ref] });
         if (s.sorte === "montecharge" && s.glisse) L.push({ niveau: "erreur", texte: `Danger : la cabine du monte-charge ${s.ref} glisse vers le bas (frein ${s.frein.ref} desserré, moteur arrêté).`, refs: [s.ref] });
         if (s.sorte === "montecharge" && s.contreFrein) L.push({ niveau: "alerte", texte: `${s.mot.ref} force contre le frein ${s.frein.ref} serré : le frein doit être alimenté pendant que le moteur tourne.`, refs: [s.ref] });
-        if (s.sorte === "montecharge" && !s.porte) L.push({ niveau: "info", texte: `La porte du monte-charge ${s.ref} est ouverte${s.cP ? ` (${s.cP.ref} au repos)` : ""} : la cabine ne doit pas bouger.`, refs: [s.ref] });
+        if (s.sorte === "montecharge" && s.labo) {
+          const k = s.porteOuverte, c = k === 1 ? s.cP1 : k === 2 ? s.cP2 : null;
+          if (k) L.push({ niveau: "info", texte: `La porte de l'étage ${k} du monte-charge ${s.ref} est ouverte${c ? ` (${c.ref} ouvert)` : ""} : la cabine ne doit pas bouger.`, refs: [s.ref] });
+          if (s.machOuverte) L.push({ niveau: "info", texte: `La porte de la machinerie du monte-charge ${s.ref} est ouverte${s.cM ? ` : ${s.cM.ref} coupe la ligne de sécurité` : ""}.`, refs: [s.ref] });
+          if (s.surcourse) L.push({ niveau: "alerte", texte: `La cabine du monte-charge ${s.ref} est en surcourse ${s.surcourse > 0 ? "en haut" : "en bas"} : ${(s.surcourse > 0 ? s.cSH : s.cSB) ? (s.surcourse > 0 ? s.cSH : s.cSB).ref + " coupe la ligne de sécurité" : "elle doit revenir à l'étage"}. Ramène-la au volant (carte de ${s.ref}).`, refs: [s.ref] });
+          else if (Math.abs(s.vit) * 1000 < 1e-4 && !(s.mot && s.mot.var && Math.abs(s.mot.var.fs) > 1e-9)) {   // arrêtée hors d'un étage
+            const ec = s.pos < 0.5 ? s.pos : s.pos - 1, k2 = s.pos < 0.5 ? 1 : 2;
+            if (Math.abs(ec) > MC_FACE && (s.pos < 0.2 || s.pos > 0.8)) L.push({ niveau: "alerte", texte: `La cabine du monte-charge ${s.ref} s'est arrêtée ${Math.round(Math.abs(ec) * 100)} % de la course ${ec > 0 ? "au-dessus" : "au-dessous"} de l'étage ${k2} : ses portes restent verrouillées. Sur le vrai, on avance ou on recule la boule du capteur de position sur le câble (ou on règle la décélération DEC du variateur).`, refs: [s.ref] });
+          }
+        }
+        else if (s.sorte === "montecharge" && !s.porte) L.push({ niveau: "info", texte: `La porte du monte-charge ${s.ref} est ouverte${s.cP ? ` (${s.cP.ref} au repos)` : ""} : la cabine ne doit pas bouger.`, refs: [s.ref] });
         if (s.sorte === "station") {
           if (s.deborde) L.push({ niveau: "erreur", texte: `La bâche de la station ${s.ref} déborde ! Les pompes doivent s'arrêter quand l'eau atteint ${s.cN[2] ? s.cN[2].ref + " (électrode haut)" : "le niveau haut"}.`, refs: [s.ref] });
           else if (s.vide) L.push({ niveau: "alerte", texte: `La bâche de la station ${s.ref} est vide.`, refs: [s.ref] });
@@ -2563,7 +2642,8 @@
         if (d.sorte === "automate") Object.assign(o, { alim: d.alim, actif: d.actif, run: d.run, grille: d.grille, entrees: d.entrees.slice(), sorties: d.sorties.slice(), aq: d.aq, ko: [...d.ko], X: d.actif ? d.api.etat().X : [] });
         if (d.sorte === "automate" && tsxDe(d)) Object.assign(o, { iw: d.iw, mA: d.mA });
         if (d.sorte === "variateur") Object.assign(o, { alim: d.alim, grille: d.grille, defaut: d.defaut, f: d.fs, cible: d.cible, LI: d.LI.slice(), ordre: d.ordre,
-          pid: d.origine === "PID", pv: d.pv, u: d.pidU, ai3: d.ai3, sp: clamp(Number(M.parametres(d.principal).rpi) || 0, 0, 100) });
+          pid: d.origine === "PID", pv: d.pv, u: d.pidU, ai3: d.ai3, sp: clamp(Number(M.parametres(d.principal).rpi) || 0, 0, 100) },
+          M.parametres(d.principal).r2 === "frein" ? { r2frein: freinVar(d) } : {});
         if (d.sorte === "transmetteur") Object.assign(o, { alim: d.alim, mA: d.mA, envers: d.envers, x: d.x });
         if (d.sorte === "sonde") Object.assign(o, { temp: d.pilote && (d.pilote.sorte === "four" || d.pilote.sorte === "chaudiere") ? d.pilote.temp : null });
         if (GRANDEUR[d.sorte]) Object.assign(o, { val: d.pilote ? valeurGrandeur(d.pilote, d.grandeur) : null, unite: UNITE_G[d.grandeur], verrou: !!d.verrou, coince: !!d.coince, lie: d.pilote ? d.piloteRef : null });
@@ -2600,7 +2680,8 @@
           nv: d.voitures.length, passees: d.passees, chocs: d.chocs, surVoiture: d.surVoiture, mot: d.mot ? d.mot.ref : null });
         if (d.sorte === "montecharge") Object.assign(o, { po: 1, pos: d.pos, vit: d.vit, butee: d.butee, cb: ac(d.cB), ch: ac(d.cH), crb: ac(d.cRB), crh: ac(d.cRH), cp: ac(d.cP), porte: d.porte,
           frein: d.frein ? (freinSerre(d) ? "serre" : "desserre") : null, glisse: d.glisse, contreFrein: d.contreFrein,
-          danger: d.danger, mot: d.mot ? d.mot.ref : null });
+          danger: d.danger, mot: d.mot ? d.mot.ref : null },
+          d.labo ? { labo: true, porteOuverte: d.porteOuverte, machOuverte: !!d.machOuverte, cp1: ac(d.cP1), cp2: ac(d.cP2), cv1: ac(d.cV1), csb: ac(d.cSB), csh: ac(d.cSH), cm: ac(d.cM), surcourse: d.surcourse, surcourses: d.surcourses } : {});
         if (pc.type === "capteur3") Object.assign(o, { alim: d.alim, grille: d.grille });
         if (d.sorte === "commutateur") o.position = M.positions(d.principal)[d.pos] || "";
         if (d.sorte === "transfo3") Object.assign(o, { itPhase: d.itPhase, itDouble: d.itDouble }, d.dyn ? { alim: !!d.alim, grille: !!d.grille, dyn: true } : {});
@@ -2626,8 +2707,9 @@
           "passees", "chocs", "surVoiture", "porte", "dangers", "danger", "brusques", "main", "alarme", "pointe", "dem", "sorties", "discord", "soude", "c1", "c2", "glisse", "glissades", "contreFrein", "forcages", "chutes",
           "pres", "vitP", "pic", "creux", "ecart", "mA", "x", "ai3", "pv", "pidU", "pidE", "pidI", "temp", "tvue", "chauffe", "sortie", "u",
           "verrou", "val", "err", "r1", "r2", "purge", "soupape", "soupapes", "asec", "asecs", "noye", "nPic", "nCreux", "alimente", "bascule", "secours", "debit", "vol", "prod", "bidon", "imp", "coups", "entree", "sec",
-          "on", "cav", "tN", "iN", "chaleur", "ventiles"]) if (d[k] !== undefined) o[k] = Array.isArray(d[k]) ? d[k].slice() : d[k];
+          "on", "cav", "tN", "iN", "chaleur", "ventiles", "labo", "porteOuverte", "machOuverte", "surcourse", "surcourses"]) if (d[k] !== undefined) o[k] = Array.isArray(d[k]) ? d[k].slice() : d[k];
         if (d.sorte === "disjoncteur" && d.mn) o.mn = true;
+        if (d.sorte === "variateur" && M.parametres(d.principal).r2 === "frein") o.r2frein = freinVar(d);   // R2 en logique de frein : fermé
         if (d.sorte === "barriere") o.voitures = d.voitures.length;
         if (d.sorte === "pompedos") o.ko = !!d.ko;
         if (d.sorte === "teletrans") { o.ko = !!d.ko; o.entrees = d.entrees.slice(); o.alarmes = d.alarmes; }
@@ -3262,6 +3344,14 @@
       if (attendu === "baissee") return { ok: a.pos <= 0.05, dit, attendu: `la barrière ${ref} doit être baissée` };
       if (typeof attendu === "number") return { ok: n === attendu && !a.chocs, dit, attendu: `il faut ${attendu} voiture${attendu > 1 ? "s" : ""} passée${attendu > 1 ? "s" : ""}, sans toucher la lisse` };
       return { ok: !a.chocs && !a.butees, dit, attendu: `la lisse de ${ref} ne doit jamais toucher une voiture ni forcer contre une butée` };
+    }
+    if (a.sorte === "montecharge" && a.labo && (attendu === "etage1" || attendu === "etage2" || attendu === "sur")) {   // le monte-charge du labo
+      const p = a.pos || 0, face = (k) => Math.abs(p - (k - 1)) <= 0.03 + 1e-9;
+      const ou = face(1) ? "en face de l'étage 1" : face(2) ? "en face de l'étage 2" : p > 1 ? `${Math.round((p - 1) * 100)} % au-dessus de l'étage 2` : p < 0 ? `${Math.round(-p * 100)} % sous l'étage 1` : `à ${Math.round(p * 100)} % de la course`;
+      const dit = `la cabine ${ref} est ${ou}${a.porteOuverte ? `, porte de l'étage ${a.porteOuverte} ouverte` : ""}${a.dangers ? ", elle a bougé porte ouverte" : ""}${a.surcourses ? `, surcourse ${a.surcourses > 1 ? a.surcourses + " fois" : "une fois"}` : ""}${a.butees ? ", elle a forcé contre une butée" : ""}`;
+      if (attendu === "sur") return { ok: !a.dangers && !a.surcourses && !a.butees, dit, attendu: `la cabine ${ref} ne doit jamais bouger porte ouverte, ni dépasser un étage jusqu'à la surcourse` };
+      const k = attendu === "etage1" ? 1 : 2;
+      return { ok: face(k) && Math.abs(a.vit || 0) * 1000 < 1e-3, dit, attendu: `la cabine ${ref} doit être arrêtée en face de l'étage ${k}` };
     }
     if (a.sorte === "montecharge") {
       const ou = a.pos >= 0.95 ? "en haut" : a.pos <= 0.05 ? "en bas" : `entre les deux (${Math.round((a.pos || 0) * 100)} %)`;

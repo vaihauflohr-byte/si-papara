@@ -2458,8 +2458,8 @@
   function leds(pc, k) {
     const P = SA.validerProg(pc.prog);
     let h = "";
-    const z = M.parametres(pc).modele === "zelio", ts = M.parametres(pc).modele === "tsx";
-    for (let i = 0; i < (z && k === "e" ? 12 : ts ? (k === "e" ? 16 : 12) : 8); i++) {
+    const z = M.parametres(pc).modele === "zelio", ts = M.parametres(pc).modele === "tsx", tw = M.parametres(pc).modele === "twido";
+    for (let i = 0; i < ((z || tw) && k === "e" ? 12 : ts ? (k === "e" ? 16 : 12) : 8); i++) {
       const a = (k === "e" ? "%I0." : "%Q0.") + i, n = P.noms[a], lab = z ? (k === "e" ? M.NOMS_ZELIO[i] : "Q" + (i + 1)) : i;
       h += `<i class="ledh" data-k="${i}" title="${a}${z ? " (" + lab + ")" : ""}${n ? " · " + esc(n) : ""}">${lab}${n ? `<small>${esc(n.slice(0, 6))}</small>` : ""}</i>`;
     }
@@ -2523,7 +2523,8 @@
       h += `<div class="cmd crt" data-ref="${r}" data-type="${pc.type}"><div><b>${r}</b><small>${esc(sous)}</small><span class="etat"></span></div>`
         + (pc.type === "tri" ? `<div class="bt"><button type="button" data-e="coincer" title="Simuler une panne : la tige du vérin reste où elle est">Bloquer la tige</button></div>` : "")
         + (ba ? `<div class="bt"><button type="button" data-e="voiture" title="Une voiture arrive sur la voie, devant la barrière">Une voiture arrive</button></div>` : "")
-        + (mc ? `<div class="bt"><button type="button" data-e="porte" title="Ouvrir ou fermer la porte de la cabine">Ouvrir la porte</button></div>` : "")
+        + (mc ? `<div class="bt"><button type="button" data-e="porte" title="${String(P.porte1 || P.porte2 || "").trim() ? "Ouvrir ou fermer la porte palière de l'étage où est la cabine (elle ne s'ouvre que si la cabine est en face)" : "Ouvrir ou fermer la porte de la cabine"}">Ouvrir la porte</button>${String(P.porte1 || P.porte2 || "").trim()
+          ? `<button type="button" data-e="volant" data-v="1" title="À la main : frein desserré par sa manette, un cran de volant (2 % de la course) vers le haut">Volant ▲</button><button type="button" data-e="volant" data-v="-1" title="À la main : un cran de volant vers le bas">Volant ▼</button>${String(P.machinerie || "").trim() ? `<button type="button" data-e="machinerie" title="La porte battante de la machinerie : son contact coupe la ligne de sécurité">Porte machinerie</button>` : ""}` : ""}</div>` : "")
         + (pc.type === "four" ? `<div class="bt"><button type="button" data-e="porte" title="Ouvrir ou fermer la porte du four">Ouvrir la porte</button></div>` : "")
         + (pc.type === "spbe" ? `<div class="bt">${["v1", "v2", "v3"].map((v, i) => `<button type="button" data-e="vanne" data-v="${v}" title="${i < 2 ? "Une vanne de consommation sous le réservoir : l'eau des abonnés retourne au puits" : "La vanne de vidange du bassin de reprise : l'eau retourne au puits"}">Ouvrir V${i + 1}</button>`).join("")}</div>`
           + `<div class="bt"><button type="button" data-e="remplir" title="Toute l'eau retourne au puits : le bassin et le réservoir sont vides">Tout au puits</button>${doc.type === "depannage" ? "" : `<button type="button" data-e="clapet" class="rouge" title="Simuler une panne : le clapet anti-siphonnage C4 ne tient plus">Panne du clapet C4</button>`}</div>` : "")
@@ -2601,6 +2602,20 @@
         et.className = "etat " + (A.danger || A.butee || A.glisse || A.contreFrein ? "ko" : "ok");
         if (j) j.style.left = (p * 100).toFixed(1) + "%";
         const bp = row.querySelector('[data-e="porte"]'); if (bp) { bp.textContent = A.porte ? "Ouvrir la porte" : "Fermer la porte"; bp.classList.toggle("rouge", !A.porte); }
+        if (A.labo) {   // le monte-charge du labo : en face d'un étage (à 3 % près), les deux portes, la machinerie, les surcourses
+          const face = Math.abs(p) <= 0.03 ? 1 : Math.abs(p - 1) <= 0.03 ? 2 : 0, arretee = Math.abs(A.vit || 0) * 1000 < 1e-4, kk = p < 0.5 ? 1 : 2, ec = p - (kk - 1);
+          const aCote = arretee && !face && (p < 0.2 || p > 0.8), ko = A.danger || A.butee || A.glisse || A.contreFrein || A.surcourse || aCote;   // arrêtée à côté d'une porte
+          et.textContent = A.danger ? "bouge porte ouverte !" : A.surcourse ? `en surcourse ${A.surcourse > 0 ? "en haut" : "en bas"} !` : A.contreFrein ? "le treuil force contre le frein !" : A.butee ? `en butée ${A.butee > 0 ? "en haut" : "en bas"} !`
+            : face ? `en face de l'étage ${face}` : aCote ? `${Math.round(Math.abs(ec) * 100)} % ${ec > 0 ? "au-dessus" : "au-dessous"} de l'étage ${kk} : portes verrouillées` : `à ${Math.round(p * 100)} % de la course`;
+          et.className = "etat " + (ko ? "ko" : "ok");
+          if (j) j.style.left = (Math.max(0, Math.min(1, p)) * 100).toFixed(1) + "%";
+          if (bp) bp.textContent = A.porteOuverte ? `Fermer la porte ${A.porteOuverte}` : "Ouvrir la porte";
+          const bm = row.querySelector('[data-e="machinerie"]'); if (bm) { bm.textContent = A.machOuverte ? "Fermer la machinerie" : "Porte machinerie"; bm.classList.toggle("rouge", !!A.machOuverte); }
+          x.textContent = [A.porteOuverte ? `porte de l'étage ${A.porteOuverte} ouverte` : "portes fermées", capt(P.porte1, e.cp1, "porte 1 fermée"), capt(P.porte2, e.cp2, "porte 2 fermée"), capt(P.verrou1, e.cv1, "cabine en face de la porte 1"),
+            capt(P.bas, e.cb, "étage 1"), capt(P.haut, e.ch, "étage 2"), capt(P.surbas, e.csb, "surcourse bas"), capt(P.surhaut, e.csh, "surcourse haut"), capt(P.machinerie, e.cm, "porte machinerie ouverte"),
+            va && Math.abs(va.fs || 0) > 0.05 ? `${nf(Math.round(Math.abs(va.fs) * 10) / 10)} Hz` : "", e.frein ? `frein ${e.frein === "serre" ? "serré" : "desserré"}` : "", A.surcourses ? `surcourses : ${A.surcourses}` : ""].filter(Boolean).join(" · ");
+          continue;
+        }
         x.textContent = [A.porte ? "porte fermée" : "porte ouverte", capt(P.porte, e.cp, "porte fermée"), capt(P.bas, e.cb, "en bas"), capt(P.ralbas, e.crb, "ralentir en bas"), capt(P.ralhaut, e.crh, "ralentir en haut"), capt(P.haut, e.ch, "en haut"),
           va && Math.abs(va.fs || 0) > 0.05 ? `${nf(Math.round(Math.abs(va.fs) * 10) / 10)} Hz` : "", A.brusques ? `arrivées trop vite : ${A.brusques}` : "",
           e.frein ? `frein ${e.frein === "serre" ? "serré" : "desserré"}` : "", A.glissades ? `glissades : ${A.glissades}` : ""].filter(Boolean).join(" · ");
@@ -2728,7 +2743,9 @@
       if (b.dataset.e === "run") { sim.action(ref, "basculer"); majSim(true); }
       else if (b.dataset.e === "coincer") { const A = simE.appareils[ref]; sim.action(ref, "coincer", !(A && A.coince)); majSim(true); }
       else if (b.dataset.e === "voiture") { if (!sim.action(ref, "voiture")) bulle("Il y a déjà 5 voitures sur la voie.", 2500); majSim(true); }
-      else if (b.dataset.e === "porte") { sim.action(ref, "porte"); majSim(true); }
+      else if (b.dataset.e === "porte") { if (!sim.action(ref, "porte")) bulle("Les portes restent verrouillées : la cabine n'est en face d'aucune porte (ou elle bouge).", 3000); majSim(true); }
+      else if (b.dataset.e === "volant") { if (!sim.action(ref, "volant", Number(b.dataset.v))) bulle("Pas pendant que le moteur tourne (ou la cabine est en butée).", 2500); majSim(true); }
+      else if (b.dataset.e === "machinerie") { sim.action(ref, "machinerie"); majSim(true); }
       else if (b.dataset.e === "analyse") {   // le banc Harmotris : l'analyseur sur le point de mesure de son neutre
         const po = schema.pieces.find((q) => q.ref === ref && q.type === "harmotris"), r = po ? String(M.parametres(po).neutre || "").trim() : "", pm = r && schema.pieces.find((q) => q.ref === r && q.type === "mesure");
         if (pm) ouvrirAnalyseur(pm); else bulle(`Aucun point de mesure ${esc(r || "")} sur la feuille : clique sur un point de mesure (U1, I1…).`, 3000);
@@ -3074,10 +3091,11 @@
     if (pc.type === "moteur6") h += `<label class="ch" for="pc-plaque">Plaque signalétique</label><select id="pc-plaque" data-ch="plaque">${option("400/690", "400 V / 690 V (étoile-triangle sur 400 V)", P.plaque)}${option("230/400", "230 V / 400 V (étoile sur 400 V)", P.plaque)}</select>`;
     if (pc.type === "automate") {
       const r = PR.resume(pc.prog), a230 = P.alim === "230";
-      const z = P.modele === "zelio", ts = P.modele === "tsx";
-      h += `<label class="ch" for="pc-modele">Modèle</label><select id="pc-modele" data-ch="modele">${option("", "automate 8 entrées, 8 sorties (comme un M221)", P.modele)}${option("zelio", "module logique 12 entrées, 8 sorties, 24 V continu (Zelio SR1A201BD)", P.modele)}${option("tsx", "TSX 37 : 16 entrées, 12 sorties, une entrée 4-20 mA (la salle 3SA)", P.modele)}</select>`;
+      const z = P.modele === "zelio", ts = P.modele === "tsx", tw = P.modele === "twido";
+      h += `<label class="ch" for="pc-modele">Modèle</label><select id="pc-modele" data-ch="modele">${option("", "automate 8 entrées, 8 sorties (comme un M221)", P.modele)}${option("zelio", "module logique 12 entrées, 8 sorties, 24 V continu (Zelio SR1A201BD)", P.modele)}${option("tsx", "TSX 37 : 16 entrées, 12 sorties, une entrée 4-20 mA (la salle 3SA)", P.modele)}${option("twido", "Twido TWDLMDA20DRT : 12 entrées, 8 sorties (le monte-charge)", P.modele)}</select>`;
+      if (tw) h += `<p class="discret">+24V et 0V : son alimentation. Une entrée vaut 1 quand elle reçoit le +24 V (par rapport à COM, au 0 V) : %I0.0 à %I0.11. %Q0.0 et %Q0.1 sont à transistors : ils donnent le +24 V de COM+ (−V au 0 V). Les sorties à relais : %Q0.2 à %Q0.4 sur COM1, %Q0.5 et %Q0.6 sur COM2, %Q0.7 sur COM3.</p>`;
       if (ts) h += `<p class="discret">+24V et 0V : son alimentation. Une entrée vaut 1 quand elle reçoit le +24 V (par rapport à COM, au 0 V) : %I0.0 à %I0.15. Les sorties à relais %Q0.0 à %Q0.3 ont le commun C0, %Q0.4 à %Q0.7 le commun C1, %Q0.8 à %Q0.11 le commun C2. %IW3.0 lit un transmetteur 4-20 mA (son + au +24 V, son − sur la borne) : de 0 (4 mA) à 10000 (20 mA). Les mots %MW se lisent et s'écrivent en texte structuré.</p>`;
-      if (!z && !ts) h += `<label class="ch" for="pc-alim">Alimentation et entrées</label><select id="pc-alim" data-ch="alim">${option("24", "24 V continu (comme un Twido, un M221)", P.alim)}${option("230", "230 V alternatif (comme un Zelio, une LOGO! 230RCE)", P.alim)}</select>`;
+      if (!z && !ts && !tw) h += `<label class="ch" for="pc-alim">Alimentation et entrées</label><select id="pc-alim" data-ch="alim">${option("24", "24 V continu (comme un Twido, un M221)", P.alim)}${option("230", "230 V alternatif (comme un Zelio, une LOGO! 230RCE)", P.alim)}</select>`;
       h += `<div class="pn-carte"><div class="eyebrow">Programme</div><p><b>${esc(r.texte)}</b>${r.vide ? " · vide" : ""}</p>${r.erreurs ? `<p style="color:var(--bad);font-size:.85rem">${r.erreurs} erreur${r.erreurs > 1 ? "s" : ""} à corriger.</p>` : r.alertes ? `<p style="color:var(--warn);font-size:.85rem">${r.alertes} remarque${r.alertes > 1 ? "s" : ""}.</p>` : ""}<div class="rang"><button class="btn" type="button" data-pa="programmer">Programmer ${esc(pc.ref || "l'automate")}</button></div></div>
         <p class="discret">${z ? "+ et − : alimentation en 24 V continu. Une entrée vaut 1 quand elle reçoit le +24 V (par rapport au −) : I1 à I9, IA, IB, IC sont %I0.0 à %I0.11 dans le programme. Chaque sortie Q1 à Q8 (%Q0.0 à %Q0.7) est un contact de relais à elle, entre ses bornes 1 et 2." : a230 ? "L et N : alimentation en 230 V. Une entrée vaut 1 quand elle reçoit la phase (230 V par rapport à N) : phase → bouton → %I0.x, sans COM." : "+24V et 0V : alimentation. COM : commun des entrées (au 0 V)."}${z ? "" : " C0 : commun des sorties %Q0.0 à %Q0.3 ; C1 : de %Q0.4 à %Q0.7. AQ0 : sortie 0-10 V (%QW0)."}</p>`;
     }
@@ -3097,6 +3115,7 @@
           <p class="discret">Consigne : ${nf(Number(P.rpi) || 0)} %${ech}. La sortie du PID (en % de HSP) = P × erreur + I × l'erreur accumulée chaque seconde − D × la vitesse de la mesure. Sans I, il reste une erreur ; trop de I, la mesure dépasse ; trop de P, elle oscille. Tu peux aussi les changer pendant la simulation, sur la carte du variateur.</p>`; })() : ""}
         <div class="deux">${nb("hsp", "Grande vitesse HSP (Hz)", 1, 100, 1)}${nb("lsp", "Petite vitesse LSP (Hz)", 0, 100, 1)}</div>
         <div class="deux">${nb("acc", "Accélération ACC (s)", 0.1, 600, 0.1, "temps pour aller de 0 à 50 Hz")}${nb("dec", "Décélération DEC (s)", 0.1, 600, 0.1, "temps pour aller de 50 Hz à 0")}</div>
+        <label class="ch" for="pc-r2">Relais R2</label><select id="pc-r2" data-ch="r2">${option("", "non affecté", P.r2)}${option("frein", "logique de frein (levage) : R2A-R2C fermé de l'ordre de marche à l'arrêt", P.r2)}</select>
         <details class="pn-plus"><summary>Vitesses présélectionnées</summary><div class="deux">${nb("sp2", "SP2 : LI3 (Hz)", 0, 100, 1)}${nb("sp3", "SP3 : LI4 (Hz)", 0, 100, 1)}</div>${nb("sp4", "SP4 : LI3 et LI4 (Hz)", 0, 100, 1)}<p class="discret">Une vitesse présélectionnée remplace la consigne AI1 (ou la molette).</p></details>
         <p class="discret">R1A-R1C : contact fermé quand le variateur est prêt (sous tension, sans défaut). Le +24V et le COM du variateur alimentent ses entrées LI.</p>`;
     }
@@ -3169,7 +3188,13 @@
         + champRef("bas", "Capteur : cabine en bas (étage 1)", capL) + champRef("haut", "Capteur : cabine en haut (étage 2)", capL)
         + champRef("ralbas", "Capteur de ralentissement, en bas", capL) + champRef("ralhaut", "Capteur de ralentissement, en haut", capL) + champRef("porte", "Contact de porte (actionné porte fermée)", capL)
         + champRef("frein", "Frein du treuil (facultatif)", refs((q) => q.type === "frein"))
-        + nb("duree", "Durée d'une montée à 50 Hz (s)", 1, 120, 0.5) + `<label class="ch" for="pc-depart">Au départ, la cabine est</label><select id="pc-depart" data-ch="depart">${option("bas", "en bas", P.depart)}${option("haut", "en haut", P.depart)}</select>`;
+        + nb("duree", "Durée d'une montée à 50 Hz (s)", 1, 120, 0.5) + `<label class="ch" for="pc-depart">Au départ, la cabine est</label><select id="pc-depart" data-ch="depart">${option("bas", "en bas", P.depart)}${option("haut", "en haut", P.depart)}</select>`
+        + `<details class="pn-plus"${String(P.porte1 || P.porte2 || "").trim() ? " open" : ""}><summary>Comme le monte-charge du labo (deux portes palières)</summary>`
+        + `<p class="discret">Avec une porte par étage, la cabine peut dépasser l'étage (jusqu'à ses butées) : les capteurs « en bas » et « en haut » s'actionnent avant l'étage, la décélération du variateur finit le trajet. Une porte ne s'ouvre que si la cabine est en face.</p>`
+        + champRef("porte1", "Contact de la porte de l'étage 1 (actionné porte fermée)", capL) + champRef("porte2", "Contact de la porte de l'étage 2 (actionné porte fermée)", capL)
+        + champRef("verrou1", "Contact de la porte de l'étage 1 actionné quand la cabine est en face", capL)
+        + champRef("surbas", "Surcourse en bas", capL) + champRef("surhaut", "Surcourse en haut", capL) + champRef("machinerie", "Contact de la porte de la machinerie (actionné porte ouverte)", capL)
+        + nb("avance", "Les capteurs de position s'actionnent avant l'étage de (% de la course)", 0, 45, 0.5) + `</details>`;
       else if (pc.type === "salle") {
         h += champRef("extraction", "Moteur de l'extraction (deux vitesses)", refs((q) => q.type === "moteur2v")) + champRef("soufflage", "Moteur du soufflage", refs((q) => q.type === "moteur"))
           + `<label class="ch" for="pc-chauffage">Résistances du chauffage (séparées par des virgules)</label><input type="text" id="pc-chauffage" data-ch="chauffage" value="${esc(P.chauffage)}" maxlength="40" spellcheck="false">`
@@ -3352,10 +3377,10 @@
     }
     else if (pc.type === "inter_sect" && k === "etat") { const e = v === "ouvert" ? "ouvert" : "ferme"; for (const q of schema.pieces) if (q.type === "inter_sect" && (q === pc || (pc.ref && q.ref === pc.ref))) q.p.etat = e; }   // les six pôles : la même poignée
     else if (pc.type === "commutateur" && k === "depart") { for (const q of schema.pieces) if (q.type === "commutateur" && (q === pc || (pc.ref && q.ref === pc.ref))) q.p.depart = String(v); }
-    else if (T.cat === "po" && /^(duree|conso|niveau|ecart|caisses|course)$/.test(k)) {
+    else if (T.cat === "po" && /^(duree|conso|niveau|ecart|caisses|course|avance)$/.test(k)) {
       const x = Number(String(v).replace(",", "."));
       if (!Number.isFinite(x)) { majPanneau(); return; }
-      const [a, b] = k === "duree" ? (pc.type === "cuve" || pc.type === "station" ? [1, 600] : pc.type === "tapis" || pc.type === "tri" || pc.type === "montecharge" ? [1, 120] : pc.type === "barriere" ? [0.5, 60] : [0.5, 120]) : k === "ecart" ? [12, 100] : k === "caisses" ? [0, 999] : k === "course" ? [0.1, 10] : [0, 100];
+      const [a, b] = k === "duree" ? (pc.type === "cuve" || pc.type === "station" ? [1, 600] : pc.type === "tapis" || pc.type === "tri" || pc.type === "montecharge" ? [1, 120] : pc.type === "barriere" ? [0.5, 60] : [0.5, 120]) : k === "ecart" ? [12, 100] : k === "caisses" ? [0, 999] : k === "course" ? [0.1, 10] : k === "avance" ? [0, 45] : [0, 100];
       pc.p[k] = clamp(k === "caisses" ? Math.round(x) : Math.round(x * 10) / 10, a, b);
     }
     else if (pc.type === "demarreur" && /^(acc|dec|ilt)$/.test(k)) {
@@ -4389,7 +4414,7 @@
     { cat: "cmd", items: [{ type: "bp_no", nom: "BP marche" }, { type: "bp_nf", nom: "BP arrêt" }, { type: "arret_urgence", nom: "Arrêt d'urgence" }, { type: "selecteur", nom: "Sélecteur" }, { type: "commutateur", nom: "Commutateur" }, { type: "interrupteur", nom: "Interrupteur" }, { type: "fdc_no", nom: "Fin de course NO" }, { type: "fdc_nf", nom: "Fin de course NF" }, { type: "capteur", nom: "Capteur" }, { type: "capteur3", p: { type: "PNP" }, nom: "Capteur 3 fils PNP" }, { type: "capteur3", p: { type: "NPN" }, nom: "Capteur 3 fils NPN" }, { type: "transmetteur", nom: "Transmetteur 4-20 mA" }, { type: "sonde", nom: "Sonde PT100" }, { type: "pressostat", nom: "Pressostat" }, { type: "flotteur", nom: "Niveau (électrode)" }, { type: "thermostat", nom: "Thermostat" }, { type: "compteur", nom: "Compteur d'eau" }] },
     { cat: "rel", items: [{ type: "bobine", nom: "Bobine KM" }, { type: "poles", nom: "Pôles KM" }, { type: "contact_no", nom: "Contact NO" }, { type: "contact_nf", nom: "Contact NF" }, { type: "relais", nom: "Relais KA" }, { type: "tempo_travail", nom: "Tempo. travail" }, { type: "tempo_repos", nom: "Tempo. repos" }, { type: "contact_tno", nom: "Contact tempo. NO" }, { type: "contact_tnf", nom: "Contact tempo. NF" }, { type: "contact_th_nf", nom: "Thermique 95-96" }, { type: "contact_th_no", nom: "Thermique 97-98" }, { type: "module", nom: "Module de sécurité" }, { type: "ssr", nom: "Relais statique" }, { type: "telerupteur", nom: "Télérupteur" }, { type: "rm4", nom: "Relais de niveau" }] },
     { cat: "rec", items: [{ type: "voyant", p: { couleur: "vert" }, nom: "Voyant" }, { type: "electrovanne", nom: "Électrovanne" }, { type: "moteur", nom: "Moteur 3~" }, { type: "moteur6", nom: "Moteur 6 bornes" }, { type: "condensateurs", nom: "Condensateurs" }, { type: "frein", nom: "Frein (levage)" }, { type: "moteur2v", nom: "Moteur 2 vitesses" }, { type: "chauffage", nom: "Résistance chauffante" }, { type: "bruleur", nom: "Brûleur" }, { type: "avertisseur", nom: "Klaxon" }, { type: "luminaire", nom: "Luminaire" }, { type: "luminaire", p: { techno: "halogene", watts: 500 }, nom: "Lampe halogène" }, { type: "gradateur", nom: "Gradateur" }, { type: "self", nom: "Self" }, { type: "self3", nom: "Self triphasée" }, { type: "condensateur", nom: "Condensateur" }, { type: "ventilateur", nom: "Ventilateur" }, { type: "prise", nom: "Prise 2P+T" }, { type: "baes", nom: "BAES" }, { type: "pompedos", nom: "Pompe doseuse" }] },
-    { cat: "api", items: [{ type: "automate", nom: "Automate (API)" }, { type: "automate", p: { alim: "230" }, nom: "Automate 230 V" }, { type: "automate", p: { modele: "zelio" }, nom: "Module Zelio 12 E" }, { type: "automate", p: { modele: "tsx" }, nom: "TSX 37 (16 E, 12 S)" }, { type: "teletrans", nom: "Télétransmetteur" }, { type: "variateur", nom: "Variateur" }, { type: "potentiometre", nom: "Potentiomètre" }, { type: "demarreur", nom: "Démarreur" }, { type: "regulateur", nom: "Régulateur PID" }, { type: "afficheur", nom: "Afficheur à seuils" }] },
+    { cat: "api", items: [{ type: "automate", nom: "Automate (API)" }, { type: "automate", p: { alim: "230" }, nom: "Automate 230 V" }, { type: "automate", p: { modele: "zelio" }, nom: "Module Zelio 12 E" }, { type: "automate", p: { modele: "tsx" }, nom: "TSX 37 (16 E, 12 S)" }, { type: "automate", p: { modele: "twido" }, nom: "Twido (12 E, 8 S)" }, { type: "teletrans", nom: "Télétransmetteur" }, { type: "variateur", nom: "Variateur" }, { type: "potentiometre", nom: "Potentiomètre" }, { type: "demarreur", nom: "Démarreur" }, { type: "regulateur", nom: "Régulateur PID" }, { type: "afficheur", nom: "Afficheur à seuils" }] },
     { cat: "po", items: [{ type: "chariot", nom: "Chariot sur rail" }, { type: "cuve", nom: "Cuve et pompe" }, { type: "tapis", nom: "Tapis et caisses" }, { type: "tri", nom: "Tapis de tri (vérin)" },
       { type: "barriere", nom: "Barrière levante" }, { type: "montecharge", nom: "Monte-charge" }, { type: "station", nom: "Station de pompage" }, { type: "surpresseur", nom: "Surpresseur" }, { type: "four", nom: "Four" }, { type: "chaudiere", nom: "Chaudière vapeur" }, { type: "injection", nom: "Injection de produit" }, { type: "silo", nom: "Silo à drêche" }, { type: "salle", nom: "Salle de spectacle" }, { type: "harmotris", nom: "Banc Harmotris" }, { type: "spbe", nom: "Station SPBE-C" }] },
     { cat: "sol", items: [{ type: "panneaux", nom: "Panneaux" }, { type: "sect_cc", nom: "Sectionneur continu" }, { type: "parafoudre", p: { poles: 2 }, nom: "Parafoudre" }, { type: "onduleur", nom: "Onduleur" },

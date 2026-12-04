@@ -138,6 +138,7 @@
   /* ---------- automate et variateur ---------- */
   const N = null;
   const ct = (t, v) => ({ t, v });
+  const FIL = { t: "f" };   // un fil : une case vide AVANT une liaison verticale coupe la ligne (on la relie par un fil)
   // les programmes (adresses dans le programme ; l'éditeur affiche les mnémoniques)
   function progMA() {
     return { lang: "ladder", noms: { "%I0.0": "S1", "%I0.1": "S2", "%I0.2": "F1", "%Q0.0": "KM1", "%Q0.1": "H1" }, ladder: [
@@ -604,8 +605,9 @@
     b.p("barriere", 46, 64, "PO1", { moteur: "M1", sens: "1", haut: "S3", bas: "S4", amont: "B1", aval: "B2", duree: 3, badge: "S2", vert: "H1", rouge: "H2" });
     return b.s;
   }
-  // monte-charge (comme celui du labo : automate et ATV31) : S2 monte, S3 descend, porte fermée (S4) et S1 (arrêt) obligatoires ;
-  // grande vitesse (LI4 : SP3 = 40 Hz) jusqu'au capteur de ralentissement, petite vitesse (LI3 : SP2 = 10 Hz) jusqu'à l'étage
+  // monte-charge à deux vitesses (un exercice : le vrai du labo est exempleMonteChargeLabo, plus bas) : S2 monte, S3 descend, porte
+  // fermée (S4) et S1 (arrêt) obligatoires ; grande vitesse (LI4 : SP3 = 40 Hz) jusqu'au capteur de ralentissement, petite vitesse
+  // (LI3 : SP2 = 10 Hz) jusqu'à l'étage
   const NOMS_MC = { "%I0.0": "S1", "%I0.1": "S2", "%I0.2": "S3", "%I0.3": "S4", "%I0.4": "B1", "%I0.5": "B2", "%I0.6": "B3", "%I0.7": "B4",
     "%Q0.0": "MONTEE", "%Q0.1": "DESCENTE", "%Q0.2": "PV", "%Q0.3": "GV" };
   function progMonteCharge() {
@@ -635,6 +637,133 @@
     b.p("montecharge", 58, 46, "PO1", { moteur: "M1", sens: "1", bas: "B1", haut: "B2", ralbas: "B3", ralhaut: "B4", porte: "S4", duree: 8, depart: "bas" });
     return b.s;
   }
+
+  /* ---------- le monte-charge du labo (4 décembre) : « Monte charge TWIDO », DEC Industrie, réf. 019100 (2006, modifié en 2009),
+     redessiné d'après son dossier (schéma électrique, folios 02 à 05 ; documentation technique) avec ses repères, sur un folio.
+     Puissance : Q1 (interrupteur-sectionneur 4 pôles), F1 (sectionneur porte-fusibles 4 A aM) ; F5 → L1, le voyant « sous tension » ;
+     Q2 (disjoncteur-moteur), KA1 (le contacteur de ligne), VAR1 (ATV31, la vitesse par P1, « 0-50 Hz » sur la porte), M1 (le
+     moto-réducteur à frein) ; F3 → AL2 (24 V continu, la commande) ; F2 → AL1 (48 V, le frein), F4, KA2 (le relais de pilotage du
+     frein, que commande le relais R2 du variateur), FR1 (le frein). Commande (folio 03) : la ligne de sécurité S1 (arrêt d'urgence de
+     l'étage 1), AU (étage 2), S2 et S3 (surcourses bas et haut), S4 (porte de la machinerie), S5 (arrêt d'urgence de l'armoire), S6
+     (arrêt), S7 (marche) et KA1 qui se maintient. L'automate TWIDO (TWDLMDA20DRT) : entrées S8 (appel étage 1), S9 (renvoi étage 1),
+     S10 (renvoi étage 2), S11 (appel étage 2), S12 (porte étage 1), S13 (porte étage 2), S14 et S15 (position de la cabine, le capteur
+     multi-position : une boule par étage sur le câble), S16 (porte étage 1 ouverte), KA1 (mise en service) ; sorties LI1 (montée) et
+     LI2 (descente) vers le variateur, L2 et L3 (rouges : indisponible), L4 et L5 (buzzers), L6 et L7 (verts : étage 1), L8 et L9
+     (blancs : étage 2). Pas dessinés : les borniers X1, X2 et les connecteurs X3, X4, la passerelle Ethernet 499TWD01100.
+     Notes : le folio 02 appelle AL1 « transformateur de sécurité 48 Vdc » ; la nomenclature donne un transformateur ABL6TD10B
+     (2 × 24 V) et la notice parle de la « protection secondaire alimentation 48 Vac » (F4) : il est dessiné en 48 V ~. Le folio 07
+     (connecteurs) inverse S15 et S16 ; on suit le folio 04 et le programme. Le contact S12 : à ouverture (folio 04) ; le voyant vert
+     (« présence de la cabine à l'étage 1 », notice p. 10) s'allume quand il est ouvert : il est actionné quand la cabine est en face
+     de la porte de l'étage 1 (son verrou). ---------- */
+  const NOMS_MC_LABO = { "%I0.0": "S8", "%I0.1": "S9", "%I0.2": "S10", "%I0.3": "S11", "%I0.4": "S12", "%I0.5": "S13", "%I0.6": "S14", "%I0.7": "S15",
+    "%I0.8": "S16", "%I0.9": "KA1", "%Q0.0": "LI1", "%Q0.1": "LI2", "%Q0.2": "L2L3", "%Q0.3": "L4", "%Q0.4": "L5", "%Q0.5": "L6L7", "%Q0.6": "L8L9" };
+  // le programme du Twido (le même en 2009 et en 2016), en Ladder. Le vrai : en liste d'instructions ; ses buzzers sont des
+  // temporisations TP de 2 s lancées au front montant de S14 (S15) : ici un TOF sur le front montant, la même impulsion.
+  // Pas repris : le mode distant (%M10 à %M18, écrits par la supervision Ethernet, à 0 sur la maquette) et la copie des
+  // entrées dans %M0 à %M9 (pour la supervision)
+  function progMcLabo() {
+    const L = (c, s) => ({ c: c.concat([N, N, N, N, N]).slice(0, 5), s: s || null });
+    return { lang: "ladder", noms: Object.assign({}, NOMS_MC_LABO), ladder: [
+      { com: "APPEL ÉTAGE 1 : S8 (appel) ou S9 (renvoi), portes fermées (S13, S16), en service (KA1), pas en montée → descente (LI2)",
+        l: [L([ct("no", "%I0.0"), ct("no", "%I0.5"), ct("no", "%I0.8"), ct("no", "%I0.9"), ct("nf", "%Q0.0")], { t: "s", v: "%Q0.1" }), L([ct("no", "%I0.1")])], v: [[1]] },
+      { com: "ARRÊT ÉTAGE 1 : la cabine est à l'étage 1 (S14), ou hors service, ou une porte ouverte",
+        l: [L([ct("no", "%I0.6")], { t: "r", v: "%Q0.1" }), L([ct("nf", "%I0.9")]), L([ct("nf", "%I0.5")]), L([ct("nf", "%I0.8")])], v: [[1], [1], [1]] },
+      { com: "APPEL ÉTAGE 2 : S11 (appel) ou S10 (renvoi), portes fermées, en service, pas en descente → montée (LI1)",
+        l: [L([ct("no", "%I0.3"), ct("no", "%I0.5"), ct("no", "%I0.8"), ct("no", "%I0.9"), ct("nf", "%Q0.1")], { t: "s", v: "%Q0.0" }), L([ct("no", "%I0.2")])], v: [[1]] },
+      { com: "ARRÊT ÉTAGE 2 : la cabine est à l'étage 2 (S15), ou hors service, ou une porte ouverte",
+        l: [L([ct("no", "%I0.7")], { t: "r", v: "%Q0.0" }), L([ct("nf", "%I0.9")]), L([ct("nf", "%I0.5")]), L([ct("nf", "%I0.8")])], v: [[1], [1], [1]] },
+      { com: "VOYANTS VERTS (L6, L7) : la cabine à l'étage 1 (S12 ouvert) ; ils clignotent pendant la descente",
+        l: [L([ct("nf", "%I0.4"), FIL], { t: "bob", v: "%Q0.5" }), L([ct("no", "%Q0.1"), ct("no", "%S6")])], v: [[2]] },
+      { com: "VOYANTS BLANCS (L8, L9) : la cabine à l'étage 2 (S15) ; ils clignotent pendant la montée",
+        l: [L([ct("no", "%I0.7"), FIL], { t: "bob", v: "%Q0.6" }), L([ct("no", "%Q0.0"), ct("no", "%S6")])], v: [[2]] },
+      { com: "VOYANTS ROUGES (L2, L3) : indisponible, une porte est ouverte", l: [L([ct("nf", "%I0.5")], { t: "bob", v: "%Q0.2" }), L([ct("nf", "%I0.8")])], v: [[1]] },
+      { com: "BUZZER DE L'ÉTAGE 1 : 2 s quand la cabine arrive (front montant de S14)", l: [L([ct("p", "%I0.6")], { t: "tof", v: "%TM0", p: 2 })], v: [] },
+      { com: "", l: [L([ct("no", "%TM0")], { t: "bob", v: "%Q0.3" })], v: [] },
+      { com: "BUZZER DE L'ÉTAGE 2 : 2 s quand la cabine arrive (front montant de S15)", l: [L([ct("p", "%I0.7")], { t: "tof", v: "%TM1", p: 2 })], v: [] },
+      { com: "", l: [L([ct("no", "%TM1")], { t: "bob", v: "%Q0.4" })], v: [] }] };
+  }
+  function exempleMonteChargeLabo(o) {
+    o = o || {};
+    const b = plan(o.titre || "Monte-charge du labo (DEC Industrie, automate Twido)");
+    // --- l'arrivée : Q1 (4 pôles), F1 (3 fusibles 4 A aM, le neutre passe) ; les barres L1 (y 21), L2 (22), L3 (23), N (24) ; le PE ---
+    b.p("reseau", 2, 0);
+    b.p("inter_sect", 5, 7, "Q1", { poles: 4, etat: "ferme" });
+    b.p("sectionneur", 4, 15, "F1", { cal: 4 });
+    for (const x of [2, 4, 6, 8]) b.f([x, 2], [x, 4]);
+    for (const x of [2, 4, 6]) b.f([x, 10], [x, 12]);
+    b.f([2, 18], [2, 21], [54, 21]).f([4, 18], [4, 22], [56, 22]).f([6, 18], [6, 23], [58, 23]).f([8, 10], [8, 24], [32, 24]);
+    b.f([10, 2], [10, 5], [62, 5], [62, 40], [60, 40], [60, 41]);                                // PE : au variateur, qui le passe au moteur
+    // --- F5 → L1, le voyant blanc « sous tension » (entre L2 et N) ---
+    b.p("fusible", 12, 28, "F5", { cal: 2 }); b.p("voyant", 12, 36, "L1", { couleur: "blanc", tension: "230~" });
+    b.f([12, 22], [12, 25]).f([12, 31], [12, 33]).f([12, 39], [12, 41], [16, 41], [16, 24]);
+    // --- F3 → AL2, le 24 V continu de la commande (fil 227 : +24 V ; fil 226 : 0 V) ---
+    b.p("fusible", 22, 28, "F3", { cal: 2 }); b.p("alim24", 24, 37, "AL2");
+    b.f([22, 22], [22, 25]).f([22, 31], [22, 34]).f([26, 24], [26, 34]);
+    // --- F2 → AL1 (48 V) → F4 → KA2 (ses deux contacts) → FR1, le frein du moto-réducteur ---
+    b.p("fusible", 34, 28, "F2", { cal: 2 }); b.p("transfo", 33, 36, "AL1", { prim: 230, sec: 48 });
+    b.f([34, 21], [34, 25]).f([34, 31], [34, 32]).f([32, 24], [32, 32]);
+    b.p("fusible", 34, 44, "F4", { cal: 2 }); b.f([34, 40], [34, 41]);
+    b.p("contact_no", 34, 51, "KA2", { num: "1-2" }); b.p("contact_no", 30, 51, "KA2", { num: "3-4" });
+    b.f([34, 47], [34, 48]).f([32, 40], [32, 43], [30, 43], [30, 48]);
+    b.p("frein", 38, 59, "FR1", { tension: "48~" });
+    b.f([34, 54], [34, 56], [38, 56]).f([38, 62], [38, 64], [30, 64], [30, 54]);
+    // --- le départ du moteur : Q2, KA1, VAR1 (ATV31 ; R2 en logique de frein → KA2), M1 ; P1 (la vitesse, 0-50 Hz) ---
+    b.p("disj_moteur", 56, 28, "Q2", { cal: 0.65 }); b.p("poles", 56, 36, "KA1");
+    b.f([54, 21], [54, 25]).f([56, 22], [56, 25]).f([58, 23], [58, 25]);
+    for (const x of [54, 56, 58]) b.f([x, 31], [x, 33]).f([x, 39], [x, 41]).f([x, 63], [x, 66]);
+    b.p("variateur", 56, 46, "VAR1", Object.assign({ ref: "AI1", r2: "frein", hsp: 50, lsp: 0, acc: 1, dec: 1 }, o.variateur || {}));
+    b.p("moteur", 56, 70, "M1", { puissance: 0.25 }); b.f([60, 63], [60, 66]);
+    b.p("potentiometre", 70, 59, "P1", { pos: 100 });
+    b.f([64, 57], [68, 57]).f([64, 59], [68, 59]).f([64, 61], [68, 61]);
+    b.p("relais", 46, 62, "KA2", { tension: "24=" });
+    b.f([51, 59], [46, 59]).f([51, 57], [49, 57], [49, 80]);                                     // R2C → KA2 ; R2A au +24 V
+    // --- les rails de la commande : +24 V (227) en y = 80, 0 V (226) en y = 158 ---
+    b.f([22, 40], [22, 80]).f([6, 80], [196, 80]);                                              // + de AL2
+    b.f([26, 40], [26, 158]).f([6, 158], [196, 158]);                                           // − de AL2
+    b.f([46, 65], [46, 158]).f([66, 61], [66, 158]);                                             // KA2 A2 ; COM du variateur (avec P1)
+    // --- folio 03 : la ligne de sécurité et KA1 ---
+    const chaine = [["arret_urgence", "S1", { num: "1-2", nom: "AU étage 1" }], ["arret_urgence", "AU", { num: "1-2", nom: "AU étage 2" }],
+      ["fdc_nf", "S2", { num: "11-12", nom: "surcourse bas" }], ["fdc_nf", "S3", { num: "11-12", nom: "surcourse haut" }],
+      ["fdc_nf", "S4", { num: "11-12", nom: "porte machinerie" }], ["arret_urgence", "S5", { num: "1-2" }], ["bp_nf", "S6", { num: "1-2" }]];
+    chaine.forEach(([t, r, p], k) => { const y = 85 + 8 * k; b.p(t, 6, y, r, p); b.f([6, y - 5], [6, y - 3]); });
+    b.p("bp_no", 6, 141, "S7", { num: "3-4" }); b.p("contact_no", 12, 141, "KA1", { num: "13-14" });
+    b.f([6, 136], [6, 138]).f([6, 137], [12, 137], [12, 138]).f([12, 144], [12, 145], [6, 145]);
+    b.p("bobine", 6, 149, "KA1", { tension: "24=" }); b.f([6, 144], [6, 146]).f([6, 152], [6, 158]);
+    // --- l'automate TWIDO (folios 04 et 05) : +24V, 0V et COM ; %Q0.0 et %Q0.1 (transistors, COM+) vers LI1 et LI2 ---
+    const ax = 110, ay = 104;
+    const ap = b.p("automate", ax, ay, "AUT", { modele: "twido", nom: "TWIDO" });
+    ap.prog = SA.validerProg(o.sansProg ? { lang: "ladder", noms: progMcLabo().noms } : progMcLabo());
+    b.f([95, 80], [95, 98]);                                                                     // +24V
+    b.f([97, 98], [97, 95]).f([99, 98], [99, 95], [91, 95], [91, 158]);                          // 0V et COM (des entrées), au 0 V
+    b.f([88, 80], [88, 113], [117, 113]).f([95, 113], [95, 110]).f([103, 113], [103, 110]).f([111, 113], [111, 110]).f([117, 113], [117, 110]);   // COM+, COM1, COM2, COM3
+    b.f([97, 110], [97, 116], [91, 116]);                                                        // −V
+    b.f([64, 49], [76, 49], [76, 118], [99, 118], [99, 110]);                                    // %Q0.0 → LI1 (montée)
+    b.f([64, 51], [74, 51], [74, 120], [101, 120], [101, 110]);                                  // %Q0.1 → LI2 (descente)
+    // les entrées : chaque appareil pend du +24 V, à droite de l'automate, et descend en escalier vers sa borne
+    [["bp_no", "S8", { num: "13-14", nom: "appel étage 1" }], ["bp_no", "S9", { num: "13-14", nom: "renvoi étage 1" }], ["bp_no", "S10", { num: "13-14", nom: "renvoi étage 2" }],
+      ["bp_no", "S11", { num: "13-14", nom: "appel étage 2" }], ["fdc_nf", "S12", { num: "11-12", nom: "porte étage 1" }], ["fdc_no", "S13", { num: "13-14", nom: "porte étage 2" }],
+      ["fdc_no", "S14", { num: "13-14", nom: "position étage 1" }], ["fdc_no", "S15", { num: "13-14", nom: "position étage 2" }], ["fdc_no", "S16", { num: "13-14", nom: "porte étage 1 ouverte" }],
+      ["contact_no", "KA1", { num: "53-54" }]].forEach(([t, r, p], k) => {
+      const x = 130 + 6 * k, xi = ax - 9 + 2 * k, y = 88 + k;
+      b.p(t, x, 84, r, p); b.f([x, 80], [x, 81]).f([x, 87], [x, y], [xi, y], [xi, 98]);
+    });
+    // les sorties à relais vers les voyants et les buzzers des paliers (24 V continu), au 0 V ; L2 et L3, L6 et L7, L8 et L9 : deux à deux
+    const REC = [[0, [["voyant", "L2", { couleur: "rouge", tension: "24=", nom: "indisponible étage 1" }], ["voyant", "L3", { couleur: "rouge", tension: "24=", nom: "indisponible étage 2" }]]],
+      [1, [["avertisseur", "L4", { tension: "24=", nom: "buzzer étage 1" }]]], [2, [["avertisseur", "L5", { tension: "24=", nom: "buzzer étage 2" }]]],
+      [4, [["voyant", "L6", { couleur: "vert", tension: "24=", nom: "appel étage 1" }], ["voyant", "L7", { couleur: "vert", tension: "24=", nom: "appel étage 1" }]]],
+      [5, [["voyant", "L8", { couleur: "blanc", tension: "24=", nom: "appel étage 2" }], ["voyant", "L9", { couleur: "blanc", tension: "24=", nom: "appel étage 2" }]]]];
+    let xl = 126;
+    REC.forEach(([j, L], k) => {
+      const xq = ax - 5 + 2 * j, r = 130 - 2 * k, X = L.map((_, i) => xl + 6 * i);
+      b.f([xq, 110], [xq, r], [X[X.length - 1], r]);
+      L.forEach(([t, ref, p], i) => { b.p(t, X[i], 148, ref, p); b.f([X[i], r], [X[i], 145]).f([X[i], 151], [X[i], 158]); });
+      xl = X[X.length - 1] + 6;
+    });
+    // --- la partie opérative : la cabine, les deux portes palières, les capteurs ; le frein FR1 ---
+    b.p("montecharge", 206, 110, "PO1", Object.assign({ moteur: "M1", sens: "1", bas: "S14", haut: "S15", ralbas: "", ralhaut: "", porte: "", duree: 8, depart: "bas", frein: "FR1",
+      porte1: "S16", porte2: "S13", verrou1: "S12", surbas: "S2", surhaut: "S3", machinerie: "S4", avance: 7 }, o.cabine || {}));
+    return avecRefs(b.s, "mclabo");
+  }
   // station de pompage (comme la Deltalab du labo) : trois départs moteur (KM1 et F1 pour P1, KM2-F2 pour P2, KM3-F3 pour P3) ;
   // l'automate démarre la pompe principale (P1, ou P3 si S3 est tourné) sous l'électrode bas B2, la pompe P2 en renfort sous
   // l'électrode très bas B1, et les arrête toutes deux à l'électrode haut B3. H1 : alarme (très haut B4, ou très bas en service)
@@ -651,7 +780,7 @@
       { com: "KM1 : P1 est la pompe principale (S3 au repos)", l: [{ c: [ct("no", "%M1"), ct("nf", "%I0.2"), N, N, N], s: { t: "bob", v: "%Q0.0" } }], v: [] },
       { com: "KM3 : P3 la remplace (S3 tourné)", l: [{ c: [ct("no", "%M1"), ct("no", "%I0.2"), N, N, N], s: { t: "bob", v: "%Q0.2" } }], v: [] },
       { com: "KM2 : P2 en renfort", l: [{ c: [ct("no", "%M2"), N, N, N, N], s: { t: "bob", v: "%Q0.1" } }], v: [] },
-      { com: "H1 : alarme (très haut, ou très bas en service)", l: [{ c: [ct("no", "%I0.6"), N, N, N, N], s: { t: "bob", v: "%Q0.3" } }, { c: [ct("no", "%M0"), ct("nf", "%I0.3"), N, N, N], s: null }], v: [[2]] }] };
+      { com: "H1 : alarme (très haut, ou très bas en service)", l: [{ c: [ct("no", "%I0.6"), FIL, N, N, N], s: { t: "bob", v: "%Q0.3" } }, { c: [ct("no", "%M0"), ct("nf", "%I0.3"), N, N, N], s: null }], v: [[2]] }] };
   }
   // puissance à plusieurs moteurs : Q1, puis un départ par moteur (x = 4, 14, 24…) : pôles, relais thermique, moteur ; PE commun
   function puissanceMoteurs(b, L) {
@@ -807,6 +936,15 @@
         S6: "ZA2BA4 + ZA2BZ101" + TE, S9: "ZA2BA4 + ZA2BZ101" + TE, S12: "ZA2BA4 + ZA2BZ101" + TE, S14: "ZA2BA4 + ZA2BZ101" + TE,
         S10: "XBCD 19154 M12" + TE, TR1: "230/24 V, 250 VA (Trabo)", TR2: "400/400 V, 3,15 kVA (Trabo)", U1: "ALR 2402 (Diffuselec)" };
     })(),
+    // le monte-charge : la nomenclature de l'armoire (DEC Industrie, 019100) ; rien pour la partie opérative
+    mclabo: {
+      Q1: "ABB910164 + poignée ABB910226 + 4e pôle ABB910250 (ABB)", F1: "DF103N" + TE + " ; cartouches 13004, 4 A aM 10 × 38",
+      Q2: "GV2ME06, 1-1,6 A" + TE, KA1: "LP1K0610BD + LA1KN22" + TE, VAR1: "ATV31H037N4, 0,37 kW" + TE, KA2: "RXM4AB1B7 + embase RXZE2M114M" + TE,
+      P1: "potentiomètre 10 kΩ 229491 (Moeller)", F2: "DF101N" + TE + " ; cartouche 13302, 2 A gG", F3: "DF101N" + TE + " ; cartouche 13302, 2 A gG",
+      F4: "DF101N" + TE + " ; cartouche 13302, 2 A gG", F5: "DF101N" + TE + " ; cartouche 13302, 2 A gG",
+      AL2: "ABL1REM24025, 24 V 60 W" + TE, AL1: "ABL6TD10B, 230-400 V / 2 × 24 V, 100 VA" + TE,
+      S5: "ZB5AS944 + ZB5AZ102" + TE, S6: "ZB5AA4 + ZB5AZ102" + TE, S7: "ZB5AA3 + ZB5AZ101" + TE,
+      AUT: "TWDLMDA20DRT + passerelle Ethernet 499TWD01100" + TE, L1: "ZB5AV01 + ZB5AV6 + lampe B3035" + TE },
     harmotris: (() => {
       const r = {}, mettre = (reps, t) => { for (const k of reps.split(" ")) r[k] = t; }, MG = " (Merlin Gerin)";
       mettre("A1", "ATV31HU15N4" + TE); mettre("BL1", "ballast PTL10L31V (Philips)"); mettre("C6 S0", "ZB4BD3 + ZB4BZ103" + TE);
@@ -1514,9 +1652,12 @@
     { id: "barriere", titre: "Barrière levante de parking (GRAFCET)", niveau: "Systèmes du labo",
       resume: "Une voiture arrive sur la boucle B1 ; S2 (le badge) lève la lisse (KM1) jusqu'à S3, H1 vert : passez. Quand la voiture a quitté la boucle aval B2, la lisse se baisse (KM2) jusqu'à S4. Une voiture sur B2 pendant la descente : la lisse remonte. Bouton « Une voiture arrive » dans le panneau de simulation.",
       construire() { return exempleBarriere(); } },
-    { id: "monte-charge", titre: "Monte-charge : automate et variateur (GRAFCET)", niveau: "Systèmes du labo",
-      resume: "S2 monte, S3 descend, seulement porte fermée (S4). Grande vitesse (LI4 : 40 Hz) jusqu'au capteur de ralentissement B4 (ou B3), puis petite vitesse (LI3 : 10 Hz) jusqu'à l'étage B2 (ou B1). Porte ouverte ou S1 : la cabine s'arrête. Porte : bouton dans le panneau de simulation.",
+    { id: "monte-charge", titre: "Monte-charge à deux vitesses : automate et variateur (GRAFCET)", niveau: "Variateur",
+      resume: "Un exercice (le vrai monte-charge du labo n'a qu'une vitesse : voir « Monte-charge du labo »). S2 monte, S3 descend, seulement porte fermée (S4). Grande vitesse (LI4 : 40 Hz) jusqu'au capteur de ralentissement B4 (ou B3), puis petite vitesse (LI3 : 10 Hz) jusqu'à l'étage B2 (ou B1). Porte ouverte ou S1 : la cabine s'arrête. Porte : bouton dans le panneau de simulation.",
       construire() { return exempleMonteCharge(); } },
+    { id: "mc-labo", titre: "Monte-charge du labo (DEC Industrie, automate Twido)", niveau: "Systèmes du labo",
+      resume: "Le vrai monte-charge du labo, sur un folio : Q1, F1, KA1 (le contacteur de ligne) et sa ligne de sécurité (arrêts d'urgence, surcourses, porte de la machinerie), l'ATV31 (une vitesse, réglée par P1) et le frein (R2 → KA2 → FR1), l'automate Twido et son programme (2009). S7 met en service ; aux paliers, S8 ou S9 envoient la cabine à l'étage 1, S11 ou S10 à l'étage 2, portes fermées. Les voyants vert et blanc clignotent pendant le trajet, le buzzer sonne à l'arrivée ; une porte ouverte : voyants rouges. Change la vitesse (P1) ou la rampe DEC : la cabine ne s'arrête plus en face de la porte.",
+      construire() { return exempleMonteChargeLabo(); } },
     { id: "station", titre: "Station de pompage : trois pompes, quatre électrodes (Ladder)", niveau: "Systèmes du labo",
       resume: "S2 met en service. Sous l'électrode bas B2, la pompe principale démarre (P1, ou P3 si S3 est tourné) ; sous l'électrode très bas B1, P2 vient en renfort ; à l'électrode haut B3, elles s'arrêtent. H1 : alarme. Règle l'eau consommée dans le panneau de simulation.",
       construire() { return exempleStation(); } },
@@ -3015,7 +3156,7 @@
   ];
 
   const API = { DEPANNAGES, EXEMPLES, DEFIS, PARCOURS, LECTURES, inversion, plan, progMA, progChariot, progVariateur, progCuve, progTapisGrafcet, progTapisLadder, progTri, progTriSurveille, exempleApiLadder, exempleApi230, exempleEclairage, exempleInjection, exempleSilo, progSilo, exempleArrosage, progArrosage, exempleTeletrans, exempleSpbe, progSpbe, exemple3sa, prog3sa, pannes3sa, exempleHarmotris, pannesHarmotris, exempleApiGrafcet, exempleVariateurApi, exempleVariateurPot, exempleCuve, exempleVaEtVient, exempleTapis, exempleTri, exempleTriSurveille,
-    progBarriere, progMonteCharge, progStation, exempleBarriere, exempleMonteCharge, exempleStation, exempleChaudiere,
+    progBarriere, progMonteCharge, progStation, exempleBarriere, exempleMonteCharge, exempleStation, exempleChaudiere, progMcLabo, exempleMonteChargeLabo,
     puissanceMoteurs, progFeux, exempleFeux, departDeuxPostes, departACoups, departEtoileTriangle, departCascade };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasExemples = API;
 })(typeof window !== "undefined" ? window : globalThis);

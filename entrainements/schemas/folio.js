@@ -35,7 +35,8 @@
     tapis: { moteur: "moteur du tapis", capteur: "cellule : voit passer les caisses" },
     tri: { moteur: "moteur du tapis", capteur: "cellule au bout du tapis", verin: "électrovanne du vérin", rentre: "vérin rentré", sorti: "vérin sorti" },
     barriere: { moteur: "moteur de la lisse", haut: "barrière levée", bas: "barrière baissée", amont: "boucle de détection amont", aval: "boucle de détection aval", badge: "badge", vert: "feu vert", rouge: "feu rouge" },
-    montecharge: { moteur: "moteur du treuil", bas: "cabine à l'étage 1", haut: "cabine à l'étage 2", ralbas: "ralentissement avant l'étage 1", ralhaut: "ralentissement avant l'étage 2", porte: "porte fermée", frein: "frein du treuil" },
+    montecharge: { moteur: "moteur du treuil", bas: "cabine à l'étage 1", haut: "cabine à l'étage 2", ralbas: "ralentissement avant l'étage 1", ralhaut: "ralentissement avant l'étage 2", porte: "porte fermée", frein: "frein du treuil",
+      porte1: "porte de l'étage 1 fermée", porte2: "porte de l'étage 2 fermée", verrou1: "cabine en face de la porte de l'étage 1", surbas: "surcourse en bas", surhaut: "surcourse en haut", machinerie: "porte de la machinerie ouverte" },
     spbe: { pompe1: "pompe P1 : du puits au bassin de reprise", pompe2: "pompe P2 : du bassin au réservoir", pompe3: "pompe P3 : du bassin au réservoir (renfort)" },
     station: { pompe1: "pompe P1 (0,75 kW)", pompe2: "pompe P2 (0,37 kW)", pompe3: "pompe P3 (0,37 kW)", tbas: "électrode très bas (10 %)", bas: "électrode bas (30 %)", haut: "électrode haut (70 %)", thaut: "électrode très haut (90 %)" }
   };
@@ -134,7 +135,7 @@
         case "moteur2v": d = "Moteur deux vitesses (Dahlander)"; c = ["petite vitesse : 1U 1V 1W", "grande vitesse : 2U 2V 2W, 1U 1V 1W reliées", `${nb(P.pv)} / ${nb(P.puissance)} kW`]; break;
         case "capteur": d = "Détecteur (contact)"; break;
         case "capteur3": d = `Détecteur ${P.detection} 3 fils`; c = [`${P.type}, sortie ${P.sortie}`]; break;
-        case "automate": d = P.modele === "zelio" ? "Module logique (Zelio)" : "Automate programmable"; c = [P.modele === "zelio" ? "12 entrées 24 V" : P.alim === "230" ? "alimentation et 8 entrées 230 V ~" : "8 entrées 24 V", "8 sorties à relais", tete.prog && tete.prog.lang === "grafcet" ? "GRAFCET" : tete.prog && tete.prog.lang === "ladder" ? "Ladder" : ""]; break;
+        case "automate": d = P.modele === "zelio" ? "Module logique (Zelio)" : P.modele === "twido" ? "Automate Twido" : "Automate programmable"; c = [P.modele === "zelio" ? "12 entrées 24 V" : P.modele === "twido" ? "12 entrées 24 V" : P.modele === "tsx" ? "16 entrées 24 V" : P.alim === "230" ? "alimentation et 8 entrées 230 V ~" : "8 entrées 24 V", P.modele === "twido" ? "2 sorties à transistors, 6 à relais" : P.modele === "tsx" ? "12 sorties à relais" : "8 sorties à relais", tete.prog && tete.prog.lang === "grafcet" ? "GRAFCET" : tete.prog && tete.prog.lang === "ladder" ? "Ladder" : ""]; break;
         case "variateur": d = "Variateur de vitesse"; c = [`HSP ${nb(P.hsp)} Hz`, `ACC ${nb(P.acc)} s`, `DEC ${nb(P.dec)} s`]; break;
         case "rm4": d = "Relais de contrôle de niveau"; c = [{ bb: "électrode bassin bas", bh: "électrode bassin haut", rb: "électrode réservoir bas", ri: "électrode réservoir intermédiaire", rh: "électrode réservoir haut" }[P.electrode] || "", P.fonction === "remplissage" ? "fonction remplissage" : "fonction vidange", `sensibilité ${nb(P.sensib)} kΩ`, tens(P.tension)]; break;
         case "alim24": d = "Alimentation 24 V continu"; c = ["230 V ~ → 24 V ="]; break;

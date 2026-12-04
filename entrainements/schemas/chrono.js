@@ -71,7 +71,7 @@
         if (t === "moteur6") ajouter({ k: "y:" + r, lib: r, sous: "couplage", g: "sor", ty: "bus", lire: (E) => { const a = A(E, r); return a ? (a.couplage === "etoile" ? "étoile Y" : a.couplage === "triangle" ? "triangle Δ" : "") : null; } });
       }
       else if (t === "automate") {
-        const id = pc.id, ra = r || "API", noms = (pc.prog && pc.prog.noms) || {}, ne = pc.p && pc.p.modele === "zelio" ? 12 : 8;   // le module logique : 12 entrées
+        const id = pc.id, ra = r || "API", noms = (pc.prog && pc.prog.noms) || {}, ne = pc.p && (pc.p.modele === "zelio" || pc.p.modele === "twido") ? 12 : pc.p && pc.p.modele === "tsx" ? 16 : 8;   // le module logique et le Twido : 12 entrées ; le TSX 37 : 16
         for (let k = 0; k < ne; k++) {
           const ad = "%I0." + k, nm = noms[ad];
           ajouter({ k: "i:" + ra + k, lib: nm || ad, sous: (nm ? ad + " · " : "") + "entrée de " + ra, g: "api", ty: "bin", auto: true, lire: (E) => { const a = A(E, ra); return a && a.entrees ? !!a.entrees[k] : null; } });

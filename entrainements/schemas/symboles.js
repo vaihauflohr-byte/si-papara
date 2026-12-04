@@ -58,7 +58,8 @@
   function geoBarriere(pos) { return { y: n1(-22 + 50 * Math.cos(c01(pos) * 85 * Math.PI / 180)) }; }
   const geoVoiture = (x) => `translate(${n1(100 * (Number(x) || 0))} 0)`;
   // monte-charge : la cabine monte de 100 px ; le câble descend du treuil (y = −92) au toit de la cabine
-  function geoCabine(pos) { const dy = n1(-100 * c01(pos)); return { t: `translate(0 ${dy})`, cable: `M0 -92V${n1(44 + dy)}` }; }
+  // (le monte-charge du labo peut dépasser un étage, jusqu'à ses butées : 10 % de la course)
+  function geoCabine(pos) { const dy = n1(-100 * Math.max(-0.1, Math.min(1.1, Number(pos) || 0))); return { t: `translate(0 ${dy})`, cable: `M0 -92V${n1(44 + dy)}` }; }
   /* tapis (mêmes réglages que le moteur de simulation : capteur à 0,6 de la longueur, caisse de 0,08) :
      l'avant de chaque caisse posée sur le tapis (en pixels), le décalage de la bande et l'angle du rouleau */
   const XS_T = 0.6, W_T = 0.08;
@@ -517,7 +518,7 @@
       case "automate": {
         // boîtier ; en haut l'alimentation et les entrées, en bas les sorties à relais et la sortie analogique ; le module logique
         // (Zelio) : 12 entrées I1…IC, 8 sorties Q1…Q8 à contacts indépendants (bornes 1 et 2)
-        const z = p.modele === "zelio", ts = p.modele === "tsx", xa = z ? -164 : ts ? -224 : -120, la = z ? 328 : ts ? 418 : 220;
+        const z = p.modele === "zelio", ts = p.modele === "tsx", tw = p.modele === "twido", xa = z || tw ? -164 : ts ? -224 : -120, la = z ? 328 : ts ? 418 : tw ? 308 : 220;
         h += R(xa, -50, la, 100, "corps-a" + (sim && E.grille ? " grille" : ""), ` rx="4"`);
         h += P(`M${xa} -11H${xa + la}M${xa} 11H${xa + la}`, null, "fin");
         if (z) for (let k = 0; k < 8; k++) { const xq = -140 + 40 * k; h += P(`M${xq - 10} 26V22H${xq + 10}V26`, null, "fin"); tx.push(T(xq, 32, "Q" + (k + 1), "middle", "petit")); }
@@ -538,12 +539,12 @@
           h += `<circle cx="${xa + 16}" cy="0" r="4" class="led${run ? " on-e" : stop ? " on-s" : E.grille ? " ko" : ""}"/>`;
           tx.push(T(xa + 24, 0.5, E.grille ? "détruit" : run ? "RUN" : stop ? "STOP" : E.alim ? "" : "hors tension", "start", "petit"));
         }
-        tx.push(T(z ? -40 : ts ? -100 : -10, 0.5, ref, "middle", "ref"));
+        tx.push(T(z || tw ? -40 : ts ? -100 : -10, 0.5, ref, "middle", "ref"));
         const mil = [];
         if (sim && run && E.X && E.X.length) mil.push(E.X.map((n) => "X" + n).join(" "));
         if (sim && run && E.aq > 0) mil.push("AQ0 " + String(Math.round(E.aq * 10) / 10).replace(".", ",") + " V");
         if (sim && ts && E.alim) h += texte(170, 0.5, ioTsx(E), "info", "middle", ` data-iw="${esc(pc.id)}"`);
-        tx.push(T(z ? 70 : ts ? 20 : 60, 0.5, sim ? mil.join(" · ") : z ? "module logique (Zelio)" : ts ? "automate TSX 37 · 16 E, 12 S, %IW3.0 (4-20 mA)" : "automate", "middle", "info"));
+        tx.push(T(z ? 70 : ts ? 20 : tw ? 60 : 60, 0.5, sim ? mil.join(" · ") : z ? "module logique (Zelio)" : ts ? "automate TSX 37 · 16 E, 12 S, %IW3.0 (4-20 mA)" : tw ? "automate Twido · 12 E, 8 S" : "automate", "middle", "info"));
         break;
       }
       case "variateur": {
@@ -553,7 +554,10 @@
           const x = b.x * 10, y = b.y * 10;
           if (b.d === "n") { h += P(`M${x} ${y}V-40`, c[b.id]); tx.push(T(x, -33, b.n, "middle", "num")); }
           else if (b.d === "s") { h += P(`M${x} ${y}V160`, c[b.id]); tx.push(T(x, 153, b.n, "middle", "num")); }
-          else {
+          else if (b.d === "o") {   // R2A-R2C (logique de frein), à gauche ; le voyant : R2 fermé (frein desserré)
+            h += P(`M${x} ${y}H-30`, c[b.id]); tx.push(T(-26, y, b.n, "start", "num"));
+            if (b.id === "R2A" && sim && E.r2frein) h += `<circle cx="-4" cy="${y + 10}" r="2.8" class="led on-e"/>`;
+          } else {
             h += P(`M80 ${y}H70`, c[b.id]); tx.push(T(66, y, b.n, "end", "num"));
             const li = /^LI(\d)$/.exec(b.id);
             if (li && sim && E.LI && E.LI[+li[1] - 1]) h += `<circle cx="44" cy="${y}" r="2.8" class="led on-e"/>`;
@@ -918,11 +922,18 @@
         h += `<g data-cabine="${esc(pc.id)}" transform="${gc.t}">` + R(-26, 44, 52, 44, "corps-po" + (mv ? " roule" : ""), ` rx="2"`) + R(-6, 66, 18, 16, "caisse", ` rx="1.5"`)
           + (ferme ? P("M-26 46V86", null, "porte") : P("M-26 46V54", null, "porte") + P("M-26 56V86", null, "porte-o")) + R(-31, 44, 6, 6, "po-fdc" + (sim && E.cp ? " on" : ""), ` rx="1"`)
           + R(26, 84, 5, 4, "came") + `</g>`;
-        const capt = (y, r, on, nom) => { if (!String(r || "").trim()) return; h += R(33, y - 4, 10, 8, "po-fdc" + (on ? " on" : ""), ` rx="2"`); tx.push(T(46, y, r, "start", "ref"), T(62, y, nom, "start", "info")); };
-        capt(-8, p.haut, sim && !!E.ch, "en haut"); capt(4, p.ralhaut, sim && !!E.crh, "ralentir"); capt(72, p.ralbas, sim && !!E.crb, "ralentir"); capt(84, p.bas, sim && !!E.cb, "en bas");
+        const capt = (y, r, on, nom, xn) => { if (!String(r || "").trim()) return; h += R(33, y - 4, 10, 8, "po-fdc" + (on ? " on" : ""), ` rx="2"`); tx.push(T(46, y, r, "start", "ref"), T(xn || 62, y, nom, "start", "info")); };
+        const labo = !!(String(p.porte1 || "").trim() || String(p.porte2 || "").trim());
+        if (labo) {   // le monte-charge du labo : les surcourses au-delà des étages, les deux portes palières, le contact S12, la machinerie
+          capt(-28, p.surhaut, sim && !!E.csh, "surcourse", 70); capt(-8, p.haut, sim && !!E.ch, "étage 2", 70); capt(84, p.bas, sim && !!E.cb, "étage 1", 70); capt(96, p.surbas, sim && !!E.csb, "surcourse", 70);
+          const po = sim ? E.porteOuverte || 0 : 0, dp = (k) => `porte ${k} ${po === k ? "ouverte" : "fermée"}`;
+          tx.push(T(-110, 30, dp(1, p.porte1), "start", po === 1 ? "alerte" : "info"), T(-110, -30, dp(2, p.porte2), "start", po === 2 ? "alerte" : "info"));
+          if (String(p.verrou1 || "").trim()) tx.push(T(-110, 42, `${p.verrou1} ${sim && E.cv1 ? "actionné" : "au repos"}`, "start", "info"));
+          if (String(p.machinerie || "").trim()) tx.push(T(46, -50, `${p.machinerie} : machinerie ${sim && E.machOuverte ? "ouverte" : "fermée"}`, "start", sim && E.machOuverte ? "alerte" : "info"));
+        } else { capt(-8, p.haut, sim && !!E.ch, "en haut"); capt(4, p.ralhaut, sim && !!E.crh, "ralentir"); capt(72, p.ralbas, sim && !!E.crb, "ralentir"); capt(84, p.bas, sim && !!E.cb, "en bas"); }
         if (mv) h += P(mv > 0 ? "M-40 -60V-76M-40 -76l-4 5M-40 -76l4 5" : "M-40 -76V-60M-40 -60l-4 -5M-40 -60l4 -5", null, "sens");
         tx.push(T(-110, -100, ref, "start", "ref"), T(-110, -88, "monte-charge", "start", "info"), T(String(p.frein || "").trim() ? 17 : 12, -100, p.moteur || "?", "start", "ref"));
-        tx.push(T(-110, 36, `porte ${p.porte ? p.porte + " " : ""}${ferme ? "fermée" : "ouverte"}`, "start", ferme ? "info" : "alerte"));
+        if (!labo) tx.push(T(-110, 36, `porte ${p.porte ? p.porte + " " : ""}${ferme ? "fermée" : "ouverte"}`, "start", ferme ? "info" : "alerte"));
         if (sim && E.danger) tx.push(T(-110, 48, "porte ouverte en marche !", "start", "alerte"));
         if (sim && E.glisse) tx.push(T(-110, 60, "la cabine glisse !", "start", "alerte"));
         else if (sim && E.contreFrein) tx.push(T(-110, 60, "le treuil force contre le frein !", "start", "alerte"));
