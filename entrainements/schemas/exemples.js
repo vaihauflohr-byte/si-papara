@@ -745,12 +745,12 @@
      - station SPBE-C : nomenclature de la platine Zelio, dossier 03ET04E « Papara » (Hydro Technic, folios 07 et 08) ;
      - salle 3SA : nomenclature du dossier technique SPECTA-SIMUL 3SA v 2000 (Ateliers de Villetaneuse) ; elle est d'avant
        l'automate TSX 37 : pas de référence pour l'automate, ni pour les relais thermiques F1 à F3, le transmetteur B1 et
-       FU6 qui n'y sont pas ; les boutons d'arrêt S6, S9, S12, S14 y ont un contact à ouverture (à fermeture ici) : vides ;
+       FU6 qui n'y sont pas ; les boutons d'arrêt S6, S9, S12, S14 y ont un corps à ouverture, mais le schéma de 2004
+       (raccordement de l'automate) les dessine à fermeture, comme ici : vides ;
        H16 et H17 (voyants rouges) : la nomenclature donne la tête ZA2BV03, recopiée telle quelle ;
      - banc Harmotris : nomenclature du dossier électrique de sa notice MDG9AD191 (Institut Schneider Formation, folios 010
        à 019) ; les ventilateurs M2 et M3 y sont V1 et V2 ; le voyant d'un bouton lumineux (HS14, HSA1, HSM1) est dans le
-       corps de son bouton ; pas de référence pour M1 (le moteur est en option), les points de mesure, ni S4 (un contact à
-       ouverture dans la nomenclature, à fermeture ici). */
+       corps de son bouton ; pas de référence pour M1 (le moteur est en option) ni les points de mesure. */
   const TE = " (Telemecanique)";
   const REFS_LABO = {
     spbe: {
@@ -801,7 +801,7 @@
       mettre("Q0", "VN20 + KAF1PZ + VZN05 + VZN11 + VZN08" + TE); mettre("Q1", "C60N 24616 + Vigi 26737 + MNS 26960" + MG);
       mettre("Q2P", "C60N 24597" + MG); mettre("Q2S", "C60N 24212 + Vigi 26518" + MG); mettre("Q4 Q5 Q6", "C60N 24198" + MG);
       mettre("Q8", "GB2CD06" + TE); mettre("Q9", "DT40 21019" + MG); mettre("Q10", "GV2L10 + GVAN11" + TE); mettre("Q11", "GB2CD12" + TE);
-      mettre("S1 S2 S3", "ZB4BD2 + ZB4BZ103" + TE); mettre("S5 S6 S8 S9 S10", "ZB4BK1263" + TE); mettre("S7", "ZB4BK1233" + TE);
+      mettre("S1 S2 S3", "ZB4BD2 + ZB4BZ103" + TE); mettre("S4", "ZB4BD2 + ZB4BZ102" + TE); mettre("S5 S6 S8 S9 S10", "ZB4BK1263" + TE); mettre("S7", "ZB4BK1233" + TE);
       mettre("S11", "ZB4BS94412 + ZB4BZ102" + TE); mettre("S12", "XCSPA592 + clé XCSZ12" + TE); mettre("S14", "ZB4BK1263 + ZB4BW0B61" + TE);
       mettre("SA0", "ZB4BG210 + ZB4BZ103" + TE); mettre("SA1", "ZB4BA48 + ZB4BW0B42" + TE); mettre("SM1", "ZB4BA38 + ZB4BW0B31" + TE);
       mettre("T1", "20330, 2 kVA 400/230 V (Agecelec)"); mettre("T2", "ABL6TS16B" + TE); mettre("TH1", "AEC-MT1" + TE);
@@ -1296,8 +1296,9 @@
     voyant(180, "contact_no", "KM2", "13-14", "H4", "vert", "source séparée");
     branche(187, [["commutateur", "S0", Object.assign({ num: "23-24", ferme: "DIRECT" }, S0)]], "KM3");
     voyant(194, "contact_no", "KM3", "13-14", "H5", "vert", "réseau direct");
-    // S4 : KM7 (la charge externe, PC3, à la place de VAR3 et HAL3)
-    branche(201, [["selecteur", "S4", { num: "13-14", nom: "charge externe" }]], "KM7");
+    // S4 : KM7 (la charge externe, PC3, à la place de VAR3 et HAL3). Son contact est à ouverture, 1-2 (folio 009 et
+    // nomenclature : ZB4BD2 + ZB4BZ102) : sur EXTERNE (à gauche, au repos), KM7 est alimenté ; tourné sur INTERNE, il retombe
+    branche(201, [["selecteur", "S4", { num: "1-2", contact: "nf", nom: "EXTERNE / INTERNE" }]], "KM7");
     voyant(208, "contact_no", "KM7", "13-14", "H6", "vert", "charge externe");
     voyant(215, "contact_nf", "KM7", "21-22", "H7", "vert", "charge interne");
     // S14 : le filtre CEM du variateur relié à la terre (son voyant)
@@ -2909,13 +2910,14 @@
       resume: "Le banc Harmotris : la chaîne de sécurité et la bobine MN de Q1, la source séparée ou le réseau direct, la self anti-harmonique, les filtres, la compensation, le variateur. Les pannes du CCF, à trouver aussi avec l'analyseur de réseau.",
       fonctionnement: "<p><b>Mise sous tension</b> : <b>Q0</b> fermé (la balise <b>H1</b>), la chaîne de sécurité — le thermostat <b>TH1</b> (60 °C), le contact de porte <b>S12</b> (ou la clé <b>SA0</b> sur HS : <b>H3</b>), l'arrêt d'urgence <b>S11</b> — alimente <b>KA0</b> ; son contact 13-14 alimente la bobine à manque de tension (MN) de <b>Q1</b> : sans elle, <b>Q1</b> déclenche et ne se referme pas. <b>H0</b> : sous tension. Les ventilateurs <b>M2</b>, <b>M3</b> tournent dès <b>Q9</b>.</p>"
         + "<p><b>Source</b> : <b>S7</b> ferme le réseau direct (<b>KM1</b>, <b>HS7</b>). <b>S0</b> sur DIRECT : <b>KM3</b> (<b>H5</b>) : chaque circuit d'éclairage est entre une phase et le neutre. Sur SÉPARÉ : <b>KM2</b> alimente le transformateur <b>T1</b> (Dyn11, 400 / 230 V) et <b>KM4</b>, <b>KM5</b>, <b>KM6</b> basculent les circuits entre deux phases de son secondaire (<b>H4</b>) : le rang 3 ne remonte plus dans le neutre.</p>"
-        + "<p><b>Éclairages</b> : les halogènes <b>HAL1</b> à <b>HAL3</b> derrière leur gradateur <b>VAR1</b> à <b>VAR3</b> (clic : allumer, molette sur la carte) ; <b>S1</b>, <b>S2</b>, <b>S3</b> : <b>HL1</b> (ballast électronique), <b>HL2</b> (halogène), <b>HL3</b> (ballast magnétique <b>BL1</b>). <b>S4</b> : la charge externe <b>PC3</b> (<b>KM7</b>, <b>H6</b>) à la place de <b>HAL3</b> (<b>H7</b>).</p>"
+        + "<p><b>Éclairages</b> : les halogènes <b>HAL1</b> à <b>HAL3</b> derrière leur gradateur <b>VAR1</b> à <b>VAR3</b> (clic : allumer, molette sur la carte) ; <b>S1</b>, <b>S2</b>, <b>S3</b> : <b>HL1</b> (ballast électronique), <b>HL2</b> (halogène), <b>HL3</b> (ballast magnétique <b>BL1</b>). <b>S4</b> (contact à ouverture) : sur EXTERNE, la charge externe <b>PC3</b> (<b>KM7</b>, <b>H6</b>) à la place de <b>HAL3</b> ; sur INTERNE, <b>HAL3</b> (<b>H7</b>).</p>"
         + "<p><b>Filtrage</b> : <b>S8</b> court-circuite la self anti-harmonique <b>L11</b>-<b>L13</b> (<b>KM14</b> ; <b>HS8</b> : la self en service). <b>S9</b> : le filtre de rang 3 (<b>KM15</b>, <b>HS9</b>) ; <b>S10</b> : celui de rang 5 (<b>KM16</b>, <b>HS10</b>) ; l'un verrouille l'autre. <b>S5</b> : la compensation du circuit 3 (<b>KM8</b>, <b>HS5</b>), derrière la self <b>L41</b> que <b>S6</b> court-circuite (<b>KM9</b> ; <b>HS6</b> : la self en service).</p>"
         + "<p><b>Variateur</b> : <b>SM1</b> lance <b>KM10</b> (<b>HSM1</b>), qui se maintient par son 13-14 et le relais R1 du variateur <b>A1</b> (prêt) ; <b>SA1</b> l'arrête (<b>HSA1</b>). <b>C6</b> : avant ou arrière, <b>P1</b> la vitesse. <b>S14</b> : le filtre CEM du variateur à la terre (<b>HS14</b>).</p>"
         + "<p><b>Mesures</b> : l'analyseur de réseau (la carte <b>PO1</b>, ou un clic sur un point de mesure, <b>U1</b>/<b>I1</b> à <b>I13</b>) : tensions, courants, THD, P, Q, S, D, λ, cos φ1, le spectre. L'afficheur du neutre : son courant et sa température.</p>",
       essai: [
         { texte: "Au repos : Q1 fermé (sa bobine MN alimentée par KA0), H0, la balise H1, les ventilateurs", verifier: { Q1: true, KA0: true, H0: true, H1: true, M2: true, M3: true, KM1: false, H3: false,
-          HSA1: true, HSM1: false, HS7: false, HS8: true, HS9: false, HS10: false, HS5: false, HS6: true, H4: false, H5: false, H6: false, H7: true, HS14: false } },
+          HSA1: true, HSM1: false, HS7: false, HS8: true, HS9: false, HS10: false, HS5: false, HS6: true, H4: false, H5: false, KM7: true, H6: true, H7: false, HS14: false } },
+        { texte: "S4 sur INTERNE : KM7 retombe (son contact à ouverture s'ouvre), H7", faire: [["basculer", "S4"]], attendre: 300, verifier: { KM7: false, H6: false, H7: true } },
         { texte: "S7 : le réseau direct (KM1) ; la self anti-harmonique en service (HS8)", faire: [["basculer", "S7"]], attendre: 300, verifier: { KM1: true, HS7: true, KM14: false, HS8: true } },
         { texte: "S0 sur DIRECT : KM3, H5", faire: [["position", "S0", "DIRECT"]], attendre: 300, verifier: { KM3: true, H5: true, KM2: false, H4: false } },
         { texte: "VAR1, VAR2, VAR3 à 50 % : les halogènes ; le rang 3 s'ajoute dans le neutre", faire: [["basculer", "VAR1"], ["basculer", "VAR2"], ["basculer", "VAR3"]], attendre: 300,
@@ -2927,7 +2929,7 @@
         { texte: "S10 (S9 ouvert) : le filtre de rang 5 (KM16, HS10)", faire: [["basculer", "S9"], ["basculer", "S10"]], attendre: 300, verifier: { KM15: false, KM16: true, HS10: true, HS9: false, "ieff:I13:1": [1.4, 1.7], "ieff:I13:2": [1.4, 1.7], "ieff:I13:3": [1.4, 1.7] } },
         { texte: "S5 (S10 ouvert) : la compensation (KM8, HS5), derrière la self L41 (HS6)", faire: [["basculer", "S10"], ["basculer", "S5"]], attendre: 300, verifier: { KM16: false, KM8: true, HS5: true, HS6: true, "ieff:I8": [0.04, 0.3] } },
         { texte: "S6 : KM9 court-circuite L41 (HS6 s'éteint)", faire: [["basculer", "S6"]], attendre: 300, verifier: { KM9: true, HS6: false } },
-        { texte: "S4 : la charge externe (KM7, H6) à la place de HAL3", faire: [["basculer", "S6"], ["basculer", "S5"], ["basculer", "S4"]], attendre: 300, verifier: { KM7: true, H6: true, H7: false, HAL3: false } },
+        { texte: "S4 sur EXTERNE : la charge externe (KM7, H6) à la place de HAL3", faire: [["basculer", "S6"], ["basculer", "S5"], ["basculer", "S4"]], attendre: 300, verifier: { KM7: true, H6: true, H7: false, HAL3: false } },
         { texte: "S0 sur SÉPARÉ : KM2 (T1), KM4, KM5, KM6, H4 ; plus de rang 3 dans le neutre", faire: [["basculer", "S4"], ["position", "S0", "SÉPARÉ"]], attendre: 300,
           verifier: { KM2: true, KM4: true, KM5: true, KM6: true, KM3: false, H4: true, H7: true, HAL1: true, HAL2: true, HAL3: true, HL1: true, "in:I1": [0, 0.1] } },
         { texte: "S0 sur 0, SM1 : le variateur (KM10, HSM1)", faire: [["position", "S0", "0"], ["appuyer", "SM1"]], attendre: 300, verifier: { KM10: true, HSM1: true, HSA1: false } },
