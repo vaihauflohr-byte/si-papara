@@ -685,15 +685,23 @@
 
   /* ---------- la station de pompage du labo (SPBE-C), platine Zelio (2 décembre ; corrigée le 3 décembre d'après le programme
      de la platine, « PLATINE ZELIO SPBE SR3 V2.1 », et le folio 04 « entrées/sorties automate ») ----------
-     Redessinée et simplifiée sur un seul folio, avec les repères du dossier de la platine : réseau 3 × 400 V + N, Q0 (l'interrupteur
-     différentiel 30 mA du coffret), F1 (sectionneur porte-fusibles 4 A aM) ; P1 : Q1 (disjoncteur-moteur 1-1,6 A), KM1, M1 (0,63 kW) ;
-     P2 : Q2 (0,63-1 A), KM2, M2 (0,37 kW) ; P3 : F4 (fusibles 1 A aM), KM3, F3 (relais thermique 0,63-1 A), M3 (0,37 kW) ; F5 (2 A gG)
-     → U1 (alimentation 24 V continu) et T1 (le 24 V alternatif de la commande), F2 (0,5 A gG). Commande 24 V ~ : la chaîne de sécurité
-     (F3, Q2, Q1), S2 (mise hors énergie), S1 (mise en énergie) et KA1 13-14 qui le maintient ; derrière, KA1 et le commun des cinq
-     sorties du module logique U7 (Zelio) : Q1 → voyant défaut (H3, celui de S3), Q2 → voyant départ cycle (H11, celui de S11),
-     Q3 → KM1 et H5 (celui de S5), Q4 → KM2 et H7, Q5 → KM3 et H9. Entrées 24 V continu : I1 à I5, les relais de niveau U2
-     (réservoir bas, NRB), U3 (intermédiaire, NRI), U4 (haut, NRH), U5 (bassin bas, NBB), U6 (bassin haut, NBH) ; I6 KA1 43-44
-     (en énergie), I7 S4 (fermé en AUTO), I8 S11 (DCY), I9 S12 (ACY, à ouverture), IA S5, IB S7, IC S9 (marche P1, P2, P3). */
+     Redessinée et simplifiée sur un seul folio, avec les repères du dossier de la platine (03ET04E, Hydro Technic) et, pour la zone
+     de sécurité, ceux du dossier du coffret (03ET01H, Deltalab) : réseau 3 × 400 V + N ; au coffret, Q11 (le disjoncteur
+     différentiel 30 mA ; ici, son différentiel) et T10 (230/24 V, 100 VA, entre L3 et N derrière Q11 : le 24 V ~ de la commande
+     arrive à la platine par X1 9-10) ; sur la platine, F1 (porte-fusibles 4 A aM) ; P1 : Q1 (disjoncteur-moteur 1-1,6 A), KM1, M1
+     (0,63 kW) ; P2 : Q2 (0,63-1 A), KM2, M2 (0,37 kW) ; P3 : F4 (fusibles 1 A aM), KM3, F3 (relais thermique 0,63-1 A), M3
+     (0,37 kW) ; F5 (2 A gG) → U1 (alimentation 24 V continu) seulement ; F2 (0,5 A gG) sur le 24 V ~. Pas dessinés : au coffret,
+     l'interrupteur principal Q10, les fusibles de T10, le bloc logique de sécurité et ses deux contacteurs (ils coupent le 400 V et
+     le 24 V ~ de la platine), le pont 7-8 de X1 (la chaîne de sécurité du coffret passe par la platine). Commande 24 V ~ : la chaîne
+     de sécurité (F3, Q2, Q1), S2 (mise hors énergie), S1 (mise en énergie) et KA1 13-14 qui le maintient ; derrière, KA1 et le
+     commun des cinq sorties du module logique U7 (Zelio) : Q1 → voyant défaut (H3, celui de S3), Q2 → voyant départ cycle (H11,
+     celui de S11), Q3 → KM1 et H5 (celui de S5), Q4 → KM2 et H7, Q5 → KM3 et H9 ; tous ces boutons lumineux sont verts
+     (nomenclature : ZB4BW33 ; photo du banc). Entrées 24 V continu : I1 à I5, les relais de niveau U2 (réservoir bas, NRB), U3
+     (intermédiaire, NRI), U4 (haut, NRH), U5 (bassin bas, NBB), U6 (bassin haut, NBH), leur contact 18 au +24 V, 15 vers
+     l'entrée (folio 03) ; I6 KA1 43-44 (en énergie), I7 S4 (fermé en AUTO), I8 S11 (DCY), I9 S12 (ACY, à ouverture), IA S5, IB S7,
+     IC S9 (marche P1, P2, P3). Le bouton POMPE 3 MARCHE : S9 au folio 04 (et sa lampe au folio 05), S8 pour son contact au
+     folio 05 et au folio 06 ; on suit le folio 04. Module : la nomenclature donne un SR1A201BD (12 entrées, 8 sorties) ; le
+     programme 2.1 est écrit pour un SR3B261BD. */
   const NOMS_SPBE = { "%I0.0": "NRB", "%I0.1": "NRI", "%I0.2": "NRH", "%I0.3": "NBB", "%I0.4": "NBH", "%I0.5": "KA1", "%I0.6": "AUTO",
     "%I0.7": "DCY", "%I0.8": "ACY", "%I0.9": "P1", "%I0.10": "P2", "%I0.11": "P3",
     "%Q0.0": "DEFAUT", "%Q0.1": "CYCLE", "%Q0.2": "KM1", "%Q0.3": "KM2", "%Q0.4": "KM3" };
@@ -712,13 +720,14 @@
        sans le battement ;
      - l'afficheur du Zelio : MANQUE D'EAU, BASSIN A SEC, RESERVOIR SEC, sinon HYDRO TECHNIC ;
      - la marche manuelle (version de 2013) : S4 sur MANU, à l'étape 0, S5, S7, S9 (IA, IB, IC) font tourner P1, P2, P3 tant
-       qu'on appuie ; P2 seulement si l'eau touche NBB ; P3, comme dans la version de 2013, même sans eau à NBB. */
+       qu'on appuie ; P2 et P3 seulement si l'eau touche NBB (la version de 2013 laissait tourner P3 sans eau ; protégée comme P2
+       à la demande d'Olivier, 3 décembre). */
   function progSpbe() {
     const RAZ = "/ACY + /KA1 + /AUTO", n = (v, si) => (si ? { t: "n", v, si } : { t: "n", v });
     return { lang: "grafcet", noms: Object.assign({}, NOMS_SPBE),
       afficheur: [{ X: [13], t: "MANQUE D'EAU" }, { X: [10], t: "BASSIN A SEC" }, { X: [7], t: "RESERVOIR SEC" }, { t: "HYDRO TECHNIC" }],
       grafcet: {
-        etapes: [{ n: 0, init: true, com: "arrêt ; en MANU : S5, S7, S9", actions: [n("%Q0.2", "/AUTO · P1"), n("%Q0.3", "/AUTO · P2 · NBB"), n("%Q0.4", "/AUTO · P3")] },
+        etapes: [{ n: 0, init: true, com: "arrêt ; en MANU : S5, S7, S9", actions: [n("%Q0.2", "/AUTO · P1"), n("%Q0.3", "/AUTO · P2 · NBB"), n("%Q0.4", "/AUTO · P3 · NBB")] },
           { n: 1, com: "bassin : départ du cycle", actions: [n("%Q0.1")] },
           { n: 2, com: "P1 remplit le bassin", actions: [n("%Q0.2"), n("%Q0.1")] },
           { n: 3, com: "bassin rempli", actions: [n("%Q0.1")] },
@@ -742,7 +751,9 @@
   /* ---------- les références fabricant des systèmes du labo, pour la nomenclature du dossier (Fichier → Dossier) ----------
      Recopiées de leurs dossiers techniques, repère par repère, seulement là où l'appareil de l'exemple est bien celui du
      dossier ; les autres restent vides (l'élève les complète dans la fenêtre du dossier).
-     - station SPBE-C : nomenclature de la platine Zelio, dossier 03ET04E « Papara » (Hydro Technic, folios 07 et 08) ;
+     - station SPBE-C : nomenclature de la platine Zelio, dossier 03ET04E « Papara » (Hydro Technic, folios 07 et 08) ; T10, le
+       transformateur du coffret : nomenclature du coffret de confinement (03ET01H, Deltalab, folio 08) ; Q11 (un disjoncteur
+       S 254 C 16 au coffret, un interrupteur différentiel ici) reste vide ;
      - salle 3SA : nomenclature du dossier technique SPECTA-SIMUL 3SA v 2000 (Ateliers de Villetaneuse) ; elle est d'avant
        l'automate TSX 37 : pas de référence pour l'automate, ni pour les relais thermiques F1 à F3, le transmetteur B1 et
        FU6 qui n'y sont pas ; les boutons d'arrêt S6, S9, S12, S14 y ont un corps à ouverture, mais le schéma de 2004
@@ -760,7 +771,7 @@
       Q1: "GV2ME06, 1-1,6 A + contact GVAE11" + TE, Q2: "GV2ME05, 0,63-1 A + contact GVAE11" + TE,
       S1: "ZB4BW33 + ZB4BW061 + lampe DL1CE024" + TE, S2: "ZB4BL2 + ZB4BZ102" + TE, S12: "ZB4BL2 + ZB4BZ102" + TE, S4: "XB4BD21" + TE,
       U1: "AL912E (ELC)", U2: "RM4LG01" + TE, U3: "RM4LG01" + TE, U4: "RM4LG01" + TE, U5: "RM4LG01" + TE, U6: "RM4LG01" + TE,
-      U7: "SR1A201BD" + TE },
+      U7: "SR1A201BD" + TE, T10: "1M101TNG518, 230-400/24 V 100 VA (AEM)" },
     "3sa": (() => {
       const vert = "ZA2BV03 + ZA2BV6 + lampe DL1CE024" + TE, jaune = "ZA2BV05 + ZA2BV6 + lampe DL1CE024" + TE, bp = "ZA2BA3 + ZA2BZ101" + TE;
       const fu = (r, c) => r + " (Merlin Gerin) ; " + c + " (Legrand)", ls = "LS1D2531A65 + LA8D25915" + TE + " ; ";
@@ -812,9 +823,9 @@
   function exempleSpbe(o) {
     o = o || {};
     const b = plan(o.titre || "Station de pompage du labo (SPBE-C, platine Zelio)");
-    // --- puissance : réseau, Q0 (coffret), F1, les trois départs ; F5 → U1 et T1 ; F2 ---
+    // --- puissance : réseau, Q11 et T10 (au coffret), F1, les trois départs ; F5 → U1 ; F2 ---
     b.p("reseau", 2, 0);
-    b.p("differentiel", 5, 7, "Q0", { poles: 4, idn: 30 });
+    b.p("differentiel", 5, 7, "Q11", { poles: 4, idn: 30 });
     b.p("sectionneur", 4, 15, "F1", { cal: 4 });
     for (const x of [2, 4, 6, 8]) b.f([x, 2], [x, 4]);
     for (const x of [2, 4, 6]) b.f([x, 10], [x, 12]);
@@ -830,12 +841,13 @@
     b.f([10, 2], [10, 5], [42, 5], [42, 49], [40, 49]).f([20, 5], [20, 42]).f([30, 5], [30, 42]);   // PE des trois moteurs
     b.p("fusible", 46, 28, "F5", { cal: 2 });
     b.p("alim24", 50, 38, "U1");
-    b.p("transfo", 60, 38, "T1", { prim: 230, sec: 24 });
-    b.f([46, 21], [46, 25]).f([46, 31], [46, 32], [61, 32], [61, 34]).f([48, 32], [48, 35]);   // L après F5 : U1, T1
-    b.f([52, 24], [52, 35]).f([59, 24], [59, 34]);                                             // N : U1, T1
+    b.p("transfo", 60, 38, "T10", { prim: 230, sec: 24 });
+    b.f([46, 21], [46, 25]).f([46, 31], [46, 32], [48, 32], [48, 35]);                         // L après F5 : U1
+    b.f([6, 11], [61, 11], [61, 34]);                                                          // T10, au coffret : L3 derrière Q11 (pas F1 ni F5)
+    b.f([52, 24], [52, 35]).f([59, 24], [59, 34]);                                             // N : U1, T10
     b.p("fusible", 61, 47, "F2", { cal: 0.5 });
     b.f([61, 42], [61, 44]);
-    // --- les rails : 24 V ~ (après F2), 0 V ~ (T1), +24 V et 0 V (U1) ---
+    // --- les rails : 24 V ~ (après F2), 0 V ~ (T10), +24 V et 0 V (U1) ---
     b.f([61, 50], [63, 50]).f([63, 31], [63, 59], [6, 59]).f([63, 31], [153, 31]);            // 24 V ~ : vers les relais de niveau (y = 31) et la commande (y = 59)
     b.f([59, 42], [59, 54], [153, 54]).f([59, 54], [59, 112], [6, 112]);                       // 0 V ~ : sous les relais de niveau (y = 54), en bas de la commande (y = 112)
     b.f([48, 41], [48, 56], [65, 56], [65, 33], [162, 33], [162, 62], [104, 62]);              // +24 V : relais de niveau (15), puis les boutons (y = 62)
@@ -858,7 +870,7 @@
     // chaque sortie descend de sa borne 2, puis va à droite (la première le plus bas), vers son récepteur ; le voyant d'une pompe
     // est à côté de sa bobine, en parallèle
     // (les récepteurs : jamais sous une borne du module, pour qu'aucun fil n'en prolonge un autre)
-    const REC = [[98, "voyant", "H3", { couleur: "rouge", tension: "24~", nom: "S3 : défaut" }], [106, "voyant", "H11", { couleur: "blanc", tension: "24~", nom: "S11 : départ cycle" }],
+    const REC = [[98, "voyant", "H3", { couleur: "vert", tension: "24~", nom: "S3 : défaut" }], [106, "voyant", "H11", { couleur: "vert", tension: "24~", nom: "S11 : départ cycle" }],
       [114, "bobine", "KM1", { tension: "24~" }, "H5", "S5 : pompe 1"], [127, "bobine", "KM2", { tension: "24~" }, "H7", "S7 : pompe 2"], [140, "bobine", "KM3", { tension: "24~" }, "H9", "S9 : pompe 3"]];
     REC.forEach(([x, t, r, p, h, nh], k) => {
       const xq = 89 + 4 * k, y = 102 - k;
@@ -2742,7 +2754,7 @@
     ajoute({ piece: id(s.pieces.find((q) => q.ref === "KA1" && q.type === "contact_no" && q.p.num === "13-14")) });
     ajoute({ piece: id(pc("S12", "bp_nf")) });
     ajoute({ piece: id(pc("F2", "fusible")) });
-    const fu6 = fil(159, 43); if (fu6) ajoute({ fil: fu6.id });   // U6 18 → I5 (NBH)
+    const fu6 = fil(159, 43); if (fu6) ajoute({ fil: fu6.id });   // U6 15 → I5 (NBH)
     ajoute({ piece: id(pc("M1", "moteur")), sorte: "phases" });
     ajoute({ piece: id(pc("PO1", "spbe")), sorte: "clapet" });
     return L;
@@ -2848,7 +2860,7 @@
       resume: "La platine Zelio de la station : mise en énergie, relais de niveau, trois pompes, le programme de la platine (version 2.1, avec la marche manuelle de 2013). Les pannes du CCF.",
       fonctionnement: "<p><b>S1</b> met la platine en énergie : <b>KA1</b> colle et se maintient par KA1 13-14, si la chaîne de sécurité est fermée (contacts de <b>F3</b>, <b>Q2</b> et <b>Q1</b>) ; <b>H1</b> s'allume. <b>S2</b> la met hors énergie. KA1 13-14 alimente aussi le commun des sorties du module logique <b>U7</b>.</p>"
         + "<p><b>S4</b> sur AUTO, <b>S11</b> (DCY) lance le cycle (<b>H11</b> allumé) ; <b>S12</b> (ACY) ou S4 sur MANU l'arrête et remet le programme au départ. Le programme du Zelio (version 2.1, un GRAFCET) mène trois séquences en même temps. <b>P1</b> remplit le bassin jusqu'à l'électrode <b>NBH</b> ; si l'eau n'a pas atteint <b>NBB</b> au bout de 5 s : défaut MANQUE D'EAU. Ensuite, P1 refait l'appoint chaque fois que l'eau quitte NBH (défaut BASSIN A SEC si elle quitte NBB pendant l'appoint). Quand l'eau quitte <b>NRI</b>, <b>P2</b> remplit le réservoir ; s'il n'est pas à <b>NRH</b> 15 s plus tard, <b>P3</b> l'aide ; elles s'arrêtent à NRH (défaut RESERVOIR SEC si l'eau quitte <b>NRB</b>). P2 et P3 ne tournent que si l'eau touche NBB. Un défaut allume <b>H3</b>, s'écrit sur l'afficheur du Zelio et reste jusqu'à ACY.</p>"
-        + "<p>S4 sur MANU (la marche manuelle de la version de 2013) : <b>S5</b>, <b>S7</b>, <b>S9</b> font tourner P1, P2, P3 tant qu'on appuie ; P2 seulement si l'eau touche NBB. Les électrodes sont lues par les relais de niveau <b>U2</b> à <b>U6</b> (fonction vidange, 10 kΩ), sur les entrées I1 à I5.</p>",
+        + "<p>S4 sur MANU (la marche manuelle de la version de 2013) : <b>S5</b>, <b>S7</b>, <b>S9</b> font tourner P1, P2, P3 tant qu'on appuie ; P2 et P3 seulement si l'eau touche NBB. Les électrodes sont lues par les relais de niveau <b>U2</b> à <b>U6</b> (fonction vidange, 10 kΩ), sur les entrées I1 à I5.</p>",
       essai: [
         { verifier: { KA1: false, H1: false, KM1: false, KM2: false, KM3: false, H11: false, H3: false, U2: false, U3: false, U4: false, U5: false, U6: false } },
         { faire: [["appuyer", "S1"], ["relacher", "S1"]], attendre: 300, verifier: { KA1: true, H1: true, KM1: false, H11: false } },

@@ -1005,16 +1005,18 @@
   const VRAIES = [
     { po: "spbe", cls: "spbe", marque: "Coffret de confinement",
       // la zone 3, en bas de la porte (folio 06 « implantation coffret » de la platine Zelio pour Papara) : en haut, des boutons
-      // lumineux verts ; en bas, des têtes noires, un bouchon et le bouton tournant MANU / AUTO. Le folio 06 écrit (S8) sous POMPE 3
-      // MARCHE et (S9) sous POMPE 2 3 ARRÊT ; les folios 04 et 05 câblent S9 (marche P3, sa lampe sur KM3) vers IC : on suit le
-      // câblage (3 décembre) : POMPE 3 MARCHE est S9, l'arrêt (non câblé) S8
+      // lumineux verts ; en bas, des têtes noires, un bouchon et le bouton tournant MANU / AUTO. Le bouton POMPE 3 MARCHE (vers IC,
+      // sa lampe sur KM3) : S9 au folio 04, et pour sa lampe au folio 05 ; S8 pour son contact au folio 05 et au folio 06 (qui
+      // écrit S9 sous POMPE 2 3 ARRÊT). On suit le folio 04, celui des entrées du module (3 décembre) : POMPE 3 MARCHE est S9,
+      // l'arrêt (non câblé) S8
       z3: { titre: "Station de pompage SPBE", rangs: [
         [PO_("POMPE 1|MARCHE", "lum", "S5"), PO_("POMPE 2|MARCHE", "lum", "S7"), PO_("POMPE 3|MARCHE", "lum", "S9"), PO_("DÉFAUT|acquittement", "lum", "S3"), PO_("DCY|départ cycle", "lum", "S11"), PO_("MISE EN|ÉNERGIE", "lum", "S1")],
         [PO_("POMPE 1|ARRÊT", "noir", "S6"), PO_("", "bouchon"), PO_("POMPE 2 3|ARRÊT", "noir", "S8"), PO_("MODE DE MARCHE|MANU · AUTO", "tournant", "S4"), PO_("ACY|arrêt cycle", "noir", "S12"), PO_("MISE HORS|ÉNERGIE", "noir", "S2")]] },
       // par la vitre, la platine (Legrand 36019, 550 × 750 mm) : U1, F5, F2, F1 ; le module U7 et les relais de niveau U2 à U6 ;
-      // KA1, Q1, Q2, F4 ; KM1, KM2, KM3, F3. Au-dessus, la zone de sécurité du coffret (son différentiel, son transformateur).
+      // KA1, Q1, Q2, F4 ; KM1, KM2, KM3, F3. Au-dessus, la zone de sécurité du coffret (dossier 03ET01H : son disjoncteur
+      // différentiel Q11, son transformateur T10).
       platine: [["U1", "F5", "F2", "F1"], ["U7", "U2", "U3", "U4", "U5", "U6"], ["KA1", "Q1", "Q2", "F4"], ["KM1", "KM2", "KM3", "F3"]],
-      securite: ["Q0", "T1"] },
+      securite: ["Q11", "T10"] },
     { po: "salle", cls: "sal", marque: "Armoire de gestion d'énergie",
       // la face avant (dossier technique : « Face avant de l'armoire de la salle », « Emplacement des commandes »)
       blocs: [

@@ -167,10 +167,12 @@
   // l'eau entre l'électrode et la masse fait 4 kΩ environ, le film d'eau qui reste sur l'électrode sortie de l'eau 40 kΩ. Réglé
   // au-dessus de 40 kΩ, le relais croit toujours voir de l'eau : il « reste à 1 » (la station se règle à 10 kΩ).
   // electrode : bb, bh (bassin bas, haut), rb, ri, rh (réservoir bas, intermédiaire, haut)
+  // Bornes (3 décembre, comme au folio 03 de la platine : 18 au +24 V, 15 vers l'entrée du module) : 18 et 16 en haut, le commun
+  // 15 en bas (avant : 15 en haut, 16 et 18 en bas ; un schéma déjà câblé sur 15 et 18 garde le même contact)
   def("rm4", { nom: "Relais de contrôle de niveau (électrodes)", court: "Relais de niveau", cat: "rel", pref: "U", p: { tension: "24~", po: "", electrode: "bb", fonction: "vidange", sensib: 10 },
     boite: [-6.8, -3.6, 4.6, 3], libre: (id) => id === "16",
-    bornes: () => [{ id: "A1", x: -3, y: -3, d: "n", n: "A1" }, { id: "15", x: 2, y: -3, d: "n", n: "15" },
-      { id: "A2", x: -3, y: 3, d: "s", n: "A2" }, { id: "16", x: 1, y: 3, d: "s", n: "16" }, { id: "18", x: 3, y: 3, d: "s", n: "18" }] });
+    bornes: () => [{ id: "A1", x: -3, y: -3, d: "n", n: "A1" }, { id: "18", x: 2, y: -3, d: "n", n: "18" }, { id: "16", x: 4, y: -3, d: "n", n: "16" },
+      { id: "A2", x: -3, y: 3, d: "s", n: "A2" }, { id: "15", x: 3, y: 3, d: "s", n: "15" }] });
   def("module", { nom: "Module de sécurité (arrêt d'urgence)", court: "Module de sécurité", cat: "rel", pref: "KA", p: { tension: "24=" }, boite: [-13.4, -4, 12.4, 4],
     libre: (id) => /^(41|42)$/.test(id), bornes: () => BORNES_MS });
   def("poles", { nom: "Pôles de puissance d'un contacteur", court: "Pôles KM", cat: "rel", pref: "KM", lien: true, p: { n: 3 },

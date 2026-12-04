@@ -1024,14 +1024,14 @@
         break;
       }
       case "rm4": {   // relais de contrôle de niveau : A1-A2 (alimentation) ; témoins U (sous tension) et R (relais collé) ; le sélecteur
-        // de fonction, la sensibilité, l'électrode lue ; son contact inverseur 15 (commun), 16 (repos), 18 (travail)
+        // de fonction, la sensibilité, l'électrode lue ; son contact inverseur 15 (commun, en bas), 18 (travail) et 16 (repos), en haut
         const on = sim && E.alim && !E.grille, rel = sim && E.rel, inv = sim ? !!E.inverse : p.fonction === "remplissage";
         const kOhm = sim ? E.sensib : Math.max(5, Math.min(100, Number(p.sensib) || 10)), EL = { bb: "NBB", bh: "NBH", rb: "NRB", ri: "NRI", rh: "NRH" };
-        h += P("M-30 -30V-20", c.A1) + P("M-30 30V20", c.A2) + P("M20 -30V-20", c["15"]) + P("M10 30V20", c["16"]) + P("M30 30V20", c["18"]);
+        h += P("M-30 -30V-20", c.A1) + P("M-30 30V20", c.A2) + P("M20 -30V-20", c["18"]) + P("M40 -30V-20", c["16"]) + P("M30 30V20", c["15"]);
         h += R(-66, -20, 112, 40, "corps-v" + (sim && E.grille ? " grille" : ""), ` rx="3"`);
         h += `<circle cx="-58" cy="-10" r="2.6" class="fin2" style="fill:${on ? "#2f9e44" : "none"}"/><circle cx="-58" cy="0" r="2.6" class="fin2" style="fill:${rel ? "#f59f00" : "none"}"/>`;
-        h += P("M20 -20V-8", null, "fin2") + P(rel ? "M20 -8L31 7" : "M20 -8L9 7", null, "fin2") + P("M10 9V20M30 9V20", null, "fin2");
-        tx.push(T(-64, -27, ref, "start", "ref"), T(-27, -25, "A1", "start", "petit"), T(-27, 25, "A2", "start", "petit"), T(23, -25, "15", "start", "petit"), T(12, 25, "16", "start", "petit"), T(32, 25, "18", "start", "petit"),
+        h += P("M30 20V8", null, "fin2") + P(rel ? "M30 8L19 -7" : "M30 8L41 -7", null, "fin2") + P("M20 -9V-20M40 -9V-20", null, "fin2");
+        tx.push(T(-64, -27, ref, "start", "ref"), T(-27, -25, "A1", "start", "petit"), T(-27, 25, "A2", "start", "petit"), T(17, -25, "18", "end", "petit"), T(37, -25, "16", "end", "petit"), T(33, 25, "15", "start", "petit"),
           T(-53, -10, "U", "start", "petit"), T(-53, 0, "R", "start", "petit"),
           T(-40, -10, inv ? "▼ rempl." : "▲ vidange", "start", "petit"), T(-40, 0, kOhm + " kΩ", "start", "petit"),
           T(-62, 11, "élec. " + (EL[p.electrode] || "?"), "start", "petit"));
