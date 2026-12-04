@@ -238,10 +238,14 @@
         break;
       }
       case "gradateur": {   // gradateur (variateur de lumière, triac) : sa boîte, la flèche de la variation, un morceau de sinusoïde coupé
-        const on = sim && !!E.on;
+        const on = sim && !!E.on, cde = p.commande === "0-10V";
         h += P("M0 -30V-12", c.a) + P("M0 30V12", c.b) + R(-11, -12, 22, 24, "corps-b" + (on ? " alim" : ""), ` rx="2"`);
         h += P("M-7 9L7 -9M7 -9l-4.6 1.2M7 -9l-1.2 4.6", null, "fin2") + P("M-8 1h3q1.6 -6 3.2 0q0 0 0 0M2 -1v4q1.6 4 3.2 0", null, "fin");
-        tx.push(T(-15, 1, ref, "end", "ref"), T(15, -5, sim ? (on ? Math.round((E.pos || 0) * 100) + " %" : "éteint") : Math.round(Number(p.pos) || 0) + " %", "start", "info"));
+        if (cde) {   // commandé en 0-10 V : ses bornes 6 (+) et 5 (−), à droite ; la tension reçue et la part de la puissance
+          h += P("M40 -10H11", c.c6) + P("M40 10H11", c.c5);
+          tx.push(T(-15, 1, ref, "end", "ref"), T(30, -16, "6", "middle", "petit"), T(30, 4, "5", "middle", "petit"),
+            T(-15, 13, sim ? `${String(Math.round((E.uc || 0) * 10) / 10).replace(".", ",")} V · ${on ? Math.round((E.f || 0) * 100) + " %" : "éteint"}` : "0-10 V", "end", "info"));
+        } else tx.push(T(-15, 1, ref, "end", "ref"), T(15, -5, sim ? (on ? Math.round((E.pos || 0) * 100) + " %" : "éteint") : Math.round(Number(p.pos) || 0) + " %", "start", "info"));
         break;
       }
       case "mesure": {   // point de mesure : par conducteur, une douille (la tension) et un cavalier (le courant : on l'enlève pour brancher
@@ -292,7 +296,21 @@
         h += `<circle cx="-11" cy="0" r="5" class="corps-v"${lit ? ` style="fill:#69db7c"` : ""}/>` + P("M-14.5 -3.5L-7.5 3.5M-14.5 3.5L-7.5 -3.5");
         h += P("M7 -5V5") + R(10, -2.6, 2.4, 5.2, "plein");   // la batterie (06-15-01) : la plaque longue et la courte, épaisse
         if (sim && E.grille) h += P("M-18 -7L18 7", null, "barre");
-        tx.push(T(-26, 1, ref, "end", "ref"), T(4, -21, "L", "start"), T(4, 25, "N", "start"), T(26, 1, sim ? (E.secours ? "secours" : E.alim ? "veille" : "BAES") : "BAES", "start", sim && E.secours ? "alerte" : "info"));
+        const tc = p.tc === "oui", etat = sim ? (E.secours ? (E.alim ? "allumé (télécommande)" : "secours") : E.repos ? "au repos" : E.alim ? "veille" : "BAES") : "BAES";
+        if (tc) h += P("M-40 -10H-22", c.tm) + P("M-40 10H-22", c.tp);   // ses bornes de télécommande, à gauche
+        tx.push(T(-26, tc ? -16 : 1, ref, "end", "ref"), T(4, -21, "L", "start"), T(4, 25, "N", "start"), T(26, 1, etat, "start", sim && E.secours ? "alerte" : "info"));
+        if (tc) tx.push(T(-33, -4, "−", "middle", "petit"), T(-33, 16, "+", "middle", "petit"));
+        break;
+      }
+      case "telecommande": {   // télécommande des BAES : sa boîte, ses deux boutons (ALLUMAGE, EXTINCTION) et leur LED ; L, N en haut, +, − en bas
+        const on = sim && (E.alim || E.reserve), led = sim ? E.led : null;
+        h += P("M-20 -30V-14", c.L) + P("M20 -30V-14", c.N) + P("M-20 30V14", c.tp) + P("M20 30V14", c.tm);
+        h += R(-30, -14, 60, 28, "corps-v" + (sim && E.alim ? " alim" : ""), ` rx="3"`);
+        h += `<circle cx="-10" cy="-3" r="4.6" class="fin2" style="fill:${led === "allumage" ? "#40c057" : "none"}"/><circle cx="10" cy="-3" r="4.6" class="fin2" style="fill:${led === "extinction" ? "#fd7e14" : "none"}"/>`;
+        if (sim && E.grille) h += P("M-26 -10L26 10", null, "barre");
+        tx.push(T(-34, 1, ref, "end", "ref"), T(-16, -22, "L", "start"), T(24, -22, "N", "start"), T(-16, 25, "+", "start"), T(24, 25, "−", "start"),
+          T(-10, 8, "ALL.", "middle", "petit"), T(10, 8, "EXT.", "middle", "petit"),
+          T(34, 1, sim ? (led ? (led === "allumage" ? "allumage…" : "extinction…") : on ? (E.alim ? "télécommande" : "sur sa réserve") : "sans tension") : "télécommande BAES", "start", "info"));
         break;
       }
       case "fusible": {
@@ -525,6 +543,9 @@
         const vert = (x, y, t, a) => `<text x="${x}" y="${y}" class="sy-t num" text-anchor="${a}" dominant-baseline="central" transform="rotate(-90 ${x} ${y})">${t}</text>`;
         for (const b of M.bornesLocales(pc)) {
           const x = b.x * 10, haut = b.y < 0;
+          if (b.d === "o") {   // à gauche (la sortie analogique %QW0.10 du TSX et son 0 V) : le nom au-dessus du fil qui part
+            h += P(`M${x} ${b.y * 10}H${xa}`, c[b.id]); tx.push(T(x - 3, b.y * 10 - 6, b.n, "end", "petit")); continue;
+          }
           h += P(haut ? `M${x} -60V-50` : `M${x} 60V50`, c[b.id]);
           h += vert(x, haut ? -46 : 46, b.n, haut ? "end" : "start");
           const k = /^I(\d+)$/.exec(b.id) || /^Q(\d+)$/.exec(b.id);
@@ -539,12 +560,12 @@
           h += `<circle cx="${xa + 16}" cy="0" r="4" class="led${run ? " on-e" : stop ? " on-s" : E.grille ? " ko" : ""}"/>`;
           tx.push(T(xa + 24, 0.5, E.grille ? "détruit" : run ? "RUN" : stop ? "STOP" : E.alim ? "" : "hors tension", "start", "petit"));
         }
-        tx.push(T(z || tw ? -40 : ts ? -100 : -10, 0.5, ref, "middle", "ref"));
+        tx.push(T(z || tw ? -40 : ts ? -160 : -10, 0.5, ref, "middle", "ref"));
         const mil = [];
         if (sim && run && E.X && E.X.length) mil.push(E.X.map((n) => "X" + n).join(" "));
-        if (sim && run && E.aq > 0) mil.push("AQ0 " + String(Math.round(E.aq * 10) / 10).replace(".", ",") + " V");
-        if (sim && ts && E.alim) h += texte(170, 0.5, ioTsx(E), "info", "middle", ` data-iw="${esc(pc.id)}"`);
-        tx.push(T(z ? 70 : ts ? 20 : tw ? 60 : 60, 0.5, sim ? mil.join(" · ") : z ? "module logique (Zelio)" : ts ? "automate TSX 37 · 16 E, 12 S, %IW3.0 (4-20 mA)" : tw ? "automate Twido · 12 E, 8 S" : "automate", "middle", "info"));
+        if (sim && run && E.aq > 0) mil.push((ts ? "%QW0.10 " : "AQ0 ") + String(Math.round(E.aq * 10) / 10).replace(".", ",") + " V");
+        if (sim && ts && E.alim) h += texte(186, 0.5, ioTsx(E), "info", "end", ` data-iw="${esc(pc.id)}"`);
+        tx.push(T(z ? 70 : ts ? (sim ? -40 : 25) : tw ? 60 : 60, 0.5, sim ? mil.join(" · ") : z ? "module logique (Zelio)" : ts ? "TSX 37 · 16 E, 12 S · %IW3.0 4-20 mA · %QW0.10 0-10 V" : tw ? "automate Twido · 12 E, 8 S" : "automate", "middle", "info"));
         break;
       }
       case "variateur": {
@@ -1117,8 +1138,15 @@
         if (souf) h += `<path d="M-136 -30H-100" class="jet"${chauf ? ` style="stroke:#e8590c"` : ""}/>` + `<path d="M-136 -22H-112" class="jet"${chauf ? ` style="stroke:#e8590c"` : ""}/>`;
         tx.push(T(-166, -16, p.soufflage || "", "middle", "info"), T(-166, -46, "soufflage", "middle", "info"), T(-140, -50, (p.chauffage || "").replace(/,/g, ", "), "start", "info"));
         if (sim && E.sansAir) tx.push(T(-140, -62, "résistances sans air !", "start", "alerte"));
-        // les luminaires au plafond
-        [-60, 0].forEach((x, k) => { const on = lum > k; if (on) h += `<circle cx="${x}" cy="-70" r="14" class="halo" style="fill:#ffd43b"/>`; h += P(`M${x} -80V-74`) + `<circle cx="${x}" cy="-70" r="4.5" class="${on ? "plein" : ""}"${on ? ` style="fill:#fab005"` : ""}/>`; });
+        // les luminaires au plafond (leur lumière suit leur gradateur) ; l'éclairement de la salle ; le BAES au-dessus de la sortie
+        const NL = Math.max(2, Math.min(4, String(p.eclairage || "").split(/[,;\s]+/).filter(Boolean).length)), lumN = sim && Array.isArray(E.lumN) ? E.lumN : [];
+        for (let k = 0; k < NL; k++) {
+          const x = -90 + (120 / (NL - 1)) * k, f = sim ? (lumN.length ? Number(lumN[k]) || 0 : lum > k ? 1 : 0) : 0, on = f > 0.02;
+          if (on) h += `<circle cx="${n1(x)}" cy="-70" r="14" class="halo" style="fill:#ffd43b;opacity:${n1(0.25 + 0.75 * f)}"/>`;
+          h += P(`M${n1(x)} -80V-74`) + `<circle cx="${n1(x)}" cy="-70" r="4.5" class="${on ? "plein" : ""}"${on ? ` style="fill:#fab005"` : ""}/>`;
+        }
+        if (sim && E.lux != null) tx.push(T(-140, 44, `éclairement ${Math.round(E.lux)} lx`, "start", "info"));
+        if (p.baes) { const lit = sim && (E.baes || []).some((x) => x.secours); h += R(16, -48, 18, 9, "corps-v", ` rx="1"` + (lit ? ` style="fill:#69db7c"` : "")); tx.push(T(25, -55, p.baes, "middle", "petit")); }
         // la scène, le public (une tête pour 10 spectateurs)
         h += R(40, 70, 56, 26, "corps-po") + P("M40 -40V70M44 -40V70", null, "fin2");
         tx.push(T(68, 83, "scène", "middle", "info"));
@@ -1134,9 +1162,11 @@
         const cons = sim ? E.consigne : nb("consigne", 21), ec = sim ? E.ecart : nb("ecart", 1), hy = sim ? E.hyst : nb("hyst", 0.5);
         h += R(108, -100, 66, 74, "corps-a", ` rx="4"`) + R(113, -95, 56, 64, "ecran", ` rx="2"`);
         const ligne = (y, t, attr) => `<text x="117" y="${y}" class="ecran-t" text-anchor="start" dominant-baseline="central" style="fill:#69db7c;stroke:none;font-size:9px"${attr || ""}>${esc(t)}</text>`;
-        h += ligne(-85, "θ " + (sim ? (E.apiActif && E.tLue != null ? frT(E.tLue) : "—") : "…"), sim ? ` data-salp="${esc(pc.id)}"` : "") + ligne(-70, "C  " + frBar(cons) + " °C") + ligne(-55, "PV/GV ±" + frBar(ec)) + ligne(-40, "hyst " + frBar(hy));
+        const MSG = ["Préparation", "Allumage", "Bande-annonce", "Début", "Spectacle", "Entracte", "Fin", "Hors spect."], simu = sim && E.apiActif && E.mode === 1;
+        h += ligne(-85, "θ " + (sim ? (E.apiActif && E.tLue != null ? frT(E.tLue) : "—") : "…"), sim ? ` data-salp="${esc(pc.id)}"` : "") + ligne(-70, "C  " + frBar(cons) + " °C")
+          + (simu ? ligne(-55, "SIMULATION") + ligne(-40, MSG[E.message] || "") : ligne(-55, "PV/GV ±" + frBar(ec)) + ligne(-40, "hyst " + frBar(hy)));
         tx.push(T(141, -108, "pupitre (Magelis)", "middle", "info"));
-        tx.push(T(-180, -112, ref, "start", "ref"), T(-150, -112, "salle de spectacle (3SA)", "start", "info"));
+        tx.push(T(-180, -112, ref, "start", "ref"), T(-150, -112, "Ciné 3S (salle de spectacle)", "start", "info"));
         break;
       }
       case "teletrans": {   // télétransmetteur d'alarmes : une boîte, l'antenne ; L, N en haut ; DI1 à DI4 et COM en bas, un témoin par entrée

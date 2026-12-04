@@ -103,7 +103,7 @@
   }
   const reseauVideF = () => ({ com: "", s: { t: "bob", v: "" }, e: null });
   /* ---------- Texte structuré : le texte, tel que l'élève l'écrit (lu à la compilation) ---------- */
-  const texteST = (v) => String(v == null ? "" : v).replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").slice(0, 6000);
+  const texteST = (v) => String(v == null ? "" : v).replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").slice(0, 12000);   // 12000 (4 décembre) : le programme du Ciné 3S en fait 6500
   function validerCase(c) {
     if (!c || typeof c !== "object" || !T_CASE.has(c.t)) return null;
     if (c.t === "f") return c.a ? { t: "f", a: 1 } : { t: "f" };

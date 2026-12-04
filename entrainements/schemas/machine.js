@@ -30,7 +30,7 @@
   const c01 = (v) => Math.min(1, Math.max(0, Number(v) || 0));
   const net = (v) => String(v == null ? "" : v).trim();
   const RE_PO = /^(chariot|cuve|tapis|tri|barriere|montecharge|station|four|surpresseur|chaudiere|injection|silo|spbe|salle|harmotris)$/, RE_BOUTON = /^(bp_no|bp_nf|arret_urgence|selecteur|interrupteur|commutateur)$/;
-  const NOMS = { chariot: "Le chariot", cuve: "La cuve", tapis: "Le tapis", tri: "Le tapis de tri", barriere: "La barrière", montecharge: "Le monte-charge", station: "La station de pompage", four: "Le four", surpresseur: "Le surpresseur", chaudiere: "La chaudière vapeur", injection: "L'injection de produit", silo: "Le silo à drêche", spbe: "La station de pompage du labo", salle: "La salle de spectacle", harmotris: "Le banc Harmotris" };
+  const NOMS = { chariot: "Le chariot", cuve: "La cuve", tapis: "Le tapis", tri: "Le tapis de tri", barriere: "La barrière", montecharge: "Le monte-charge", station: "La station de pompage", four: "Le four", surpresseur: "Le surpresseur", chaudiere: "La chaudière vapeur", injection: "L'injection de produit", silo: "Le silo à drêche", spbe: "La station de pompage du labo", salle: "Le Ciné 3S", harmotris: "Le banc Harmotris" };
   const ACTIONS = { barriere: ["voiture", "Une voiture arrive"], montecharge: ["porte", "Ouvrir la porte"], tri: ["coincer", "Bloquer la tige"],
     four: ["porte", "Ouvrir la porte"], chaudiere: ["purge", "Ouvrir la purge"], silo: ["remorque", "Une remorque arrive"], injection: ["bidon", "Bidon plein"], harmotris: ["porte", "Ouvrir la porte"] };
   const NOM_BOUTON = { bp_no: "bouton poussoir", bp_nf: "bouton poussoir (arrêt)", arret_urgence: "arrêt d'urgence", selecteur: "sélecteur", interrupteur: "interrupteur", commutateur: "commutateur (chaque clic : la position suivante)" };
@@ -847,11 +847,14 @@
         + teinte("#8d6e63", pave(28, 26, X1, Y1, 0, P)) + `<text x="70" y="42" class="ma-tm ma-blanc">scène</text>`;
       // le thermomètre de la salle (la sonde PT100 et son transmetteur), sur le mur du fond ; la température, en grand
       h += `<g${at(P)}><rect x="-44.5" y="-40" width="9" height="44" rx="4.5" class="ma-thermo"/><rect data-th x="-42" y="4" width="4" height="0" class="ma-thermo-r"/><circle cx="-40" cy="10" r="7" class="ma-thermo-b"/>`
-        + `<text x="-49" y="-34" class="ma-td ma-ref ma-sur">${esc(net(p.transmetteur) || "")}</text>`
-        + `<text data-n="temp" x="-30" y="-20" class="ma-tg ma-gros ma-sur"></text><text x="-30" y="-8" class="ma-tg ma-nom ma-sur">dans la salle</text></g>`;
+        + `<text x="-30" y="13" class="ma-tg ma-ref ma-sur ma-fonce">${esc(net(p.transmetteur) || "")}</text>`   // à côté du bulbe (en haut, une lampe le cachait) ; ma-fonce : sur le mur clair, lisible aussi en sombre
+        + `<text data-n="temp" x="-30" y="-20" class="ma-tg ma-gros ma-sur ma-fonce"></text><text x="-30" y="-8" class="ma-tg ma-nom ma-sur ma-fonce">dans la salle</text></g>`;
       // les lampes, qui pendent du plafond
       const LX = [[-10], [-70, 60], [-80, -10, 60], [-90, -30, 30, 90]][Math.max(0, lum.length - 1)];
       lum.forEach((r, k) => { const x = LX[k]; h += ligne([[x, Y0, 20], [x, -50, 20]], "ma-fil") + `<g data-lum="${k}" class="ma-lum"${at(20)}><circle cx="${x}" cy="-44" r="16" class="h"/><circle cx="${x}" cy="-44" r="6" class="b"/></g>`; });
+      // le BAES, au-dessus de la porte de la salle (sur le mur du fond, à gauche) : vert quand il éclaire
+      // (plus bas que les lampes : à y = −50, le toit le cachait)
+      if (net(p.baes)) h += `<g${at(P)}><rect data-baes x="-116" y="-24" width="20" height="9" rx="1.5" class="ma-baes"/><text x="-92" y="-16" class="ma-tg ma-nom ma-fonce">${esc(net(p.baes))}</text></g>`;
       // les gradins et le public : 5 rangs de 4 places (une personne = 10 spectateurs), tournés vers la scène ; le premier rang se
       // remplit d'abord. On clique dessus pour faire entrer ou sortir le public.
       let pub = "";
@@ -878,8 +881,9 @@
         + `<text data-n="vit" x="${r1(64 + PX * 8)}" y="${r1(-86 + PY * 8)}" class="ma-tg ma-nom"></text>`;
       h += `<text data-n="al" x="-106" y="-38" class="ma-tg ma-alerte"></text><text data-n="ext" x="-186" y="-96" class="ma-tg ma-nom"></text>`;
       // en bas : le public ; le pupitre opérateur (ce que lit l'automate, la consigne)
-      h += `<text data-n="pub" x="${X0 - 8}" y="78" class="ma-tg ma-nom"></text>`
-        + `<text x="100" y="79" class="ma-td ma-nom">pupitre</text><rect x="106" y="63" width="80" height="28" rx="3" class="ma-ecran"/><text data-n="lu" x="111" y="74" class="ma-ecran-t"></text><text data-n="cons" x="111" y="86" class="ma-ecran-t"></text>`;
+      h += `<text data-n="pub" x="${X0 - 8}" y="78" class="ma-tg ma-nom"></text><text data-n="lux" x="${X0 - 8}" y="91" class="ma-tg ma-nom"></text>`   // l'éclairement sous le public : à droite, il touchait « pupitre »
+        + `<text x="100" y="79" class="ma-td ma-nom">pupitre</text>` + clic("mode", null, "Le pupitre opérateur : sa touche Spectacle lance la simulation du spectacle (ou revient au mode manuel)",
+          `<rect x="106" y="63" width="80" height="28" rx="3" class="ma-ecran"/><text data-n="lu" x="111" y="74" class="ma-ecran-t"></text><text data-n="cons" x="111" y="86" class="ma-ecran-t"></text>`);
       return h;
     },
     maj(g, pc, e) {
@@ -892,13 +896,19 @@
       ecrire(g, '[data-n="vit"]', v === "gv" ? "grande vitesse" : v === "pv" ? "petite vitesse" : "arrêtée");
       pose(g, '[data-mot="s"]', souf); voir(g, '[data-air="s"]', souf); pose(g, '[data-air="s"]', souf && ch > 0, "chaud");
       const nr = g.querySelectorAll("[data-r]").length, on = Math.round(ch * nr); for (let k = 0; k < nr; k++) pose(g, `[data-r="${k}"]`, k < on);
-      const nl = Number(e.lampes) || 0; for (const el of g.querySelectorAll("[data-lum]")) el.classList.toggle("on", +el.dataset.lum < nl);
+      const nl = Number(e.lampes) || 0, LN = Array.isArray(e.lumN) ? e.lumN : null;
+      for (const el of g.querySelectorAll("[data-lum]")) { const f = LN ? Number(LN[+el.dataset.lum]) || 0 : +el.dataset.lum < nl ? 1 : 0; el.classList.toggle("on", f > 0.02); el.style.setProperty("--f", f.toFixed(2)); }
+      const baes = (e.baes || []).some((x) => x.secours); pose(g, "[data-baes]", baes);
+      ecrire(g, '[data-n="lux"]', e.lux != null ? `éclairement ${Math.round(e.lux)} lux` : "");
       ecrire(g, '[data-n="al"]', e.sansAir ? "chauffe sans air !" : ""); ecrire(g, '[data-n="ext"]', "dehors " + fT(Number(e.ext)));
-      ecrire(g, '[data-n="lu"]', "θ " + (e.apiActif && e.tLue != null ? fT(Number(e.tLue)) : "—")); ecrire(g, '[data-n="cons"]', `C  ${cons} °C`);
+      const simu = !!e.apiActif && e.mode === 1, MSG = ["Préparation", "Allumage salle", "Bande-annonce", "Début", "Spectacle", "Entracte", "Fin", "Hors spectacle"];
+      ecrire(g, '[data-n="lu"]', "θ " + (e.apiActif && e.tLue != null ? fT(Number(e.tLue)) : "—")); ecrire(g, '[data-n="cons"]', simu ? "▶ " + (MSG[e.message] || "spectacle") : `C  ${cons} °C`);
       if (e.sansAir) return { txt: "Les résistances chauffent sans soufflage : la chaleur reste sur elles, elles risquent de griller !", ko: true };
       const vx = v === "gv" ? "l'extraction tourne en grande vitesse" : v === "pv" ? "l'extraction tourne en petite vitesse" : "l'extraction est arrêtée";
       const cx = ch > 0 ? "le chauffage chauffe" : souf ? "le soufflage tourne sans chauffer" : "";
-      return { txt: `${fT(t)} dans la salle (consigne ${cons} °C) : ${[vx, cx].filter(Boolean).join(", ")} ; ${pub ? pub + " spectateurs" : "la salle est vide"}.` };
+      const MSGL = ["Préparation du spectacle", "Allumage de la salle", "Bande-annonce", "Début du spectacle", "Spectacle", "Entracte", "Fin du spectacle", "Hors spectacle"];
+      if (baes && !(e.lux > 100)) return { txt: `Le BAES éclaire la salle : le secteur a disparu (désenfumage, arrêt d'urgence ou coupure). ${vx[0].toUpperCase() + vx.slice(1)}.`, ko: true };
+      return { txt: (simu ? `Simulation du spectacle, « ${MSGL[e.message] || "…"} » : ` : "") + `${fT(t)} dans la salle (consigne ${cons} °C) : ${[vx, cx].filter(Boolean).join(", ")} ; ${pub ? pub + " spectateurs" : "la salle est vide"}${e.lux != null ? `, ${Math.round(e.lux)} lux` : ""}.` };
     }
   };
 
@@ -1054,8 +1064,8 @@
       blocs: [
         ["mise en service", [[PO_("SOUS TENSION", "voy blanc", "H1", /sous tension/i), PO_("DÉFAUT|D'ISOLEMENT", "voy rouge", "H13", /isolement/i)],
           [PO_("TEST LAMPES", "bp blanc"), PO_("ARRÊT D'URGENCE|GÉNÉRAL", "au", "AU"), PO_("ARU|VERROUILLAGE", "voy jaune", "H5", /verrouill/i)],
-          [PO_("MANU", "voy vert", "H19", /manu/i), PO_("MARCHE", "bp vert", "S4"), PO_("EN SERVICE", "voy vert", "H6", /en service/i), PO_("ARRÊT", "bp rouge", "S3"), PO_("SIMU", "voy vert", "H20", /simu/i)]]],
-        ["désenfumage · pupitre", [[PO_("", "desenf"), PO_("DÉSENFUMAGE", "voy rouge", "H3", /d[ée]senfum/i), PO_("", "uniop")]]],
+          [PO_("MANU", "voy vert", "H20", /manu/i), PO_("MARCHE", "bp vert", "S4"), PO_("EN SERVICE", "voy vert", "H6", /en service/i), PO_("ARRÊT", "bp rouge", "S3"), PO_("SIMU", "voy vert", "H19", /simu/i)]]],
+        ["désenfumage · pupitre", [[PO_("", "desenf", "DM", /d[ée]senfum|d[ée]clencheur/i), PO_("DÉSENFUMAGE", "voy rouge", "H3", /d[ée]senfum/i), PO_("", "uniop")]]],
         ["éclairage", [[PO_("MARCHE", "bp vert", "S5"), PO_("ÉCLAIRAGE", "voy vert", "H8", /^[ée]clairage/i), PO_("ARRÊT", "bp rouge", "S6")]]],
         ["chauffage", [[PO_("MARCHE", "bp vert", "S8"), PO_("ARRÊT", "bp rouge", "S9"), PO_("CHAUFFAGE", "voy vert", "H10", /^chauffage/i), PO_("CHAUFFAGE", "com", "S7"), PO_("SOUFFLAGE", "voy vert", "H9", /^soufflage/i), PO_("DÉFAUT|SOUFFLAGE", "voy rouge", "H17", /d[ée]faut soufflage/i)]]],
         ["extraction", [[PO_("MARCHE", "bp vert", "S11"), PO_("ARRÊT", "bp rouge", "S12"), PO_("PV", "voy vert", "H11", /\bPV\b/), PO_("EXTRACTION", "com", "S10"), PO_("MARCHE", "bp vert", "S13"), PO_("ARRÊT", "bp rouge", "S14"), PO_("GV", "voy vert", "H12", /\bGV\b/), PO_("DÉFAUT|EXTRACTION", "voy rouge", "H16", /d[ée]faut extraction/i)]]]],
@@ -1261,9 +1271,14 @@
           c = z ? `<span class="ar-buzzer" data-voy="${esc(z.ref)}" title="${esc(z.ref)} : le buzzer ; il sonne quand la cabine arrive à l'étage"><i></i></span>` : `<span class="ar-buzzer" title="Le buzzer : il sonne quand la cabine arrive à l'étage (pas câblé dans ce schéma)"><i></i></span>`;
           refs.push(z ? z.ref : ""); }
         else if (genre === "q1") { c = poignee || `<span class="ar-poig nc" title="${esc(pasCable("Q1", "interrupteur principal"))}"><span class="ar-poignee"><i></i></span></span>`; if (SECT) deja.add(SECT.ref); }   // la poignée a déjà sa plaque
-        else if (genre === "desenf") c = `<span class="ar-legrand" title="Le déclencheur manuel d'alarme incendie (désenfumage) : pas câblé dans ce schéma"><i></i><b>Legrand</b></span>`;
+        else if (genre === "desenf") {   // le déclencheur manuel du désenfumage (un boîtier Legrand) : on le déclenche, sa clé le réarme
+          const b = piece(p.ref, /^arret_urgence$/, p.nom);
+          c = b ? manoeuvre(b, "ar-legrand", "<i></i><b>Legrand</b>").replace(/title="[^"]*"/, `title="${esc(b.ref)} : le déclencheur manuel du désenfumage (clic : le déclencher ; encore un clic : le réarmer avec sa clé)"`)
+            : `<span class="ar-legrand" title="Le déclencheur manuel d'alarme incendie (désenfumage) : pas câblé dans ce schéma"><i></i><b>Legrand</b></span>`;
+          refs.push(b ? b.ref : "");
+        }
         else if (genre === "uniop") { const s = P.find((x) => x.type === "salle");
-          c = `<span class="ar-uniop eteint"${s ? ` data-uniop="${esc(s.id)}"` : ""} title="Le pupitre opérateur (UniOP) : la température que lit l'automate, la consigne"><output><span>θ - - -</span><span>C - - -</span></output><i class="f"><b>F1</b><b>F2</b><b>F3</b><b>F4</b></i></span>`; }
+          c = `<span class="ar-uniop eteint"${s ? ` data-uniop="${esc(s.id)}"` : ""} title="Le pupitre opérateur (UniOP) : la température que lit l'automate, la consigne ; F1 : la simulation du spectacle"><output><span>θ - - -</span><span>C - - -</span></output><i class="f">${s ? `<b role="button" tabindex="0" data-ma="agir" data-quoi="mode" title="F1 : la simulation du spectacle (ou le retour au mode manuel)">F1</b>` : "<b>F1</b>"}<b>F2</b><b>F3</b><b>F4</b></i></span>`; }
         const R = refs.filter(Boolean); R.forEach((r) => deja.add(r));
         const sans = !p.lib || genre === "q1", gr = sans ? (genre === "bouchon" ? `<span class="ar-gr vide"></span>` : "") : vm.plaques && R[0] && genre !== "voy" ? plaqueV(p.lib, R[0]) : grave(p.lib);   // le bouchon garde la place de sa plaque (la rangée reste alignée)
         return `<span class="ar-p${genre === "uniop" ? " large" : ""}">${bas ? c + gr : gr + c}${R.length ? `<small class="ar-ref">${R.map(esc).join(" · ")}</small>` : p.ref ? `<small class="ar-ref nc">${esc(p.ref)}</small>` : ""}</span>`;
@@ -1320,7 +1335,8 @@
         h = haut + `<div class="ar-porte">${flanc}<div class="ar-facade harm">${porte}${ajoutes()}</div>${poignee}</div>` + interieur;
       } else {   // la salle 3SA : les balises en haut ; la face avant, bloc par bloc ; derrière la porte, les rails
         const haut = `<div class="ar-entete ar-haut"><span class="ar-balises" title="Les balises (repère 15) : ${vm.balises.map((b) => esc(`${b[0]} ${b[2]}`)).join(" ; ")} (pas câblées dans ce schéma)">${vm.balises.map((b) => `<i style="--b:${b[1]}"></i>`).join("")}</span>`
-          + `<span class="ar-marque">${esc(vm.marque)}</span><span class="ar-flash" title="H4 : la balise rouge clignotante et l'avertisseur du désenfumage (pas câblés dans ce schéma)"></span></div>`;
+          + `<span class="ar-marque">${esc(vm.marque)}</span>${(() => { const h4 = P.find((x) => x.ref === "H4" && x.type === "avertisseur");
+            return h4 ? `<span class="ar-flash" data-voy="H4" title="H4 : le diffuseur sonore et la balise rouge du désenfumage"></span>` : `<span class="ar-flash" title="H4 : la balise rouge clignotante et l'avertisseur du désenfumage (pas câblés dans ce schéma)"></span>`; })()}</div>`;
         const blocs = vm.blocs.map(([t, rangs]) => `<div class="ar-bloc"><span class="ar-bloc-t">${esc(t)}</span>${rangs.map((r) => `<div class="ar-rang">${r.map((p) => poste(p, true)).join("")}</div>`).join("")}</div>`).join("");
         const cote = vm.cote ? `<span class="ar-cote">${poste(vm.cote, true)}</span>` : "";
         const interieur = dedans ? `<div class="ar-vitre ar-dedans"><b class="ar-dedans-t">derrière la porte</b><div class="ar-plat">${dedans}</div></div>` : "";
@@ -1330,7 +1346,7 @@
         : vm.bandeau ? "<b>La barrière du grand atelier, comme la vraie.</b> Le bandeau de face avant, la balise et l'arrêt d'urgence dessus, la grille de commande derrière la vitre. Ce que le schéma n'a pas est grisé ; un clic sur une plaque y écrit un nom."
         : vm.grille ? "<b>L'armoire du monte-charge, comme la vraie.</b> Sa porte grise et ses bouchons ; à côté de chaque porte palière, la boîte d'étage (blanc : étage 2, vert : étage 1). Ce que le schéma n'a pas est grisé."
         : vm.syn ? "<b>La porte du banc Harmotris, comme la vraie.</b> Le schéma de puissance est imprimé sur la porte : chaque commande est à sa place. Les commutateurs bleus mettent les filtres en service (leur lampe s'allume) ; derrière la porte, les protections et les contacteurs."
-        : "<b>L'armoire de la salle, comme la vraie.</b> Les boutons, l'arrêt d'urgence et les manettes se cliquent ; un poste grisé n'est pas câblé dans ce schéma ; derrière la porte, les protections et l'automate.";
+        : "<b>L'armoire du Ciné 3S, comme la vraie.</b> Les boutons, l'arrêt d'urgence et les manettes se cliquent ; un poste grisé n'est pas câblé dans ce schéma ; derrière la porte, les protections et l'automate.";
       return `<div class="ma-armoire vraie" id="ma-armoire" role="group" aria-label="${esc(vm.marque)}"><p class="ar-aide">${aide2}</p><div class="ar-caisson ${vm.cls}"><i class="ar-ch a"></i><i class="ar-ch b"></i>${h}</div><div class="ar-socle"></div></div>`;
     }
     return `<div class="ma-armoire${hab ? " tab" : ""}" id="ma-armoire" role="group" aria-label="${hab ? "Le tableau électrique" : "L'armoire électrique"}"><p class="ar-aide">${aide}</p><div class="ar-caisson"><i class="ar-ch a"></i><i class="ar-ch b"></i>`
@@ -1412,7 +1428,8 @@
     }
     for (const el of z.querySelectorAll("[data-uniop]")) {   // le pupitre UniOP de la 3SA : la température lue par l'automate, la consigne
       const e = (E.pieces || {})[el.dataset.uniop] || {}, o = el.querySelectorAll("output span"), lu = !!(e.apiActif && e.tLue != null);
-      const t1 = "θ " + (lu ? nf1(Number(e.tLue)) + " °C" : "- - -"), t2 = "C " + (e.consigne != null ? Math.round(Number(e.consigne)) + " °C" : "- - -");
+      const MSG = ["PREPARATION", "ALLUMAGE SALLE", "BANDE-ANNONCE", "DEBUT", "SPECTACLE", "ENTRACTE", "FIN", "HORS SPECTACLE"];
+      const t1 = "θ " + (lu ? nf1(Number(e.tLue)) + " °C" : "- - -"), t2 = lu && e.mode === 1 ? "▶ " + (MSG[e.message] || "SIMULATION") : "C " + (e.consigne != null ? Math.round(Number(e.consigne)) + " °C" : "- - -");
       if (o[0] && o[0].textContent !== t1) o[0].textContent = t1; if (o[1] && o[1].textContent !== t2) o[1].textContent = t2; el.classList.toggle("eteint", !lu);
     }
     for (const el of z.querySelectorAll("[data-pot]")) el.style.setProperty("--pos", Math.round(Math.max(0, Math.min(1, Number(de(el, "pot").pos) || 0)) * 100));

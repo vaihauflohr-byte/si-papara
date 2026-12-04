@@ -138,8 +138,13 @@
   grandeur("thermostat", "Thermostat (contact actionné par la température)", "Thermostat", { contact: "nf", seuil: 90, ecart: 5 });
 
   // gradateur (variateur de lumière à triac, 2 décembre, VAR1 à VAR3 de l'Harmotris) : en série avec une lampe halogène ; un
-  // bouton poussoir l'allume ou l'éteint, la molette (pos, en %) règle l'angle d'amorçage : moins de puissance, plus d'harmoniques
-  def("gradateur", { nom: "Gradateur (variateur de lumière à triac)", court: "Gradateur", cat: "cmd", pref: "VAR", p: { nom: "", pos: 100, etat: "eteint" }, boite: [-2.8, -3, 3.4, 3], bornes: () => deux("1", "2") });
+  // bouton poussoir l'allume ou l'éteint, la molette (pos, en %) règle l'angle d'amorçage : moins de puissance, plus d'harmoniques.
+  // commande « 0-10V » (4 décembre, le gradateur des rampes latérales du Ciné 3S) : ni bouton ni molette, une entrée 0-10 V (bornes
+  // 6 +, 5 −, à droite) : la sortie analogique d'un automate ; la puissance de la lampe suit la tension (0,5 V : éteinte, 10 V : à fond)
+  const grad010 = (p) => !!p && p.commande === "0-10V";
+  def("gradateur", { nom: "Gradateur (variateur de lumière à triac)", court: "Gradateur", cat: "cmd", pref: "VAR", p: { nom: "", pos: 100, etat: "eteint", commande: "" },
+    boite: (p) => (grad010(p) ? [-2.8, -3, 4, 3] : [-2.8, -3, 3.4, 3]),
+    bornes: (p) => (grad010(p) ? deux("1", "2").concat([{ id: "c6", x: 4, y: -1, d: "e", n: "6" }, { id: "c5", x: 4, y: 1, d: "e", n: "5" }]) : deux("1", "2")) });
 
   // Contacteurs et relais
   def("bobine", { nom: "Bobine de contacteur", court: "Bobine KM", cat: "rel", pref: "KM", p: { nom: "", tension: "230~" }, boite: [-1.4, -3, 1.4, 3], bornes: () => deux("A1", "A2") });
@@ -207,7 +212,18 @@
   def("ventilateur", { nom: "Ventilateur (moteur monophasé)", court: "Ventilateur", cat: "rec", pref: "M", p: { nom: "", watts: 40 }, boite: [-3, -3, 3, 3], bornes: () => deux("L", "N") });
   def("prise", { nom: "Prise de courant 2P+T", court: "Prise 2P+T", cat: "rec", pref: "XD", p: { nom: "", charge: 0 }, boite: [-3, -3, 3, 3],
     bornes: () => [{ id: "L", x: -2, y: -3, d: "n", n: "L" }, { id: "N", x: 0, y: -3, d: "n", n: "N" }, { id: "PE", x: 2, y: -3, d: "n", n: "PE" }] });
-  def("baes", { nom: "Bloc autonome d'éclairage de sécurité (BAES)", court: "BAES", cat: "rec", pref: "E", p: { nom: "", autonomie: 1 }, boite: [-2.6, -3, 2.6, 3], bornes: () => deux("L", "N") });
+  // tc « oui » (4 décembre, le Ciné 3S) : ses deux bornes de télécommande, à gauche (− en haut, + en bas), reliées à une télécommande
+  // de blocs (mise au repos, allumage)
+  def("baes", { nom: "Bloc autonome d'éclairage de sécurité (BAES)", court: "BAES", cat: "rec", pref: "E", p: { nom: "", autonomie: 1, tc: "" },
+    boite: (p) => (p.tc === "oui" ? [-4, -3, 2.6, 3] : [-2.6, -3, 2.6, 3]),
+    libre: (id) => id === "tm" || id === "tp",
+    bornes: (p) => (p.tc === "oui" ? deux("L", "N").concat([{ id: "tm", x: -4, y: -1, d: "o", n: "−" }, { id: "tp", x: -4, y: 1, d: "o", n: "+" }]) : deux("L", "N")) });
+  // télécommande de blocs autonomes (4 décembre, celle du Ciné 3S) : alimentée en 230 V (L, N), avant le contacteur général ; sa sortie
+  // (+, −, en bas) va aux bornes de télécommande des BAES. Deux boutons : EXTINCTION met au repos les blocs allumés sur leur batterie
+  // (le secteur coupé exprès : la batterie est gardée pour quand il le faudra vraiment) ; ALLUMAGE les rallume (secteur présent : il
+  // les allume 3 s après la fin de son signal, pour les essayer). Son signal dure 5 s (sa LED) ; sans secteur, sa réserve la fait marcher.
+  def("telecommande", { nom: "Télécommande de BAES (mise au repos, allumage)", court: "Télécommande BAES", cat: "rec", pref: "U", p: { nom: "" }, boite: [-3.4, -3, 3.4, 3],
+    bornes: () => [{ id: "L", x: -2, y: -3, d: "n", n: "L" }, { id: "N", x: 2, y: -3, d: "n", n: "N" }, { id: "tp", x: -2, y: 3, d: "s", n: "+" }, { id: "tm", x: 2, y: 3, d: "s", n: "−" }] });
   // avertisseur sonore (klaxon, sirène ; EN 60617 08-10-05) : il sonne quand il reçoit sa tension
   def("avertisseur", { nom: "Avertisseur sonore (klaxon, sirène)", court: "Avertisseur sonore", cat: "rec", pref: "HA", p: { nom: "", tension: "230~" }, boite: [-1.6, -3, 3.6, 3], bornes: () => deux("X1", "X2") });
   // brûleur (fioul ou gaz) et sa boîte de contrôle de flamme : commandé en 230 V (L, N) ; il prébalaye le foyer (« prevent »
@@ -294,13 +310,15 @@
   // (sur la platine, le module de l'emplacement 1 : %I1.0…%I1.15), lues par rapport à COM (au 0 V) ; une entrée analogique 4-20 mA,
   // %IW3.0 (le module analogique de l'emplacement 3 ; de 0 à 10000) : le − d'un transmetteur deux fils dont le + est au +24 V ;
   // 12 sorties à relais, %Q0.0…%Q0.11 (q0…q11 sur les folios), en trois groupes de quatre : communs C0 (%Q0.0…%Q0.3), C1 (%Q0.4…%Q0.7),
-  // C2 (%Q0.8…%Q0.11), au début de la rangée du bas
+  // C2 (%Q0.8…%Q0.11), au début de la rangée du bas. À gauche (4 décembre, comme au folio « raccordement automate ») : la sortie
+  // analogique intégrée %QW0.10, 0-10 V (%QW0 dans le programme, en volts) et son 0 V : la commande du gradateur du Ciné 3S
   const BORNES_TSX = (() => {
     const L = [{ id: "p24", x: -21, y: -6, d: "n", n: "+24V" }, { id: "m0", x: -19, y: -6, d: "n", n: "0V" }, { id: "COM", x: -17, y: -6, d: "n", n: "COM" }];
     for (let k = 0; k < 16; k++) L.push({ id: "I" + k, x: -15 + 2 * k, y: -6, d: "n", n: "%I0." + k });
     L.push({ id: "IW30", x: 18, y: -6, d: "n", n: "%IW3.0" });
     for (let g = 0; g < 3; g++) L.push({ id: "C" + g, x: -21 + 2 * g, y: 6, d: "s", n: "C" + g });
     for (let k = 0; k < 12; k++) L.push({ id: "Q" + k, x: -15 + 2 * k, y: 6, d: "s", n: "%Q0." + k });
+    L.push({ id: "AQ0", x: -24, y: 2, d: "o", n: "%QW0.10" }, { id: "AQM", x: -24, y: 4, d: "o", n: "0V" });
     return L;
   })();
   const tsx = (q) => !!q && q.modele === "tsx";
@@ -315,7 +333,7 @@
     return L;
   })();
   const twido = (q) => !!q && q.modele === "twido";
-  def("automate", { nom: "Automate programmable (API)", court: "Automate", cat: "api", pref: "API", boite: (q) => (zelio(q) ? [-16.4, -6, 16.4, 6] : tsx(q) ? [-22.4, -6, 19.4, 6] : twido(q) ? [-16.4, -6, 14.4, 6] : [-12.4, -6, 10.4, 6]), p: { nom: "", alim: "24", modele: "" },
+  def("automate", { nom: "Automate programmable (API)", court: "Automate", cat: "api", pref: "API", boite: (q) => (zelio(q) ? [-16.4, -6, 16.4, 6] : tsx(q) ? [-24, -6, 19.4, 6] : twido(q) ? [-16.4, -6, 14.4, 6] : [-12.4, -6, 10.4, 6]), p: { nom: "", alim: "24", modele: "" },
     libre: (id) => id !== "p24" && id !== "m0", bornes: (q) => (zelio(q) ? BORNES_ZELIO : tsx(q) ? BORNES_TSX : twido(q) ? BORNES_TWIDO : q && q.alim === "230" ? BORNES_API_230 : BORNES_API) });
   const BORNES_VAR = [
     { id: "L1", x: -2, y: -5, d: "n", n: "L1" }, { id: "L2", x: 0, y: -5, d: "n", n: "L2" }, { id: "L3", x: 2, y: -5, d: "n", n: "L3" }, { id: "PE", x: 4, y: -5, d: "n", n: "PE" },
@@ -444,7 +462,7 @@
   // Le pupitre opérateur (Magelis) écrit dans l'automate (repère « automate ») la consigne (°C, %MW201), l'écart de ventilation PV ↔ GV
   // (%MW202) et l'hystérésis du chauffage (%MW203), en dixièmes de °C, et affiche %MW200 : la température lue par l'automate, en
   // dixièmes de °C. exterieur, depart : °C ; public : le nombre de spectateurs (0 à 200)
-  def("salle", { nom: "Salle de spectacle : extraction, soufflage, chauffage, public (partie opérative)", court: "Salle de spectacle", cat: "po", pref: "PO", sansRot: true,
+  def("salle", { nom: "Salle de spectacle (Ciné 3S) : extraction, soufflage, chauffage, éclairage, public (partie opérative)", court: "Ciné 3S", cat: "po", pref: "PO", sansRot: true,
     boite: [-18, -12, 18, 12], p: { extraction: "M1", soufflage: "M2", chauffage: "R1,R2,R3", eclairage: "", transmetteur: "B1", automate: "", exterieur: 15, depart: 19, public: 0, consigne: 21, ecart: 1, hyst: 0.5 },
     bornes: () => [] });
 
