@@ -739,13 +739,21 @@ dialog.sc-d.sc-dim .d-corps{flex:1 1 auto;min-height:0;overflow:auto}
 .dim-res{margin:10px 0 4px;font-size:.9rem;line-height:1.55}
 .dim-res .ok,.dim-et .ok b{color:var(--good)}
 .dim-err{color:var(--bad);font-weight:600;margin:10px 0 4px}
+.dim-res .ko{color:var(--bad);font-weight:700}
+.dim-res2{margin-top:2px}
+.dim-inst{background:var(--paper-2)}
+.dim-g .dim-large{grid-column:span 2}
+.dim-sous{margin:10px 0 2px 4px;padding-left:12px;border-left:3px solid var(--rule)}
+.dim-sous>.btn{margin-top:4px}
+.dim-note tr.sous td:first-child{padding-left:22px}
+.dim-note tr.ko td:first-child{color:var(--bad);font-weight:600}
 .dim-pas summary{cursor:pointer;color:var(--accent);font-size:.88rem}
 .dim-et{margin:6px 0 0;padding-left:1.4em;font-size:.86rem;line-height:1.45}
 .dim-et li{margin:5px 0}
 .dim-et li b{display:block}
 .dim-et li.ko{color:var(--bad)}
 .dim-rep{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-@media (max-width:720px){.dim-rep{grid-template-columns:repeat(3,minmax(0,1fr))}.dim-g .dim-pose{grid-column:1/-1}}
+@media (max-width:720px){.dim-rep{grid-template-columns:repeat(3,minmax(0,1fr))}.dim-g .dim-pose,.dim-g .dim-large{grid-column:1/-1}.dim-sous{padding-left:8px;margin-left:0}}
 .dim-rep label{margin:0;font-size:.8rem;font-weight:600;color:var(--ink-2)}
 .dim-rep input{font-family:var(--f-mono)}
 .dim-rep input.ok{border-color:var(--good);background:var(--good-soft)}
@@ -1733,7 +1741,7 @@ text.ma-alerte{fill:var(--bad)}
 <dialog class="sc-d sc-prog" id="d-prog"><div class="d-tete"><h2 id="d-prog-t">Programmer l'automate</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-prog-c"></div></dialog>
 <dialog class="sc-d" id="d-dossier"><div class="d-tete"><h2>Dossier, comme un pro</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-dossier-c"></div></dialog>
 <dialog class="sc-d" id="d-nomen"><div class="d-tete"><h2>Nomenclature et bornier</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-nomen-c"></div></dialog>
-<dialog class="sc-d sc-dim" id="d-dim"><div class="d-tete"><h2 id="d-dim-t">Calcul des câbles</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-dim-c"></div></dialog>
+<dialog class="sc-d sc-dim" id="d-dim"><div class="d-tete"><h2 id="d-dim-t">Calcul de l'installation</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-dim-c"></div></dialog>
 <dialog class="sc-d sc-dim" id="d-icc"><div class="d-tete"><h2 id="d-icc-t">Courts-circuits et sélectivité</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-icc-c"></div></dialog>
 <dialog class="sc-d sc-dim" id="d-solaire"><div class="d-tete"><h2 id="d-solaire-t">Solaire, batterie et borne de recharge</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-solaire-c"></div></dialog>
 <dialog class="sc-d" id="d-fiche"><div class="d-tete"><h2>Fiche de contrôles</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-fiche-c"></div></dialog>

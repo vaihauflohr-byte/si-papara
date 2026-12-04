@@ -759,6 +759,13 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
      page (« (suite) »).
    - **le cartouche**, en bas de chaque page : le logo, le lycée, la classe ; le projet et l'installation ; le titre du
      folio ; dessiné, vérifié, date ; l'indice ; « folio n/N ».
+   - **le calcul de l'installation**, s'il est fait (point 17, une étape possible) : le **schéma unifilaire** juste après
+     le sommaire (l'alimentation et les Icc en tête ; le dessin à 0,25 mm le px au plus ; 8 départs au plus par page,
+     des pages à peu près égales, coupées entre deux départs, sans couper un tableau divisionnaire ; « → folio n » au
+     bout du jeu de barres, « folio n ← » au début de la suite) et la **note de calcul** à la fin (Ib, protection, K,
+     câble, Iz, ΔU cumulée, Icc, PdC, personnes, sélectivité ; les départs d'un tableau divisionnaire en retrait « › ») ;
+     la page de garde le dit ; la fenêtre du dossier a la case « Le mettre dans le dossier » (décochée :
+     `schema.dossier.sansCalcul`), ou, sans calcul, dit où le faire.
    La fenêtre « Dossier, comme un pro » : le projet (le titre du schéma, par défaut), l'installation, la classe, dessiné
    par (le nom de l'élève connecté, par défaut), vérifié par ; les indices (« Ajouter l'indice B » avec ce qui a changé) ;
    les folios et leur titre ; une alerte si un appareil est **à cheval sur deux folios** (à décaler de quelques pas) ; les
@@ -776,7 +783,13 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    exemples suivent les schémas du dossier de la version du labo : les boutons d'arrêt S6, S9, S12, S14 de la 3SA sont à
    fermeture (raccordement de l'automate, 2004), même si la nomenclature de 2000 leur donne un corps à ouverture : leur
    référence garde la tête de la nomenclature (ZA2BA4) avec le corps à fermeture des boutons de marche (ZA2BZ101).
-17. **Calcul des câbles** (Fichier, `dimensionnement.js`) : pour chaque départ du tableau (récepteur, triphasé ou
+17. **Calcul de l'installation** (Fichier, `dimensionnement.js` ; « Calcul des câbles » jusqu'au 3 décembre ; à la
+   demande du professeur : « quelque chose comme elec calc ou Caneco », « une étape possible, pas forcément obligatoire
+   dans Schéma simu ») : **l'installation** d'abord : l'alimentation (réseau public, avec son Icc au point de livraison,
+   10 kA par défaut ; ou poste privé : transformateur de 100 à 1 600 kVA, son ucc et ses pertes cuivre d'après le tableau
+   des transformateurs à huile, la Scc du réseau HTA, 500 MVA par défaut) et le **régime de neutre** (TT par défaut au
+   réseau public, avec la prise de terre RA et le différentiel général, 300 mA par défaut ; TN par défaut au poste
+   privé ; IT). Puis, pour chaque départ du tableau (récepteur, triphasé ou
    monophasé, puissance, cos φ, rendement, protection, longueur, façon de poser avec un petit dessin, isolant, câbles
    côte à côte, température de l'air) : **Ib**, le calibre **In**, **K = K1 × K2 × K3**, **I'z**, la **section** (tableau
    des courants admissibles, cuivre), la **chute de tension** (la section monte tant qu'elle dépasse la limite), le PE
@@ -795,8 +808,35 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    (module `schemas-dim-<id>`, colonne « Câbles » de la page « Atelier schémas » du professeur). Le professeur donne
    son propre calcul en exercice : « Professeur : donner ce calcul en exercice » (titre, puis le lien `#cables=z…` :
    les données seulement ; module `schemas-dim-p<empreinte>`). `#cables` ouvre le calcul, `#cables=pompage` un exercice.
-   Pas dans l'outil : pouvoir de coupure et longueur maximale protégée, câbles enterrés (lettre D), aluminium, neutre
-   chargé (Kn).
+   **Les courts-circuits et les personnes** (3 décembre) : chaque départ a aussi sa **courbe** (B, C, D : seuils 3-5,
+   5-10, 10-20 In) et peut avoir un **différentiel** (30 ou 300 mA). L'outil calcule, pas à pas : l'**Icc** là où est la
+   protection (méthode des impédances du guide UTE C 15-105 : réseau HTA Za = U20² / Scc, Xa = 0,995 Za, Ra = 0,1 Xa ;
+   transformateur Zt = ucc U20² / Sn, Rt = Pcu U20² / Sn², Xt = √(Zt² − Rt²) ; câble R = ρ0 L / S avec ρ0 = 0,01851 à
+   20 °C, le court-circuit le plus fort, X = 0,08 mΩ/m ; Icc = 410 / (√3 Z)) et le **pouvoir de coupure** (le premier
+   de 3, 4,5, 6, 10, 15… 150 kA au moins égal ; fusibles gG : 100 kA) ; la **protection des personnes** : TT, le
+   différentiel du départ ou le général doit couper avant 50 V (IΔn ≤ 50 / RA) ; TN, la **longueur maximale protégée**
+   (méthode conventionnelle : Lmax = 0,8 U0 S / (ρ (1 + m) Im), ρ = 0,0225, m = S / SPE, Im = 5, 10, 20 In) ; IT au
+   second défaut : × √3 / 2 sans neutre (moteurs, chauffage), × 1 / 2 avec ; un différentiel sur le départ protège
+   quand le câble est trop long ; fusibles : « la longueur se lit chez le fabricant » ; la **sélectivité** avec la
+   protection en amont (Q0, ou celle du tableau divisionnaire) : In amont ≥ 1,6 In, totale si l'Icc reste sous le seuil
+   magnétique bas de l'amont, partielle sinon (jusqu'à ce seuil). Le récepteur « **Tableau divisionnaire** » : ses
+   départs (12 au plus, un seul étage) sont dans sa carte (« Ajouter un départ dans ce tableau ») ; son câble se calcule
+   avec leur bilan (Boucherot, son ks), sa chute de tension s'ajoute à la leur, son Icc est celui de ses départs ; il
+   redevient un autre récepteur sans perdre ses départs (le temps de la page). Sous les départs : **l'installation**
+   (Icc aux bornes du transformateur ou au point de livraison, au tableau principal, aux tableaux divisionnaires ; la
+   charge du transformateur ; « À revoir : … (pouvoir de coupure, protection des personnes) » ; le pas à pas) ; le
+   **schéma unifilaire** montre le poste ou le réseau, le régime de neutre, Q0 et son PdC, l'Icc des jeux de barres, le
+   calibre, la courbe et le PdC de chaque protection, les tableaux divisionnaires et leurs départs (Q2.1…) ; la **note
+   de calcul** (une ligne par circuit : Ib, protection, K, câble, Iz, ΔU cumulée, Icc, PdC, personnes, sélectivité) ;
+   « Charger un exemple » : un atelier et son poste 250 kVA (TN), avec un tableau divisionnaire. Dans le **dossier** :
+   le schéma unifilaire après le sommaire (coupé en pages de 8 départs au plus, entre deux départs, « → folio n » au
+   bout du jeu de barres), la note de calcul à la fin ; la fenêtre du dossier a une case pour l'en retirer
+   (`schema.dossier.sansCalcul`). Les exercices (Défis, lien du professeur) demandent toujours Ib, In, K, I'z, S, ΔU :
+   les courts-circuits, la note de calcul et l'installation se montrent à la fin. Les anciens calculs se relisent
+   (source et régime par défaut).
+   Pas dans l'outil : la contrainte thermique des câbles (I²t), la sélectivité par les tables des fabricants, câbles
+   enterrés (lettre D), aluminium, plusieurs câbles par phase, neutre chargé (Kn). L'outil « Courts-circuits et
+   sélectivité » (`protections.js`) reste un exercice à part (son câble : ρ = 0,0225, sa courbe D : 10-14 In).
 18. **En direct** : quand l'élève est connecté au site, l'atelier envoie son schéma quand il change (au plus toutes les
    10 s, `pousserDirect`) avec ce qu'il fait (`infoDirect` : `quoi` « Défi 3 : … », `sim`, `n`, `f`, `doc`), et un signe de
    vie toutes les 30 s tant que la page est visible (`SIP.api.directPousser`, `supabase/direct.sql`). Il s'arrête tout seul
@@ -1111,7 +1151,7 @@ rouleaux, magasin, cellule, bacs, volet), pas des symboles.
 | `exemples.js` | les exemples et les défis, construits sur la grille (puissance à gauche, commande à droite) |
 | `dossier.js` | le **dossier, comme un pro** (3 décembre, sans accès à la page, testé en Node) : `composer(schéma, netlist, analyse, ctx)` → la page HTML du dossier (page de garde, sommaire, folios du schéma dans leur cadre avec le cartouche, renvois folio.colonne et flèches entre folios, nomenclature, bornier, entrées et sorties) ; `decouper` (les folios de 10 colonnes au plus, coupés entre deux appareils, et les bandes), `valider` (ce que garde `schema.dossier`), `titreAuto`. Le dessin des folios vient de l'éditeur (`svgZone`) |
 | `folio.js` | le **repérage du folio** et la **nomenclature** (sans accès à la page, testé en Node) : `analyser(schéma)` (colonnes, noms des équipotentielles, étiquettes des fils, renvois, nomenclature, bornier X1), `svg(schéma, analyse)` (le dessin par-dessus la feuille), `tableaux(analyse, séparateur)` (texte pour « Copier » et le CSV), `CSS` (pour les images exportées) |
-| `dimensionnement.js` | le **calcul des câbles**, sans la page (marche dans Node) : tableaux (poses, K2, K3, courants admissibles, calibres), `calculer(dim)` (arrivée et départs : Ib, In, K, I'z, section, chute de tension), `etapes` (le calcul pas à pas), `verifierChamp` (les réponses de l'élève, avec une aide), `unifilaire` (SVG), `tableaux` (HTML), `EXERCICES`, lecture sûre (`valider`) |
+| `dimensionnement.js` | le **calcul de l'installation**, sans la page (marche dans Node) : tableaux (poses, K2, K3, courants admissibles, calibres, transformateurs, pouvoirs de coupure, courbes), `source` (réseau public ou transformateur), `calculer(dim)` (arrivée, départs et départs des tableaux divisionnaires : Ib, In, K, I'z, section, chute de tension ; `protections` : Icc, pouvoir de coupure, `personnes` TT / TN / IT, `selectivite`), `etapes` et `etapesInstallation` (le calcul pas à pas), `noteCalcul` (une ligne par circuit), `verifierChamp` (les réponses de l'élève, avec une aide), `unifilaire` (SVG ; `interieur` et `pagesUnifilaire` pour le dossier), `texteInstallation` et `resumeInstallation`, `tableaux` (HTML), `EXERCICES`, `EXEMPLE`, lecture sûre (`valider`) |
 | `machine.js` | la **machine en grand et son armoire** pendant la simulation : la partie opérative redessinée en relief (barrière, chariot, cuve, tapis, tri, monte-charge, station ; depuis le 2 décembre four, surpresseur, chaudière, injection, silo, station du labo, salle de spectacle, banc Harmotris : `SCENES[type] = { cadre, dessin(pc), maj(g, pc, e) }`, ce qu'on clique porte `data-ma="po"`) et l'**armoire** remplie avec ce que le schéma contient (porte, poignée, rails, bornier ; le tableau électrique dans l'habitat) ; `demarrer(schema, E, api)` rend `true` (une machine), `"armoire"` ou `"tableau"` (seuls) ou `false` (rien à montrer) |
 | `chrono.js` | le **chronogramme** : les lignes d'après le schéma (`construire`), l'enregistrement des changements (`echantillon`, 10 min gardées), le tracé SVG, l'image PNG |
 | `editeur.js` | l'**éditeur** : dessin de la feuille, souris et doigt, clavier, historique, sauvegarde, panneau, simulation à l'écran, défis, fichiers, aide (dont « Le PID en images ») |
@@ -1655,7 +1695,10 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
   sécurité (réarmement, coup de poing) ; la borne de recharge du solaire (débranchée d'un clic) et « Q4 est ouvert » ; la
   bulle posée sur l'armoire au téléphone, l'analyseur (l'armoire s'efface au téléphone, l'afficheur à sa gauche sur PC) ;
   pas d'armoire seule en mise en service ; une machine (cuve) ; un schéma vide (pas d'armoire) ; aucune erreur.
-- `t_dossier.js` (Node, dans `/tmp/dossier`, 449 contrôles) et `e2e_dossier.py` (PC, tablette, téléphone, 48 contrôles) :
+- `t_dossier.js` (Node, dans `/tmp/dossier`, 689 contrôles depuis le 3 décembre, avec le calcul de l'installation dans
+  le dossier : unifilaire en folio 3, note de calcul en dernier, folios décalés, dessin dans son cadre, la page de garde,
+  « sansCalcul », l'unifilaire de 17 emplacements en 3 pages de 6, 6 et 5 avec les renvois « → folio n ») et
+  `e2e_dossier.py` (PC, tablette, téléphone, 52 contrôles) :
   le **dossier, comme un pro**. En Node, sur tous les exemples : autant de pages que de folios, numérotées 1 à N, chacune
   avec son cartouche « n/N » ; la page de garde et le sommaire ; chaque appareil a son folio.colonne ; tous les renvois et
   toutes les flèches au format folio.colonne (aucune flèche s'il n'y a qu'un folio) ; l'échelle lisible ; la grande
@@ -1845,7 +1888,24 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
 - `t_dim.js` (Node, dans `/tmp/dim`) : les trois exercices calculés à la main (Ib, In, K, I'z, sections, chutes de
   tension, Boucherot, cumul arrivée + départ, poste privé), désignation des câbles et PE, cas limites (plus de 630 A,
   aucune section), lecture sûre, les moteurs du schéma, la vérification des réponses et ses aides, les étapes,
-  l'unifilaire (masqué ou non), `SchemasModele.valider` qui garde le calcul ;
+  l'unifilaire (masqué ou non), `SchemasModele.valider` qui garde le calcul ; l'installation (3 décembre, 64 contrôles en
+  tout) : transformateur 400 kVA calculé à la main (Za 0,336, Zt 16,81, Rt 4,83, Xt 16,10 mΩ, Icc 13,81 kA), réseau public,
+  câble R = 0,01851 L / S, ucc et Pcu du tableau, valeurs par défaut, Lmax en TN (61 m pour 10 A C en 1,5 mm² ; 31,9 m
+  pour des prises 16 A D en 2,5 mm² : ✗, puis ✓ avec un différentiel 30 mA), IT (× 1/2 avec neutre, × √3/2 sans), TT
+  (300 mA avec RA 30 Ω ✓, RA 200 Ω ✗, 30 mA ✓), pouvoir de coupure (3,06 kA → 4,5 kA ; fusibles 100 kA), sélectivité
+  partielle jusqu'à 5 × 80 A, tableau divisionnaire (bilan avec ks, chute de tension cumulée, Icc qui baisse, sélectivité
+  avec sa protection, pas de tableau dans un tableau, sans départ : le dire), charge du transformateur, note de calcul,
+  étapes de l'installation, unifilaire, un ancien calcul relu ;
+- `e2e_installation.py` (Playwright, PC et téléphone, mode démo, 38 contrôles) : le menu (« Calcul de l'installation »,
+  « Une étape possible ») ; la section L'installation (réseau public : Icc 10 kA, TT, RA, 300 mA) ; « Charger un
+  exemple » (poste 250 kVA, TN : 8,7 kA aux bornes, 4,44 kA au tableau, le tableau atelier, rien à revoir, le pas à pas) ;
+  le tableau divisionnaire (ks, 4 départs dedans, Boucherot, Icc 0,69 kA, sélectivité « non » avec Q2) ; l'unifilaire et
+  la note de calcul (9 lignes, 4 en retrait) ; 400 kVA (ucc et Pcu suivent, 13,81 kA) ; courbe D à 60 m → « À revoir »,
+  puis le différentiel 30 mA ; TT avec RA 200 Ω, puis le général à 30 mA ; ajouter et supprimer un départ du tableau ;
+  le tableau devenu moteur puis redevenu tableau ; imprimer ; gardé et relu ; le dossier (unifilaire après le sommaire,
+  note de calcul à la fin, la case qui les retire : 2 folios de moins) ; l'exercice du professeur (54 cases, les
+  départs du tableau cachés dans l'unifilaire, rien des courts-circuits avant la fin, puis la note et l'installation) ;
+  le téléphone (rien ne déborde) ;
 - `e2e_cables.py` (Playwright, PC et téléphone, mode démo) : page libre (moteurs du schéma, résultats, pas à pas resté
   ouvert, éclairage qui passe à 2,5 mm², unifilaire, récapitulatif, gardé avec le schéma, câble d'arrivée, lien du
   professeur, supprimer en deux temps, rechargé) ; exercice de Teva connectée (cases, aides, score, reprise après

@@ -1798,7 +1798,7 @@
     else if (doc.type === "lecture") { const L = lectureParId(doc.lecture); q = "Lecture de schéma : " + (L ? L.titre : ""); }
     else if (doc.type === "service") { const C = SV && SV.casDe(doc.service); q = "Mise en service : " + (C ? C.titre : ""); }
     else q = "Schéma libre : " + (schema.titre || "Mon schéma");
-    if (dimEtat && $("d-dim") && $("d-dim").open) q += " · Calcul des câbles" + (dimEtat.exo ? " : " + dimEtat.exo.titre : "");
+    if (dimEtat && $("d-dim") && $("d-dim").open) q += (dimEtat.exo ? " · Calcul des câbles : " + dimEtat.exo.titre : " · Calcul de l'installation");
     return q.slice(0, 160);
   }
   const infoDirect = () => ({ quoi: quoiDirect(), sim: !!sim, n: schema.pieces.length, f: schema.fils.length, doc: doc.type });
@@ -3618,7 +3618,7 @@
         <button type="button" data-f="nomenclature"><span><b>Nomenclature et bornier</b><small>La liste des appareils (repère, désignation, caractéristiques, colonnes) et le bornier X1 des appareils du terrain</small></span></button>
         ${PT ? `<button type="button" data-f="icc"><span><b>Courts-circuits et sélectivité</b><small>Le courant de court-circuit au TGBT et au tableau, les pouvoirs de coupure, les courbes de déclenchement de deux disjoncteurs</small></span></button>` : ""}
         ${SO ? `<button type="button" data-f="solaire"><span><b>Solaire, batterie et borne de recharge</b><small>Une journée d'autoconsommation : production, consommation, batterie, recharge des voitures, et le schéma de l'installation</small></span></button>` : ""}
-        <button type="button" data-f="cables"><span><b>Calcul des câbles</b><small>Pour chaque départ du tableau : la protection, la section du câble et la chute de tension, pas à pas, et le schéma unifilaire</small></span></button>
+        <button type="button" data-f="cables"><span><b>Calcul de l'installation</b><small>Une étape possible : bilan des puissances, câbles, chute de tension, courts-circuits, protection des personnes, sélectivité, schéma unifilaire et note de calcul</small></span></button>
         <button type="button" data-f="completer"><span><b>Préparer un schéma à compléter (professeur)</b><small>Le schéma juste, puis ce que l'élève doit faire : la vérification rejoue un essai sur ton corrigé, et leur note t'arrive</small></span></button>
         <button type="button" data-f="preparer"><span><b>Préparer un dépannage (professeur)</b><small>Cache une panne dans ce schéma, puis donne le lien aux élèves : tous la même panne, et leur note t'arrive</small></span></button>
       </div>
@@ -3739,7 +3739,8 @@
     const champ = (id, lab, v, ph, max) => `<label>${lab}<input type="text" id="${id}" value="${esc(v)}" placeholder="${esc(ph || "")}" maxlength="${max || 80}" autocomplete="off"></label>`;
     const I = D.indices, suivant = String.fromCharCode(Math.min(90, (I.length ? I[I.length - 1].i.charCodeAt(0) : 64) + 1)), bandes = r.folios.some((f) => f.bande);
     const coupes = [...new Set(r.coupes.map((c) => c.ref))];
-    $("d-dossier-c").innerHTML = `<p class="discret">Le dossier de ton schéma, comme celui d'un professionnel : la page de garde, le sommaire, ${r.folios.length} folio${r.folios.length > 1 ? "s" : ""} de schéma (chacun dans son cadre, avec ses colonnes et son cartouche ; les renvois au format folio.colonne), la nomenclature, le bornier${schema.pieces.some((p) => p.type === "automate") ? ", les entrées et sorties de l'automate" : ""}. En tout <b>${r.N} folios</b>, en A4 paysage.</p>
+    const aCalcul = !!(schema.dim && Array.isArray(schema.dim.departs) && schema.dim.departs.length);
+    $("d-dossier-c").innerHTML = `<p class="discret">Le dossier de ton schéma, comme celui d'un professionnel : la page de garde, le sommaire, ${r.folios.length} folio${r.folios.length > 1 ? "s" : ""} de schéma (chacun dans son cadre, avec ses colonnes et son cartouche ; les renvois au format folio.colonne), la nomenclature, le bornier${schema.pieces.some((p) => p.type === "automate") ? ", les entrées et sorties de l'automate" : ""}${r.calcul ? ", le schéma unifilaire et la note de calcul de l'installation" : ""}. En tout <b>${r.N} folios</b>, en A4 paysage.</p>
       <h3>Le cartouche</h3>
       <div class="do-form">${champ("do-projet", "Projet", D.projet, "Le titre du schéma")}${champ("do-client", "Installation, lieu", D.client, "Ex. : station de pompage du lycée")}${champ("do-classe", "Classe", D.classe, "Ex. : BTS 2", 40)}${champ("do-dessine", "Dessiné par", D.dessine, "Ton nom", 40)}${champ("do-verifie", "Vérifié par", D.verifie, "Le professeur", 40)}</div>
       <h3>Les indices <span class="discret">(une lettre à chaque modification du schéma)</span></h3>
@@ -3749,6 +3750,9 @@
       <p class="discret">Un folio montre 10 colonnes de la feuille au plus (le <b>Repérage</b> les numérote) : le dossier coupe entre deux appareils, jamais au milieu d'un appareil${bandes ? ", et ta feuille est coupée en bandes parce qu'elle est haute" : ""}. Pour mettre la puissance, la commande et l'automate sur des folios différents, place-les dans des colonnes différentes. Le titre de chaque folio se change ici.</p>
       <ul class="do-folios">${r.folios.map((f) => `<li><b>Folio ${f.n}</b><span>colonnes ${f.colonnes[0]} à ${f.colonnes[1]}${bandes ? `, bande ${f.bande + 1}` : ""}</span><input type="text" data-folio="${esc(f.cle)}" value="${esc(D.folios[f.cle] || "")}" placeholder="${esc(f.titreAuto)}" maxlength="40" aria-label="Titre du folio ${f.n}"></li>`).join("")}</ul>
       ${coupes.length ? `<p class="do-alerte"><b>À cheval sur deux folios :</b> ${coupes.map(esc).join(", ")}. Décale-${coupes.length > 1 ? "les" : "le"} de quelques pas pour qu'${coupes.length > 1 ? "ils tiennent" : "il tienne"} sur un seul folio.</p>` : ""}
+      <h3>Le calcul de l'installation</h3>
+      ${aCalcul ? `<label class="dim-case"><input type="checkbox" id="do-calcul"${D.sansCalcul ? "" : " checked"}> Le mettre dans le dossier : le schéma unifilaire (après le sommaire) et la note de calcul (à la fin)</label>`
+        : `<p class="discret">Une étape possible, pas obligatoire : Fichier → <b>Calcul de l'installation</b> (bilan des puissances, câbles, courts-circuits, protection des personnes, sélectivité). Une fois fait, son schéma unifilaire et sa note de calcul entrent dans le dossier.</p>`}
       <details class="do-refs"><summary>Références fabricant <span class="discret">(dans la nomenclature, ${A.nomenclature.length} repère${A.nomenclature.length > 1 ? "s" : ""})</span></summary>
         <div class="nomen-defil"><table class="nomen"><thead><tr><th>Repère</th><th>Désignation</th><th>Référence fabricant</th></tr></thead><tbody>${A.nomenclature.map((n) => `<tr><td>${esc(n.ref)}</td><td>${esc(n.designation)}</td><td><input type="text" data-ref="${esc(n.ref)}" value="${esc(D.refs[n.ref] || "")}" placeholder="Ex. : LC1D09BD" maxlength="80" aria-label="Référence de ${esc(n.ref)}"></td></tr>`).join("")}</tbody></table></div></details>
       <div class="rang"><button class="btn" type="button" id="do-ouvrir">Voir le dossier, l'imprimer ou l'enregistrer en PDF</button></div>
@@ -3758,10 +3762,12 @@
       const folios = {}, refs = {};
       for (const i of C.querySelectorAll("[data-folio]")) if (i.value.trim()) folios[i.dataset.folio] = i.value;
       for (const i of C.querySelectorAll("[data-ref]")) if (i.value.trim()) refs[i.dataset.ref] = i.value;
-      return DO.valider({ projet: $("do-projet").value, client: $("do-client").value, classe: $("do-classe").value, dessine: $("do-dessine").value, verifie: $("do-verifie").value, indices: I, folios, refs });
+      return DO.valider({ projet: $("do-projet").value, client: $("do-client").value, classe: $("do-classe").value, dessine: $("do-dessine").value, verifie: $("do-verifie").value, indices: I, folios, refs,
+        sansCalcul: $("do-calcul") ? !$("do-calcul").checked : D.sansCalcul === true });
     };
     const garderDossier = () => { schema.dossier = formulaire(); sauverBientot(); };
     for (const i of C.querySelectorAll("input")) if (i.id !== "do-modif") i.addEventListener("change", garderDossier);
+    if ($("do-calcul")) $("do-calcul").addEventListener("change", () => { const y = C.scrollTop; ouvrirDossier(); C.scrollTop = y; });   // le nombre de folios change
     $("do-indice").onclick = () => {
       const m = $("do-modif").value.trim(); if (!m) { toast("Écris d'abord ce qui a changé."); $("do-modif").focus(); return; }
       I.push({ i: suivant, date: aujourdhui(), modif: m, par: $("do-dessine").value.trim() }); garderDossier(); ouvrirDossier(); toast(`Indice ${suivant} ajouté.`);
@@ -3779,20 +3785,32 @@
     w.document.open(); w.document.write(r.html); w.document.close();
   }
   /* ---------- calcul des câbles (dimensionnement.js) : Ib, In, K, I'z, section, chute de tension, schéma unifilaire ----------
-     page libre (Fichier → Calcul des câbles) : le calcul est gardé avec le schéma (schema.dim) ;
+     page libre (Fichier → Calcul de l'installation, une étape possible) : le calcul est gardé avec le schéma (schema.dim) ; il
+     ajoute la source et le régime de neutre, les courts-circuits, les personnes, la sélectivité, les tableaux divisionnaires ;
      exercice (Défis, ou lien du professeur #cables=…) : les données sont fixées, l'élève calcule et « Vérifier » ; chaque
      résultat compte à sa première réponse (« Voir le calcul » : ce qui n'est pas encore trouvé ne compte plus) ; à la fin,
      la note part dans le suivi (module schemas-dim-<id>), une fois. */
   const DI = window.SchemasDim || null;
   let dimEtat = null;
   const exoDim = (id) => { const x = DI && DI.EXERCICES.find((e) => e.id === id); return x ? { id: x.id, titre: x.titre, dim: x.dim } : null; };
-  const NOMS_REC = { moteur: "Moteur", chauffage: "Chauffage", eclairage: "Éclairage", autre: "Départ" };
+  const NOMS_REC = { moteur: "Moteur", chauffage: "Chauffage", eclairage: "Éclairage", autre: "Départ", td: "Tableau divisionnaire" };
+  // les circuits à calculer : l'arrivée, les départs, et ceux de chaque tableau divisionnaire (parent : l'id de leur tableau) ;
+  // c : le circuit tel qu'il se calcule (un tableau divisionnaire : un départ « autre » triphasé, son Ib vient du bilan) ; d : le départ tel qu'il est réglé
   function circuitsDim(E) {
     const R = E.res, L = [];
-    if (E.dim.arrivee) L.push({ cle: "a", nom: "Câble d'arrivée", c: Object.assign({ recepteur: "autre", phases: 3 }, E.dim.arrivee), r: R.arrivee, arrivee: true, i: -1 });
-    E.dim.departs.forEach((d, i) => L.push({ cle: d.id, nom: d.nom, c: d, r: R.departs[i], arrivee: false, i }));
+    if (E.dim.arrivee) L.push({ cle: "a", nom: "Câble d'arrivée", c: Object.assign({ recepteur: "autre", phases: 3 }, E.dim.arrivee), r: R.arrivee, arrivee: true, bilan: R.bilan, i: -1 });
+    E.dim.departs.forEach((d, i) => {
+      const r = R.departs[i];
+      if (d.recepteur !== "td") { L.push({ cle: d.id, nom: d.nom, c: d, r, arrivee: false, i }); return; }
+      L.push({ cle: d.id, nom: d.nom, c: Object.assign({}, d, { recepteur: "autre", phases: 3 }), d, r, arrivee: false, td: true, bilan: r && r.bilan, i });
+      d.sous.forEach((x, k) => L.push({ cle: x.id, nom: `${x.nom} (${d.nom})`, c: x, r: r && r.sous ? r.sous[k] : null, arrivee: false, parent: d.id, i, k }));
+    });
     return L;
   }
+  // tous les départs, ceux des tableaux divisionnaires compris ; un id libre
+  const tousDim = () => dimEtat.dim.departs.reduce((a, d) => a.concat([d], d.sous || []), []);
+  const idLibreDim = (p) => { const S = new Set(tousDim().map((d) => d.id)); let n = 1; while (S.has(p + n)) n++; return p + n; };
+  const texteInstDim = (d) => DI.texteInstallation(d);   // l'alimentation, en une phrase
   const justeDim = (k) => DI.CHAMPS.every((ch) => dimEtat.verif[k] && dimEtat.verif[k][ch.k] && dimEtat.verif[k][ch.k].ok);
   const finiDim = (k) => !!dimEtat.vu[k] || justeDim(k);
   function ouvrirDim(exo) {
@@ -3803,7 +3821,7 @@
     } else dimEtat = { exo: null, dim: DI.valider(schema.dim) || DI.nouveau(), rep: {}, premier: {}, vu: {}, verif: {}, ouverts: {} };
     dimEtat.res = DI.calculer(dimEtat.dim);
     if (exo) verifierDim(true);
-    $("d-dim-t").textContent = exo ? "Câbles : " + exo.titre : "Calcul des câbles";
+    $("d-dim-t").textContent = exo ? "Câbles : " + exo.titre : "Calcul de l'installation";
     rendreDim(); ouvrirDialogue("d-dim");
     $("d-dim-c").scrollTop = 0; directMarquer();
   }
@@ -3830,7 +3848,7 @@
       if (!x.r) continue;
       const rep = E.rep[x.cle] || {}, V = (E.verif[x.cle] = {});
       for (const ch of DI.CHAMPS) {
-        const v = (V[ch.k] = DI.verifierChamp(x.r, ch.k, rep[ch.k], x.arrivee));
+        const v = (V[ch.k] = DI.verifierChamp(x.r, ch.k, rep[ch.k], x.arrivee || x.td));
         if (!silencieux && v.ok !== null && !E.vu[x.cle] && !E.fin) {
           const p = (E.premier[x.cle] = E.premier[x.cle] || {});
           if (!p[ch.k]) p[ch.k] = { ok: v.ok, v: String(rep[ch.k]).slice(0, 20) };
@@ -3871,68 +3889,113 @@
       expire: "Ta connexion au site a expiré : reconnecte-toi pour que ta note parte.", erreur: "Le site ne répond pas : ta note n'est pas partie.", "en cours": "Envoi de ta note…" };
     z.innerHTML = `<b>Terminé : ${nf(E.note)}/20</b> (${E.pts} résultat${E.pts > 1 ? "s" : ""} juste${E.pts > 1 ? "s" : ""} du premier coup sur ${E.tot}). ${ENV[E.envoi] || ""}`;
   }
-  function voirDim(i, k) { const E = dimEtat; if (!E.exo || E.fin) return true; const c = i < 0 ? "a" : E.dim.departs[i] && E.dim.departs[i].id; return !!(E.vu[c] || (E.verif[c] && E.verif[c][k] && E.verif[c][k].ok)); }
+  function voirDim(i, k, id) { const E = dimEtat; if (!E.exo || E.fin) return true; const c = id || (i < 0 ? "a" : E.dim.departs[i] && E.dim.departs[i].id); return !!(E.vu[c] || (E.verif[c] && E.verif[c][k] && E.verif[c][k].ok)); }
   function recapDim() {
-    const L = circuitsDim(dimEtat).filter((x) => x.r && x.r.S != null);
-    if (!L.length) return "";
-    return `<div class="nomen-defil"><table class="nomen"><thead><tr><th>Circuit</th><th>Ib</th><th>Protection</th><th>K</th><th>Câble (cuivre)</th><th>Iz</th><th>ΔU</th></tr></thead><tbody>${L.map((x) => { const r = x.r;
-      return `<tr><td>${esc(x.nom)}</td><td class="n">${nf(r.Ib, 1)} A</td><td class="n">${nf(r.In)} A${r.prot === "fus" ? " gG" : ""}</td><td class="n">${nf(r.K, 2)}</td><td class="n">${esc(DI.conducteurs(x.c, r))} mm² · ${nf(x.c.L, 0)} m</td><td class="n">${nf(r.Iz, 1)} A</td><td class="n">${nf(r.dUp, 2)} %${r.amont ? ` (${nf(r.total, 2)} % en tout)` : ""}</td></tr>`; }).join("")}</tbody></table></div>`;
+    const N = DI.noteCalcul(dimEtat.dim, dimEtat.res);
+    if (!N.some((x) => !x.erreur)) return "";
+    return `<div class="nomen-defil"><table class="nomen dim-note"><thead><tr><th>Circuit</th><th>Ib</th><th>Protection</th><th>K</th><th>Câble (cuivre)</th><th>Iz</th><th>ΔU cumulée</th><th>Icc</th><th>Pouvoir de coupure</th><th>Personnes</th><th>Sélectivité</th></tr></thead><tbody>${N.map((x) => x.erreur
+      ? `<tr class="ko${x.sous ? " sous" : ""}"><td>${esc(x.nom)}</td><td colspan="10">${esc(x.erreur)}</td></tr>`
+      : `<tr class="${x.ok ? "" : "ko"}${x.sous ? " sous" : ""}"><td>${esc(x.nom)}</td><td class="n">${x.ib} A</td><td class="n">${esc(x.prot)}</td><td class="n">${x.k}</td><td class="n">${esc(x.cable)}</td><td class="n">${x.iz} A</td><td class="n">${x.du} %</td><td class="n">${x.icc ? x.icc + " kA" : ""}</td><td class="n">${esc(x.pdc)}</td><td>${esc(x.pers)}</td><td>${esc(x.selec)}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+  // l'installation : les Icc (origine, tableau principal, tableaux divisionnaires), la charge du transformateur, ce qui est à revoir, le pas à pas
+  function instDimHtml() {
+    const E = dimEtat, R = E.res, d = E.dim; if (!d.departs.length) return "";
+    const N = DI.noteCalcul(d, R), revoir = N.filter((x) => x.erreur || !x.ok);
+    const tds = d.departs.map((x, i) => (x.recepteur === "td" && R.departs[i] && R.departs[i].iccTD != null ? `${esc(x.nom)} ${nf(R.departs[i].iccTD, 2)} kA` : "")).filter(Boolean);
+    const L = [`<b>Icc ${d.origine === "prive" ? "aux bornes du transformateur" : "au point de livraison"}</b> ${nf(R.icc0, 2)} kA`];
+    if (R.arrivee && R.arrivee.S != null) L.push(`<b>au tableau principal</b> ${nf(R.iccTab, 2)} kA`);
+    if (tds.length) L.push(`<b>aux tableaux divisionnaires</b> ${tds.join(" ; ")}`);
+    if (R.charge != null) L.push(`<b>Charge du transformateur</b> ${nf(R.Sappelee / 1000, 1)} kVA sur ${R.Sn} kVA (${nf(100 * R.charge, 0)} %) ${R.charge > 1 ? '<span class="ko">✗</span>' : '<span class="ok">✓</span>'}`);
+    const pourquoi = (x) => (x.erreur ? "pas de solution" : [/✗/.test(x.pdc) ? "pouvoir de coupure" : "", /✗/.test(x.pers) ? "protection des personnes" : ""].filter(Boolean).join(", "));
+    const E2 = DI.etapesInstallation(d, R);
+    return `<h3>L'installation : les courts-circuits</h3><p class="dim-res">${L.join(" · ")}</p>
+      ${revoir.length ? `<p class="dim-err">À revoir : ${revoir.map((x) => `${esc(x.nom)} (${esc(pourquoi(x))})`).join(" ; ")}</p>` : `<p class="dim-res"><span class="ok">✓</span> Rien à revoir dans ces calculs.</p>`}
+      <details class="dim-pas" data-pas="inst"${E.ouverts && E.ouverts.inst ? " open" : ""}><summary>Le calcul pas à pas</summary><ol class="dim-et">${E2.map((x) => `<li${x.ok === true ? ' class="ok"' : x.ok === false ? ' class="ko"' : ""}><b>${esc(x.t)}</b>${esc(x.f)}</li>`).join("")}</ol></details>`;
   }
   function etapesDim(x, ouvert) {
-    const L = x.r ? DI.etapes(x.c, x.r, x.arrivee ? dimEtat.res.bilan : null) : [];
+    const L = x.r ? DI.etapes(x.c, x.r, x.bilan || null) : [];
     return L.length ? `<details class="dim-pas" data-pas="${esc(x.cle)}"${ouvert ? " open" : ""}><summary>Le calcul pas à pas</summary><ol class="dim-et">${L.map((s) => `<li${s.ok === true ? ' class="ok"' : s.ok === false ? ' class="ko"' : ""}><b>${esc(s.t)}</b>${esc(s.f)}</li>`).join("")}</ol></details>` : "";
+  }
+  function protDim(r) {
+    if (!r || r.icc == null) return "";
+    const P = r.pers || {}, S = r.selec, m = (ok) => (ok ? ' <span class="ok">✓</span>' : ' <span class="ko">✗</span>');
+    const pers = P.regime === "TT" ? (P.idn ? `différentiel ${P.idn} mA${P.parDepart ? "" : " (général)"}${m(P.ok)}` : `pas de différentiel${m(false)}`)
+      : P.fusible ? (P.parDdr ? `différentiel du départ${m(true)}` : "fusibles : longueur à lire chez le fabricant")
+      : P.Lmax != null ? `Lmax ${nf(P.Lmax, 0)} m${P.parDdr && P.Lmax < r.L ? " (le différentiel protège)" : ""}${m(P.ok)}` : "";
+    const sel = !S ? "" : ` · <b>Sélectivité</b> avec ${esc(r.amontProt.nom)} : ${S.type === "totale" ? "totale" + m(true) : S.type === "partielle" ? `partielle (jusqu'à ${nf(S.ImA / 1000, 2)} kA)` : S.type === "non" ? "non" + m(false) : "à vérifier (fusibles et disjoncteur)"}`;
+    return `<p class="dim-res dim-res2"><b>Icc</b> ${nf(r.icc, 2)} kA · <b>Pouvoir de coupure</b> ${r.pdc ? nf(r.pdc) + " kA" + (r.prot === "fus" ? " (gG)" : "") : "plus de 150 kA"}${m(r.pdcOk)} · <b>Personnes</b> (${esc(P.regime || "")}) ${pers}${sel}</p>`;
   }
   function resultatDim(x, ouvert) {
     const r = x.r;
-    if (!r) return `<p class="discret">Ajoute des départs : le câble d'arrivée se calcule avec le bilan de leurs puissances.</p>`;
+    if (!r) return `<p class="discret">Ajoute des départs : ${x.arrivee ? "le câble d'arrivée" : "ce câble"} se calcule avec le bilan de leurs puissances.</p>`;
     if (r.S == null) return `<p class="dim-err">${esc(r.erreurs[0] || "Calcul impossible.")}</p>${etapesDim(x, ouvert)}`;
-    return `<p class="dim-res"><b>Ib</b> ${nf(r.Ib, 1)} A · <b>In</b> ${nf(r.In)} A${r.prot === "fus" ? " gG" : ""} · <b>K</b> ${nf(r.K, 2)} · <b>I'z</b> ${nf(r.Izp, 1)} A · <b>S</b> ${nf(r.S)} mm² <span class="discret">(${esc(DI.conducteurs(x.c, r))})</span> · <b>ΔU</b> ${nf(r.dUp, 2)} %${r.amont ? ` <span class="discret">(${nf(r.total, 2)} % avec l'arrivée)</span>` : ""} <span class="ok">✓ ≤ ${nf(r.lim)} %</span></p>${etapesDim(x, ouvert)}`;
+    return `<p class="dim-res"><b>Ib</b> ${nf(r.Ib, 1)} A · <b>In</b> ${nf(r.In)} A${r.prot === "fus" ? " gG" : ""} · <b>K</b> ${nf(r.K, 2)} · <b>I'z</b> ${nf(r.Izp, 1)} A · <b>S</b> ${nf(r.S)} mm² <span class="discret">(${esc(DI.conducteurs(x.c, r))})</span> · <b>ΔU</b> ${nf(r.dUp, 2)} %${r.amont ? ` <span class="discret">(${nf(r.total, 2)} % avec l'arrivée)</span>` : ""} <span class="ok">✓ ≤ ${nf(r.lim)} %</span></p>${protDim(r)}${etapesDim(x, ouvert)}`;
   }
   function rendreDim() {
     const E = dimEtat, exo = !!E.exo, C = $("d-dim-c"); E.res = DI.calculer(E.dim);
     const opt = (o, v) => Object.keys(o).map((k) => `<option value="${esc(k)}"${String(k) === String(v) ? " selected" : ""}>${esc(o[k])}</option>`).join("");
     const optL = (L, v, f) => L.map((x) => `<option value="${x}"${String(x) === String(v) ? " selected" : ""}>${esc(f ? f(x) : x)}</option>`).join("");
     const poses = {}; for (const p of DI.POSES) poses[p.id] = p.texte;
-    const champs = (c, arr) => `<div class="dim-g">
-        ${arr ? `<label>Simultanéité ks<input type="number" inputmode="decimal" data-k="ks" min="0.1" max="1" step="0.05" value="${c.ks}"></label>` : `<label>Récepteur<select data-k="recepteur">${opt(DI.RECEPTEURS, c.recepteur)}</select></label>
-        <label>Alimentation<select data-k="phases">${opt({ 3: "Triphasé 400 V", 1: "Monophasé 230 V" }, c.phases)}</select></label>
+    const recSous = {}; for (const k of Object.keys(DI.RECEPTEURS)) if (k !== "td") recSous[k] = DI.RECEPTEURS[k];   // un seul étage de tableaux
+    const COURBES_T = { B: "B (3 à 5 In)", C: "C (5 à 10 In)", D: "D (10 à 20 In)" }, DDR_T = { 0: "Aucun", 30: "30 mA", 300: "300 mA" };
+    const ks = (c) => `<label>Simultanéité ks<input type="number" inputmode="decimal" data-k="ks" min="0.1" max="1" step="0.05" value="${c.ks}"></label>`;
+    const champs = (c, arr, sous) => `<div class="dim-g">
+        ${arr ? ks(c) : `<label>Récepteur<select data-k="recepteur">${opt(sous ? recSous : DI.RECEPTEURS, c.recepteur)}</select></label>
+        ${c.recepteur === "td" ? ks(c) : `<label>Alimentation<select data-k="phases">${opt({ 3: "Triphasé 400 V", 1: "Monophasé 230 V" }, c.phases)}</select></label>
         <label>Puissance (kW)<input type="number" inputmode="decimal" data-k="P" min="0" step="0.1" value="${c.P}"></label>
         ${c.recepteur === "chauffage" ? "" : `<label>cos φ<input type="number" inputmode="decimal" data-k="cos" min="0.1" max="1" step="0.01" value="${c.cos}"></label>`}
-        ${c.recepteur === "moteur" ? `<label>Rendement η<input type="number" inputmode="decimal" data-k="eta" min="0.1" max="1" step="0.01" value="${c.eta}"></label>` : ""}`}
+        ${c.recepteur === "moteur" ? `<label>Rendement η<input type="number" inputmode="decimal" data-k="eta" min="0.1" max="1" step="0.01" value="${c.eta}"></label>` : ""}`}`}
         <label>Protection<select data-k="prot">${opt(DI.PROTS, c.prot)}</select></label>
+        ${c.prot === "disj" ? `<label>Courbe<select data-k="courbe">${opt(COURBES_T, c.courbe)}</select></label>` : ""}
+        ${arr ? "" : `<label>Différentiel<select data-k="ddr">${opt(DDR_T, c.ddr)}</select></label>`}
         <label>Longueur du câble (m)<input type="number" inputmode="decimal" data-k="L" min="0" step="1" value="${c.L}"></label>
         <label class="dim-pose">Façon de poser<span class="dim-pose-l"><select data-k="pose">${opt(poses, c.pose)}</select><span class="dim-ico">${DI.iconePose(c.pose)}</span></span></label>
         <label>Isolant<select data-k="isolant">${opt({ PR: "PR", PVC: "PVC" }, c.isolant)}</select></label>
         <label>Câbles côte à côte<select data-k="voisins">${optL(DI.VOISINS, c.voisins)}</select></label>
         <label>Température de l'air<select data-k="temp">${optL(DI.TEMPS, c.temp, (t) => t + " °C")}</select></label></div>`;
-    const donnees = (c, arr) => `<p class="dim-donnees"><span class="dim-ico">${DI.iconePose(c.pose)}</span>${arr ? `Tous les départs ci-dessous (bilan de Boucherot), simultanéité ks = ${nf(c.ks, 2)}`
-        : `${NOMS_REC[c.recepteur]} ${c.phases === 3 ? "triphasé 400\u00a0V" : "monophasé 230\u00a0V"} · ${nf(c.P, 2)}\u00a0kW${c.recepteur === "moteur" ? ` (puissance utile) · η = ${nf(c.eta, 2)}` : ""}${c.recepteur === "chauffage" ? "" : ` · cos φ = ${nf(c.cos, 2)}`}`}
-        · ${c.prot === "fus" ? "fusibles gG" : "disjoncteur"} · câble de ${nf(c.L, 0)}\u00a0m · ${esc(DI.POSE[c.pose].texte.toLowerCase())} · isolant ${c.isolant} · ${c.voisins} câble${c.voisins > 1 ? "s" : ""} côte à côte · ${c.temp}\u00a0°C</p>`;
+    const donnees = (c, arr, td) => `<p class="dim-donnees"><span class="dim-ico">${DI.iconePose(c.pose)}</span>${arr ? `Tous les départs ci-dessous (bilan de Boucherot), simultanéité ks = ${nf(c.ks, 2)}`
+        : td ? `Tableau divisionnaire : tous ses départs ci-dessous (bilan de Boucherot), simultanéité ks = ${nf(c.ks, 2)}`
+        : `${NOMS_REC[c.recepteur]} ${c.phases === 3 ? "triphasé 400 V" : "monophasé 230 V"} · ${nf(c.P, 2)} kW${c.recepteur === "moteur" ? ` (puissance utile) · η = ${nf(c.eta, 2)}` : ""}${c.recepteur === "chauffage" ? "" : ` · cos φ = ${nf(c.cos, 2)}`}`}
+        · ${c.prot === "fus" ? "fusibles gG" : "disjoncteur courbe " + c.courbe}${c.ddr ? ` · différentiel ${c.ddr} mA` : ""} · câble de ${nf(c.L, 0)} m · ${esc(DI.POSE[c.pose].texte.toLowerCase())} · isolant ${c.isolant} · ${c.voisins} câble${c.voisins > 1 ? "s" : ""} côte à côte · ${c.temp} °C</p>`;
     const reponses = (k) => {
       const rep = E.rep[k] || {}, V = E.verif[k] || {}, fige = !!(E.vu[k] || E.fin);
       return `<div class="dim-rep">${DI.CHAMPS.map((ch) => { const v = V[ch.k], ok = v && v.ok;
         return `<label>${esc(ch.nom)}${ch.unite ? ` (${ch.unite})` : ""}<input inputmode="decimal" autocomplete="off" data-r="${ch.k}" value="${esc(rep[ch.k] || "")}"${v && v.ok !== null ? ` class="${ok ? "ok" : "ko"}"` : ""}${fige || ok ? " readonly" : ""}></label>`; }).join("")}</div>
         <ul class="dim-aides">${DI.CHAMPS.filter((ch) => !fige && V[ch.k] && V[ch.k].ok === false && V[ch.k].aide).map((ch) => `<li><b>${esc(ch.nom)}</b> : ${esc(V[ch.k].aide)}</li>`).join("")}</ul>`;
     };
+    const CIR = circuitsDim(E);
     const carte = (x) => {
-      const k = x.cle, fait = exo && finiDim(k);
-      const tete = exo || x.arrivee ? `<b>${esc(x.nom)}</b>${exo ? `<span class="dim-etat">${fait ? (justeDim(k) ? "Juste ✓" : "Corrigé") : ""}</span>` : ""}`
-        : `<input class="dim-nom" data-k="nom" maxlength="40" value="${esc(x.c.nom)}" aria-label="Nom du départ"><button class="btn sec dim-x" type="button" data-x="${esc(k)}" aria-label="Supprimer ce départ">×</button>`;
+      const k = x.cle, fait = exo && finiDim(k), cf = x.d || x.c;   // cf : le départ tel qu'il est réglé (un tableau divisionnaire reste « td »)
+      const tete = exo || x.arrivee ? `<b>${esc(x.parent ? x.c.nom : x.nom)}</b>${exo ? `<span class="dim-etat">${fait ? (justeDim(k) ? "Juste ✓" : "Corrigé") : ""}</span>` : ""}`
+        : `<input class="dim-nom" data-k="nom" maxlength="40" value="${esc(cf.nom)}" aria-label="${x.parent ? "Nom du départ de ce tableau" : "Nom du départ"}"><button class="btn sec dim-x" type="button" data-x="${esc(k)}" aria-label="Supprimer ce départ">×</button>`;
       const bas = !exo ? `<div class="dim-r" id="dim-r-${esc(k)}">${resultatDim(x, E.ouverts[k])}</div>`
         : reponses(k) + (E.vu[k] || E.fin || justeDim(k) ? `<div class="dim-r">${resultatDim(x, !justeDim(k))}</div>` : `<div class="dim-voir"><button class="btn-lien" type="button" data-voir="${esc(k)}">Voir le calcul</button></div>`);
-      return `<section class="dim-c${fait ? " juste" : ""}" data-c="${esc(k)}"><div class="dim-t">${tete}</div>${exo ? donnees(x.c, x.arrivee) : champs(x.c, x.arrivee)}${bas}</section>`;
+      const fils = x.td ? `<div class="dim-sous">${CIR.filter((y) => y.parent === k).map(carte).join("")}${exo ? "" : `<button class="btn sec" type="button" data-ajout-td="${esc(k)}">Ajouter un départ dans ce tableau</button>`}</div>` : "";
+      return `<section class="dim-c${fait ? " juste" : ""}${x.td ? " dim-td" : ""}" data-c="${esc(k)}"><div class="dim-t">${tete}</div>${exo ? donnees(x.c, x.arrivee, x.td) : champs(cf, x.arrivee, !!x.parent)}${bas}${fils}</section>`;
     };
+    const S0 = E.dim.source, prive = E.dim.origine === "prive";
+    const inst = exo ? `<p class="dim-donnees"><b>Alimentation</b> : ${esc(texteInstDim(E.dim))} Chute de tension permise : ${esc(DI.ORIGINES[E.dim.origine].replace(/^[^(]*\(|\)$/g, ""))}.</p>`
+      : `<section class="dim-c dim-inst"><div class="dim-t"><b>L'installation</b></div><div class="dim-g">
+        <label class="dim-large">Alimentation du tableau<select id="dim-origine">${opt(DI.ORIGINES, E.dim.origine)}</select></label>
+        ${prive ? `<label>Transformateur<select id="dim-sn">${DI.TRANSFOS.map((t) => `<option value="${t.sn}"${t.sn === S0.sn ? " selected" : ""}>${t.sn} kVA</option>`).join("")}</select></label>
+        <label>ucc (%)<input type="number" inputmode="decimal" id="dim-ucc" min="2" max="10" step="0.5" value="${S0.ucc}"></label>
+        <label>Pertes cuivre Pcu (W)<input type="number" inputmode="decimal" id="dim-pcu" min="100" max="60000" step="50" value="${S0.pcu}"></label>
+        <label>Réseau HTA : Scc (MVA)<input type="number" inputmode="decimal" id="dim-scc" min="20" max="2000" step="10" value="${S0.scc}"></label>`
+        : `<label>Icc au point de livraison (kA)<input type="number" inputmode="decimal" id="dim-icc" min="0.5" max="100" step="0.5" value="${S0.icc}"></label>`}
+        <label class="dim-large">Régime de neutre (schéma de liaison à la terre)<select id="dim-neutre">${opt(DI.NEUTRES, E.dim.neutre)}</select></label>
+        ${E.dim.neutre === "TT" ? `<label>Prise de terre RA (Ω)<input type="number" inputmode="decimal" id="dim-ra" min="0.1" max="2000" step="1" value="${E.dim.ra}"></label>
+        <label>Différentiel général<select id="dim-ddr">${DI.DDRS.map((x) => `<option value="${x}"${x === E.dim.ddr ? " selected" : ""}>${x ? x + " mA" : "Aucun"}</option>`).join("")}</select></label>` : ""}</div>
+        <label class="dim-case"><input type="checkbox" id="dim-arr"${E.dim.arrivee ? " checked" : ""}> Câble d'arrivée (du compteur ou du transformateur jusqu'au tableau)</label></section>`;
     const nbM = exo ? 0 : DI.departsDuSchema(schema).length;
     C.innerHTML = `${exo ? `<p class="discret">Les données sont fixées. Pour chaque circuit, calcule <b>Ib</b>, le calibre <b>In</b>, le coefficient <b>K</b>, le courant <b>I'z</b>, la section <b>S</b> et la chute de tension <b>ΔU</b> (en %), puis appuie sur <b>Vérifier</b>. Chaque résultat compte à ta <b>première réponse</b>. « Voir le calcul » montre la méthode, mais ce que tu n'as pas encore trouvé ne compte plus.</p>`
-        : `<p class="discret">Pour chaque départ du tableau : le courant d'emploi, la protection, la section du câble et la chute de tension (méthode de la NF C 15-100, câbles en cuivre). Ce calcul est gardé avec ton schéma.</p>`}
+        : `<p class="discret">Une étape possible, pas obligatoire : ton installation calculée comme dans un bureau d'études. Pour chaque départ : le courant d'emploi, la protection, la section du câble et la chute de tension ; puis les courts-circuits (Icc et pouvoir de coupure), la protection des personnes et la sélectivité (NF C 15-100 et guide UTE C 15-105, câbles en cuivre). Ce calcul est gardé avec ton schéma et entre dans son dossier.</p>`}
       <div class="dim-regle"><span><b>Ib</b>le courant que demande le récepteur</span><i>≤</i><span><b>In</b>le calibre de la protection</span><i>≤</i><span><b>Iz</b>le courant que le câble supporte sans trop chauffer</span></div>
-      <details class="dim-tables"><summary>Les tableaux de la norme : poses, K1, K2, K3, sections, calibres, chute de tension</summary>${DI.tableaux()}</details>
-      ${exo ? `<p class="dim-donnees"><b>Alimentation</b> : ${esc(DI.ORIGINES[E.dim.origine])} ; 400 V entre phases, 230 V entre phase et neutre.</p>`
-        : `<label class="dim-or">Alimentation du tableau<select id="dim-origine">${opt(DI.ORIGINES, E.dim.origine)}</select></label>
-      <label class="dim-case"><input type="checkbox" id="dim-arr"${E.dim.arrivee ? " checked" : ""}> Câble d'arrivée (du compteur ou du transformateur jusqu'au tableau)</label>`}
-      ${circuitsDim(E).map(carte).join("")}
+      <details class="dim-tables"><summary>Les tableaux de la norme : poses, K1, K2, K3, sections, calibres, chute de tension, courts-circuits</summary>${DI.tableaux()}</details>
+      ${inst}
+      ${CIR.filter((x) => !x.parent).map(carte).join("")}
       ${exo ? `<div class="dim-barre"><button class="btn" type="button" id="dim-verifier"${E.fin ? " hidden" : ""}>Vérifier</button><span id="dim-score" aria-live="polite"></span><button class="btn sec" type="button" id="dim-recommencer">Recommencer</button></div>`
         : `<div class="rang dim-actions"><button class="btn" type="button" id="dim-ajout">Ajouter un départ</button>${nbM ? `<button class="btn sec" type="button" id="dim-moteurs">Prendre les moteurs du schéma (${nbM})</button>` : ""}${E.dim.departs.length || E.dim.arrivee ? `<button class="btn sec" type="button" id="dim-vider">Tout effacer</button>` : `<button class="btn sec" type="button" id="dim-exemple">Charger un exemple</button>`}</div>`}
+      <div id="dim-inst-r"></div>
       <h3>Schéma unifilaire</h3><div class="dim-uni" id="dim-uni"></div>
       <div class="rang"><button class="btn sec" type="button" id="dim-imprimer">Imprimer</button><button class="btn sec" type="button" id="dim-svg">Image SVG</button></div>
       <div id="dim-recap"></div>
@@ -3941,33 +4004,70 @@
         <label for="dim-pt">Titre de l'exercice</label><input id="dim-pt" maxlength="80" value="${esc(schema.titre && schema.titre !== "Mon schéma" ? schema.titre : "")}" placeholder="Par exemple : le tableau de l'atelier">
         <div class="rang" style="margin-top:8px"><button class="btn" type="button" id="dim-lien">Créer le lien pour les élèves</button></div>
         <div id="dim-lien-z" hidden><input id="dim-lien-v" readonly aria-label="Lien de l'exercice"><div class="rang" style="margin-top:6px"><button class="btn sec" type="button" id="dim-copier">Copier le lien</button><a class="btn sec" id="dim-essayer" target="_blank" rel="noopener">L'essayer comme un élève</a></div></div></details>`}
-      <p class="discret dim-limites">Pas dans cet outil (à vérifier à part) : le pouvoir de coupure et la longueur maximale protégée (courts-circuits), les câbles enterrés, l'aluminium, un neutre chargé par des harmoniques.</p>`;
+      <p class="discret dim-limites">Pas dans cet outil (à vérifier à part) : la contrainte thermique des câbles (I²t), la sélectivité par les tables des fabricants, les câbles enterrés, l'aluminium, plusieurs câbles par phase, un neutre chargé par des harmoniques.</p>`;
     majUniDim(); majScoreDim();
     brancherDim();
   }
   function majUniDim() {
     const E = dimEtat, u = $("dim-uni"); if (!u) return;
     u.innerHTML = DI.unifilaire(E.dim, E.res, voirDim);
-    const z = $("dim-recap"); if (z) z.innerHTML = !E.exo || E.fin ? (recapDim() ? `<h3>Récapitulatif</h3>${recapDim()}` : "") : "";
+    const z = $("dim-recap"); if (z) { const R = !E.exo || E.fin ? recapDim() : ""; z.innerHTML = R ? `<h3>Note de calcul</h3>${R}` : ""; }
+    const zi = $("dim-inst-r"); if (zi) zi.innerHTML = !E.exo || E.fin ? instDimHtml() : "";
   }
   function majDim() {   // page libre : un nombre a changé → les résultats, le schéma unifilaire
     const E = dimEtat; E.res = DI.calculer(E.dim);
     for (const x of circuitsDim(E)) { const z = $("dim-r-" + x.cle); if (z) z.innerHTML = resultatDim(x, E.ouverts[x.cle]); }
     majUniDim();
   }
+  // le circuit k (« a » : l'arrivée ; un départ ; un départ d'un tableau divisionnaire), comment le refaire et le remettre à sa place
+  function trouverDim(E, k) {
+    if (k === "a") return E.dim.arrivee ? { c: E.dim.arrivee, faire: (o) => DI.arrivee(o), mettre: (nv) => { E.dim.arrivee = nv; } } : null;
+    for (const d of E.dim.departs) {
+      if (d.id === k) return { c: d, faire: (o) => DI.depart(o), mettre: (nv) => { E.dim.departs[E.dim.departs.indexOf(d)] = nv; } };
+      for (const x of d.sous || []) if (x.id === k) return { c: x, faire: (o) => DI.depart(o, true), mettre: (nv) => { d.sous[d.sous.indexOf(x)] = nv; } };
+    }
+    return null;
+  }
   function changerDim(k, t, fin) {
     const E = dimEtat; if (!E || E.exo || !t.dataset || !t.dataset.k) return;
-    const f = t.dataset.k, estA = k === "a", cible = estA ? E.dim.arrivee : E.dim.departs.find((d) => d.id === k); if (!cible) return;
+    const f = t.dataset.k, T = trouverDim(E, k); if (!T) return;
+    const cible = T.c;
     let v = t.value;
     if (t.type === "number") { const n = DI.lireNombre(v); if (n == null || Number.isNaN(n)) { if (fin) t.value = cible[f]; return; } v = n; }
-    const nv = estA ? DI.arrivee(Object.assign({}, cible, { [f]: v })) : DI.depart(Object.assign({}, cible, { [f]: v }));
+    const nv = T.faire(Object.assign({}, cible, { [f]: v }));
+    if (f === "recepteur") {   // un tableau divisionnaire qui change de récepteur : ses départs sont gardés de côté (le temps de la page), s'il le redevient
+      E.sousGardes = E.sousGardes || {};
+      if (cible.recepteur === "td" && cible.sous && cible.sous.length) E.sousGardes[k] = cible.sous;
+      if (nv.recepteur === "td" && !nv.sous.length && E.sousGardes[k]) nv.sous = E.sousGardes[k];
+    }
     if (fin && t.type === "number" && Number(t.value) !== nv[f]) t.value = nv[f];
     if (JSON.stringify(nv) === JSON.stringify(cible)) return;   // la fin d'une saisie déjà prise en compte : rien à refaire (un clic en cours n'est pas perdu)
-    if (estA) E.dim.arrivee = nv; else E.dim.departs[E.dim.departs.indexOf(cible)] = nv;
+    T.mettre(nv);
     garderDimLibre();
-    if (f === "recepteur" || f === "phases") { const y = $("d-dim-c").scrollTop; rendreDim(); $("d-dim-c").scrollTop = y; return; }
+    if (f === "recepteur" || f === "phases" || f === "prot") { const y = $("d-dim-c").scrollTop; rendreDim(); $("d-dim-c").scrollTop = y; return; }
     if (f === "pose") { const ic = t.parentNode.querySelector(".dim-ico"); if (ic) ic.innerHTML = DI.iconePose(nv.pose); }
     majDim();
+  }
+  function instDim(id, t, fin) {
+    const E = dimEtat; if (!E || E.exo) return;
+    const d = E.dim, s0 = Object.assign({}, d.source);
+    let v = t.value;
+    if (t.type === "number") { const n = DI.lireNombre(v); if (n == null || Number.isNaN(n)) { if (fin) rerendreDim(); return; } v = n; }
+    if (id === "dim-icc") s0.icc = v; else if (id === "dim-ucc") s0.ucc = v; else if (id === "dim-pcu") s0.pcu = v; else if (id === "dim-scc") s0.scc = v;
+    else if (id === "dim-sn") { s0.sn = Number(v); delete s0.ucc; delete s0.pcu; }   // un autre transformateur : son ucc et ses pertes
+    else if (id === "dim-ra") d.ra = v;
+    else if (id === "dim-ddr") d.ddr = Number(v);
+    else if (id === "dim-neutre") { d.neutre = v; if (v === "TT" && !d.ddr) d.ddr = 300; }
+    else if (id === "dim-origine") {   // le régime par défaut suit l'alimentation (TT au réseau public, TN au poste privé) tant qu'il n'a pas été changé
+      const avant = d.origine; d.origine = v === "prive" ? "prive" : "public";
+      if (d.neutre === (avant === "prive" ? "TN" : "TT")) d.neutre = d.origine === "prive" ? "TN" : "TT";
+      if (d.neutre === "TT" && !d.ddr) d.ddr = 300;
+    }
+    const w = DI.valider(Object.assign({}, d, { source: s0, departs: [] }));
+    d.source = w.source; d.neutre = w.neutre; d.ra = w.ra; d.ddr = w.ddr;
+    if (fin && t.type === "number") { const m = { "dim-icc": d.source.icc, "dim-ucc": d.source.ucc, "dim-pcu": d.source.pcu, "dim-scc": d.source.scc, "dim-ra": d.ra }[id]; if (m != null && Number(t.value) !== m) t.value = m; }
+    garderDimLibre();
+    if (id === "dim-origine" || id === "dim-sn" || id === "dim-neutre") rerendreDim(); else majDim();
   }
   function deuxTemps(b, texte, faire) {   // un bouton qui demande « Sûr ? » avant d'agir
     if (!b.dataset.sur) { const t0 = b.textContent; b.dataset.sur = "1"; b.textContent = texte; setTimeout(() => { if (b.isConnected && b.dataset.sur) { delete b.dataset.sur; b.textContent = t0; } }, 4000); return; }
@@ -3987,7 +4087,7 @@
     }
     if (!E.ouverts) E.ouverts = {};
     on("dim-imprimer", () => {
-      $("sc-impression").innerHTML = `<h1>${esc(E.exo ? "Calcul des câbles : " + E.exo.titre : (schema.titre || "Schéma") + " : calcul des câbles")}</h1>${DI.unifilaire(E.dim, E.res, voirDim)}${!E.exo || E.fin ? recapDim() : ""}`;
+      $("sc-impression").innerHTML = `<h1>${esc(E.exo ? "Calcul des câbles : " + E.exo.titre : (schema.titre || "Schéma") + " : calcul de l'installation")}</h1><p>${esc(texteInstDim(E.dim))}</p>${DI.unifilaire(E.dim, E.res, voirDim)}${!E.exo || E.fin ? `<h2>Note de calcul</h2>${recapDim()}` : ""}`;
       fermerDialogues(); setTimeout(() => { window.print(); }, 80);
     });
     on("dim-svg", () => telecharger(new Blob([DI.unifilaire(E.dim, E.res, voirDim)], { type: "image/svg+xml" }), (E.exo ? "cables-" + E.exo.id : nomFichier() + "-unifilaire") + ".svg"));
@@ -4003,18 +4103,29 @@
         E.vu[b.dataset.voir] = true; verifierDim(true); garderDimEx(); finirDim(); rerendreDim(); });
       return;
     }
-    const so = $("dim-origine"); if (so) so.onchange = () => { E.dim.origine = so.value === "prive" ? "prive" : "public"; garderDimLibre(); majDim(); };
+    for (const id of ["dim-origine", "dim-sn", "dim-neutre", "dim-ddr"]) { const el = $(id); if (el) el.onchange = () => instDim(id, el, true); }
+    for (const id of ["dim-icc", "dim-ucc", "dim-pcu", "dim-scc", "dim-ra"]) { const el = $(id); if (el) { el.oninput = () => instDim(id, el, false); el.onchange = () => instDim(id, el, true); } }
     const ca = $("dim-arr"); if (ca) ca.onchange = () => { E.dim.arrivee = ca.checked ? DI.arrivee({ L: 30, pose: "perfore", ks: 1 }) : null; garderDimLibre(); rerendreDim(); };
-    on("dim-ajout", () => { let n = 1; while (E.dim.departs.some((d) => d.id === "d" + n)) n++; E.dim.departs.push(DI.depart({ id: "d" + n, nom: "Départ " + (E.dim.departs.length + 1) })); garderDimLibre(); rerendreDim(); const L = C.querySelectorAll(".dim-nom"); if (L.length) { L[L.length - 1].focus(); L[L.length - 1].select(); } });
+    on("dim-ajout", () => {
+      if (E.dim.departs.length >= 24) { toast("24 départs au plus."); return; }
+      const id = idLibreDim("d"); E.dim.departs.push(DI.depart({ id, nom: "Départ " + (E.dim.departs.length + 1) })); garderDimLibre(); rerendreDim();
+      const n = C.querySelector(`[data-c="${id}"] .dim-nom`); if (n) { n.focus(); n.select(); } });
+    for (const b of C.querySelectorAll("[data-ajout-td]")) b.onclick = () => {
+      const d = E.dim.departs.find((x) => x.id === b.dataset.ajoutTd); if (!d) return;
+      if (d.sous.length >= 12) { toast("12 départs au plus dans un tableau divisionnaire."); return; }
+      const id = idLibreDim("s"); d.sous.push(DI.depart({ id, nom: "Départ " + (d.sous.length + 1) }, true)); garderDimLibre(); rerendreDim();
+      const n = C.querySelector(`[data-c="${id}"] .dim-nom`); if (n) { n.focus(); n.select(); } };
     on("dim-moteurs", () => {
-      const L = DI.departsDuSchema(schema).filter((d) => !E.dim.departs.some((x) => x.ref && x.ref === d.ref));
+      const L = DI.departsDuSchema(schema).filter((d) => !tousDim().some((x) => x.ref && x.ref === d.ref));
       if (!L.length) { toast("Les moteurs du schéma sont déjà dans la liste."); return; }
-      for (const d of L) { let n = 1; while (E.dim.departs.some((x) => x.id === "d" + n)) n++; d.id = "d" + n; E.dim.departs.push(d); }
+      for (const d of L.slice(0, 24 - E.dim.departs.length)) { d.id = idLibreDim("d"); E.dim.departs.push(d); }
       garderDimLibre(); rerendreDim(); toast(`${L.length} moteur${L.length > 1 ? "s" : ""} ajouté${L.length > 1 ? "s" : ""} : règle leur câble.`);
     });
     on("dim-exemple", () => { E.dim = DI.valider(DI.EXEMPLE); garderDimLibre(); rerendreDim(); });
     on("dim-vider", function () { deuxTemps(this, "Sûr ? Tout s'efface", () => { E.dim = DI.nouveau(); garderDimLibre(); rendreDim(); }); });
-    for (const b of C.querySelectorAll("[data-x]")) b.onclick = () => deuxTemps(b, "Sûr ?", () => { E.dim.departs = E.dim.departs.filter((d) => d.id !== b.dataset.x); garderDimLibre(); rerendreDim(); });
+    for (const b of C.querySelectorAll("[data-x]")) b.onclick = () => deuxTemps(b, "Sûr ?", () => {
+      const k = b.dataset.x; E.dim.departs = E.dim.departs.filter((d) => d.id !== k); for (const d of E.dim.departs) if (d.sous) d.sous = d.sous.filter((x) => x.id !== k);
+      garderDimLibre(); rerendreDim(); });
     on("dim-lien", async () => {
       if (!E.dim.departs.length) { toast("Ajoute d'abord des départs."); return; }
       if (circuitsDim(E).some((x) => !x.r || x.r.S == null)) { toast("Un circuit n'a pas de solution : corrige-le avant de le donner."); return; }
@@ -4261,8 +4372,8 @@
       <div class="sym-g">${SYMBOLES_AIDE.map(([t, p, nom, ref, o]) => `<figure>${SY.icone(t, p, o)}<figcaption>${esc(nom)}<small>${esc(ref)}</small></figcaption></figure>`).join("")}</div>
       <h3 style="margin-top:14px">Les repères</h3>
       <p class="discret"><b>Repérage</b> (barre d'outils) : comme sur un vrai folio, des colonnes numérotées en haut de la feuille, un numéro sur chaque fil (les fils reliés entre eux ont le même numéro ; L, N, +24, 0V, PE et L1, L2, L3 gardent leur nom) et, sous chaque bobine, ses contacts avec la colonne où ils sont (« 13-14 NO /4 » : le contact 13-14 est dans la colonne 4). Près de chaque contact, « /2 » : sa bobine est dans la colonne 2. <b>Fichier → Nomenclature et bornier</b> : la liste des appareils et le bornier X1, à copier, télécharger ou imprimer.</p>
-      <p class="discret"><b>Fichier → Dossier, comme un pro</b> : le dossier électrique complet, à imprimer ou à enregistrer en PDF (A4 paysage) : la page de garde (projet, installation, classe, dessiné et vérifié par, les indices de révision), le sommaire, les folios du schéma (10 colonnes au plus par folio, coupés entre deux appareils, chacun dans son cadre avec son cartouche ; les renvois « 3.4 » = folio 3, colonne 4 ; une flèche là où un fil continue sur un autre folio), la nomenclature avec les références fabricant, le bornier X1 et les entrées et sorties de l'automate. Ce qu'on écrit pour le cartouche est gardé avec le schéma.</p>
-      <p class="discret"><b>Fichier → Calcul des câbles</b> : pour chaque départ du tableau (les moteurs du schéma, du chauffage, de l'éclairage…), le courant d'emploi Ib, le calibre de la protection, le coefficient K, la section du câble et la chute de tension, pas à pas, avec les tableaux de la norme et le schéma unifilaire. Trois exercices sont dans <b>Défis</b> ; le professeur peut donner son propre calcul en exercice (un lien).</p>
+      <p class="discret"><b>Fichier → Dossier, comme un pro</b> : le dossier électrique complet, à imprimer ou à enregistrer en PDF (A4 paysage) : la page de garde (projet, installation, classe, dessiné et vérifié par, les indices de révision), le sommaire, les folios du schéma (10 colonnes au plus par folio, coupés entre deux appareils, chacun dans son cadre avec son cartouche ; les renvois « 3.4 » = folio 3, colonne 4 ; une flèche là où un fil continue sur un autre folio), la nomenclature avec les références fabricant, le bornier X1 et les entrées et sorties de l'automate ; et, si tu as fait le calcul de l'installation, son schéma unifilaire et sa note de calcul. Ce qu'on écrit pour le cartouche est gardé avec le schéma.</p>
+      <p class="discret"><b>Fichier → Calcul de l'installation</b> (une étape possible, pas obligatoire) : ton installation calculée comme dans un bureau d'études. L'alimentation (réseau public ou transformateur) et le régime de neutre ; pour chaque départ du tableau (les moteurs du schéma, du chauffage, de l'éclairage, un tableau divisionnaire et ses départs…), le courant d'emploi Ib, le calibre de la protection, le coefficient K, la section du câble et la chute de tension ; puis le courant de court-circuit et le pouvoir de coupure, la protection des personnes (TT : le différentiel ; TN et IT : la longueur maximale) et la sélectivité. Tout est pas à pas, avec les tableaux de la norme, le schéma unifilaire et la note de calcul. Trois exercices sont dans <b>Défis</b> ; le professeur peut donner son propre calcul en exercice (un lien).</p>
       <p class="discret">Une bobine et ses contacts portent le <b>même repère</b> (KM1) : c'est comme ça que la simulation sait quels contacts bougent quand KM1 est alimenté. Les numéros des bornes suivent les règles : 13-14 et 43-44 pour les contacts à fermeture, 21-22 et 31-32 pour les contacts à ouverture, 95-96 et 97-98 pour le relais thermique, 55-56 et 67-68 pour les contacts temporisés, A1-A2 pour les bobines.</p>`;
     ouvrirDialogue("d-aide");
     const bp = $("d-aide-c").querySelector('[data-aide="pid"]'); if (bp) bp.onclick = ouvrirAidePID;

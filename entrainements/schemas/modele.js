@@ -669,7 +669,7 @@
   const entier = (v, min, max, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : d; };
   // le programme d'un automate est vérifié par automate.js (chargé avant l'éditeur, ou par require dans Node)
   function automateJs() { if (typeof module === "object" && module.exports) { try { return require("./automate.js"); } catch (e) { return null; } } return g.SchemasAutomate || null; }
-  // le calcul des câbles (Fichier → Calcul des câbles) est vérifié par dimensionnement.js
+  // le calcul de l'installation (Fichier → Calcul de l'installation) est vérifié par dimensionnement.js
   function dimJs() { if (typeof module === "object" && module.exports) { try { return require("./dimensionnement.js"); } catch (e) { return null; } } return g.SchemasDim || null; }
   function dossierJs() { if (typeof module === "object" && module.exports) { try { return require("./dossier.js"); } catch (e) { return null; } } return g.SchemasDossier || null; }   // le dossier (page de garde, cartouche, indices…), 3 décembre
   const libreOk = (pc, id) => { const T = TYPES[pc.type]; return !!(T && T.libre && T.libre(id, parametres(pc))); };

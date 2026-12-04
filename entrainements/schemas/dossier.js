@@ -12,6 +12,9 @@
      sur un autre folio ;
    - la nomenclature (repère, désignation, caractéristiques, référence fabricant, folios), le bornier X1, et
      l'affectation des entrées et sorties de chaque automate ;
+   - si le calcul de l'installation est fait (Fichier → Calcul de l'installation, schéma.dim ; une étape possible, pas
+     obligatoire) : le schéma unifilaire juste après le sommaire (coupé en pages de 8 départs au plus, entre deux départs,
+     avec un renvoi « → folio n » au bout du jeu de barres) et la note de calcul à la fin (dimensionnement.js) ;
    chaque page A4 paysage, avec le cadre et le cartouche. Aucun accès à la page ici : marche aussi dans Node (essais).
    ===================================================================== */
 (function (g) {
@@ -19,6 +22,8 @@
   const node = typeof module === "object" && module.exports;
   const M = node ? require("./modele.js") : g.SchemasModele;
   const FO = node ? require("./folio.js") : g.SchemasFolio;
+  const DIM = node ? (() => { try { return require("./dimensionnement.js"); } catch (e) { return null; } })() : null;
+  const dimJs = () => DIM || g.SchemasDim || null;   // dans la page, dimensionnement.js est chargé après ce fichier
 
   const esc = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const naturel = (a, b) => String(a).localeCompare(String(b), "fr", { numeric: true, sensitivity: "base" });
@@ -61,6 +66,7 @@
     }
     if (o.folios && typeof o.folios === "object") for (const k of Object.keys(o.folios).slice(0, 60)) if (/^\d{1,2}-\d{1,2}$/.test(k)) { const t = texte(o.folios[k], 40); if (t) d.folios[k] = t; }
     if (o.refs && typeof o.refs === "object") for (const k of Object.keys(o.refs).slice(0, 400)) { const r = texte(k, 12), t = texte(o.refs[k], 80); if (r && t) d.refs[r] = t; }
+    if (o.sansCalcul === true) d.sansCalcul = true;   // le calcul de l'installation laissé hors du dossier
     return d;
   }
   // le dossier d'un schéma, complété : le projet = le titre du schéma, l'indice A « Création » s'il n'y en a pas
@@ -210,6 +216,16 @@
     const borCols = [{ t: "Borne", w: 22, b: 1 }, { t: "Fil", w: 20 }, { t: "Côté armoire", w: 86 }, { t: "Côté terrain", w: 86 }, { t: "Folio", w: 63 }];
     const esCols = [{ t: "Adresse", w: 26, b: 1 }, { t: "Borne", w: 22 }, { t: "Mnémonique", w: 40 }, { t: "Raccordé à", w: 146 }, { t: "Folio", w: 43 }];
     const somCols = [{ t: "Folio", w: 22, b: 1 }, { t: "Titre", w: 175 }, { t: "Indice", w: 30 }, { t: "Date", w: 50 }];
+    // le calcul de l'installation, s'il est fait : le schéma unifilaire (après le sommaire) et la note de calcul (à la fin)
+    const DI = dimJs(), dimV = DI && s.dim && !D.sansCalcul ? DI.valider(s.dim) : null;
+    const calc = dimV && dimV.departs.length ? { dim: dimV, res: DI.calculer(dimV) } : null;
+    const pUni = calc ? DI.pagesUnifilaire(calc.dim, calc.res, 8) : [], nbU = pUni.length;
+    const noteCols = [{ t: "Circuit", w: 46, b: 1 }, { t: "Ib", w: 14 }, { t: "Protection", w: 36 }, { t: "K", w: 11 }, { t: "Câble (cuivre)", w: 34 }, { t: "Iz", w: 14 },
+      { t: "ΔU cumulée", w: 18 }, { t: "Icc", w: 15 }, { t: "PdC", w: 18 }, { t: "Personnes", w: 36 }, { t: "Sélectivité", w: 35 }];
+    const note = calc ? DI.noteCalcul(calc.dim, calc.res) : [];
+    const noteRows = note.map((x) => (x.erreur ? [(x.sous ? "› " : "") + x.nom, "", x.erreur, "", "", "", "", "", "", "", ""]
+      : [(x.sous ? "› " : "") + x.nom, x.ib + " A", x.prot, x.k, x.cable, x.iz + " A", x.du + " %", x.icc ? x.icc + " kA" : "", x.pdc, x.pers, x.selec]));
+    const pNote = calc ? paginer(noteCols, noteRows) : [];
     // le folio et la colonne d'un point de la feuille (en pas)
     const bande = (y) => { for (let j = 0; j < C.bandes.length - 1; j++) if (y < C.bandes[j + 1]) return j; return Math.max(0, C.bandes.length - 2); };
     const ou = (x, y) => {
@@ -248,23 +264,25 @@
     const nbF = C.blocs.length;
     let nbS = 1, pNom = [], pBor = [], pES = [], nbT = 0;
     for (let essai = 0; essai < 4; essai++) {
-      let k0 = 2 + nbS; for (const bl of C.blocs) { bl.n = k0++; parCle.set(bl.cle, bl); }
+      let k0 = 2 + nbS + nbU; for (const bl of C.blocs) { bl.n = k0++; parCle.set(bl.cle, bl); }
       pNom = A.nomenclature.length ? paginer(nomCols, nomRows()) : [];
       pBor = A.bornier.length ? paginer(borCols, borRows()) : [];
       pES = automates.map((api) => ({ api, P: paginer(esCols, esRows(api)) })).filter((x) => x.P[0].length);
-      nbT = pNom.length + pBor.length + pES.reduce((t, x) => t + x.P.length, 0);
-      const P = paginer(somCols, Array.from({ length: 1 + nbS + nbF + nbT }, () => ["", "", "", ""]));
+      nbT = pNom.length + pBor.length + pES.reduce((t, x) => t + x.P.length, 0) + pNote.length;
+      const P = paginer(somCols, Array.from({ length: 1 + nbS + nbU + nbF + nbT }, () => ["", "", "", ""]));
       if (P.length === nbS) break; nbS = P.length;
     }
-    let n = 2 + nbS + nbF;
-    const N = 1 + nbS + nbF + nbT;
+    let n = 2 + nbS + nbU + nbF;
+    const N = 1 + nbS + nbU + nbF + nbT;
     // les titres et les pages, dans l'ordre
     const titres = [[1, "Page de garde"], ...Array.from({ length: nbS }, (_, i) => [2 + i, "Sommaire"])];
+    pUni.forEach((u, i) => titres.push([2 + nbS + i, "Schéma unifilaire" + (i ? " (suite)" : "")]));
     for (const bl of C.blocs) titres.push([bl.n, D.folios[bl.cle] || bl.titreAuto]);
     const tableaux = [];
     pNom.forEach((L, i) => tableaux.push({ titre: "Nomenclature", L, cols: nomCols, suite: i > 0, sorte: "nomenclature" }));
     pBor.forEach((L, i) => tableaux.push({ titre: "Bornier X1", L, cols: borCols, suite: i > 0, sorte: "bornier" }));
     for (const x of pES) x.P.forEach((L, i) => tableaux.push({ titre: `Entrées et sorties de ${x.api.ref || "l'automate"}`, L, cols: esCols, suite: i > 0, sorte: "es" }));
+    pNote.forEach((L, i) => tableaux.push({ titre: "Note de calcul", L, cols: noteCols, suite: i > 0, sorte: "note" }));
     tableaux.forEach((t) => { t.n = n++; titres.push([t.n, t.titre + (t.suite ? " (suite)" : "")]); });
 
     const pages = [];
@@ -291,7 +309,8 @@
       for (let r = 1; r <= I.length; r++) h.push(trait(X[0], y0 + 6 * r, X[X.length - 1], y0 + 6 * r));
       for (let i = 1; i < X.length - 1; i++) h.push(trait(X[i], y0, X[i], yf));
       // ce que contient le dossier
-      const res = [`${nbF} folio${nbF > 1 ? "s" : ""} de schéma`, pNom.length ? `nomenclature : ${A.nomenclature.length} repères` : "", pBor.length ? `bornier X1 : ${A.bornier.length} bornes` : "", pES.length ? `entrées et sorties : ${pES.map((x) => x.api.ref).join(", ")}` : ""].filter(Boolean);
+      const res = [`${nbF} folio${nbF > 1 ? "s" : ""} de schéma`, pNom.length ? `nomenclature : ${A.nomenclature.length} repères` : "", pBor.length ? `bornier X1 : ${A.bornier.length} bornes` : "", pES.length ? `entrées et sorties : ${pES.map((x) => x.api.ref).join(", ")}` : "",
+        calc ? `schéma unifilaire et note de calcul : ${note.length} circuit${note.length > 1 ? "s" : ""}` : ""].filter(Boolean);
       const yl = Math.min(y0, PH - MG - CA - 3 - res.length * 4.6);   // la liste finit au-dessus du cartouche
       h.push(txt(208, yl - 2, "LE DOSSIER", 2.4, { b: 1, p: 1 }));
       res.forEach((l, i) => h.push(txt(208, yl + 4.2 + i * 4.6, "· " + couper(l, maxCar(PW - MG - 210, 2.8))[0], 2.8)));
@@ -299,7 +318,25 @@
     }
     // 2. le sommaire
     paginer(somCols, titres.map(([k, t]) => [String(k), t, ind.i, ind.date])).forEach((L, i) => pages.push(page(2 + i, N, "Sommaire", svgTableau("Sommaire", somCols, L, i > 0), D, ctx, "sommaire")));
-    // 3. les folios du schéma
+    // 3. le schéma unifilaire : l'alimentation, les courts-circuits, puis le dessin (à 0,25 mm le px au plus) ; « → folio n » au bout du jeu de barres
+    if (calc) {
+      const corps = DI.unifilaire(calc.dim, calc.res, null, { interieur: true });
+      const L1 = couper(DI.texteInstallation(calc.dim), maxCar(ZW - 6, 2.6)).slice(0, 2), L2 = couper(DI.resumeInstallation(calc.dim, calc.res), maxCar(ZW - 6, 2.6)).slice(0, 2);
+      pUni.forEach((u, i) => {
+        const h = [], nU = 2 + nbS + i;
+        h.push(rect(MG, MG, ZW, 9, "do-fond"), txt(MG + 3, MG + 6.3, "SCHÉMA UNIFILAIRE" + (i ? " (suite)" : ""), 4, { b: 1, ls: 0.4 }), trait(MG, MG + 9, PW - MG, MG + 9));
+        let y = MG + 9 + 4.4;
+        for (const l of L1) { h.push(txt(MG + 3, y, l, 2.6)); y += 3.6; }
+        for (const l of L2) { h.push(txt(MG + 3, y, l, 2.6, { b: 1 })); y += 3.6; }
+        y += 1;
+        const lw = u.x1 - u.x0, ech = Math.min(0.25, (ZW - 6) / lw, (PH - MG - CA - 2 - y) / u.H), fl = [];
+        if (i < nbU - 1) fl.push(`<text x="${u.x1 - 6}" y="${u.yb - 9}" text-anchor="end" font-weight="bold" fill="#5f3dc4">→ folio ${nU + 1}</text>`);
+        if (i > 0) fl.push(`<text x="${u.x0 + 6}" y="${u.yb - 9}" font-weight="bold" fill="#5f3dc4">folio ${nU - 1} ←</text>`);
+        h.push(`<svg x="${r2(MG + 3)}" y="${r2(y)}" width="${r2(lw * ech)}" height="${r2(u.H * ech)}" viewBox="${u.x0} 0 ${lw} ${u.H}" overflow="hidden" ${DI.UNI_ATTR}>${corps}${fl.join("")}</svg>`);
+        pages.push(page(nU, N, "Schéma unifilaire", h.join(""), D, ctx, "unifilaire"));
+      });
+    }
+    // 4. les folios du schéma
     const fo = FO.svg(s, A, G, { bande: false, renvoi: (c, id) => ouPiece(id) || "/" + c });
     for (const bl of C.blocs) {
       const h = [], k = C.k, wc = NB * W * k, wd = (bl.x1 - bl.x0) * k, hd = (bl.y1 - bl.y0) * k;
@@ -337,7 +374,7 @@
         + (ctx.dessinZone ? ctx.dessinZone([bl.x0 - 1, bl.y0 - 1, bl.x1 + 1, bl.y1 + 1]) : "") + fo + fl + `</svg>`);
       pages.push(page(bl.n, N, D.folios[bl.cle] || bl.titreAuto, h.join(""), D, ctx, "schema"));
     }
-    // 4. les tableaux
+    // 5. les tableaux
     for (const t of tableaux) pages.push(page(t.n, N, t.titre, svgTableau(t.titre, t.cols, t.L, t.suite), D, ctx, t.sorte));
 
     const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(D.projet)} · dossier électrique</title>`
@@ -345,7 +382,7 @@
       + `<button type="button" onclick="print()">Imprimer ou enregistrer en PDF</button><button type="button" class="sec" onclick="close()">Fermer</button></div>`
       + `<main>${pages.join("")}</main></body></html>`;
     return { html, N, titres, folios: C.blocs.map((bl) => ({ n: bl.n, cle: bl.cle, titre: D.folios[bl.cle] || bl.titreAuto, titreAuto: bl.titreAuto, colonnes: [bl.c0 + 1, bl.c1], bande: bl.j })),
-      coupes: C.coupes, k: C.k, dossier: D, ou };
+      coupes: C.coupes, k: C.k, dossier: D, ou, calcul: calc ? { pages: nbU, note: pNote.length, circuits: note.length } : null };
   }
 
   // la page : à l'écran, les pages l'une sous l'autre (à la largeur de l'écran) ; à l'impression, une page A4 paysage par folio
