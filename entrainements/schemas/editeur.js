@@ -1278,7 +1278,10 @@
     doc = { type: "depannage", dep: id };
     let e = null;
     if (!neuve) { const r = lire(CLE.dep(id)) || (D.prof ? reprendreLocal(id) : null); if (r && r.p) { try { e = { panne: JSON.parse(atob(r.p)), mesures: r.mesures || [], erreurs: r.erreurs || 0, trouve: !!r.trouve, repare: !!r.repare, debut: r.debut || Date.now(), fin: r.fin || null, abandon: !!r.abandon, designations: r.designations || [], envoi: r.envoi || "", fautes: r.fautes || 0, securite: r.securite || [] }; } catch (x) { e = null; } } }
-    if (e && !MO.pannesPossibles(D.base()).some((q) => JSON.stringify(q) === JSON.stringify(e.panne))) e = null;   // une panne qui n'existe plus : on en tire une autre
+    if (e) {   // une panne qui n'existe plus : on en tire une autre (une panne de la liste choisie du dépannage compte aussi : M1 isolement sur 1U, à la salle 3SA)
+      const s0 = D.base(), dans = (L) => L.some((q) => JSON.stringify(q) === JSON.stringify(e.panne));
+      if (!dans(MO.pannesPossibles(s0)) && !(D.pannes && dans(D.pannes(s0)))) e = null;
+    }
     if (e && D.prof && JSON.stringify(e.panne) !== JSON.stringify(D.panne)) e = null;
     depEtat = e || { panne: D.prof ? D.panne : nouvellePanne(D, neuve), mesures: [], erreurs: 0, trouve: false, repare: false, debut: Date.now(), fin: null, abandon: false, designations: [], envoi: "", fautes: 0, securite: [] };
     marques = depEtat.trouve ? [Object.assign(depEtat.panne.fil ? { fil: depEtat.panne.fil } : { piece: depEtat.panne.piece }, { cls: "panne" })] : [];
