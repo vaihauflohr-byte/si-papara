@@ -635,6 +635,15 @@ Première et de la Seconde SI. Adresses directes : `robots.html#keyestudio/sumo`
   bleu, éteintes), 9 le buzzer (do, mi, sol, do), 10 le capteur de lumière (barre), 11 la télécommande (code de la
   touche) ; le mode d'emploi dit aussi quelles vis règlent la sensibilité des capteurs (RP1, RP2 : sol ; RP5, RP9 :
   obstacles) et quelle petite lumière suit chaque capteur de sol (D2, D6).
+  **4 décembre** : « as-tu oublié certaines fonctions ? » Revérifié contre les 22 projets du tutoriel MakeCode du KS0426
+  et l'extension k-bit (rouler, roue par roue, phares RVB, ultrason, obstacles, ligne, capteur de lumière, barrette de
+  18 lumières, télécommande, buzzer) : rien ne manque au Keyestudio, blocs et test. Les autres robots, eux, n'étaient
+  pas tous testés en entier : le test de la **Maqueen** va maintenant jusqu'à 9 (6 les 4 lumières du dessous, 7 le
+  buzzer, 8 la télécommande, code de la touche, 9 les servomoteurs S1 et S2 : 0°, 180°, 90°, rien ne bouge sans
+  servomoteur), celui du **mBot** jusqu'à 6 (le capteur de lumière : un bip de 200 + luminosité Hz, grave quand on
+  cache la carte). Corrigé aussi : la croix du test 3 (« le capteur ne répond pas ») était écrite dans le mode d'emploi
+  de la Maqueen, qui n'a pas ce test. Essais : tatami (les 9 tests de la Maqueen défilent, puis A revient au test 1),
+  mBot émulé (le bip suit la tension sur A6 : 456 Hz à 1,25 V, 220 Hz à 0,1 V), compilation MakeCode, pages.
 - **Le robot dessiné dans le simulateur de MakeCode (1er décembre, soir)** : demande du professeur, « qu'il puisse
   simuler et voir si le robot avance ou pas ». MakeCode a un simulateur de robots (déclaré dans la cible micro:bit,
   `messageSimulators.robot` : https://microsoft.github.io/microbit-robot/) : un programme qui envoie des messages sur le

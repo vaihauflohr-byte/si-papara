@@ -1,7 +1,8 @@
 // Tester le robot : appuie sur A pour passer au test suivant (le numéro du test s'affiche)
 // A est lu de deux façons : l'évènement (un appui très court, ou dans le simulateur) et « bouton A est pressé »
 // (sur le Keyestudio, quand le capteur d'obstacle droit voit quelque chose, la micro:bit croit B pressé : l'évènement A ne vient plus)
-// 1 moteurs, 2 phares, 3 distance, 4 sol à gauche, 5 sol à droite
+// 1 moteurs, 2 phares, 3 distance, 4 sol à gauche, 5 sol à droite, 6 les 4 lumières du dessous, 7 buzzer,
+// 8 télécommande, 9 servomoteurs (prises S1 et S2)
 function tester_moteurs () {
     basic.showArrow(ArrowNames.North)
     robot.avancer(50)
@@ -33,6 +34,35 @@ function tester_phares () {
     robot.phares(CouleurPhares.Eteints)
     basic.showIcon(IconNames.Yes)
 }
+function tester_lumieres () {
+    robot.arcEnCiel()
+    basic.pause(1500)
+    robot.lumieresCouleur(CouleurPhares.Rouge)
+    basic.pause(700)
+    robot.lumieresCouleur(CouleurPhares.Vert)
+    basic.pause(700)
+    robot.lumieresCouleur(CouleurPhares.Bleu)
+    basic.pause(700)
+    robot.eteindreLumieres()
+    basic.showIcon(IconNames.Yes)
+}
+function tester_buzzer () {
+    basic.showIcon(IconNames.EighthNote)
+    music.play(music.stringPlayable("C E G C5 ", 240), music.PlaybackMode.UntilDone)
+    basic.showIcon(IconNames.Yes)
+}
+function tester_servomoteurs () {
+    robot.servo(ServoMaqueen.S1, 0)
+    robot.servo(ServoMaqueen.S2, 0)
+    basic.pause(1000)
+    robot.servo(ServoMaqueen.S1, 180)
+    robot.servo(ServoMaqueen.S2, 180)
+    basic.pause(1000)
+    robot.servo(ServoMaqueen.S1, 90)
+    robot.servo(ServoMaqueen.S2, 90)
+    basic.pause(500)
+    basic.showIcon(IconNames.Yes)
+}
 function montrer (oui: boolean) {
     if (oui && affiche != 1) {
         basic.showIcon(IconNames.Yes)
@@ -52,12 +82,17 @@ basic.showIcon(IconNames.Happy)
 input.onButtonPressed(Button.A, function () {
     appui = true
 })
+robot.surToucheQuelconque(function () {
+    if (test == 8) {
+        basic.showNumber(robot.codeTouche())
+    }
+})
 basic.forever(function () {
     if (appui || input.buttonIsPressed(Button.A)) {
         robot.arreter()
         robot.phares(CouleurPhares.Eteints)
         test += 1
-        if (test > 5) {
+        if (test > 9) {
             test = 1
         }
         basic.showNumber(test)
@@ -72,6 +107,15 @@ basic.forever(function () {
         }
         if (test == 2) {
             tester_phares()
+        }
+        if (test == 6) {
+            tester_lumieres()
+        }
+        if (test == 7) {
+            tester_buzzer()
+        }
+        if (test == 9) {
+            tester_servomoteurs()
         }
     }
     if (test == 3) {

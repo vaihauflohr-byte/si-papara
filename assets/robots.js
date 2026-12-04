@@ -45,6 +45,7 @@
       nom: "Robot Maqueen",
       court: "Maqueen",
       desc: "Le petit robot de DFRobot, à piles, avec ses deux « yeux » à ultrasons.",
+      descTest: "Un programme tout prêt qui vérifie tout le robot : moteurs, phares, distance, capteurs de sol, les 4 lumières du dessous, le buzzer, la télécommande et les servomoteurs. Envoie-le au robot, puis appuie sur A pour passer d'un test à l'autre.",
       activites: ["sumo", "libre", "telecommande", "test"],
       savoir: [
         "Mets des piles chargées et l'interrupteur sur ON : avec le câble USB seul, les moteurs ne tournent pas.",
@@ -59,7 +60,7 @@
       court: "mBot",
       desc: "Le robot bleu de Makeblock, à carte Arduino : ultrason à l'avant, deux phares, un buzzer, une télécommande.",
       arduino: true,
-      descTest: "Un programme tout prêt qui vérifie le mBot : moteurs, phares, distance, capteurs de sol et télécommande. Envoie-le au robot, puis appuie sur le bouton de la carte pour passer d'un test à l'autre (le mBot bipe le numéro du test).",
+      descTest: "Un programme tout prêt qui vérifie le mBot : moteurs, phares, distance, capteurs de sol, télécommande et capteur de lumière. Envoie-le au robot, puis appuie sur le bouton de la carte pour passer d'un test à l'autre (le mBot bipe le numéro du test).",
       activites: ["sumo", "libre", "test"],
       savoir: [
         "Pour envoyer ton programme au mBot, il faut <b>Chrome ou Edge sur un ordinateur</b> (pas une tablette), et le câble USB du mBot.",
@@ -695,8 +696,9 @@
         <tr><th><span>3</span></th><td><b>Distance</b> : rien devant, les phares sont verts ; approche ta main de l'ultrason : jaune à moins de 30 cm, rouge à moins de 10 cm.</td></tr>
         <tr><th><span>4</span></th><td><b>Capteurs de sol</b> : chaque phare montre le capteur de son côté : vert au-dessus du noir, rouge sur le blanc.</td></tr>
         <tr><th><span>5</span></th><td><b>Télécommande</b> : vise le robot et appuie sur une touche de la télécommande : un bip, et les phares en bleu.</td></tr>
+        <tr><th><span>6</span></th><td><b>Capteur de lumière</b> : le mBot bipe sans arrêt ; cache la carte avec ta main : le son devient grave. Sous une lampe, il devient aigu.</td></tr>
       </tbody></table>
-      <p class="discret">Après le test 5, le bouton revient au test 1. Gauche et droite : celles du robot quand tu es derrière lui, comme si tu le conduisais.
+      <p class="discret">Après le test 6, le bouton revient au test 1. Gauche et droite : celles du robot quand tu es derrière lui, comme si tu le conduisais.
       Un test ne fait pas ce qui est écrit ? Note le robot et le numéro du test, et préviens ton professeur.</p>`;
   }
   function aideTestRover() {
@@ -725,9 +727,9 @@
       <table class="rb-legende"><tbody>
         <tr><th><span>1</span></th><td><b>Moteurs</b> : le robot avance ${E.haut}, recule ${E.bas}, tourne à gauche ${E.g}, puis à droite ${E.d}. Il doit faire ce que montre l'écran.</td></tr>
         <tr><th><span>2</span></th><td><b>Phares</b> : ${ks ? "rouge, vert, bleu, blanc, puis éteints" : "les deux lumières rouges s'allument, puis s'éteignent"}.</td></tr>
-        <tr><th><span>3</span></th><td><b>Distance</b> : rien devant ${E.loin} ; approche ta main de l'ultrason : la barre de lumières baisse ${E.pres}.
+        <tr><th><span>3</span></th><td><b>Distance</b> : rien devant ${E.loin} ; approche ta main de l'ultrason : la barre de lumières baisse ${E.pres}.${ks ? `
           Une croix ${E.non} : le capteur ne répond pas. Allume le robot (interrupteur à l'arrière, batterie chargée) : avec le seul
-          câble USB de la micro:bit, il peut rester éteint ; vérifie aussi qu'il est bien enfoncé dans son connecteur, à l'avant.</td></tr>
+          câble USB de la micro:bit, il peut rester éteint ; vérifie aussi qu'il est bien enfoncé dans son connecteur, à l'avant.` : ""}</td></tr>
         <tr><th><span>4</span></th><td><b>Sol à gauche</b> : ${E.oui} quand le capteur de sol de gauche est au-dessus du noir, ${E.non} sur le blanc${ks ? " (sur la carte, sa petite lumière D2 s'allume sur le blanc)" : ""}.</td></tr>
         <tr><th><span>5</span></th><td><b>Sol à droite</b> : pareil, avec le capteur de droite${ks ? " (sa petite lumière : D6)" : ""}.</td></tr>
         ${ks ? `<tr><th><span>6</span></th><td><b>Obstacle à gauche</b> : ${E.oui} quand ta main est juste devant le capteur d'obstacle de gauche (sa petite lumière s'allume aussi), ${E.non} sinon.</td></tr>
@@ -735,10 +737,15 @@
         <tr><th><span>8</span></th><td><b>Les 18 lumières</b> (la barrette à l'avant) : arc-en-ciel, puis toutes rouges, vertes, bleues, et elles s'éteignent ${E.oui}.</td></tr>
         <tr><th><span>9</span></th><td><b>Buzzer</b> : le robot joue 4 notes (do, mi, sol, do) ${E.oui}.</td></tr>
         <tr><th><span>10</span></th><td><b>Capteur de lumière</b> : une barre montre la lumière qu'il reçoit ; cache le robot avec ta main : la barre change.</td></tr>
-        <tr><th><span>11</span></th><td><b>Télécommande</b> : vise le robot et appuie sur une touche : son code s'affiche (▲ 70, ▼ 21, ◀ 68, ▶ 67, OK 64).</td></tr>` : ""}
+        <tr><th><span>11</span></th><td><b>Télécommande</b> : vise le robot et appuie sur une touche : son code s'affiche (▲ 70, ▼ 21, ◀ 68, ▶ 67, OK 64).</td></tr>` : `
+        <tr><th><span>6</span></th><td><b>Les 4 lumières</b> (sous le robot) : arc-en-ciel, puis toutes rouges, vertes, bleues, et elles s'éteignent ${E.oui}.</td></tr>
+        <tr><th><span>7</span></th><td><b>Buzzer</b> : le robot joue 4 notes (do, mi, sol, do) ${E.oui}.</td></tr>
+        <tr><th><span>8</span></th><td><b>Télécommande</b> : vise le robot et appuie sur une touche : son code s'affiche (▲ 10, ▼ 8, |◀◀ 4, ▶▶| 6, ▶|| 5).</td></tr>
+        <tr><th><span>9</span></th><td><b>Servomoteurs</b> (branchés sur les prises S1 et S2) : ils tournent d'un côté, de l'autre, puis reviennent au milieu ${E.oui}.
+          Sans servomoteur branché, rien ne bouge : c'est normal.</td></tr>`}
       </tbody></table>
       <p class="discret">Tu peux d'abord l'essayer dans le simulateur : clique sur A sur la micro:bit dessinée, le robot dessiné roule (test 1).
-      Après le test ${ks ? 11 : 5}, A revient au test 1. Gauche et droite : celles du robot quand tu es derrière lui, comme si tu le conduisais.
+      Après le test ${ks ? 11 : 9}, A revient au test 1. Gauche et droite : celles du robot quand tu es derrière lui, comme si tu le conduisais.
       Un test ne fait pas ce qui est écrit ? Note le robot et le numéro du test, et préviens ton professeur.${ks ? `
       Un capteur de sol ou d'obstacle se trompe : sur la carte, une petite vis de réglage change sa sensibilité (RP1 et RP2 pour
       les capteurs de sol, RP5 et RP9 pour les capteurs d'obstacle) ; le professeur la tourne doucement avec un petit tournevis,

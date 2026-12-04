@@ -437,6 +437,22 @@ essai("Les programmes tout prêts du mBot : départ de « Programmer librement �
   r.portB.setPin(1, true);
   r.tourner(200);
   verif("test 4 : chaque phare montre son capteur de sol (blanc à gauche → rouge, noir à droite → vert)", JSON.stringify(r.lumieres()) === "[[0,255,0],[255,0,0]]", r.lumieres());
+  r.appuyer(150); r.tourner(2700);           // test 5 : 5 bips, puis la télécommande (rien sans touche)
+  r.appuyer(150); r.tourner(3300);           // test 6 : 6 bips, puis le capteur de lumière
+  // un bip court, puis un silence : la note se lit sur la demi-période la plus fréquente (pas sur toute la fenêtre)
+  const note = (depuis) => {
+    const f = r.fronts.filter((c) => c >= depuis), d = [];
+    for (let i = 1; i < f.length; i++) d.push(f[i] - f[i - 1]);
+    d.sort((x, y) => x - y);
+    return d.length > 10 ? Math.round(MHZ * 1e6 / (2 * d[Math.floor(d.length / 2)])) : 0;
+  };
+  r.adc.channelValues[6] = 1.25;             // 256
+  r.tourner(400);
+  let t = r.cpu.cycles; r.tourner(1000); const clair = note(t);
+  r.adc.channelValues[6] = 0.1;              // 20 : le capteur caché
+  r.tourner(400);
+  t = r.cpu.cycles; r.tourner(1000); const sombre = note(t);
+  verif("test 6 : le bip suit la lumière (A6 à 1,25 V → 200 + 256 = 456 Hz ; caché, 0,1 V → 220 Hz)", Math.abs(clair - 456) <= 6 && Math.abs(sombre - 220) <= 4, [clair, sombre]);
 }
 
 essai("Les erreurs");

@@ -1,5 +1,6 @@
 // Tester le mBot : appuie sur le bouton de la carte (le bouton A) pour passer au test suivant ; le mBot bipe le
-// numéro du test (il n'a pas d'écran). 1 moteurs, 2 phares, 3 distance, 4 capteurs de sol, 5 télécommande
+// numéro du test (il n'a pas d'écran). 1 moteurs, 2 phares, 3 distance, 4 capteurs de sol, 5 télécommande,
+// 6 capteur de lumière (un bip sans arrêt, grave dans le noir, aigu à la lumière)
 function bips (nombre: number) {
     for (let index = 0; index < nombre; index++) {
         music.play(music.tonePlayable(880, music.beat(BeatFraction.Eighth)), music.PlaybackMode.UntilDone)
@@ -59,7 +60,7 @@ basic.forever(function () {
         robot.arreter()
         robot.phares(CouleurPhares.Eteints)
         test += 1
-        if (test > 5) {
+        if (test > 6) {
             test = 1
         }
         while (input.buttonIsPressed(Button.A)) {
@@ -95,6 +96,10 @@ basic.forever(function () {
         } else {
             robot.phare(CoteRobot.Droite, CouleurPhares.Rouge)
         }
+    }
+    if (test == 6) {
+        music.play(music.tonePlayable(200 + robot.luminosite(), music.beat(BeatFraction.Sixteenth)), music.PlaybackMode.UntilDone)
+        basic.pause(150)
     }
     basic.pause(50)
 })

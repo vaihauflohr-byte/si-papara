@@ -183,6 +183,25 @@ const ecranTexte = (l) => l.map((v) => (v ? 1 : 0)).join("");
     x.arreter();
   }
 
+  console.log("\n« Tester le robot » (Maqueen) : les 9 tests défilent (lumières, buzzer, télécommande, servomoteurs compris)");
+  {
+    const code = fs.readFileSync(path.join(__dirname, "test-maqueen.ts"), "utf8");
+    const m = T.nouveauMonde("maqueen", "aucun");
+    const ecrans = [];
+    let erreur = null;
+    const x = T.lancer(m, T.traduire(ts, code), { ecran: (l) => ecrans.push(ecranTexte(l)), erreur: (e) => { erreur = e; } });
+    await tourner(m, 800);
+    // moteurs 4 s, phares 3 s, distance, sol, sol, lumières 4 s, buzzer 1 s, télécommande, servomoteurs 2,5 s
+    for (const ms of [6500, 4500, 1500, 1500, 1500, 5500, 3000, 1500, 4000]) { clic(x); await tourner(m, ms); }
+    verif("aucune erreur jusqu'au test 9", !erreur, erreur && erreur.message);
+    verif("coche après les lumières (6), le buzzer (7) et les servomoteurs (9)", ecrans.filter((e) => e === "0000000001000101010001000").length >= 5, ecrans.length + " écrans");
+    const n0 = ecrans.length;
+    let xmax = -99;
+    clic(x); await tourner(m, 6500, () => { xmax = Math.max(xmax, m.robot.x); return false; });
+    verif("après le test 9, A revient au test 1 (le robot avance puis revient)", xmax > -11 && Math.abs(m.robot.x + 15) < 3, "x max " + xmax.toFixed(1) + ", x " + m.robot.x.toFixed(1) + ", écrans : " + ecrans.slice(n0).join(" "));
+    x.arreter();
+  }
+
   console.log("\nL'écran : la barre (plotBarGraph), comme sur la micro:bit");
   {
     const m = T.nouveauMonde("keyestudio", "aucun");
