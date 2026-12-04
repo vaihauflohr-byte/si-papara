@@ -768,12 +768,14 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    hors ligne (le logo vient de `assets/logo-papara.js`).
    Les trois systèmes du labo arrivent avec les **références fabricant de leurs dossiers techniques** (`REFS_LABO` dans
    `exemples.js`, mises dans `schema.dossier.refs` par `avecRefs`) : la station SPBE-C (nomenclature de la platine Zelio,
-   dossier 03ET04E « Papara » ; T10, le transformateur du coffret, d'après la nomenclature du coffret 03ET01H), la salle 3SA (nomenclature SPECTA-SIMUL v 2000) et le banc Harmotris (nomenclature du
-   dossier électrique de la notice MDG9AD191, folios 010 à 019). Seulement là où l'appareil de l'exemple est bien celui
+   dossier 03ET04E « Papara » ; T10, le transformateur du coffret, d'après la nomenclature du coffret 03ET01H ; les
+   pompes d'après la notice de la station 2005DC02 ; le module SR3B261BD d'après le programme de la platine de 2013), la
+   salle 3SA (nomenclature SPECTA-SIMUL v 2000) et le banc Harmotris (nomenclature du dossier électrique de la notice
+   MDG9AD191, folios 010 à 019). Seulement là où l'appareil de l'exemple est bien celui
    du dossier : les autres restent vides (l'élève les complète) ; le détail est en tête de `REFS_LABO`. Les contacts des
    exemples suivent les schémas du dossier de la version du labo : les boutons d'arrêt S6, S9, S12, S14 de la 3SA sont à
-   fermeture (raccordement de l'automate, 2004), même si la nomenclature de 2000 leur donne un corps à ouverture (leur
-   référence reste donc vide).
+   fermeture (raccordement de l'automate, 2004), même si la nomenclature de 2000 leur donne un corps à ouverture : leur
+   référence garde la tête de la nomenclature (ZA2BA4) avec le corps à fermeture des boutons de marche (ZA2BZ101).
 17. **Calcul des câbles** (Fichier, `dimensionnement.js`) : pour chaque départ du tableau (récepteur, triphasé ou
    monophasé, puissance, cos φ, rendement, protection, longueur, façon de poser avec un petit dessin, isolant, câbles
    côte à côte, température de l'air) : **Ib**, le calibre **In**, **K = K1 × K2 × K3**, **I'z**, la **section** (tableau

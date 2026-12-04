@@ -753,11 +753,15 @@
      dossier ; les autres restent vides (l'élève les complète dans la fenêtre du dossier).
      - station SPBE-C : nomenclature de la platine Zelio, dossier 03ET04E « Papara » (Hydro Technic, folios 07 et 08) ; T10, le
        transformateur du coffret : nomenclature du coffret de confinement (03ET01H, Deltalab, folio 08) ; Q11 (un disjoncteur
-       S 254 C 16 au coffret, un interrupteur différentiel ici) reste vide ;
+       S 254 C 16 au coffret, un interrupteur différentiel ici) reste vide ; H1 et H3 sont les lampes de S1 et S3 (S3 ne sert
+       que de voyant, folio 06) ; les pompes (Ebara) : notice de la station 2005DC02 (Deltalab) ; U7 : le programme de la
+       platine de 2013 (« SR3 V2.1 ») est pour un SR3B261BD (le SR1A201BD de la nomenclature de 2004 a donc été remplacé) ;
+       pas de référence pour H5 à H11 et S5 à S11 (absents de la nomenclature) ;
      - salle 3SA : nomenclature du dossier technique SPECTA-SIMUL 3SA v 2000 (Ateliers de Villetaneuse) ; elle est d'avant
        l'automate TSX 37 : pas de référence pour l'automate, ni pour les relais thermiques F1 à F3, le transmetteur B1 et
        FU6 qui n'y sont pas ; les boutons d'arrêt S6, S9, S12, S14 y ont un corps à ouverture, mais le schéma de 2004
-       (raccordement de l'automate) les dessine à fermeture, comme ici : vides ;
+       (raccordement de l'automate) les dessine à fermeture, comme ici : leur tête ZA2BA4 avec le corps à fermeture ZA2BZ101
+       (celui des boutons de marche) ;
        H16 et H17 (voyants rouges) : la nomenclature donne la tête ZA2BV03, recopiée telle quelle ;
      - banc Harmotris : nomenclature du dossier électrique de sa notice MDG9AD191 (Institut Schneider Formation, folios 010
        à 019) ; les ventilateurs M2 et M3 y sont V1 et V2 ; le voyant d'un bouton lumineux (HS14, HSA1, HSM1) est dans le
@@ -771,7 +775,8 @@
       Q1: "GV2ME06, 1-1,6 A + contact GVAE11" + TE, Q2: "GV2ME05, 0,63-1 A + contact GVAE11" + TE,
       S1: "ZB4BW33 + ZB4BW061 + lampe DL1CE024" + TE, S2: "ZB4BL2 + ZB4BZ102" + TE, S12: "ZB4BL2 + ZB4BZ102" + TE, S4: "XB4BD21" + TE,
       U1: "AL912E (ELC)", U2: "RM4LG01" + TE, U3: "RM4LG01" + TE, U4: "RM4LG01" + TE, U5: "RM4LG01" + TE, U6: "RM4LG01" + TE,
-      U7: "SR1A201BD" + TE, T10: "1M101TNG518, 230-400/24 V 100 VA (AEM)" },
+      U7: "SR3B261BD (Schneider Electric) depuis 2013 ; SR1A201BD en 2004", T10: "1M101TNG518, 230-400/24 V 100 VA (AEM)",
+      H1: "lampe DL1CE024, dans S1" + TE, H3: "lampe DL1CE024, dans S3" + TE, M1: "moto-pompe Ebara", M2: "moto-pompe Ebara", M3: "moto-pompe Ebara" },
     "3sa": (() => {
       const vert = "ZA2BV03 + ZA2BV6 + lampe DL1CE024" + TE, jaune = "ZA2BV05 + ZA2BV6 + lampe DL1CE024" + TE, bp = "ZA2BA3 + ZA2BZ101" + TE;
       const fu = (r, c) => r + " (Merlin Gerin) ; " + c + " (Legrand)", ls = "LS1D2531A65 + LA8D25915" + TE + " ; ";
@@ -792,6 +797,7 @@
         Q7: "GV2M05 + GV2AN11" + TE, Q8: "GV2M04 + GV2AN11" + TE, Q9: "GV2M05 + GV2AN11" + TE,
         R1: "RW 20×117 N, 680 Ω (Langlade)", R2: "RW 20×117 N, 680 Ω (Langlade)", R3: "RW 20×117 N, 680 Ω (Langlade)",
         S3: "ZA2BL4 + ZA2BZ102" + TE, S4: bp, S5: bp, S8: bp, S11: bp, S13: bp, S7: "ZA2BD3 + ZA2BZ101 + ZB2BE101" + TE,
+        S6: "ZA2BA4 + ZA2BZ101" + TE, S9: "ZA2BA4 + ZA2BZ101" + TE, S12: "ZA2BA4 + ZA2BZ101" + TE, S14: "ZA2BA4 + ZA2BZ101" + TE,
         S10: "XBCD 19154 M12" + TE, TR1: "230/24 V, 250 VA (Trabo)", TR2: "400/400 V, 3,15 kVA (Trabo)", U1: "ALR 2402 (Diffuselec)" };
     })(),
     harmotris: (() => {
