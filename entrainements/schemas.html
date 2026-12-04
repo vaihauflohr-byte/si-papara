@@ -1316,6 +1316,8 @@ button.ar-cle.on i{transform:rotate(35deg)}
 .ar-caisson.mc{background:linear-gradient(135deg,#d9dbd7 0%,#c8cbc6 60%,#b9bcb6 100%);border-color:#7d817b}
 .ar-mc-porte{display:flex;flex-direction:column;gap:10px;padding:10px 8px;background:#cfd2cd;border:1px solid #9a9e98;border-radius:3px}
 .ar-mc-r{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:end;justify-items:center;gap:4px}
+.ar-caisson.mc .ar-porte{flex-wrap:wrap}.ar-caisson.mc .ar-mc-porte{flex:1 1 320px;min-width:0}.ar-caisson.mc .ar-poig{margin:0 auto}.ar-caisson.mc .ar-ajout{flex:1 1 100%}   /* la porte garde sa largeur : la poignée passe dessous s'il le faut, les ajouts toujours */
+.mc .ar-mc-r .ar-gr{min-width:0}
 .mc .ar-bouchon{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#3a3f45,#121417 70%);box-shadow:inset 0 0 0 3px #2b3035,0 1px 2px rgba(0,0,0,.35)}
 .ar-paliers{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;margin-top:8px;padding:6px;border:1px dashed #8b9089;border-radius:3px}
 .ar-palier{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 8px;background:linear-gradient(90deg,#c9ced3,#eef1f3 45%,#c0c6cc);border:1px solid #868e96;border-radius:3px}
@@ -1325,6 +1327,7 @@ button.ar-cle.on i{transform:rotate(35deg)}
 .ar-bp.lum.blanc i.on{background:radial-gradient(circle at 38% 32%,#fff 0 14%,transparent 46%),#fff;box-shadow:0 0 12px 3px #fff}
 .ar-buzzer{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#212529;box-shadow:inset 0 0 0 3px #495057;opacity:.55}
 .ar-buzzer i{width:6px;height:6px;border-radius:50%;background:#868e96}
+.ar-buzzer.on{opacity:1;box-shadow:inset 0 0 0 3px #fab005,0 0 8px #fab005}.ar-buzzer.on i{background:#ffd43b}
 /* au téléphone : la barrière garde son bandeau en une ligne ; le monte-charge, sa porte puis les boîtes d'étage */
 .sc-machine:not(.cote):not(.large) .ma-armoire.vraie .ar-caisson.barr,.sc-machine:not(.cote):not(.large) .ma-armoire.vraie .ar-caisson.mc{width:auto}
 .sc-machine:not(.cote):not(.large) .ar-bandeau .ar-bp{width:36px;height:36px}
@@ -1451,6 +1454,11 @@ body.chrono .sc-machine:not(.cote):not(.large){max-height:calc(100% - 26px - var
 .ma-bt{stroke:#2b3038;stroke-width:.6}
 .ma-indispo{fill:#7a2a2a;stroke:#2b3038;stroke-width:.6}
 .ma-indispo.on{fill:#ff4d4d;filter:drop-shadow(0 0 3px #ff4d4d)}
+.ma-bt.on{filter:brightness(1.35) drop-shadow(0 0 3px #fff8c4);stroke:#fff}
+.ma-buz{fill:#343a40;stroke:#2b3038;stroke-width:.5}
+.ma-buz.on{fill:#ffd43b;filter:drop-shadow(0 0 3px #ffd43b)}
+.ma-bt-po{fill:#f1f3f5;stroke:#8a939d;stroke-width:.8}
+.ma-clic:hover .ma-bt-po,.ma-clic:focus-visible .ma-bt-po{stroke:var(--accent);stroke-width:1.4}
 @media (prefers-reduced-motion:reduce){.ma-pg{transition:none}}
 text.ma-alerte{fill:var(--bad)}
 @media (prefers-reduced-motion:reduce){.ma-flux.on,.ma-jet,.ma-mo.on .ma-mot-t{animation:none}}
