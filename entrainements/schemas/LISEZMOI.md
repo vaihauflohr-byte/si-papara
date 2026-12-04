@@ -917,6 +917,54 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    câbles par phase, neutre chargé (Kn). Les notes de calcul de Caneco 5 (référentiel de 2003, encore utilisé par des
    bureaux d'études) donnent d'autres Ik min : ce n'est pas le même guide. L'outil « Courts-circuits et sélectivité »
    (`protections.js`) suit les mêmes règles depuis le 4 décembre.
+17 bis. **Dimensionner l'armoire (normes)** (Fichier, `armoire.js`, 4 décembre) : Olivier : « Tiens compte de toutes les normes
+   adéquates pour constituer, par exemple, une armoire électrique avec tous ses composants, comment dimensionner ses
+   composants et tout ça. » L'outil lit le schéma dessiné (la netlist : ce que traversent les courants, du réseau à chaque
+   récepteur) et, pour chaque ligne, dit ce qu'on vérifie, comment on choisit, le choix, l'article de la norme et ✓ conforme,
+   ✗ à corriger, ⚠ à vérifier, ℹ à savoir. Les articles sont ceux de la NF EN 60204-1:2018 (= IEC 60204-1:2016), vérifiés
+   sur son texte (les extraits de 1993 du Drive d'Olivier ont changé depuis : IP22 au moins au lieu d'IP54, 277 V au lieu
+   de 250 V, la dispense de transformateur sans le seuil de 3 kW).
+   - **Chaque départ** (moteur, moteur 6 bornes, deux vitesses, résistance) : sa chaîne lue sur le schéma
+     (« M1 ← F1 ← KM1 ← Q1 ← réseau ») ; In d'après la plaque (donnée dans les hypothèses) ou le tableau indicatif des
+     catalogues (IEC 60947-4-1 annexe G, au prorata entre deux puissances) ; le relais thermique ou le disjoncteur-moteur
+     (sa plage Schneider LRD ou GV2ME / GV3P, réglage Ir = le courant qui le traverse : In/√3 dans les enroulements d'un
+     étoile-triangle ; ✓ à 8 % près, ⚠ jusqu'à 15 %, ✗ au-delà) ; les fusibles aM (≥ le courant, ≤ le calibre que Schneider
+     associe au relais : la coordination ; au-dessus : ⚠) ou le disjoncteur-moteur (Icu ≥ Icc présumé) ; chaque contacteur
+     (AC-3, ou AC-1 pour une résistance ; ligne, triangle, étoile In/3, petite ou grande vitesse, pont 1U 1V 1W ; sa
+     référence avec le code de la bobine, LC1D09P7) ; le câble (EN 60204-1 tableau 6, coefficient de température du
+     tableau D.1, 1,5 mm² au moins, 4G ou 7G, PE du tableau 1) et sa chute de tension (≤ 5 %, §12.5) ; une résistance :
+     relais statique, thermostat de sécurité (§7.4).
+   - **Le sectionnement** (§5.3) : l'appareil commun à tous les départs, le plus près du réseau ; un sectionneur
+     porte-fusibles doit avoir son contact de pré-coupure (un contact au même repère), sinon ✗ ; le courant qu'il passe, celui
+     qu'il coupe (le plus gros moteur calé, 6 In, plus les autres ; AC-23 : 8 fois Ie) ; la poignée, sa hauteur, la porte
+     (§6.2.2), le câble d'arrivée et la borne PE (tableau 1).
+   - **La commande** (§9.1) : le transformateur exigé, sauf « un seul démarreur et/ou deux appareils de commande au plus »
+     (les deux : ✓, un des deux : ⚠, aucun : ✗) ; sa tension ≤ 277 V ; sa puissance par la méthode de la puissance d'appel
+     du guide Legrand 2020 (0,8 × (ΣPm + ΣPv + Pa) à cos φ 0,5, lue dans le tableau des puissances instantanées admissibles ;
+     l'exemple du guide redonne 418 VA → 250 VA) ; bobines TeSys D (70/7 VA, 160/15 VA, 200/20 VA) ; un côté du secondaire
+     au PE (§9.4.3.1) ; la protection du secondaire (≤ I2 ; un fusible trop gros dit quel transformateur il demande) et du
+     primaire (aM ou courbe D ≥ I1) ; l'alimentation 24 V continu ; une borne de chaque bobine et de chaque voyant sur le
+     côté relié à la terre (le 0, le neutre, atteints aussi à travers un pôle de protection ; un contact 95-96 permis) ; la
+     tension des bobines (une bobine hors du secondaire : ✗ ; un voyant pris sur le réseau : ⚠).
+   - **Les boutons, voyants, arrêt d'urgence** (§10.2, §10.3, §10.7, EN ISO 13850) : les couleurs que montre l'armoire de la
+     simulation (vert marche, rouge arrêt, bleu réarmement : permis ; rouge près d'un arrêt d'urgence : ⚠) ; un voyant : son
+     sens lu dans son nom (défaut, en service, sous tension…), la couleur du tableau 4 (⚠ si elle diffère : le sens vient
+     d'un nom) ; pas d'arrêt d'urgence sur une machine à moteurs : ⚠.
+   - **Les conducteurs** (§13.2, tableau 5), **l'enveloppe** (§11.3 IP, §11.2.1 hauteurs, §11.4 porte ; une taille
+     proposée d'après la largeur des appareils sur les rails plus 20 % de réserve ; l'échauffement IEC TR 60890 :
+     S selon la pose, k = 5,5 W/m²·K pour la tôle peinte, ΔT = P / (k·S), puis ventilateur à filtre (3,1 × (P − k·S·ΔT) / ΔT
+     m³/h) ou climatiseur (P + k·S·(Te − Ti) W)), **les vérifications** de la mise en service (§18).
+   Hypothèses gardées avec le schéma (`schema.armoire`, relu par `modele.valider`, gardé par Annuler / Rétablir comme
+   `schema.dim`) : Icc à l'arrivée (« Prendre » celui du calcul de l'installation), air de l'atelier (32 °C), température
+   permise dans l'armoire (40 °C), pose et longueur des câbles, lieu (IP), matière et pose de l'enveloppe, ses dimensions ;
+   par moteur : In de la plaque et longueur ; par transformateur : la puissance choisie. « Mettre ces réglages dans le
+   schéma » écrit les réglages des relais, disjoncteurs-moteurs et fusibles (Ctrl+Z les enlève). Copier, CSV, Imprimer.
+   Le dossier (Fichier → Dossier) met à la fin les pages « Choix des appareils (normes) » (une case pour les enlever,
+   `sansArmoire`) et reprend dans la nomenclature les références proposées (« LC1D09P7 (proposé) ») là où l'élève n'en a pas
+   écrit. Sur un schéma sans machine (éclairage), l'outil renvoie à la NF C 15-100. Les exemples de l'atelier ont souvent
+   F1 réglé à 6 A et Q1 à 10 A pour un moteur de 2,2 kW (4,9 A) : l'outil le signale, c'est voulu (le réglage juste
+   s'apprend là). Limites : les pertes des appareils et les largeurs sur les rails sont des ordres de grandeur ; la
+   coordination est celle de Schneider ; le sens d'un voyant vient de son nom ; Id = 6 In (comme le simulateur).
 18. **En direct** : quand l'élève est connecté au site, l'atelier envoie son schéma quand il change (au plus toutes les
    10 s, `pousserDirect`) avec ce qu'il fait (`infoDirect` : `quoi` « Défi 3 : … », `sim`, `n`, `f`, `doc`), et un signe de
    vie toutes les 30 s tant que la page est visible (`SIP.api.directPousser`, `supabase/direct.sql`). Il s'arrête tout seul
@@ -1239,6 +1287,7 @@ rouleaux, magasin, cellule, bacs, volet), pas des symboles.
 | `dossier.js` | le **dossier, comme un pro** (3 décembre, sans accès à la page, testé en Node) : `composer(schéma, netlist, analyse, ctx)` → la page HTML du dossier (page de garde, sommaire, folios du schéma dans leur cadre avec le cartouche, renvois folio.colonne et flèches entre folios, nomenclature, bornier, entrées et sorties) ; `decouper` (les folios de 10 colonnes au plus, coupés entre deux appareils, et les bandes), `valider` (ce que garde `schema.dossier`), `titreAuto`. Le dessin des folios vient de l'éditeur (`svgZone`) |
 | `folio.js` | le **repérage du folio** et la **nomenclature** (sans accès à la page, testé en Node) : `analyser(schéma)` (colonnes, noms des équipotentielles, étiquettes des fils, renvois, nomenclature, bornier X1), `svg(schéma, analyse)` (le dessin par-dessus la feuille), `tableaux(analyse, séparateur)` (texte pour « Copier » et le CSV), `CSS` (pour les images exportées) |
 | `dimensionnement.js` | le **calcul de l'installation**, sans la page (marche dans Node) : tableaux (poses, K2, K3, courants admissibles, calibres, transformateurs, pouvoirs de coupure, courbes), `source` (réseau public ou transformateur), `calculer(dim)` (arrivée, départs et départs des tableaux divisionnaires : Ib, In, K, I'z, section, chute de tension ; `protections` : Icc, pouvoir de coupure, `personnes` TT / TN / IT, `selectivite`), `etapes` et `etapesInstallation` (le calcul pas à pas), `noteCalcul` (une ligne par circuit), `verifierChamp` (les réponses de l'élève, avec une aide), `unifilaire` (SVG ; `interieur` et `pagesUnifilaire` pour le dossier), `texteInstallation` et `resumeInstallation`, `tableaux` (HTML), `EXERCICES`, `EXEMPLE`, lecture sûre (`valider`) |
+| `armoire.js` | **dimensionner l'armoire selon les normes** (4 décembre, sans la page, testé en Node) : tableaux (In des moteurs, GV2ME/GV3P, LRD et leur aM, LC1D et leurs bobines, aM, gG, EN 60204-1 tableaux 1, 5, 6 et D.1, puissances instantanées Legrand, enveloppes IEC TR 60890), `valider(hyp)`, `graphe` et `chaine` (du réseau aux récepteurs, d'après la netlist), `departs`, `analyser(schéma, netlist, hyp)` → sections, lignes ✓ ✗ ⚠ ℹ, réglages, références, enveloppe, thermique ; `appliquer`, `html`, `lignes` (dossier), `texte` (copie, CSV) |
 | `machine.js` | la **machine en grand et son armoire** pendant la simulation : la partie opérative redessinée en relief (barrière, chariot, cuve, tapis, tri, monte-charge, station ; depuis le 2 décembre four, surpresseur, chaudière, injection, silo, station du labo, salle de spectacle, banc Harmotris : `SCENES[type] = { cadre, dessin(pc), maj(g, pc, e) }`, ce qu'on clique porte `data-ma="po"`) et l'**armoire** remplie avec ce que le schéma contient (porte, poignée, rails, bornier ; le tableau électrique dans l'habitat) ; `demarrer(schema, E, api)` rend `true` (une machine), `"armoire"` ou `"tableau"` (seuls) ou `false` (rien à montrer) |
 | `chrono.js` | le **chronogramme** : les lignes d'après le schéma (`construire`), l'enregistrement des changements (`echantillon`, 10 min gardées), le tracé SVG, l'image PNG |
 | `editeur.js` | l'**éditeur** : dessin de la feuille, souris et doigt, clavier, historique, sauvegarde, panneau, simulation à l'écran, défis, fichiers, aide (dont « Le PID en images ») |
@@ -1791,6 +1840,17 @@ d'un quart de seconde.
 ## Essais
 
 Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
+- `t_normes.js` (Node, dans `/tmp/normes`, 55 contrôles, 4 décembre) : « Dimensionner l'armoire » ; les tableaux (In des
+  moteurs, plages LRD et GV, contacteurs AC-3 et AC-1, sections du tableau 6 avec le coefficient de température, chute de
+  tension et PE recalculées à la main, l'exemple du guide Legrand 418 VA → 250 VA) ; le marche-arrêt (chaîne, F1 ✗, Q1 ⚠,
+  LC1D09P7, sectionneur sans pré-coupure ✗, commande, enveloppe 400 × 300 et ΔT recalculé, réglages appliqués puis
+  conformes, plaque du moteur) ; étoile-triangle (In/√3, étoile In/3, 7G1,5, T1) ; deux vitesses ; le four (relais
+  statique) ; la station (protection commune) ; va-et-vient (dispense « et/ou ») ; Harmotris (bobines par un pôle de Q11,
+  secondaire 160 VA) ; 3SA (« extraction » n'est pas « action ») ; ventilateur et climatiseur recalculés ; enveloppe trop
+  petite ; éclairage (NF C 15-100) ; les 42 exemples sans erreur ni NaN ; le dossier (pages, sommaire, références
+  proposées, N, sans armoire). `e2e_normes.py` (dans `/tmp/normes`, PC et téléphone, 23 contrôles) : le menu, la fenêtre,
+  les hypothèses, le bilan, F1 et Q1, une hypothèse changée et gardée, la plaque, « Mettre ces réglages » puis Ctrl+Z, l'Icc
+  du calcul, Imprimer, le dossier (case, pages, références), le rechargement, le .json, la station SPBE-C, le téléphone.
 - `t_langages.js` (Node, dans `/tmp/lang`, 60 contrôles) : logigramme (marche-arrêt, SR/RS, TON/TOF et leurs
   événements, compteur et comparaison, fronts, OU exclusif, erreurs et alertes, réseau vide ignoré) ; texte structuré
   (marche-arrêt, IF/ELSIF/ELSE, TON, CTU sur RE( ), %QW0, télérupteur, T#1S500MS, %S6, quinze messages d'erreur avec

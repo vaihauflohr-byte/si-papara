@@ -15,6 +15,9 @@
    - si le calcul de l'installation est fait (Fichier → Calcul de l'installation, schéma.dim ; une étape possible, pas
      obligatoire) : le schéma unifilaire juste après le sommaire (coupé en pages de 8 départs au plus, entre deux départs,
      avec un renvoi « → folio n » au bout du jeu de barres) et la note de calcul à la fin (dimensionnement.js) ;
+   - si l'armoire est dimensionnée (Fichier → Dimensionner l'armoire, schéma.armoire, 4 décembre) : à la toute fin, « Choix des
+     appareils (normes) » (armoire.js : chaque appareil, sa règle, son choix, l'article de la norme, ✓ ✗ ⚠ ℹ) ; et la colonne
+     « Référence fabricant » de la nomenclature reprend ses références de catalogue là où l'élève n'en a pas écrit (« proposé ») ;
    chaque page A4 paysage, avec le cadre et le cartouche. Aucun accès à la page ici : marche aussi dans Node (essais).
    ===================================================================== */
 (function (g) {
@@ -24,6 +27,8 @@
   const FO = node ? require("./folio.js") : g.SchemasFolio;
   const DIM = node ? (() => { try { return require("./dimensionnement.js"); } catch (e) { return null; } })() : null;
   const dimJs = () => DIM || g.SchemasDim || null;   // dans la page, dimensionnement.js est chargé après ce fichier
+  const ARM = node ? (() => { try { return require("./armoire.js"); } catch (e) { return null; } })() : null;
+  const armJs = () => ARM || g.SchemasArmoire || null;
 
   const esc = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const naturel = (a, b) => String(a).localeCompare(String(b), "fr", { numeric: true, sensitivity: "base" });
@@ -67,6 +72,7 @@
     if (o.folios && typeof o.folios === "object") for (const k of Object.keys(o.folios).slice(0, 60)) if (/^\d{1,2}-\d{1,2}$/.test(k)) { const t = texte(o.folios[k], 40); if (t) d.folios[k] = t; }
     if (o.refs && typeof o.refs === "object") for (const k of Object.keys(o.refs).slice(0, 400)) { const r = texte(k, 12), t = texte(o.refs[k], 80); if (r && t) d.refs[r] = t; }
     if (o.sansCalcul === true) d.sansCalcul = true;   // le calcul de l'installation laissé hors du dossier
+    if (o.sansArmoire === true) d.sansArmoire = true; // le choix des appareils (normes) laissé hors du dossier
     return d;
   }
   // le dossier d'un schéma, complété : le projet = le titre du schéma, l'indice A « Création » s'il n'y en a pas
@@ -179,7 +185,10 @@
   /* ---------- les tableaux (sommaire, nomenclature, bornier, entrées et sorties) : coupés en pages ---------- */
   const FS = 2.7, LH = 3.5, PAD = 1.1;
   function lignesTableau(cols, rows) {
-    return rows.map((r) => { const L = cols.map((c, i) => couper(r[i], maxCar(c.w, FS))); return { L, h: Math.max(...L.map((x) => x.length)) * LH + 2 * PAD }; });
+    return rows.map((r) => {
+      if (!Array.isArray(r)) { const L = couper(r.titre, maxCar(ZW, FS)); return { titre: true, L: [L], h: L.length * LH + 2 * PAD }; }   // une rangée de titre, sur toute la largeur
+      const L = cols.map((c, i) => couper(r[i], maxCar(c.w, FS))); return { L, h: Math.max(...L.map((x) => x.length)) * LH + 2 * PAD };
+    });
   }
   function paginer(cols, rows) {
     const R = lignesTableau(cols, rows), dispo = PH - MG - CA - (MG + 16) - 2, P = [];
@@ -196,11 +205,13 @@
     cols.forEach((c, i) => h.push(txt(X[i] + 1.4, y0 + 4.3, c.t, 2.5, { b: 1 })));
     // les fonds d'abord (une ligne sur deux), puis les textes, puis les traits : tous les traits pareils
     const Y = [y0 + 6.4];
-    lignes.forEach((r, q) => { if (q % 2) h.push(rect(MG, Y[q], ZW, r.h, "do-alt")); Y.push(Y[q] + r.h); });
-    lignes.forEach((r, q) => r.L.forEach((L, i) => L.forEach((l, k) => h.push(txt(X[i] + 1.4, Y[q] + PAD + (k + 0.78) * LH, l, FS, cols[i].b ? { b: 1 } : {})))));
+    lignes.forEach((r, q) => { if (r.titre) h.push(rect(MG, Y[q], ZW, r.h, "do-entete")); else if (q % 2) h.push(rect(MG, Y[q], ZW, r.h, "do-alt")); Y.push(Y[q] + r.h); });
+    lignes.forEach((r, q) => r.L.forEach((L, i) => L.forEach((l, k) => h.push(txt(X[i] + 1.4, Y[q] + PAD + (k + 0.78) * LH, l, FS, r.titre || cols[i].b ? { b: 1 } : {})))));
     const y = Y[Y.length - 1];
     for (const yy of Y) h.push(trait(MG, yy, PW - MG, yy));
-    for (let i = 1; i < X.length - 1; i++) h.push(trait(X[i], y0, X[i], y));
+    if (lignes.some((r) => r.titre)) {   // les traits verticaux s'arrêtent aux rangées de titre
+      for (let i = 1; i < X.length - 1; i++) { h.push(trait(X[i], y0, X[i], y0 + 6.4)); lignes.forEach((r, q) => { if (!r.titre) h.push(trait(X[i], Y[q], X[i], Y[q + 1])); }); }
+    } else for (let i = 1; i < X.length - 1; i++) h.push(trait(X[i], y0, X[i], y));
     return h.join("");
   }
 
@@ -226,6 +237,11 @@
     const noteRows = note.map((x) => (x.erreur ? [(x.sous ? "› " : "") + x.nom, "", x.erreur, "", "", "", "", "", "", "", "", ""]
       : [(x.sous ? "› " : "") + x.nom, x.ib + " A", x.prot, x.k, x.cable, x.iz + " A", x.du + " %", x.icc ? x.icc + " kA" : "", x.ikmin ? x.ikmin.replace(/ (✓|✗)$/, " kA $1") : "", x.pdc, x.pers, x.selec]));
     const pNote = calc ? paginer(noteCols, noteRows) : [];
+    // le choix des appareils selon les normes (armoire.js), s'il est fait
+    const AR = armJs(), arm = AR && s.armoire && !D.sansArmoire ? (() => { try { return AR.analyser(s, net, s.armoire); } catch (e) { return null; } })() : null;
+    const armCols = [{ t: "", w: 8 }, { t: "Repère", w: 22, b: 1 }, { t: "Ce qu'on vérifie", w: 58 }, { t: "Comment on choisit", w: 104 }, { t: "Choix", w: 60, b: 1 }, { t: "Norme", w: 25 }];
+    const armRows = arm ? AR.lignes(arm).map((r) => (Array.isArray(r) ? [r[5], r[0], r[1], r[2], r[3], r[4]] : r)) : [];
+    const pArm = arm ? paginer(armCols, armRows) : [];
     // le folio et la colonne d'un point de la feuille (en pas)
     const bande = (y) => { for (let j = 0; j < C.bandes.length - 1; j++) if (y < C.bandes[j + 1]) return j; return Math.max(0, C.bandes.length - 2); };
     const ou = (x, y) => {
@@ -242,7 +258,7 @@
     // les tableaux d'abord (pour savoir combien de pages ils prennent)
     const parRef = new Map();
     for (const pc of s.pieces) if (pc.ref) (parRef.get(pc.ref) || parRef.set(pc.ref, []).get(pc.ref)).push(pc);
-    const nomRows = () => A.nomenclature.map((r) => [r.ref, r.designation, r.caracteristiques, D.refs[r.ref] || "", listeOu(parRef.get(r.ref) || [])]);
+    const nomRows = () => A.nomenclature.map((r) => [r.ref, r.designation, r.caracteristiques, D.refs[r.ref] || (arm && arm.refs[r.ref] ? arm.refs[r.ref] + " (proposé)" : ""), listeOu(parRef.get(r.ref) || [])]);
     const borRows = () => A.bornier.map((r) => [`X1:${r.borne}`, r.fil, r.armoire, r.terrain, ouPiece(r.pid)]);
     const automates = s.pieces.filter((pc) => pc.type === "automate").sort((a, z) => naturel(a.ref, z.ref));
     const esRows = (api) => {
@@ -268,7 +284,7 @@
       pNom = A.nomenclature.length ? paginer(nomCols, nomRows()) : [];
       pBor = A.bornier.length ? paginer(borCols, borRows()) : [];
       pES = automates.map((api) => ({ api, P: paginer(esCols, esRows(api)) })).filter((x) => x.P[0].length);
-      nbT = pNom.length + pBor.length + pES.reduce((t, x) => t + x.P.length, 0) + pNote.length;
+      nbT = pNom.length + pBor.length + pES.reduce((t, x) => t + x.P.length, 0) + pNote.length + pArm.length;
       const P = paginer(somCols, Array.from({ length: 1 + nbS + nbU + nbF + nbT }, () => ["", "", "", ""]));
       if (P.length === nbS) break; nbS = P.length;
     }
@@ -283,6 +299,7 @@
     pBor.forEach((L, i) => tableaux.push({ titre: "Bornier X1", L, cols: borCols, suite: i > 0, sorte: "bornier" }));
     for (const x of pES) x.P.forEach((L, i) => tableaux.push({ titre: `Entrées et sorties de ${x.api.ref || "l'automate"}`, L, cols: esCols, suite: i > 0, sorte: "es" }));
     pNote.forEach((L, i) => tableaux.push({ titre: "Note de calcul", L, cols: noteCols, suite: i > 0, sorte: "note" }));
+    pArm.forEach((L, i) => tableaux.push({ titre: "Choix des appareils (normes)", L, cols: armCols, suite: i > 0, sorte: "armoire" }));
     tableaux.forEach((t) => { t.n = n++; titres.push([t.n, t.titre + (t.suite ? " (suite)" : "")]); });
 
     const pages = [];
@@ -310,7 +327,8 @@
       for (let i = 1; i < X.length - 1; i++) h.push(trait(X[i], y0, X[i], yf));
       // ce que contient le dossier
       const res = [`${nbF} folio${nbF > 1 ? "s" : ""} de schéma`, pNom.length ? `nomenclature : ${A.nomenclature.length} repères` : "", pBor.length ? `bornier X1 : ${A.bornier.length} bornes` : "", pES.length ? `entrées et sorties : ${pES.map((x) => x.api.ref).join(", ")}` : "",
-        calc ? `schéma unifilaire et note de calcul : ${note.length} circuit${note.length > 1 ? "s" : ""}` : ""].filter(Boolean);
+        calc ? `schéma unifilaire et note de calcul : ${note.length} circuit${note.length > 1 ? "s" : ""}` : "",
+        arm ? `choix des appareils (normes) : ${AR.bilan(arm)}` : ""].filter(Boolean);
       const yl = Math.min(y0, PH - MG - CA - 3 - res.length * 4.6);   // la liste finit au-dessus du cartouche
       h.push(txt(208, yl - 2, "LE DOSSIER", 2.4, { b: 1, p: 1 }));
       res.forEach((l, i) => h.push(txt(208, yl + 4.2 + i * 4.6, "· " + couper(l, maxCar(PW - MG - 210, 2.8))[0], 2.8)));

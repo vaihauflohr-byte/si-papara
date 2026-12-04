@@ -708,7 +708,9 @@
   function automateJs() { if (typeof module === "object" && module.exports) { try { return require("./automate.js"); } catch (e) { return null; } } return g.SchemasAutomate || null; }
   // le calcul de l'installation (Fichier → Calcul de l'installation) est vérifié par dimensionnement.js
   function dimJs() { if (typeof module === "object" && module.exports) { try { return require("./dimensionnement.js"); } catch (e) { return null; } } return g.SchemasDim || null; }
-  function dossierJs() { if (typeof module === "object" && module.exports) { try { return require("./dossier.js"); } catch (e) { return null; } } return g.SchemasDossier || null; }   // le dossier (page de garde, cartouche, indices…), 3 décembre
+  function dossierJs() { if (typeof module === "object" && module.exports) { try { return require("./dossier.js"); } catch (e) { return null; } } return g.SchemasDossier || null; }
+  // les hypothèses de « Dimensionner l'armoire » (Fichier, armoire.js, 4 décembre) : gardées avec le schéma
+  function armoireJs() { if (typeof module === "object" && module.exports) { try { return require("./armoire.js"); } catch (e) { return null; } } return g.SchemasArmoire || null; }   // le dossier (page de garde, cartouche, indices…), 3 décembre
   const libreOk = (pc, id) => { const T = TYPES[pc.type]; return !!(T && T.libre && T.libre(id, parametres(pc))); };
   const texte = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u001f<>]/g, "").slice(0, max);
   function valider(o) {
@@ -740,6 +742,7 @@
     }
     if (o.dim && typeof o.dim === "object") { const D = dimJs(), d = D ? D.valider(o.dim) : null; if (d && (d.departs.length || d.arrivee)) s.dim = d; }
     if (o.dossier && typeof o.dossier === "object") { const DJ = dossierJs(), d = DJ ? DJ.valider(o.dossier) : null; if (d) s.dossier = d; }
+    if (o.armoire && typeof o.armoire === "object") { const AJ = armoireJs(); if (AJ) s.armoire = AJ.valider(o.armoire); }
     return s;
   }
   function bornesDe(s) { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;

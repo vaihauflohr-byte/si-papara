@@ -694,6 +694,22 @@ table.raccourcis td:first-child{white-space:nowrap;width:1%}
 .nomen td:first-child{font-weight:700;white-space:nowrap}
 .nomen td.n{font-family:var(--f-mono);white-space:nowrap}
 .nomen-defil{overflow-x:auto}
+/* dimensionner l'armoire selon les normes (armoire.js) */
+.arm-bilan{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.arm-bilan span{padding:4px 12px;border-radius:999px;font-weight:700;font-size:.9rem;border:1px solid var(--rule);background:var(--paper-2)}
+.arm-bilan .arm-ok{color:#1b7f3b}.arm-bilan .arm-ko{color:#c62828}.arm-bilan .arm-av{color:#a15c00}
+.arm-sec h3{margin-top:20px}
+.arm-t td.arm-e{font-weight:700;text-align:center;width:1.4em;padding-right:2px}
+.arm-t tr.arm-ok td.arm-e{color:#1b7f3b}.arm-t tr.arm-ko td.arm-e{color:#c62828}.arm-t tr.arm-av td.arm-e{color:#a15c00}.arm-t tr.arm-info td.arm-e{color:var(--ink-2)}
+.arm-t tr.arm-ko td{background:rgba(198,40,40,.07)}.arm-t tr.arm-av td{background:rgba(200,120,0,.07)}
+.arm-t{table-layout:fixed;min-width:760px}
+.arm-t col.c-e{width:2.2em}.arm-t col.c-r{width:9%}.arm-t col.c-q{width:19%}.arm-t col.c-c{width:34%}.arm-t col.c-x{width:22%}.arm-t col.c-n{width:13%}
+.arm-t td{overflow-wrap:anywhere}
+.arm-t td:nth-child(2){font-weight:700}
+.arm-t td.arm-n{font-size:.8rem;color:var(--ink-2)}
+.arm-t td small{display:block;margin-top:3px;color:var(--ink-2)}
+.arm-plaques{margin:8px 0}.arm-plaques summary{cursor:pointer;font-weight:600}
+.arm-plaques input{min-height:34px;padding:.2rem .4rem;width:9em;max-width:100%}
 /* calcul des câbles (dimensionnement.js) */
 dialog.sc-d.sc-dim{width:min(1100px,97vw)}
 dialog.sc-d.sc-dim[open]{display:flex;flex-direction:column}
@@ -1757,6 +1773,7 @@ text.ma-alerte{fill:var(--bad)}
 <dialog class="sc-d sc-prog" id="d-prog"><div class="d-tete"><h2 id="d-prog-t">Programmer l'automate</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-prog-c"></div></dialog>
 <dialog class="sc-d" id="d-dossier"><div class="d-tete"><h2>Dossier, comme un pro</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-dossier-c"></div></dialog>
 <dialog class="sc-d" id="d-nomen"><div class="d-tete"><h2>Nomenclature et bornier</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-nomen-c"></div></dialog>
+<dialog class="sc-d sc-dim" id="d-armoire"><div class="d-tete"><h2>Dimensionner l'armoire (normes)</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-armoire-c"></div></dialog>
 <dialog class="sc-d sc-dim" id="d-dim"><div class="d-tete"><h2 id="d-dim-t">Calcul de l'installation</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-dim-c"></div></dialog>
 <dialog class="sc-d sc-dim" id="d-icc"><div class="d-tete"><h2 id="d-icc-t">Courts-circuits et sélectivité</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-icc-c"></div></dialog>
 <dialog class="sc-d sc-dim" id="d-solaire"><div class="d-tete"><h2 id="d-solaire-t">Solaire, batterie et borne de recharge</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-solaire-c"></div></dialog>
@@ -1781,6 +1798,7 @@ text.ma-alerte{fill:var(--bad)}
 <script src="schemas/dimensionnement.js"></script>
 <script src="schemas/protections.js"></script>
 <script src="schemas/solaire.js"></script>
+<script src="schemas/armoire.js"></script>
 <script src="schemas/editeur.js"></script>
 <script src="../assets/appli.js" onerror="void 0"></script>
 </body>

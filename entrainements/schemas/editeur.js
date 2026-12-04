@@ -311,8 +311,8 @@
     if (!garderVue) ajusterVue();
     sauverBientot(); rendre(); majPanneau(); majBoutons();
   }
-  function annuler() { if (sim || hpos <= 0) return; const dm = schema.dim; hpos--; schema = JSON.parse(histo[hpos]); if (dm) schema.dim = dm; else delete schema.dim; sel.clear(); brouillon = null; netEdit = null; sauverBientot(); rendre(); majPanneau(); majBoutons(); }
-  function refaire() { if (sim || hpos >= histo.length - 1) return; const dm = schema.dim; hpos++; schema = JSON.parse(histo[hpos]); if (dm) schema.dim = dm; else delete schema.dim; sel.clear(); netEdit = null; sauverBientot(); rendre(); majPanneau(); majBoutons(); }
+  function annuler() { if (sim || hpos <= 0) return; const dm = schema.dim, ha = schema.armoire; hpos--; schema = JSON.parse(histo[hpos]); if (dm) schema.dim = dm; else delete schema.dim; if (ha) schema.armoire = ha; else delete schema.armoire; sel.clear(); brouillon = null; netEdit = null; sauverBientot(); rendre(); majPanneau(); majBoutons(); }
+  function refaire() { if (sim || hpos >= histo.length - 1) return; const dm = schema.dim, ha = schema.armoire; hpos++; schema = JSON.parse(histo[hpos]); if (dm) schema.dim = dm; else delete schema.dim; if (ha) schema.armoire = ha; else delete schema.armoire; sel.clear(); netEdit = null; sauverBientot(); rendre(); majPanneau(); majBoutons(); }
   let tSauve = 0;
   function sauverBientot() { clearTimeout(tSauve); tSauve = setTimeout(sauver, 250); }
   function sauver() { clearTimeout(tSauve); if (doc.type !== "depannage" && doc.type !== "lecture" && doc.type !== "service") garder(doc.type === "defi" ? CLE.defi(doc.defi) : CLE.libre, schema); garder(CLE.dernier, doc); directMarquer(); }
@@ -3668,6 +3668,7 @@
         <button type="button" data-f="nomenclature"><span><b>Nomenclature et bornier</b><small>La liste des appareils (repère, désignation, caractéristiques, colonnes) et le bornier X1 des appareils du terrain</small></span></button>
         ${PT ? `<button type="button" data-f="icc"><span><b>Courts-circuits et sélectivité</b><small>Le courant de court-circuit au TGBT et au tableau, les pouvoirs de coupure, les courbes de déclenchement de deux disjoncteurs</small></span></button>` : ""}
         ${SO ? `<button type="button" data-f="solaire"><span><b>Solaire, batterie et borne de recharge</b><small>Une journée d'autoconsommation : production, consommation, batterie, recharge des voitures, et le schéma de l'installation</small></span></button>` : ""}
+        ${AR ? `<button type="button" data-f="armoire"><span><b>Dimensionner l'armoire (normes)</b><small>Chaque appareil choisi et vérifié d'après le schéma : protections et réglages, contacteurs, sectionneur, transformateur de commande, câbles, couleurs, enveloppe et échauffement (NF EN 60204-1)</small></span></button>` : ""}
         <button type="button" data-f="cables"><span><b>Calcul de l'installation</b><small>Une étape possible : bilan des puissances, câbles, chute de tension, courts-circuits, protection des personnes, sélectivité, schéma unifilaire et note de calcul</small></span></button>
         <button type="button" data-f="completer"><span><b>Préparer un schéma à compléter (professeur)</b><small>Le schéma juste, puis ce que l'élève doit faire : la vérification rejoue un essai sur ton corrigé, et leur note t'arrive</small></span></button>
         <button type="button" data-f="preparer"><span><b>Préparer un dépannage (professeur)</b><small>Cache une panne dans ce schéma, puis donne le lien aux élèves : tous la même panne, et leur note t'arrive</small></span></button>
@@ -3773,6 +3774,73 @@
     };
     ouvrirDialogue("d-nomen");
   }
+  /* ---------- dimensionner l'armoire selon les normes (armoire.js, 4 décembre) : Olivier : « tiens compte de toutes les normes
+     adéquates pour constituer une armoire électrique avec tous ses composants, comment dimensionner ses composants ».
+     L'outil lit le schéma (ce qui est relié à quoi) : chaque départ (protections, réglages, contacteur, câble), le sectionnement,
+     le transformateur de commande, les couleurs, l'enveloppe et son échauffement, les vérifications ; ✓ ✗ ⚠ ℹ et l'article de
+     la norme. Les hypothèses (Icc, températures, câbles, plaques des moteurs…) sont gardées avec le schéma (schema.armoire) ;
+     « Mettre ces réglages dans le schéma » règle les relais et les fusibles (on peut l'annuler). ---------- */
+  const AR = window.SchemasArmoire || null;
+  function ouvrirArmoire() { if (!AR) return; rendreArmoire(); ouvrirDialogue("d-armoire"); $("d-armoire-c").scrollTop = 0; }
+  function rendreArmoire() {
+    const C = $("d-armoire-c"), H = AR.valider(schema.armoire), r = AR.analyser(schema, M.netlist(schema), H);
+    let iccCalc = null;
+    try { if (DI && schema.dim && Array.isArray(schema.dim.departs) && schema.dim.departs.length) iccCalc = DI.calculer(DI.valider(schema.dim)).iccTab; } catch (e) { iccCalc = null; }
+    const opt = (o, v, f) => Object.keys(o).map((k) => `<option value="${k}"${k === v ? " selected" : ""}>${esc(f ? f(o[k], k) : o[k])}</option>`).join("");
+    const num = (id, lab, v, pas) => `<label>${lab}<input type="number" id="${id}" value="${v}" step="${pas || "any"}" min="0" inputmode="decimal"></label>`;
+    const mots = r.departs.filter((d) => d.type !== "chauffage");
+    const env = H.env ? `${H.env.h} × ${H.env.l} × ${H.env.p}` : "";
+    const ech = { ok: "conforme", ko: "à corriger", av: "à vérifier" };
+    C.innerHTML = `<p class="discret">L'outil lit ton schéma (ce qui est relié à quoi) et choisit chaque appareil de l'armoire d'après les normes : <b>NF EN 60204-1</b> (l'équipement électrique des machines), EN 60947 (l'appareillage), EN 61558 (les transformateurs), IEC TR 60890 (l'échauffement). Chaque ligne dit comment on choisit, et ✓ conforme, ✗ à corriger, ⚠ à vérifier, ℹ à savoir. Les références de catalogue (Schneider, Legrand) sont des exemples : la notice du matériel choisi fait foi.</p>
+      <h3>Les hypothèses</h3>
+      <div class="dim-g arm-hyp">
+        ${num("arm-icc", "Courant de court-circuit à l'arrivée (kA)", H.icc, 0.5)}
+        ${num("arm-ta", "Air de l'atelier, au plus chaud (°C)", H.ta, 1)}
+        ${num("arm-ti", "Température permise dans l'armoire (°C)", H.ti, 1)}
+        <label class="dim-large">Pose des câbles vers les récepteurs<select id="arm-pose">${opt(AR.POSES, H.pose)}</select></label>
+        ${num("arm-L", "Longueur de ces câbles (m)", H.L, 1)}
+        <label class="dim-large">Lieu de l'armoire<select id="arm-lieu">${opt(AR.LIEUX, H.lieu, (x) => `${x.nom} (${x.ip})`)}</select></label>
+        <label>Matière de l'enveloppe<select id="arm-mat">${opt(AR.MATIERES, H.mat, (x) => x.nom)}</select></label>
+        <label class="dim-large">Pose de l'enveloppe<select id="arm-penv">${opt(AR.POSES_ENV, H.penv, (x) => x.nom)}</select></label>
+        <label>Enveloppe H × L × P (mm)<input type="text" id="arm-env" value="${esc(env)}" placeholder="proposée par l'outil" autocomplete="off"></label>
+      </div>
+      ${iccCalc ? `<p class="discret">Le calcul de l'installation donne ${nf(iccCalc, 1)} kA au tableau. <button class="btn sec" type="button" id="arm-icc-calc">Prendre ${nf(iccCalc, 1)} kA</button></p>` : `<p class="discret">L'Icc à l'arrivée vient de la note de calcul (Fichier → Calcul de l'installation) ou du distributeur.</p>`}
+      ${mots.length || r.transfos.length ? `<details class="arm-plaques"${Object.keys(H.moteurs).length || Object.keys(H.transfos).length ? " open" : ""}><summary>Les plaques des moteurs, la longueur de chaque câble, la puissance des transformateurs</summary>
+        ${mots.length ? `<div class="nomen-defil"><table class="nomen"><thead><tr><th>Moteur</th><th>Puissance</th><th>In de la plaque (A)</th><th>Câble (m)</th></tr></thead><tbody>${mots.map((d) => `<tr><td>${esc(d.ref)}</td><td class="n">${nf(d.P, 2)} kW</td>
+          <td><input type="number" data-in="${esc(d.ref)}" value="${H.moteurs[d.ref] && H.moteurs[d.ref].in ? H.moteurs[d.ref].in : ""}" placeholder="${nf(d.inTableau, 2)} (catalogue)" step="any" min="0" inputmode="decimal" aria-label="Courant de plaque de ${esc(d.ref)}"></td>
+          <td><input type="number" data-l="${esc(d.ref)}" value="${H.moteurs[d.ref] && H.moteurs[d.ref].L ? H.moteurs[d.ref].L : ""}" placeholder="${nf(H.L, 1)}" step="any" min="0" inputmode="decimal" aria-label="Longueur du câble de ${esc(d.ref)}"></td></tr>`).join("")}</tbody></table></div>` : ""}
+        ${r.transfos.length ? `<div class="nomen-defil"><table class="nomen"><thead><tr><th>Transformateur</th><th>Au moins</th><th>Puissance choisie (VA)</th></tr></thead><tbody>${r.transfos.map((t) => `<tr><td>${esc(t.ref)}</td><td class="n">${t.Pmin} VA</td>
+          <td><input type="number" data-va="${esc(t.ref)}" value="${H.transfos[t.ref] ? H.transfos[t.ref].va : ""}" placeholder="${t.Pmin}" step="1" min="0" inputmode="numeric" aria-label="Puissance choisie pour ${esc(t.ref)}"></td></tr>`).join("")}</tbody></table></div>` : ""}
+      </details>` : ""}
+      <div class="arm-bilan">${["ok", "ko", "av"].map((k) => `<span class="arm-${k}">${{ ok: "✓", ko: "✗", av: "⚠" }[k]} ${r.compte[k]} ${k === "ok" && r.compte.ok > 1 ? "conformes" : ech[k]}</span>`).join("")}</div>
+      <div class="rang">${r.reglages.length ? `<button class="btn" type="button" id="arm-appliquer">Mettre ces réglages dans le schéma (${r.reglages.length})</button>` : ""}<button class="btn sec" type="button" id="arm-copier">Copier</button><button class="btn sec" type="button" id="arm-csv">Télécharger (CSV)</button><button class="btn sec" type="button" id="arm-imprimer">Imprimer</button></div>
+      ${r.reglages.length ? `<p class="discret">Les réglages proposés : ${r.reglages.map((x) => `${esc(x.ref)} ${esc(x.quoi)} ${nf(x.avant, 2)} → ${nf(x.cal, 2)} A`).join(" ; ")}. Le bouton les écrit dans le schéma (Ctrl+Z les enlève).</p>` : ""}
+      ${AR.html(r, esc)}
+      <p class="discret">Ce choix entre dans le dossier (Fichier → Dossier, comme un pro) : les pages « Choix des appareils (normes) » à la fin, et les références proposées dans la nomenclature.</p>`;
+    const lire = () => {
+      const o = { icc: $("arm-icc").value, ta: $("arm-ta").value, ti: $("arm-ti").value, pose: $("arm-pose").value, L: $("arm-L").value, lieu: $("arm-lieu").value, mat: $("arm-mat").value, penv: $("arm-penv").value, moteurs: {}, transfos: {} };
+      const e = $("arm-env").value.match(/\d+(?:[.,]\d+)?/g); if (e && e.length >= 3) o.env = { h: e[0].replace(",", "."), l: e[1].replace(",", "."), p: e[2].replace(",", ".") };
+      for (const i of C.querySelectorAll("[data-in]")) if (i.value) (o.moteurs[i.dataset.in] = o.moteurs[i.dataset.in] || {}).in = i.value;
+      for (const i of C.querySelectorAll("[data-l]")) if (i.value) (o.moteurs[i.dataset.l] = o.moteurs[i.dataset.l] || {}).L = i.value;
+      for (const i of C.querySelectorAll("[data-va]")) if (i.value) o.transfos[i.dataset.va] = { va: i.value };
+      return AR.valider(o);
+    };
+    const garder = () => { const y = C.scrollTop; schema.armoire = lire(); sauverBientot(); rendreArmoire(); C.scrollTop = y; };
+    for (const i of C.querySelectorAll(".arm-hyp input, .arm-hyp select, .arm-plaques input")) i.addEventListener("change", garder);
+    if ($("arm-icc-calc")) $("arm-icc-calc").onclick = () => { $("arm-icc").value = Math.round(iccCalc * 10) / 10; garder(); };
+    if ($("arm-appliquer")) $("arm-appliquer").onclick = () => {
+      if (!schema.armoire) schema.armoire = H;
+      const n = AR.appliquer(schema, r); commit(); const y = C.scrollTop; rendreArmoire(); C.scrollTop = y;
+      toast(`${n} réglage${n > 1 ? "s" : ""} mis dans le schéma.`);
+    };
+    $("arm-copier").onclick = async () => { try { await navigator.clipboard.writeText(AR.texte(r, "\t")); toast("Copié : colle-le dans un tableur ou un traitement de texte."); } catch (e) { toast("La copie n'a pas marché : télécharge le CSV."); } };
+    $("arm-csv").onclick = () => telecharger(new Blob(["﻿" + AR.texte(r, ";")], { type: "text/csv;charset=utf-8" }), "armoire-" + nomFichier() + ".csv");
+    $("arm-imprimer").onclick = () => {
+      $("sc-impression").innerHTML = `<h1>${esc(schema.titre || "Schéma")} : l'armoire selon les normes</h1><p>${["ok", "ko", "av"].map((k) => `${{ ok: "✓", ko: "✗", av: "⚠" }[k]} ${r.compte[k]} ${ech[k]}`).join(" · ")}</p>${AR.html(r, esc)}`;
+      fermerDialogues(); setTimeout(() => window.print(), 80);
+    };
+    if (!schema.armoire) { schema.armoire = H; sauverBientot(); }   // ouvert une fois : le choix entre dans le dossier
+  }
   /* ---------- le dossier, comme un pro (dossier.js, 3 décembre) : page de garde, sommaire, folios dans leur cadre avec le cartouche,
      renvois folio.colonne, nomenclature, bornier, entrées et sorties ; ce qu'on écrit pour le cartouche est gardé dans le fichier (schema.dossier) ---------- */
   function svgZone(s, net, z) {   // le dessin, seulement ce qui touche la fenêtre d'un folio (z : x0, y0, x1, y1, en pas)
@@ -3789,7 +3857,7 @@
     const champ = (id, lab, v, ph, max) => `<label>${lab}<input type="text" id="${id}" value="${esc(v)}" placeholder="${esc(ph || "")}" maxlength="${max || 80}" autocomplete="off"></label>`;
     const I = D.indices, suivant = String.fromCharCode(Math.min(90, (I.length ? I[I.length - 1].i.charCodeAt(0) : 64) + 1)), bandes = r.folios.some((f) => f.bande);
     const coupes = [...new Set(r.coupes.map((c) => c.ref))];
-    const aCalcul = !!(schema.dim && Array.isArray(schema.dim.departs) && schema.dim.departs.length);
+    const aCalcul = !!(schema.dim && Array.isArray(schema.dim.departs) && schema.dim.departs.length), aArmoire = !!(AR && schema.armoire);
     $("d-dossier-c").innerHTML = `<p class="discret">Le dossier de ton schéma, comme celui d'un professionnel : la page de garde, le sommaire, ${r.folios.length} folio${r.folios.length > 1 ? "s" : ""} de schéma (chacun dans son cadre, avec ses colonnes et son cartouche ; les renvois au format folio.colonne), la nomenclature, le bornier${schema.pieces.some((p) => p.type === "automate") ? ", les entrées et sorties de l'automate" : ""}${r.calcul ? ", le schéma unifilaire et la note de calcul de l'installation" : ""}. En tout <b>${r.N} folios</b>, en A4 paysage.</p>
       <h3>Le cartouche</h3>
       <div class="do-form">${champ("do-projet", "Projet", D.projet, "Le titre du schéma")}${champ("do-client", "Installation, lieu", D.client, "Ex. : station de pompage du lycée")}${champ("do-classe", "Classe", D.classe, "Ex. : BTS 2", 40)}${champ("do-dessine", "Dessiné par", D.dessine, "Ton nom", 40)}${champ("do-verifie", "Vérifié par", D.verifie, "Le professeur", 40)}</div>
@@ -3803,6 +3871,9 @@
       <h3>Le calcul de l'installation</h3>
       ${aCalcul ? `<label class="dim-case"><input type="checkbox" id="do-calcul"${D.sansCalcul ? "" : " checked"}> Le mettre dans le dossier : le schéma unifilaire (après le sommaire) et la note de calcul (à la fin)</label>`
         : `<p class="discret">Une étape possible, pas obligatoire : Fichier → <b>Calcul de l'installation</b> (bilan des puissances, câbles, courts-circuits, protection des personnes, sélectivité). Une fois fait, son schéma unifilaire et sa note de calcul entrent dans le dossier.</p>`}
+      <h3>Le choix des appareils (normes)</h3>
+      ${aArmoire ? `<label class="dim-case"><input type="checkbox" id="do-armoire"${D.sansArmoire ? "" : " checked"}> Le mettre dans le dossier : chaque appareil, sa règle, son choix et l'article de la norme (à la fin), et les références proposées dans la nomenclature</label>`
+        : `<p class="discret">Fichier → <b>Dimensionner l'armoire (normes)</b> : une fois ouvert, le choix de chaque appareil d'après les normes entre dans le dossier.</p>`}
       <details class="do-refs"><summary>Références fabricant <span class="discret">(dans la nomenclature, ${A.nomenclature.length} repère${A.nomenclature.length > 1 ? "s" : ""})</span></summary>
         <div class="nomen-defil"><table class="nomen"><thead><tr><th>Repère</th><th>Désignation</th><th>Référence fabricant</th></tr></thead><tbody>${A.nomenclature.map((n) => `<tr><td>${esc(n.ref)}</td><td>${esc(n.designation)}</td><td><input type="text" data-ref="${esc(n.ref)}" value="${esc(D.refs[n.ref] || "")}" placeholder="Ex. : LC1D09BD" maxlength="80" aria-label="Référence de ${esc(n.ref)}"></td></tr>`).join("")}</tbody></table></div></details>
       <div class="rang"><button class="btn" type="button" id="do-ouvrir">Voir le dossier, l'imprimer ou l'enregistrer en PDF</button></div>
@@ -3813,11 +3884,12 @@
       for (const i of C.querySelectorAll("[data-folio]")) if (i.value.trim()) folios[i.dataset.folio] = i.value;
       for (const i of C.querySelectorAll("[data-ref]")) if (i.value.trim()) refs[i.dataset.ref] = i.value;
       return DO.valider({ projet: $("do-projet").value, client: $("do-client").value, classe: $("do-classe").value, dessine: $("do-dessine").value, verifie: $("do-verifie").value, indices: I, folios, refs,
-        sansCalcul: $("do-calcul") ? !$("do-calcul").checked : D.sansCalcul === true });
+        sansCalcul: $("do-calcul") ? !$("do-calcul").checked : D.sansCalcul === true, sansArmoire: $("do-armoire") ? !$("do-armoire").checked : D.sansArmoire === true });
     };
     const garderDossier = () => { schema.dossier = formulaire(); sauverBientot(); };
     for (const i of C.querySelectorAll("input")) if (i.id !== "do-modif") i.addEventListener("change", garderDossier);
     if ($("do-calcul")) $("do-calcul").addEventListener("change", () => { const y = C.scrollTop; ouvrirDossier(); C.scrollTop = y; });   // le nombre de folios change
+    if ($("do-armoire")) $("do-armoire").addEventListener("change", () => { const y = C.scrollTop; ouvrirDossier(); C.scrollTop = y; });
     $("do-indice").onclick = () => {
       const m = $("do-modif").value.trim(); if (!m) { toast("Écris d'abord ce qui a changé."); $("do-modif").focus(); return; }
       I.push({ i: suivant, date: aujourdhui(), modif: m, par: $("do-dessine").value.trim() }); garderDossier(); ouvrirDossier(); toast(`Indice ${suivant} ajouté.`);
@@ -4200,6 +4272,7 @@
     if (f === "nomenclature") { ouvrirNomenclature(); return; }
     if (f === "dossier") { ouvrirDossier(); return; }
     if (f === "cables") { ouvrirDim(); return; }
+    if (f === "armoire") { ouvrirArmoire(); return; }
     if (f === "icc") { ouvrirIcc(); return; }
     if (f === "solaire") { ouvrirSolaire(); return; }
     if (f === "nouveau") { if (sim) arreterSim(); quitterDoc(); chargerSchema(M.nouveau()); fermerDialogues(); if (history.replaceState) history.replaceState(null, "", location.pathname); return; }
@@ -4599,7 +4672,7 @@
     ouvrirDepannage, ouvrirCodeProf, ouvrirLecture, lecture: () => (lecEtat ? JSON.parse(JSON.stringify(lecEtat)) : null), preparation: () => (prep ? JSON.parse(JSON.stringify(prep)) : null), lienPreparation: () => (prep && prep.panne ? lienPrep() : null),
     preparationC: () => (prepC ? { corrige: !!prepC.corrige, depart: !!prepC.depart, titre: prepC.titre, essai: essaiPrepC() && { etapes: essaiC.etapes.length, commandes: essaiC.commandes, observes: essaiC.observes, okC: essaiC.okC, okD: essaiC.okD } } : null),
     lienCompleter: () => (prepC && prepC.corrige && prepC.depart ? lienPrepC() : null), ouvrirCodeCplt, complet: () => (cpltProf ? cpltEtat(cpltProf.id) : null), depannage: () => (depEtat ? JSON.parse(JSON.stringify(depEtat)) : null), sondes: () => JSON.parse(JSON.stringify(sondes)), outilV: choisirOutil,
-    ouvrirCables: (id) => ouvrirDim(id ? exoDim(id) : null), ouvrirCablesLien: ouvrirDimLien,
+    ouvrirCables: (id) => ouvrirDim(id ? exoDim(id) : null), ouvrirCablesLien: ouvrirDimLien, ouvrirArmoire: () => ouvrirArmoire(),
     directMaintenant: () => pousserDirect(), direct: () => ({ arret: DIRECT.arret, envoye: !!DIRECT.dernier, t: DIRECT.t, info: infoDirect() }),
     cables: () => (dimEtat ? JSON.parse(JSON.stringify({ exo: dimEtat.exo && dimEtat.exo.id, dim: dimEtat.dim, rep: dimEtat.rep, premier: dimEtat.premier, vu: dimEtat.vu, fin: dimEtat.fin, note: dimEtat.note, pts: dimEtat.pts, tot: dimEtat.tot, envoi: dimEtat.envoi })) : null),
     programmer: (ref) => ouvrirProgramme(schema.pieces.find((q) => q.type === "automate" && (!ref || q.ref === ref)))
