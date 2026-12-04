@@ -1208,6 +1208,11 @@ button.ar-mod:disabled{opacity:1;cursor:default}
 .ar-legrand{position:relative;display:grid;place-items:center;width:42px;height:42px;box-sizing:border-box;border:1px solid #8b1515;border-radius:3px;background:linear-gradient(#f03e3e,#c92a2a)}
 .ar-legrand i{width:24px;height:14px;border-radius:1px;background:linear-gradient(90deg,#f1f3f5 0 48%,#1f2d3d 48% 52%,#f1f3f5 52%)}
 .ar-legrand b{position:absolute;right:3px;bottom:1px;font-size:.38rem;font-style:italic;color:#fff}
+button.ar-legrand{cursor:pointer;padding:0;font:inherit;color:inherit}
+.ar-legrand.on{box-shadow:0 0 0 3px #ffd43b}
+.ar-legrand.on i{background:linear-gradient(135deg,#f1f3f5 0 42%,#1f2d3d 42% 47%,#f1f3f5 47% 58%,#1f2d3d 58% 62%,#f1f3f5 62%)}
+.ar-flash.on{opacity:1;animation:ar-clign .6s steps(2) infinite}
+.ar-uniop .f b[data-ma]{cursor:pointer;background:#ffe066}
 .ar-uniop{display:inline-flex;flex-direction:column;gap:4px;width:128px;box-sizing:border-box;padding:6px 7px;border:1px solid #6b7682;border-radius:4px;background:linear-gradient(#dee2e6,#adb5bd)}
 .ar-uniop output{display:flex;flex-direction:column;padding:2px 5px;border:2px solid #343a40;border-radius:2px;background:#a9c46c;color:#1d2a12;font-family:var(--f-mono);font-size:.64rem;font-weight:700;line-height:1.25;white-space:nowrap}
 .ar-uniop.eteint output{background:#87966a;color:#4a5636}
@@ -1538,7 +1543,9 @@ text.ma-alerte{fill:var(--bad)}
 .ma-lum .b{fill:#e9ecef;stroke:#1f2d3d;stroke-width:.8}
 .ma-lum .h{fill:#ffe066;opacity:0}
 .ma-lum.on .b{fill:#ffd43b}
-.ma-lum.on .h{opacity:.5}
+.ma-lum.on .h{opacity:calc(.5 * var(--f, 1))}
+.ma-baes{fill:#e9ecef;stroke:#1f2d3d;stroke-width:.8}
+.ma-baes.on{fill:#40c057;filter:drop-shadow(0 0 3px #69db7c)}
 .ma-air{stroke:#74c0fc;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-dasharray:4 4;animation:ma-coule .45s linear infinite}
 .ma-air.chaud{stroke:#ff922b}
 .ma-ecran{fill:#1b2330;stroke:#1f2d3d;stroke-width:1}
@@ -1549,7 +1556,7 @@ text.ma-alerte{fill:var(--bad)}
 .ma-vent.on .c{stroke:#146c43;stroke-width:2.2}
 .ma-vent.on .ma-pales{animation:ma-tourne .7s linear infinite}
 .ma-seuil{stroke:var(--bad);stroke-width:2;fill:none}
-.ma-fonce.ma-ref{fill:#1f2d3d}.ma-fonce.ma-nom{fill:#495057}   /* sur un mur clair, dans les deux thèmes */
+.ma-fonce.ma-ref,.ma-fonce.ma-gros{fill:#1f2d3d}.ma-fonce.ma-nom{fill:#495057}   /* sur un mur clair, dans les deux thèmes */
 @media (prefers-reduced-motion:reduce){.ma-vent.on .ma-pales{animation:none}}
 .ma-sur{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
 .ma-blanc{fill:#fff;font-weight:700;font-size:11px}
