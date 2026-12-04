@@ -644,6 +644,14 @@ Première et de la Seconde SI. Adresses directes : `robots.html#keyestudio/sumo`
   cache la carte). Corrigé aussi : la croix du test 3 (« le capteur ne répond pas ») était écrite dans le mode d'emploi
   de la Maqueen, qui n'a pas ce test. Essais : tatami (les 9 tests de la Maqueen défilent, puis A revient au test 1),
   mBot émulé (le bip suit la tension sur A6 : 456 Hz à 1,25 V, 220 Hz à 0,1 V), compilation MakeCode, pages.
+  Puis, à sa demande, un bloc de plus (Keyestudio et Maqueen, groupe Lumières) : **« montrer … sur les lumières
+  jusqu'à … en … »**, une jauge : arrondi de valeur × nombre de lumières ÷ « jusqu'à », borné de 0 à 18 (Keyestudio)
+  ou 4 (Maqueen), les autres éteintes ; « jusqu'à » 0 ou moins : toutes allumées dès que la valeur dépasse 0. Pour
+  voir de loin la distance pendant que le robot roule (« montrer distance devant sur les lumières jusqu'à 40 en
+  vert »). Banc d'essai : 8 vérifications de plus (186) ; décompilé sans bloc gris et compilé avec MakeCode ; tatami :
+  accepté, sans effet. Le test « Tester le robot » de la Maqueen attend plus longtemps entre deux appuis sur le
+  tatami : un appui pendant le numéro du test d'avant se perd (comme sur la micro:bit), et le passage du test 9 au
+  test 1 échouait une fois sur deux.
 - **Le robot dessiné dans le simulateur de MakeCode (1er décembre, soir)** : demande du professeur, « qu'il puisse
   simuler et voir si le robot avance ou pas ». MakeCode a un simulateur de robots (déclaré dans la cible micro:bit,
   `messageSimulators.robot` : https://microsoft.github.io/microbit-robot/) : un programme qui envoie des messages sur le
@@ -707,8 +715,8 @@ Première et de la Seconde SI. Adresses directes : `robots.html#keyestudio/sumo`
   ST/REPT (codes de DFRobot/pxt-dfrobot_newir). Les mêmes noms (Haut, Bas, Gauche, Droite, OK, chiffres) sur les deux
   robots. Décodage repris de l'extension DFRobot (impulsion + silence additionnés) ; broche P16 tirée comme
   l'extension officielle (Keyestudio vers le haut, Maqueen sans). **Lumières** (WS2812, `light.sendWS2812Buffer` du
-  cœur de MakeCode, sans extension) : « lumières (couleur) », « lumière n° … (couleur) », « lumière n° … rouge vert
-  bleu », « arc-en-ciel », « éteindre » ; Keyestudio : barrette KEYES-2812-18R, 18 lumières sur **P5, la broche du
+  cœur de MakeCode, sans extension) : « lumières (couleur) », « montrer … sur les lumières jusqu'à … en (couleur) »
+  (la jauge, 4 décembre), « lumière n° … (couleur) », « lumière n° … rouge vert bleu », « arc-en-ciel », « éteindre » ; Keyestudio : barrette KEYES-2812-18R, 18 lumières sur **P5, la broche du
   bouton A** (doc Keyestudio, projet 15 : le bouton A marche toujours, un appui peut changer la première lumière) ;
   Maqueen : 4 lumières sous le robot, P15. Un tiers de la force (batterie, éblouissement). Rien envoyé dans le
   simulateur de MakeCode. **Servomoteurs** (Maqueen) : « servomoteur S1/S2 angle … ° » (I2C 0x10, registres 0x14 et

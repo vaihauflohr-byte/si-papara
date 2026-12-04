@@ -191,14 +191,25 @@ const ecranTexte = (l) => l.map((v) => (v ? 1 : 0)).join("");
     let erreur = null;
     const x = T.lancer(m, T.traduire(ts, code), { ecran: (l) => ecrans.push(ecranTexte(l)), erreur: (e) => { erreur = e; } });
     await tourner(m, 800);
-    // moteurs 4 s, phares 3 s, distance, sol, sol, lumières 4 s, buzzer 1 s, télécommande, servomoteurs 2,5 s
-    for (const ms of [6500, 4500, 1500, 1500, 1500, 5500, 3000, 1500, 4000]) { clic(x); await tourner(m, ms); }
+    // moteurs 4 s, phares 3 s, distance, sol, sol, lumières 4 s, buzzer 1 s, télécommande, servomoteurs 2,5 s,
+    // plus le numéro du test (1 s) : de la marge, car un appui pendant le numéro du test d'avant est perdu (comme sur la micro:bit)
+    for (const ms of [8000, 5500, 2500, 2500, 2500, 6500, 4500, 2500, 5000]) { clic(x); await tourner(m, ms); }
     verif("aucune erreur jusqu'au test 9", !erreur, erreur && erreur.message);
     verif("coche après les lumières (6), le buzzer (7) et les servomoteurs (9)", ecrans.filter((e) => e === "0000000001000101010001000").length >= 5, ecrans.length + " écrans");
     const n0 = ecrans.length;
     let xmax = -99;
-    clic(x); await tourner(m, 6500, () => { xmax = Math.max(xmax, m.robot.x); return false; });
+    clic(x); await tourner(m, 8000, () => { xmax = Math.max(xmax, m.robot.x); return false; });
     verif("après le test 9, A revient au test 1 (le robot avance puis revient)", xmax > -11 && Math.abs(m.robot.x + 15) < 3, "x max " + xmax.toFixed(1) + ", x " + m.robot.x.toFixed(1) + ", écrans : " + ecrans.slice(n0).join(" "));
+    x.arreter();
+  }
+
+  console.log("\nLe bloc « montrer … sur les lumières jusqu'à … » (jauge) : accepté sur le tatami, sans effet");
+  for (const r of ["keyestudio", "maqueen"]) {
+    const m = T.nouveauMonde(r, "aucun");
+    let erreur = null;
+    const x = T.lancer(m, T.traduire(ts, "basic.forever(function () {\n    robot.lumieresJauge(robot.distance(), 40, CouleurPhares.Vert)\n    robot.avancer(30)\n})\n"), { erreur: (e) => { erreur = e; } });
+    await tourner(m, 1500);
+    verif(r + " : le programme tourne (le robot avance), sans erreur", !erreur && m.robot.x > -14, (erreur ? erreur.message + " ; " : "") + "x " + m.robot.x.toFixed(1));
     x.arreter();
   }
 

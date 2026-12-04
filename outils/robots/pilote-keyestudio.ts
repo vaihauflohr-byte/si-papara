@@ -669,13 +669,37 @@ namespace robot {
     }
 
     /**
+     * Montre une valeur sur les lumières (la barrette de 18 lumières, à l'avant du robot), comme une jauge : plus la valeur est grande,
+     * plus il y a de lumières allumées ; aucune à 0, les 18 à « jusqu'à » et au-dessus. On la voit de loin, même
+     * quand le robot roule : par exemple la distance devant, jusqu'à 40 cm.
+     * @param valeur la valeur à montrer, par exemple la distance devant
+     * @param max la valeur qui allume toutes les lumières, eg: 40
+     * @param couleur la couleur des lumières allumées
+     */
+    //% blockId=ks0426_lumieres_jauge block="montrer $valeur sur les lumières jusqu'à $max en $couleur"
+    //% max.defl=40 couleur.defl=CouleurPhares.Vert
+    //% inlineInputMode=inline
+    //% group="Lumières" weight=39 advanced=true
+    export function lumieresJauge(valeur: number, max: number, couleur: CouleurPhares): void {
+        const c = rvb(couleur)
+        let allumees = 0
+        if (max > 0) allumees = Math.constrain(Math.round(valeur * 18 / max), 0, 18)
+        else if (valeur > 0) allumees = 18
+        for (let n = 0; n < 18; n++) {
+            if (n < allumees) couleurLumiere(n, c[0], c[1], c[2])
+            else couleurLumiere(n, 0, 0, 0)
+        }
+        montrerLumieres()
+    }
+
+    /**
      * Allume une des lumières (la barrette de 18 lumières, à l'avant du robot) dans une couleur.
      * @param numero de 1 à 18, eg: 1
      * @param couleur la couleur
      */
     //% blockId=ks0426_lumiere block="lumière n° $numero $couleur"
     //% numero.min=1 numero.max=18 numero.defl=1
-    //% group="Lumières" weight=39 advanced=true
+    //% group="Lumières" weight=38 advanced=true
     export function lumiereCouleur(numero: number, couleur: CouleurPhares): void {
         const c = rvb(couleur)
         couleurLumiere(Math.round(numero) - 1, c[0], c[1], c[2])
@@ -693,7 +717,7 @@ namespace robot {
     //% numero.min=1 numero.max=18 numero.defl=1
     //% rouge.min=0 rouge.max=255 vert.min=0 vert.max=255 bleu.min=0 bleu.max=255
     //% inlineInputMode=inline
-    //% group="Lumières" weight=38 advanced=true
+    //% group="Lumières" weight=37 advanced=true
     export function lumiereRVB(numero: number, rouge: number, vert: number, bleu: number): void {
         couleurLumiere(Math.round(numero) - 1, rouge, vert, bleu)
         montrerLumieres()
@@ -703,7 +727,7 @@ namespace robot {
      * Allume les lumières (la barrette de 18 lumières, à l'avant du robot) en arc-en-ciel.
      */
     //% blockId=ks0426_arc_en_ciel block="lumières arc-en-ciel"
-    //% group="Lumières" weight=37 advanced=true
+    //% group="Lumières" weight=36 advanced=true
     export function arcEnCiel(): void {
         for (let n = 0; n < 18; n++) {
             // teinte de 0 à 300° (du rouge au violet), par parts de 60°
@@ -725,7 +749,7 @@ namespace robot {
      * Éteint toutes les lumières (la barrette de 18 lumières, à l'avant du robot).
      */
     //% blockId=ks0426_eteindre_lumieres block="éteindre les lumières"
-    //% group="Lumières" weight=36 advanced=true
+    //% group="Lumières" weight=35 advanced=true
     export function eteindreLumieres(): void {
         for (let n = 0; n < 18; n++) couleurLumiere(n, 0, 0, 0)
         montrerLumieres()

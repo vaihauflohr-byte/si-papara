@@ -393,7 +393,7 @@
       // télécommande, lumières, servomoteurs : rien sur le tatami (pas de télécommande, lumières non dessinées)
       surTouche: () => {}, surToucheQuelconque: () => {}, toucheEnfoncee: () => false, codeTouche: () => -1, valeurTouche: (t) => t,
       lumieresCouleur: () => x.cede(), lumiereCouleur: () => x.cede(), lumiereRVB: () => x.cede(), arcEnCiel: () => x.cede(),
-      eteindreLumieres: () => x.cede(), servo: () => x.cede()
+      eteindreLumieres: () => x.cede(), lumieresJauge: () => x.cede(), servo: () => x.cede()
     };
     const ecranVide = () => new Array(25).fill(0);
     const basic = {

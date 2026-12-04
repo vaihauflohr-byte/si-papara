@@ -263,6 +263,12 @@ for (const [R, F, tirage, ext] of [["Keyestudio", PK, "haut", "mworkfun/pxt-ir-r
   { const m = T("robot.arcEnCiel()");
     attendu(R + " : arc-en-ciel : première lumière rouge, dernière violette", [LUM(m, 1), LUM(m, n)], [[0, 85, 0], [0, 85, 85]]); }
   attendu(R + " : éteindre les lumières", T("robot.lumieresCouleur(CouleurPhares.Blanc); robot.eteindreLumieres()").barrette.octets.every((v) => v === 0), true);
+  { const k = n / 2;                         // 18 → 9, 4 → 2
+    const m = T("robot.lumieresJauge(20, 40, CouleurPhares.Vert)");
+    attendu(R + " : jauge 20 jusqu'à 40 en vert → la moitié (" + k + " lumières) vertes, les autres éteintes", [m.barrette.broche, LUM(m, 1), LUM(m, k), LUM(m, k + 1), LUM(m, n)], [broche, [85, 0, 0], [85, 0, 0], [0, 0, 0], [0, 0, 0]]); }
+  attendu(R + " : jauge 400 jusqu'à 40 (rien devant) → toutes allumées ; −5 → aucune", [LUM(T("robot.lumieresJauge(400, 40, CouleurPhares.Bleu)"), n), T("robot.lumieresJauge(-5, 40, CouleurPhares.Bleu)").barrette.octets.every((v) => v === 0)], [[0, 0, 85], true]);
+  attendu(R + " : jauge pleine, puis 0 → tout s'éteint", T("robot.lumieresJauge(40, 40, CouleurPhares.Rouge); robot.lumieresJauge(0, 40, CouleurPhares.Rouge)").barrette.octets.every((v) => v === 0), true);
+  attendu(R + " : « jusqu'à » 0 → pas de division par 0 : toutes allumées dès que la valeur dépasse 0", [LUM(T("robot.lumieresJauge(1, 0, CouleurPhares.Vert)"), n), T("robot.lumieresJauge(0, 0, CouleurPhares.Vert)").barrette.octets.every((v) => v === 0)], [[85, 0, 0], true]);
   { const m = microbit(F, null, "simulateur"); m.lancer("robot.lumieresCouleur(CouleurPhares.Vert)");
     attendu(R + " : dans le simulateur de MakeCode, rien n'est envoyé à la broche", m.barrette, null); }
 }
