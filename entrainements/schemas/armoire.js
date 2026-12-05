@@ -25,6 +25,8 @@
   const M = node ? require("./modele.js") : g.SchemasModele;
   const FO = node ? (() => { try { return require("./folio.js"); } catch (e) { return null; } })() : null;
   const foJs = () => FO || g.SchemasFolio || null;
+  const IMPL = node ? (() => { try { return require("./implantation.js"); } catch (e) { return null; } })() : null;
+  const impJs = () => IMPL || g.SchemasImplantation || null;
 
   const R3 = Math.sqrt(3), U = 400, V = 230;
   const arr = (x, d) => { const k = Math.pow(10, d == null ? 2 : d); return Math.round(x * k) / k; };
@@ -105,6 +107,12 @@
       const r = String(k).replace(/[^\w.\-]/g, "").slice(0, 12), va = num((o.transfos[k] || {}).va, 10, 10000, 0);
       if (r && va) a.transfos[r] = { va: Math.round(va) };
     }
+    // l'armoire finale (implantation.js) : le rangement fait à la main (des rangées de repères d'appareils), la hauteur du bas de l'armoire (m)
+    if (Array.isArray(o.rangement)) {
+      const R = o.rangement.slice(0, 20).map((r) => (Array.isArray(r) ? r.slice(0, 60).map((c) => String(c == null ? "" : c).replace(/[\u0000-\u001f<>"&]/g, "").slice(0, 40)).filter(Boolean) : [])).filter((r) => r.length);
+      if (R.length) a.rangement = R;
+    }
+    const hb = num(o.hbas, 0, 2.5, null); if (hb != null) a.hbas = arr(hb, 2);
     return a;
   }
 
@@ -280,6 +288,19 @@
     const tailleKM = new Map();   // repère du contacteur → sa ligne du catalogue (pour sa bobine)
     const vu = new Set();         // les appareils déjà traités (communs à plusieurs départs)
     const lrdDe = new Map();      // relais thermique → sa plage (pour la coordination des fusibles)
+    // pour l'implantation (implantation.js) : les appareils de chaque départ, et le relais thermique monté directement sous son
+    // contacteur (ses bornes 1-3-5 sur les bornes 2-4-6 du contacteur) : les deux vont ensemble sur le rail
+    out.chaines = D.L.map((d) => ({ ref: d.ref, type: d.type, P: d.P, app: [...d.app.values()].map((x) => ({ id: x.pc.id, ref: x.pc.ref || "", type: x.pc.type, I: arr(x.I, 2) })) }));
+    out.sous = {};
+    {
+      const nb = (pc, b) => net.borne[pc.id + ":" + b], kms = s.pieces.filter((x) => x.type === "poles" && x.ref).sort((a, z) => nat(a.ref, z.ref)), pris = new Set();
+      for (const f of s.pieces.filter((x) => x.type === "thermique" && x.ref).sort((a, z) => nat(a.ref, z.ref))) {
+        if (pris.has(f.ref)) continue;
+        const haut = ["1", "3", "5"].map((b) => nb(f, b)).filter((k) => k != null);
+        const k = kms.find((km) => !out.sous[km.ref] && km.ref !== f.ref && ["2", "4", "6"].filter((b) => haut.indexOf(nb(km, b)) >= 0).length >= 2);
+        if (k) { out.sous[k.ref] = f.ref; pris.add(f.ref); }
+      }
+    }
 
     /* 1. chaque départ */
     for (const d of D.L) {
@@ -291,7 +312,8 @@
       for (const x of ordre) if (x.pc.type !== "mesure" && x.pc.type !== "self3") { const k = x.pc.ref || NOM_TYPE[x.pc.type] || x.pc.type; if (!vus.has(k)) { vus.add(k); noms.push(k); } }
       const intro = d.relie ? `Du récepteur au réseau : ${[d.ref].concat(noms).join(" ← ")} ← réseau.` : `${d.ref} n'est relié au réseau par aucun chemin : dessine sa puissance (sectionneur, contacteur, protection…) pour la dimensionner.`;
       const L = section_("d-" + d.ref, titre, intro);
-      out.departs.push({ ref: d.ref, type: d.type, P: d.P, In, source: d.source, inTableau: mot ? (inTableau(d.P || 2.2) || { In: 0 }).In : In, L: d.L, relie: d.relie });
+      const od = { ref: d.ref, type: d.type, P: d.P, In, source: d.source, inTableau: mot ? (inTableau(d.P || 2.2) || { In: 0 }).In : In, L: d.L, relie: d.relie };
+      out.departs.push(od);
       if (mot) {
         const src = d.source === "plaque" ? "la plaque du moteur (donnée)" : d.source === "tableau" ? `le tableau des catalogues (moteur 4 pôles de ${fr(d.P)} kW sous 400 V)` : `le tableau des catalogues, au prorata entre deux puissances`;
         let ch = `In = ${fA(In)}`;
@@ -412,7 +434,7 @@
           cable, NORME + " §12.4 (tableau 6), tableau 1", "ok");
         L(d.ref, "La chute de tension dans ce câble", `ΔU = √3·I·L·(ρ·cos φ / S + λ·sin φ) / U = ${fr(du)} % pour ${fr(Lm)} m (cos φ ${mot ? "0,8" : "1"}) ; avec celle d'avant l'armoire, 5 % au plus jusqu'au récepteur`,
           `ΔU = ${fr(du)} %`, NORME + " §12.5", du <= 5 ? (du <= 3 ? "ok" : "av") : "ko", du > 5 ? "Prends la section au-dessus, ou rapproche l'armoire." : du > 3 ? "Peu de marge pour la chute de tension d'avant l'armoire." : "");
-        d.S = sc.S; d.Ic = Ic;
+        d.S = sc.S; d.Ic = Ic; od.S = sc.S;
       } else L(d.ref, "Le câble du récepteur", `courant ${fA(Ic)}`, "au-delà du tableau 6 : voir la norme NF C 15-100", NORME + " §12.4", "av");
     }
 
@@ -443,10 +465,11 @@
           NORME + " §5.3.3", "info");
         L(pc.ref, "Sa poignée", "à l'extérieur, positions O et I ; NOIRE ou GRISE (rouge sur fond jaune seulement s'il sert aussi d'arrêt d'urgence) ; cadenassable en position O", "poignée extérieure, cadenassable", NORME + " §5.3.3", "info");
         L(pc.ref, "La hauteur de sa poignée", "entre 0,6 m et 1,9 m au-dessus du sol (1,7 m au plus conseillé)", "vers 1,2 à 1,6 m", NORME + " §5.3.4", "info");
-        out.tete = pc.ref;
+        out.tete = pc.ref; out.teteId = pc.id;
       }
       if (rel.length) {
         const sa = section(ITot, hyp.pose, hyp.ta, 1.5);
+        out.arrivee = { I: arr(ITot, 2), S: sa ? sa.S : 0 };
         if (sa) L("", "Le câble d'arrivée et la borne PE", `Ib = ${fA(ITot)} (sans foisonnement) ; pose ${hyp.pose}, ${fr(hyp.ta)} °C`, `au moins ${fS(sa.S)} ; borne PE pour ${fS(peDe(sa.S))} au moins (marquée PE)`, NORME + " §5.1, §5.2 (tableau 1)", "info");
         L("", "Le courant de court-circuit à l'arrivée", `hypothèse : Icc présumé = ${fr(hyp.icc)} kA (donné par la note de calcul ou par le distributeur)`, "tout appareil qui coupe un court-circuit doit avoir un pouvoir de coupure au moins égal", NORME + " §7.2.9", "info");
         L("", "La porte et les parties sous tension", "porte verrouillée avec le sectionnement (ou ouverte seulement avec une clé ou un outil) ; ce qui reste sous tension porte ouverte (en amont du sectionneur) est couvert, IPXXB au moins", "écran sur les bornes d'arrivée", NORME + " §6.2.2", "info");
@@ -612,73 +635,76 @@
       if (charges.some((c) => c.m || c.v)) L("", "Les fils de commande dans l'armoire", "0,2 mm² au moins dans une enveloppe (tableau 5) ; d'usage 0,75 ou 1 mm², protégés par le fusible de commande", "0,75 mm² (ou 1 mm²) rouge en alternatif, bleu en continu", NORME + " tableau 5", "info");
     }
 
-    /* 6. l'enveloppe */
+    /* 6. l'enveloppe : l'implantation (implantation.js : rangement sur les rails, enveloppe, porte, profondeur), puis l'échauffement */
     {
-      const L = section_("env", "L'enveloppe (l'armoire elle-même)", "Sa protection contre la poussière et l'eau, sa taille, sa température.");
+      const L = section_("env", "L'enveloppe (l'armoire elle-même)", "Sa protection contre la poussière et l'eau, sa taille, ce qu'il y a sur sa porte, sa température, les hauteurs.");
       const lieu = LIEUX[hyp.lieu];
       L("", "Le degré de protection (IP)", `au moins IP22 ; ${lieu.nom} : ${lieu.ip}`, `enveloppe ${lieu.ip}, presse-étoupes du même IP`, NORME + " §11.3 ; EN 60529", "info");
-      // la place sur les rails et la chaleur dégagée
-      const items = [], km = new Set();
-      const ajoute = (ref, nom, l, w) => items.push({ ref, nom, l, w });
+      // les pertes de chaque appareil (W) : des ordres de grandeur d'après les catalogues
       const kmI = new Map(); for (const v of D.devs.values()) if (v.pc.type === "poles") kmI.set(v.pc.ref, Math.max(kmI.get(v.pc.ref) || 0, v.I));
-      for (const pc of s.pieces) {
+      const vusKM = new Set();
+      const pertesDe = (pc) => {
         const p = P(pc), dev = D.devs.get(pc.id), I = dev ? dev.I : 0;
         switch (pc.type) {
-          case "poles": {
-            if (km.has(pc.ref)) break; km.add(pc.ref);
-            const c = tailleKM.get(pc.ref) || LC1D[0], Ik = kmI.get(pc.ref) || 0;
-            ajoute(pc.ref, c[0], c[6], 3 * (c[5] / 1000) * Ik * Ik + BOB[c[4]].w); break;
-          }
-          case "thermique": { const r = plage(LRD, I) || LRD[8]; ajoute(pc.ref, "relais thermique (sous le contacteur)", 0, I ? 3 * 1.5 * Math.pow(I / r[2], 2) : 1); break; }
-          case "disj_moteur": { const r = plage(GV, I) || GV[8], gv3 = /^GV3/.test(r[0]); ajoute(pc.ref, r[0], gv3 ? 55 : 45, I ? 3 * (gv3 ? 5 : 2.5) * Math.pow(I / r[2], 2) : 1.5); break; }
-          case "sectionneur": { const c = Number(p.cal) || 10; ajoute(pc.ref, "sectionneur porte-fusibles", c <= 25 ? 54 : c <= 50 ? 81 : 105, I ? (3 * 0.06 * I * I) / c : 0.5); break; }
-          case "fusible": ajoute(pc.ref, "porte-fusible", 18, I ? (0.06 * I * I) / (Number(p.cal) || 2) : 0.3); break;
-          case "inter_sect": ajoute(pc.ref, "interrupteur-sectionneur", 90, 1); break;
-          case "disjoncteur": { const n = Math.max(1, Math.min(4, p.poles | 0)), c = Number(p.cal) || 10; ajoute(pc.ref, "disjoncteur", 18 * n, n * 2 * Math.pow(Math.min(1, I / c), 2)); break; }
-          case "differentiel": { const n = Math.max(2, Math.min(4, p.poles | 0)); ajoute(pc.ref, "interrupteur différentiel", 18 * n, 1); break; }
-          case "transfo": { const tr = out.transfos.find((x) => x.ref === pc.ref), Pn = (tr && tr.Pn) || 100; ajoute(pc.ref, "transformateur de commande", Pn <= 100 ? 90 : Pn <= 250 ? 110 : Pn <= 630 ? 140 : 190, 0.1 * Pn); break; }
-          case "alim24": ajoute(pc.ref, "alimentation 24 V", 54, 6); break;
-          case "relais": case "telerupteur": ajoute(pc.ref, "relais", 45, 2.5); break;
-          case "tempo_travail": case "tempo_repos": ajoute(pc.ref, "relais temporisé", 45, 2.5); break;
-          case "module": case "rm4": case "cpi": ajoute(pc.ref, NOM_TYPE[pc.type] || "module", 22.5, 3); break;
-          case "ssr": ajoute(pc.ref, "relais statique et son radiateur", 45, I ? 1.2 * I : 2); break;
-          case "automate": ajoute(pc.ref, "automate", p.modele === "zelio" ? 72 : p.modele === "tsx" ? 150 : 110, 8); break;
-          case "variateur": case "demarreur": {
-            const d = D.L.find((q) => q.app.has(pc.id)), kw = d ? d.P : 2.2;
-            ajoute(pc.ref, NOM_TYPE[pc.type], pc.type === "variateur" ? (kw <= 4 ? 90 : kw <= 15 ? 150 : 250) : kw <= 7.5 ? 45 : kw <= 15 ? 90 : 150, pc.type === "variateur" ? 0.03 * kw * 1000 : 5); break;
-          }
-          case "voyant": ajoute(pc.ref, "voyant (porte)", 0, 1); break;
-          case "regulateur": case "afficheur": ajoute(pc.ref, "appareil de porte", 0, 3); break;
-          default:
+          case "poles": { if (vusKM.has(pc.ref)) return 0; vusKM.add(pc.ref); const c = tailleKM.get(pc.ref) || LC1D[0], Ik = kmI.get(pc.ref) || 0; return 3 * (c[5] / 1000) * Ik * Ik + BOB[c[4]].w; }
+          case "thermique": { const r = plage(LRD, I) || LRD[8]; return I ? 3 * 1.5 * Math.pow(I / r[2], 2) : 1; }
+          case "disj_moteur": { const r = plage(GV, I) || GV[8], gv3 = /^GV3/.test(r[0]); return I ? 3 * (gv3 ? 5 : 2.5) * Math.pow(I / r[2], 2) : 1.5; }
+          case "sectionneur": { const c = Number(p.cal) || 10; return I ? (3 * 0.06 * I * I) / c : 0.5; }
+          case "fusible": return I ? (0.06 * I * I) / (Number(p.cal) || 2) : 0.3;
+          case "inter_sect": return 1;
+          case "disjoncteur": { const n = Math.max(1, Math.min(4, p.poles | 0)), c = Number(p.cal) || 10; return n * 2 * Math.pow(Math.min(1, I / c), 2); }
+          case "differentiel": return 1;
+          case "transfo": { const tr = out.transfos.find((x) => x.ref === pc.ref); return 0.1 * ((tr && tr.Pn) || 100); }
+          case "alim24": return 6;
+          case "relais": case "telerupteur": case "tempo_travail": case "tempo_repos": return 2.5;
+          case "module": case "rm4": case "cpi": return 3;
+          case "ssr": return I ? 1.2 * I : 2;
+          case "automate": return 8;
+          case "variateur": case "demarreur": { const d = D.L.find((q) => q.app.has(pc.id)), kw = d ? d.P : 2.2; return pc.type === "variateur" ? 0.03 * kw * 1000 : 5; }
+          case "voyant": return 1;
+          case "regulateur": case "afficheur": return 3;
+          default: return 0;
         }
+      };
+      out.pertes = {}; for (const pc of s.pieces) { const w = pertesDe(pc); if (w) out.pertes[pc.id] = arr(w, 2); }
+      const IMP = impJs();
+      const lay = IMP ? IMP.implanter(s, out, hyp, { net }) : null;
+      if (lay) {
+        out.implantation = lay;
+        const E = lay.env, nR = lay.rangees.length, res20 = 1 - lay.taux;
+        const plein = lay.rangees.map((r, i) => (r.plein ? i + 1 : 0)).filter(Boolean);
+        L("", "La place sur les rails", `${nR} rangée${nR > 1 ? "s" : ""} d'appareils (${fr(lay.U, 0)} mm utiles par rail, goulottes de 40 mm entre elles) et ${lay.bornier.length} rail${lay.bornier.length > 1 ? "s" : ""} de bornes ; occupé à ${fr(100 * lay.taux, 0)} % (réserve ${fr(100 * res20, 0)} %, 20 % d'usage)${lay.manuel ? " ; rangement fait à la main" : ""}`,
+          `${lay.genre} ${E.h} × ${E.l} × ${E.p} mm (H × L × P)${lay.propose ? ", le plus petit qui convient" : ", choisi"}`, "usage ; EN 61439-1", !lay.okRangs || !lay.okH ? "ko" : res20 < 0.2 - 1e-9 ? "av" : "ok",
+          !lay.okRangs ? `Rangée${plein.length > 1 ? "s" : ""} ${plein.join(", ")} trop pleine${plein.length > 1 ? "s" : ""} : élargis l'armoire, ou passe un appareil sur une autre rangée.` : !lay.okH ? `Il manque ${fr(lay.hBesoin - lay.plaque.h, 0)} mm en hauteur : prends une armoire plus haute.` : res20 < 0.2 ? "Peu de place pour les modifications : une armoire au-dessus garde 20 % de réserve." : "Onglet « L'armoire finale » : la porte, l'intérieur, le relief.");
+        const plusProfond = lay.rangees.flatMap((r) => r.items).reduce((b, it) => (!b || it.d > b.d ? it : b), null);
+        L("", "La profondeur", `l'appareil le plus profond${plusProfond ? ` (${plusProfond.refs[0]}, ${fr(plusProfond.d, 0)} mm)` : ""} + 25 mm (plaque) + ${lay.porte.items.length ? "45 mm (appareils de la porte) + " : ""}10 mm de jeu = ${fr(lay.besoinP, 0)} mm`, `${E.p} mm`, "usage", lay.okP ? "ok" : "ko", lay.okP ? "" : `Prends une enveloppe d'au moins ${fr(lay.besoinP, 0)} mm de profondeur.`);
+        if (lay.porte.items.length || lay.porte.poignee) L("", "Les appareils de la porte", `${lay.porte.items.length} appareil${lay.porte.items.length > 1 ? "s" : ""} de commande et de signalisation (Ø 22 au pas de 50 mm, l'arrêt d'urgence en haut à droite)${lay.porte.poignee ? ", la poignée du sectionneur" : ""}, le triangle « danger électrique », la plaque signalétique`,
+          lay.porte.ok ? "ils tiennent sur la porte" : "la porte est trop petite", NORME + " §10, §16.2, §16.4", lay.porte.ok ? "ok" : "ko", lay.porte.ok ? "" : "Prends une armoire plus grande, ou mets les boutons dans une boîte à boutons à part (un pupitre).");
+        if (lay.dehors.length) L(lay.dehors.map((x) => x.ref).join(", "), "Hors de l'armoire", "les récepteurs, les capteurs et les appareils du terrain se raccordent au bornier X1", lay.dehors.slice(0, 6).map((x) => `${x.ref} : ${x.nom}`).join(" ; ") + (lay.dehors.length > 6 ? "…" : ""), "", "info");
       }
-      let bornes = 5 + rel.length;   // l'arrivée (L1 L2 L3 N PE) et un PE par départ
-      const fo = foJs(); try { if (fo) bornes += fo.analyser(s, net).bornier.length; } catch (e) { /* le bornier : une estimation */ }
-      ajoute("X1", `bornier (${bornes} bornes)`, bornes * 5.2, 0);
-      const larg = items.reduce((t, x) => t + x.l, 0), largR = 1.2 * larg;
-      const prof = s.pieces.some((x) => x.type === "variateur" || x.type === "demarreur") ? 250 : 150;
-      const tient = (e) => { const rang = Math.floor((e[0] - 100) / 150), util = e[1] - 80; return rang >= 1 && util > 0 && rang * util >= largR - 1e-9 && e[2] >= prof; };
-      const prop = ENVELOPPES.find(tient) || ENVELOPPES[ENVELOPPES.length - 1];
-      const env = hyp.env ? [hyp.env.h, hyp.env.l, hyp.env.p] : prop;
-      L("", "La place sur les rails", `largeur des appareils ≈ ${fr(larg, 0)} mm (rails de 35 mm, goulottes), plus 20 % de réserve pour les modifications (usage) = ${fr(largR, 0)} mm`,
-        `${hyp.env ? "enveloppe choisie" : "enveloppe proposée"} : ${env[0]} × ${env[1]} × ${env[2]} mm (H × L × P)`, "usage ; EN 61439-1", hyp.env ? (tient(env) ? "ok" : "ko") : "info",
-        hyp.env ? (tient(env) ? "" : `Les appareils ne tiennent pas avec leur réserve : prends au moins ${prop[0]} × ${prop[1]} × ${prop[2]} mm.`) : "Une estimation : le plan d'implantation (la place réelle de chaque appareil) la confirme.");
-      out.enveloppe = { h: env[0], l: env[1], p: env[2], larg: arr(larg, 0), propose: prop };
       // l'échauffement (IEC TR 60890) : ΔT = P / (k · S)
-      const Pdis = 1.1 * items.reduce((t, x) => t + (x.w || 0), 0), mat = MATIERES[hyp.mat], pe = POSES_ENV[hyp.penv];
+      const env = lay ? [lay.env.h, lay.env.l, lay.env.p] : hyp.env ? [hyp.env.h, hyp.env.l, hyp.env.p] : [400, 300, 200];
+      const Pdis = lay ? lay.P : 0, mat = MATIERES[hyp.mat], pe = POSES_ENV[hyp.penv];
       const S = pe.S(env[0] / 1000, env[1] / 1000, env[2] / 1000), dT = Pdis / (mat.k * S), Ti = hyp.ta + dT;
-      const gros = items.filter((x) => x.w >= 1).sort((a, z) => z.w - a.w).slice(0, 4).map((x) => `${x.ref} ${fr(x.w, 1)} W`).join(", ");
+      const gros = lay ? lay.rangees.flatMap((r) => r.items).filter((x) => x.pertes >= 1).sort((a, z) => z.pertes - a.pertes).slice(0, 4).map((x) => `${x.refs[0]} ${fr(x.pertes, 1)} W`).join(", ") : "";
       L("", "La chaleur dégagée dans l'armoire", `somme des pertes des appareils, plus 10 % pour les fils : P ≈ ${fr(Pdis, 0)} W${gros ? " (" + gros + "…)" : ""}`, `P ≈ ${fr(Pdis, 0)} W`, "IEC TR 60890 ; EN 61439-1 §10.10", "info", "Ordres de grandeur : la notice de chaque appareil donne ses vraies pertes.");
       let etat = "ok", aide = "", choix = `Ti ≈ ${fr(Ti, 0)} °C ≤ ${fr(hyp.ti, 0)} °C`;
       out.thermique = { P: Pdis, S, k: mat.k, dT, Ti, Q: 0, Qk: 0 };
       if (Ti > hyp.ti + 0.5) {
         etat = "av";
-        if (hyp.ta < hyp.ti) { const dTm = hyp.ti - hyp.ta, Q = (3.1 * (Pdis - mat.k * S * dTm)) / dTm; out.thermique.Q = Q; choix = `Ti ≈ ${fr(Ti, 0)} °C > ${fr(hyp.ti, 0)} °C : ventilateur à filtre d'au moins ${fr(Math.max(5, Math.ceil(Q / 5) * 5), 0)} m³/h`; aide = `Débit = 3,1 × (P − k·S·ΔT) / ΔT avec ΔT = ${fr(dTm, 0)} K (au niveau de la mer). Les filtres gardent l'IP54.`; }
+        if (hyp.ta < hyp.ti) { const dTm = hyp.ti - hyp.ta, Q = (3.1 * (Pdis - mat.k * S * dTm)) / dTm; out.thermique.Q = Q; choix = `Ti ≈ ${fr(Ti, 0)} °C > ${fr(hyp.ti, 0)} °C : ventilateur à filtre d'au moins ${fr(Math.max(5, Math.ceil(Q / 5) * 5), 0)} m³/h`; aide = `Débit = 3,1 × (P − k·S·ΔT) / ΔT avec ΔT = ${fr(dTm, 0)} K (au niveau de la mer). Les filtres gardent l'IP54 ; le ventilateur en bas d'un côté, la grille de sortie en haut.`; }
         else { const Qk = Pdis + mat.k * S * (hyp.ta - hyp.ti); out.thermique.Qk = Qk; choix = `l'air de l'atelier (${fr(hyp.ta, 0)} °C) est déjà trop chaud : climatiseur d'armoire d'au moins ${fr(Qk, 0)} W`; aide = "Puissance froid = P + k·S·(Te − Ti)."; }
       }
+      if (lay) lay.ventil = out.thermique.Q > 0;
       L("", "La température dans l'armoire", `${pe.nom} : ${pe.f} = ${fr(S, 2)} m² ; ${mat.nom} : k = ${fr(mat.k)} W/m²·K ; ΔT = P / (k·S) = ${fr(Pdis, 0)} / (${fr(mat.k)} × ${fr(S, 2)}) = ${fr(dT, 1)} K ; Ti = ${fr(hyp.ta, 0)} + ${fr(dT, 1)} °C`, choix, "IEC TR 60890", etat, aide);
-      L("", "Les hauteurs", "appareils à régler ou à changer entre 0,4 m et 2 m du sol ; bornes à 0,2 m au moins ; organes de commande à la main à 0,6 m au moins", "rien en bas de l'armoire, à part les bornes", NORME + " §11.2.1, §10.1", "info");
-      L("", "La porte", "sur la porte : seulement des appareils de commande, de signalisation, de mesure ou de refroidissement ; porte de 0,9 m de large au plus, charnières verticales, ouverture de 95° au moins", "boutons, voyants, poignée du sectionneur", NORME + " §11.2.1, §11.4", "info");
+      if (lay) {
+        const h = lay.hauteurs, m = (x) => (x == null ? "—" : fr(x, 2) + " m"), ok = h.okApp && h.okBornes && h.okCmd && h.okPoignee;
+        L("", "Les hauteurs au-dessus du sol", `bas de l'enveloppe à ${m(h.bas)}${hyp.hbas == null ? " (proposé)" : ""} : appareils de ${m(h.appBas)} à ${m(h.appHaut)} (entre 0,4 et 2 m) ; bornes à ${m(h.bornesBas)} (0,2 m au moins)${h.cmdBas != null ? ` ; organes de commande à ${m(h.cmdBas)} au plus bas (0,6 m au moins)` : ""}${h.poignee != null ? ` ; poignée du sectionneur à ${m(h.poignee)} (entre 0,6 et 1,9 m)` : ""}`,
+          ok ? "les hauteurs conviennent" : "à corriger : change la hauteur de l'armoire", NORME + " §5.3.4, §10.1, §11.2.1", ok ? "ok" : "ko",
+          ok ? "" : [!h.okApp ? "appareils hors de 0,4 à 2 m" : "", !h.okBornes ? "bornes sous 0,2 m" : "", !h.okCmd ? "commandes sous 0,6 m" : "", !h.okPoignee ? "poignée hors de 0,6 à 1,9 m" : ""].filter(Boolean).join(", ") + ".");
+      }
+      L("", "La porte", "sur la porte : seulement des appareils de commande, de signalisation, de mesure ou de refroidissement ; porte de 0,9 m de large au plus, charnières verticales, ouverture de 95° au moins ; le triangle « danger électrique » et la plaque signalétique (tension, courant de pleine charge, court-circuit, n° de schéma)", "boutons, voyants, poignée du sectionneur, plaques", NORME + " §11.2.1, §11.4, §16.2, §16.4", "info");
+      out.enveloppe = { h: env[0], l: env[1], p: env[2], larg: lay ? lay.larg : 0, propose: lay ? lay.propose : false };
     }
 
     /* 7. les vérifications avant la mise en service */

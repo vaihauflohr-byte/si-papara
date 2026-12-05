@@ -3668,6 +3668,7 @@
         <button type="button" data-f="nomenclature"><span><b>Nomenclature et bornier</b><small>La liste des appareils (repère, désignation, caractéristiques, colonnes) et le bornier X1 des appareils du terrain</small></span></button>
         ${PT ? `<button type="button" data-f="icc"><span><b>Courts-circuits et sélectivité</b><small>Le courant de court-circuit au TGBT et au tableau, les pouvoirs de coupure, les courbes de déclenchement de deux disjoncteurs</small></span></button>` : ""}
         ${SO ? `<button type="button" data-f="solaire"><span><b>Solaire, batterie et borne de recharge</b><small>Une journée d'autoconsommation : production, consommation, batterie, recharge des voitures, et le schéma de l'installation</small></span></button>` : ""}
+        ${AR && window.SchemasImplantation ? `<button type="button" data-f="armoire-finale"><span><b>L'armoire finale</b><small>Comme XL Pro (Legrand) : les appareils du schéma rangés sur les rails, la plus petite enveloppe qui les contient, la porte, l'intérieur, l'armoire en relief qu'on fait tourner, la liste du matériel</small></span></button>` : ""}
         ${AR ? `<button type="button" data-f="armoire"><span><b>Dimensionner l'armoire (normes)</b><small>Chaque appareil choisi et vérifié d'après le schéma : protections et réglages, contacteurs, sectionneur, transformateur de commande, câbles, couleurs, enveloppe et échauffement (NF EN 60204-1)</small></span></button>` : ""}
         <button type="button" data-f="cables"><span><b>Calcul de l'installation</b><small>Une étape possible : bilan des puissances, câbles, chute de tension, courts-circuits, protection des personnes, sélectivité, schéma unifilaire et note de calcul</small></span></button>
         <button type="button" data-f="completer"><span><b>Préparer un schéma à compléter (professeur)</b><small>Le schéma juste, puis ce que l'élève doit faire : la vérification rejoue un essai sur ton corrigé, et leur note t'arrive</small></span></button>
@@ -3781,9 +3782,28 @@
      la norme. Les hypothèses (Icc, températures, câbles, plaques des moteurs…) sont gardées avec le schéma (schema.armoire) ;
      « Mettre ces réglages dans le schéma » règle les relais et les fusibles (on peut l'annuler). ---------- */
   const AR = window.SchemasArmoire || null;
-  function ouvrirArmoire() { if (!AR) return; rendreArmoire(); ouvrirDialogue("d-armoire"); $("d-armoire-c").scrollTop = 0; }
+  /* ---------- l'armoire : le choix des appareils (armoire.js, normes), l'armoire finale (implantation.js : rangement sur les rails, enveloppe,
+     porte, intérieur, relief ; comme XL Pro de Legrand après la note de calcul de Caneco ou d'elec calc) et la liste du matériel (4 décembre) ---------- */
+  const armEtat = { onglet: "normes", vue: window.innerWidth < 620 ? "interieur" : "deux", angle: 28, haut: 16, ouverte: true, sel: null };   // sur un téléphone : l'intérieur seul, plus grand
+  function ouvrirArmoire(onglet) { if (!AR) return; if (onglet) armEtat.onglet = onglet; armEtat.sel = null; rendreArmoire(); ouvrirDialogue("d-armoire"); $("d-armoire-c").scrollTop = 0; }
   function rendreArmoire() {
-    const C = $("d-armoire-c"), H = AR.valider(schema.armoire), r = AR.analyser(schema, M.netlist(schema), H);
+    const C = $("d-armoire-c"), H = AR.valider(schema.armoire), r = AR.analyser(schema, M.netlist(schema), H), IM = window.SchemasImplantation, lay = IM ? r.implantation : null;
+    if (!lay && armEtat.onglet !== "normes") armEtat.onglet = "normes";
+    $("d-armoire-t").textContent = { normes: "Dimensionner l'armoire (normes)", finale: "L'armoire finale", materiel: "Le matériel de l'armoire" }[armEtat.onglet];
+    const onglets = lay ? `<div class="arm-onglets" role="tablist" aria-label="L'armoire">${[["normes", "Le choix (normes)"], ["finale", "L'armoire finale"], ["materiel", "Le matériel"]].map(([k, t]) => `<button type="button" role="tab" data-onglet="${k}" aria-selected="${armEtat.onglet === k}">${t}</button>`).join("")}</div>` : "";
+    if (armEtat.onglet === "finale") rendreFinale(C, H, r, lay, IM, onglets);
+    else if (armEtat.onglet === "materiel") rendreMateriel(C, H, r, lay, IM, onglets);
+    else rendreNormes(C, H, r, onglets);
+    for (const b of C.querySelectorAll(".arm-onglets [data-onglet]")) b.onclick = () => { armEtat.onglet = b.dataset.onglet; armEtat.sel = null; rendreArmoire(); C.scrollTop = 0; };
+    if (!schema.armoire) { schema.armoire = H; sauverBientot(); }   // ouvert une fois : le choix entre dans le dossier
+  }
+  // garder une hypothèse changée (le reste tel quel), puis redessiner à la même place
+  function armGarder(H, change) {
+    const C = $("d-armoire-c"), y = C.scrollTop, o = Object.assign({}, H, change);
+    for (const k of Object.keys(change)) if (change[k] == null) delete o[k];
+    schema.armoire = AR.valider(o); sauverBientot(); rendreArmoire(); C.scrollTop = y;
+  }
+  function rendreNormes(C, H, r, onglets) {
     let iccCalc = null;
     try { if (DI && schema.dim && Array.isArray(schema.dim.departs) && schema.dim.departs.length) iccCalc = DI.calculer(DI.valider(schema.dim)).iccTab; } catch (e) { iccCalc = null; }
     const opt = (o, v, f) => Object.keys(o).map((k) => `<option value="${k}"${k === v ? " selected" : ""}>${esc(f ? f(o[k], k) : o[k])}</option>`).join("");
@@ -3791,7 +3811,7 @@
     const mots = r.departs.filter((d) => d.type !== "chauffage");
     const env = H.env ? `${H.env.h} × ${H.env.l} × ${H.env.p}` : "";
     const ech = { ok: "conforme", ko: "à corriger", av: "à vérifier" };
-    C.innerHTML = `<p class="discret">L'outil lit ton schéma (ce qui est relié à quoi) et choisit chaque appareil de l'armoire d'après les normes : <b>NF EN 60204-1</b> (l'équipement électrique des machines), EN 60947 (l'appareillage), EN 61558 (les transformateurs), IEC TR 60890 (l'échauffement). Chaque ligne dit comment on choisit, et ✓ conforme, ✗ à corriger, ⚠ à vérifier, ℹ à savoir. Les références de catalogue (Schneider, Legrand) sont des exemples : la notice du matériel choisi fait foi.</p>
+    C.innerHTML = `${onglets}<p class="discret">L'outil lit ton schéma (ce qui est relié à quoi) et choisit chaque appareil de l'armoire d'après les normes : <b>NF EN 60204-1</b> (l'équipement électrique des machines), EN 60947 (l'appareillage), EN 61558 (les transformateurs), IEC TR 60890 (l'échauffement). Chaque ligne dit comment on choisit, et ✓ conforme, ✗ à corriger, ⚠ à vérifier, ℹ à savoir. Les références de catalogue (Schneider, Legrand) sont des exemples : la notice du matériel choisi fait foi.</p>
       <h3>Les hypothèses</h3>
       <div class="dim-g arm-hyp">
         ${num("arm-icc", "Courant de court-circuit à l'arrivée (kA)", H.icc, 0.5)}
@@ -3816,9 +3836,9 @@
       <div class="rang">${r.reglages.length ? `<button class="btn" type="button" id="arm-appliquer">Mettre ces réglages dans le schéma (${r.reglages.length})</button>` : ""}<button class="btn sec" type="button" id="arm-copier">Copier</button><button class="btn sec" type="button" id="arm-csv">Télécharger (CSV)</button><button class="btn sec" type="button" id="arm-imprimer">Imprimer</button></div>
       ${r.reglages.length ? `<p class="discret">Les réglages proposés : ${r.reglages.map((x) => `${esc(x.ref)} ${esc(x.quoi)} ${nf(x.avant, 2)} → ${nf(x.cal, 2)} A`).join(" ; ")}. Le bouton les écrit dans le schéma (Ctrl+Z les enlève).</p>` : ""}
       ${AR.html(r, esc)}
-      <p class="discret">Ce choix entre dans le dossier (Fichier → Dossier, comme un pro) : les pages « Choix des appareils (normes) » à la fin, et les références proposées dans la nomenclature.</p>`;
+      <p class="discret">Ce choix entre dans le dossier (Fichier → Dossier, comme un pro) : les pages « Choix des appareils (normes) » à la fin, et les références proposées dans la nomenclature.${onglets ? " L'onglet « L'armoire finale » montre l'armoire avec ces appareils rangés dedans." : ""}</p>`;
     const lire = () => {
-      const o = { icc: $("arm-icc").value, ta: $("arm-ta").value, ti: $("arm-ti").value, pose: $("arm-pose").value, L: $("arm-L").value, lieu: $("arm-lieu").value, mat: $("arm-mat").value, penv: $("arm-penv").value, moteurs: {}, transfos: {} };
+      const o = { icc: $("arm-icc").value, ta: $("arm-ta").value, ti: $("arm-ti").value, pose: $("arm-pose").value, L: $("arm-L").value, lieu: $("arm-lieu").value, mat: $("arm-mat").value, penv: $("arm-penv").value, moteurs: {}, transfos: {}, rangement: H.rangement, hbas: H.hbas };
       const e = $("arm-env").value.match(/\d+(?:[.,]\d+)?/g); if (e && e.length >= 3) o.env = { h: e[0].replace(",", "."), l: e[1].replace(",", "."), p: e[2].replace(",", ".") };
       for (const i of C.querySelectorAll("[data-in]")) if (i.value) (o.moteurs[i.dataset.in] = o.moteurs[i.dataset.in] || {}).in = i.value;
       for (const i of C.querySelectorAll("[data-l]")) if (i.value) (o.moteurs[i.dataset.l] = o.moteurs[i.dataset.l] || {}).L = i.value;
@@ -3839,7 +3859,139 @@
       $("sc-impression").innerHTML = `<h1>${esc(schema.titre || "Schéma")} : l'armoire selon les normes</h1><p>${["ok", "ko", "av"].map((k) => `${{ ok: "✓", ko: "✗", av: "⚠" }[k]} ${r.compte[k]} ${ech[k]}`).join(" · ")}</p>${AR.html(r, esc)}`;
       fermerDialogues(); setTimeout(() => window.print(), 80);
     };
-    if (!schema.armoire) { schema.armoire = H; sauverBientot(); }   // ouvert une fois : le choix entre dans le dossier
+  }
+  // le cartouche de la plaque signalétique : le projet et l'indice du dossier
+  function armPlaque() {
+    let projet = schema.titre || "Schéma", ind = "A";
+    try { if (DO) { const d = DO.completer(schema, {}); projet = d.projet; ind = d.indices[d.indices.length - 1].i; } } catch (e) { /* le titre suffit */ }
+    return { titre: projet, schema: `${projet} ind. ${ind}` };
+  }
+  function armSvg(lay, r, IM, vue) {
+    const o = Object.assign(armPlaque(), { angle: armEtat.angle, hauteur: armEtat.haut, ouverte: armEtat.ouverte });
+    return vue === "porte" ? IM.svgPorte(lay, r, o) : vue === "interieur" ? IM.svgInterieur(lay, o) : vue === "relief" ? IM.svgRelief(lay, r, o) : IM.svgPlan(lay, r, o);
+  }
+  function rendreFinale(C, H, r, lay, IM, onglets) {
+    const E = lay.env, th = r.thermique || {}, env = r.sections.find((S) => S.id === "env"), alertes = env ? env.lignes.filter((l) => l.etat === "ko" || l.etat === "av") : [];
+    const nR = lay.rangees.length, haut = lay.hauteurs, sel = armEtat.sel ? lay.rangees.flatMap((x) => x.items).find((it) => it.cle === armEtat.sel) : null;
+    if (!sel) armEtat.sel = null;
+    const puce = (t, k) => `<span class="${k ? "arm-" + k : ""}">${t}</span>`;
+    const hOk = haut.okApp && haut.okBornes && haut.okCmd && haut.okPoignee;
+    const vues = [["deux", "Porte et intérieur"], ["porte", "La porte"], ["interieur", "L'intérieur"], ["relief", "En relief"]];
+    const envOpts = IM.ENVELOPPES.map((e) => { const v = e.join("×"), choisi = H.env && H.env.h === e[0] && H.env.l === e[1] && H.env.p === e[2]; return `<option value="${v}"${choisi ? " selected" : ""}>${e[0]} × ${e[1]} × ${e[2]} mm${e[0] >= 1600 ? " (au sol)" : ""}</option>`; });
+    const perso = H.env && !IM.ENVELOPPES.some((e) => e[0] === H.env.h && e[1] === H.env.l && e[2] === H.env.p);
+    C.innerHTML = `${onglets}<p class="discret">Comme XL Pro (Legrand) après la note de calcul (Caneco, elec calc) : chaque appareil du schéma est rangé sur les rails, par fonction (en haut l'arrivée et les protections, puis les contacteurs et les relais, puis l'automate et les variateurs ; le bornier X1 en bas, la barrette de terre PE), avec des goulottes entre les rails ; l'outil prend la plus petite enveloppe qui contient tout, avec 20 % de place en réserve. Sur la porte : les boutons, les voyants, l'arrêt d'urgence, la poignée du sectionneur (juste devant lui), le triangle « danger électrique » et la plaque signalétique. <b>Pour changer le rangement</b>, fais glisser un appareil sur un autre rail (vue « L'intérieur » ou « Porte et intérieur »), ou touche-le puis utilise les flèches. Les dimensions viennent des catalogues, arrondies.</p>
+      <div class="arm-bilan">${puce(`${esc(lay.genre)} ${E.h} × ${E.l} × ${E.p} mm`)}${puce(`${nR} rangée${nR > 1 ? "s" : ""} d'appareils, ${lay.bornier.length} de bornes`)}${puce(`occupé à ${nf(100 * lay.taux, 0)} %`, lay.okRangs && lay.okH ? (lay.taux > 0.8 ? "av" : "ok") : "ko")}${puce(`profondeur ${lay.okP ? "✓" : "✗"} (${nf(lay.besoinP, 0)} mm)`, lay.okP ? "ok" : "ko")}${puce(`${nf(th.P || lay.P, 0)} W · Ti ≈ ${nf(th.Ti || 0, 0)} °C${th.Q > 0 ? " · ventilateur" : th.Qk > 0 ? " · climatiseur" : ""}`, th.Q > 0 || th.Qk > 0 ? "av" : "ok")}${puce(`hauteurs ${hOk ? "✓" : "✗"}`, hOk ? "ok" : "ko")}</div>
+      <div class="dim-g arm-fin">
+        <label class="dim-large">Enveloppe (H × L × P)<select id="arm-envsel"><option value="">${lay.propose ? `la plus petite qui convient : ${E.h} × ${E.l} × ${E.p} mm` : "la plus petite qui convient"}</option>${perso ? `<option value="perso" selected>${H.env.h} × ${H.env.l} × ${H.env.p} mm (la tienne)</option>` : ""}${envOpts.join("")}</select></label>
+        <label>Bas de l'armoire au-dessus du sol (m)<input type="number" id="arm-hbas" value="${H.hbas != null ? H.hbas : ""}" placeholder="${nf(haut.bas, 2)} (proposé)" step="0.05" min="0" max="2.5" inputmode="decimal"></label>
+      </div>
+      <div class="arm-barre"><div class="ma-onglets" role="tablist" aria-label="La vue">${vues.map(([k, t]) => `<button type="button" role="tab" data-vue="${k}" aria-selected="${armEtat.vue === k}">${t}</button>`).join("")}</div>
+        ${armEtat.vue === "relief" ? `<label class="arm-curseur">Tourner<input type="range" id="arm-angle" min="-75" max="75" step="1" value="${armEtat.angle}"></label><label class="arm-curseur">Hauteur<input type="range" id="arm-haut" min="0" max="45" step="1" value="${armEtat.haut}"></label><label class="dim-case"><input type="checkbox" id="arm-ouverte"${armEtat.ouverte ? " checked" : ""}> porte ouverte</label>` : ""}</div>
+      ${armEtat.vue !== "porte" && armEtat.vue !== "relief" ? `<div class="arm-sel" id="arm-sel">${sel ? `<b>${esc(sel.refs.join(" + "))}</b> <span>${esc(sel.nom)}</span>
+        <button class="btn sec" type="button" data-bouge="g" aria-label="Vers la gauche">←</button><button class="btn sec" type="button" data-bouge="d" aria-label="Vers la droite">→</button><button class="btn sec" type="button" data-bouge="h" aria-label="Sur la rangée du dessus">↑</button><button class="btn sec" type="button" data-bouge="b" aria-label="Sur la rangée du dessous">↓</button><button class="btn sec" type="button" data-bouge="x" aria-label="Fini">✓</button>`
+        : `<span class="discret">Touche un appareil pour le déplacer, ou fais-le glisser.</span>`}</div>` : armEtat.vue === "relief" ? `<p class="discret arm-aide">Fais glisser le dessin pour tourner autour de l'armoire.</p>` : ""}
+      <div class="arm-dessin${armEtat.vue === "relief" ? " arm-tourne" : ""}" id="arm-dessin">${armSvg(lay, r, IM, armEtat.vue)}</div>
+      ${alertes.length ? alertes.map((l) => `<p class="do-alerte"><b>${l.etat === "ko" ? "✗" : "⚠"} ${esc(l.quoi)} :</b> ${esc(l.aide || l.choix)}</p>`).join("") : ""}
+      ${lay.dehors.length ? `<p class="discret">Hors de l'armoire (raccordés au bornier X1) : ${lay.dehors.map((x) => esc(x.ref)).join(", ")}.</p>` : ""}
+      <div class="rang"><button class="btn sec" type="button" id="arm-auto"${H.rangement ? "" : " disabled"}>Disposition automatique</button><button class="btn sec" type="button" id="arm-svg">Télécharger le dessin (SVG)</button><button class="btn sec" type="button" id="arm-fimprimer">Imprimer</button></div>
+      <p class="discret">L'armoire finale entre dans le dossier (Fichier → Dossier) : l'implantation (la porte et l'intérieur, cotés), l'armoire en relief et la liste du matériel.</p>`;
+    // les choix
+    $("arm-envsel").onchange = () => { const v = $("arm-envsel").value; if (v === "perso") return; const e = v ? v.split("×").map(Number) : null; armGarder(H, { env: e ? { h: e[0], l: e[1], p: e[2] } : null }); };
+    $("arm-hbas").onchange = () => { const v = $("arm-hbas").value.replace(",", "."); armGarder(H, { hbas: v === "" ? null : v }); };
+    for (const b of C.querySelectorAll("[data-vue]")) b.onclick = () => { armEtat.vue = b.dataset.vue; const y = C.scrollTop; rendreArmoire(); C.scrollTop = y; };
+    $("arm-auto").onclick = () => { armEtat.sel = null; armGarder(H, { rangement: null }); toast("Les appareils sont rangés par fonction."); };
+    $("arm-svg").onclick = () => telecharger(new Blob([armSvg(lay, r, IM, armEtat.vue)], { type: "image/svg+xml" }), `armoire-${nomFichier()}-${armEtat.vue}.svg`);
+    $("arm-fimprimer").onclick = () => {
+      const o = armPlaque();
+      $("sc-impression").innerHTML = `<h1>${esc(schema.titre || "Schéma")} : l'armoire finale</h1><p>${esc(lay.genre)} ${E.h} × ${E.l} × ${E.p} mm · ${nR} rangée${nR > 1 ? "s" : ""} · occupé à ${nf(100 * lay.taux, 0)} %</p>${IM.svgPlan(lay, r, o)}`
+        + `<h2>En relief</h2><div style="display:flex;gap:6mm">${IM.svgRelief(lay, r, Object.assign({}, o, { ouverte: false }))}${IM.svgRelief(lay, r, Object.assign({}, o, { ouverte: true }))}</div>`
+        + `<h2>Liste du matériel</h2>${armMatTable(IM.materiel(lay, r))}`;
+      fermerDialogues(); setTimeout(() => window.print(), 80);
+    };
+    // le relief : les curseurs, et tourner en faisant glisser
+    const D = $("arm-dessin");
+    const relief = () => { D.innerHTML = IM.svgRelief(lay, r, Object.assign(armPlaque(), { angle: armEtat.angle, hauteur: armEtat.haut, ouverte: armEtat.ouverte })); };
+    if (armEtat.vue === "relief") {
+      $("arm-angle").oninput = () => { armEtat.angle = +$("arm-angle").value; relief(); };
+      $("arm-haut").oninput = () => { armEtat.haut = +$("arm-haut").value; relief(); };
+      $("arm-ouverte").onchange = () => { armEtat.ouverte = $("arm-ouverte").checked; relief(); };
+      let g = null, f = 0;
+      D.onpointerdown = (e) => { g = { x: e.clientX, y: e.clientY, a: armEtat.angle, h: armEtat.haut }; D.setPointerCapture(e.pointerId); };
+      D.onpointermove = (e) => {
+        if (!g) return;
+        armEtat.angle = Math.round(Math.max(-75, Math.min(75, g.a + (e.clientX - g.x) * 0.35)));
+        armEtat.haut = Math.round(Math.max(0, Math.min(45, g.h + (e.clientY - g.y) * 0.2)));
+        if (!f) f = requestAnimationFrame(() => { f = 0; relief(); $("arm-angle").value = armEtat.angle; $("arm-haut").value = armEtat.haut; });
+      };
+      D.onpointerup = D.onpointercancel = () => { g = null; };
+      return;
+    }
+    // le rangement : glisser un appareil d'un rail à l'autre (ou le toucher, puis les flèches)
+    const rangs = () => lay.rangees.map((x) => x.items.map((it) => it.cle));
+    const ranger = (R) => armGarder(H, { rangement: R.filter((x) => x.length) });
+    const bouger = (cle, sens) => {
+      const R = rangs(), i = R.findIndex((x) => x.indexOf(cle) >= 0); if (i < 0) return;
+      const j = R[i].indexOf(cle);
+      if (sens === "g" && j > 0) [R[i][j - 1], R[i][j]] = [R[i][j], R[i][j - 1]];
+      else if (sens === "d" && j < R[i].length - 1) [R[i][j + 1], R[i][j]] = [R[i][j], R[i][j + 1]];
+      else if (sens === "h" && i > 0) { R[i].splice(j, 1); R[i - 1].push(cle); }
+      else if (sens === "b") { R[i].splice(j, 1); if (i === R.length - 1) R.push([cle]); else R[i + 1].push(cle); }
+      else return;
+      ranger(R);
+    };
+    for (const b of C.querySelectorAll("[data-bouge]")) b.onclick = () => { if (b.dataset.bouge === "x") { armEtat.sel = null; const y = C.scrollTop; rendreArmoire(); C.scrollTop = y; } else bouger(armEtat.sel, b.dataset.bouge); };
+    for (const el of D.querySelectorAll(".arm-app")) {
+      const cle = el.dataset.cle, it = lay.rangees.flatMap((x) => x.items).find((q) => q.cle === cle); if (!it) continue;
+      el.setAttribute("tabindex", "0"); el.setAttribute("role", "button"); el.setAttribute("aria-label", `${it.refs.join(" + ")} : ${it.nom}`);
+      if (cle === armEtat.sel) el.classList.add("arm-choisi");
+      const pt = (e) => { const m = el.parentNode.getScreenCTM(); return m ? new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()) : { x: 0, y: 0 }; };
+      let g = null;
+      el.onpointerdown = (e) => { e.preventDefault(); g = { p: pt(e), bouge: false }; el.setPointerCapture(e.pointerId); el.classList.add("arm-glisse"); };
+      el.onpointermove = (e) => {
+        if (!g) return; const p = pt(e), dx = p.x - g.p.x, dy = p.y - g.p.y;
+        if (Math.abs(dx) + Math.abs(dy) > 4) g.bouge = true;
+        el.setAttribute("transform", `translate(${it.x + dx} ${it.y + dy})`);
+      };
+      el.onpointercancel = () => { g = null; el.classList.remove("arm-glisse"); el.setAttribute("transform", `translate(${it.x} ${it.y})`); };
+      el.onpointerup = (e) => {
+        if (!g) return; const p = pt(e), bouge = g.bouge; g = null; el.classList.remove("arm-glisse");
+        if (!bouge) { armEtat.sel = armEtat.sel === cle ? null : cle; const y = C.scrollTop; rendreArmoire(); C.scrollTop = y; return; }
+        // la rangée sous le point lâché (au-dessous de la dernière : une rangée de plus), et la place parmi ses appareils
+        const RG = lay.rangees, yc = p.y; let k = RG.findIndex((x) => yc >= x.y - G_DEMI && yc <= x.y + x.h + G_DEMI);
+        if (k < 0) k = yc < (RG[0] ? RG[0].y : 0) ? 0 : RG.length;
+        const R = rangs(); for (const x of R) { const j = x.indexOf(cle); if (j >= 0) x.splice(j, 1); }
+        if (k >= R.length) R.push([cle]);
+        else { const autres = RG[k].items.filter((q) => q.cle !== cle); let j = autres.filter((q) => q.x + q.w / 2 < p.x).length; const pos = R[k]; const avant = autres[j] ? pos.indexOf(autres[j].cle) : pos.length; pos.splice(avant < 0 ? pos.length : avant, 0, cle); }
+        armEtat.sel = cle; ranger(R);
+      };
+      el.onkeydown = (e) => {
+        const sens = { ArrowLeft: "g", ArrowRight: "d", ArrowUp: "h", ArrowDown: "b" }[e.key];
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); armEtat.sel = cle; const y = C.scrollTop; rendreArmoire(); C.scrollTop = y; }
+        else if (sens) { e.preventDefault(); armEtat.sel = cle; bouger(cle, sens); }
+      };
+    }
+    if (armEtat.sel) { const x = D.querySelector(`.arm-app[data-cle="${CSS.escape(armEtat.sel)}"]`); if (x && document.activeElement !== x && x.focus) x.focus({ preventScroll: true }); }
+  }
+  const G_DEMI = 20;   // la moitié d'une goulotte : un appareil lâché sur la goulotte va sur la rangée la plus proche
+  function armMatTable(L) {
+    return `<div class="nomen-defil"><table class="nomen arm-mat"><thead><tr><th>Qté</th><th>Désignation</th><th>Référence</th><th>Repères</th></tr></thead><tbody>${L.map((x) => `<tr><td class="n">${x.qte}</td><td>${esc(x.designation)}</td><td>${esc(x.ref)}</td><td>${esc(x.reps)}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+  function rendreMateriel(C, H, r, lay, IM, onglets) {
+    const L = IM.materiel(lay, r), E = lay.env;
+    const texte = (sep) => [["Qté", "Désignation", "Référence", "Repères"]].concat(L.map((x) => [x.qte, x.designation, x.ref, x.reps])).map((l) => l.map((v) => { const t = String(v == null ? "" : v); return sep === ";" && /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; }).join(sep)).join("\n");
+    C.innerHTML = `${onglets}<p class="discret">La liste du matériel de l'armoire (${esc(lay.genre)} ${E.h} × ${E.l} × ${E.p} mm), comme celle d'XL Pro : les appareils du schéma avec les références proposées par le choix (normes), l'enveloppe, les rails et les goulottes (en barres de 2 m), les bornes à la section de leurs fils, les presse-étoupes (un par câble qui sort), la ventilation si le calcul en demande, et le repérage. Les références sont des exemples : la notice du matériel choisi fait foi.</p>
+      ${armMatTable(L)}
+      <div class="rang"><button class="btn sec" type="button" id="arm-mcopier">Copier</button><button class="btn sec" type="button" id="arm-mcsv">Télécharger (CSV)</button><button class="btn sec" type="button" id="arm-mimprimer">Imprimer</button><button class="btn sec" type="button" id="arm-etiq">Imprimer les étiquettes</button></div>
+      <p class="discret">Elle entre dans le dossier (Fichier → Dossier), après l'implantation de l'armoire.</p>`;
+    $("arm-mcopier").onclick = async () => { try { await navigator.clipboard.writeText(texte("\t")); toast("Copié : colle-le dans un tableur."); } catch (e) { toast("La copie n'a pas marché : télécharge le CSV."); } };
+    $("arm-mcsv").onclick = () => telecharger(new Blob(["﻿" + texte(";")], { type: "text/csv;charset=utf-8" }), "materiel-" + nomFichier() + ".csv");
+    $("arm-etiq").onclick = () => {
+      const T = IM.etiquettes(lay), bloc = (titre, L, w) => L.length ? `<h2>${titre}</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(${w}mm,1fr));gap:2mm">${L.map((e) => `<div style="border:.3mm solid #000;border-radius:1mm;padding:1.2mm 2mm;font:9pt Arial,sans-serif;break-inside:avoid"><b style="font-size:${e.sorte === "borne" ? 9 : 12}pt">${esc(e.rep)}</b>${e.txt ? `<br>${esc(e.txt)}` : ""}</div>`).join("")}</div>` : "";
+      $("sc-impression").innerHTML = `<h1>${esc(schema.titre || "Schéma")} : les étiquettes de l'armoire</h1><p>À découper et coller : sur la plaque, sous chaque appareil ; sur la porte, sous chaque bouton ou voyant ; sur le bornier, les repères des bornes.</p>`
+        + bloc("Les appareils de la plaque", T.filter((e) => e.sorte === "plaque"), 42) + bloc("La porte (plaques gravées)", T.filter((e) => e.sorte === "porte"), 42) + bloc("Le bornier X1", T.filter((e) => e.sorte === "borne"), 24);
+      fermerDialogues(); setTimeout(() => window.print(), 80);
+    };
+    $("arm-mimprimer").onclick = () => { $("sc-impression").innerHTML = `<h1>${esc(schema.titre || "Schéma")} : liste du matériel de l'armoire</h1><p>${esc(lay.genre)} ${E.h} × ${E.l} × ${E.p} mm</p>${armMatTable(L)}`; fermerDialogues(); setTimeout(() => window.print(), 80); };
   }
   /* ---------- le dossier, comme un pro (dossier.js, 3 décembre) : page de garde, sommaire, folios dans leur cadre avec le cartouche,
      renvois folio.colonne, nomenclature, bornier, entrées et sorties ; ce qu'on écrit pour le cartouche est gardé dans le fichier (schema.dossier) ---------- */
@@ -3872,7 +4024,7 @@
       ${aCalcul ? `<label class="dim-case"><input type="checkbox" id="do-calcul"${D.sansCalcul ? "" : " checked"}> Le mettre dans le dossier : le schéma unifilaire (après le sommaire) et la note de calcul (à la fin)</label>`
         : `<p class="discret">Une étape possible, pas obligatoire : Fichier → <b>Calcul de l'installation</b> (bilan des puissances, câbles, courts-circuits, protection des personnes, sélectivité). Une fois fait, son schéma unifilaire et sa note de calcul entrent dans le dossier.</p>`}
       <h3>Le choix des appareils (normes)</h3>
-      ${aArmoire ? `<label class="dim-case"><input type="checkbox" id="do-armoire"${D.sansArmoire ? "" : " checked"}> Le mettre dans le dossier : chaque appareil, sa règle, son choix et l'article de la norme (à la fin), et les références proposées dans la nomenclature</label>`
+      ${aArmoire ? `<label class="dim-case"><input type="checkbox" id="do-armoire"${D.sansArmoire ? "" : " checked"}> Le mettre dans le dossier : chaque appareil, sa règle, son choix et l'article de la norme, puis l'armoire finale (l'implantation cotée, le relief, la liste du matériel), à la fin ; et les références proposées dans la nomenclature</label>`
         : `<p class="discret">Fichier → <b>Dimensionner l'armoire (normes)</b> : une fois ouvert, le choix de chaque appareil d'après les normes entre dans le dossier.</p>`}
       <details class="do-refs"><summary>Références fabricant <span class="discret">(dans la nomenclature, ${A.nomenclature.length} repère${A.nomenclature.length > 1 ? "s" : ""})</span></summary>
         <div class="nomen-defil"><table class="nomen"><thead><tr><th>Repère</th><th>Désignation</th><th>Référence fabricant</th></tr></thead><tbody>${A.nomenclature.map((n) => `<tr><td>${esc(n.ref)}</td><td>${esc(n.designation)}</td><td><input type="text" data-ref="${esc(n.ref)}" value="${esc(D.refs[n.ref] || "")}" placeholder="Ex. : LC1D09BD" maxlength="80" aria-label="Référence de ${esc(n.ref)}"></td></tr>`).join("")}</tbody></table></div></details>
@@ -4272,7 +4424,8 @@
     if (f === "nomenclature") { ouvrirNomenclature(); return; }
     if (f === "dossier") { ouvrirDossier(); return; }
     if (f === "cables") { ouvrirDim(); return; }
-    if (f === "armoire") { ouvrirArmoire(); return; }
+    if (f === "armoire") { ouvrirArmoire("normes"); return; }
+    if (f === "armoire-finale") { ouvrirArmoire("finale"); return; }
     if (f === "icc") { ouvrirIcc(); return; }
     if (f === "solaire") { ouvrirSolaire(); return; }
     if (f === "nouveau") { if (sim) arreterSim(); quitterDoc(); chargerSchema(M.nouveau()); fermerDialogues(); if (history.replaceState) history.replaceState(null, "", location.pathname); return; }
@@ -4672,7 +4825,7 @@
     ouvrirDepannage, ouvrirCodeProf, ouvrirLecture, lecture: () => (lecEtat ? JSON.parse(JSON.stringify(lecEtat)) : null), preparation: () => (prep ? JSON.parse(JSON.stringify(prep)) : null), lienPreparation: () => (prep && prep.panne ? lienPrep() : null),
     preparationC: () => (prepC ? { corrige: !!prepC.corrige, depart: !!prepC.depart, titre: prepC.titre, essai: essaiPrepC() && { etapes: essaiC.etapes.length, commandes: essaiC.commandes, observes: essaiC.observes, okC: essaiC.okC, okD: essaiC.okD } } : null),
     lienCompleter: () => (prepC && prepC.corrige && prepC.depart ? lienPrepC() : null), ouvrirCodeCplt, complet: () => (cpltProf ? cpltEtat(cpltProf.id) : null), depannage: () => (depEtat ? JSON.parse(JSON.stringify(depEtat)) : null), sondes: () => JSON.parse(JSON.stringify(sondes)), outilV: choisirOutil,
-    ouvrirCables: (id) => ouvrirDim(id ? exoDim(id) : null), ouvrirCablesLien: ouvrirDimLien, ouvrirArmoire: () => ouvrirArmoire(),
+    ouvrirCables: (id) => ouvrirDim(id ? exoDim(id) : null), ouvrirCablesLien: ouvrirDimLien, ouvrirArmoire: (o) => ouvrirArmoire(o),
     directMaintenant: () => pousserDirect(), direct: () => ({ arret: DIRECT.arret, envoye: !!DIRECT.dernier, t: DIRECT.t, info: infoDirect() }),
     cables: () => (dimEtat ? JSON.parse(JSON.stringify({ exo: dimEtat.exo && dimEtat.exo.id, dim: dimEtat.dim, rep: dimEtat.rep, premier: dimEtat.premier, vu: dimEtat.vu, fin: dimEtat.fin, note: dimEtat.note, pts: dimEtat.pts, tot: dimEtat.tot, envoi: dimEtat.envoi })) : null),
     programmer: (ref) => ouvrirProgramme(schema.pieces.find((q) => q.type === "automate" && (!ref || q.ref === ref)))

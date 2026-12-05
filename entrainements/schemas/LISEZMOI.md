@@ -951,7 +951,7 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
      sens lu dans son nom (défaut, en service, sous tension…), la couleur du tableau 4 (⚠ si elle diffère : le sens vient
      d'un nom) ; pas d'arrêt d'urgence sur une machine à moteurs : ⚠.
    - **Les conducteurs** (§13.2, tableau 5), **l'enveloppe** (§11.3 IP, §11.2.1 hauteurs, §11.4 porte ; une taille
-     proposée d'après la largeur des appareils sur les rails plus 20 % de réserve ; l'échauffement IEC TR 60890 :
+     proposée par l'implantation, 17 ter : rangement sur les rails, 20 % de réserve, profondeur, porte, hauteurs ; l'échauffement IEC TR 60890 :
      S selon la pose, k = 5,5 W/m²·K pour la tôle peinte, ΔT = P / (k·S), puis ventilateur à filtre (3,1 × (P − k·S·ΔT) / ΔT
      m³/h) ou climatiseur (P + k·S·(Te − Ti) W)), **les vérifications** de la mise en service (§18).
    Hypothèses gardées avec le schéma (`schema.armoire`, relu par `modele.valider`, gardé par Annuler / Rétablir comme
@@ -965,6 +965,53 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    F1 réglé à 6 A et Q1 à 10 A pour un moteur de 2,2 kW (4,9 A) : l'outil le signale, c'est voulu (le réglage juste
    s'apprend là). Limites : les pertes des appareils et les largeurs sur les rails sont des ordres de grandeur ; la
    coordination est celle de Schneider ; le sens d'un voyant vient de son nom ; Id = 6 In (comme le simulateur).
+17 ter. **L'armoire finale** (Fichier, `implantation.js`, 4 décembre) : Olivier : « Inspire-toi de comment fonctionnent
+   Caneco et elec calc ; si tu peux, du logiciel de Legrand, où il y a carrément le visu de l'armoire finale avec tous les
+   éléments du schéma et plus. » Comme XL Pro Tableaux (Legrand), après la note de calcul (Caneco, elec calc) : la
+   nomenclature (les appareils choisis par `armoire.js`), le rangement, l'enveloppe, la visualisation, la liste du matériel.
+   La fenêtre de l'armoire a trois onglets : « Le choix (normes) », « L'armoire finale », « Le matériel » (son titre suit).
+   - **Les éléments** (`elements`) : sur la plaque, chaque appareil à ses dimensions de catalogue arrondies (TeSys D LXD1,
+     LXD3, D6 ; LRD ; GV2, GV3 ; porte-fusibles 10×38, 14×51, 22×58 par pôle ; modulaires 18 mm par pôle ; transformateurs
+     selon leur puissance ; alimentation 24 V ; automates M221, Zelio, Twido, TSX ; variateurs et démarreurs selon le moteur
+     qu'ils commandent ; modules, CPI, relais statique, télétransmetteur, self, condensateurs, bornes de mesure) ; le relais
+     thermique monté sous son contacteur quand ses bornes 1-3-5 sont sur les 2-4-6 (`armoire.js` → `sous`), sinon sur socle ;
+     sur la porte : boutons, voyants, arrêts d'urgence, sélecteurs, commutateurs, potentiomètres, afficheurs, régulateurs ;
+     dehors : les récepteurs et capteurs du terrain, et un interrupteur-sectionneur qui n'est pas en tête (de proximité).
+     Un tableau sans machine (luminaires, prises, BAES) : boutons et interrupteurs dans les pièces, voyant modulaire.
+   - **Le rangement** : par fonction (1 : l'appareil de tête, les protections, transformateur, alimentation ; 2 : contacteurs
+     et relais ; 3 : automate, variateurs, gros appareils), une rangée coupée à 80 % de la largeur utile ; l'appareil de tête au
+     bout de sa rangée, à droite (côté serrure) : sa poignée traverse la porte juste devant lui. Rails à 35 mm, 15 mm de jeu
+     au-dessus et au-dessous des appareils, goulottes à peigne 40 × 60 entre les rails, goulottes verticales dès 500 mm de
+     large, le bornier X1 (bornes de `folio.js`, largeur selon la section : 5,2 mm jusqu'à 2,5 mm², 6,2 / 8,2 / 10,2 / 12,2 /
+     16 mm au-dessus ; PE vert-jaune, N bleu) avec butées, la barrette PE.
+   - **L'enveloppe** : 17 tailles courantes ; la plus petite (en surface) où tout tient (`essayer` : par fonction, sinon à la
+     suite), la hauteur, la largeur de chaque rangée, la profondeur (appareil le plus profond + 25 mm de plaque + 45 mm si des
+     appareils sont sur la porte + 10 mm), la porte (`porteDe` : afficheurs, puis voyants, puis boutons, puis le reste, une
+     famille par ligne ; l'arrêt d'urgence en haut à droite ; rien sur la poignée, la serrure, la plaque signalétique).
+     L'élève peut imposer une enveloppe (liste ou texte des normes) et la hauteur du bas de l'armoire (proposée : 0,1 m pour
+     une armoire au sol, sinon le milieu vers 1,3 m) ; les hauteurs au-dessus du sol sont vérifiées (appareils 0,4 à 2 m,
+     bornes ≥ 0,2 m, commandes ≥ 0,6 m, poignée 0,6 à 1,9 m).
+   - **Le rangement à la main** (`schema.armoire.rangement` : des rangées de repères, relues par `armoire.valider`, 20 × 60
+     au plus) : glisser un appareil sur un autre rail (vues « Porte et intérieur », « L'intérieur »), ou le toucher puis
+     ← → ↑ ↓ (↓ sur la dernière rangée : une rangée de plus), ou le clavier ; un appareil nouveau va sur une rangée de plus ;
+     « Disposition automatique » revient au rangement par fonction. Une rangée trop pleine : ✗ et le conseil.
+   - **Les dessins** (SVG, à l'échelle, en mm) : `svgPorte`, `svgInterieur` (chaque appareil dessiné de face, repère et
+     réglage), `svgPlan` (les deux côte à côte, cotés), `svgRelief` (projection orthogonale : angle et hauteur, porte ouverte à
+     110° autour de ses charnières ou fermée ; chaque face plane dessinée par une transformation affine de son dessin de face ;
+     tri des boîtes par profondeur ; le ventilateur à filtre et la grille de sortie, ou le climatiseur, sur le côté droit).
+     Télécharger le dessin (SVG), Imprimer (plan, relief fermé et ouvert, matériel).
+   - **Le matériel** (`materiel`) : enveloppe (IP du lieu), appareils regroupés (références proposées, calibres des
+     cartouches proposés par le choix, « (proposé) » s'il diffère du schéma), rails et goulottes (mètres, barres de 2 m),
+     bornes par section et couleur, butées, flasques, repères, barrette PE, presse-étoupes (arrivée et départs selon la
+     section, M16 par appareil du terrain), ventilateur ou climatiseur, étiquette danger (ISO 7010 W012), plaque
+     signalétique (§16.4), étiquettes, manchons, fil. Copier, CSV, Imprimer ; « Imprimer les étiquettes » (`etiquettes` :
+     les repères des appareils, les plaques gravées de la porte avec « COUPURE GÉNÉRALE », les repères des bornes).
+   - Dans `armoire.js`, la section « L'enveloppe » vient de l'implantation : IP, place sur les rails, profondeur, appareils
+     de la porte, hors de l'armoire, chaleur (les pertes de chaque appareil, `pertes`, +10 %), température (avec l'enveloppe de
+     l'implantation), hauteurs, porte. Le dossier ajoute « Implantation de l'armoire » (à l'échelle, 1:n), « L'armoire en
+     relief » (fermée et ouverte) et « Liste du matériel » après « Choix des appareils (normes) » (la même case les enlève).
+   Limites : dimensions et pertes arrondies (une implantation d'étude, pas un plan de fabrication) ; pas de chiffrage ; le
+   bornier est celui du repérage (les bornes du terrain, l'arrivée va directement sur l'appareil de tête).
 18. **En direct** : quand l'élève est connecté au site, l'atelier envoie son schéma quand il change (au plus toutes les
    10 s, `pousserDirect`) avec ce qu'il fait (`infoDirect` : `quoi` « Défi 3 : … », `sim`, `n`, `f`, `doc`), et un signe de
    vie toutes les 30 s tant que la page est visible (`SIP.api.directPousser`, `supabase/direct.sql`). Il s'arrête tout seul
@@ -1287,6 +1334,7 @@ rouleaux, magasin, cellule, bacs, volet), pas des symboles.
 | `dossier.js` | le **dossier, comme un pro** (3 décembre, sans accès à la page, testé en Node) : `composer(schéma, netlist, analyse, ctx)` → la page HTML du dossier (page de garde, sommaire, folios du schéma dans leur cadre avec le cartouche, renvois folio.colonne et flèches entre folios, nomenclature, bornier, entrées et sorties) ; `decouper` (les folios de 10 colonnes au plus, coupés entre deux appareils, et les bandes), `valider` (ce que garde `schema.dossier`), `titreAuto`. Le dessin des folios vient de l'éditeur (`svgZone`) |
 | `folio.js` | le **repérage du folio** et la **nomenclature** (sans accès à la page, testé en Node) : `analyser(schéma)` (colonnes, noms des équipotentielles, étiquettes des fils, renvois, nomenclature, bornier X1), `svg(schéma, analyse)` (le dessin par-dessus la feuille), `tableaux(analyse, séparateur)` (texte pour « Copier » et le CSV), `CSS` (pour les images exportées) |
 | `dimensionnement.js` | le **calcul de l'installation**, sans la page (marche dans Node) : tableaux (poses, K2, K3, courants admissibles, calibres, transformateurs, pouvoirs de coupure, courbes), `source` (réseau public ou transformateur), `calculer(dim)` (arrivée, départs et départs des tableaux divisionnaires : Ib, In, K, I'z, section, chute de tension ; `protections` : Icc, pouvoir de coupure, `personnes` TT / TN / IT, `selectivite`), `etapes` et `etapesInstallation` (le calcul pas à pas), `noteCalcul` (une ligne par circuit), `verifierChamp` (les réponses de l'élève, avec une aide), `unifilaire` (SVG ; `interieur` et `pagesUnifilaire` pour le dossier), `texteInstallation` et `resumeInstallation`, `tableaux` (HTML), `EXERCICES`, `EXEMPLE`, lecture sûre (`valider`) |
+| `implantation.js` | **l'armoire finale** (4 décembre, sans la page, testé en Node) : `elements`, `bornes`, `porteDe`, `essayer`, `implanter(schéma, résultat d'armoire.js, hyp)` → rangées, bornier, goulottes, porte, enveloppe, hauteurs ; dessins `svgPorte`, `svgInterieur`, `svgPlan`, `svgRelief` ; `materiel`, `etiquettes` |
 | `armoire.js` | **dimensionner l'armoire selon les normes** (4 décembre, sans la page, testé en Node) : tableaux (In des moteurs, GV2ME/GV3P, LRD et leur aM, LC1D et leurs bobines, aM, gG, EN 60204-1 tableaux 1, 5, 6 et D.1, puissances instantanées Legrand, enveloppes IEC TR 60890), `valider(hyp)`, `graphe` et `chaine` (du réseau aux récepteurs, d'après la netlist), `departs`, `analyser(schéma, netlist, hyp)` → sections, lignes ✓ ✗ ⚠ ℹ, réglages, références, enveloppe, thermique ; `appliquer`, `html`, `lignes` (dossier), `texte` (copie, CSV) |
 | `machine.js` | la **machine en grand et son armoire** pendant la simulation : la partie opérative redessinée en relief (barrière, chariot, cuve, tapis, tri, monte-charge, station ; depuis le 2 décembre four, surpresseur, chaudière, injection, silo, station du labo, salle de spectacle, banc Harmotris : `SCENES[type] = { cadre, dessin(pc), maj(g, pc, e) }`, ce qu'on clique porte `data-ma="po"`) et l'**armoire** remplie avec ce que le schéma contient (porte, poignée, rails, bornier ; le tableau électrique dans l'habitat) ; `demarrer(schema, E, api)` rend `true` (une machine), `"armoire"` ou `"tableau"` (seuls) ou `false` (rien à montrer) |
 | `chrono.js` | le **chronogramme** : les lignes d'après le schéma (`construire`), l'enregistrement des changements (`echantillon`, 10 min gardées), le tracé SVG, l'image PNG |
@@ -1843,7 +1891,7 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
 - `t_normes.js` (Node, dans `/tmp/normes`, 55 contrôles, 4 décembre) : « Dimensionner l'armoire » ; les tableaux (In des
   moteurs, plages LRD et GV, contacteurs AC-3 et AC-1, sections du tableau 6 avec le coefficient de température, chute de
   tension et PE recalculées à la main, l'exemple du guide Legrand 418 VA → 250 VA) ; le marche-arrêt (chaîne, F1 ✗, Q1 ⚠,
-  LC1D09P7, sectionneur sans pré-coupure ✗, commande, enveloppe 400 × 300 et ΔT recalculé, réglages appliqués puis
+  LC1D09P7, sectionneur sans pré-coupure ✗, commande, enveloppe 500 × 400 de l'implantation et ΔT recalculé, réglages appliqués puis
   conformes, plaque du moteur) ; étoile-triangle (In/√3, étoile In/3, 7G1,5, T1) ; deux vitesses ; le four (relais
   statique) ; la station (protection commune) ; va-et-vient (dispense « et/ou ») ; Harmotris (bobines par un pôle de Q11,
   secondaire 160 VA) ; 3SA (« extraction » n'est pas « action ») ; ventilateur et climatiseur recalculés ; enveloppe trop
@@ -1851,6 +1899,18 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
   proposées, N, sans armoire). `e2e_normes.py` (dans `/tmp/normes`, PC et téléphone, 23 contrôles) : le menu, la fenêtre,
   les hypothèses, le bilan, F1 et Q1, une hypothèse changée et gardée, la plaque, « Mettre ces réglages » puis Ctrl+Z, l'Icc
   du calcul, Imprimer, le dossier (case, pages, références), le rechargement, le .json, la station SPBE-C, le téléphone.
+- `t_implantation.js` (Node, dans `/tmp/impl`, 66 contrôles, 4 décembre) : « L'armoire finale » ; les éléments du
+  marche-arrêt (F1 sous KM1, Q1 de tête, S1 et S2 sur la porte, M1 dehors) ; 500 × 400 × 200 (à la suite ; par fonction trop
+  haut) ; Q1 au bout de sa rangée et la poignée devant lui ; largeur utile, goulottes, occupation, profondeur recalculées ;
+  hauteurs (proposées, puis le bas à 1,8 m ✗) ; enveloppes imposées (trop petite, 800 × 600) ; la porte de six exemples sans
+  chevauchement ; arrêts d'urgence et familles de la 3SA ; rangement à la main (inconnu, doublon, oubli) et rangée trop pleine ;
+  `valider` ; le bornier ; étoile-triangle, 3SA (relais sur socle), variateur (profondeur, ventilateur), éclairage ; les
+  dessins en XML bien formé, le relief qui tourne, le ventilateur sur le côté ; la liste du matériel (quantités recalculées) ;
+  les étiquettes ; la section « enveloppe » d'`armoire.js` ; le dossier ; les 42 exemples ; des rangements au hasard.
+  `e2e_implantation.py` (dans `/tmp/impl`, PC et téléphone, 35 contrôles) : le menu, les onglets et le titre, l'enveloppe,
+  les vues, la poignée devant Q1, le relief (curseur, glisser, porte fermée), toucher puis ↓, glisser d'un rail à l'autre, le
+  clavier, une hypothèse des normes qui garde le rangement, la disposition automatique, l'enveloppe et la hauteur choisies,
+  le SVG, le matériel (CSV), les étiquettes, l'impression, le dossier, la 3SA, le téléphone.
 - `t_langages.js` (Node, dans `/tmp/lang`, 60 contrôles) : logigramme (marche-arrêt, SR/RS, TON/TOF et leurs
   événements, compteur et comparaison, fronts, OU exclusif, erreurs et alertes, réseau vide ignoré) ; texte structuré
   (marche-arrêt, IF/ELSIF/ELSE, TON, CTU sur RE( ), %QW0, télérupteur, T#1S500MS, %S6, quinze messages d'erreur avec

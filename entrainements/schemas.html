@@ -710,6 +710,25 @@ table.raccourcis td:first-child{white-space:nowrap;width:1%}
 .arm-t td small{display:block;margin-top:3px;color:var(--ink-2)}
 .arm-plaques{margin:8px 0}.arm-plaques summary{cursor:pointer;font-weight:600}
 .arm-plaques input{min-height:34px;padding:.2rem .4rem;width:9em;max-width:100%}
+/* l'armoire finale (implantation.js) : les onglets, la vue, le rangement qu'on fait glisser */
+.arm-onglets{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;border-bottom:1px solid var(--rule);padding-bottom:8px}
+.arm-onglets button{border:1px solid var(--rule);background:var(--paper);color:var(--ink-2);border-radius:999px;padding:6px 14px;min-height:40px;font:inherit;font-weight:700;cursor:pointer}
+.arm-onglets button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.arm-barre{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:10px 0 6px}
+.arm-curseur{display:inline-flex;align-items:center;gap:6px;font-size:.9rem;font-weight:600}
+.arm-curseur input{width:min(160px,40vw)}
+.arm-sel{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:40px;margin:4px 0}
+.arm-sel .btn{min-width:44px;min-height:40px;padding:4px 10px}
+.arm-dessin{background:#f8f9fa;border:1px solid var(--rule);border-radius:10px;padding:6px;overflow:auto}
+.arm-dessin svg{display:block;width:100%;height:auto;max-height:72vh;margin:0 auto}
+.arm-dessin.arm-tourne{cursor:grab;touch-action:none}
+.arm-dessin.arm-tourne:active{cursor:grabbing}
+.arm-dessin .arm-app{cursor:grab;touch-action:none;outline:none}
+.arm-dessin .arm-app:hover,.arm-dessin .arm-app:focus-visible{filter:drop-shadow(0 0 2px #1971c2)}
+.arm-dessin .arm-app.arm-choisi{filter:drop-shadow(0 0 2.5px #1971c2) drop-shadow(0 0 1px #1971c2)}
+.arm-dessin .arm-app.arm-glisse{cursor:grabbing;opacity:.85;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
+.arm-aide{margin:4px 0}
+.arm-mat td.n{text-align:right;font-weight:700;width:3.5em}
 /* calcul des câbles (dimensionnement.js) */
 dialog.sc-d.sc-dim{width:min(1100px,97vw)}
 dialog.sc-d.sc-dim[open]{display:flex;flex-direction:column}
@@ -1773,7 +1792,7 @@ text.ma-alerte{fill:var(--bad)}
 <dialog class="sc-d sc-prog" id="d-prog"><div class="d-tete"><h2 id="d-prog-t">Programmer l'automate</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-prog-c"></div></dialog>
 <dialog class="sc-d" id="d-dossier"><div class="d-tete"><h2>Dossier, comme un pro</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-dossier-c"></div></dialog>
 <dialog class="sc-d" id="d-nomen"><div class="d-tete"><h2>Nomenclature et bornier</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-nomen-c"></div></dialog>
-<dialog class="sc-d sc-dim" id="d-armoire"><div class="d-tete"><h2>Dimensionner l'armoire (normes)</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-armoire-c"></div></dialog>
+<dialog class="sc-d sc-dim" id="d-armoire"><div class="d-tete"><h2 id="d-armoire-t">Dimensionner l'armoire (normes)</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-armoire-c"></div></dialog>
 <dialog class="sc-d sc-dim" id="d-dim"><div class="d-tete"><h2 id="d-dim-t">Calcul de l'installation</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-dim-c"></div></dialog>
 <dialog class="sc-d sc-dim" id="d-icc"><div class="d-tete"><h2 id="d-icc-t">Courts-circuits et sélectivité</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-icc-c"></div></dialog>
 <dialog class="sc-d sc-dim" id="d-solaire"><div class="d-tete"><h2 id="d-solaire-t">Solaire, batterie et borne de recharge</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-solaire-c"></div></dialog>
@@ -1799,6 +1818,7 @@ text.ma-alerte{fill:var(--bad)}
 <script src="schemas/protections.js"></script>
 <script src="schemas/solaire.js"></script>
 <script src="schemas/armoire.js"></script>
+<script src="schemas/implantation.js"></script>
 <script src="schemas/editeur.js"></script>
 <script src="../assets/appli.js" onerror="void 0"></script>
 </body>

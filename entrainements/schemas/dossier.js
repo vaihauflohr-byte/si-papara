@@ -29,6 +29,8 @@
   const dimJs = () => DIM || g.SchemasDim || null;   // dans la page, dimensionnement.js est chargé après ce fichier
   const ARM = node ? (() => { try { return require("./armoire.js"); } catch (e) { return null; } })() : null;
   const armJs = () => ARM || g.SchemasArmoire || null;
+  const IMPL = node ? (() => { try { return require("./implantation.js"); } catch (e) { return null; } })() : null;
+  const impJs = () => IMPL || g.SchemasImplantation || null;   // l'armoire finale (4 décembre)
 
   const esc = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const naturel = (a, b) => String(a).localeCompare(String(b), "fr", { numeric: true, sensitivity: "base" });
@@ -242,6 +244,12 @@
     const armCols = [{ t: "", w: 8 }, { t: "Repère", w: 22, b: 1 }, { t: "Ce qu'on vérifie", w: 58 }, { t: "Comment on choisit", w: 104 }, { t: "Choix", w: 60, b: 1 }, { t: "Norme", w: 25 }];
     const armRows = arm ? AR.lignes(arm).map((r) => (Array.isArray(r) ? [r[5], r[0], r[1], r[2], r[3], r[4]] : r)) : [];
     const pArm = arm ? paginer(armCols, armRows) : [];
+    // l'armoire finale (implantation.js) : l'implantation (la porte et l'intérieur, cotés), le relief, la liste du matériel
+    const IM = impJs(), lay = arm && IM && arm.implantation ? arm.implantation : null;
+    const matCols = [{ t: "Qté", w: 14, b: 1 }, { t: "Désignation", w: 150 }, { t: "Référence", w: 56 }, { t: "Repères", w: 57 }];
+    const matRows = lay ? IM.materiel(lay, arm).map((x) => [String(x.qte), x.designation, x.ref, x.reps]) : [];
+    const pMat = lay ? paginer(matCols, matRows) : [];
+    const nbImp = lay ? 2 : 0;
     // le folio et la colonne d'un point de la feuille (en pas)
     const bande = (y) => { for (let j = 0; j < C.bandes.length - 1; j++) if (y < C.bandes[j + 1]) return j; return Math.max(0, C.bandes.length - 2); };
     const ou = (x, y) => {
@@ -284,7 +292,7 @@
       pNom = A.nomenclature.length ? paginer(nomCols, nomRows()) : [];
       pBor = A.bornier.length ? paginer(borCols, borRows()) : [];
       pES = automates.map((api) => ({ api, P: paginer(esCols, esRows(api)) })).filter((x) => x.P[0].length);
-      nbT = pNom.length + pBor.length + pES.reduce((t, x) => t + x.P.length, 0) + pNote.length + pArm.length;
+      nbT = pNom.length + pBor.length + pES.reduce((t, x) => t + x.P.length, 0) + pNote.length + pArm.length + nbImp + pMat.length;
       const P = paginer(somCols, Array.from({ length: 1 + nbS + nbU + nbF + nbT }, () => ["", "", "", ""]));
       if (P.length === nbS) break; nbS = P.length;
     }
@@ -300,6 +308,25 @@
     for (const x of pES) x.P.forEach((L, i) => tableaux.push({ titre: `Entrées et sorties de ${x.api.ref || "l'automate"}`, L, cols: esCols, suite: i > 0, sorte: "es" }));
     pNote.forEach((L, i) => tableaux.push({ titre: "Note de calcul", L, cols: noteCols, suite: i > 0, sorte: "note" }));
     pArm.forEach((L, i) => tableaux.push({ titre: "Choix des appareils (normes)", L, cols: armCols, suite: i > 0, sorte: "armoire" }));
+    if (lay) {
+      const E = lay.env, th = arm.thermique || {}, plaque = { titre: D.projet, schema: `${D.projet} ind. ${ind.i}` };
+      // un dessin d'implantation.js, posé dans un cadre de la page (à l'échelle, sans le déformer) ; l'échelle, d'après son viewBox
+      const poser = (svg, x, y, w, h) => svg.replace(/^<svg /, `<svg x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" preserveAspectRatio="xMidYMid meet" `);
+      const echelle = (svg, w, h) => { const v = (/viewBox="([^"]+)"/.exec(svg) || [, "0 0 1 1"])[1].split(/\s+/).map(Number); const k = Math.min(w / v[2], h / v[3]); return k > 0 ? Math.round(1 / k) : 0; };
+      const tete = (titre, info) => { const h = [rect(MG, MG, ZW, 9, "do-fond"), txt(MG + 3, MG + 6.3, titre, 4, { b: 1, ls: 0.4 }), trait(MG, MG + 9, PW - MG, MG + 9)]; couper(info, maxCar(ZW - 6, 2.6)).slice(0, 2).forEach((l, i) => h.push(txt(MG + 3, MG + 13.6 + i * 3.6, l, 2.6))); return h.join(""); };
+      const info = `${lay.genre} ${E.h} × ${E.l} × ${E.p} mm (H × L × P) · ${lay.rangees.length} rangée${lay.rangees.length > 1 ? "s" : ""} d'appareils et ${lay.bornier.length} de bornes, occupées à ${Math.round(100 * lay.taux)} % · pertes ≈ ${Math.round(th.P || lay.P)} W, Ti ≈ ${Math.round(th.Ti || 0)} °C${th.Q > 0 ? " : ventilateur à filtre" : th.Qk > 0 ? " : climatiseur" : ""} · bas de l'armoire à ${String(lay.hauteurs.bas).replace(".", ",")} m du sol`;
+      const y0 = MG + 9 + 9, hZ = PH - MG - CA - 3 - y0;
+      tableaux.push({ titre: "Implantation de l'armoire", sorte: "implantation", rendu: () => {
+        const svg = IM.svgPlan(lay, arm, plaque), k = echelle(svg, ZW - 6, hZ);
+        return tete("IMPLANTATION DE L'ARMOIRE", info + (k ? ` · échelle 1:${k}` : "")) + poser(svg, MG + 3, y0, ZW - 6, hZ);
+      } });
+      tableaux.push({ titre: "L'armoire en relief", sorte: "relief", rendu: () => {
+        const w = (ZW - 12) / 2, h = hZ - 6, f = IM.svgRelief(lay, arm, Object.assign({ ouverte: false }, plaque)), o = IM.svgRelief(lay, arm, Object.assign({ ouverte: true }, plaque));
+        return tete("L'ARMOIRE EN RELIEF", `${info}. Vue de trois quarts, en projection orthogonale.`) + poser(f, MG + 3, y0, w, h) + poser(o, MG + 9 + w, y0, w, h)
+          + txt(MG + 3 + w / 2, y0 + h + 3.4, "Porte fermée", 2.8, { a: "middle", b: 1 }) + txt(MG + 9 + 1.5 * w, y0 + h + 3.4, "Porte ouverte", 2.8, { a: "middle", b: 1 });
+      } });
+      pMat.forEach((L, i) => tableaux.push({ titre: "Liste du matériel", L, cols: matCols, suite: i > 0, sorte: "materiel" }));
+    }
     tableaux.forEach((t) => { t.n = n++; titres.push([t.n, t.titre + (t.suite ? " (suite)" : "")]); });
 
     const pages = [];
@@ -328,7 +355,8 @@
       // ce que contient le dossier
       const res = [`${nbF} folio${nbF > 1 ? "s" : ""} de schéma`, pNom.length ? `nomenclature : ${A.nomenclature.length} repères` : "", pBor.length ? `bornier X1 : ${A.bornier.length} bornes` : "", pES.length ? `entrées et sorties : ${pES.map((x) => x.api.ref).join(", ")}` : "",
         calc ? `schéma unifilaire et note de calcul : ${note.length} circuit${note.length > 1 ? "s" : ""}` : "",
-        arm ? `choix des appareils (normes) : ${AR.bilan(arm)}` : ""].filter(Boolean);
+        arm ? `choix des appareils (normes) : ${AR.bilan(arm)}` : "",
+        lay ? `armoire finale ${lay.env.h} × ${lay.env.l} × ${lay.env.p} mm, matériel` : ""].filter(Boolean);
       const yl = Math.min(y0, PH - MG - CA - 3 - res.length * 4.6);   // la liste finit au-dessus du cartouche
       h.push(txt(208, yl - 2, "LE DOSSIER", 2.4, { b: 1, p: 1 }));
       res.forEach((l, i) => h.push(txt(208, yl + 4.2 + i * 4.6, "· " + couper(l, maxCar(PW - MG - 210, 2.8))[0], 2.8)));
@@ -393,7 +421,7 @@
       pages.push(page(bl.n, N, D.folios[bl.cle] || bl.titreAuto, h.join(""), D, ctx, "schema"));
     }
     // 5. les tableaux
-    for (const t of tableaux) pages.push(page(t.n, N, t.titre, svgTableau(t.titre, t.cols, t.L, t.suite), D, ctx, t.sorte));
+    for (const t of tableaux) pages.push(page(t.n, N, t.titre, t.rendu ? t.rendu() : svgTableau(t.titre, t.cols, t.L, t.suite), D, ctx, t.sorte));
 
     const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(D.projet)} · dossier électrique</title>`
       + `<style>${CSS}${ctx.css || ""}</style></head><body><div class="do-barre"><b>${esc(D.projet)}</b><span>Dossier électrique · ${N} folios · A4 paysage</span>`
