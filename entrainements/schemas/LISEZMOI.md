@@ -1012,6 +1012,38 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
      relief » (fermée et ouverte) et « Liste du matériel » après « Choix des appareils (normes) » (la même case les enlève).
    Limites : dimensions et pertes arrondies (une implantation d'étude, pas un plan de fabrication) ; pas de chiffrage ; le
    bornier est celui du repérage (les bornes du terrain, l'arrivée va directement sur l'appareil de tête).
+17 quater. **Courbes des disjoncteurs, selon la marque** (Fichier, `#courbes`, `courbes.js`, 4 décembre) : Olivier : « Et aussi des
+   courbes pour les disjoncteurs en fonction des marques… » Comme les catalogues et Caneco (qui a les courbes des
+   constructeurs) : jusqu'à quatre appareils sur le même graphique (temps en fonction du courant, échelles logarithmiques ;
+   la bande : du déclenchement le plus rapide au plus lent, tolérances de fabrication, à froid ; légende en haut à droite).
+   - **Les gammes** (`GAMMES`, seuils relus sur les fiches le 4 décembre) : disjoncteurs modulaires : la norme EN 60898-1
+     (B 3-5, C 5-10, D 10-20 In ; 1,13 In sans déclencher en 1 h, 1,45 In en moins de 1 h ; à 2,55 In entre 1 et 60 s, 120 s
+     au-dessus de 32 A) ; Schneider Acti9 iC60N (4, 8, 12 In ± 20 % : B 3,2-4,8, C 6,4-9,6, D 9,6-14,4 In) ; Legrand DX³
+     (B 3-5, C 5-10, D 10-14, Z 2,4-3,6, MA 12-14 In magnétique seul ; 1,05 / 1,3 In ; calibres par courbe) ; Hager NBN / NCN /
+     NDN (3/5, 5/10, 10/20 In ; 1,13 / 1,45 In) ; ABB S200 (B, C, D de la norme ; Z 2-3 In, 1,05 / 1,2 In). Disjoncteurs-moteurs
+     (1,05 Ir sans déclencher, 1,2 Ir déclenche en 2 h ; à 7,2 Ir entre 2 et 10 s en classe 10A, 4 et 10 s en classe 10 ;
+     magnétique ± 20 %) : Schneider GV2ME / GV3P (seuil Id du catalogue, le tableau d'`armoire.js`), Legrand MPX³ 32S
+     (13 × Ie), ABB MS132 (Ii de la fiche). Boîtiers moulés : Schneider Compact NSX100-160 TM-D (Ir 0,7 à 1 In ; à 1,5 In
+     entre 120 et 400 s ; 15 s à 6 Ir ; magnétique fixe : 190, 300, 400, 500, 500, 500, 640, 800, 1 250, 1 250 A de 16 à
+     160 A) ; Legrand DPX³ 160 magnétothermique (Ir 0,8 à 1 In ; 400 A jusqu'à 40 A, 10 In au-dessus).
+   - **La forme** (`bord`) : entre deux points donnés, t = A / (I² − a), la forme d'un bilame (presque verticale près du
+     seuil, à I²t constant aux forts courants), qui passe par les deux points ; au-delà du dernier, la même forme. Au-dessus du
+     seuil magnétique bas, le plus rapide est l'instantané (10 ms) ; au-dessus du haut, le plus lent aussi (20 ms ; temporisé :
+     0,1 et 0,16 s). C'est l'allure : la notice du constructeur donne la courbe exacte.
+   - **La fenêtre** : pour chaque appareil, la marque et la gamme, la courbe et le calibre (modulaire), la plage et Ir
+     (disjoncteur-moteur), le calibre et Ir (boîtier moulé), ses seuils en mots (`texte`) ; ajouter (même sorte, autre
+     marque, même calibre ou réglage), enlever, revenir à l'exemple (les D16 de Schneider, Legrand et Hager : à 250 A,
+     instantané chez les deux premiers, pas forcément chez Hager) ; un courant à lire (`lecture` : « entre 1,2 s et 1,1 min
+     (thermique) », « instantané », « ne déclenche pas »…) ; l'Icc ; l'axe en ampères ou en multiples du réglage du premier
+     appareil ; le démarrage d'un moteur (`demarrage` : In, Id / In, durée ; ✓ ou ✗ : seuil magnétique atteint, thermique
+     trop rapide, réglage sous le courant du moteur) ; d'où viennent les valeurs ; SVG ; Imprimer. Gardé dans le navigateur
+     (`schemas:courbes`).
+   - **Courts-circuits et sélectivité** (`protections.js`) : Q1 et Q2 ont une « Gamme » (la norme, comme avant, ou une
+     gamme modulaire ou en boîtier moulé d'une marque) : ses calibres, ses courbes ou son réglage Ir ; les seuils
+     magnétiques, le rapport des réglages thermiques (Ir), les temps et les étiquettes viennent de `courbes.js`. Les exercices
+     (sans gamme) ne changent pas.
+   - **Dimensionner l'armoire** : « Voir sa courbe » sous le choix de chaque disjoncteur-moteur ouvre la fenêtre avec sa plage,
+     son réglage du schéma, le démarrage de son moteur (6 In pendant 2 s) et l'Icc des hypothèses.
 18. **En direct** : quand l'élève est connecté au site, l'atelier envoie son schéma quand il change (au plus toutes les
    10 s, `pousserDirect`) avec ce qu'il fait (`infoDirect` : `quoi` « Défi 3 : … », `sim`, `n`, `f`, `doc`), et un signe de
    vie toutes les 30 s tant que la page est visible (`SIP.api.directPousser`, `supabase/direct.sql`). Il s'arrête tout seul
@@ -1334,6 +1366,7 @@ rouleaux, magasin, cellule, bacs, volet), pas des symboles.
 | `dossier.js` | le **dossier, comme un pro** (3 décembre, sans accès à la page, testé en Node) : `composer(schéma, netlist, analyse, ctx)` → la page HTML du dossier (page de garde, sommaire, folios du schéma dans leur cadre avec le cartouche, renvois folio.colonne et flèches entre folios, nomenclature, bornier, entrées et sorties) ; `decouper` (les folios de 10 colonnes au plus, coupés entre deux appareils, et les bandes), `valider` (ce que garde `schema.dossier`), `titreAuto`. Le dessin des folios vient de l'éditeur (`svgZone`) |
 | `folio.js` | le **repérage du folio** et la **nomenclature** (sans accès à la page, testé en Node) : `analyser(schéma)` (colonnes, noms des équipotentielles, étiquettes des fils, renvois, nomenclature, bornier X1), `svg(schéma, analyse)` (le dessin par-dessus la feuille), `tableaux(analyse, séparateur)` (texte pour « Copier » et le CSV), `CSS` (pour les images exportées) |
 | `dimensionnement.js` | le **calcul de l'installation**, sans la page (marche dans Node) : tableaux (poses, K2, K3, courants admissibles, calibres, transformateurs, pouvoirs de coupure, courbes), `source` (réseau public ou transformateur), `calculer(dim)` (arrivée, départs et départs des tableaux divisionnaires : Ib, In, K, I'z, section, chute de tension ; `protections` : Icc, pouvoir de coupure, `personnes` TT / TN / IT, `selectivite`), `etapes` et `etapesInstallation` (le calcul pas à pas), `noteCalcul` (une ligne par circuit), `verifierChamp` (les réponses de l'élève, avec une aide), `unifilaire` (SVG ; `interieur` et `pagesUnifilaire` pour le dossier), `texteInstallation` et `resumeInstallation`, `tableaux` (HTML), `EXERCICES`, `EXEMPLE`, lecture sûre (`valider`) |
+| `courbes.js` | **les courbes des disjoncteurs, selon la marque** (4 décembre, sans la page, testé en Node) : `GAMMES` (modulaires, disjoncteurs-moteurs, boîtiers moulés de Schneider, Legrand, Hager, ABB et la norme), `valider`, `caracteristiques`, `bord`, `temps`, `lecture`, `demarrage`, `texte`, `svg` |
 | `implantation.js` | **l'armoire finale** (4 décembre, sans la page, testé en Node) : `elements`, `bornes`, `porteDe`, `essayer`, `implanter(schéma, résultat d'armoire.js, hyp)` → rangées, bornier, goulottes, porte, enveloppe, hauteurs ; dessins `svgPorte`, `svgInterieur`, `svgPlan`, `svgRelief` ; `materiel`, `etiquettes` |
 | `armoire.js` | **dimensionner l'armoire selon les normes** (4 décembre, sans la page, testé en Node) : tableaux (In des moteurs, GV2ME/GV3P, LRD et leur aM, LC1D et leurs bobines, aM, gG, EN 60204-1 tableaux 1, 5, 6 et D.1, puissances instantanées Legrand, enveloppes IEC TR 60890), `valider(hyp)`, `graphe` et `chaine` (du réseau aux récepteurs, d'après la netlist), `departs`, `analyser(schéma, netlist, hyp)` → sections, lignes ✓ ✗ ⚠ ℹ, réglages, références, enveloppe, thermique ; `appliquer`, `html`, `lignes` (dossier), `texte` (copie, CSV) |
 | `machine.js` | la **machine en grand et son armoire** pendant la simulation : la partie opérative redessinée en relief (barrière, chariot, cuve, tapis, tri, monte-charge, station ; depuis le 2 décembre four, surpresseur, chaudière, injection, silo, station du labo, salle de spectacle, banc Harmotris : `SCENES[type] = { cadre, dessin(pc), maj(g, pc, e) }`, ce qu'on clique porte `data-ma="po"`) et l'**armoire** remplie avec ce que le schéma contient (porte, poignée, rails, bornier ; le tableau électrique dans l'habitat) ; `demarrer(schema, E, api)` rend `true` (une machine), `"armoire"` ou `"tableau"` (seuls) ou `false` (rien à montrer) |
@@ -1899,6 +1932,15 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
   proposées, N, sans armoire). `e2e_normes.py` (dans `/tmp/normes`, PC et téléphone, 23 contrôles) : le menu, la fenêtre,
   les hypothèses, le bilan, F1 et Q1, une hypothèse changée et gardée, la plaque, « Mettre ces réglages » puis Ctrl+Z, l'Icc
   du calcul, Imprimer, le dossier (case, pages, références), le rechargement, le .json, la station SPBE-C, le téléphone.
+- `t_courbes.js` (Node, dans `/tmp/cb`, 43 contrôles, 4 décembre) : les seuils de chaque gamme (relus sur les fiches) ; les
+  points de la norme sur les bords (1 h à 1,13 et 1,45 In, 1 s et 60 / 120 s à 2,55 In ; 2 à 10 s et 4 à 10 s à 7,2 Ir ; 120 à
+  400 s à 1,5 Ir) ; pour toutes les gammes, des temps qui ne remontent pas et le rapide sous le lent ; l'instantané et la
+  temporisation ; `valider` ; la lecture (250 A) ; le démarrage (2 s ✓, 8 s ✗, réglage trop bas, magnétique d'un B6) ; les
+  textes ; le dessin (XML, légende, repères, MA, chaque gamme) ; la sélectivité avec des marques (NSX 160 à 0,8 In et iC60N
+  C32 : partielle à 1 000 A ; étiquettes ; la méthode ; calibre ramené ; les exercices inchangés). `e2e_courbes.py` (dans
+  `/tmp/cb`, PC et téléphone, 28 contrôles) : le menu, l'exemple, les seuils, la lecture, changer gamme, courbe, calibre,
+  boîtier moulé, la mémoire, enlever, ajouter, le démarrage (8 s ✗, 2 s ✓), l'axe, l'Icc, les sources, SVG, Imprimer,
+  `#courbes` au chargement, l'exemple, la sélectivité avec des marques, « Voir sa courbe » (3SA), le téléphone.
 - `t_implantation.js` (Node, dans `/tmp/impl`, 66 contrôles, 4 décembre) : « L'armoire finale » ; les éléments du
   marche-arrêt (F1 sous KM1, Q1 de tête, S1 et S2 sur la porte, M1 dehors) ; 500 × 400 × 200 (à la suite ; par fonction trop
   haut) ; Q1 au bout de sa rangée et la poignée devant lui ; largeur utile, goulottes, occupation, profondeur recalculées ;

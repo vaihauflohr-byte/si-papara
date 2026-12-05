@@ -871,6 +871,19 @@ dialog.sc-d.sc-dim .d-corps{flex:1 1 auto;min-height:0;overflow:auto}
   #sc-impression .ms-fiche .ms-tph th{background:#ddd;color:#000}
   #sc-impression .ms-fiche .ms-sign{margin-top:14mm;color:#000}
 }
+/* ---------- les courbes des disjoncteurs, selon la marque (schemas/courbes.js, 4 décembre) ---------- */
+.cb-liste{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:8px 0}
+.cb-app{border:1px solid var(--rule);border-left:5px solid var(--cb);border-radius:10px;padding:6px 12px 10px;margin:0;min-width:0}
+.cb-app legend{font-weight:700;padding:0 4px;display:flex;align-items:center;gap:6px}
+.cb-pastille{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--cb);flex:none}
+.cb-txt{font-size:.82rem;color:var(--ink-2);margin:6px 0}
+.cb-app .btn{min-height:36px;padding:4px 10px}
+.cb-opts{margin:10px 0}
+.cb-dessin svg{max-height:none}
+.cb-lecture{margin:8px 0}.cb-lecture ul{list-style:none;padding:0;margin:4px 0}
+.cb-lecture li{display:flex;gap:6px;align-items:baseline;padding:3px 0}.cb-lecture li .cb-pastille{transform:translateY(1px)}
+.cb-lecture li.arm-ok{color:#1b7f3b}.cb-lecture li.arm-ko{color:#c62828}
+.arm-t .arm-cb{display:block;margin-top:6px;min-height:34px;padding:3px 10px;font-size:.85rem}
 /* ---------- courts-circuits et sélectivité (schemas/protections.js) ---------- */
 .pr-cols{display:grid;grid-template-columns:minmax(230px,300px) minmax(0,1fr);gap:12px;align-items:start}
 @media (max-width:760px){.pr-cols{grid-template-columns:1fr}}
@@ -1794,6 +1807,7 @@ text.ma-alerte{fill:var(--bad)}
 <dialog class="sc-d" id="d-nomen"><div class="d-tete"><h2>Nomenclature et bornier</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-nomen-c"></div></dialog>
 <dialog class="sc-d sc-dim" id="d-armoire"><div class="d-tete"><h2 id="d-armoire-t">Dimensionner l'armoire (normes)</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-armoire-c"></div></dialog>
 <dialog class="sc-d sc-dim" id="d-dim"><div class="d-tete"><h2 id="d-dim-t">Calcul de l'installation</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-dim-c"></div></dialog>
+<dialog class="sc-d sc-dim" id="d-courbes"><div class="d-tete"><h2>Courbes des disjoncteurs</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-courbes-c"></div></dialog>
 <dialog class="sc-d sc-dim" id="d-icc"><div class="d-tete"><h2 id="d-icc-t">Courts-circuits et sélectivité</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-icc-c"></div></dialog>
 <dialog class="sc-d sc-dim" id="d-solaire"><div class="d-tete"><h2 id="d-solaire-t">Solaire, batterie et borne de recharge</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-solaire-c"></div></dialog>
 <dialog class="sc-d" id="d-fiche"><div class="d-tete"><h2>Fiche de contrôles</h2><button class="d-x" type="button" data-fermer aria-label="Fermer">×</button></div><div class="d-corps" id="d-fiche-c"></div></dialog>
@@ -1815,6 +1829,7 @@ text.ma-alerte{fill:var(--bad)}
 <script src="schemas/machine.js"></script>
 <script src="schemas/service.js"></script>
 <script src="schemas/dimensionnement.js"></script>
+<script src="schemas/courbes.js"></script>
 <script src="schemas/protections.js"></script>
 <script src="schemas/solaire.js"></script>
 <script src="schemas/armoire.js"></script>

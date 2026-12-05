@@ -1614,7 +1614,14 @@
       : `<p class="discret">Un transformateur, un TGBT, un tableau : change les valeurs, les courants de court-circuit, les pouvoirs de coupure et les courbes suivent. Méthode des impédances, comme Caneco (Icc = 1,1 × 400 / (√3 × Z)).</p>`;
     h += `<div class="pr-cols"><div class="dim-uni">${PT.unifilaire(r, exo && !fini ? { A: !clos("IccA"), B: !clos("IccB"), p1: !clos("pdc1"), p2: !clos("pdc2") } : null)}</div><div class="pr-droite">`;
     if (!exo) {
-      const dj = (k, q, nom) => `<fieldset class="pr-fs"><legend>${nom}</legend><div class="dim-g"><label>Calibre In<select data-ic="${k}.In">${opt(PT.CALIBRES, q.In, (x) => x + " A")}</select></label><label>Courbe<select data-ic="${k}.courbe">${opt(Object.keys(PT.COURBES), q.courbe, (x) => `${x} (magnétique : ${PT.COURBES[x][0]} à ${PT.COURBES[x][1]} In)`)}</select></label><label>Pouvoir de coupure<select data-ic="${k}.pdc">${opt(PT.PDC, q.pdc, (x) => PT.fr(x, 1) + " kA")}</select></label>${k === "q1" ? `<label class="pr-coche"><input type="checkbox" data-ic="q1.tempo"${q.tempo ? " checked" : ""}> temporisé (court retard)</label>` : ""}</div></fieldset>`;
+      // la gamme (courbes.js, 4 décembre) : la norme, ou un disjoncteur d'une marque, avec ses calibres, ses courbes ou son réglage Ir
+      const CB = window.SchemasCourbes, gOf = (q) => (CB && q.gamme ? CB.gamme(q.gamme) : null);
+      const gamOf = (k, q) => !PT.gammes ? "" : `<label class="dim-large">Gamme<select data-ic="${k}.gamme">${PT.gammes().map((x) => `<option value="${x.id}"${x.id === (q.gamme || "norme") ? " selected" : ""}>${esc(x.nom)}</option>`).join("")}</select></label>`;
+      const calOf = (q) => { const G = gOf(q); return G ? CB.calibresDe(G, q.courbe) : PT.CALIBRES; };
+      const crbOf = (k, q) => { const G = gOf(q); return G && G.sorte === "boitier" ? `<label>Réglage thermique Ir<select data-ic="${k}.k">${opt(G.k, q.k || 1, (x) => `${PT.fr(x, 1)} × In = ${PT.fr(x * q.In, 0)} A`)}</select></label>`
+        : G ? `<label>Courbe<select data-ic="${k}.courbe">${opt(Object.keys(G.courbes), q.courbe, (x) => `${x} (magnétique : ${PT.fr(G.courbes[x][0], 1)} à ${PT.fr(G.courbes[x][1], 1)} In)${(G.magSeul || []).indexOf(x) >= 0 ? ", magnétique seul" : ""}`)}</select></label>`
+        : `<label>Courbe<select data-ic="${k}.courbe">${opt(Object.keys(PT.COURBES), q.courbe, (x) => `${x} (magnétique : ${PT.COURBES[x][0]} à ${PT.COURBES[x][1]} In)`)}</select></label>`; };
+      const dj = (k, q, nom) => `<fieldset class="pr-fs"><legend>${nom}</legend><div class="dim-g">${gamOf(k, q)}<label>Calibre In<select data-ic="${k}.In">${opt(calOf(q), q.In, (x) => PT.fr(x, 1) + " A")}</select></label>${crbOf(k, q)}<label>Pouvoir de coupure<select data-ic="${k}.pdc">${opt(PT.PDC, q.pdc, (x) => PT.fr(x, 1) + " kA")}</select></label>${k === "q1" ? `<label class="pr-coche"><input type="checkbox" data-ic="q1.tempo"${q.tempo ? " checked" : ""}> temporisé (court retard)</label>` : ""}</div></fieldset>`;
       h += `<fieldset class="pr-fs"><legend>Transformateur et câble C1 (jusqu'au TGBT)</legend><div class="dim-g"><label>Puissance<select data-ic="Sn">${opt(PT.TRANSFOS, i.Sn, (x) => x + " kVA")}</select></label><label>Longueur de C1 (m)<input type="number" data-ic="L1" value="${i.L1}" min="0" max="500" step="1" inputmode="decimal"></label><label>Section de C1<select data-ic="S1">${opt(PT.SECTIONS, i.S1, (x) => PT.fr(x, 1) + " mm²")}</select></label></div></fieldset>`
         + dj("q1", i.q1, "Q1, au TGBT")
         + `<fieldset class="pr-fs"><legend>Câble C2 (du TGBT au tableau)</legend><div class="dim-g"><label>Longueur de C2 (m)<input type="number" data-ic="L2" value="${i.L2}" min="0" max="1000" step="1" inputmode="decimal"></label><label>Section de C2<select data-ic="S2">${opt(PT.SECTIONS, i.S2, (x) => PT.fr(x, 1) + " mm²")}</select></label></div></fieldset>`
@@ -3666,6 +3673,7 @@
         <button type="button" data-f="imprimer"><span><b>Imprimer</b><small>Feuille A4 paysage</small></span></button>
         ${DO && FO ? `<button type="button" data-f="dossier"><span><b>Dossier, comme un pro</b><small>Le dossier complet, à imprimer ou à enregistrer en PDF : page de garde, sommaire, folios dans leur cadre avec le cartouche, renvois, nomenclature, bornier, entrées et sorties de l'automate</small></span></button>` : ""}
         <button type="button" data-f="nomenclature"><span><b>Nomenclature et bornier</b><small>La liste des appareils (repère, désignation, caractéristiques, colonnes) et le bornier X1 des appareils du terrain</small></span></button>
+        ${window.SchemasCourbes ? `<button type="button" data-f="courbes"><span><b>Courbes des disjoncteurs</b><small>Les courbes de déclenchement de chaque marque (Schneider, Legrand, Hager, ABB) : modulaires, disjoncteurs-moteurs, boîtiers moulés ; les comparer, lire un temps, vérifier un démarrage</small></span></button>` : ""}
         ${PT ? `<button type="button" data-f="icc"><span><b>Courts-circuits et sélectivité</b><small>Le courant de court-circuit au TGBT et au tableau, les pouvoirs de coupure, les courbes de déclenchement de deux disjoncteurs</small></span></button>` : ""}
         ${SO ? `<button type="button" data-f="solaire"><span><b>Solaire, batterie et borne de recharge</b><small>Une journée d'autoconsommation : production, consommation, batterie, recharge des voitures, et le schéma de l'installation</small></span></button>` : ""}
         ${AR && window.SchemasImplantation ? `<button type="button" data-f="armoire-finale"><span><b>L'armoire finale</b><small>Comme XL Pro (Legrand) : les appareils du schéma rangés sur les rails, la plus petite enveloppe qui les contient, la porte, l'intérieur, l'armoire en relief qu'on fait tourner, la liste du matériel</small></span></button>` : ""}
@@ -3845,6 +3853,13 @@
       for (const i of C.querySelectorAll("[data-va]")) if (i.value) o.transfos[i.dataset.va] = { va: i.value };
       return AR.valider(o);
     };
+    // la courbe de chaque disjoncteur-moteur, avec le démarrage de son moteur (courbes.js)
+    if (CBK) for (const tr of C.querySelectorAll(".arm-t tr")) {
+      const td = tr.querySelectorAll("td"); if (td.length < 5 || !/surcharges \(disjoncteur-moteur/.test(td[2].textContent)) continue;
+      const ref = td[1].textContent; if (!schema.pieces.some((p) => p.type === "disj_moteur" && p.ref === ref)) continue;
+      const bt = document.createElement("button"); bt.type = "button"; bt.className = "btn sec arm-cb"; bt.textContent = "Voir sa courbe"; bt.dataset.gv = ref; td[4].appendChild(bt);
+    }
+    for (const bt of C.querySelectorAll("[data-gv]")) bt.onclick = () => ouvrirCourbesGV(r, bt.dataset.gv);
     const garder = () => { const y = C.scrollTop; schema.armoire = lire(); sauverBientot(); rendreArmoire(); C.scrollTop = y; };
     for (const i of C.querySelectorAll(".arm-hyp input, .arm-hyp select, .arm-plaques input")) i.addEventListener("change", garder);
     if ($("arm-icc-calc")) $("arm-icc-calc").onclick = () => { $("arm-icc").value = Math.round(iccCalc * 10) / 10; garder(); };
@@ -3992,6 +4007,104 @@
       fermerDialogues(); setTimeout(() => window.print(), 80);
     };
     $("arm-mimprimer").onclick = () => { $("sc-impression").innerHTML = `<h1>${esc(schema.titre || "Schéma")} : liste du matériel de l'armoire</h1><p>${esc(lay.genre)} ${E.h} × ${E.l} × ${E.p} mm</p>${armMatTable(L)}`; fermerDialogues(); setTimeout(() => window.print(), 80); };
+  }
+  /* ---------- les courbes des disjoncteurs, selon la marque (courbes.js, 4 décembre) : Olivier : « et aussi des courbes pour les
+     disjoncteurs en fonction des marques ». Jusqu'à quatre appareils sur le même graphique, comme les catalogues (temps en fonction
+     du courant, échelles logarithmiques) ; un courant à lire ; le démarrage d'un moteur ; gardé dans le navigateur (schemas:courbes) ---------- */
+  const CBK = window.SchemasCourbes || null;
+  let cbEtat = null;
+  const CB_DEFAUT = () => ({ L: [{ g: "schneider-ic60n", courbe: "D", In: 16 }, { g: "legrand-dx3", courbe: "D", In: 16 }, { g: "hager", courbe: "D", In: 16 }], I: 250, axe: "A", dem: null, icc: 0 });   // à 250 A : instantané chez Schneider et Legrand, pas forcément chez Hager
+  function ouvrirCourbes(pre) {
+    if (!CBK) return;
+    const sv = lire("schemas:courbes");
+    cbEtat = pre ? Object.assign(CB_DEFAUT(), pre) : sv && Array.isArray(sv.L) && sv.L.length ? Object.assign(CB_DEFAUT(), sv) : CB_DEFAUT();
+    cbEtat.L = cbEtat.L.slice(0, 4).map((d) => CBK.valider(d));
+    if (pre) garder("schemas:courbes", cbEtat);
+    rendreCourbes(); ouvrirDialogue("d-courbes"); $("d-courbes-c").scrollTop = 0;
+    if (history.replaceState && !pre) history.replaceState(null, "", "#courbes");
+  }
+  // le disjoncteur-moteur d'un départ (le choix des appareils) : sa plage, son réglage, le démarrage de son moteur, l'Icc
+  function ouvrirCourbesGV(r, ref) {
+    const pc = schema.pieces.find((p) => p.type === "disj_moteur" && p.ref === ref); if (!pc) return;
+    const ch = (r.chaines || []).find((c) => c.app.some((a) => a.ref === ref && a.type === "disj_moteur")), a = ch ? ch.app.find((x) => x.ref === ref && x.type === "disj_moteur") : null;
+    const cal = Number(M.parametres(pc).cal) || (a ? a.I : 1), In = a ? a.I : cal, plage = (r.refs || {})[ref];
+    const d = CBK.valider({ g: "schneider-gv2", p: /^GV/.test(plage || "") ? plage : null, ir: cal });
+    ouvrirCourbes({ L: [d], I: Math.round(6 * In * 10) / 10, axe: "A", dem: { In: Math.round(In * 100) / 100, k: 6, td: 2 }, icc: r.hyp && r.hyp.icc ? r.hyp.icc * 1000 : 0 });
+  }
+  function rendreCourbes() {
+    const C = $("d-courbes-c"), E = cbEtat; if (!C || !E) return;
+    brancherCourbes();
+    const opt = (L, v, f) => L.map((x) => `<option value="${esc(x)}"${x === v ? " selected" : ""}>${esc(f ? f(x) : x)}</option>`).join("");
+    const gam = (v) => Object.keys(CBK.SORTES).map((so) => `<optgroup label="${esc(CBK.SORTES[so])}">${CBK.GAMMES.filter((x) => x.sorte === so).map((x) => `<option value="${x.id}"${x.id === v ? " selected" : ""}>${esc(x.marque === "Norme" ? x.nom : x.marque + " " + x.nom)}</option>`).join("")}</optgroup>`).join("");
+    const champs = (d, i) => {
+      const G = CBK.gamme(d.g);
+      if (G.sorte === "modulaire") return `<label>Courbe<select data-cb="${i}.courbe">${opt(Object.keys(G.courbes), d.courbe, (x) => `${x} : ${nf(G.courbes[x][0], 1)} à ${nf(G.courbes[x][1], 1)} In${(G.magSeul || []).indexOf(x) >= 0 ? " (magnétique seul)" : ""}`)}</select></label>`
+        + `<label>Calibre In<select data-cb="${i}.In">${opt(CBK.calibresDe(G, d.courbe), d.In, (x) => nf(x, 2) + " A")}</select></label>`;
+      if (G.sorte === "moteur") { const p = G.plages.find((x) => x[0] === d.p);
+        return `<label>Plage<select data-cb="${i}.p">${opt(G.plages.map((x) => x[0]), d.p, (x) => { const q = G.plages.find((y) => y[0] === x); return G.id === "legrand-mpx3" ? x : `${x} (${nf(q[1], 2)} à ${nf(q[2], 2)} A)`; })}</select></label>`
+          + `<label>Réglage Ir (A)<input type="number" data-cb="${i}.ir" value="${d.ir}" min="${p[1]}" max="${p[2]}" step="any" inputmode="decimal"></label>`; }
+      return `<label>Calibre In<select data-cb="${i}.In">${opt(G.calibres, d.In, (x) => nf(x, 0) + " A")}</select></label><label>Réglage Ir<select data-cb="${i}.k">${opt(G.k, d.k, (x) => `${nf(x, 1)} × In = ${nf(x * d.In, 0)} A`)}</select></label>`;
+    };
+    const lec = E.I > 0 ? CBK.lecture(E.L, E.I) : [];
+    const dems = E.dem && E.dem.In > 0 ? E.L.map((d) => CBK.demarrage(d, E.dem)) : [];
+    const reperes = (E.I > 0 ? [{ I: E.I, nom: "I", sorte: "lu" }] : []).concat(E.icc > 0 ? [{ I: E.icc, nom: "Icc", sorte: "icc" }] : []);
+    C.innerHTML = `<p class="discret">Les courbes de déclenchement, comme dans les catalogues : le temps en fonction du courant, sur des échelles logarithmiques. La bande colorée va du déclenchement le plus rapide au plus lent (les tolérances de fabrication, à froid). Les seuils viennent des fiches techniques de chaque marque ; entre ces points, c'est l'allure (la notice du constructeur donne la courbe exacte). Compare : la courbe D n'a pas le même seuil haut chez Schneider (14,4 In), Legrand (14 In) et Hager (20 In).</p>
+      <div class="cb-liste">${E.L.map((d, i) => { const t = CBK.texte(d); return `<fieldset class="cb-app" style="--cb:${CBK.COUL[i % CBK.COUL.length]}"><legend><span class="cb-pastille"></span>Appareil ${i + 1}</legend>
+        <div class="dim-g"><label class="dim-large">Marque et gamme<select data-cb="${i}.g">${gam(d.g)}</select></label>${champs(d, i)}</div>
+        <p class="cb-txt">${esc(t.th)}<br>${esc(t.mag)}</p>${E.L.length > 1 ? `<button class="btn sec" type="button" data-cbx="${i}">Enlever</button>` : ""}</fieldset>`; }).join("")}</div>
+      <div class="rang">${E.L.length < 4 ? `<button class="btn sec" type="button" id="cb-ajout">Ajouter un disjoncteur</button>` : ""}<button class="btn sec" type="button" id="cb-defaut">Revenir à l'exemple</button></div>
+      <div class="dim-g cb-opts">
+        <label>Courant à lire (A)<input type="number" id="cb-I" value="${E.I || ""}" min="0" step="any" inputmode="decimal" placeholder="ex. 250"></label>
+        <label>Icc à marquer (A)<input type="number" id="cb-icc" value="${E.icc || ""}" min="0" step="any" inputmode="decimal" placeholder="facultatif"></label>
+        <label>L'axe des courants<select id="cb-axe">${opt(["A", "x"], E.axe, (x) => (x === "A" ? "en ampères" : "en multiples du réglage (appareil 1)"))}</select></label>
+        <label class="dim-case"><input type="checkbox" id="cb-dem"${E.dem ? " checked" : ""}> le démarrage d'un moteur</label>
+        ${E.dem ? `<label>In du moteur (A)<input type="number" id="cb-dIn" value="${E.dem.In || ""}" min="0" step="any" inputmode="decimal"></label><label>Id / In<input type="number" id="cb-dk" value="${E.dem.k || 6}" min="1" max="12" step="0.5" inputmode="decimal"></label><label>Durée du démarrage (s)<input type="number" id="cb-dtd" value="${E.dem.td || 2}" min="0.1" max="60" step="0.5" inputmode="decimal"></label>` : ""}
+      </div>
+      <div class="arm-dessin cb-dessin" id="cb-dessin">${CBK.svg(E.L, { axe: E.axe, reperes, dem: E.dem && E.dem.In > 0 ? E.dem : null })}</div>
+      ${lec.length ? `<div class="cb-lecture"><b>À ${nf(E.I, 2)} A :</b><ul>${lec.map((l, i) => `<li style="--cb:${CBK.COUL[i % CBK.COUL.length]}"><span class="cb-pastille"></span><b>${esc(l.c.nom)}</b> : ${esc(l.texte)}.</li>`).join("")}</ul></div>` : ""}
+      ${dems.length ? `<div class="cb-lecture"><b>Le démarrage (${nf(E.dem.In * (E.dem.k || 6), 1)} A pendant ${nf(E.dem.td || 2, 1)} s, puis ${nf(E.dem.In, 2)} A) :</b><ul>${dems.map((v, i) => `<li class="${v.ok ? "arm-ok" : "arm-ko"}" style="--cb:${CBK.COUL[i % CBK.COUL.length]}"><span class="cb-pastille"></span><b>${esc(CBK.caracteristiques(E.L[i]).nom)}</b> : ${v.ok ? "✓ il laisse démarrer le moteur, et ne déclenche pas en marche normale" : "✗ " + esc(v.raisons.join(" ; "))}.</li>`).join("")}</ul></div>` : ""}
+      <details class="dim-prof"><summary>D'où viennent ces valeurs</summary><ul>${[...new Set(E.L.map((d) => d.g))].map((g) => { const G = CBK.gamme(g); return `<li><b>${esc(G.marque === "Norme" ? G.nom : G.marque + " " + G.nom)}</b> : ${esc(G.source)}.</li>`; }).join("")}</ul></details>
+      <div class="rang"><button class="btn sec" type="button" id="cb-svg">Télécharger le dessin (SVG)</button><button class="btn sec" type="button" id="cb-imp">Imprimer</button></div>`;
+  }
+  function brancherCourbes() {
+    const z = $("d-courbes-c"); if (!z || z.dataset.b) return; z.dataset.b = "1";
+    const refaire = () => { const y = z.scrollTop; garder("schemas:courbes", cbEtat); rendreCourbes(); z.scrollTop = y; };
+    const nombre = (v) => { const n = Number(String(v).replace(",", ".")); return Number.isFinite(n) && n > 0 ? n : 0; };
+    z.addEventListener("change", (ev) => {
+      const E = cbEtat, t = ev.target; if (!E) return;
+      if (t.dataset.cb) {
+        const [i, k] = t.dataset.cb.split("."), d = Object.assign({}, E.L[+i]);
+        if (k === "g") { const G = CBK.gamme(t.value); E.L[+i] = CBK.valider(G && G.sorte === "moteur" ? { g: t.value, ir: d.ir || d.In } : { g: t.value, courbe: d.courbe, In: d.In || (d.ir ? Math.ceil(d.ir) : 16), k: d.k }); }
+        else { d[k] = k === "ir" ? nombre(t.value) : t.value; if (k === "p") delete d.ir; E.L[+i] = CBK.valider(d); }
+      } else if (t.id === "cb-I") E.I = nombre(t.value);
+      else if (t.id === "cb-icc") E.icc = nombre(t.value);
+      else if (t.id === "cb-axe") E.axe = t.value === "x" ? "x" : "A";
+      else if (t.id === "cb-dem") E.dem = t.checked ? { In: E.dem && E.dem.In ? E.dem.In : Math.round((CBK.caracteristiques(E.L[0]).Ir || 10) * 100) / 100, k: 6, td: 2 } : null;
+      else if (E.dem && t.id === "cb-dIn") E.dem.In = nombre(t.value);
+      else if (E.dem && t.id === "cb-dk") E.dem.k = nombre(t.value) || 6;
+      else if (E.dem && t.id === "cb-dtd") E.dem.td = nombre(t.value) || 2;
+      else return;
+      refaire();
+    });
+    z.addEventListener("click", (ev) => {
+      const E = cbEtat, b = ev.target.closest("button"); if (!E || !b) return;
+      if (b.dataset.cbx != null) { E.L.splice(+b.dataset.cbx, 1); refaire(); return; }
+      if (b.id === "cb-ajout" && E.L.length < 4) {
+        // un appareil de la même sorte, d'une autre marque, au même calibre ou au même réglage
+        const d = E.L[E.L.length - 1], G = CBK.gamme(d.g), pris = new Set(E.L.map((x) => x.g));
+        const autre = CBK.GAMMES.find((x) => x.sorte === G.sorte && !pris.has(x.id)) || G;
+        E.L.push(CBK.valider(G.sorte === "moteur" ? { g: autre.id, ir: d.ir } : { g: autre.id, courbe: d.courbe, In: d.In, k: d.k }));
+        refaire(); return;
+      }
+      if (b.id === "cb-defaut") { cbEtat = CB_DEFAUT(); cbEtat.L = cbEtat.L.map((d) => CBK.valider(d)); refaire(); return; }
+      if (b.id === "cb-svg") { telecharger(new Blob([CBK.svg(E.L, { axe: E.axe, reperes: (E.I > 0 ? [{ I: E.I, nom: "I", sorte: "lu" }] : []).concat(E.icc > 0 ? [{ I: E.icc, nom: "Icc", sorte: "icc" }] : []), dem: E.dem && E.dem.In > 0 ? E.dem : null })], { type: "image/svg+xml" }), "courbes-disjoncteurs.svg"); return; }
+      if (b.id === "cb-imp") {
+        const lec = E.I > 0 ? CBK.lecture(E.L, E.I) : [];
+        $("sc-impression").innerHTML = `<h1>Courbes de déclenchement</h1>${$("cb-dessin").innerHTML}<ul>${E.L.map((d) => { const t = CBK.texte(d); return `<li><b>${esc(t.nom)}</b> : ${esc(t.th)} ; ${esc(t.mag)}.</li>`; }).join("")}</ul>`
+          + (lec.length ? `<p><b>À ${nf(E.I, 2)} A :</b> ${lec.map((l) => `${esc(l.c.nom)} : ${esc(l.texte)}`).join(" ; ")}.</p>` : "");
+        fermerDialogues(); setTimeout(() => window.print(), 80);
+      }
+    });
   }
   /* ---------- le dossier, comme un pro (dossier.js, 3 décembre) : page de garde, sommaire, folios dans leur cadre avec le cartouche,
      renvois folio.colonne, nomenclature, bornier, entrées et sorties ; ce qu'on écrit pour le cartouche est gardé dans le fichier (schema.dossier) ---------- */
@@ -4427,6 +4540,7 @@
     if (f === "armoire") { ouvrirArmoire("normes"); return; }
     if (f === "armoire-finale") { ouvrirArmoire("finale"); return; }
     if (f === "icc") { ouvrirIcc(); return; }
+    if (f === "courbes") { ouvrirCourbes(); return; }
     if (f === "solaire") { ouvrirSolaire(); return; }
     if (f === "nouveau") { if (sim) arreterSim(); quitterDoc(); chargerSchema(M.nouveau()); fermerDialogues(); if (history.replaceState) history.replaceState(null, "", location.pathname); return; }
     if (f === "json") { telecharger(new Blob([JSON.stringify(schema, null, 1)], { type: "application/json" }), nomFichier() + ".json"); toast("Fichier exporté."); return; }
@@ -4784,6 +4898,7 @@
     if (ms && SO) { departSans(); setTimeout(() => ouvrirSolaire(ms[1]), 60); return; }
     const mi = /^icc(?:=([\w-]+))?$/.exec(h);
     if (mi && PT) { departSans(); setTimeout(() => ouvrirIcc(mi[1]), 60); return; }
+    if (h === "courbes" && CBK) { departSans(); setTimeout(() => ouvrirCourbes(), 60); return; }   // les courbes des disjoncteurs (4 décembre)
     if (mp) { ouvrirCodeProf(mp[1], true).then((ok) => { if (!ok) departSans(); }); return; }
     if (mc) { ouvrirCodeCplt(mc[1], true).then((ok) => { if (!ok) departSans(); }); return; }
     if (h === "ouvrir" && ouvrirRecu()) return;
@@ -4805,7 +4920,7 @@
     let s = null; const sv = lire(CLE.libre); if (sv) { try { s = M.valider(sv); } catch (e) { s = null; } }
     doc = { type: "libre" }; chargerSchema(s || M.nouveau());
   }
-  window.addEventListener("hashchange", () => { const ms = /^#solaire(?:=([\w-]+))?$/.exec(location.hash); if (ms) { if (!$("d-solaire").open) ouvrirSolaire(ms[1]); return; } const mi = /^#icc(?:=([\w-]+))?$/.exec(location.hash); if (mi) { if (!$("d-icc").open) ouvrirIcc(mi[1]); return; } const mk = /^#cables(?:=([\w-]+))?$/.exec(location.hash); if (mk) { ouvrirDimLien(mk[1]); return; } const mp = /^#panne=([\w-]+)$/.exec(location.hash); if (mp) { if (!depProf || depProf.code !== mp[1]) ouvrirCodeProf(mp[1]); return; } const mc = /^#complet=([\w-]+)$/.exec(location.hash); if (mc) { if (!cpltProf || cpltProf.code !== mc[1]) ouvrirCodeCplt(mc[1]); return; } const m = /^#(defi|exemple|depannage|lecture|service)=([\w-]+)$/.exec(location.hash); if (m) { if (m[1] === "defi") ouvrirDefi(m[2]); else if (m[1] === "service") { if (doc.type !== "service" || doc.service !== m[2]) ouvrirService(m[2]); } else if (m[1] === "depannage") ouvrirDepannage(m[2]); else if (m[1] === "lecture") { if (doc.type !== "lecture" || doc.lecture !== m[2]) ouvrirLecture(m[2]); } else ouvrirExemple(m[2]); } });
+  window.addEventListener("hashchange", () => { if (location.hash === "#courbes" && CBK) { if (!$("d-courbes").open) ouvrirCourbes(); return; } const ms = /^#solaire(?:=([\w-]+))?$/.exec(location.hash); if (ms) { if (!$("d-solaire").open) ouvrirSolaire(ms[1]); return; } const mi = /^#icc(?:=([\w-]+))?$/.exec(location.hash); if (mi) { if (!$("d-icc").open) ouvrirIcc(mi[1]); return; } const mk = /^#cables(?:=([\w-]+))?$/.exec(location.hash); if (mk) { ouvrirDimLien(mk[1]); return; } const mp = /^#panne=([\w-]+)$/.exec(location.hash); if (mp) { if (!depProf || depProf.code !== mp[1]) ouvrirCodeProf(mp[1]); return; } const mc = /^#complet=([\w-]+)$/.exec(location.hash); if (mc) { if (!cpltProf || cpltProf.code !== mc[1]) ouvrirCodeCplt(mc[1]); return; } const m = /^#(defi|exemple|depannage|lecture|service)=([\w-]+)$/.exec(location.hash); if (m) { if (m[1] === "defi") ouvrirDefi(m[2]); else if (m[1] === "service") { if (doc.type !== "service" || doc.service !== m[2]) ouvrirService(m[2]); } else if (m[1] === "depannage") ouvrirDepannage(m[2]); else if (m[1] === "lecture") { if (doc.type !== "lecture" || doc.lecture !== m[2]) ouvrirLecture(m[2]); } else ouvrirExemple(m[2]); } });
   window.addEventListener("beforeunload", () => { if (!sim) sauver(); });
   if (session) setTimeout(envoyerDefis, 2500);   // défis réussis avant de se connecter, ou hors ligne : ils partent maintenant
   depart();
@@ -4825,7 +4940,7 @@
     ouvrirDepannage, ouvrirCodeProf, ouvrirLecture, lecture: () => (lecEtat ? JSON.parse(JSON.stringify(lecEtat)) : null), preparation: () => (prep ? JSON.parse(JSON.stringify(prep)) : null), lienPreparation: () => (prep && prep.panne ? lienPrep() : null),
     preparationC: () => (prepC ? { corrige: !!prepC.corrige, depart: !!prepC.depart, titre: prepC.titre, essai: essaiPrepC() && { etapes: essaiC.etapes.length, commandes: essaiC.commandes, observes: essaiC.observes, okC: essaiC.okC, okD: essaiC.okD } } : null),
     lienCompleter: () => (prepC && prepC.corrige && prepC.depart ? lienPrepC() : null), ouvrirCodeCplt, complet: () => (cpltProf ? cpltEtat(cpltProf.id) : null), depannage: () => (depEtat ? JSON.parse(JSON.stringify(depEtat)) : null), sondes: () => JSON.parse(JSON.stringify(sondes)), outilV: choisirOutil,
-    ouvrirCables: (id) => ouvrirDim(id ? exoDim(id) : null), ouvrirCablesLien: ouvrirDimLien, ouvrirArmoire: (o) => ouvrirArmoire(o),
+    ouvrirCables: (id) => ouvrirDim(id ? exoDim(id) : null), ouvrirCablesLien: ouvrirDimLien, ouvrirArmoire: (o) => ouvrirArmoire(o), ouvrirCourbes: (o) => ouvrirCourbes(o),
     directMaintenant: () => pousserDirect(), direct: () => ({ arret: DIRECT.arret, envoye: !!DIRECT.dernier, t: DIRECT.t, info: infoDirect() }),
     cables: () => (dimEtat ? JSON.parse(JSON.stringify({ exo: dimEtat.exo && dimEtat.exo.id, dim: dimEtat.dim, rep: dimEtat.rep, premier: dimEtat.premier, vu: dimEtat.vu, fin: dimEtat.fin, note: dimEtat.note, pts: dimEtat.pts, tot: dimEtat.tot, envoi: dimEtat.envoi })) : null),
     programmer: (ref) => ouvrirProgramme(schema.pieces.find((q) => q.type === "automate" && (!ref || q.ref === ref)))

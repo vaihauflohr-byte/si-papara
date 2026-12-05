@@ -32,9 +32,30 @@
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const num = (v, d, min, max) => { if (v == null || String(v).trim() === "") return d; const n = Number(String(v).replace(",", ".")); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : d; };
   const parmi = (v, L, d) => (L.indexOf(v) >= 0 ? v : d);
+  // les courbes des constructeurs (courbes.js, 4 décembre) : Q1 et Q2 peuvent être d'une gamme d'une marque
+  const CO_ = typeof module === "object" && module.exports ? (() => { try { return require("./courbes.js"); } catch (e) { return null; } })() : null;
+  const coJs = () => CO_ || g.SchemasCourbes || null;
+  const marque = (q) => !!(q && q.gamme && q.gamme !== "norme" && coJs() && coJs().gamme(q.gamme));
+  const carQ = (q) => coJs().caracteristiques({ g: q.gamme, courbe: q.courbe, In: q.In, k: q.k, tempo: q.tempo });
+  // les gammes possibles pour Q1 et Q2 : la norme, puis les disjoncteurs modulaires et en boîtier moulé des marques
+  const gammes = () => [{ id: "norme", nom: "Norme (courbes B, C, D)", sorte: "norme" }].concat(coJs() ? coJs().GAMMES.filter((x) => x.id !== "norme" && x.sorte !== "moteur").map((x) => ({ id: x.id, nom: `${x.marque} ${x.nom}`, sorte: x.sorte })) : []);
+  // le nom court d'un disjoncteur : « C 160 A », « iC60N C32 », « NSX TM-D 160 A (Ir 0,8 In) »
+  const nomQ = (q) => (marque(q) ? carQ(q).nom : `${fr(q.In, 0)} A · courbe ${q.courbe}`) + (q.tempo ? " · temporisé" : "");
+  const IrQ = (q) => (marque(q) ? carQ(q).Ir : q.In);
 
   /* ---------- les données ---------- */
-  function disj(o, d) { o = o || {}; return { In: parmi(Number(o.In), CALIBRES, d.In), courbe: COURBES[o.courbe] ? o.courbe : d.courbe, pdc: parmi(Number(o.pdc), PDC, d.pdc), tempo: !!o.tempo }; }
+  function disj(o, d) {
+    o = o || {};
+    const q = { In: parmi(Number(o.In), CALIBRES, d.In), courbe: COURBES[o.courbe] ? o.courbe : d.courbe, pdc: parmi(Number(o.pdc), PDC, d.pdc), tempo: !!o.tempo };
+    // une gamme d'une marque : son calibre, sa courbe (modulaire) ou son réglage Ir (boîtier moulé), d'après courbes.js
+    const CO = coJs(), G = CO && o.gamme && o.gamme !== "norme" ? CO.gamme(o.gamme) : null;
+    if (G && G.sorte !== "moteur") {
+      const v = CO.valider({ g: G.id, courbe: o.courbe || q.courbe, In: o.In == null ? q.In : Number(o.In), k: o.k });
+      q.gamme = G.id; q.In = v.In;
+      if (G.sorte === "modulaire") q.courbe = v.courbe; else { q.k = v.k; q.courbe = "C"; }
+    }
+    return q;
+  }
   function valider(o) {
     o = o || {};
     return { Sn: parmi(Number(o.Sn), TRANSFOS, 400), L1: num(o.L1, 10, 0, 500), S1: parmi(Number(o.S1), SECTIONS, 240), L2: num(o.L2, 40, 0, 1000), S2: parmi(Number(o.S2), SECTIONS, 35),
@@ -54,15 +75,16 @@
       const icc = (R, X) => U20 / (R3 * Math.hypot(R, X));
       return { A: icc(rt + r1, xa + xt + X1), B: icc(rt + r1 + r2, xa + xt + X1 + X2) };
     })();
-    const seuils = (q) => ({ bas: COURBES[q.courbe][0] * q.In, haut: COURBES[q.courbe][1] * q.In });
+    const seuils = (q) => { if (marque(q)) { const m = carQ(q).mag; return { bas: m[0], haut: m[1] }; } return { bas: COURBES[q.courbe][0] * q.In, haut: COURBES[q.courbe][1] * q.In }; };
     const m1 = seuils(i.q1), m2 = seuils(i.q2);
     const pdcMin = (Icc) => PDC.find((p) => p * 1000 >= Icc) || null;
-    const sel = { surcharge: i.q1.In >= 1.6 * i.q2.In - 1e-9, rapport: i.q1.In / i.q2.In, Is: m1.bas };
+    const I1 = IrQ(i.q1), I2 = IrQ(i.q2);   // en surcharge : les réglages thermiques (Ir d'un boîtier moulé, sinon In)
+    const sel = { surcharge: I1 >= 1.6 * I2 - 1e-9, rapport: I1 / I2, Is: m1.bas };
     const typeSel = (Icc) => { const t = i.q1.tempo ? "totale" : m1.bas <= m2.haut ? "nulle" : Icc <= m1.bas ? "totale" : "partielle"; return t === "totale" && !sel.surcharge ? "partielle" : t; };   // en surcharge, les deux déclenchent
     sel.type = typeSel(B.Icc); bts.sel = typeSel(bts.B); bts.pdc1 = pdcMin(bts.A); bts.pdc2 = pdcMin(bts.B);
     sel.pourquoi = i.q1.tempo ? "Q1 est temporisé (court retard) : il laisse à Q2 le temps de couper, quel que soit le courant."
       : m1.bas <= m2.haut ? `Le seuil magnétique de Q1 (à partir de ${fr(m1.bas, 0)} A) est sous celui de Q2 (jusqu'à ${fr(m2.haut, 0)} A) : sur un court-circuit, les deux peuvent déclencher.`
-      : !sel.surcharge ? `En surcharge, les calibres sont trop proches (${fr(i.q1.In, 0)} A pour ${fr(i.q2.In, 0)} A : il faut au moins 1,6 fois) : les deux peuvent déclencher.`
+      : !sel.surcharge ? `En surcharge, les réglages sont trop proches (${fr(I1, 0)} A pour ${fr(I2, 0)} A : il faut au moins 1,6 fois) : les deux peuvent déclencher.`
       : B.Icc <= m1.bas ? `Le plus fort court-circuit derrière Q2 (${fr(B.Icc / 1000, 1)} kA) reste sous le seuil magnétique de Q1 (${fr(m1.bas, 0)} A) : seul Q2 coupe.`
       : `Jusqu'à ${fr(m1.bas, 0)} A, seul Q2 coupe. Au-delà (jusqu'à ${fr(B.Icc / 1000, 1)} kA), Q1 déclenche aussi : tout ce qu'il alimente est coupé.`;
     return { inst: i, ucc: ucc(i.Sn), Za, Xa, Ra, ZT, RT, XT, R1, X1, R2, X2, T, A, B, m1, m2, pdc1: pdcMin(A.Icc), pdc2: pdcMin(B.Icc), ok1: i.q1.pdc * 1000 >= A.Icc, ok2: i.q2.pdc * 1000 >= B.Icc, sel, bts };
@@ -70,6 +92,7 @@
 
   /* ---------- courbes de déclenchement : temps (s) en fonction du courant (A), bord rapide et bord lent ---------- */
   function temps(q, I, lent) {
+    if (marque(q)) { const t = coJs().temps(carQ(q), I); return lent ? t.max : t.min; }   // la courbe du constructeur
     const x = I / q.In, [a, b] = COURBES[q.courbe], seuil = (lent ? b : a) * q.In, inst = q.tempo ? (lent ? 0.16 : 0.1) : lent ? 0.02 : 0.01;
     if (I >= seuil) return inst;
     if (x <= (lent ? 1.45 : 1.13)) return Infinity;
@@ -87,7 +110,7 @@
       for (let k = 0; k <= 400; k++) { const I = Math.pow(10, 1 + (4 * k) / 400), t1 = temps(q, I, false), t2 = temps(q, I, true); if (t1 !== Infinity) P.push([lx(I), ly(Math.min(TM[1], Math.max(TM[0], t1)))]); if (t2 !== Infinity) Qp.push([lx(I), ly(Math.min(TM[1], Math.max(TM[0], t2)))]); }
       const a = P[0] || [x0, y0];
       return `<path d="M${a[0].toFixed(1)} ${y0}` + P.map((p) => `L${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("") + Qp.reverse().map((p) => `L${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("") + `L${(Qp.length ? Qp[Qp.length - 1][0] : a[0]).toFixed(1)} ${y0}Z" class="pr-b ${cls}"/>`
-        + `<text x="${(lx(q.In * 1.6) + 4).toFixed(1)}" y="${y0 + 14 + (cls === "q1" ? 0 : 14)}" class="pr-n ${cls}">${nom} · ${fr(q.In, 0)} A · ${q.courbe}${q.tempo ? " · temporisé" : ""}</text>`;
+        + `<text x="${(lx(q.In * 1.6) + 4).toFixed(1)}" y="${y0 + 14 + (cls === "q1" ? 0 : 14)}" class="pr-n ${cls}">${nom} · ${esc(marque(q) ? nomQ(q) : `${fr(q.In, 0)} A · ${q.courbe}${q.tempo ? " · temporisé" : ""}`)}</text>`;
     };
     s += bande(i.q2, "q2", "Q2") + bande(i.q1, "q1", "Q1");
     const xi = lx(Math.min(IM[1], Math.max(IM[0], r.B.Icc))).toFixed(1);
@@ -100,7 +123,7 @@
   function unifilaire(r, cache) {
     const i = r.inst, c = cache || {}, x = 90, T = (xx, y, t, cls, a) => `<text x="${xx}" y="${y}" class="${cls || "pr-t"}"${a ? ` text-anchor="${a}"` : ""}>${t}</text>`;
     const dj = (y, nom, q, ok, k) => `<path d="M${x} ${y - 16}V${y - 7}M${x} ${y + 9}V${y + 18}M${x - 8} ${y - 6}L${x} ${y + 9}" class="pr-f"/><path d="M${x - 3.5} ${y - 10.5}l7 7M${x + 3.5} ${y - 10.5}l-7 7" class="pr-f"/>`
-      + T(x - 16, y + 4, nom, "pr-ref", "end") + T(x + 16, y - 2, `${fr(q.In, 0)} A · courbe ${q.courbe}${q.tempo ? " · temporisé" : ""}`) + T(x + 16, y + 12, c[k] ? "PdC : ?" : `PdC ${fr(q.pdc, 1)} kA ${ok ? "✓" : "✗ trop faible"}`, c[k] ? "pr-q" : ok ? "pr-ok" : "pr-ko");
+      + T(x - 16, y + 4, nom, "pr-ref", "end") + T(x + 16, y - 2, esc(nomQ(q))) + T(x + 16, y + 12, c[k] ? "PdC : ?" : `PdC ${fr(q.pdc, 1)} kA ${ok ? "✓" : "✗ trop faible"}`, c[k] ? "pr-q" : ok ? "pr-ok" : "pr-ko");
     const barre = (y, nom, pt, k) => `<path d="M${x - 46} ${y}H${x + 46}" class="pr-barre"/>` + T(x - 52, y + 4, nom, "pr-t", "end") + `<g class="pr-icc-e"><rect x="${x + 54}" y="${y - 11}" width="118" height="21" rx="5"/>${T(x + 113, y + 4, c[k] ? "Icc = ? kA" : `Icc = ${fr(pt.Icc / 1000, 1)} kA`, c[k] ? "pr-q" : "pr-tk", "middle")}</g>`;
     return `<svg viewBox="0 0 300 372" class="pr-uni" role="img" aria-label="Schéma unifilaire de l'installation">
       <path d="M${x} 6V20" class="pr-f"/><circle cx="${x}" cy="31" r="11" class="pr-f"/><circle cx="${x}" cy="45" r="11" class="pr-f"/><path d="M${x} 56V96" class="pr-f"/>
@@ -124,7 +147,7 @@
       `Câble C2 : R = 0,01851 × ${fr(i.L2, 0)} / ${fr(i.S2, 1)} = ${m(r.R2)} ; X = ${m(r.X2)}.`,
       `Au tableau : R = ${m(r.B.R)}, X = ${m(r.B.X)}, Z = ${m(r.B.Z)} ; <b>Icc = ${fr(r.B.Icc / 1000, 1)} kA</b>.`,
       `Pouvoirs de coupure : Q1 au moins ${fr(r.A.Icc / 1000, 1)} kA, donc <b>${r.pdc1 ? fr(r.pdc1, 1) + " kA" : "plus de 100 kA"}</b> ; Q2 au moins ${fr(r.B.Icc / 1000, 1)} kA, donc <b>${r.pdc2 ? fr(r.pdc2, 1) + " kA" : "plus de 100 kA"}</b>.`,
-      `Sélectivité : seuil magnétique de Q1 = ${COURBES[i.q1.courbe][0]} × ${fr(i.q1.In, 0)} = ${fr(r.m1.bas, 0)} A (courbe ${i.q1.courbe}). <b>${r.sel.type === "totale" ? "Totale" : r.sel.type === "partielle" ? "Partielle" : "Nulle"}</b>. ${r.sel.pourquoi}`
+      `Sélectivité : seuil magnétique de Q1 = ${marque(i.q1) ? `${fr(r.m1.bas, 0)} A au plus bas (${esc(coJs().texte(carQ(i.q1)).mag)} ; ${esc(nomQ(i.q1))})` : `${COURBES[i.q1.courbe][0]} × ${fr(i.q1.In, 0)} = ${fr(r.m1.bas, 0)} A (courbe ${i.q1.courbe})`}. <b>${r.sel.type === "totale" ? "Totale" : r.sel.type === "partielle" ? "Partielle" : "Nulle"}</b>. ${r.sel.pourquoi}`
     ];
   }
 
@@ -160,6 +183,6 @@
       inst: { Sn: 1000, L1: 10, S1: 300, L2: 30, S2: 95, q1: { In: 400, courbe: "C", pdc: 36, tempo: true }, q2: { In: 160, courbe: "C", pdc: 25 } } }
   ];
 
-  const API = { U, URT, CMAX, U20, TRANSFOS, SECTIONS, CALIBRES, PDC, COURBES, valider, calculer, temps, courbesSvg, unifilaire, etapes, CHAMPS, attendu, verifier, aide, note, EXERCICES, fr };
+  const API = { gammes, nomQ, U, URT, CMAX, U20, TRANSFOS, SECTIONS, CALIBRES, PDC, COURBES, valider, calculer, temps, courbesSvg, unifilaire, etapes, CHAMPS, attendu, verifier, aide, note, EXERCICES, fr };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasProtections = API;
 })(typeof window !== "undefined" ? window : globalThis);
