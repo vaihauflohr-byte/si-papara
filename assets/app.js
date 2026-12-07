@@ -525,9 +525,9 @@
     const b = dsBlanc(ds), EB = b ? essaisDSB(hist, b) : [];
     const revs = EB.filter(estRevanche), defis = EB.filter((h) => !estRevanche(h));
     if (b) {
-      out.push({ k: 0, blanc: b, defi: true, t: "Le défi", d: `obligatoire pour ouvrir les étapes : le DS blanc, question par question (${b.titre}). Ta note ne bloque rien : elle te montre ce qui t'attend`,
+      out.push({ k: 0, blanc: b, defi: true, libre: !!b.defi_libre, t: "Le défi", d: b.defi_libre ? `facultatif : le DS blanc, question par question (${b.titre}), pour voir ce qui t'attend. Les étapes sont ouvertes sans lui` : `obligatoire pour ouvrir les étapes : le DS blanc, question par question (${b.titre}). Ta note ne bloque rien : elle te montre ce qui t'attend`,
         best: meilleure(defis), ok: EB.length > 0, okT: EB.some((h) => aTemps(h, lim)), n: defis.length, open: true, lien: b.page + "/defi" });
-      prev = EB.length > 0;
+      prev = !!b.defi_libre || EB.length > 0;
     }
     if (enLigne) [1, 2, 3].forEach((k) => {
       const e = (def && def.etapes && def.etapes[k - 1]) || {}, E = essaisPrep(hist, id, k);
@@ -537,7 +537,7 @@
       prev = ok;
     });
     if (b) out.push({ k: 4, blanc: b, revanche: true, t: "La revanche", d: `le DS blanc avec d'autres valeurs, en conditions de DS (${b.duree_min} min, chrono) : compare avec ton défi`,
-      best: meilleure(revs), ok: revs.length > 0, okT: revs.some((h) => aTemps(h, lim)), n: revs.length, open: prev || revs.length > 0, lien: b.page + "/revanche" });
+      best: meilleure(revs), ok: revs.length > 0, okT: revs.some((h) => aTemps(h, lim)), n: revs.length, open: !!b.defi_libre || prev || revs.length > 0, lien: b.page + "/revanche" });
     return out;
   }
   const labCourt = (lab) => lab.split(/,| \(|:/)[0];
@@ -565,7 +565,7 @@
         return `<a class="btn sec${comprise ? " fait" : ""}" href="#/fiche/${n.id}" title="${esc(n.lab)}">${comprise ? "✓ " : ""}${esc(labCourt(n.lab))}${fn !== null && !comprise ? ` <small>${SIP.nb(fn, 3)}/20</small>` : ""}</a>`; }).join("");
       const cours = lot.filter((n) => coursBac(n.id)).map((n) => `<a class="btn sec" href="#/cours/${n.id}" title="${esc(coursBac(n.id).titre)}">▶ ${esc(labCourt(n.lab))}</a>`).join("");
       const btn = (x) => {
-        if (!x.open) return `<span class="btn sec off">${x.k === 1 && E[0].defi ? "fais d'abord le défi" : `après l'étape ${x.k - 1}`}</span>`;
+        if (!x.open) return `<span class="btn sec off">${x.k === 1 && E[0].defi && !E[0].libre ? "fais d'abord le défi" : `après l'étape ${x.k - 1}`}</span>`;
         const note = x.best !== null ? ` <small>${SIP.nb(x.best, 3)}/20</small>` : "";
         const lab = x.ok ? (x.blanc ? `↺ Refaire${x.best !== null ? ` <small>meilleur ${SIP.nb(x.best, 3)}/20</small>` : ""}` : `✓ Validée${note}`) : x.best !== null ? `Reprendre${note}` : x.defi ? "Relever le défi" : x.revanche ? "Prendre ma revanche" : "Commencer";
         return `<a class="btn ${x.ok ? "sec fait" : cur && cur.k === x.k ? "" : "sec"}" href="${x.lien}">${lab}</a>`;
@@ -577,12 +577,12 @@
       return `<section class="carte ds-hero ${faites === E.length ? "fait" : "a-faire"}">
         <div class="ds-tete"><div><div class="eyebrow">Prochain DS</div><div class="bac-titre">${esc(lot[0].ds || "DS")} <span>· ${esc(jour(lot[0].ds_date))}</span></div><div class="discret">${esc(lot.map((n) => n.lab).join(" · "))}</div></div>
           <div class="ds-compte"><div class="grand">${faites}<small> / ${E.length}</small></div><div class="discret">étape${faites > 1 ? "s" : ""} validée${faites > 1 ? "s" : ""}</div></div></div>
-        ${E[0].defi && !E[0].ok ? `<p class="prep-cle"><span aria-hidden="true">🔒</span> <b>Pour ouvrir la préparation du ${esc(lot[0].ds || "DS")}, fais d'abord le défi.</b> L'étape 1 s'ouvre dès que tu l'as rendu, quelle que soit ta note.</p>` : ""}
+        ${E[0].defi && !E[0].ok && !E[0].libre ? `<p class="prep-cle"><span aria-hidden="true">🔒</span> <b>Pour ouvrir la préparation du ${esc(lot[0].ds || "DS")}, fais d'abord le défi.</b> L'étape 1 s'ouvre dès que tu l'as rendu, quelle que soit ta note.</p>` : ""}
         ${cours ? `<div class="prep-fiches"><span class="discret">Le cours :</span>${cours}</div>` : ""}
         ${fiches ? `<div class="prep-fiches"><span class="discret">${cours ? "Les fiches :" : "Lis d'abord les fiches :"}</span>${fiches}</div>` : ""}
         <ol class="ds-lot prep-liste">${lignes}</ol>
         ${progres(E)}
-        <p class="bac-regle">${E[0].defi ? "Commence par le défi, obligatoire pour ouvrir les étapes : le DS blanc question par question, pour voir le niveau du DS ; après chaque question ratée, le site te dit quelle étape la travaille. Puis les étapes dans l'ordre : chacune" : "Dans l'ordre : chaque étape"} validée à ${PREP_SEUIL}/20 ouvre la suivante (on part de 20, −2 par erreur ; les valeurs changent à chaque essai)${E[0].defi ? ". Enfin la revanche, en conditions de DS" : ""}. Essais illimités, avant 6 h le jour du DS.</p>
+        <p class="bac-regle">${E[0].defi ? (E[0].libre ? "Le défi est facultatif : le DS blanc question par question, pour voir le niveau du DS ; après chaque question ratée, le site te dit quelle étape la travaille. Les étapes, dans l'ordre : chacune" : "Commence par le défi, obligatoire pour ouvrir les étapes : le DS blanc question par question, pour voir le niveau du DS ; après chaque question ratée, le site te dit quelle étape la travaille. Puis les étapes dans l'ordre : chacune") : "Dans l'ordre : chaque étape"} validée à ${PREP_SEUIL}/20 ouvre la suivante (on part de 20, −2 par erreur ; les valeurs changent à chaque essai)${E[0].defi ? ". Enfin la revanche, en conditions de DS" : ""}. Essais illimités, avant 6 h le jour du DS.</p>
       </section>`;
     }
     const faites = lot.filter((n) => etatNotion(n, hist).valide).length;
@@ -664,7 +664,7 @@
   }
   // la frise du tableau de bord : le dernier DS passé, le prochain, et ceux d'après
   // le défi du prochain DS n'est pas encore fait : les étapes de sa préparation restent fermées
-  const defiAFaire = (x, hist) => { if (!x.prochain || !hist) return false; const E = etapesDS(x.ds, x.notions, hist); return !!(E[0] && E[0].defi && !E[0].ok); };
+  const defiAFaire = (x, hist) => { if (!x.prochain || !hist) return false; const E = etapesDS(x.ds, x.notions, hist); return !!(E[0] && E[0].defi && !E[0].ok && !E[0].libre); };
   function friseDS(hist) {
     const L = listeDS(); if (!L.length) return "";
     const i = L.findIndex((x) => x.prochain), k = i < 0 ? L.length : i;
