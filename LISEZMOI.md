@@ -820,6 +820,58 @@ peut ni rester sur le tatami ni trouver l'adversaire).
 - Vérifications : 13 de plus dans `tester-vm.js` (broches, lumière, le programme de test d'un bout à l'autre, les
   messages), 10 de plus sur la page, compilation dans MakeCode (programme de test et de départ).
 
+### Le Mecanum : quatre roues Mecanum, il glisse aussi sur le côté (7 décembre)
+
+Demande du professeur (photo de l'annonce du kit) : « Rajoute sur le site la programmation de ce robot » : le
+**Keyestudio KS4034** (4WD Mecanum Robot Car V2.0 pour micro:bit). 5e robot de la page Robots (`mecanum`), avec les
+quatre activités : tutoriel sumo, programmer librement, télécommande, tester le robot.
+
+- **Brochage**, repris de l'extension officielle `keyestudio2019/mecanum_robot_v2` et de la documentation du KS4034 :
+  moteurs par un microcontrôleur **STC15 en I2C 0x30**, deux registres par roue, `[registre, valeur 0-255]` (avant
+  gauche 0x03/0x04, arrière gauche 0x07/0x08, avant droite 0x01/0x02, arrière droite 0x05/0x06 ; en avant : le premier
+  à 0, la vitesse dans le second ; en arrière : l'inverse) ; phares = les deux lumières à sept couleurs (registres
+  0x09 gauche, 0x0a droite, 255/0 : elles changent de couleur toutes seules, donc toutes les couleurs les allument) ;
+  ultrason **Trig P15, Echo P16** ; capteurs de sol gauche **P3**, milieu **P4**, droite **P10** (1 sur le noir) ;
+  4 lumières WS2812 sous le robot sur **P7** ; télécommande Keyestudio (NEC) sur **P9** ; servomoteur **P14**.
+- **L'écran de la micro:bit** : P3, P4, P7 et P10 sont des colonnes de l'écran. Pour lire un capteur de sol, le pilote
+  éteint l'écran le temps de la lecture et le rallume (l'image reste) ; les lumières, elles, prendraient les impulsions
+  de l'écran pour des couleurs : dès qu'on s'en sert, l'écran s'éteint pour de bon (`couperEcran`). Sur une micro:bit
+  V1, P9 (télécommande) est aussi une colonne de l'écran : il s'éteint quand la télécommande démarre.
+- **Les blocs** (`outils/robots/pilote-mecanum.ts`, préfixe `ks4034_`) : les mêmes que les autres robots (le tutoriel et
+  la télécommande marchent tels quels : « roues gauche/droite » commande les deux roues de chaque côté), plus
+  **glisser à gauche / à droite**, **diagonale** (avant gauche, avant droite, arrière gauche, arrière droite), **sol noir
+  au milieu**, **phare à gauche / à droite**, et dans « plus » : **roue** (une des quatre, les autres gardent leur
+  vitesse), **rouler avant % droite % rotation %** (les trois mouvements mélangés, ramenés à 100 % sans changer de
+  direction), **servomoteur angle**, et les lumières. Mouvements Mecanum : avant gauche = avant + droite + rotation,
+  arrière gauche = avant − droite + rotation, avant droite = avant − droite − rotation, arrière droite = avant + droite
+  − rotation (roues montées comme dans la notice ; si le robot glisse du mauvais côté, deux roues sont inversées).
+  « obstacle » = ultrason à moins de 6 cm (pas de capteur infrarouge), comme la Maqueen.
+- Écart voulu avec l'extension officielle : en changeant de sens, le registre qui doit passer à 0 est écrit d'abord
+  (l'extension écrit la vitesse d'abord : les deux registres actifs un instant) ; rien devant → 400 (l'extension rend
+  la mesure d'avant) ; attente de l'écho 25 ms (35 ms dans l'extension).
+- **Tester le robot** (`test-mecanum.ts`, blocs `test-mecanum.blocks` faits par le décompilateur de MakeCode, puis
+  placés) : 1 moteurs (avance, recule, tourne, glisse à gauche ← et à droite →), 2 phares (les deux, puis gauche,
+  droite), 3 distance (croix si le capteur ne répond pas), 4 à 6 sol gauche, milieu, droite, 7 buzzer, 8 télécommande,
+  9 servomoteur, 10 les 4 lumières **en dernier** (elles éteignent l'écran). Mode d'emploi : `aideTestMecanum` dans
+  `assets/robots.js`.
+- **Tutoriel sumo** : les passages de la Keyestudio et de la Maqueen (envoi par la micro:bit, compte à rebours sur
+  l'écran), plus trois passages `mecanum` (les roues Mecanum ; trois capteurs de sol ; mission 5 « les roues
+  Mecanum » : défis glisser et diagonale). 15 étapes.
+- **Simulateurs** : le simulateur de MakeCode n'a pas de robot Mecanum : le robot dessiné est celui du KS0426 (chaque
+  côté va à la moyenne de ses deux roues ; il reste sur place quand le programme glisse). Le **tatami** a un modèle
+  `mecanum` (18,1 × 13,4 cm, quatre roues, trois capteurs de sol, phares à sept couleurs) qui **glisse** vraiment :
+  vitesse de côté = (avant gauche − arrière gauche − avant droite + arrière droite) / 4 × 0,8.
+- **La base** : `supabase/robots.sql` (et `schema.sql`) accepte `mecanum` : **à rejouer une fois** dans Supabase
+  (SQL Editor). Avant, les programmes du Mecanum restent gardés dans le navigateur de l'élève (« le compte n'est pas
+  prêt »). `assets/backend.js` (mode démo) et `assets/prof.js` (« En direct ») le connaissent aussi.
+- Vérifications : `tester-pilotes.js` (286 en tout : les registres du STC15 pour chaque mouvement, phares, ultrason,
+  capteurs de sol et écran, lumières et écran, servomoteur, télécommande sur P9, simulateur, téléphone) ;
+  `tester-tatami.js` (75 : le programme final du tutoriel gagne, glisser, diagonales, une roue, « Tester le robot ») ;
+  analyseur de tutoriels et décompilateur de MakeCode (pxt-microbit 9.0.12) : les 8 programmes du tutoriel, le
+  programme de départ, le test et la télécommande en vrais blocs, aucun bloc gris ; compilés pour la micro:bit
+  (`pxt build` : test, télécommande, départ, programme final). `tester-tatami.js` ne dépend plus de fichiers hors du
+  dépôt (le programme final est pris dans `tuto-sumo.md`). **Pas encore essayé avec un vrai Mecanum.**
+
 ### Télécommande : piloter le robot avec n'importe quel téléphone, par le relais (2 décembre)
 
 Demande : « que l'on puisse commander via le téléphone à distance », dans l'appli SI Papara, « rien d'autre à
