@@ -1,5 +1,7 @@
 /* Généré par si_papara_dsb.py : les DS blancs de Terminale SI (page entrainements/ds-blanc.html).
-   Le tableau de bord propose le DS blanc du prochain DS, sous ses notions. */
+   Le tableau de bord propose le DS blanc du prochain DS, sous ses notions.
+   "defi_libre": true : le défi (le DS blanc question par question) est facultatif, les étapes de la préparation
+   restent ouvertes sans lui et la revanche aussi (DS 04 blanc, mis en ligne la veille du DS, le 7 décembre 2026). */
 window.SIP = window.SIP || {};
 SIP.DS_BLANCS = [
  {
@@ -17,5 +19,14 @@ SIP.DS_BLANCS = [
   "titre": "Station d'alerte de crue de la Taharu'u",
   "duree_min": 60,
   "page": "entrainements/ds-blanc.html#ds03"
+ },
+ {
+  "id": "ds04",
+  "ds": "DS 04",
+  "module": "dsb-ds04",
+  "titre": "Voiturette à bagages d'un hôtel de Moorea",
+  "duree_min": 60,
+  "page": "entrainements/ds-blanc.html#ds04",
+  "defi_libre": true
  }
 ];
