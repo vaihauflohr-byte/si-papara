@@ -987,15 +987,16 @@ end $$;
 -- et fichiers), 500 ko au plus. Le tutoriel en cours est dans le header : l'élève le reprend à l'étape où il en était.
 create table if not exists public.robots_eleves (
   eleve_id uuid not null references public.eleves on delete cascade,
-  robot    text not null check (robot in ('keyestudio', 'maqueen', 'mbot', 'rover')),
+  robot    text not null check (robot in ('keyestudio', 'maqueen', 'mecanum', 'mbot', 'rover')),
   activite text not null check (activite in ('sumo', 'libre', 'telecommande')),
   projet   jsonb not null,
   maj_le   timestamptz not null default now(),
   primary key (eleve_id, robot, activite)
 );
--- les robots à carte Arduino (mBot, Rover) : une base créée avant eux n'acceptait que keyestudio et maqueen
+-- les robots ajoutés ensuite (mBot et Rover à carte Arduino, puis le Mecanum le 7 décembre) : une base créée avant eux
+-- n'acceptait que keyestudio et maqueen (ou pas le Mecanum)
 alter table public.robots_eleves drop constraint if exists robots_eleves_robot_check;
-alter table public.robots_eleves add constraint robots_eleves_robot_check check (robot in ('keyestudio', 'maqueen', 'mbot', 'rover'));
+alter table public.robots_eleves add constraint robots_eleves_robot_check check (robot in ('keyestudio', 'maqueen', 'mecanum', 'mbot', 'rover'));
 -- l'activité « Télécommande » : une base créée avant elle n'acceptait que sumo et libre (et, quelques heures, « bluetooth »)
 alter table public.robots_eleves drop constraint if exists robots_eleves_activite_check;
 update public.robots_eleves set activite = 'telecommande' where activite = 'bluetooth';
@@ -1035,7 +1036,7 @@ create or replace function public.robot_garder(p_jeton uuid, p_robot text, p_act
 returns timestamptz language plpgsql security definer set search_path = public as $$
 declare v uuid := _eleve(p_jeton); t timestamptz := now();
 begin
-  if p_robot is null or p_robot not in ('keyestudio', 'maqueen', 'mbot', 'rover') then raise exception 'ROBOT_INCONNU'; end if;
+  if p_robot is null or p_robot not in ('keyestudio', 'maqueen', 'mecanum', 'mbot', 'rover') then raise exception 'ROBOT_INCONNU'; end if;
   if p_activite is null or p_activite not in ('sumo', 'libre', 'telecommande') then raise exception 'ROBOT_ACTIVITE'; end if;
   if p_projet is null or jsonb_typeof(p_projet) <> 'object' or coalesce(jsonb_typeof(p_projet -> 'header'), '') <> 'object'
      or coalesce(jsonb_typeof(p_projet -> 'text'), '') <> 'object' then raise exception 'ROBOT_INVALIDE'; end if;
