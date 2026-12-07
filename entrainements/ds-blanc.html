@@ -287,6 +287,7 @@ ol.plan{margin:6px 0 4px;padding-left:1.3em}ol.plan li{margin:.35em 0}
 </head>
 <body>
 <!-- Généré par si_papara_dsb.py : ne pas modifier à la main (les sujets sont dans ds/dsXXb.js). -->
+<!-- DS 04 blanc (bloc ds04b, à la fin du premier script) ajouté à la main le 7 décembre 2026 : ses sources ne sont pas dans le dépôt. -->
 <svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
   <defs>
     <marker id="m-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="m-k"/></marker>
@@ -1540,6 +1541,453 @@ if (typeof window !== "undefined"){
     REF: ds03b_REF, make: ds03b_make, tirage: ds03b_tirage, prep: "ds03",
     /* figure jointe à un signalement : le panneau (partie C), l'algorigramme (partie A), sinon rien */
     figure: (P, c, q) => (/^C/.test(q.n) ? ds03b_support(P) : /^A/.test(q.n) ? ds03b_algo(P) : null) });
+}
+
+
+/* ===== DS n° 4 BLANC · « Mouvement et transmission » : voiturette à bagages d'un hôtel de Moorea =====
+   Mêmes questions, même ordre et même barème que le DS 04 sur papier (chariot de mise à l'eau des va'a du club de
+   Papara), autre système et autres valeurs :
+   partie A, transmetteurs (vitesse exigée, réducteur à deux étages, moteur, conclusion sur l'exigence de vitesse) ;
+   partie B, cinématique (profil de vitesse en trapèze : nature des mouvements, accélérations, aires, durée, conclusions) ;
+   partie C, 2e loi de Newton (côte montée à vitesse constante : angle, composante du poids, force motrice, couple à
+   l'essieu puis au moteur avec le rendement, conclusion).
+   Ajouté à la main le 7 décembre 2026 (les sources ds/dsXXb.js ne sont pas dans le dépôt), dans le même format que le
+   DS 03 blanc : ds04b_make(P) construit le sujet, le corrigé, le barème et la couche interactive pour un jeu de valeurs P ;
+   le premier essai d'un élève prend les valeurs ds04b_REF, les suivants des valeurs tirées par ds04b_tirage. */
+const ds04b_REF = { Vk: 7.2, D: 500, Z1: 15, k1: 5, Z3: 12, k2: 6, Nmax: 2100, Nnom: 1800, Pn: 1000, Cd: 14,
+  t1: 3, tf: 4, amax: 0.6, L: 64, Tmax: 40, p: 10, m: 400, f: 80, eta: 0.9, Ak: 30 };
+
+/* nombre à s chiffres significatifs, virgule décimale, espace des milliers */
+function ds04b_n(x, s){
+  s = s || 3;
+  if (!isFinite(x)) return String(x);
+  if (x === 0) return "0";
+  const e = Math.floor(Math.log10(Math.abs(x)));
+  let d = Math.max(0, s - 1 - e), v = Math.abs(x).toFixed(d);
+  if (d > 0 && Math.floor(Math.log10(Number(v))) > e) v = Math.abs(x).toFixed(d - 1);
+  let [ip, fp] = v.split(".");
+  ip = ip.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  return (x < 0 ? "−" : "") + ip + (fp ? "," + fp : "");
+}
+const ds04b_i = (x) => (x < 0 ? "−" : "") + String(Math.abs(Math.round(x))).replace(/\B(?=(\d{3})+(?!\d))/g, " ");   /* entier : 2 100 */
+const ds04b_d = (x, dec) => (x < 0 ? "−" : "") + Math.abs(x).toFixed(dec).replace(".", ",");                                  /* donnée : 0,60 */
+const ds04b_r3 = (x) => Number(Number(x).toPrecision(3));
+/* données sans zéro inutile : 3 → « 3 », 2,5 → « 2,5 » ; 7,2 km/h → « 7,2 » */
+const ds04b_v = (x) => String(Math.round(x * 1000) / 1000).replace(".", ",");
+
+function ds04b_calc(P){
+  const V = P.Vk / 3.6, R = P.D / 2000, wr = V / R, Z2 = P.k1 * P.Z1, Z4 = P.k2 * P.Z3, k = P.k1 * P.k2, r = 1 / k;
+  const wm = wr * k, Nm = wm * 60 / (2 * Math.PI), Cn = ds04b_r3(P.Pn / (2 * Math.PI * P.Nnom / 60));
+  const a1 = V / P.t1, a3 = V / P.tf, d1 = V * P.t1 / 2, d3 = V * P.tf / 2, d2 = P.L - d1 - d3, dt2 = d2 / V, T = P.t1 + dt2 + P.tf;
+  const alr = Math.atan(P.p / 100), al = alr * 180 / Math.PI, Pw = P.m * 9.81, Px = Pw * Math.sin(alr), Fm = Px + P.f;
+  const Cr = Fm * R, Cm = Cr / (k * P.eta);
+  const eps = 1e-9;
+  return { V, R, wr, Z2, Z4, k, r, wm, Nm, Cn, a1, a3, d1, d3, d2, dt2, T, alr, al, Pw, Px, Fm, Cr, Cm,
+    ok11: Nm <= P.Nmax, ok12a: a1 <= P.amax + eps, ok12d: a3 <= P.amax + eps, ok13: T <= P.Tmax, ok14: Cm <= Cn };
+}
+/* valeurs retenues : conclusions nettes (pas de cas limite douteux), valeurs vraisemblables, courbe lisible */
+function ds04b_valide(P, c){
+  const loin = (x, ref, e) => Math.abs(x - ref) / ref >= e;
+  const okA = (a) => Math.abs(a - P.amax) < 1e-9 || loin(a, P.amax, 0.06);
+  return c.Nm >= 900 && c.Nm <= 4800 && loin(c.Nm, P.Nmax, 0.06) && c.Nm / P.Nmax >= 0.7 && c.Nm / P.Nmax <= 1.25
+    && okA(c.a1) && okA(c.a3) && c.a1 <= 1.5 && c.a3 <= 1.5
+    && c.d2 >= 5 * c.V && loin(c.T, P.Tmax, 0.06) && P.Tmax / c.T >= 0.75 && P.Tmax / c.T <= 1.35
+    && c.Cm / c.Cn >= 0.6 && c.Cm / c.Cn <= 1.5 && loin(c.Cm, c.Cn, 0.08) && c.Cm < 0.9 * P.Cd
+    && Math.abs(c.Cn * 1000 - Math.round(c.Cn * 1000)) < 1e-6;
+}
+function ds04b_tirage(rand){
+  const pick = (a) => a[Math.floor(rand() * a.length)];
+  for (let i = 0; i < 5000; i++){
+    const Nmax = pick([1500, 1800, 2000, 2100, 2400, 2800, 3000, 3200, 3600, 4000]);
+    const P = { Vk: pick([3.6, 4.5, 5.4, 6.3, 7.2, 9]), D: pick([300, 350, 400, 450, 500, 600]),
+      Z1: pick([12, 13, 14, 15]), k1: pick([4, 5, 6]), Z3: pick([12, 14, 15, 16]), k2: pick([4, 5, 6]),
+      Nmax, Nnom: Nmax - pick([200, 300, 400]), Pn: pick([400, 500, 600, 750, 1000, 1200]), Cd: 0,
+      t1: pick([2, 2.5, 3, 4, 5]), tf: pick([2, 2.5, 3, 4]), amax: pick([0.4, 0.5, 0.6, 0.8, 1]),
+      L: pick([40, 45, 50, 55, 60, 64, 70, 80]), Tmax: pick([25, 30, 35, 40, 45, 50, 60]),
+      p: pick([6, 8, 10, 12, 15]), m: pick([280, 300, 320, 350, 380, 400, 420, 450]), f: pick([40, 50, 60, 70, 80]),
+      eta: pick([0.8, 0.85, 0.9]), Ak: pick([20, 25, 30, 40]) };
+    const c = ds04b_calc(P);
+    P.Cd = Math.round(c.Cn * pick([2.5, 2.8, 3]) * 10) / 10;
+    if (ds04b_valide(P, c)) return P;
+  }
+  return Object.assign({}, ds04b_REF);
+}
+
+/* ---------- figures (mêmes classes que les autres DS blancs : thème clair et sombre) ---------- */
+const ds04b_svg = (vb, body, label) => `<svg viewBox="${vb}" role="img" aria-label="${esc(label)}">${body}</svg>`;
+const ds04b_fig = (svgHtml, caption, mw) => `<figure>${svgHtml.replace("<svg ", `<svg style="max-width:${mw}mm" `)}<figcaption>${caption}</figcaption></figure>`;
+const ds04b_sub = (b, i, apres) => `${b}<tspan dy="3" font-size="8.5">${i}</tspan><tspan dy="-3">${apres || ""}</tspan>`;
+
+/* Figure 1 : la réception, l'allée, la côte et les bungalows ; la voiturette chargée sur l'allée */
+function ds04b_site(P){
+  let s = "";
+  s += `<path d="M262 160 L360 122 L400 122 L400 196 L262 196 Z" class="v-body" style="stroke:none"/>` + ground(0, 262, 160);
+  s += `<polyline points="262,160 360,122 400,122" class="v-ink"/>`;
+  /* réception */
+  s += `<rect x="8" y="106" width="72" height="54" class="v-box"/>` + `<path d="M2 108 L44 82 L86 108 Z" class="v-body"/>`;
+  s += `<rect x="34" y="130" width="20" height="30" class="v-body"/>` + T(44, 124, "réception", "v-smb", "middle");
+  /* bungalow en haut de la côte */
+  s += `<rect x="366" y="104" width="26" height="18" class="v-box"/>` + `<path d="M360 105 L379 90 L398 105 Z" class="v-body"/>` + T(398, 82, "bungalows", "v-cap", "end");
+  /* voiturette : plateau, auvent, siège, conducteur, bagages */
+  s += L(134, 136, 134, 100, "v-thin") + L(178, 136, 178, 100, "v-thin") + `<rect x="128" y="95" width="56" height="6" rx="2" class="v-body"/>`;
+  s += `<rect x="140" y="122" width="24" height="14" rx="2" class="v-box"/>` + `<circle cx="152" cy="106" r="6" class="v-box"/>` + L(152, 112, 152, 124, "v-thin");
+  s += `<rect x="184" y="122" width="12" height="14" rx="1.5" class="v-box"/><rect x="197" y="117" width="13" height="19" rx="1.5" class="v-box"/>`;
+  s += `<rect x="126" y="136" width="88" height="11" rx="3" class="v-body"/>`;
+  s += `<circle cx="144" cy="150" r="10" class="v-wheel"/><circle cx="198" cy="150" r="10" class="v-wheel"/>`;
+  s += L(222, 112, 258, 112, "v-f", "f") + T(240, 104, "vers la côte", "v-ster", "middle");
+  /* cotes et repères */
+  s += L(86, 162, 86, 190, "v-dash") + L(262, 162, 262, 190, "v-dash") + cote(86, 262, 186, `allée horizontale : ${ds04b_i(P.L)} m`);
+  s += T(338, 168, `côte : pente de ${P.p} %`, "v-cap", "middle");
+  return ds04b_svg("0 68 400 128", s, `Une voiturette électrique chargée de bagages roule sur une allée horizontale de ${P.L} mètres, de la réception jusqu'au pied d'une côte de ${P.p} % qui monte vers les bungalows`);
+}
+
+/* Figure 2 : diagramme des exigences (SysML) */
+function ds04b_exig(P){
+  const reqs = [
+    ["Vitesse de déplacement", "1.1", `Rouler à ${ds04b_v(P.Vk)}\u00a0km/h, chargée, sur l'allée horizontale`],
+    ["Démarrer et freiner en douceur", "1.2", `Accélération et décélération de la voiturette chargée au plus égales à ${ds04b_d(P.amax, 2)}\u00a0m/s², pour que les bagages ne glissent pas`],
+    ["Durée du trajet", "1.3", `Relier la réception au pied de la côte (allée horizontale de ${P.L}\u00a0m) en moins de ${P.Tmax}\u00a0s, départ et arrivée à l'arrêt`],
+    ["Monter la côte", "1.4", `Monter la côte (pente de ${P.p}\u00a0%), chargée, à vitesse constante, sans dépasser le couple nominal du moteur`],
+    ["Autonomie", "1.5", `Faire au moins ${P.Ak} allers-retours entre la réception et les bungalows avec une seule charge de la batterie`]];
+  const box = (x, y, w, nom, id, txt, wrap) => {
+    const noms = Array.isArray(nom) ? nom : [nom], dy = 13 * (noms.length - 1);
+    const lignes = wrapTxt(`Text = "${txt}"`, wrap).map((l) => l.replace(/\u00a0/g, " ")), h = 50 + dy + 11.5 * lignes.length;
+    const s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" class="v-box"/>` + T(x + w / 2, y + 11, "«requirement»", "v-ster", "middle")
+      + multi(x + w / 2, y + 24, noms.map(String), "v-smb", "middle", 13) + L(x, y + 29 + dy, x + w, y + 29 + dy, "v-thin")
+      + T(x + 6, y + 41 + dy, `Id = "${id}"`, "v-sm") + multi(x + 6, y + 53 + dy, lignes, "v-sm", "start", 11.5);
+    return { s, h };
+  };
+  let s = "", y = 4;
+  const mid = [];
+  reqs.forEach((r) => { const b = box(160, y, 236, r[0], r[1], r[2], 43); s += b.s; mid.push(y + 18); y += b.h + 8; });
+  const H = y - 4, TXT = "Amener les clients et leurs bagages de la réception aux bungalows de la colline";
+  const NOM = ["Transporter", "les bagages"], h0 = box(4, 0, 128, NOM, "1", TXT, 21).h, py = Math.max(0, Math.round(H / 2 - h0 / 2));
+  s += box(4, py, 128, NOM, "1", TXT, 21).s;
+  const oy = py + 18, ox = 141;
+  s += L(132, oy, ox - 6, oy, "v-thin") + `<circle cx="${ox}" cy="${oy}" r="6" class="v-box"/>` + L(ox - 6, oy, ox + 6, oy, "v-thin") + L(ox, oy - 6, ox, oy + 6, "v-thin");
+  s += L(ox + 6, oy, 151, oy, "v-thin") + L(151, Math.min(mid[0], oy), 151, Math.max(mid[mid.length - 1], oy), "v-thin");
+  mid.forEach((m) => { s += L(151, m, 160, m, "v-thin"); });
+  return ds04b_svg(`0 0 400 ${H + 2}`, s, "Diagramme des exigences : l'exigence 1, transporter les bagages, est décomposée en vitesse de déplacement (1.1), démarrage et freinage en douceur (1.2), durée du trajet (1.3), montée de la côte (1.4) et autonomie (1.5)");
+}
+
+/* Figure 3 : diagramme de blocs internes (SysML) de la voiturette */
+function ds04b_ibd(){
+  const blk = (x, y, nom, lignes) => `<rect x="${x}" y="${y}" width="96" height="48" class="v-box"/>` + T(x + 48, y + 15, esc(nom) + " :", "v-smb", "middle") + multi(x + 48, y + 28, lignes, "v-sm", "middle", 11.5);
+  let s = `<rect x="4" y="4" width="362" height="252" class="v-thin"/>` + `<path d="M4 4 L196 4 L196 16 L188 24 L4 24" class="v-box"/>` + T(10, 18, "ibd [Bloc] Voiturette à bagages", "v-smb");
+  s += blk(12, 52, "commandes", ["Pédale et", "sélecteur"]) + blk(136, 52, "variateur", ["Variateur", "de vitesse"]) + blk(260, 52, "moteur", ["Moteur à", "courant continu"]);
+  s += blk(136, 128, "batterie", ["Batterie 48 V"]) + blk(260, 128, "réducteur", ["Réducteur à", "engrenages"]) + blk(260, 200, "essieu", ["Essieu et", "roues motrices"]);
+  s += L(108, 76, 134, 76, "v-thin", "k") + T(122, 46, "consignes", "v-ster", "middle");
+  s += L(232, 76, 258, 76, "v-thin", "k") + T(246, 46, "U, I", "v-ster", "middle");
+  s += L(184, 128, 184, 102, "v-thin", "k") + multi(190, 112, ["énergie", "électrique"], "v-ster", "start", 11);
+  s += L(308, 100, 308, 126, "v-thin", "k") + T(314, 117, ds04b_sub("C", "m", ", ω") + `<tspan dy="3" font-size="8.5">m</tspan>`, "v-ster");
+  s += L(308, 176, 308, 198, "v-thin", "k") + T(314, 191, ds04b_sub("C", "r", ", ω") + `<tspan dy="3" font-size="8.5">r</tspan>`, "v-ster");
+  /* port sur le cadre, action sur le sol (hors du système) */
+  s += L(356, 224, 361, 224, "v-thin", "k") + `<rect x="361" y="218" width="10" height="12" class="v-box"/>` + `<line x1="371" y1="224" x2="377" y2="224" class="v-inf" marker-end="url(#m-d)"/>`;
+  s += `<rect x="378" y="208" width="20" height="32" class="v-box" style="stroke-dasharray:4 3"/>` + T(388, 228, "sol", "v-ster", "middle") + T(388, 252, "F, V", "v-ster", "middle");
+  return ds04b_svg("0 0 400 260", s, "Diagramme de blocs internes : les commandes donnent les consignes au variateur ; la batterie de 48 volts alimente le variateur, qui alimente le moteur à courant continu ; le moteur entraîne le réducteur à engrenages, qui entraîne l'essieu des roues motrices ; les roues agissent sur le sol");
+}
+
+/* Figure 4 : caractéristiques (tableau, première colonne fusionnée par élément) */
+function ds04b_carac(P, c){
+  const g = [
+    ["Moteur à courant continu", [["Tension nominale", "48 V"], ["Puissance utile nominale", `${ds04b_i(P.Pn)} W`], ["Fréquence de rotation nominale", `${ds04b_i(P.Nnom)} tr/min`],
+      ["Fréquence de rotation maximale", `${ds04b_i(P.Nmax)} tr/min`], ["Couple nominal (disponible en permanence)", `${ds04b_n(c.Cn)} N·m`], ["Couple de démarrage (pendant 2 s au plus)", `${ds04b_d(P.Cd, 1)} N·m`]]],
+    ["Réducteur à engrenages", [["Nombres de dents des roues dentées", "figure 5"], ["Rendement η", ds04b_d(P.eta, 2)]]],
+    ["Roues motrices", [["Diamètre (elles roulent sans glisser)", `${ds04b_i(P.D)} mm`]]],
+    ["Voiturette chargée", [["Masse m (voiturette, conducteur et bagages)", `${ds04b_i(P.m)} kg`], ["Résistance au roulement f (allée et côte)", `${ds04b_i(P.f)} N`]]]];
+  const rows = g.map(([nom, l]) => l.map((x, i) => `<tr>${i ? "" : `<th scope="row" rowspan="${l.length}" style="text-align:left;vertical-align:middle">${nom}</th>`}<td>${x[0]}</td><td style="text-align:center;white-space:nowrap">${x[1].replace(/ (?=[^ ]+$)/, "&nbsp;")}</td></tr>`).join("")).join("");
+  return `<figure><div class="table-defil"><table class="t" style="width:100%;font-size:9pt"><thead><tr><th style="width:30%">Élément</th><th>Caractéristique</th><th style="width:22%">Valeur</th></tr></thead><tbody>${rows}</tbody></table></div><figcaption>Figure 4 – Caractéristiques de la voiturette et de ses constituants</figcaption></figure>`;
+}
+
+/* Figure 5 : schéma cinématique du réducteur à deux étages */
+function ds04b_red(P){
+  const c = ds04b_calc(P), arbre = (x1, y, x2) => `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" class="v-ink" style="stroke-width:2.6"/>`;
+  const roue = (x, cy, r) => `<rect x="${x - 6}" y="${cy - r}" width="12" height="${2 * r}" class="v-body"/>` + L(x - 10, cy - r, x + 10, cy - r, "v-ink") + L(x - 10, cy + r, x + 10, cy + r, "v-ink");
+  const piv = (x, y) => `<rect x="${x - 5}" y="${y - 8}" width="10" height="16" class="v-box"/>` + L(x - 8, y - 8, x + 8, y - 8, "v-thin") + L(x - 8, y + 8, x + 8, y + 8, "v-thin");
+  const y1 = 48, y2 = 108, y3 = 172;
+  let s = `<rect x="136" y="14" width="208" height="216" class="v-dash"/>` + T(338, 28, "carter du réducteur", "v-ster", "end");
+  s += `<rect x="6" y="30" width="62" height="36" class="v-box"/>` + T(37, 52, "Moteur", "v-smb", "middle");
+  s += arbre(68, y1, 196) + arbre(150, y2, 330) + arbre(270, y3, 384) + L(384, y3, 398, y3, "v-f", "f");
+  s += piv(150, y1) + piv(158, y2) + piv(324, y2) + piv(278, y3) + piv(330, y3);
+  s += roue(180, y1, 12) + roue(180, y2, 48) + roue(300, y2, 14) + roue(300, y3, 50);
+  s += T(196, 42, ds04b_sub("Z", "1", ` = ${P.Z1} dents`), "v-smb") + T(196, 56, "(pignon moteur)", "v-ster");
+  s += T(196, 150, ds04b_sub("Z", "2", ` = ${c.Z2} dents`), "v-smb");
+  s += T(286, 88, ds04b_sub("Z", "3", ` = ${P.Z3} dents`), "v-smb", "end");
+  s += T(286, 214, ds04b_sub("Z", "4", ` = ${c.Z4} dents`), "v-smb", "end");
+  s += T(74, 40, "arbre moteur", "v-ster") + T(244, 102, "arbre intermédiaire", "v-ster", "middle");
+  s += multi(398, 150, ["vers l'essieu", "des roues"], "v-ster", "end", 11);
+  return ds04b_svg("0 8 400 228", s, `Réducteur à deux étages : pignon moteur de ${P.Z1} dents engrenant avec une roue de ${c.Z2} dents ; sur l'arbre intermédiaire, pignon de ${P.Z3} dents engrenant avec la roue de ${c.Z4} dents de l'essieu des roues motrices`);
+}
+
+/* Figure 6 : profil de vitesse (trapèze), axe du temps interrompu pendant la phase 2 ; o.aires : aires du corrigé */
+function ds04b_vt(P, o){
+  o = o || {};
+  const c = ds04b_calc(P), V = c.V;
+  const X0 = 46, Y0 = 176, kx = 20, S1 = Math.min(8, Math.ceil(P.t1) + 3), xb0 = X0 + S1 * kx, xb1 = xb0 + 26;
+  const X = (t) => X0 + t * kx, X2 = (dt) => xb1 + (dt + 2) * kx;          /* dt = t − t2 sur le second tronçon */
+  const vmax = Math.ceil(V * 1.3 * 2) / 2, ky = 128 / vmax, Y = (v) => Y0 - v * ky, pasG = vmax <= 2 ? 0.25 : 0.5;
+  const fin = P.tf + 1.5;
+  let s = "";
+  for (let v = pasG; v <= vmax + 1e-9; v += pasG) s += L(X0, Y(v), xb0, Y(v), "v-grid") + L(xb1, Y(v), X2(fin), Y(v), "v-grid");
+  for (let t = 1; t <= S1; t++) s += L(X(t), Y0, X(t), Y(vmax), "v-grid");
+  for (let dt = -2; dt <= fin + 1e-9; dt += 1) s += L(X2(dt), Y0, X2(dt), Y(vmax), "v-grid");
+  if (o.aires){
+    s += `<path d="M${X(0)} ${Y0} L${X(P.t1)} ${Y(V)} L${X(P.t1)} ${Y0} Z" style="fill:var(--accent);fill-opacity:.16"/>`;
+    s += `<path d="M${X(P.t1)} ${Y(V)} L${xb0} ${Y(V)} L${xb0} ${Y0} L${X(P.t1)} ${Y0} Z M${xb1} ${Y(V)} L${X2(0)} ${Y(V)} L${X2(0)} ${Y0} L${xb1} ${Y0} Z" style="fill:var(--coulomb);fill-opacity:.12"/>`;
+    s += `<path d="M${X2(0)} ${Y(V)} L${X2(P.tf)} ${Y0} L${X2(0)} ${Y0} Z" style="fill:var(--accent);fill-opacity:.16"/>`;
+  }
+  s += L(X0, Y0, xb0, Y0, "v-ink") + L(xb1, Y0, X2(fin) + 14, Y0, "v-ink", "k") + L(X0, Y0, X0, Y(vmax) - 16, "v-ink", "k");
+  [xb0, xb1].forEach((x) => { s += L(x - 4, Y0 + 6, x + 4, Y0 - 6, "v-ink"); });
+  for (let v = 0; v <= vmax + 1e-9; v += 0.5) s += L(X0 - 4, Y(v), X0, Y(v), "v-ink") + T(X0 - 7, Y(v) + 4, ds04b_d(v, 1), "v-sm", "end");
+  for (let t = 0; t <= S1; t++) s += L(X(t), Y0, X(t), Y0 + 4, "v-ink") + T(X(t), Y0 + 15, String(t), "v-sm", "middle");
+  for (let dt = -2; dt <= fin + 1e-9; dt += 1) s += L(X2(dt), Y0, X2(dt), Y0 + 4, "v-ink");
+  s += `<polyline points="${X0},${Y0} ${X(P.t1)},${Y(V).toFixed(1)} ${xb0},${Y(V).toFixed(1)}" class="v-curve"/>`;
+  s += L(xb0 + 5, Y(V) + 6, xb0 + 11, Y(V) - 6, "v-ink") + L(xb1 - 11, Y(V) + 6, xb1 - 5, Y(V) - 6, "v-ink");
+  s += `<polyline points="${xb1},${Y(V).toFixed(1)} ${X2(0)},${Y(V).toFixed(1)} ${X2(P.tf)},${Y0} ${X2(fin)},${Y0}" class="v-curve"/>`;
+  s += L(X(P.t1), Y(V), X(P.t1), Y0, "v-dash") + T(X(P.t1) + 4, Y0 - 6, ds04b_sub("t", "1"), "v-smb");
+  s += L(X2(0), Y(V), X2(0), Y0, "v-dash") + T(X2(0), Y0 + 15, ds04b_sub("t", "2"), "v-smb", "middle") + T(X2(P.tf), Y0 + 15, "T", "v-smb", "middle");
+  s += L(X2(0), Y0 + 20, X2(0), Y0 + 34, "v-dash") + L(X2(P.tf), Y0 + 20, X2(P.tf), Y0 + 34, "v-dash") + cote(X2(0), X2(P.tf), Y0 + 30, `${ds04b_v(P.tf)} s`);
+  s += T(X0 + 2, Y(vmax) - 20, "v (m/s)", "v-cap") + T(X2(fin) + 14, Y0 - 8, "t (s)", "v-cap", "end");
+  const ph = Y(vmax) - 5;
+  s += T((X(0) + X(P.t1)) / 2, ph, "phase 1", "v-ster", "middle") + T((xb0 + xb1) / 2, ph, "phase 2", "v-ster", "middle") + T((X2(0) + X2(P.tf)) / 2, ph, "phase 3", "v-ster", "middle");
+  if (o.aires){
+    s += T(X(P.t1 * 2 / 3), Y0 - 6, ds04b_sub("d", "1", " = " + ds04b_n(c.d1)), "v-smb", "middle");
+    s += T((X(P.t1) + xb0) / 2, Y(V / 2), ds04b_sub("d", "2", " = " + ds04b_n(c.d2)), "v-smb", "middle");
+    s += T(X2(P.tf / 3), Y0 - 6, ds04b_sub("d", "3", " = " + ds04b_n(c.d3)), "v-smb", "middle");
+  }
+  return ds04b_svg(`0 ${Y(vmax) - 34} 400 ${Y0 + 46 - (Y(vmax) - 34)}`, s, `Profil de vitesse : la vitesse passe de 0 à ${ds04b_n(V)} mètres par seconde en ${ds04b_v(P.t1)} secondes (phase 1), reste constante (phase 2, axe du temps interrompu), puis redescend à 0 en ${ds04b_v(P.tf)} secondes, de t2 à T (phase 3)`);
+}
+
+/* Figure 7 : forces exercées sur la voiturette chargée qui monte la côte (modèle plan) */
+function ds04b_forces(P){
+  const th = Math.min(Math.atan(P.p / 100) * 2.2, 0.42), cx = 30, cy = 200;
+  const rot = (x, y) => { const dx = x - cx, dy = y - cy; return [cx + dx * Math.cos(th) + dy * Math.sin(th), cy - dx * Math.sin(th) + dy * Math.cos(th)]; };
+  const f1 = (v) => v.toFixed(1);
+  let s = `<g transform="rotate(${(-deg(th)).toFixed(2)} ${cx} ${cy})">` + ground(cx, 400, cy);
+  s += `<rect x="150" y="138" width="124" height="46" rx="6" class="v-body"/>` + T(176, 166, "voiturette", "v-ster", "middle");
+  s += `<circle cx="174" cy="190" r="10" class="v-wheel"/><circle cx="250" cy="190" r="10" class="v-wheel"/></g>`;
+  s += L(cx, cy, cx + 175, cy, "v-dash") + `<path d="M${cx + 110} ${cy} A110 110 0 0 0 ${f1(cx + 110 * Math.cos(th))} ${f1(cy - 110 * Math.sin(th))}" class="v-cote"/>` + T(cx + 118, cy - 7, "α", "v-lab");
+  const [gx, gy] = rot(212, 161);
+  s += gSym(gx, gy) + T(gx + 9, gy - 8, "G", "v-lab s");
+  s += L(gx, gy + 8, gx, gy + 66, "v-f", "f") + T(gx - 8, gy + 62, "P", "v-lab", "end");
+  const nx = gx - 58 * Math.sin(th), ny = gy - 58 * Math.cos(th);
+  s += L(gx, gy, nx, ny, "v-n", "a") + T(nx - 6, ny + 4, "N", "v-lab", "end");
+  const [fa, fb] = rot(274, 161), [fc, fd] = rot(336, 161);
+  s += L(fa, fb, fc, fd, "v-t", "c") + T(fc - 4, fd - 12, "F", "v-lab");
+  const [ra, rb] = rot(150, 161), [rc, rd] = rot(116, 161);
+  s += L(ra, rb, rc, rd, "v-f", "f") + T(rc + 2, rd - 10, "f", "v-lab", "end");
+  const [xa, xb] = rot(224, 224), [xc, xd] = rot(318, 224);
+  s += L(xa, xb, xc, xd, "v-thin", "k") + T(xc + 6, xd + 5, "x", "v-lab") + T((xa + xc) / 2 + 10, (xb + xd) / 2 + 22, "sens de la montée", "v-ster", "middle");
+  s += T(398, 234, "angle exagéré ; flèches sans échelle", "v-ster", "end");
+  return ds04b_svg("0 40 400 200", s, "Voiturette chargée sur la côte, d'angle alpha : poids P appliqué en G, vertical vers le bas ; action normale N de la côte, perpendiculaire à la côte ; force motrice F parallèle à la côte, vers le haut ; résistance au roulement f parallèle à la côte, vers le bas ; axe x parallèle à la côte, dans le sens de la montée");
+}
+
+/* options d'une liste dans un ordre fixé par les valeurs du sujet (la bonne réponse n'est pas toujours la première) */
+function ds04b_ordre(options, bonne, graine){
+  const k = ((graine % options.length) + options.length) % options.length;
+  const o = options.slice(k).concat(options.slice(0, k));
+  return { options: o, bonne: o.indexOf(options[bonne]) };
+}
+
+function ds04b_make(P){
+  const c = ds04b_calc(P), n = ds04b_n, d = ds04b_d, I = ds04b_i, vv = ds04b_v;
+  const nb = (id, lab, unite, val, extra) => Object.assign({ id, type: "nombre", lab, unite, val }, extra || {});
+  const CH = (id, lab, o) => ({ id, type: "choix", lab, options: o.options, bonne: o.bonne });
+  const U = (x, u) => `${n(x)}&nbsp;${u}`;
+  const graine = Math.round(P.L + P.m + P.Nmax / 100 + P.Z1 + P.p);
+  const NAT = ["rectiligne uniforme", "rectiligne uniformément accéléré", "rectiligne uniformément décéléré", "immobile"];
+  const Q = [];
+
+  /* ---------------- Partie A ---------------- */
+  Q.push({ n: "A.1", pts: 1.5, notion: "meca-transmission", etape: 2, quoi: "vitesse exigée en m/s ; roue qui roule sans glisser : V = R·ω",
+    q: `<p>Relever, dans la figure 2, la vitesse V que la voiturette chargée doit atteindre sur l'allée, puis l'exprimer en m/s. En déduire la vitesse angulaire ω<sub>r</sub> des roues motrices, qui roulent sans glisser (figure 4).</p>`,
+    rep: `<p>Exigence 1.1 : V = ${vv(P.Vk)} km/h, soit ${F(`V = ${FRAC(vv(P.Vk), "3,6")} = ${U(c.V, "m/s")}`)}.</p><p>Roues de diamètre ${I(P.D)} mm : rayon ${F(`R = ${d(c.R, 3)} m`)}. Roulement sans glissement : ${F("V = R·ω<sub>r</sub>")}, donc ${F(`ω<sub>r</sub> = ${FRAC("V", "R")} = ${FRAC(n(c.V), d(c.R, 3))} = ${U(c.wr, "rad/s")}`)}.</p>`,
+    ind: [
+      { t: `V = ${vv(P.Vk)} km/h = ${n(c.V)} m/s`, p: 0.5, champs: ["V"] },
+      { t: `ω_r = V / R = ${n(c.wr)} rad/s (rayon en mètres)`, p: 1, champs: ["wr"] }],
+    champs: [nb("V", "V", "m/s", c.V), nb("wr", "ω<sub>r</sub>", "rad/s", c.wr)],
+    err: `multiplier par 3,6 (${n(P.Vk * 3.6)} m/s) ; prendre le diamètre à la place du rayon (${n(c.V / (P.D / 1000))} rad/s) ; laisser le rayon en millimètres.` });
+
+  Q.push({ n: "A.2", pts: 1.5, notion: "meca-transmission", etape: 1, quoi: "rapport d'un train d'engrenages : dents menantes sur dents menées",
+    q: `<p>À l'aide de la figure 5, montrer que le rapport de transmission r = N<sub>sortie</sub> / N<sub>entrée</sub> du réducteur vaut r = 1/${c.k} : donner le produit des nombres de dents des roues menantes, puis celui des roues menées. Donner ensuite r sous la forme d'un nombre décimal, et dire si ce mécanisme est un réducteur.</p>`,
+    rep: `<p>Deux étages en série : le rapport global est le produit des rapports des étages, chacun égal à ${FRAC("Z<sub>menante</sub>", "Z<sub>menée</sub>")}. Les roues menantes sont le pignon moteur (Z<sub>1</sub>) et le pignon de l'arbre intermédiaire (Z<sub>3</sub>) ; les roues menées sont Z<sub>2</sub> et Z<sub>4</sub> :</p><p>${F(`r = ${FRAC("Z<sub>1</sub> · Z<sub>3</sub>", "Z<sub>2</sub> · Z<sub>4</sub>")} = ${FRAC(`${P.Z1} × ${P.Z3}`, `${c.Z2} × ${c.Z4}`)} = ${FRAC(I(P.Z1 * P.Z3), I(c.Z2 * c.Z4))} = ${FRAC("1", c.k)}`)}, soit <b>r ≈ ${n(c.r)}</b>.</p><p>r &lt; 1 : l'essieu tourne ${c.k} fois moins vite que le moteur, c'est un <b>réducteur</b>.</p>`,
+    ind: [
+      { t: `Z_1·Z_3 = ${I(P.Z1 * P.Z3)} (menantes) et Z_2·Z_4 = ${I(c.Z2 * c.Z4)} (menées)`, p: 0.5, champs: ["pm", "pn"], partiel: true },
+      { t: `r = 1/${c.k} ≈ ${n(c.r)}`, p: 0.5, champs: ["r"] },
+      { t: "r < 1 : réducteur", p: 0.5, champs: ["red"] }],
+    champs: [nb("pm", "Z<sub>1</sub> × Z<sub>3</sub> (roues menantes)", "", P.Z1 * P.Z3, { abs: 0 }), nb("pn", "Z<sub>2</sub> × Z<sub>4</sub> (roues menées)", "", c.Z2 * c.Z4, { abs: 0 }),
+      nb("r", "r (nombre décimal)", "", c.r),
+      CH("red", "Ce mécanisme est…", ds04b_ordre(["un réducteur : r < 1, l'essieu tourne moins vite que le moteur", "un multiplicateur : r > 1, l'essieu tourne plus vite que le moteur", "ni l'un ni l'autre : r = 1, l'essieu tourne comme le moteur"], 0, graine))],
+    err: `inverser le rapport (r = ${c.k}) ; associer les mauvaises roues, par exemple ${FRAC(`${P.Z1} × ${c.Z4}`, `${c.Z2} × ${P.Z3}`)} ; ne garder qu'un étage (1/${P.k1}).` });
+
+  Q.push({ n: "A.3", pts: 2, notion: "meca-transmission", etape: 2, quoi: "remonter la chaîne jusqu'au moteur ; rad/s et tr/min",
+    q: `<p>En déduire la vitesse angulaire ω<sub>m</sub> que le moteur doit atteindre pour que la voiturette roule à la vitesse V, puis sa fréquence de rotation N<sub>m</sub>, en tr/min.</p>`,
+    rep: `<p>Le moteur est à l'entrée du réducteur : ${F("ω<sub>r</sub> = r·ω<sub>m</sub>")}, donc ${F(`ω<sub>m</sub> = ${FRAC("ω<sub>r</sub>", "r")} = ${c.k} × ${n(c.wr)} = ${U(c.wm, "rad/s")}`)}.</p><p>${F(`N<sub>m</sub> = ${FRAC("60 · ω<sub>m</sub>", "2π")} = ${FRAC(`60 × ${n(c.wm)}`, "2π")} = ${U(c.Nm, "tr/min")}`)}.</p>`,
+    ind: [
+      { t: `ω_m = ω_r / r = ${n(c.wm)} rad/s (le moteur tourne plus vite que les roues)`, p: 1, champs: ["wm"] },
+      { t: `N_m = 60·ω_m / (2π) = ${n(c.Nm)} tr/min`, p: 1, champs: ["Nm"] }],
+    champs: [nb("wm", "ω<sub>m</sub>", "rad/s", c.wm), nb("Nm", "N<sub>m</sub>", "tr/min", c.Nm)],
+    err: `multiplier par r au lieu de diviser (${n(c.wr * c.r)} rad/s) ; s'arrêter à la fréquence de rotation des roues (${n(c.wr * 60 / (2 * Math.PI))} tr/min) ; convertir à l'envers (${n(c.wm * 2 * Math.PI / 60)}).` });
+
+  const o11 = ds04b_ordre(["satisfaite : le moteur peut atteindre la fréquence de rotation nécessaire", "non satisfaite : le moteur ne peut pas atteindre la fréquence de rotation nécessaire", "satisfaite : le réducteur augmente la fréquence de rotation du moteur"], c.ok11 ? 0 : 1, graine + 1);
+  Q.push({ n: "A.4", pts: 2, notion: "meca-transmission", etape: 3, quoi: "conclure sur une exigence : valeur nécessaire, valeur disponible, comparaison",
+    q: `<p>À l'aide de la figure 4, conclure : le moteur choisi permet-il de satisfaire l'exigence 1.1 ? Rédiger la réponse en citant les deux valeurs comparées.</p>`,
+    rep: `<p>Pour rouler à ${vv(P.Vk)} km/h, le moteur doit tourner à ${U(c.Nm, "tr/min")}. Sa fréquence de rotation maximale est de ${I(P.Nmax)}&nbsp;tr/min (figure 4) : ${n(c.Nm)} ${c.ok11 ? "&lt;" : "&gt;"} ${I(P.Nmax)}. `
+      + (c.ok11 ? "Le moteur peut atteindre la fréquence de rotation nécessaire : <b>l'exigence 1.1 est satisfaite</b>.</p>"
+        : "Le moteur ne peut pas atteindre la fréquence de rotation nécessaire : <b>l'exigence 1.1 n'est pas satisfaite</b>. Il faudrait un réducteur qui réduit moins (r plus proche de 1), des roues plus grandes ou un moteur plus rapide.</p>"),
+    ind: [
+      { t: `Exigence 1.1 ${c.ok11 ? "satisfaite" : "non satisfaite"}`, p: 0.5, champs: ["c11"] },
+      { t: `Fréquence de rotation nécessaire citée (environ ${n(c.Nm)} tr/min)`, p: 0.5 },
+      { t: `Fréquence de rotation maximale du moteur citée (${I(P.Nmax)} tr/min)`, p: 0.5 },
+      { t: "Les deux fréquences de rotation comparées, dans la même unité", p: 0.5 }],
+    champs: [CH("c11", "L'exigence 1.1 est…", o11)],
+    texte: "Conclusion sur l'exigence 1.1 : cite la fréquence de rotation nécessaire et celle du moteur, puis compare-les.",
+    err: "conclure sans citer de valeurs ; comparer des rad/s à des tr/min ; comparer la fréquence de rotation des roues à celle du moteur." });
+
+  /* ---------------- Partie B ---------------- */
+  const nat = (bonne) => ({ options: NAT, bonne });
+  Q.push({ n: "B.1", pts: 1, notion: "meca-cinematique", etape: 1, quoi: "lire une courbe de vitesse : nommer le mouvement de chaque phase",
+    q: `<p>Donner la nature du mouvement de la voiturette pendant chacune des trois phases (figure 6).</p>`,
+    rep: `<p>L'allée est droite : la trajectoire est <b>rectiligne</b>. Phase 1 : la vitesse croît en ligne droite, mouvement <b>rectiligne uniformément accéléré</b>. Phase 2 : vitesse constante, mouvement <b>rectiligne uniforme</b>. Phase 3 : la vitesse décroît en ligne droite jusqu'à l'arrêt, mouvement <b>rectiligne uniformément décéléré</b> (ou ralenti).</p>`,
+    ind: [
+      { t: "Phase 1 : rectiligne uniformément accéléré", p: 0.25, champs: ["n1"] },
+      { t: "Phase 2 : rectiligne uniforme", p: 0.25, champs: ["n2"] },
+      { t: "Phase 3 : rectiligne uniformément décéléré", p: 0.25, champs: ["n3"] },
+      { t: "Trajectoire rectiligne (allée droite)", p: 0.25, frac: (rep) => { const v = (rep && rep.v) || {}; return ["n1", "n2", "n3"].filter((k) => v[k] != null && v[k] !== "" && Number(v[k]) !== 3).length / 3; } }],
+    champs: [CH("n1", "Phase 1 : mouvement", nat(1)), CH("n2", "Phase 2 : mouvement", nat(0)), CH("n3", "Phase 3 : mouvement", nat(2))],
+    err: "répondre « immobile » pour la phase 2, parce que la courbe est horizontale : la vitesse est constante, pas nulle ; confondre accéléré et décéléré." });
+
+  const lim = d(P.amax, 2), cmpA = (a) => (Math.abs(a - P.amax) < 1e-9 ? "=" : a < P.amax ? "&lt;" : "&gt;");
+  const b12 = c.ok12a && c.ok12d ? 0 : !c.ok12a && c.ok12d ? 1 : c.ok12a ? 2 : 3;
+  const egal = [c.a1, c.a3].some((a) => Math.abs(a - P.amax) < 1e-9);
+  const phrase12 = b12 === 0 ? `${n(c.a1)} ${cmpA(c.a1)} ${lim} et ${n(c.a3)} ${cmpA(c.a3)} ${lim} : ni l'accélération ni la décélération ne dépassent la limite, <b>l'exigence 1.2 est satisfaite</b>${egal ? " (une valeur égale à la limite est acceptée : « au plus » ; mais il n'y a plus aucune marge)" : ""}.`
+    : b12 === 1 ? `${n(c.a1)} &gt; ${lim} : l'accélération dépasse la limite, <b>l'exigence 1.2 n'est pas satisfaite</b> (la décélération, ${U(c.a3, "m/s²")}, ${cmpA(c.a3) === "=" ? "est égale à la limite" : "reste sous la limite"}). Il faudrait démarrer plus doucement : allonger la phase 1.`
+    : b12 === 2 ? `${n(c.a1)} ${cmpA(c.a1)} ${lim}, mais ${n(c.a3)} &gt; ${lim} : la décélération dépasse la limite, <b>l'exigence 1.2 n'est pas satisfaite</b>. Il faudrait freiner plus doucement : allonger la phase 3.`
+    : `${n(c.a1)} &gt; ${lim} et ${n(c.a3)} &gt; ${lim} : l'accélération et la décélération dépassent la limite, <b>l'exigence 1.2 n'est pas satisfaite</b>. Il faudrait allonger les phases 1 et 3.`;
+  Q.push({ n: "B.2", pts: 2, notion: "meca-cinematique", etape: 2, quoi: "pente d'une courbe de vitesse : l'accélération ; comparer à une limite",
+    q: `<p>Déterminer l'accélération a<sub>1</sub> de la voiturette pendant la phase 1, puis sa décélération a<sub>3</sub> pendant la phase 3 (valeur positive). Vérifier l'exigence 1.2 (figure 2).</p>`,
+    rep: `<p>L'accélération est la pente de la courbe v(t). Phase 1 : la vitesse passe de 0 à ${n(c.V)} m/s en ${vv(P.t1)} s : ${F(`a<sub>1</sub> = ${FRAC(`${n(c.V)} − 0`, `${vv(P.t1)} − 0`)} = ${U(c.a1, "m/s²")}`)}.</p><p>Phase 3 : la vitesse passe de ${n(c.V)} m/s à 0 en ${vv(P.tf)} s : ${F(`a<sub>3</sub> = ${FRAC(n(c.V), vv(P.tf))} = ${U(c.a3, "m/s²")}`)} (décélération).</p><p>Exigence 1.2 : au plus ${lim} m/s². ${phrase12}</p>`,
+    ind: [
+      { t: `a_1 = Δv / Δt = ${n(c.a1)} m/s² (pente de v(t))`, p: 1, champs: ["a1"] },
+      { t: `a_3 = ${n(c.a3)} m/s²`, p: 0.5, champs: ["a3"] },
+      { t: `Exigence 1.2 ${b12 === 0 ? "satisfaite" : "non satisfaite"}`, p: 0.5, champs: ["c12"] }],
+    champs: [nb("a1", "a<sub>1</sub>", "m/s²", c.a1), nb("a3", "a<sub>3</sub> (valeur positive)", "m/s²", c.a3),
+      CH("c12", "L'exigence 1.2 est…", { options: ["satisfaite : l'accélération et la décélération ne dépassent pas la limite", "non satisfaite : l'accélération dépasse la limite", "non satisfaite : la décélération dépasse la limite", "non satisfaite : l'accélération et la décélération dépassent la limite"], bonne: b12 })],
+    err: "diviser la vitesse par un instant (t<sub>2</sub> ou T) au lieu de la durée du freinage ; conclure « non satisfaite » quand une valeur est égale à la limite (« au plus » accepte l'égalité) ; écrire m/s au lieu de m/s²." });
+
+  Q.push({ n: "B.3", pts: 2, notion: "meca-cinematique", etape: 2, quoi: "aire sous une courbe de vitesse : la distance parcourue",
+    q: `<p>Déterminer les distances d<sub>1</sub> et d<sub>3</sub> parcourues pendant les phases 1 et 3. En déduire la distance d<sub>2</sub> parcourue à vitesse constante pendant le trajet de ${I(P.L)} m.</p>`,
+    rep: `<p>La distance parcourue est l'aire sous la courbe v(t). Phase 1 (triangle) : ${F(`d<sub>1</sub> = ½ × ${vv(P.t1)} × ${n(c.V)} = ${U(c.d1, "m")}`)}. Phase 3 (triangle) : ${F(`d<sub>3</sub> = ½ × ${vv(P.tf)} × ${n(c.V)} = ${U(c.d3, "m")}`)}.</p><p>Le trajet complet fait ${I(P.L)} m : ${F(`d<sub>2</sub> = ${I(P.L)} − ${n(c.d1)} − ${n(c.d3)} = ${U(c.d2, "m")}`)}.</p>`
+      + `<figure>${ds04b_vt(P, { aires: true }).replace("<svg ", '<svg style="max-width:120mm" ')}<figcaption>Les aires sous la courbe : les distances parcourues</figcaption></figure>`,
+    ind: [
+      { t: `d_1 = ½·V·t_1 = ${n(c.d1)} m (aire du triangle)`, p: 1, champs: ["d1"] },
+      { t: `d_3 = ${n(c.d3)} m`, p: 0.5, champs: ["d3"] },
+      { t: `d_2 = L − d_1 − d_3 = ${n(c.d2)} m`, p: 0.5, champs: ["d2"] }],
+    champs: [nb("d1", "d<sub>1</sub>", "m", c.d1), nb("d3", "d<sub>3</sub>", "m", c.d3), nb("d2", "d<sub>2</sub>", "m", c.d2)],
+    err: `oublier le ½ des triangles (${n(2 * c.d1)} m et ${n(2 * c.d3)} m) ; prendre d<sub>2</sub> = ${I(P.L)} m ; calculer V × t sur une phase où la vitesse varie.` });
+
+  const o13 = ds04b_ordre(["satisfaite : le trajet dure moins longtemps que la durée exigée", "non satisfaite : le trajet dure plus longtemps que la durée exigée"], c.ok13 ? 0 : 1, graine + 2);
+  Q.push({ n: "B.4", pts: 2, notion: "meca-cinematique", etape: 3, quoi: "durée d'un mouvement uniforme, durée totale, conclusion rédigée",
+    q: `<p>Déterminer la durée de la phase 2, puis la durée totale T du trajet. Conclure vis-à-vis de l'exigence 1.3 : rédiger la réponse en citant les deux valeurs comparées.</p>`,
+    rep: `<p>Phase 2 : mouvement uniforme, ${F("d<sub>2</sub> = V · Δt<sub>2</sub>")}, donc ${F(`Δt<sub>2</sub> = ${FRAC("d<sub>2</sub>", "V")} = ${FRAC(n(c.d2), n(c.V))} = ${U(c.dt2, "s")}`)} (le freinage commence à t<sub>2</sub> = ${n(P.t1 + c.dt2)} s).</p><p>${F(`T = ${vv(P.t1)} + ${n(c.dt2)} + ${vv(P.tf)} = ${U(c.T, "s")}`)}.</p><p>La voiturette relie la réception au pied de la côte en ${U(c.T, "s")}, ${c.ok13 ? "moins" : "plus"} que les ${I(P.Tmax)}&nbsp;s exigées : <b>l'exigence 1.3 ${c.ok13 ? "est" : "n'est pas"} satisfaite</b>.${c.ok13 ? "" : " Il faudrait rouler plus vite sur l'allée, ou démarrer et freiner plus franchement, dans la limite de l'exigence 1.2."}</p>`,
+    ind: [
+      { t: `Δt_2 = d_2 / V = ${n(c.dt2)} s`, p: 0.75, champs: ["dt2"] },
+      { t: `T = ${n(c.T)} s`, p: 0.5, champs: ["T"] },
+      { t: `Exigence 1.3 ${c.ok13 ? "satisfaite" : "non satisfaite"}`, p: 0.25, champs: ["c13"] },
+      { t: `Conclusion rédigée : la durée du trajet (environ ${n(c.T)} s) comparée à la durée exigée (${I(P.Tmax)} s)`, p: 0.5 }],
+    champs: [nb("dt2", "Durée de la phase 2", "s", c.dt2), nb("T", "T", "s", c.T), CH("c13", "L'exigence 1.3 est…", o13)],
+    texte: "Conclusion sur l'exigence 1.3 : cite la durée du trajet et la durée exigée, puis compare-les.",
+    err: `calculer T = ${I(P.L)} / ${n(c.V)} = ${n(P.L / c.V)} s, comme si la voiturette roulait à ${n(c.V)} m/s dès le départ ; donner t<sub>2</sub> = ${n(P.t1 + c.dt2)} s comme durée de la phase 2 ; conclure sans citer les deux durées.` });
+
+  /* ---------------- Partie C ---------------- */
+  Q.push({ n: "C.1", pts: 1, notion: "phy-newton", etape: 1, quoi: "vitesse constante : accélération nulle, donc somme des forces nulle",
+    q: `<p>La voiturette monte la côte à vitesse constante. Donner la nature de son mouvement et son accélération, puis, à l'aide de la 2<sup>e</sup> loi de Newton, la somme des forces qui s'exercent sur elle.</p>`,
+    rep: `<p>La voiturette monte en ligne droite à vitesse constante : mouvement <b>rectiligne uniforme</b>, accélération <b>nulle</b> (a = 0). 2<sup>e</sup> loi de Newton : ${F("ΣF = m·a = 0")} : <b>la somme des forces est nulle</b> (somme vectorielle de P, N, F et f).</p>`,
+    ind: [
+      { t: "Mouvement rectiligne uniforme", p: 0.25, champs: ["mv"] },
+      { t: "Accélération nulle (a = 0)", p: 0.25, champs: ["acc"] },
+      { t: "ΣF = m·a = 0 : somme des forces nulle", p: 0.5, champs: ["sf"] }],
+    champs: [CH("mv", "Mouvement", { options: NAT.slice(0, 3), bonne: 0 }),
+      CH("acc", "Accélération", ds04b_ordre(["nulle", "dirigée vers le haut de la côte", "dirigée vers le bas de la côte"], 0, graine + 3)),
+      CH("sf", "Somme des forces", ds04b_ordre(["nulle : ΣF = m·a = 0", "dirigée vers le haut de la côte, puisque la voiturette monte", "égale au poids de la voiturette chargée"], 0, graine + 4))],
+    err: "« la voiturette monte, donc la somme des forces est dirigée vers le haut » : à vitesse constante, elle est nulle ; confondre vitesse constante et vitesse nulle." });
+
+  Q.push({ n: "C.2", pts: 1.5, notion: "phy-newton", etape: 2, quoi: "angle d'une pente donnée en % ; composante du poids m·g·sin α",
+    q: `<p>Déterminer l'angle α de la côte, en degrés (figure 2), puis la composante P<sub>x</sub> du poids parallèle à la côte (figures 4 et 7).</p>`,
+    rep: `<p>Pente de ${P.p} % : la côte monte de ${P.p} m pour 100 m à l'horizontale, donc ${F(`tan α = ${FRAC(P.p, "100")} = ${d(P.p / 100, 2)}`)} et ${F(`α = ${n(c.al)}°`)}.</p><p>${F(`P = m·g = ${I(P.m)} × 9,81 = ${U(c.Pw, "N")}`)}. Composante parallèle à la côte, vers le bas de la côte : ${F(`P<sub>x</sub> = P·sin α = ${n(c.Pw, 4)} × sin ${n(c.al)}° = ${U(c.Px, "N")}`)}.</p>`,
+    ind: [
+      { t: `tan α = ${d(P.p / 100, 2)}, donc α = ${n(c.al)}°`, p: 0.5, champs: ["al"] },
+      { t: `P_x = m·g·sin α = ${n(c.Px)} N`, p: 1, champs: ["Px"] }],
+    champs: [nb("al", "α", "°", c.al), nb("Px", "P<sub>x</sub>", "N", c.Px)],
+    err: `prendre α = ${P.p}° ; utiliser cos α (${n(c.Pw * Math.cos(c.alr))} N) ; calculatrice réglée en radians ; prendre la masse à la place du poids (${n(P.m * Math.sin(c.alr))}).` });
+
+  Q.push({ n: "C.3", pts: 1.5, notion: "phy-newton", etape: 2, quoi: "projeter la 2e loi de Newton sur l'axe du mouvement",
+    q: `<p>En projetant la 2<sup>e</sup> loi de Newton sur l'axe x de la figure 7, choisir l'équation obtenue, puis déterminer l'intensité de la force motrice F nécessaire pour monter la côte à vitesse constante.</p>`,
+    rep: `<p>Sur l'axe x (sens de la montée) : F est positive, f et P<sub>x</sub> sont négatives ; N, perpendiculaire à l'axe, a une projection nulle : ${F("F − f − P<sub>x</sub> = 0")}, donc ${F(`F = f + P<sub>x</sub> = ${I(P.f)} + ${n(c.Px)} = ${U(c.Fm, "N")}`)}.</p>`,
+    ind: [
+      { t: "Projection sur x : F − f − P_x = 0 (N, perpendiculaire à x, a une projection nulle)", p: 0.75, champs: ["eq"] },
+      { t: `F = f + P_x = ${n(c.Fm)} N`, p: 0.75, champs: ["Fm"] }],
+    champs: [CH("eq", "Projection sur l'axe x", ds04b_ordre(["F − f − Px = 0", "F + f − Px = 0", "F − f − Px − N = 0", "F − P = 0"], 0, graine + 5)), nb("Fm", "F", "N", c.Fm)],
+    err: `oublier la résistance au roulement (${n(c.Px)} N) ou la composante du poids (${I(P.f)} N) ; écrire F = P (${n(c.Pw)} N) ; projeter N sur l'axe x.` });
+
+  const o14 = ds04b_ordre(["satisfaite : le couple nécessaire ne dépasse pas le couple nominal du moteur", "non satisfaite : le couple nécessaire dépasse le couple nominal du moteur", "satisfaite : le couple nécessaire reste inférieur au couple de démarrage"], c.ok14 ? 0 : 1, graine + 6);
+  Q.push({ n: "C.4", pts: 2, notion: "phy-newton", etape: 3, quoi: "couple à la roue, couple moteur avec le rendement, conclusion sur une exigence",
+    q: `<p>Les deux roues motrices sont fixées sur l'essieu. Déterminer le couple C<sub>r</sub> que doit recevoir l'essieu pour produire la force F, puis le couple C<sub>m</sub> que doit fournir le moteur, en tenant compte du rendement du réducteur (figure 4). Conclure vis-à-vis de l'exigence 1.4 : rédiger la réponse en citant les deux valeurs comparées.</p>`,
+    rep: `<p>Les roues, de rayon R = ${d(c.R, 3)} m, appliquent la force F sur la côte : ${F(`C<sub>r</sub> = F·R = ${n(c.Fm)} × ${d(c.R, 3)} = ${U(c.Cr, "N·m")}`)}.</p><p>Réducteur : ${F(`C<sub>r</sub> = ${FRAC("η · C<sub>m</sub>", "r")}`)}, donc ${F(`C<sub>m</sub> = ${FRAC("r · C<sub>r</sub>", "η")} = ${FRAC(n(c.Cr), `${c.k} × ${d(P.eta, 2)}`)} = ${U(c.Cm, "N·m")}`)}.</p><p>Pour monter la côte, le moteur doit fournir ${U(c.Cm, "N·m")} pendant toute la montée. C'est ${c.ok14 ? "moins" : "plus"} que son couple nominal, ${U(c.Cn, "N·m")} (figure 4) : <b>l'exigence 1.4 ${c.ok14 ? "est" : "n'est pas"} satisfaite</b>.${c.ok14 ? "" : ` Le couple de démarrage (${d(P.Cd, 1)}&nbsp;N·m) ne compte pas : il ne dure que 2 s au plus. Il faudrait un moteur de couple nominal plus grand, ou un réducteur qui réduit davantage, au prix de la vitesse.`}</p>`,
+    ind: [
+      { t: `C_r = F·R = ${n(c.Cr)} N·m (rayon en mètres)`, p: 0.5, champs: ["Cr"] },
+      { t: `C_m = r·C_r / η = ${n(c.Cm)} N·m`, p: 0.75, champs: ["Cm"] },
+      { t: `Exigence 1.4 ${c.ok14 ? "satisfaite" : "non satisfaite"}`, p: 0.25, champs: ["c14"] },
+      { t: `Conclusion rédigée : le couple nécessaire (environ ${n(c.Cm)} N·m) comparé au couple nominal du moteur (${n(c.Cn)} N·m), pas au couple de démarrage`, p: 0.5 }],
+    champs: [nb("Cr", "C<sub>r</sub>", "N·m", c.Cr), nb("Cm", "C<sub>m</sub>", "N·m", c.Cm), CH("c14", "L'exigence 1.4 est…", o14)],
+    texte: "Conclusion sur l'exigence 1.4 : cite le couple que le moteur doit fournir et son couple nominal, puis compare-les.",
+    err: `prendre le diamètre (${n(c.Fm * P.D / 1000)} N·m, puis ${n(c.Fm * P.D / 1000 / (c.k * P.eta))} N·m) ; multiplier par le rendement (${n(c.Cr * P.eta / c.k)} N·m) ; oublier le rendement (${n(c.Cr / c.k)} N·m) ; comparer au couple de démarrage (${d(P.Cd, 1)} N·m).` });
+
+  Q.forEach((q) => { q.ind.forEach((i) => { if (!i.h) i.h = esc(i.t).replace(/([A-Za-zωΔ])_([0-9a-z]+)/g, "$1<sub>$2</sub>"); }); q.bareme = q.ind.map((i) => [i.h, i.p]); });
+
+  const DS = {
+    n: 4, libelle: "DS 04 blanc", eyebrow: "Terminale SI · DS blanc · entraînement au DS 04", semaine: "Semaine 4", duree: "1 h",
+    titre: "Voiturette à bagages d'un hôtel de Moorea",
+    theme: "Mouvement et transmission",
+    notions: ["meca-transmission", "meca-cinematique", "phy-newton"],
+    consignes: "Calculatrice autorisée en mode examen. Les parties A, B et C sont indépendantes.",
+    consignesEcran: "Calculatrice autorisée. Les parties A, B et C sont indépendantes. Tape tes résultats dans les cases, avec l'unité indiquée (virgule ou point), à 3 chiffres significatifs. Choisis tes réponses dans les listes. Rédige tes conclusions dans les zones de texte, comme sur ta copie : cite toujours les deux valeurs que tu compares.",
+    presentation: ds04b_fig(ds04b_site(P), "Figure 1 – La réception, l'allée, la côte et les bungalows ; la voiturette chargée sur l'allée (échelle non respectée)", 140)
+      + `<p>À Moorea, un hôtel loge ses clients dans des bungalows construits sur une colline. Une voiturette électrique, conduite par un employé, les y amène avec leurs bagages : depuis la réception, elle suit une allée horizontale en béton, puis monte une côte jusqu'aux bungalows (figure 1).</p>
+<p>Une batterie de 48 V alimente, à travers un variateur de vitesse, un moteur à courant continu ; un réducteur à engrenages à deux étages entraîne l'essieu des deux roues motrices. Le variateur fait démarrer et freiner la voiturette en douceur, pour que les bagages ne glissent pas sur le plateau. La figure 2 donne les exigences de la voiturette, la figure 3 son architecture et la figure 4 ses caractéristiques.</p>`
+      + ds04b_fig(ds04b_exig(P), "Figure 2 – Diagramme des exigences de la voiturette (extrait)", 150)
+      + ds04b_fig(ds04b_ibd(), "Figure 3 – Diagramme de blocs internes de la voiturette", 140)
+      + ds04b_carac(P, c),
+    parties: [
+      { titre: "Partie A · Vitesse de la voiturette et réducteur",
+        objectif: "L'objectif de cette partie est de vérifier que le moteur permet à la voiturette chargée de rouler à la vitesse exigée (exigence 1.1).",
+        intro: `<p>La figure 5 donne le schéma du réducteur à deux étages placé entre le moteur et l'essieu des roues motrices. Le rapport de transmission d'un mécanisme est r = N<sub>sortie</sub> / N<sub>entrée</sub> = ω<sub>sortie</sub> / ω<sub>entrée</sub>. Les roues motrices roulent sans glisser sur l'allée.</p>`
+          + ds04b_fig(ds04b_red(P), "Figure 5 – Schéma cinématique du réducteur à deux étages (Z : nombre de dents de chaque roue dentée)", 125),
+        questions: Q.slice(0, 4) },
+      { titre: "Partie B · Trajet de la réception au pied de la côte",
+        objectif: "L'objectif de cette partie est de vérifier que la voiturette démarre et freine en douceur, et qu'elle relie la réception au pied de la côte assez vite (exigences 1.2 et 1.3).",
+        intro: `<p>Sur l'allée horizontale, le variateur impose à la voiturette chargée le profil de vitesse de la figure 6 : démarrage (phase 1), vitesse constante V (phase 2), puis freinage jusqu'à l'arrêt (phase 3). La voiturette part de la réception, à l'arrêt, et s'arrête au pied de la côte, après avoir parcouru les ${I(P.L)}&nbsp;m de l'allée. La durée de la phase 2 dépend de la longueur du trajet : c'est pourquoi l'axe du temps est interrompu.</p>`
+          + ds04b_fig(ds04b_vt(P), "Figure 6 – Profil de vitesse de la voiturette chargée sur l'allée, programmé dans le variateur (axe du temps interrompu en phase 2)", 130),
+        questions: Q.slice(4, 8) },
+      { titre: "Partie C · Montée de la côte",
+        objectif: "L'objectif de cette partie est de vérifier que le moteur permet de monter la côte avec la voiturette chargée (exigence 1.4).",
+        intro: `<p>La voiturette chargée monte ensuite la côte, à vitesse constante. Modèle plan retenu (figure 7) : la voiturette chargée est un solide de masse m (figure 4) et de centre de gravité G, soumis à quatre forces :</p>
+<p>– <b>P</b>, le poids de la voiturette chargée, appliqué en G ; on prend g = 9,81&nbsp;N/kg ;<br>– <b>N</b>, l'action normale de la côte, perpendiculaire à la côte ;<br>– <b>F</b>, la force motrice : action de la côte sur les roues motrices, parallèle à la côte, dans le sens de la montée ;<br>– <b>f</b>, la résistance au roulement, parallèle à la côte, dans le sens de la descente (figure 4).</p>`
+          + ds04b_fig(ds04b_forces(P), "Figure 7 – Forces exercées sur la voiturette chargée qui monte la côte : modèle plan", 120)
+          + `<p>Une pente de ${P.p} % monte de ${P.p} m pour 100 m parcourus à l'horizontale. Données : rapport de transmission du réducteur r = 1/${c.k} (question A.2) ; rendement du réducteur et diamètre des roues : figure 4.</p>`,
+        questions: Q.slice(8) }
+    ]
+  };
+  return { DS, c, P };
+}
+
+if (typeof window !== "undefined"){
+  window.DSB_SUJETS = window.DSB_SUJETS || [];
+  window.DSB_SUJETS.push({ id: "ds04", ds: "DS 04", module: "dsb-ds04", titre: "Voiturette à bagages d'un hôtel de Moorea", duree_min: 60,
+    notions: ["meca-transmission", "meca-cinematique", "phy-newton"],
+    REF: ds04b_REF, make: ds04b_make, tirage: ds04b_tirage, prep: "ds04",
+    /* figure jointe à un signalement : les forces (partie C), la courbe de vitesse (partie B), le réducteur (partie A) */
+    figure: (P, c, q) => (/^C/.test(q.n) ? ds04b_forces(P) : /^B/.test(q.n) ? ds04b_vt(P) : ds04b_red(P)) });
 }
 
 })();
