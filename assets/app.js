@@ -268,11 +268,11 @@
   }
 
   // Lycée SI (Terminale, Première, Seconde) : la page Robots (entrainements/robots.html), pour programmer le robot
-  // Keyestudio ou la Maqueen avec MakeCode sans quitter le site (blocs Robot en français, tutoriel sumo)
+  // Keyestudio, la Maqueen, le Mecanum, le mBot ou le Rover avec MakeCode sans quitter le site (blocs Robot en français, tutoriel sumo)
   function tuileRobots() {
     return `<a class="carte bac-hero" href="entrainements/robots.html">
         <div><div class="eyebrow">Robots · MakeCode dans le site</div><div class="bac-titre">Programmer <span>ton robot</span></div>
-        <p class="discret" style="margin:0">Le robot Keyestudio ou la Maqueen : les blocs Robot en français, le tutoriel sumo en cinq missions, ou ton propre programme.</p></div>
+        <p class="discret" style="margin:0">Le robot Keyestudio, la Maqueen, le Mecanum, le mBot ou le Rover : les blocs Robot en français, le tutoriel sumo en cinq missions, ou ton propre programme.</p></div>
         <div class="bac-d"><span class="btn">Ouvrir →</span></div>
       </a>
       <a class="carte bac-hero" href="entrainements/telecommande.html">

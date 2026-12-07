@@ -1,5 +1,5 @@
 /* SI Papara — page Robots (entrainements/robots.html) : programmer les robots de la classe sans quitter le site.
-   L'élève choisit son robot (Keyestudio ou Maqueen) puis ce qu'il fait (le tutoriel sumo, ou programmer librement) ;
+   L'élève choisit son robot (Keyestudio, Maqueen, Mecanum, mBot ou Rover) puis ce qu'il fait (le tutoriel sumo, ou programmer librement) ;
    MakeCode s'ouvre dans la page (assets/makecode-embed.js, mode « controller »), avec les blocs Robot en français
    déjà là (contenu/robots.js, fait par outils/robots/construire.py).
 
@@ -17,7 +17,7 @@
    Les robots à carte Arduino (le mBot, le Rover) n'ont pas de micro:bit : MakeCode s'ouvre avec controller=2 et confie son bouton
    Télécharger à la page, qui traduit le programme (main.ts) pour le programme de base du robot et l'écrit dans le
    robot par le câble USB (Web Serial : Chrome ou Edge sur ordinateur) : assets/robots-arduino.js.
-   Adresses : robots.html (le choix), #<robot>/<activité> (robot : keyestudio, maqueen, mbot, rover ; activité : sumo,
+   Adresses : robots.html (le choix), #<robot>/<activité> (robot : keyestudio, maqueen, mecanum, mbot, rover ; activité : sumo,
    libre, test ; le Rover, sans capteur pour l'instant, n'a pas le sumo), #copie. */
 (function () {
   "use strict";
@@ -51,6 +51,22 @@
         "Mets des piles chargées et l'interrupteur sur ON : avec le câble USB seul, les moteurs ne tournent pas.",
         "La Maqueen n'a pas de capteur d'obstacle infrarouge : le bloc « obstacle à gauche / à droite » regarde avec l'ultrason, de tout près (moins de 6 cm).",
         "Ses phares sont deux lumières rouges : toutes les couleurs les allument, « éteints » les éteint.",
+        "Télécommande : tu pilotes le robot avec n'importe quel téléphone (l'appli SI Papara suffit, iPhone compris). Le professeur ouvre la page Relais sur l'ordinateur de la salle, avec la micro:bit relais branchée. Ne change pas le groupe radio dans ce programme : c'est par la radio que le relais parle au robot.",
+        "Pour arrêter le robot : le bouton au dos de la micro:bit (le programme repart du début), ou l'interrupteur sur OFF."
+      ]
+    },
+    mecanum: {
+      nom: "Robot Mecanum",
+      court: "Mecanum",
+      desc: "Le robot Keyestudio à quatre roues Mecanum : il avance, tourne, et glisse aussi sur le côté.",
+      descTest: "Un programme tout prêt qui vérifie tout le robot : moteurs (glisser compris), phares, distance, les trois capteurs de sol, le buzzer, la télécommande, le servomoteur et les 4 lumières du dessous. Envoie-le au robot, puis appuie sur A pour passer d'un test à l'autre.",
+      activites: ["sumo", "libre", "telecommande", "test"],
+      savoir: [
+        "Ses <b>roues Mecanum</b> ont de petits galets en biais : avec les blocs « glisser à gauche / à droite » et « diagonale », le robot se déplace sur le côté sans tourner. Les blocs « roue avant gauche… » et « rouler avant… droite… rotation » sont dans <b>plus</b>, sous la catégorie Robot.",
+        "Mets ses deux batteries chargées et l'interrupteur sur ON : avec le câble USB seul, les moteurs ne tournent pas.",
+        "Ses capteurs de sol et ses 4 lumières du dessous utilisent des broches de l'écran de la micro:bit. Pour lire un capteur de sol, l'écran s'éteint un instant : il peut clignoter. Dès que tu allumes les 4 lumières, l'écran s'éteint pour de bon, jusqu'au prochain démarrage.",
+        "Ses deux phares avant changent de couleur tout seuls : toutes les couleurs les allument, « éteints » les éteint.",
+        "Il n'a pas de capteur d'obstacle infrarouge : le bloc « obstacle à gauche / à droite » regarde avec l'ultrason, de tout près (moins de 6 cm).",
         "Télécommande : tu pilotes le robot avec n'importe quel téléphone (l'appli SI Papara suffit, iPhone compris). Le professeur ouvre la page Relais sur l'ordinateur de la salle, avec la micro:bit relais branchée. Ne change pas le groupe radio dans ce programme : c'est par la radio que le relais parle au robot.",
         "Pour arrêter le robot : le bouton au dos de la micro:bit (le programme repart du début), ou l'interrupteur sur OFF."
       ]
@@ -122,6 +138,17 @@
       ${[0, 1, 2, 3, 4].map((i) => [0, 1, 2, 3, 4].map((j) => `<circle cx="${70 + i * 10}" cy="${55 + j * 10}" r="2.2" fill="#e0453a"/>`).join("")).join("")}
       <circle cx="148" cy="58" r="12" fill="#d8dde3" stroke="#8a929b" stroke-width="2"/><circle cx="148" cy="58" r="6" fill="#8a929b"/>
       <circle cx="148" cy="92" r="12" fill="#d8dde3" stroke="#8a929b" stroke-width="2"/><circle cx="148" cy="92" r="6" fill="#8a929b"/>
+      <path d="M186 75 h22 m-7 -6 l7 6 l-7 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="197" y="96" font-size="12" text-anchor="middle" fill="currentColor">avant</text></svg>`,
+    mecanum: `<svg viewBox="0 0 220 150" role="img" aria-label="Le robot Mecanum vu de dessus">
+      ${[[34, 6], [116, 6], [34, 120], [116, 120]].map(([x, y], i) => `<rect x="${x}" y="${y}" width="48" height="24" rx="6" fill="#222"/>` +
+        [0, 1, 2, 3, 4].map((k) => `<path d="M${x + 8 + k * 8} ${y + 4} l${i < 2 ? 6 : -6} 16" stroke="#6b7480" stroke-width="2.5" stroke-linecap="round"/>`).join("")).join("")}
+      <rect x="26" y="30" width="146" height="90" rx="10" fill="#20262d" stroke="#59636e" stroke-width="2"/>
+      <rect x="44" y="52" width="46" height="46" rx="5" fill="#111"/>
+      ${[0, 1, 2, 3, 4].map((i) => [0, 1, 2, 3, 4].map((j) => `<circle cx="${51 + i * 8}" cy="${59 + j * 8}" r="1.9" fill="#e0453a"/>`).join("")).join("")}
+      <circle cx="152" cy="58" r="12" fill="#d8dde3" stroke="#8a929b" stroke-width="2"/><circle cx="152" cy="58" r="6" fill="#8a929b"/>
+      <circle cx="152" cy="92" r="12" fill="#d8dde3" stroke="#8a929b" stroke-width="2"/><circle cx="152" cy="92" r="6" fill="#8a929b"/>
+      <circle cx="163" cy="38" r="4" fill="#ff5a5f"/><circle cx="163" cy="112" r="4" fill="#4fd1c5"/>
       <path d="M186 75 h22 m-7 -6 l7 6 l-7 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
       <text x="197" y="96" font-size="12" text-anchor="middle" fill="currentColor">avant</text></svg>`,
     mbot: `<svg viewBox="0 0 220 150" role="img" aria-label="Le robot mBot vu de dessus">
@@ -292,7 +319,8 @@
       programme. Clique sur les boutons de la micro:bit dessinée (A pour démarrer) et regarde si le robot avance, recule, tourne.
       ${R.arduino ? "Pour le " + R.court + ", la micro:bit dessinée remplace sa carte : son bouton A est le bouton de la carte." : ""}
       Le bouton <b>⤢</b> sous le simulateur l'agrandit. Le tapis est clair, avec une ligne noire et des caisses à pousser :
-      pour les capteurs de sol, le tapis est du <b>blanc</b> (le vrai tatami, lui, est noir avec un bord blanc).</p>
+      pour les capteurs de sol, le tapis est du <b>blanc</b> (le vrai tatami, lui, est noir avec un bord blanc).${robot === "mecanum" ? `
+      Le robot dessiné n'a que deux roues : il ne sait pas glisser sur le côté (il reste sur place). Sur le tatami, il glisse.` : ""}</p>
       <p><b>Le tatami</b> : le bouton <b>tatami</b>, en haut, fait combattre ton programme sur un tatami de sumo dessiné (77 cm,
       noir avec un bord blanc), contre un adversaire rouge à pousser dehors. Clique sur ▶, puis sur <b>A</b>. Tu peux déplacer
       les robots avec la souris et choisir comment bouge l'adversaire.</p>`;
@@ -675,6 +703,8 @@
   }
   const E = {
     sourire: ecran(".....|.#.#.|.....|#...#|.###.", "un visage qui sourit"),
+    versG: ecran("..#..|.#...|#####|.#...|..#..", "une flèche vers la gauche"),
+    versD: ecran("..#..|...#.|#####|...#.|..#..", "une flèche vers la droite"),
     haut: ecran("..#..|.###.|#.#.#|..#..|..#..", "une flèche vers le haut"),
     bas: ecran("..#..|..#..|#.#.#|.###.|..#..", "une flèche vers le bas"),
     g: ecran(".###.|#....|#.##.|#..#.|.###.", "la lettre G"),
@@ -715,8 +745,35 @@
       Il tourne au lieu d'avancer, ou part dans le mauvais sens ? Un moteur est branché à l'envers (ses deux fils sont à inverser sur la carte) : préviens ton professeur.
       Il avance en tournant un peu ? Règle les roues avec les blocs « régler la roue … » dans ton programme.</p>`;
   }
+  function aideTestMecanum() {
+    return `<h3 style="margin-top:0">Tester le robot</h3>
+      <ol class="rb-test">
+        <li>Envoie ce programme au robot (comme d'habitude : <b>Télécharger</b>), débranche le câble, interrupteur sur ON. ${E.sourire} la micro:bit sourit : le robot est prêt.</li>
+        <li>Pose le robot <b>par terre</b>, avec de la place autour : le test 1 le fait rouler et glisser. Chaque appui sur <b>A</b> passe au test suivant ; son numéro s'affiche d'abord.</li>
+      </ol>
+      <table class="rb-legende"><tbody>
+        <tr><th><span>1</span></th><td><b>Moteurs</b> : le robot avance ${E.haut}, recule ${E.bas}, tourne à gauche ${E.g}, à droite ${E.d}, puis glisse à gauche ${E.versG} et à droite ${E.versD}, sans tourner. Il doit faire ce que montre l'écran.</td></tr>
+        <tr><th><span>2</span></th><td><b>Phares</b> : les deux s'allument (ils changent de couleur tout seuls), puis celui de gauche seul ${E.g}, celui de droite seul ${E.d}, et ${E.oui}.</td></tr>
+        <tr><th><span>3</span></th><td><b>Distance</b> : rien devant ${E.loin} ; approche ta main de l'ultrason : la barre de lumières baisse ${E.pres}.
+          Une croix ${E.non} : le capteur ne répond pas. Le robot est-il allumé, ses batteries chargées ? Le câble du capteur est-il bien branché ?</td></tr>
+        <tr><th><span>4</span></th><td><b>Sol à gauche</b> : ${E.oui} quand le capteur de sol de gauche est au-dessus du noir, ${E.non} sur le blanc.</td></tr>
+        <tr><th><span>5</span></th><td><b>Sol au milieu</b> : pareil, avec le capteur du milieu.</td></tr>
+        <tr><th><span>6</span></th><td><b>Sol à droite</b> : pareil, avec le capteur de droite.</td></tr>
+        <tr><th><span>7</span></th><td><b>Buzzer</b> : le robot joue 4 notes (do, mi, sol, do) ${E.oui}.</td></tr>
+        <tr><th><span>8</span></th><td><b>Télécommande</b> : vise le robot et appuie sur une touche : son code s'affiche (▲ 70, ▼ 21, ◀ 68, ▶ 67, OK 64).</td></tr>
+        <tr><th><span>9</span></th><td><b>Servomoteur</b> (sur la prise de la broche P14) : il tourne d'un côté, de l'autre, puis revient au milieu ${E.oui}.
+          Sans servomoteur branché, rien ne bouge : c'est normal.</td></tr>
+        <tr><th><span>10</span></th><td><b>Les 4 lumières</b> (sous le robot) : arc-en-ciel, puis rouges, vertes, bleues, et elles s'éteignent.
+          L'écran de la micro:bit s'éteint avec elles, pour de bon : c'est normal, elles utilisent une de ses broches. Pour refaire les tests avec l'écran, appuie sur le bouton au dos de la micro:bit.</td></tr>
+      </tbody></table>
+      <p class="discret">Tu peux d'abord l'essayer dans le simulateur : clique sur A sur la micro:bit dessinée, le robot dessiné roule (test 1 ; il ne sait pas glisser).
+      Après le test 10, A revient au test 1. Gauche et droite : celles du robot quand tu es derrière lui, comme si tu le conduisais.
+      Un test ne fait pas ce qui est écrit ? Note le robot et le numéro du test, et préviens ton professeur.
+      Il glisse du mauvais côté, ou tourne au lieu de glisser ? Deux roues Mecanum sont sans doute montées à la place l'une de l'autre (voir la notice de montage) : préviens ton professeur.</p>`;
+  }
   function aideTest(robot) {
     if (robot === "mbot") return aideTestMbot();
+    if (robot === "mecanum") return aideTestMecanum();
     if (robot === "rover") return aideTestRover();
     const ks = robot === "keyestudio";
     return `<h3 style="margin-top:0">Tester le robot</h3>

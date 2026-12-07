@@ -74,7 +74,7 @@ window.SIP = window.SIP || {};
   // ---------- Page Robots : un programme MakeCode gardé sur le compte (mêmes limites que supabase/robots.sql) ----------
   const LIMITE_ROBOT = 500000;
   function controleRobot(robot, activite, projet) {
-    if (!/^(keyestudio|maqueen|mbot|rover)$/.test(robot || "")) throw new Error("ROBOT_INCONNU");
+    if (!/^(keyestudio|maqueen|mecanum|mbot|rover)$/.test(robot || "")) throw new Error("ROBOT_INCONNU");
     if (!/^(sumo|libre|telecommande)$/.test(activite || "")) throw new Error("ROBOT_ACTIVITE");
     if (!projet || typeof projet !== "object" || !projet.header || typeof projet.header !== "object" || !projet.text || typeof projet.text !== "object") throw new Error("ROBOT_INVALIDE");
     if (JSON.stringify(projet).length > LIMITE_ROBOT) throw new Error("ROBOT_TROP_GROS");

@@ -10,7 +10,9 @@
 
    Le monde, en cm : origine au centre du tatami, x vers la droite, y vers le bas ; un robot regarde dans la direction
    « angle » (0 : vers la droite ; l'angle croît dans le sens des aiguilles d'une montre). Repère du robot : x vers
-   l'avant, y vers sa droite. Deux roues : v = (vg + vd) / 2, rotation = (vg − vd) / voie.
+   l'avant, y vers sa droite. Deux roues : v = (vg + vd) / 2, rotation = (vg − vd) / voie. Le Mecanum (quatre roues Mecanum)
+   glisse aussi vers sa droite à la vitesse vl : (avant gauche − arrière gauche − avant droite + arrière droite) / 4, un peu
+   moins vite (× 0,8 : les galets des roues glissent).
    Tatami : 77 cm de diamètre, bord blanc de 2,5 cm (règlement mini-sumo). Capteurs de sol : noir dans le tatami, blanc
    sur le bord et dehors. Ultrason : 5 rayons dans un cône de ± 12°, 400 cm si rien. Capteurs d'obstacle (Keyestudio) :
    8 cm devant chaque capteur. Chocs : deux rectangles (axes séparateurs), écartés à parts égales (même poids : celui qui
@@ -54,6 +56,14 @@
       sol: [[6.2, -0.8], [6.2, 0.8]], us: [7.3, 0], ir: null,
       phares: [[2.6, -2.2], [2.6, 2.2]],
       corps: "#1f6fd1", dessus: "#1d5fb8", carte: "mcore"
+    },
+    // le Mecanum (KS4034, 18,1 × 13,4 cm) : quatre roues Mecanum (il glisse aussi sur le côté), trois capteurs de sol
+    // (gauche, droite, milieu), ses deux phares changent de couleur tout seuls
+    mecanum: {
+      nom: "Mecanum", long: 18.1, larg: 13.4, voie: 10.8, vmax: 45, rayon: 9.5,
+      sol: [[6.9, -1.6], [6.9, 1.6], [6.9, 0]], us: [8.4, 0], ir: null,
+      phares: [[8.0, -3.3], [8.0, 3.3]],
+      corps: "#20262d", dessus: "#2b2f36", roues4: true, septCouleurs: true
     }
   };
   const ADV = { long: 10, larg: 10, rayon: 5.6, vmax: 16 };
@@ -63,7 +73,7 @@
   function nouveauMonde(type, adversaire) {
     const m = {
       type, modele: MODELES[type] || MODELES.keyestudio,
-      robot: Object.assign({ vg: 0, vd: 0, phares: [0, 0, 0] }, DEPART.robot),
+      robot: Object.assign({ vg: 0, vd: 0, vl: 0, r4: [0, 0, 0, 0], phares: [0, 0, 0] }, DEPART.robot),
       adv: Object.assign({ vg: 0, vd: 0, mode: adversaire || "immobile", t: 0, recul: 0, depart: null }, DEPART.adversaire),
       leds: new Array(25).fill(0),
       sorti: null,          // "robot" | "adversaire" : le combat est fini
@@ -72,7 +82,7 @@
     return m;
   }
   function replacer(m) {
-    Object.assign(m.robot, DEPART.robot, { vg: 0, vd: 0 });
+    Object.assign(m.robot, DEPART.robot, { vg: 0, vd: 0, vl: 0, r4: [0, 0, 0, 0] });
     Object.assign(m.adv, DEPART.adversaire, { vg: 0, vd: 0, t: 0, recul: 0, depart: null });
     m.sorti = null;
   }
@@ -169,10 +179,10 @@
   }
 
   function bouger(r, voie, dt) {
-    const v = (r.vg + r.vd) / 2, w = (r.vg - r.vd) / voie;
+    const v = (r.vg + r.vd) / 2, w = (r.vg - r.vd) / voie, l = r.vl || 0;
     r.angle += w * dt;
-    r.x += v * Math.cos(r.angle) * dt;
-    r.y += v * Math.sin(r.angle) * dt;
+    r.x += (v * Math.cos(r.angle) - l * Math.sin(r.angle)) * dt;
+    r.y += (v * Math.sin(r.angle) + l * Math.cos(r.angle)) * dt;
   }
   // un pas de temps (dt en s, coupé en petits pas)
   function avancer(m, dt) {
@@ -303,7 +313,8 @@
       this.fini = true;
       for (const x of this.minuteurs) { clearTimeout(x.t); x.ko(ARRET); }
       this.minuteurs.clear();
-      this.m.robot.vg = this.m.robot.vd = 0;
+      this.m.robot.vg = this.m.robot.vd = this.m.robot.vl = 0;
+      this.m.robot.r4 = [0, 0, 0, 0];
       if (this.r.fin) this.r.fin();
     }
     // ---- les boutons ----
@@ -371,19 +382,49 @@
     const m = x.m;
     const ok = () => { if (x.fini) throw ARRET; };
     const borne = (v) => Math.max(-100, Math.min(100, +v || 0));
-    const roues = (g, d) => { ok(); m.robot.vg = (borne(g) / 100) * m.modele.vmax; m.robot.vd = (borne(d) / 100) * m.modele.vmax; return x.cede(); };
+    // le Mecanum : ses quatre roues (avant gauche, arrière gauche, avant droite, arrière droite, en %) ; chaque côté du robot
+    // dessiné va à la moyenne de ses deux roues, et le robot glisse sur le côté (vl)
+    const quatre = (ag, arg, ad, ard) => {
+      ok();
+      const w = [ag, arg, ad, ard].map(borne), k = m.modele.vmax / 100;
+      m.robot.r4 = w;
+      m.robot.vg = ((w[0] + w[1]) / 2) * k; m.robot.vd = ((w[2] + w[3]) / 2) * k;
+      m.robot.vl = ((w[0] - w[1] - w[2] + w[3]) / 4) * k * 0.8;
+      return x.cede();
+    };
+    const roues = (g, d) => {
+      if (m.modele.roues4) return quatre(g, g, d, d);
+      ok(); m.robot.vg = (borne(g) / 100) * m.modele.vmax; m.robot.vd = (borne(d) / 100) * m.modele.vmax; return x.cede();
+    };
     const cote = (c) => (c === 1 ? 1 : 0);
+    const r4 = () => (m.robot.r4 || [0, 0, 0, 0]).slice();
     const robot = {
-      moteur: (c, v) => (cote(c) ? roues(m.robot.vg / m.modele.vmax * 100, v) : roues(v, m.robot.vd / m.modele.vmax * 100)),
+      moteur: (c, v) => (m.modele.roues4 ? (cote(c) ? quatre(r4()[0], r4()[1], v, v) : quatre(v, v, r4()[2], r4()[3]))
+        : cote(c) ? roues(m.robot.vg / m.modele.vmax * 100, v) : roues(v, m.robot.vd / m.modele.vmax * 100)),
       roues, avancer: (v) => roues(v, v), reculer: (v) => roues(-v, -v),
       tourner: (c, v) => (cote(c) ? roues(v, -v) : roues(-v, v)),
       arreter: () => roues(0, 0),
+      // le Mecanum : glisser, diagonales, une roue, les trois mouvements mélangés (comme pilote-mecanum.ts)
+      rouler: (a, d, rot) => {
+        a = +a || 0; d = +d || 0; rot = +rot || 0;
+        let w = [a + d + rot, a - d + rot, a - d - rot, a + d - rot];
+        const p = Math.max(...w.map(Math.abs));
+        if (p > 100) w = w.map((z) => (z * 100) / p);
+        return quatre(...w);
+      },
+      glisser: (c, v) => robot.rouler(0, cote(c) ? +v || 0 : -(+v || 0), 0),
+      diagonale: (dir, v) => {
+        v = Math.max(0, Math.min(100, +v || 0));
+        return dir === 0 ? quatre(0, v, v, 0) : dir === 1 ? quatre(v, 0, 0, v) : dir === 2 ? quatre(-v, 0, 0, -v) : quatre(0, -v, -v, 0);
+      },
+      roueMecanum: (n, v) => { const w = r4(); w[Math.max(0, Math.min(3, +n || 0))] = v; return quatre(...w); },
+      ligneMilieu: () => { ok(); return x.cede((capteurs(m).sol[2] || capteurs(m).sol[0]) === "noir"); },
       distance: () => { ok(); return x.cede(capteurs(m).distance); },
       capteurDistanceRepond: () => { ok(); return x.cede(true); },          // le robot dessiné a toujours son capteur
       obstacle: (c) => { ok(); return x.cede(capteurs(m).obstacle[cote(c)]); },
       ligne: (c) => { ok(); return x.cede(capteurs(m).sol[cote(c)] === "noir"); },
       solBlanc: (c) => { ok(); return x.cede(capteurs(m).sol[cote(c)] !== "noir"); },
-      luminosite: () => { ok(); return x.cede(m.type === "maqueen" ? 128 : 600); },
+      luminosite: () => { ok(); return x.cede(m.type === "maqueen" || m.type === "mecanum" ? 128 : 600); },
       pharesRVB: (r, v, b) => { ok(); m.robot.phares = [r, v, b].map((n) => Math.max(0, Math.min(255, +n || 0))); if (m.type === "maqueen") m.robot.phares = m.robot.phares.some((n) => n) ? [255, 0, 0] : [0, 0, 0]; return x.cede(); },
       phares: (c) => robot.pharesRVB(...(COULEURS[c] || COULEURS[6])),
       // mBot : un seul phare ; le robot dessiné n'a qu'une couleur de phares, comme dans le simulateur de MakeCode
@@ -543,6 +584,8 @@
       CoteRobot: { Gauche: 0, Droite: 1 },
       CouleurPhares: { Rouge: 0, Vert: 1, Bleu: 2, Jaune: 3, Violet: 4, Blanc: 5, Eteints: 6 },
       ToucheTelecommande: new Proxy({}, { get: (t, k) => (typeof k === "string" ? k : undefined) }), ServoMaqueen: { S1: 0, S2: 1 },
+      RoueMecanum: { AvantGauche: 0, ArriereGauche: 1, AvantDroite: 2, ArriereDroite: 3 },
+      DiagonaleRobot: { AvantGauche: 0, AvantDroite: 1, ArriereGauche: 2, ArriereDroite: 3 },
       Dimension: { X: "X", Y: "Y", Z: "Z", Strength: "Strength" },
       BeatFraction: { Whole: 1, Half: 2, Quarter: 4, Eighth: 8, Sixteenth: 16, Double: 32, Breve: 64 },
       __boucle: () => x.cede()
@@ -580,7 +623,8 @@
     const x = new Execution(monde, js, rappels);
     x.debut = performance.now();
     x.afficher(new Array(25).fill(0));
-    monde.robot.vg = monde.robot.vd = 0;
+    monde.robot.vg = monde.robot.vd = monde.robot.vl = 0;
+    monde.robot.r4 = [0, 0, 0, 0];
     monde.robot.phares = [0, 0, 0];
     monde.adv.depart = null;
     let f;
@@ -830,14 +874,26 @@
     const r = m.robot, M = m.modele, L = M.long / 2, l2 = M.larg / 2;
     ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.angle);
     // roues (dans l'encombrement du robot, comme pour les chocs)
-    ctx.fillStyle = "#0b0b0b";
-    rect(ctx, -2.7, -l2, 5.4, 1.8, 0.6); ctx.fill();
-    rect(ctx, -2.7, l2 - 1.8, 5.4, 1.8, 0.6); ctx.fill();
-    ctx.fillStyle = "#f2c230";
-    rect(ctx, -1.5, -l2 + 0.25, 3, 1.3, 0.4); ctx.fill();
-    rect(ctx, -1.5, l2 - 1.55, 3, 1.3, 0.4); ctx.fill();
+    if (M.roues4) {
+      // le Mecanum : quatre roues aux coins, avec les galets en biais (en X, vus de dessus)
+      const rl = 5.6, re = 2.6, xs = [L - rl - 0.2, -L + 0.2];
+      for (const [i, x0] of xs.entries()) for (const [j, y0] of [-l2, l2 - re].entries()) {
+        ctx.fillStyle = "#0b0b0b"; rect(ctx, x0, y0, rl, re, 0.7); ctx.fill();
+        ctx.strokeStyle = "#6b7480"; ctx.lineWidth = 0.35;
+        const sens = (i + j) % 2 ? 1 : -1;
+        for (let k = 0.9; k < rl - 0.4; k += 1.1) { ctx.beginPath(); ctx.moveTo(x0 + k, y0 + 0.3); ctx.lineTo(x0 + k + sens * 0.9, y0 + re - 0.3); ctx.stroke(); }
+      }
+    } else {
+      ctx.fillStyle = "#0b0b0b";
+      rect(ctx, -2.7, -l2, 5.4, 1.8, 0.6); ctx.fill();
+      rect(ctx, -2.7, l2 - 1.8, 5.4, 1.8, 0.6); ctx.fill();
+      ctx.fillStyle = "#f2c230";
+      rect(ctx, -1.5, -l2 + 0.25, 3, 1.3, 0.4); ctx.fill();
+      rect(ctx, -1.5, l2 - 1.55, 3, 1.3, 0.4); ctx.fill();
+    }
     // châssis
-    rect(ctx, -L, -l2 + 1.9, M.long, M.larg - 3.8, 1.2); ctx.fillStyle = M.corps; ctx.fill();
+    const bord = M.roues4 ? 2.7 : 1.9;
+    rect(ctx, -L, -l2 + bord, M.long, M.larg - 2 * bord, 1.2); ctx.fillStyle = M.corps; ctx.fill();
     ctx.lineWidth = 0.25; ctx.strokeStyle = "#8a97a5"; ctx.stroke();
     // l'ultrason à l'avant : sa plaquette et ses deux « yeux »
     rect(ctx, L - 1.7, -2.7, 1.5, 5.4, 0.3); ctx.fillStyle = M.dessus; ctx.fill();
@@ -859,8 +915,9 @@
         ctx.fillRect(mx + 1.0 + (4 - ln) * 0.62, -1.45 + c * 0.62, 0.38, 0.38);
       }
     }
-    // phares
-    const [pr, pv, pb] = r.phares, allume = pr || pv || pb;
+    // phares (le Mecanum : ses phares changent de couleur tout seuls, sept couleurs)
+    const allume = r.phares.some((n) => n);
+    const [pr, pv, pb] = M.septCouleurs && allume ? [[255, 0, 0], [255, 160, 0], [255, 255, 0], [0, 255, 0], [0, 255, 255], [0, 80, 255], [200, 0, 255]][Math.floor(performance.now() / 400) % 7] : r.phares;
     for (const p of M.phares) {
       if (allume) { ctx.beginPath(); ctx.arc(p[0], p[1], 1.7, 0, 2 * Math.PI); ctx.fillStyle = `rgba(${pr},${pv},${pb},0.35)`; ctx.fill(); }
       ctx.beginPath(); ctx.arc(p[0], p[1], 0.7, 0, 2 * Math.PI);
@@ -925,9 +982,11 @@
     if (!el || !P) return;
     const c = capteurs(P.monde), r = P.monde.robot, v = (x) => Math.round((x / P.monde.modele.vmax) * 100);
     const sol = (s) => (s === "noir" ? "noir" : "blanc");
-    const t = `<b>Ce que voit ton robot</b><br>Sol : gauche <b>${sol(c.sol[0])}</b>, droite <b>${sol(c.sol[1])}</b> · Distance devant : <b>${c.distance} cm</b>` +
+    const t = `<b>Ce que voit ton robot</b><br>Sol : gauche <b>${sol(c.sol[0])}</b>, droite <b>${sol(c.sol[1])}</b>` +
+      (c.sol.length > 2 ? `, milieu <b>${sol(c.sol[2])}</b>` : "") + ` · Distance devant : <b>${c.distance} cm</b>` +
       (P.monde.modele.ir ? ` · Obstacle : gauche <b>${c.obstacle[0] ? "oui" : "non"}</b>, droite <b>${c.obstacle[1] ? "oui" : "non"}</b>` : "") +
-      `<br>Roues : gauche <b>${v(r.vg)} %</b>, droite <b>${v(r.vd)} %</b>` + attenteAdversaire(P.monde);
+      (P.monde.modele.roues4 ? `<br>Roues : avant gauche <b>${Math.round(r.r4[0])} %</b>, arrière gauche <b>${Math.round(r.r4[1])} %</b>, avant droite <b>${Math.round(r.r4[2])} %</b>, arrière droite <b>${Math.round(r.r4[3])} %</b>`
+        : `<br>Roues : gauche <b>${v(r.vg)} %</b>, droite <b>${v(r.vd)} %</b>`) + attenteAdversaire(P.monde);
     if (t !== P.capteursTexte) { el.innerHTML = t; P.capteursTexte = t; }
     // Keyestudio : B « appuyé » par le capteur d'obstacle droit
     const b = $("tt-b");
@@ -959,7 +1018,7 @@
   }
 
   window.SIP_TATAMI = {
-    // robot : "keyestudio" | "maqueen" | "mbot" ; code : main.ts ; quand : appelé à la fermeture
+    // robot : "keyestudio" | "maqueen" | "mecanum" | "mbot" ; code : main.ts ; quand : appelé à la fermeture
     ouvrir(o) {
       construire();
       const memeCode = P && P.code === o.code && P.robot === o.robot;
