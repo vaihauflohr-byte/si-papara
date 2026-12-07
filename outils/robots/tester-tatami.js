@@ -27,6 +27,13 @@ async function tourner(m, max, cond, x) {
   return false;
 }
 function clic(x) { x.appuyer("A", true); setTimeout(() => x.appuyer("A", false), 120); }
+// le programme final du tutoriel sumo d'un robot : le dernier bloc de code, une fois gardés les passages de ce robot
+function finalDuTuto(robot) {
+  const tuto = fs.readFileSync(path.join(__dirname, "tuto-sumo.md"), "utf8")
+    .replace(/<!-- robots: ([a-z, ]+) -->\n([\s\S]*?)<!-- \/robots -->\n/g, (t, r, dedans) => (r.split(",").map((y) => y.trim()).includes(robot) ? dedans : ""));
+  const blocs = [...tuto.matchAll(/```blocks\n([\s\S]*?)```/g)].map((b) => b[1]);
+  return blocs[blocs.length - 1];
+}
 const ecranTexte = (l) => l.map((v) => (v ? 1 : 0)).join("");
 
 (async () => {
@@ -81,7 +88,7 @@ const ecranTexte = (l) => l.map((v) => (v ? 1 : 0)).join("");
 
   console.log("\nLe programme final du tutoriel sumo (Keyestudio), adversaire immobile");
   {
-    const code = fs.readFileSync("/tmp/final-sumo.ts", "utf8");
+    const code = finalDuTuto("keyestudio");
     const m = T.nouveauMonde("keyestudio", "immobile");
     m.robot.angle = Math.PI / 2;           // il ne regarde pas l'adversaire : il doit le chercher
     const ecrans = [];
@@ -126,7 +133,7 @@ const ecranTexte = (l) => l.map((v) => (v ? 1 : 0)).join("");
 
   console.log("\nLe même programme, adversaire qui attaque (Maqueen)");
   {
-    const code = fs.readFileSync("/tmp/final-sumo.ts", "utf8").replace(/\n\s*\} else if \(robot\.obstacle[\s\S]*?avancer\(100\)/, "");
+    const code = finalDuTuto("keyestudio").replace(/\n\s*\} else if \(robot\.obstacle[\s\S]*?avancer\(100\)/, "");
     const m = T.nouveauMonde("maqueen", "attaque");
     const x = T.lancer(m, T.traduire(ts, code), {});
     await tourner(m, 1500);
@@ -136,6 +143,75 @@ const ecranTexte = (l) => l.map((v) => (v ? 1 : 0)).join("");
     verif("et pendant les 5 s du compte à rebours aussi", Math.abs(m.adv.x - 15) < 0.01, m.adv.x.toFixed(1));
     await tourner(m, 20000, () => m.sorti);
     verif("le combat se termine (un des deux sort)", !!m.sorti, (m.sorti || "aucun") + " à " + m.temps.toFixed(1) + " s");
+    x.arreter();
+  }
+
+  console.log("\nLe Mecanum : le programme final de son tutoriel (compte à rebours sur l'écran), adversaire immobile");
+  {
+    const code = finalDuTuto("mecanum");
+    const m = T.nouveauMonde("mecanum", "immobile");
+    m.robot.angle = Math.PI / 2;
+    const ecrans = [];
+    let erreur = null;
+    const x = T.lancer(m, T.traduire(ts, code), { ecran: (l) => ecrans.push(ecranTexte(l)), erreur: (e) => { erreur = e; } });
+    await tourner(m, 600);
+    verif("Mecanum : le modèle du tatami est le sien (18,1 × 13,4 cm, quatre roues, trois capteurs de sol)", m.modele.nom === "Mecanum" && m.modele.roues4 && T.capteurs(m).sol.length === 3);
+    clic(x);
+    await tourner(m, 4500);
+    verif("pendant le compte à rebours (5 s), il ne bouge pas", m.robot.vg === 0 && Math.abs(m.robot.x + 15) < 0.01);
+    await tourner(m, 800);
+    verif("le compte à rebours affiche 5 chiffres différents", new Set(ecrans.filter((e) => e !== "0".repeat(25))).size === 5);
+    await tourner(m, 15000, () => m.sorti);
+    verif("il cherche, trouve l'adversaire, le pousse dehors : gagné", m.sorti === "adversaire", (m.sorti || "personne dehors") + " à " + m.temps.toFixed(1) + " s");
+    verif("pas d'erreur", !erreur, erreur && erreur.message);
+    x.arreter();
+    verif("arrêter : les quatre roues à zéro, plus de glissement", m.robot.vg === 0 && m.robot.vd === 0 && m.robot.vl === 0 && m.robot.r4.every((v) => v === 0));
+  }
+
+  console.log("\nLe Mecanum : glisser sur le côté, les diagonales, une roue");
+  {
+    const essai = async (code, ms) => {
+      const m = T.nouveauMonde("mecanum", "aucun");
+      let erreur = null;
+      const x = T.lancer(m, T.traduire(ts, code), { erreur: (e) => { erreur = e; } });
+      await tourner(m, ms);
+      const r4 = m.robot.r4.slice();
+      x.arreter();
+      return { m, erreur, r4, dx: m.robot.x - T.DEPART.robot.x, dy: m.robot.y - T.DEPART.robot.y, da: m.robot.angle - T.DEPART.robot.angle };
+    };
+    let r = await essai("robot.glisser(CoteRobot.Droite, 60)", 800);
+    verif("glisser à droite : il part vers sa droite (vers le bas du tatami), sans avancer ni tourner", r.dy > 5 && Math.abs(r.dx) < 0.2 && Math.abs(r.da) < 1e-6 && !r.erreur, `dx ${r.dx.toFixed(1)} dy ${r.dy.toFixed(1)} cm, ${r.erreur ? r.erreur.message : ""}`);
+    r = await essai("robot.glisser(CoteRobot.Gauche, 60)", 800);
+    verif("glisser à gauche : vers sa gauche", r.dy < -5 && Math.abs(r.dx) < 0.2 && Math.abs(r.da) < 1e-6, `dx ${r.dx.toFixed(1)} dy ${r.dy.toFixed(1)} cm`);
+    r = await essai("robot.diagonale(DiagonaleRobot.AvantDroite, 80)", 800);
+    verif("diagonale avant droite : il avance et glisse à droite en même temps", r.dx > 3 && r.dy > 2 && Math.abs(r.da) < 1e-6, `dx ${r.dx.toFixed(1)} dy ${r.dy.toFixed(1)} cm`);
+    r = await essai("robot.diagonale(DiagonaleRobot.ArriereGauche, 80)", 800);
+    verif("diagonale arrière gauche : il recule et glisse à gauche", r.dx < -3 && r.dy < -2, `dx ${r.dx.toFixed(1)} dy ${r.dy.toFixed(1)} cm`);
+    r = await essai("robot.rouler(50, 0, 30)", 800);
+    verif("rouler avant 50, rotation 30 : il avance en virant à droite", r.dx > 3 && r.da > 0.1, `dx ${r.dx.toFixed(1)} cm, angle ${r.da.toFixed(2)} rad`);
+    r = await essai("robot.avancer(50)\nrobot.roueMecanum(RoueMecanum.ArriereDroite, -50)", 400);
+    verif("une roue à part : les trois autres gardent leur vitesse", r.r4.join() === "50,50,50,-50" && !r.erreur, r.erreur ? r.erreur.message : "roues " + r.r4.join(" / "));
+    r = await essai("robot.moteur(CoteRobot.Gauche, 60)", 500);
+    verif("les roues de gauche seules : il tourne vers la droite", r.da > 0.2, `angle ${r.da.toFixed(2)} rad`);
+    r = await essai("basic.forever(function () {\n    if (robot.ligneMilieu()) {\n        robot.avancer(30)\n    }\n})\n", 500);
+    verif("le capteur de sol du milieu se lit (noir au départ : il avance)", r.dx > 1 && !r.erreur, r.erreur ? r.erreur.message : "dx " + r.dx.toFixed(1));
+  }
+
+  console.log("\n« Tester le robot » (Mecanum) : les 10 tests défilent");
+  {
+    const code = fs.readFileSync(path.join(__dirname, "test-mecanum.ts"), "utf8");
+    const m = T.nouveauMonde("mecanum", "aucun");
+    const ecrans = [];
+    let erreur = null, ymax = -99, ymin = 99;
+    const x = T.lancer(m, T.traduire(ts, code), { ecran: (l) => ecrans.push(ecranTexte(l)), erreur: (e) => { erreur = e; } });
+    await tourner(m, 800);
+    // moteurs (6 mouvements et leurs flèches) ≈ 9 s, phares ≈ 6 s, distance, trois capteurs de sol, buzzer, télécommande,
+    // servomoteur 2,5 s, lumières 3,6 s, plus le numéro du test (1 s)
+    clic(x); await tourner(m, 11500, () => { ymax = Math.max(ymax, m.robot.y); ymin = Math.min(ymin, m.robot.y); return false; });
+    verif("test 1 : il glisse à gauche, puis à droite jusqu'à son point de départ", ymin < -10 && Math.abs(m.robot.y) < 2 && ymax < 2, `y de ${ymin.toFixed(1)} à ${ymax.toFixed(1)} cm, puis ${m.robot.y.toFixed(1)} cm`);
+    for (const ms of [7000, 2500, 2500, 2500, 2500, 4500, 2500, 5500, 6000]) { clic(x); await tourner(m, ms); }
+    verif("aucune erreur jusqu'au test 10", !erreur, erreur && erreur.message);
+    verif("coches après les moteurs, les phares, le buzzer et le servomoteur", ecrans.filter((e) => e === "0000000001000101010001000").length >= 4, ecrans.length + " écrans");
     x.arreter();
   }
 
@@ -268,7 +344,8 @@ const ecranTexte = (l) => l.map((v) => (v ? 1 : 0)).join("");
   {
     const m = T.nouveauMonde("maqueen", "aucun");
     let erreur = null;
-    const code = fs.readFileSync("/home/claude/tools/robots-plus/extras-maqueen.ts", "utf8") + "\nrobot.avancer(40)\n";
+    const code = "robot.surTouche(ToucheTelecommande.Haut, function () {\n    robot.avancer(50)\n})\nrobot.lumieresCouleur(CouleurPhares.Rouge)\nrobot.arcEnCiel()\n" +
+      "robot.lumiereCouleur(2, CouleurPhares.Bleu)\nrobot.lumieresJauge(20, 40, CouleurPhares.Vert)\nrobot.eteindreLumieres()\nrobot.servo(ServoMaqueen.S1, 90)\nrobot.avancer(40)\n";
     T.lancer(m, T.traduire(ts, code), { erreur: (e) => { erreur = e; } });
     await tourner(m, 400);
     verif("programme avec tous les nouveaux blocs : il tourne, le robot avance", !erreur && m.robot.vg > 0, erreur ? erreur.message : "roues " + m.robot.vg.toFixed(0));

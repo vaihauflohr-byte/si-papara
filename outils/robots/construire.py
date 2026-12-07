@@ -22,12 +22,13 @@ import re
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(os.path.dirname(ICI))
-ROBOTS = ["keyestudio", "maqueen", "mbot", "rover"]
-NOMS = {"keyestudio": "Robot Keyestudio", "maqueen": "Robot Maqueen", "mbot": "Robot mBot", "rover": "Robot Rover"}
+ROBOTS = ["keyestudio", "maqueen", "mecanum", "mbot", "rover"]
+NOMS = {"keyestudio": "Robot Keyestudio", "maqueen": "Robot Maqueen", "mecanum": "Robot Mecanum", "mbot": "Robot mBot",
+        "rover": "Robot Rover"}
 # les tutoriels de chaque robot ; le Rover n'a pas encore de capteur : pas de sumo
 TUTOS_DU_ROBOT = {"rover": []}
 # les robots à micro:bit ont l'activité « Télécommande » (pilote + pilote-telecommande.ts : la radio, par le relais)
-TELECOMMANDE = ["keyestudio", "maqueen"]
+TELECOMMANDE = ["keyestudio", "maqueen", "mecanum"]
 TUTOS = ["sumo"]
 
 

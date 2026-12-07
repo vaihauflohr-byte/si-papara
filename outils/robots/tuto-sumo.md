@@ -8,10 +8,14 @@ Tu vas programmer ton robot pour le concours de **sumo** : il devra rester sur l
 
 Le programme se construit en **5 missions**. À la fin de chaque mission, tu le testes sur le robot.
 
-<!-- robots: keyestudio, maqueen -->
+<!-- robots: keyestudio, maqueen, mecanum -->
 **Pour envoyer ton programme :** branche la micro:bit avec le câble USB, puis clique sur ``|Télécharger|``.
 
 **Le simulateur :** à gauche, sous la micro:bit, un **robot dessiné** fait ce que dit ton programme. Regarde s'il avance avant de l'envoyer au vrai robot.
+
+<!-- /robots -->
+<!-- robots: mecanum -->
+**Tes roues Mecanum :** ton robot sait aussi **glisser sur le côté**, sans tourner (bloc ``||robot:glisser à gauche||``). Le robot dessiné, lui, ne sait pas glisser : il reste sur place.
 
 <!-- /robots -->
 <!-- robots: mbot -->
@@ -61,7 +65,7 @@ basic.forever(function () {
 
 - Dans le ``||logic:si||``, empile ``||robot:avancer vitesse 50 %||``, ``||basic:pause 1000 ms||`` et ``||robot:arrêter le robot||``.
 - **Teste dans le simulateur :** clique sur le bouton A de la micro:bit dessinée, à gauche. Juste en dessous, le robot dessiné avance 1 seconde puis s'arrête.
-<!-- robots: keyestudio, maqueen -->
+<!-- robots: keyestudio, maqueen, mecanum -->
 - **Teste sur le robot :** clique sur ``|Télécharger|``, pose le robot par terre, mets l'interrupteur sur ON et appuie sur A. Il avance 1 seconde puis s'arrête.
 <!-- /robots -->
 <!-- robots: mbot -->
@@ -105,6 +109,9 @@ basic.forever(function () {
 ## Mission 2 : rester sur le tatami @showdialog
 
 Sous l'avant du robot, deux **capteurs de sol** regardent le tatami : ils voient le **noir** du milieu ou le **blanc** du bord.
+<!-- robots: mecanum -->
+(Ton robot en a trois : on se sert de ceux de gauche et de droite ; celui du milieu sert à suivre une ligne.)
+<!-- /robots -->
 
 Quand un capteur voit du blanc, le robot est au bord : il doit **reculer**, puis **faire demi-tour**.
 
@@ -132,7 +139,7 @@ basic.forever(function () {
 
 - Sous le premier ``||logic:si||``, ajoute un deuxième ``||logic:si||`` avec ``||variables:enMarche||``.
 - Dedans, place un ``||logic:si sinon||`` : **si** ``||robot:sol blanc à gauche||`` ``||logic:ou||`` ``||robot:sol blanc à droite||``, le robot recule 300 ms puis tourne 400 ms ; **sinon**, il avance à 40 %.
-<!-- robots: keyestudio, maqueen -->
+<!-- robots: keyestudio, maqueen, mecanum -->
 - **Teste sur le tatami :** le robot doit rebondir sur le bord blanc sans sortir. Pour l'arrêter, appuie sur le bouton au dos de la micro:bit.
 <!-- /robots -->
 <!-- robots: mbot -->
@@ -200,7 +207,7 @@ basic.forever(function () {
 })
 ```
 
-<!-- robots: keyestudio, maqueen -->
+<!-- robots: keyestudio, maqueen, mecanum -->
 ## Mission 4 : le départ du match @showdialog
 
 Au sumo, le robot doit **attendre 5 secondes** après le départ avant de bouger.
@@ -448,6 +455,16 @@ basic.forever(function () {
 Ton robot sait déjà **rester sur le tatami**, **trouver l'adversaire** et **foncer** sur lui.
 
 **Défis :** change la distance 50, les vitesses et les temps de demi-tour. Fais un match contre un autre robot : qui gagne ?
+
+<!-- /robots -->
+<!-- robots: mecanum -->
+## Mission 5 : les roues Mecanum @showdialog
+
+Ton robot sait déjà **rester sur le tatami**, **trouver l'adversaire** et **foncer** sur lui.
+
+Ses **roues Mecanum** savent aussi **glisser sur le côté** (``||robot:glisser à gauche||``) et **aller en diagonale** (``||robot:diagonale avant gauche||``), sans tourner.
+
+**Défis :** au bord blanc, essaie de glisser au lieu de tourner ; contourne l'adversaire en diagonale pour le pousser par le côté. Change aussi la distance 50, les vitesses et les temps de demi-tour. Fais un match contre un autre robot : qui gagne ?
 
 <!-- /robots -->
 ## Prêt pour le concours ! @showdialog
