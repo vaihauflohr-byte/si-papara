@@ -851,6 +851,13 @@ pilote avait été écrit le 7 décembre. Les deux se ressemblent, leurs moteurs
   près de 3 ko) : maintenant 4 notes (`music.tonePlayable`, do mi sol do), pour les trois robots. Place libre sur la
   V1 : test Mecanum 4,4 ko, Keyestudio 6,1 ko (876 octets avant), Maqueen 7,6 ko ; télécommande, départ et programme
   final du Mecanum 9,8 à 16,4 ko.
+- **Le servomoteur dans le tutoriel** (« la fonction servo ne fonctionne pas » : la recherche « servo » ne trouvait
+  rien) : dans un tutoriel, MakeCode ne montre que les blocs du code du tutoriel (`tutorialCode`, calculé au début du
+  tutoriel ; les blocs ```` ```ghost ```` en font partie sans être affichés). Le tutoriel du Mecanum a maintenant un
+  bloc `ghost` à la fin de la mission 5 (glisser, diagonale, servomoteur : avant, glisser et diagonale n'y étaient pas
+  non plus) et un défi « regarde d'un côté puis de l'autre » ; `piloteAJour` ajoute ces blocs fantômes au
+  `tutorialCode` d'un tutoriel déjà commencé. Le bloc « servomoteur angle » du Mecanum n'est plus dans « plus » : il
+  est dans la catégorie Robot (groupe Servomoteur).
 - Vérifications : `tester-pilotes.js` 336 (la V1 contre l'extension `mecanum_robot`, la reconnaissance, les messages ✘
   des trois robots, le simulateur sans vérification), `tester-tatami.js` 75, tutoriels et projets (analyseur et
   décompilateur, aucun bloc gris), compilation `pxt build` de tous les programmes des trois robots. **Pas encore
