@@ -136,9 +136,20 @@
       if (vieux(text[f]) && text[f] !== neuf(f)) { text = text === p.text ? Object.assign({}, text) : text; text[f] = neuf(f); }
     }
     const tu = header && header.tutorial;
-    if (tu && vieux(tu.customTs) && tu.customTs.trim() !== pilote.trim()) {
-      const md = typeof tu.tutorialMd === "string" ? tu.tutorialMd.replace(/```customts\n\/\*\*\n \* Blocs du robot [\s\S]*?\n```/, () => "```customts\n" + pilote.replace(/\n+$/, "") + "\n```") : tu.tutorialMd;
-      header = Object.assign({}, header, { tutorial: Object.assign({}, tu, { customTs: pilote, tutorialMd: md }) });
+    if (tu) {
+      const maj = {};
+      if (vieux(tu.customTs) && tu.customTs.trim() !== pilote.trim()) {
+        maj.customTs = pilote;
+        if (typeof tu.tutorialMd === "string") maj.tutorialMd = tu.tutorialMd.replace(/```customts\n\/\*\*\n \* Blocs du robot [\s\S]*?\n```/, () => "```customts\n" + pilote.replace(/\n+$/, "") + "\n```");
+      }
+      // la boîte à outils d'un tutoriel ne montre que les blocs de son code (tutorialCode, calculé au début du tutoriel) :
+      // les blocs « fantômes » (```ghost) ajoutés depuis au tutoriel du robot y sont ajoutés, comme MakeCode les écrit
+      const md = M.tutos && M.tutos[act], code = typeof tu.tutorialCode === "string" ? [tu.tutorialCode] : tu.tutorialCode;
+      if (typeof md === "string" && Array.isArray(code)) {
+        const manquants = [...md.matchAll(/```ghost\n([\s\S]*?)\n```/g)].map((m) => "{\n" + m[1] + "\n}").filter((c) => code.indexOf(c) < 0);
+        if (manquants.length) maj.tutorialCode = code.concat(manquants);
+      }
+      if (Object.keys(maj).length) header = Object.assign({}, header, { tutorial: Object.assign({}, tu, maj) });
     }
     return text === p.text && header === p.header ? p : Object.assign({}, p, { text, header });
   }
