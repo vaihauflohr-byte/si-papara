@@ -38,6 +38,7 @@
         "Sous l'avant du robot, les deux capteurs de sol ont chacun une petite lumière (D2 et D6) : elle s'allume sur le blanc, elle s'éteint sur le noir. Si ce n'est pas le cas, préviens ton professeur.",
         "Les deux capteurs d'obstacle à l'avant ont aussi leur lumière (SIG1 et SIG2) : elle s'allume quand ils voient quelque chose de près.",
         "Télécommande : tu pilotes le robot avec n'importe quel téléphone (l'appli SI Papara suffit, iPhone compris). Le professeur ouvre la page Relais sur l'ordinateur de la salle, avec la micro:bit relais branchée. Ne change pas le groupe radio dans ce programme : c'est par la radio que le relais parle au robot.",
+        "La micro:bit affiche ✘ puis le nom d'un robot (KEYESTUDIO, MAQUEEN, MECANUM) : ton programme a été fait sur la page d'un autre robot, ses blocs ne parlent pas à cette carte. Ouvre la page du robot affiché. ✘ puis « ON ? » : la carte des moteurs ne répond pas (interrupteur sur ON, batterie chargée).",
         "Pour arrêter le robot : le bouton au dos de la micro:bit (le programme repart du début), ou l'interrupteur sur OFF."
       ]
     },
@@ -52,22 +53,25 @@
         "La Maqueen n'a pas de capteur d'obstacle infrarouge : le bloc « obstacle à gauche / à droite » regarde avec l'ultrason, de tout près (moins de 6 cm).",
         "Ses phares sont deux lumières rouges : toutes les couleurs les allument, « éteints » les éteint.",
         "Télécommande : tu pilotes le robot avec n'importe quel téléphone (l'appli SI Papara suffit, iPhone compris). Le professeur ouvre la page Relais sur l'ordinateur de la salle, avec la micro:bit relais branchée. Ne change pas le groupe radio dans ce programme : c'est par la radio que le relais parle au robot.",
+        "La micro:bit affiche ✘ puis le nom d'un robot (KEYESTUDIO, MAQUEEN, MECANUM) : ton programme a été fait sur la page d'un autre robot, ses blocs ne parlent pas à cette carte. Ouvre la page du robot affiché. ✘ puis « ON ? » : la carte des moteurs ne répond pas (interrupteur sur ON, piles chargées).",
         "Pour arrêter le robot : le bouton au dos de la micro:bit (le programme repart du début), ou l'interrupteur sur OFF."
       ]
     },
     mecanum: {
       nom: "Robot Mecanum",
       court: "Mecanum",
-      desc: "Le robot Keyestudio à quatre roues Mecanum : il avance, tourne, et glisse aussi sur le côté.",
-      descTest: "Un programme tout prêt qui vérifie tout le robot : moteurs (glisser compris), phares, distance, les trois capteurs de sol, le buzzer, la télécommande, le servomoteur et les 4 lumières du dessous. Envoie-le au robot, puis appuie sur A pour passer d'un test à l'autre.",
+      desc: "Le robot Keyestudio à quatre roues Mecanum (V1 ou V2.0 : le site reconnaît la version) : il avance, tourne, et glisse aussi sur le côté.",
+      descTest: "Un programme tout prêt qui vérifie tout le robot : moteurs (glisser compris), phares, distance, les capteurs de sol, le buzzer, la télécommande, le servomoteur et les 4 lumières du dessous. Envoie-le au robot, puis appuie sur A pour passer d'un test à l'autre.",
       activites: ["sumo", "libre", "telecommande", "test"],
       savoir: [
         "Ses <b>roues Mecanum</b> ont de petits galets en biais : avec les blocs « glisser à gauche / à droite » et « diagonale », le robot se déplace sur le côté sans tourner. Les blocs « roue avant gauche… » et « rouler avant… droite… rotation » sont dans <b>plus</b>, sous la catégorie Robot.",
         "Mets ses deux batteries chargées et l'interrupteur sur ON : avec le câble USB seul, les moteurs ne tournent pas.",
-        "Ses capteurs de sol et ses 4 lumières du dessous utilisent des broches de l'écran de la micro:bit. Pour lire un capteur de sol, l'écran s'éteint un instant : il peut clignoter. Dès que tu allumes les 4 lumières, l'écran s'éteint pour de bon, jusqu'au prochain démarrage.",
+        "Il existe deux versions du Mecanum Keyestudio, qui se ressemblent : la V1 (KS4031, KS4032 : deux capteurs de sol) et la V2.0 (KS4034, KS4035 : trois capteurs de sol). Le programme reconnaît tout seul la version du robot : les blocs sont les mêmes.",
+        "Sur la V2.0, les capteurs de sol et les 4 lumières du dessous utilisent des broches de l'écran de la micro:bit. Pour lire un capteur de sol, l'écran s'éteint un instant : il peut clignoter. Dès que tu allumes les 4 lumières, l'écran s'éteint pour de bon, jusqu'au prochain démarrage.",
         "Ses deux phares avant changent de couleur tout seuls : toutes les couleurs les allument, « éteints » les éteint.",
         "Il n'a pas de capteur d'obstacle infrarouge : le bloc « obstacle à gauche / à droite » regarde avec l'ultrason, de tout près (moins de 6 cm).",
         "Télécommande : tu pilotes le robot avec n'importe quel téléphone (l'appli SI Papara suffit, iPhone compris). Le professeur ouvre la page Relais sur l'ordinateur de la salle, avec la micro:bit relais branchée. Ne change pas le groupe radio dans ce programme : c'est par la radio que le relais parle au robot.",
+        "La micro:bit affiche ✘ puis le nom d'un robot (KEYESTUDIO, MAQUEEN, MECANUM) : ton programme a été fait sur la page d'un autre robot, ses blocs ne parlent pas à cette carte. Ouvre la page du robot affiché. ✘ puis « ON ? » : la carte des moteurs ne répond pas (interrupteur sur ON, batteries chargées).",
         "Pour arrêter le robot : le bouton au dos de la micro:bit (le programme repart du début), ou l'interrupteur sur OFF."
       ]
     },
@@ -118,6 +122,26 @@
     : act === "telecommande" ? ROBOTS[robot].nom + " Télécommande" : ROBOTS[robot].nom);
   // le projet de départ d'une activité (contenu/robots.js)
   const projetDepart = (robot, act) => { const M = MK[robot]; return act === "test" ? M.test : act === "telecommande" ? M.telecommande : M.projet; };
+  // Le pilote du robot dans un programme gardé (custom.ts ; tutorial.custom.ts et l'en-tête dans le tutoriel) : toujours
+  // celui du site, pour que les corrections arrivent aussi dans les programmes déjà commencés (comme la V1 du Mecanum,
+  // reconnue depuis le 8 décembre). Seuls les fichiers qui commencent comme nos pilotes changent ; les blocs restent.
+  const DEBUT_PILOTE = "/**\n * Blocs du robot ";
+  function piloteAJour(p, robot, act) {
+    const M = MK[robot], pilote = M && M.projet && M.projet["custom.ts"];
+    if (!p || !p.text || !pilote) return p;
+    const neuf = (f) => (f === "custom.ts" && act === "telecommande" && M.telecommande ? M.telecommande["custom.ts"] : pilote);
+    const vieux = (t) => typeof t === "string" && t.startsWith(DEBUT_PILOTE);
+    let text = p.text, header = p.header;
+    for (const f of ["custom.ts", "tutorial.custom.ts"]) {
+      if (vieux(text[f]) && text[f] !== neuf(f)) { text = text === p.text ? Object.assign({}, text) : text; text[f] = neuf(f); }
+    }
+    const tu = header && header.tutorial;
+    if (tu && vieux(tu.customTs) && tu.customTs.trim() !== pilote.trim()) {
+      const md = typeof tu.tutorialMd === "string" ? tu.tutorialMd.replace(/```customts\n\/\*\*\n \* Blocs du robot [\s\S]*?\n```/, () => "```customts\n" + pilote.replace(/\n+$/, "") + "\n```") : tu.tutorialMd;
+      header = Object.assign({}, header, { tutorial: Object.assign({}, tu, { customTs: pilote, tutorialMd: md }) });
+    }
+    return text === p.text && header === p.header ? p : Object.assign({}, p, { text, header });
+  }
 
   // ---------- Dessins des robots (vus de dessus, l'avant à droite) ----------
   const DESSINS = {
@@ -534,7 +558,7 @@
     // robot à carte Arduino : MakeCode confie son bouton Télécharger à la page (controller=2)
     const arduino = !!ROBOTS[robot].arduino;
     iframe.src = SIP_MAKECODE.adresse("https://makecode.microbit.org", "fr", arduino ? 2 : 1, {});
-    const depart = projetCopie || (g && g.projet) || null;
+    const depart = piloteAJour(projetCopie || (g && g.projet) || null, robot, act);
     const o = { robot, act, iframe, cle: k, copie: !!copie, fixe, id: depart ? depart.header.id : null, importe: !!depart, attente: null, dernier: null, courant: depart,
       envoi: { minut: 0, relance: 0, enVol: false, encore: false, essais: 0, arret: false } };
     const montrer = () => { const c = $("charge"); if (c) c.remove(); };
@@ -752,19 +776,20 @@
         <li>Pose le robot <b>par terre</b>, avec de la place autour : le test 1 le fait rouler et glisser. Chaque appui sur <b>A</b> passe au test suivant ; son numéro s'affiche d'abord.</li>
       </ol>
       <table class="rb-legende"><tbody>
-        <tr><th><span>1</span></th><td><b>Moteurs</b> : le robot avance ${E.haut}, recule ${E.bas}, tourne à gauche ${E.g}, à droite ${E.d}, puis glisse à gauche ${E.versG} et à droite ${E.versD}, sans tourner. Il doit faire ce que montre l'écran.</td></tr>
+        <tr><th><span>1</span></th><td><b>Moteurs</b> : le robot avance ${E.haut}, recule ${E.bas}, tourne à gauche ${E.g}, à droite ${E.d}, puis glisse à gauche ${E.versG} et à droite ${E.versD}, sans tourner. Il doit faire ce que montre l'écran.
+          ${E.non} puis « ON ? » : la carte des moteurs ne répond pas (interrupteur sur ON, batteries chargées).</td></tr>
         <tr><th><span>2</span></th><td><b>Phares</b> : les deux s'allument (ils changent de couleur tout seuls), puis celui de gauche seul ${E.g}, celui de droite seul ${E.d}, et ${E.oui}.</td></tr>
         <tr><th><span>3</span></th><td><b>Distance</b> : rien devant ${E.loin} ; approche ta main de l'ultrason : la barre de lumières baisse ${E.pres}.
           Une croix ${E.non} : le capteur ne répond pas. Le robot est-il allumé, ses batteries chargées ? Le câble du capteur est-il bien branché ?</td></tr>
         <tr><th><span>4</span></th><td><b>Sol à gauche</b> : ${E.oui} quand le capteur de sol de gauche est au-dessus du noir, ${E.non} sur le blanc.</td></tr>
-        <tr><th><span>5</span></th><td><b>Sol au milieu</b> : pareil, avec le capteur du milieu.</td></tr>
+        <tr><th><span>5</span></th><td><b>Sol au milieu</b> : pareil, avec le capteur du milieu. Le Mecanum V1 n'en a pas : ${E.non} tout le temps, c'est normal.</td></tr>
         <tr><th><span>6</span></th><td><b>Sol à droite</b> : pareil, avec le capteur de droite.</td></tr>
         <tr><th><span>7</span></th><td><b>Buzzer</b> : le robot joue 4 notes (do, mi, sol, do) ${E.oui}.</td></tr>
         <tr><th><span>8</span></th><td><b>Télécommande</b> : vise le robot et appuie sur une touche : son code s'affiche (▲ 70, ▼ 21, ◀ 68, ▶ 67, OK 64).</td></tr>
         <tr><th><span>9</span></th><td><b>Servomoteur</b> (sur la prise de la broche P14) : il tourne d'un côté, de l'autre, puis revient au milieu ${E.oui}.
           Sans servomoteur branché, rien ne bouge : c'est normal.</td></tr>
         <tr><th><span>10</span></th><td><b>Les 4 lumières</b> (sous le robot) : arc-en-ciel, puis rouges, vertes, bleues, et elles s'éteignent.
-          L'écran de la micro:bit s'éteint avec elles, pour de bon : c'est normal, elles utilisent une de ses broches. Pour refaire les tests avec l'écran, appuie sur le bouton au dos de la micro:bit.</td></tr>
+          Sur la V2.0, l'écran de la micro:bit s'éteint avec elles, pour de bon : c'est normal, elles utilisent une de ses broches. Pour refaire les tests avec l'écran, appuie sur le bouton au dos de la micro:bit.</td></tr>
       </tbody></table>
       <p class="discret">Tu peux d'abord l'essayer dans le simulateur : clique sur A sur la micro:bit dessinée, le robot dessiné roule (test 1 ; il ne sait pas glisser).
       Après le test 10, A revient au test 1. Gauche et droite : celles du robot quand tu es derrière lui, comme si tu le conduisais.
