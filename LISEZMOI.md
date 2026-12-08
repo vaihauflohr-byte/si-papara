@@ -820,6 +820,42 @@ peut ni rester sur le tatami ni trouver l'adversaire).
 - Vérifications : 13 de plus dans `tester-vm.js` (broches, lumière, le programme de test d'un bout à l'autre, les
   messages), 10 de plus sur la page, compilation dans MakeCode (programme de test et de départ).
 
+### Le Mecanum V1 reconnu, et le robot dit quand ce n'est pas le bon programme (8 décembre)
+
+En classe : « Il ne fonctionne pas » (photo du robot), puis l'annonce Alibaba du kit (« sans carte »). Sur la photo,
+capteurs de sol branchés sur la prise P1/P2 et lumières sur P8 : c'est la **première version** du Mecanum Keyestudio
+(KS4031/KS4032, extension officielle `keyestudio2019/mecanum_robot`), pas la V2.0 (KS4034/KS4035) pour laquelle le
+pilote avait été écrit le 7 décembre. Les deux se ressemblent, leurs moteurs non.
+
+- **V1** (`mecanum_robot` et doc KS4031) : moteurs par un **PCA9685 en I2C 0x47** (50 Hz) et deux TB6612FNG : trois
+  voies par roue, la vitesse (0-4095) puis les deux entrées : avant droite 0 (1, 2), avant gauche 5 (3, 4), arrière
+  droite 6 (7, 8), arrière gauche 11 (9, 10) ; en avant 4095 sur 1, 3, 7, 9 ; phares voies 12 (gauche) et 13 (droite),
+  4095 allumés ; capteurs de sol **P1** (gauche) et **P2** (droite), 1 sur le noir, **pas de capteur au milieu** (« sol
+  noir au milieu » toujours faux) ; 4 lumières WS2812 sur **P8** (pas une broche de l'écran : il reste allumé) ;
+  ultrason P15/P16, télécommande P9, servomoteur P14 comme la V2.0.
+- **Le pilote reconnaît la version** (`version()` dans `pilote-mecanum.ts`) au premier bloc Robot sur le vrai robot :
+  qui répond en I2C, 0x30 (STC8G de la V2.0) ou 0x47 (PCA9685 de la V1) ? Réessai pendant ½ s (la carte s'allume peut-être
+  encore). Les blocs ne changent pas (préfixe `ks4034_` gardé).
+- **Le robot dit quand sa carte ne répond pas** (Keyestudio KS0426, Maqueen, Mecanum) : au premier ordre, si sa carte
+  ne répond pas en I2C, la micro:bit affiche **✘ puis le nom du robot qui est vraiment là** (KEYESTUDIO 0x43,
+  MAQUEEN 0x10, MECANUM 0x30 ou 0x47 : le programme a été fait sur la page d'un autre robot) ou **✘ ON ?** (aucune
+  carte : interrupteur, batteries). `pins.i2cWriteBuffer` rend 0 quand la carte a répondu (sur la micro:bit ; rien
+  dans le simulateur, où rien n'est vérifié). Dit aussi dans « À savoir », l'aide du test Mecanum et la mission 1 du
+  tutoriel.
+- **Les programmes déjà commencés reçoivent le pilote à jour** (`piloteAJour` dans `assets/robots.js`) : à
+  l'ouverture d'un programme gardé (ou d'une copie du professeur), `custom.ts`, `tutorial.custom.ts` et, dans le
+  tutoriel, `customTs` et le bloc `customts` de `tutorialMd` (en-tête du projet) sont remplacés par le pilote du site
+  s'ils commencent comme nos pilotes (`/**\n * Blocs du robot `). Les blocs de l'élève et son étape restent.
+- **Place sur la micro:bit V1** : avec les deux versions, « Tester le robot » du Mecanum dépassait de 696 octets
+  (`program too big`). Le test du buzzer jouait une mélodie écrite (`music.stringPlayable`, son lecteur de notes pèse
+  près de 3 ko) : maintenant 4 notes (`music.tonePlayable`, do mi sol do), pour les trois robots. Place libre sur la
+  V1 : test Mecanum 4,4 ko, Keyestudio 6,1 ko (876 octets avant), Maqueen 7,6 ko ; télécommande, départ et programme
+  final du Mecanum 9,8 à 16,4 ko.
+- Vérifications : `tester-pilotes.js` 336 (la V1 contre l'extension `mecanum_robot`, la reconnaissance, les messages ✘
+  des trois robots, le simulateur sans vérification), `tester-tatami.js` 75, tutoriels et projets (analyseur et
+  décompilateur, aucun bloc gris), compilation `pxt build` de tous les programmes des trois robots. **Pas encore
+  essayé avec un vrai robot.**
+
 ### Le Mecanum : quatre roues Mecanum, il glisse aussi sur le côté (7 décembre)
 
 Demande du professeur (photo de l'annonce du kit) : « Rajoute sur le site la programmation de ce robot » : le
