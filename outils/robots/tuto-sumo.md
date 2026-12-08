@@ -67,6 +67,7 @@ basic.forever(function () {
 - **Teste dans le simulateur :** clique sur le bouton A de la micro:bit dessinée, à gauche. Juste en dessous, le robot dessiné avance 1 seconde puis s'arrête.
 <!-- robots: keyestudio, maqueen, mecanum -->
 - **Teste sur le robot :** clique sur ``|Télécharger|``, pose le robot par terre, mets l'interrupteur sur ON et appuie sur A. Il avance 1 seconde puis s'arrête.
+- La micro:bit affiche ✘ puis le **nom d'un robot** ? Ton programme est fait pour un autre robot : ouvre la page de ce robot. ✘ puis **ON ?** : interrupteur sur ON, batteries chargées.
 <!-- /robots -->
 <!-- robots: mbot -->
 - **Teste sur le robot :** clique sur ``|Télécharger|`` et attends « C'est dans le robot ». Débranche le câble, pose le robot par terre, mets l'interrupteur sur ON et appuie sur le bouton de la carte. Il avance 1 seconde puis s'arrête.
@@ -110,7 +111,7 @@ basic.forever(function () {
 
 Sous l'avant du robot, deux **capteurs de sol** regardent le tatami : ils voient le **noir** du milieu ou le **blanc** du bord.
 <!-- robots: mecanum -->
-(Ton robot en a trois : on se sert de ceux de gauche et de droite ; celui du milieu sert à suivre une ligne.)
+(Le Mecanum V2.0 en a trois : on se sert de ceux de gauche et de droite ; celui du milieu sert à suivre une ligne.)
 <!-- /robots -->
 
 Quand un capteur voit du blanc, le robot est au bord : il doit **reculer**, puis **faire demi-tour**.

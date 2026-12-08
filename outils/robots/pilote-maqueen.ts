@@ -15,6 +15,8 @@
  *   servomoteurs      : prises S1 et S2, circuit I2C 0x10, registres 0x14 et 0x15 (angle en degrés)
  *   buzzer            : P0 (blocs Musique de MakeCode)
  * Dans le simulateur de MakeCode, un robot dessiné apparaît sous la micro:bit (voir « Dans le simulateur » plus bas).
+ * Sur le vrai robot, si le circuit des moteurs ne répond pas, la micro:bit affiche ✘ puis le nom du robot qui est
+ * vraiment là (MECANUM, KEYESTUDIO : le programme a été fait pour un autre robot) ou « ON ? » (voir envoyer).
  */
 
 enum CoteRobot {
@@ -202,6 +204,33 @@ namespace robot {
     }
 
     // ---------- Moteurs (circuit I2C, adresse 0x10) ----------
+    // Pas de valeur initiale ici : ce fichier peut s'exécuter après main.ts
+    let carteVerifiee: boolean
+
+    // Écrit dans le circuit (0x10). Le premier ordre sur le vrai robot vérifie qu'il répond (0 : il a répondu). Au
+    // démarrage, il s'allume peut-être encore : on réessaie une demi-seconde. Toujours rien : la micro:bit affiche ✘
+    // puis le nom du robot qui est vraiment là (le programme a été fait sur la page d'un autre robot : ses blocs
+    // parlent à une autre carte), ou « ON ? » si aucune carte ne répond (interrupteur sur OFF, piles vides).
+    function envoyer(buf: Buffer): void {
+        if (carteVerifiee || enSimulation()) {
+            pins.i2cWriteBuffer(0x10, buf)
+            return
+        }
+        carteVerifiee = true
+        for (let essai = 0; essai < 10; essai++) {
+            if (pins.i2cWriteBuffer(0x10, buf) == 0) return
+            basic.pause(50)
+        }
+        let nom = "ON ?"
+        const sonde = pins.createBuffer(1)   // un seul octet (le registre 0) : ne change rien sur la carte qui répond
+        const sondeMecanum = pins.createBuffer(2)   // Mecanum V2.0 : registre 0x01 (une roue) à 0, il reste arrêté
+        sondeMecanum[0] = 0x01
+        if (pins.i2cWriteBuffer(0x30, sondeMecanum) == 0 || pins.i2cWriteBuffer(0x47, sonde) == 0) nom = "MECANUM"
+        else if (pins.i2cWriteBuffer(0x43, sonde) == 0) nom = "KEYESTUDIO"
+        basic.showIcon(IconNames.No)
+        basic.showString(nom, 100)
+        basic.showIcon(IconNames.No)
+    }
 
     /**
      * Fait tourner une roue. Vitesse négative = marche arrière.
@@ -221,7 +250,7 @@ namespace robot {
         buf[1] = 0
         if (vitesse < 0) buf[1] = 1
         buf[2] = Math.idiv(Math.abs(vitesse) * 255, 100)
-        pins.i2cWriteBuffer(0x10, buf)
+        envoyer(buf)
         simRoue(cote, vitesse)
     }
 
@@ -714,6 +743,6 @@ namespace robot {
         buf[0] = 0x14
         if (servo == ServoMaqueen.S2) buf[0] = 0x15
         buf[1] = Math.constrain(Math.round(angle), 0, 180)
-        pins.i2cWriteBuffer(0x10, buf)
+        envoyer(buf)
     }
 }

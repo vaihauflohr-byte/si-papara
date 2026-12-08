@@ -1,25 +1,38 @@
 /**
- * Blocs du robot Keyestudio KS4034 (4WD Mecanum Robot Car V2.0, pour micro:bit)
+ * Blocs du robot Mecanum de Keyestudio (4WD Mecanum Robot Car pour micro:bit), ses deux versions, qui se ressemblent :
+ *   V1   : KS4031 / KS4032 (circuit PCA9685 et deux TB6612FNG pour les moteurs)
+ *   V2.0 : KS4034 / KS4035 (microcontrôleur STC8G pour les moteurs)
+ * Le pilote reconnaît tout seul la version, au premier bloc Robot (voir « La version du robot » plus bas).
  * Mêmes blocs Robot que les autres robots (un programme écrit pour l'un se lit de la même façon sur l'autre), plus
  * ce que permettent ses quatre roues Mecanum : glisser sur le côté, aller en diagonale, chaque roue à part.
  * Tout le pilote est dans ce fichier : aucune extension à ajouter.
  *
- * Branchements du robot (micro:bit), repris de l'extension officielle Keyestudio (mecanum_robot_v2) et de sa documentation :
- *   moteurs           : microcontrôleur STC15 en I2C (adresse 0x30), deux registres par roue (valeur 0 à 255) :
+ * Branchements du robot (micro:bit), repris des extensions officielles Keyestudio (mecanum_robot pour la V1,
+ * mecanum_robot_v2 pour la V2.0) et de leur documentation :
+ *   moteurs           : V2.0 : STC8G en I2C (adresse 0x30), deux registres par roue (valeur 0 à 255) :
  *                       avant gauche 0x03 et 0x04, arrière gauche 0x07 et 0x08, avant droite 0x01 et 0x02,
  *                       arrière droite 0x05 et 0x06 ; en avant : le premier à 0, la vitesse dans le second ;
  *                       en arrière : la vitesse dans le premier, le second à 0
- *   phares            : les deux lumières à sept couleurs, à l'avant (même circuit : registre 0x09 à gauche,
- *                       0x0a à droite ; 255 allumée, 0 éteinte) ; elles changent de couleur toutes seules
+ *                       V1 : PCA9685 en I2C (adresse 0x47, 50 Hz), trois voies par roue : la vitesse (0 à 4095), puis
+ *                       les deux entrées du TB6612FNG : avant droite 0 (1, 2), avant gauche 5 (3, 4), arrière droite 6
+ *                       (7, 8), arrière gauche 11 (9, 10) ; en avant : 4095 sur 1, 3, 7, 9 et 0 sur l'autre entrée ;
+ *                       en arrière : l'inverse
+ *   phares            : les deux lumières à sept couleurs, à l'avant ; elles changent de couleur toutes seules
+ *                       V2.0 : registres 0x09 (gauche) et 0x0a (droite) du STC8G, 255 allumée, 0 éteinte
+ *                       V1 : voies 12 (gauche) et 13 (droite) du PCA9685, 4095 allumée, 0 éteinte
  *   ultrason          : Trig P15, Echo P16
- *   capteurs de sol   : gauche P3, milieu P4, droite P10 (1 sur le noir) : des broches de l'écran de la micro:bit
- *   4 lumières RVB    : sous le robot (WS2812), P7 : une broche de l'écran, qui s'éteint pour de bon dès qu'on s'en sert
+ *   capteurs de sol   : 1 sur le noir ; V2.0 : gauche P3, milieu P4, droite P10 (des broches de l'écran de la micro:bit) ;
+ *                       V1 : gauche P1, droite P2, pas de capteur au milieu
+ *   4 lumières RVB    : sous le robot (WS2812) ; V2.0 : P7, une broche de l'écran, qui s'éteint pour de bon dès qu'on
+ *                       s'en sert ; V1 : P8
  *   télécommande      : récepteur infrarouge P9 (télécommande Keyestudio, signal NEC)
  *   servomoteur       : P14
  *   son               : blocs Musique de MakeCode
  *   pas de capteur d'obstacle infrarouge : le bloc « obstacle » utilise l'ultrason (moins de 6 cm), comme sur la Maqueen
  * Dans le simulateur de MakeCode, un robot dessiné apparaît sous la micro:bit (voir « Dans le simulateur » plus bas) :
  * il roule et tourne, mais ne sait pas glisser sur le côté (il reste sur place).
+ * Sur le vrai robot, si aucune carte des moteurs ne répond, la micro:bit affiche ✘ puis le nom du robot qui est
+ * vraiment là (KEYESTUDIO, MAQUEEN : le programme a été fait pour un autre robot) ou « ON ? » (voir version()).
  */
 
 enum CoteRobot {
@@ -220,7 +233,7 @@ namespace robot {
     }
 
     // ---------- L'écran de la micro:bit ----------
-    // Les capteurs de sol (P3, P4, P10) et les 4 lumières (P7) sont branchés sur des broches de l'écran. Pour lire un
+    // V2.0 : les capteurs de sol (P3, P4, P10) et les 4 lumières (P7) sont branchés sur des broches de l'écran. Pour lire un
     // capteur de sol, on éteint l'écran le temps de la lecture, puis on le rallume (l'image reste). Les lumières, elles,
     // prendraient les impulsions de l'écran pour des couleurs : dès qu'on s'en sert, l'écran s'éteint pour de bon.
     // Pas de valeur initiale ici : ce fichier peut s'exécuter après main.ts
@@ -241,7 +254,48 @@ namespace robot {
         return v
     }
 
-    // ---------- Les moteurs : microcontrôleur STC15 (adresse I2C 0x30) ----------
+    // lit une broche qui n'est pas celle de l'écran (capteur de sol de la V1)
+    function lireBroche(broche: DigitalPin): number {
+        pins.setPull(broche, PinPullMode.PullNone)
+        return pins.digitalReadPin(broche)
+    }
+
+    // ---------- La version du robot : V1 (KS4031/KS4032) ou V2.0 (KS4034/KS4035) ----------
+    // Les deux versions se ressemblent, pas leurs moteurs (voir en haut du fichier). Le premier bloc Robot, sur le vrai
+    // robot, cherche quelle carte répond en I2C (0 : elle a répondu) : 0x30 (V2.0) ou 0x47 (V1). Au démarrage, elle
+    // s'allume peut-être encore : on réessaie une demi-seconde. Aucune ne répond : la micro:bit affiche ✘ puis le nom du
+    // robot qui est vraiment là (le programme a été fait sur la page d'un autre robot : ses blocs parlent à une autre
+    // carte), ou « ON ? » (interrupteur sur OFF, batteries vides) ; le pilote fait alors comme pour la V2.0.
+    // Pas de valeur initiale ici : ce fichier peut s'exécuter après main.ts
+    let versionRobot: number       // 1 ou 2 (rien : pas encore cherchée)
+
+    function version(): number {
+        if (versionRobot) return versionRobot
+        versionRobot = 2
+        if (enSimulation()) return 2
+        const sondeV2 = pins.createBuffer(2)       // registre 0x01 (roue avant droite) à 0 : le robot reste arrêté
+        sondeV2[0] = 0x01
+        const sonde = pins.createBuffer(1)         // un seul octet (le registre 0) : ne change rien
+        for (let essai = 0; essai < 10; essai++) {
+            if (pins.i2cWriteBuffer(0x30, sondeV2) == 0) return 2
+            if (pins.i2cWriteBuffer(0x47, sonde) == 0) {
+                versionRobot = 1
+                return 1
+            }
+            basic.pause(50)
+        }
+        let nom = "ON ?"
+        if (pins.i2cWriteBuffer(0x43, sonde) == 0) nom = "KEYESTUDIO"
+        else if (pins.i2cWriteBuffer(0x10, sonde) == 0) nom = "MAQUEEN"
+        if (!ecranCoupe) {
+            basic.showIcon(IconNames.No)
+            basic.showString(nom, 100)
+            basic.showIcon(IconNames.No)
+        }
+        return 2
+    }
+
+    // ---------- V2.0 : les moteurs et les phares passent par le STC8G (adresse I2C 0x30) ----------
     function ecrire(registre: number, valeur: number): void {
         let buf = pins.createBuffer(2)
         buf[0] = registre
@@ -249,22 +303,66 @@ namespace robot {
         pins.i2cWriteBuffer(0x30, buf)
     }
 
-    // une roue, de -100 à 100 % (négatif : la roue tourne en arrière) ; le registre qui doit être à 0 est écrit en premier
+    // ---------- V1 : les moteurs et les phares passent par le PCA9685 (adresse I2C 0x47, 50 Hz) ----------
+    // Pas de valeur initiale ici : ce fichier peut s'exécuter après main.ts
+    let pcaPret: boolean
+
+    function pcaRegistre(registre: number, valeur: number): void {
+        let buf = pins.createBuffer(2)
+        buf[0] = registre
+        buf[1] = valeur
+        pins.i2cWriteBuffer(0x47, buf)
+    }
+
+    // une voie du PCA9685, de 0 à 4095
+    function pcaVoie(voie: number, valeur: number): void {
+        if (!pcaPret) demarrerPca()
+        let buf = pins.createBuffer(5)
+        buf[0] = 0x06 + 4 * voie
+        buf[1] = 0
+        buf[2] = 0
+        buf[3] = valeur & 0xff
+        buf[4] = (valeur >> 8) & 0xff
+        pins.i2cWriteBuffer(0x47, buf)
+    }
+
+    // comme init_PCA9685 de l'extension officielle : 50 Hz, voies 0 à 13 à 0 (roues arrêtées, phares éteints)
+    function demarrerPca(): void {
+        pcaPret = true
+        pcaRegistre(0x00, 0x00)
+        pins.i2cWriteNumber(0x47, 0x00, NumberFormat.UInt8BE)
+        const ancien = pins.i2cReadNumber(0x47, NumberFormat.UInt8BE)
+        pcaRegistre(0x00, (ancien & 0x7f) | 0x10)       // en veille, le temps de changer la fréquence
+        pcaRegistre(0xfe, 121)                           // 25 MHz / 4096 / 50 Hz - 1
+        pcaRegistre(0x00, ancien)
+        control.waitMicros(5000)
+        pcaRegistre(0x00, ancien | 0xa1)
+        for (let voie = 0; voie < 14; voie++) pcaVoie(voie, 0)
+    }
+
+    // une roue, de -100 à 100 % (négatif : la roue tourne en arrière) ; l'entrée ou le registre qui doit être à 0 est
+    // écrit en premier. Les tables suivent l'ordre de RoueMecanum (avant gauche, arrière gauche, avant droite, arrière droite).
     function ecrireRoue(roue: RoueMecanum, vitesse: number): void {
         vitesse = Math.constrain(Math.round(vitesse), -100, 100)
-        const v = Math.idiv(Math.abs(vitesse) * 255, 100)
-        let arriere = 0x03
-        let avant = 0x04
-        if (roue == RoueMecanum.ArriereGauche) {
-            arriere = 0x07
-            avant = 0x08
-        } else if (roue == RoueMecanum.AvantDroite) {
-            arriere = 0x01
-            avant = 0x02
-        } else if (roue == RoueMecanum.ArriereDroite) {
-            arriere = 0x05
-            avant = 0x06
+        if (version() == 1) {
+            // V1 : [voie de la vitesse, entrée « en avant », entrée « en arrière »] du PCA9685 ; 0 : les deux entrées à 0
+            const voies = hex`0503040b090a000102060708`
+            const i = 3 * roue
+            if (vitesse > 0) {
+                pcaVoie(voies[i + 2], 0)
+                pcaVoie(voies[i + 1], 4095)
+            } else {
+                pcaVoie(voies[i + 1], 0)
+                pcaVoie(voies[i + 2], vitesse < 0 ? 4095 : 0)
+            }
+            pcaVoie(voies[i], Math.idiv(Math.abs(vitesse) * 4095, 100))
+            return
         }
+        // V2.0 : [registre « en arrière », registre « en avant »] du STC8G
+        const registres = hex`0304070801020506`
+        const arriere = registres[2 * roue]
+        const avant = registres[2 * roue + 1]
+        const v = Math.idiv(Math.abs(vitesse) * 255, 100)
         if (vitesse >= 0) {
             ecrire(arriere, 0)
             ecrire(avant, v)
@@ -584,6 +682,7 @@ namespace robot {
     //% group="Capteurs" weight=80
     export function ligne(cote: CoteRobot): boolean {
         if (enSimulation()) return simSolNoir(cote == CoteRobot.Droite ? 3 : 1)
+        if (version() == 1) return lireBroche(cote == CoteRobot.Droite ? DigitalPin.P2 : DigitalPin.P1) == 1
         let broche = DigitalPin.P3
         if (cote == CoteRobot.Droite) broche = DigitalPin.P10
         return lireBrocheEcran(broche) == 1
@@ -602,18 +701,19 @@ namespace robot {
 
     /**
      * Vrai si le capteur de sol du milieu (sous l'avant du robot, entre les deux autres) voit du noir :
-     * pour suivre une ligne noire.
+     * pour suivre une ligne noire. Le Mecanum V1 n'a pas de capteur au milieu : toujours faux.
      */
     //% blockId=ks4034_ligne_milieu block="sol noir au milieu"
     //% group="Capteurs" weight=78
     export function ligneMilieu(): boolean {
         if (enSimulation()) return simSolNoir(2)
+        if (version() == 1) return false
         return lireBrocheEcran(DigitalPin.P4) == 1
     }
 
     /**
-     * Luminosité mesurée par l'écran de la micro:bit (0 à 255). Une fois les 4 lumières du robot allumées, l'écran est
-     * éteint pour de bon : la luminosité ne se mesure plus.
+     * Luminosité mesurée par l'écran de la micro:bit (0 à 255). Sur le Mecanum V2.0, une fois les 4 lumières du robot
+     * allumées, l'écran est éteint pour de bon : la luminosité ne se mesure plus.
      */
     //% blockId=ks4034_luminosite block="luminosité"
     //% group="Capteurs" weight=70
@@ -621,9 +721,14 @@ namespace robot {
         return input.lightLevel()
     }
 
-    // ---------- Phares : les deux lumières à sept couleurs, à l'avant (registres 0x09 et 0x0a du STC15) ----------
+    // ---------- Phares : les deux lumières à sept couleurs, à l'avant ----------
+    // V2.0 : registres 0x09 et 0x0a du STC8G ; V1 : voies 12 et 13 du PCA9685
 
     function ecrirePhare(cote: CoteRobot, allume: boolean): void {
+        if (version() == 1) {
+            pcaVoie(cote == CoteRobot.Droite ? 13 : 12, allume ? 4095 : 0)
+            return
+        }
         let registre = 0x09
         if (cote == CoteRobot.Droite) registre = 0x0a
         ecrire(registre, allume ? 255 : 0)
@@ -791,9 +896,9 @@ namespace robot {
         return touche
     }
 
-    // ---------- Lumières : les 4 lumières sous le robot (WS2812, broche P7) ----------
+    // ---------- Lumières : les 4 lumières sous le robot (WS2812, broche P7 sur la V2.0, P8 sur la V1) ----------
     // 3 octets par lumière, dans l'ordre vert, rouge, bleu. Un tiers de la force : les lumières à fond éblouissent et
-    // vident la batterie. P7 est une broche de l'écran : l'écran s'éteint pour de bon (voir « L'écran » plus haut).
+    // vident la batterie. V2.0 : P7 est une broche de l'écran : l'écran s'éteint pour de bon (voir « L'écran » plus haut).
     let lumieres: Buffer
 
     function couleurLumiere(n: number, rouge: number, vert: number, bleu: number): void {
@@ -808,6 +913,10 @@ namespace robot {
         if (!lumieres) lumieres = pins.createBuffer(4 * 3)
         // le simulateur de MakeCode ne dessine pas ces lumières (et l'écran dessiné reste allumé)
         if (enSimulation()) return
+        if (version() == 1) {
+            light.sendWS2812Buffer(lumieres, DigitalPin.P8)
+            return
+        }
         couperEcran()
         light.sendWS2812Buffer(lumieres, DigitalPin.P7)
     }
@@ -827,7 +936,7 @@ namespace robot {
 
     /**
      * Allume toutes les lumières (les 4 lumières sous le robot) dans une couleur.
-     * Attention : l'écran de la micro:bit s'éteint pour de bon (les lumières utilisent une de ses broches).
+     * Attention, sur le Mecanum V2.0 : l'écran de la micro:bit s'éteint pour de bon (les lumières utilisent une de ses broches).
      * @param couleur la couleur
      */
     //% blockId=ks4034_lumieres block="lumières $couleur"
@@ -842,7 +951,7 @@ namespace robot {
      * Montre une valeur sur les lumières (les 4 lumières sous le robot), comme une jauge : plus la valeur est grande,
      * plus il y a de lumières allumées ; aucune à 0, les 4 à « jusqu'à » et au-dessus. On la voit de loin, même
      * quand le robot roule : par exemple la distance devant, jusqu'à 40 cm.
-     * Attention : l'écran de la micro:bit s'éteint pour de bon (les lumières utilisent une de ses broches).
+     * Attention, sur le Mecanum V2.0 : l'écran de la micro:bit s'éteint pour de bon (les lumières utilisent une de ses broches).
      * @param valeur la valeur à montrer, par exemple la distance devant
      * @param max la valeur qui allume toutes les lumières, eg: 40
      * @param couleur la couleur des lumières allumées
@@ -865,7 +974,7 @@ namespace robot {
 
     /**
      * Allume une des lumières (les 4 lumières sous le robot) dans une couleur.
-     * Attention : l'écran de la micro:bit s'éteint pour de bon (les lumières utilisent une de ses broches).
+     * Attention, sur le Mecanum V2.0 : l'écran de la micro:bit s'éteint pour de bon (les lumières utilisent une de ses broches).
      * @param numero de 1 à 4, eg: 1
      * @param couleur la couleur
      */
@@ -880,7 +989,7 @@ namespace robot {
 
     /**
      * Allume une des lumières (les 4 lumières sous le robot) : rouge, vert et bleu de 0 à 255.
-     * Attention : l'écran de la micro:bit s'éteint pour de bon (les lumières utilisent une de ses broches).
+     * Attention, sur le Mecanum V2.0 : l'écran de la micro:bit s'éteint pour de bon (les lumières utilisent une de ses broches).
      * @param numero de 1 à 4, eg: 1
      * @param rouge eg: 255
      * @param vert eg: 0
@@ -898,7 +1007,7 @@ namespace robot {
 
     /**
      * Allume les lumières (les 4 lumières sous le robot) en arc-en-ciel.
-     * Attention : l'écran de la micro:bit s'éteint pour de bon (les lumières utilisent une de ses broches).
+     * Attention, sur le Mecanum V2.0 : l'écran de la micro:bit s'éteint pour de bon (les lumières utilisent une de ses broches).
      */
     //% blockId=ks4034_arc_en_ciel block="lumières arc-en-ciel"
     //% group="Lumières" weight=36 advanced=true

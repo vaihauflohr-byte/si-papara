@@ -48,7 +48,10 @@ function tester_lumieres () {
 }
 function tester_buzzer () {
     basic.showIcon(IconNames.EighthNote)
-    music.play(music.stringPlayable("C E G C5 ", 240), music.PlaybackMode.UntilDone)
+    music.play(music.tonePlayable(262, music.beat(BeatFraction.Eighth)), music.PlaybackMode.UntilDone)
+    music.play(music.tonePlayable(330, music.beat(BeatFraction.Eighth)), music.PlaybackMode.UntilDone)
+    music.play(music.tonePlayable(392, music.beat(BeatFraction.Eighth)), music.PlaybackMode.UntilDone)
+    music.play(music.tonePlayable(523, music.beat(BeatFraction.Eighth)), music.PlaybackMode.UntilDone)
     basic.showIcon(IconNames.Yes)
 }
 function tester_servomoteurs () {

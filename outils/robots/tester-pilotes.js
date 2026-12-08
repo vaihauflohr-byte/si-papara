@@ -36,22 +36,30 @@ function microbit(fichier, preparer, mode) {
   mode = mode || "robot";
   const M = { journal: [], pca: new Array(256).fill(0), pointeur: {}, maqueen: {}, stc: {}, ecran: true, servos: [], entrees: {}, sorties: {}, impulsion: 0, version: "2", attentePulse: null,
     envois: [], surReception: null, surImpulsion: {}, duree: 0, tirage: {}, evenements: [], ecoutes: [], barrette: null, temps: 0, tirages: {},
-    fonds: [], couper: 0, micros: 0, lecturesMicros: 0, radio: { groupe: null, puissance: null, recu: null, envoyes: [] }, serie: [], surSerie: null, entreeSerie: "", toujours: [] };
+    fonds: [], couper: 0, micros: 0, lecturesMicros: 0, cartes: null, retard: {}, radio: { groupe: null, puissance: null, recu: null, envoyes: [] }, serie: [], surSerie: null, entreeSerie: "", toujours: [] };
   M.pca[0x00] = 0x11;   // PCA9685 au démarrage : en veille (SLEEP), comme le vrai circuit
+  M.pca47 = new Array(256).fill(0); M.pca47[0x00] = 0x11;   // celui du Mecanum V1 (0x47)
   const g = {
     DigitalPin: BROCHES, AnalogPin: BROCHES,
     PulseValue: { High: 1, Low: 0 }, PinPullMode: { PullDown: 0, PullUp: 1, PullNone: 2 },
     NumberFormat: { Int8LE: 1, UInt8LE: 2, Int16LE: 3, UInt16LE: 4, Int32LE: 5, UInt8BE: 7, Float32LE: 13 },
     pins: {
       createBuffer: (n) => new Uint8Array(n),
+      // la réponse de la carte : 0 (elle a répondu) ; -1010 (MICROBIT_I2C_ERROR : personne à cette adresse) si
+      // M.cartes ne la contient pas, ou tant que M.retard[adr] > 0 (la carte s'allume encore) ; rien dans le simulateur de
+      // MakeCode (sa fonction ne renvoie rien)
       i2cWriteBuffer: (adr, o) => {
         M.journal.push("i2c " + adr.toString(16) + " " + Array.from(o).join(","));
+        if (mode === "robot" && M.retard[adr] > 0) { M.retard[adr]--; return -1010; }
+        if (mode === "robot" && M.cartes && M.cartes.indexOf(adr) < 0) return -1010;
         if (adr === 0x43) for (let i = 1; i < o.length; i++) M.pca[(o[0] + i - 1) & 0xff] = o[i];
+        if (adr === 0x47) for (let i = 1; i < o.length; i++) M.pca47[(o[0] + i - 1) & 0xff] = o[i];   // Mecanum V1
         if (adr === 0x10 && o.length === 3) M.maqueen[o[0]] = [o[1], o[2]];
         if (adr === 0x30 && o.length === 2) M.stc[o[0]] = o[1];          // Mecanum : le STC15, [registre, valeur]
+        return mode === "robot" ? 0 : undefined;
       },
       i2cWriteNumber: (adr, v) => { M.pointeur[adr] = v & 0xff; },
-      i2cReadNumber: (adr) => (adr === 0x43 ? M.pca[M.pointeur[adr] || 0] : 0),
+      i2cReadNumber: (adr) => (adr === 0x43 ? M.pca[M.pointeur[adr] || 0] : adr === 0x47 ? M.pca47[M.pointeur[adr] || 0] : 0),
       digitalWritePin: (b, v) => {
         const u = M.ultrason || ["P14", "P15"];          // déclenchement, écho (Keyestudio ; Mecanum : P15, P16)
         if (M.echoApresImpulsion && nomBroche(b) === u[0] && v === 0 && M.sorties[u[0]] === 1) M.entrees[u[1]] = 1;
@@ -80,11 +88,15 @@ function microbit(fichier, preparer, mode) {
       }
     },
     Buffer: { fromUTF8: (t) => Tampon.from(new TextEncoder().encode(t)) },
+    // hex`0a1b…` : un tampon lu en flash (tables du pilote)
+    hex: (morceaux) => Tampon.from(morceaux.raw.join("").replace(/\s/g, "").match(/../g).map((h) => parseInt(h, 16))),
     basic: {
       // « tour » : la boucle de fond tourne jusqu'à sa n-ième pause
       pause: (ms) => { M.journal.push("pause " + ms + " ms"); if (M.couper && --M.couper === 0) throw COUPE; },
-      showString: (t) => M.journal.push("défile " + t), showLeds: () => M.journal.push("écran"), forever: (f) => M.toujours.push(f)
+      showString: (t) => M.journal.push("défile " + t), showLeds: () => M.journal.push("écran"), forever: (f) => M.toujours.push(f),
+      showIcon: (i) => M.journal.push("icône " + i)
     },
+    IconNames: { No: "✘", Yes: "✔" },
     led: { toggle: () => {}, unplot: () => {}, enable: (v) => { M.ecran = v; M.journal.push("écran " + (v ? "allumé" : "éteint")); } },
     randint: (a) => a,
     radio: {
@@ -117,6 +129,7 @@ function microbit(fichier, preparer, mode) {
   M.ligneSerie = (l) => { M.entreeSerie += l + "\n"; M.surSerie(); };
   M.voie = (n) => M.pca[0x08 + 4 * n] | ((M.pca[0x09 + 4 * n] & 0x0f) << 8);
   M.voies = (L) => L.map((n) => M.voie(n));
+  M.voies47 = (L) => L.map((n) => M.pca47[0x08 + 4 * n] | ((M.pca47[0x09 + 4 * n] & 0x0f) << 8));
   M.ecrits = () => M.journal.filter((l) => /^(ecrit|attend|pause|pulseIn)/.test(l)).join(" ; ");
   M.dernier = () => (M.envois.length ? M.envois[M.envois.length - 1].json : null);
   // un signal de télécommande (NEC) sur P16 : chaque impulsion (0,56 ms) puis son silence, comme le récepteur les mesure
@@ -209,7 +222,7 @@ attendu("pas d'obstacle à 20 cm", MQ("robot.obstacle(CoteRobot.Gauche)", (m) =>
 
 // =====================================================================
 const PN = path.join(__dirname, "pilote-mecanum.ts");
-console.log("\nROBOT MECANUM (KS4034) — attendu : extension officielle mecanum_robot_v2 de Keyestudio, STC15 en I2C 0x30 : [registre, valeur]");
+console.log("\nROBOT MECANUM V2.0 (KS4034/KS4035) — attendu : extension officielle mecanum_robot_v2 de Keyestudio, STC8G en I2C 0x30 : [registre, valeur]");
 console.log("  Motor(M, D, v) : v = Math.map(v, 0, 100, 0, 255) écrit dans un octet ; avant gauche 0x03/0x04, arrière gauche 0x07/0x08,");
 console.log("  avant droite 0x01/0x02, arrière droite 0x05/0x06 ; Forward : le premier à 0, v dans le second ; Back : l'inverse");
 const MC = (ordres, prep) => { const m = microbit(PN, (m) => { m.ultrason = ["P15", "P16"]; m.recepteur = "P9"; if (prep) prep(m); }); m.r = m.lancer(ordres); return m; };
@@ -267,6 +280,44 @@ attendu("sol blanc à gauche quand P3 = 0", MC("robot.solBlanc(CoteRobot.Gauche)
 attendu("télécommande, micro:bit V2 : P9 n'est pas une broche de l'écran, l'écran reste allumé", MC("robot.codeTouche()").ecran, true);
 attendu("télécommande, micro:bit V1 : P9 est une colonne de l'écran → écran éteint", MC("robot.codeTouche()", (m) => { m.version = "1"; }).ecran, false);
 
+console.log("\nROBOT MECANUM V1 (KS4031/KS4032) — attendu : extension officielle mecanum_robot de Keyestudio, PCA9685 en I2C 0x47 (50 Hz) + TB6612FNG");
+console.log("  Motor(M, D, v) : setPwm(voie vitesse, 0, Math.map(v, 0, 100, 0, 4095)) puis les deux entrées à 0 / 4095 ; avant droite 0 (1, 2),");
+console.log("  avant gauche 5 (3, 4), arrière droite 6 (7, 8), arrière gauche 11 (9, 10) ; Forward : 4095 sur 1, 3, 7, 9 ; Back : sur 2, 4, 8, 10");
+// la V1 : seule la carte 0x47 répond
+const M1 = (ordres, prep) => MC(ordres, (m) => { m.cartes = [0x47]; if (prep) prep(m); });
+// les quatre roues [avant gauche, arrière gauche, avant droite, arrière droite], chacune [vitesse, entrée avant, entrée arrière]
+const roues1 = (m) => [[5, 3, 4], [11, 9, 10], [0, 1, 2], [6, 7, 8]].map((r) => m.voies47(r));
+const A1 = (v) => [v, 4095, 0], R1 = (v) => [v, 0, 4095], S1 = [0, 0, 0];
+{ const m = M1("robot.avancer(10)");
+  attendu("V1 reconnue (0x30 ne répond pas, 0x47 oui) : circuit réveillé (MODE1 = 0xA1) et 50 Hz (PRESCALE = 121), comme init_PCA9685",
+    [m.pca47[0x00], m.pca47[0xfe], m.journal.filter((l) => /^(icône|défile)/.test(l))], [0xa1, 121, []]);
+  attendu("V1 : rien n'est écrit au STC8G de la V2.0 (0x30), à part la question « es-tu là ? »", m.journal.filter((l) => l.startsWith("i2c 30 ")), ["i2c 30 1,0"]); }
+attendu("V1 avancer 50 %   (Motor(les 4 roues, Forward, 50) : 2047)", roues1(M1("robot.avancer(50)")), [A1(2047), A1(2047), A1(2047), A1(2047)]);
+attendu("V1 avancer 100 %  (4095)", roues1(M1("robot.avancer(100)")), [A1(4095), A1(4095), A1(4095), A1(4095)]);
+attendu("V1 reculer 60 %   (Motor(les 4 roues, Back, 60) : 2457)", roues1(M1("robot.reculer(60)")), [R1(2457), R1(2457), R1(2457), R1(2457)]);
+attendu("V1 tourner à gauche 40 % (car_left)", roues1(M1("robot.tourner(CoteRobot.Gauche, 40)")), [R1(1638), R1(1638), A1(1638), A1(1638)]);
+attendu("V1 glisser à droite 60 %", roues1(M1("robot.glisser(CoteRobot.Droite, 60)")), [A1(2457), R1(2457), R1(2457), A1(2457)]);
+attendu("V1 diagonale avant droite 50 %", roues1(M1("robot.diagonale(DiagonaleRobot.AvantDroite, 50)")), [A1(2047), S1, S1, A1(2047)]);
+attendu("V1 arrêter : vitesses et entrées à 0 (roue libre, comme car stop)", roues1(M1("robot.avancer(50); robot.arreter()")), [S1, S1, S1, S1]);
+attendu("V1 en changeant de sens, l'entrée qui doit être à 0 est écrite d'abord, puis la vitesse (avant gauche : entrées 3 et 4, vitesse 5)",
+  M1("robot.avancer(50); robot.reculer(60)").journal.filter((l) => /^i2c 47 (18|22|26),/.test(l)).slice(-6),
+  ["i2c 47 22,0,0,0,0", "i2c 47 18,0,0,255,15", "i2c 47 26,0,0,255,7", "i2c 47 18,0,0,0,0", "i2c 47 22,0,0,255,15", "i2c 47 26,0,0,153,9"]);
+attendu("V1 phares rouge → voies 12 et 13 à 4095 (setLed(Left/Right, ON))", M1("robot.phares(CouleurPhares.Rouge)").voies47([12, 13]), [4095, 4095]);
+attendu("V1 phares éteints → 0", M1("robot.phares(CouleurPhares.Rouge); robot.phares(CouleurPhares.Eteints)").voies47([12, 13]), [0, 0]);
+attendu("V1 phare à droite vert → seule la voie 13", M1("robot.phare(CoteRobot.Droite, CouleurPhares.Vert)").voies47([12, 13]), [0, 4095]);
+console.log("  capteurs de sol V1 (LineTracking : gauche P1, droite P2, 1 = noir ; pas de capteur au milieu)");
+{ const m = M1("robot.ligne(CoteRobot.Gauche)", (m) => { m.entrees.P1 = 1; m.entrees.P2 = 0; });
+  attendu("V1 sol noir à gauche quand P1 = 1, sans toucher à l'écran", [m.r, m.journal.filter((l) => /^écran/.test(l)), m.tirages.P1], [true, [], "aucun"]); }
+attendu("V1 sol noir à droite quand P2 = 1", M1("robot.ligne(CoteRobot.Droite)", (m) => { m.entrees.P2 = 1; m.entrees.P1 = 0; }).r, true);
+attendu("V1 sol blanc à droite quand P2 = 0", M1("robot.solBlanc(CoteRobot.Droite)", (m) => { m.entrees.P2 = 0; }).r, true);
+attendu("V1 pas de capteur au milieu : « sol noir au milieu » toujours faux", M1("robot.ligneMilieu()", (m) => { m.entrees.P4 = 1; }).r, false);
+{ const m = M1("robot.lumieresCouleur(CouleurPhares.Vert)");
+  attendu("V1 les 4 lumières sur P8 (doc KS4031) : l'écran reste allumé", [m.barrette.broche, m.ecran], ["P8", true]); }
+attendu("V1 distance : comme la V2.0 (P15 / P16)", M1("robot.distance()", (m) => { m.impulsion = 1160; }).r, 20);
+attendu("V1 servomoteur sur P14", M1("robot.servo(45)").servos, [["P14", 45]]);
+{ const m = M1("robot.avancer(50)", (m) => { m.retard[0x47] = 2; });
+  attendu("V1 qui s'allume encore (répond au 3e essai) : reconnue quand même, sans message", [roues1(m)[0], m.journal.filter((l) => /^(icône|défile)/.test(l))], [A1(2047), []]); }
+
 // =====================================================================
 // Le réglage des roues : la vitesse demandée × le réglage de la roue, sur le vrai robot seulement
 console.log("\nRÉGLAGE DES ROUES (une roue plus rapide que l'autre)");
@@ -278,6 +329,7 @@ attendu("Maqueen : roue gauche à 90 %, avancer 50 % → gauche 45 % (114), droi
 attendu("Maqueen : roue droite à 80 %, reculer 60 %", mot(MQ("robot.reglerRoueDroite(80); robot.reculer(60)")), [[1, 153], [1, 122]]);
 attendu("Mecanum : roue gauche à 90 %, avancer 50 % → les deux roues de gauche à 45 % (114)", roues4(MC("robot.reglerRoueGauche(90); robot.avancer(50)")), [AV(114), AV(114), AV(127), AV(127)]);
 attendu("Mecanum : roue droite à 80 %, glisser à droite 50 % → les roues de droite à 40 % (102)", roues4(MC("robot.reglerRoueDroite(80); robot.glisser(CoteRobot.Droite, 50)")), [AV(127), AR(127), AR(102), AV(102)]);
+attendu("Mecanum V1 : roue gauche à 90 %, avancer 50 % → les deux roues de gauche à 45 % (1842)", roues1(M1("robot.reglerRoueGauche(90); robot.avancer(50)")), [A1(1842), A1(1842), A1(2047), A1(2047)]);
 for (const [R, F] of [["Keyestudio", PK], ["Maqueen", PM], ["Mecanum", PN]]) {
   const m = microbit(F, null, "simulateur"); m.lancer("robot.reglerRoueGauche(70); robot.avancer(50)");
   attendu(R + " : dans le simulateur, le robot dessiné n'est pas réglé (roues pareilles)", [m.dernier().motorLeft, m.dernier().motorRight], [50, 50]);
@@ -380,6 +432,46 @@ for (const [R, F, produit, contact] of [["Keyestudio", PK, 0x3c767e02, 8], ["Maq
   attendu("Mecanum : dans le simulateur, l'écran dessiné reste allumé (lumières, capteurs de sol)", (m.lancer("robot.lumieresCouleur(CouleurPhares.Rouge); robot.ligne(CoteRobot.Droite)"), [m.ecran, m.barrette]), [true, null]); }
 { const m = microbit(PK, null, "robot"); m.lancer("robot.avancer(50); robot.ligne(CoteRobot.Gauche); robot.distance()");
   attendu("sur le robot : aucun message au simulateur", m.envois.length, 0); }
+
+// =====================================================================
+console.log("\nLA CARTE DES MOTEURS NE RÉPOND PAS (vrai robot) — la micro:bit affiche ✘ puis le robot qui est là, ou « ON ? »");
+{ const ecran = (m) => m.journal.filter((l) => /^(icône|défile)/.test(l));
+  const pauses = (m) => m.journal.filter((l) => l === "pause 50 ms").length;
+  const essais = (m, adr) => m.journal.filter((l) => l.startsWith("i2c " + adr.toString(16) + " ")).length;
+  const robots = [["KEYESTUDIO", PK, 0x43], ["MAQUEEN", PM, 0x10], ["MECANUM", PN, 0x30]];
+  for (const [nom, F, adr] of robots) {
+    const R = (cartes, ordres, prep) => { const m = microbit(F, (m) => { m.cartes = cartes; if (prep) prep(m); }); m.r = m.lancer(ordres || "robot.avancer(50)"); return m; };
+    { const m = R([adr]);
+      attendu(nom + " : sa carte répond → rien à l'écran, pas d'attente", [ecran(m), pauses(m)], [[], 0]); }
+    { const m = R([adr], null, (m) => { m.retard[adr] = 3; });
+      attendu(nom + " : sa carte répond au 4e essai (elle s'allumait) → rien à l'écran, 3 pauses de 50 ms", [ecran(m), pauses(m)], [[], 3]); }
+    { const m = R([]);
+      attendu(nom + " : aucune carte ne répond → 10 essais (½ s), puis ✘ « ON ? » ✘", [essais(m, adr) >= 10, pauses(m), ecran(m)], [true, 10, ["icône ✘", "défile ON ?", "icône ✘"]]); }
+    for (const [autre, , adrAutre] of robots) {
+      if (autre === nom) continue;
+      const m = R([adrAutre]);
+      attendu(nom + " : c'est un robot " + autre + " → ✘ « " + autre + " » ✘", ecran(m), ["icône ✘", "défile " + autre, "icône ✘"]);
+    }
+    { const m = R([], "robot.avancer(50); robot.reculer(50); robot.arreter()");
+      attendu(nom + " : le message ne s'affiche qu'une fois", ecran(m).length, 3); }
+    { const m = microbit(F, (m) => { m.cartes = []; }, "simulateur"); m.lancer("robot.avancer(50)");
+      attendu(nom + " : dans le simulateur de MakeCode, pas de vérification (pas de carte)", [ecran(m), pauses(m)], [[], 0]); }
+  }
+  { const m = microbit(PN, (m) => { m.cartes = [0x30]; }); m.lancer("robot.avancer(50)");
+    attendu("MECANUM : avec la vérification, les 4 roues reçoivent bien leur ordre (0x01 à 0x08)", m.regs([1, 2, 3, 4, 5, 6, 7, 8]), [0, 127, 0, 127, 0, 127, 0, 127]); }
+  { const m = microbit(PN, (m) => { m.cartes = [0x43]; }); m.lancer("robot.lumieresCouleur(CouleurPhares.Vert); robot.avancer(50)");
+    attendu("MECANUM : les 4 lumières en premier ordre → le message passe avant que l'écran s'éteigne pour de bon", [ecran(m), m.ecran], [["icône ✘", "défile KEYESTUDIO", "icône ✘"], false]); }
+  for (const [nom, F] of [["KEYESTUDIO", PK], ["MAQUEEN", PM]]) {
+    const m = microbit(F, (m) => { m.cartes = [0x47]; }); m.lancer("robot.avancer(50)");
+    attendu(nom + " : c'est un robot MECANUM V1 (0x47) → ✘ « MECANUM » ✘", ecran(m), ["icône ✘", "défile MECANUM", "icône ✘"]);
+  }
+  { const m = microbit(PN, (m) => { m.cartes = []; }); m.lancer("robot.ligne(CoteRobot.Gauche)");
+    attendu("MECANUM : un capteur de sol en premier bloc cherche aussi la version (aucune carte : ✘ « ON ? » ✘)", ecran(m), ["icône ✘", "défile ON ?", "icône ✘"]); }
+  { const m = microbit(PK, (m) => { m.cartes = [0x43]; }); m.lancer("robot.avancer(50)");
+    attendu("KEYESTUDIO : avec la vérification, le circuit est toujours réveillé (MODE1 = 0xA1, 50 Hz)", [m.pca[0x00], m.pca[0xfe], m.voies([1, 3])], [0xa1, 121, [2047, 2047]]); }
+  { const m = microbit(PM, (m) => { m.cartes = [0x10]; }); m.lancer("robot.servo(ServoMaqueen.S1, 90)");
+    attendu("MAQUEEN : un servomoteur en premier ordre vérifie aussi la carte (et l'ordre part)", [ecran(m), m.journal.filter((l) => l.startsWith("i2c 10 ")).slice(-1)], [[], ["i2c 10 20,90"]]); }
+}
 
 // =====================================================================
 console.log("\nTÉLÉCOMMANDE (pilote-telecommande.ts, ajouté au pilote du robot) — ce que le relais envoie par radio (groupe 87)");

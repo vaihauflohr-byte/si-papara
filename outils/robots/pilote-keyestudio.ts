@@ -12,6 +12,8 @@
  *   18 lumières       : barrette KEYES-2812-18R (WS2812) sur P5, la broche du bouton A
  *   buzzer            : P0 (blocs Musique de MakeCode)
  * Dans le simulateur de MakeCode, un robot dessiné apparaît sous la micro:bit (voir « Dans le simulateur » plus bas).
+ * Sur le vrai robot, si le circuit des moteurs ne répond pas, la micro:bit affiche ✘ puis le nom du robot qui est
+ * vraiment là (MECANUM, MAQUEEN : le programme a été fait pour un autre robot) ou « ON ? » (voir verifierCircuit).
  */
 
 enum CoteRobot {
@@ -208,8 +210,34 @@ namespace robot {
         pins.i2cWriteBuffer(0x43, buf)
     }
 
+    // Pas de valeur initiale ici : ce fichier peut s'exécuter après main.ts
+    let circuitVerifie: boolean
+
+    // Le premier ordre sur le vrai robot vérifie que le circuit répond (0 : il a répondu). Au démarrage, il s'allume
+    // peut-être encore : on réessaie une demi-seconde. Toujours rien : la micro:bit affiche ✘ puis le nom du robot qui
+    // est vraiment là (le programme a été fait sur la page d'un autre robot : ses blocs parlent à une autre carte), ou
+    // « ON ? » si aucune carte ne répond (interrupteur sur OFF, batterie vide).
+    function verifierCircuit(): void {
+        if (circuitVerifie || enSimulation()) return
+        circuitVerifie = true
+        const sonde = pins.createBuffer(1)   // un seul octet (le registre 0) : ne change rien sur la carte qui répond
+        for (let essai = 0; essai < 10; essai++) {
+            if (pins.i2cWriteBuffer(0x43, sonde) == 0) return
+            basic.pause(50)
+        }
+        let nom = "ON ?"
+        const sondeMecanum = pins.createBuffer(2)   // Mecanum V2.0 : registre 0x01 (une roue) à 0, il reste arrêté
+        sondeMecanum[0] = 0x01
+        if (pins.i2cWriteBuffer(0x30, sondeMecanum) == 0 || pins.i2cWriteBuffer(0x47, sonde) == 0) nom = "MECANUM"
+        else if (pins.i2cWriteBuffer(0x10, sonde) == 0) nom = "MAQUEEN"
+        basic.showIcon(IconNames.No)
+        basic.showString(nom, 100)
+        basic.showIcon(IconNames.No)
+    }
+
     function demarrerCircuit(): void {
         if (pret) return
+        verifierCircuit()
         ecrireRegistre(0x00, 0x00)
         // fréquence 50 Hz : 25 MHz / 4096 / 50 - 1 = 121
         let ancien = lireRegistre(0x00)
