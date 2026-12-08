@@ -467,6 +467,14 @@ Ses **roues Mecanum** savent aussi **glisser sur le côté** (``||robot:glisser 
 
 **Défis :** au bord blanc, essaie de glisser au lieu de tourner ; contourne l'adversaire en diagonale pour le pousser par le côté. Change aussi la distance 50, les vitesses et les temps de demi-tour. Fais un match contre un autre robot : qui gagne ?
 
+**Ton ultrason tourne :** il est posé sur un **servomoteur**. ``||robot:servomoteur angle 90 °||`` : à 90°, il regarde devant. **Défi :** fais-le regarder d'un côté (150°), puis de l'autre (30°), en attendant 300 ms à chaque fois qu'il arrive avant de mesurer la distance, et va du côté où l'adversaire est le plus près.
+
+```ghost
+robot.glisser(CoteRobot.Gauche, 50)
+robot.diagonale(DiagonaleRobot.AvantGauche, 50)
+robot.servo(90)
+```
+
 <!-- /robots -->
 ## Prêt pour le concours ! @showdialog
 

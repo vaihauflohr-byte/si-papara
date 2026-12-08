@@ -1041,12 +1041,13 @@ namespace robot {
     // ---------- Servomoteur (broche P14) ----------
 
     /**
-     * Tourne le servomoteur du robot (branché sur la broche P14).
+     * Tourne le servomoteur du robot (branché sur la broche P14), celui sur lequel est posé l'ultrason :
+     * 90° il regarde devant, 0° et 180° sur les côtés. Attends environ 300 ms qu'il arrive avant de mesurer la distance.
      * @param angle de 0 à 180°, eg: 90
      */
     //% blockId=ks4034_servo block="servomoteur angle $angle °"
     //% angle.min=0 angle.max=180 angle.defl=90
-    //% group="Servomoteur" weight=30 advanced=true
+    //% group="Servomoteur" weight=30
     export function servo(angle: number): void {
         pins.servoWritePin(AnalogPin.P14, Math.constrain(Math.round(angle), 0, 180))
     }
