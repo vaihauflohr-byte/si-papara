@@ -55,7 +55,7 @@ const RED = {
 
 /* les coupes : [id, nom court, titre du site, morceaux de la 1re moitié, morceaux de la 2de, ouverture 1, ouverture 2] */
 const COUPES = [
-  ["marilyn", "Marilyn 2026", "Data center Marilyn", ["marilyn-A1", "marilyn-A2"], ["marilyn-B", "marilyn-C", "marilyn-DE"], "2026-11-30", null],
+  ["marilyn", "Marilyn 2026", "Data center Marilyn", ["marilyn-A1", "marilyn-A2"], ["marilyn-B", "marilyn-C", "marilyn-DE"], "2026-11-30", "2026-12-09"],
   ["beauval", "Beauval 2025", "ZooParc de Beauval", ["beauval-A", "beauval-B"], ["beauval-C", "beauval-D"], null, null],
   ["stratus", "Stratus 2024", "Usine Stratus", ["stratus-A1", "stratus-A2", "stratus-B1", "stratus-B2"], ["stratus-C", "stratus-D", "stratus-E"], null, null],
   ["cogeneration", "Cogénération 2023", "Cogénération", ["cogeneration-A1", "cogeneration-A2", "cogeneration-B"], ["cogeneration-C", "cogeneration-D"], null, null],
