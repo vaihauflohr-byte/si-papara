@@ -3,8 +3,10 @@
    Data center « Marilyn » : départ de la nouvelle unité de refroidissement,
    bilan de puissance et taux de charge, compensation, alimentation de
    secours (ASI à volant d'inertie, groupes électrogènes), PUE et impact CO2.
-   Premier essai : valeurs du sujet ; essais suivants : nouvelles valeurs,
-   documents de l'installation redessinés. Les DRES restent les pages du sujet.
+   Valeurs tirées pour chaque élève, dès le premier essai (gen(true) : valeurs
+   du sujet), documents de l'installation redessinés avec ses valeurs. Restent
+   les pages du sujet, les mêmes pour tous : les DRES (normes) et les
+   catalogues (DTEC 3 Lennox, DTEC 4 groupe électrogène).
    Outils : e4/morceaux.js (E4.MORC_KIT).
    ===================================================================== */
 window.E4 = window.E4 || {};
@@ -431,10 +433,31 @@ function figSecoursC(v) {
     `Groupes électrogènes : 1 136 kVA, un par TGBT ; démarrage en moins de ${v.ts} s (3 essais successifs) ; alimentation sans délestage pendant plus de ${v.h} h ; cuve commune de ${nf(v.V)} L.`,
     `Taux de charge des groupes quand ils alimentent tout le data center : ${v.Tc} %.`]));
 }
+/* tirage à part : des valeurs propres à l'élève (graine faite de ses autres valeurs), sans prendre de nombres dans la
+   suite principale du tirage : les autres valeurs d'un devoir déjà commencé ne bougent pas quand il le reprend */
+function aParte(cle, f) {
+  let h = 2166136261; const s = String(cle);
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  const alea = Math.random; let a = h >>> 0;
+  Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  try { return f(); } finally { Math.random = alea; }
+}
+/* DTEC 2 redessiné pour la partie C, avec les valeurs de l'élève (avant : celles du sujet, les mêmes pour tous) ;
+   comme dans le sujet (50 × 10,6 × 0,9 × 0,54 ≈ 260 kW), les baies d'une tour donnent à peu près P_BAIE = Nb × P × Fu × Fs */
+function synoptiqueC(v) {
+  return aParte(["C", v.Pb, v.J, v.n, v.eta, v.ts, v.Tc, v.V, v.h].join("|"), () => {
+    const L = [];
+    [40, 50, 60].forEach((nbT) => [9.5, 10, 10.6, 11, 12].forEach((pu) => [0.85, 0.9].forEach((fub) => [0.5, 0.54, 0.6].forEach((fsb) =>
+      L.push({ nbT, pu, fub, fsb, e: Math.abs(nbT * pu * fub * fsb - v.Pb) / v.Pb })))));
+    const pres = L.filter((x) => x.e <= 0.04), b = pres.length ? rnd(pres) : L.reduce((a, x) => (x.e < a.e ? x : a));
+    const mod = rnd([150, 170, 200, 230]);
+    return { nbT: b.nbT, pu: b.pu, fub: b.fub, fsb: b.fsb, mod, pa: FCM[mod].pa, nbI: rnd([2, 3, 4]), fu: rnd([0.75, 0.8]), fs: rnd([0.85, 0.9]), FsJ: rnd([0.65, 0.7, 0.75]) };
+  });
+}
 function genC(off) {
-  const v = valeursC(off), fS = figSecoursC(v), f2 = figDTEC2A(valeursA2(true));
+  const v = valeursC(off), fS = figSecoursC(v), f2 = figDTEC2A(off ? valeursA2(true) : synoptiqueC(v));
   return [
-    { ref: "C.1", nid: "secours-asi", lv: 1, fig: f2, docs: [DOC.DTEC2],
+    { ref: "C.1", nid: "secours-asi", lv: 1, fig: f2, docs: off ? [DOC.DTEC2] : [],
       ctx: "Si les deux alimentations principales sont perdues, les baies informatiques doivent rester alimentées par les ASI le temps que les groupes électrogènes démarrent.",
       q: "Quels départs du TGBT de la chaîne A sont alimentés par l'ASI ?", type: "ch",
       ch: ["QCA1 et QCA2 : baies de la tour A (voie A1) et de la tour B (voie B2)", "QCA1, QCA2 et le départ des roof-tops", "QCA1 seul : baies de la tour A", "Tous les départs du TGBT"], ok: 0,
