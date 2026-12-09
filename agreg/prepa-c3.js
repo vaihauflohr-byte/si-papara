@@ -72,15 +72,15 @@
     `<line x1="280" y1="150" x2="${280 + d2 * 80}" y2="150" stroke="${C.o}" stroke-width="1.5"/>${txt(280 + d2 * 40, 168, fmt(d2) + ' m', { c: C.o, a: 'middle' })}` + '</svg>';
 
   // la caisse sur un plan incliné, et le cône de frottement
-  const figPente = (a) => { const r = a * Math.PI / 180, L = 360, x0 = 60, y0 = 170, x1 = x0 + L * Math.cos(r), y1 = y0 - L * Math.sin(r), cx = x0 + 0.55 * L * Math.cos(r), cy = y0 - 0.55 * L * Math.sin(r);
+  const figPente = (a, o) => { o = o || {}; const r = a * Math.PI / 180, L = 360, x0 = 60, y0 = 170, x1 = x0 + L * Math.cos(r), y1 = y0 - L * Math.sin(r), cx = x0 + 0.55 * L * Math.cos(r), cy = y0 - 0.55 * L * Math.sin(r);
     const nx = -Math.sin(r), ny = -Math.cos(r), tx = Math.cos(r), ty = -Math.sin(r), bx = cx + 22 * nx, by = cy + 22 * ny;
     return svgO(520, 210, 'une caisse posée sur un plan incliné, ses actions et le cône de frottement') +
       `<path d="M${x0} ${y0}L${x1.toFixed(1)} ${y1.toFixed(1)}L${x1.toFixed(1)} ${y0}Z" fill="#f4f7fa" stroke="${C.t}" stroke-width="2"/>` +
       `<g transform="rotate(${-a} ${bx.toFixed(1)} ${by.toFixed(1)})"><rect x="${(bx - 30).toFixed(1)}" y="${(by - 22).toFixed(1)}" width="60" height="44" fill="${C.f}" stroke="${C.b}" stroke-width="2"/></g>` +
       fl(bx, by, bx, by + 70, C.t, 'P = mg', bx + 6, by + 64) +
       fl(cx, cy, cx + 62 * nx, cy + 62 * ny, C.b, 'N', cx + 62 * nx - 18, cy + 62 * ny - 4) +
-      fl(cx, cy, cx + 50 * tx, cy + 50 * ty, C.v, 'T', cx + 50 * tx + 4, cy + 50 * ty - 6) +
-      txt(x0 + 40, y0 - 6, 'α', { c: C.o, s: 15 }) + txt(330, 196, 'tant que T ≤ f·N, la caisse ne glisse pas', { a: 'middle' }) + '</svg>'; };
+      (o.pousse ? fl(bx - 100 * tx, by - 100 * ty, bx - 36 * tx, by - 36 * ty, C.r, 'F', bx - 100 * tx - 6, by - 100 * ty - 10) : fl(cx, cy, cx + 50 * tx, cy + 50 * ty, C.v, 'T', cx + 50 * tx + 4, cy + 50 * ty - 6)) +
+      txt(x0 + 40, y0 - 6, 'α', { c: C.o, s: 15 }) + (o.pousse ? '' : txt(330, 196, 'tant que T ≤ f·N, la caisse ne glisse pas', { a: 'middle' })) + '</svg>'; };
 
   // charge répartie sur une poutre : la flèche résultante au centre de gravité de la charge (sansR : pour une question, sans la réponse)
   const figCharge = (tri, sansR) => svgO(540, 190, sansR ? 'une poutre chargée par une charge répartie' : 'une poutre chargée et la force résultante qui la remplace') +
@@ -129,7 +129,7 @@
       q: [{ t: 'Degrés de liberté', gen() {
         const L = pick(LIAISONS.filter((x) => x[0] !== 'encastrement'));
         const autres = melange([0, 1, 2, 3, 4, 5].filter((n) => n !== L[1])).slice(0, 3);
-        return { text: `Combien de degrés de liberté laisse une liaison <b>${L[0]}</b> (exemple : ${L[3]}) ?`, fields: [choix('Nombre de ddl', String(L[1]), autres.map(String))],
+        return { text: `Combien de degrés de liberté laisse une liaison <b>${L[0]}</b> (exemple : ${L[3]}) ?`, fig: figLiaison(L[0]), fields: [choix('Nombre de ddl', String(L[1]), autres.map(String))],
           corr: pas([`On imagine l’exemple : ${L[3]}. Que peut-on encore faire bouger ? ${L[2]}.`, `Cela fait <b>${L[1]}</b> mouvement${L[1] > 1 ? 's' : ''} de base sur les 6 possibles : ${L[1]} degré${L[1] > 1 ? 's' : ''} de liberté.`, `Elle bloque donc les ${6 - L[1]} autres : c’est le nombre d’efforts qu’elle peut transmettre (on s’en servira au chapitre 2).`],
             'ddl + mouvements bloqués = 6. Ce qui est bloqué, la liaison peut le « retenir » : c’est là qu’elle transmet un effort.') };
       } }] },
@@ -141,7 +141,7 @@
       `<p>Exemples dans le plan (x, y) : une <b>pivot d’axe z</b> transmet X et Y (2 inconnues) ; une <b>glissière de direction x</b> transmet Y et N (2 inconnues) ; un <b>appui ponctuel de normale y</b> transmet seulement Y (1 inconnue).</p>`,
       q: [{ t: 'Efforts transmissibles', gen() {
         const L = pick(LIAISONS.filter((x) => x[1] >= 1 && x[1] <= 5 && x[0] !== 'hélicoïdale'));
-        return { text: `Combien de composantes d’effort (inconnues dans l’espace) peut transmettre une liaison ${L[0]} parfaite ?`, fields: [{ l: 'Nombre d’inconnues', u: '', a: 6 - L[1], abs: 0.01 }],
+        return { text: `Combien de composantes d’effort (inconnues dans l’espace) peut transmettre une liaison ${L[0]} parfaite ?`, fig: figLiaison(L[0]), fields: [{ l: 'Nombre d’inconnues', u: '', a: 6 - L[1], abs: 0.01 }],
           corr: pas([`La liaison ${L[0]} laisse ${L[1]} degré${L[1] > 1 ? 's' : ''} de liberté.`, `Les ${6 - L[1]} autres mouvements sont bloqués. Pour bloquer un mouvement, il faut un effort qui s’y oppose : une composante de force (pour une translation) ou de moment (pour une rotation).`, `Inconnues : 6 − ${L[1]} = <b>${6 - L[1]}</b>.`],
             'une liaison parfaite ne transmet aucun effort dans la direction d’un mouvement qu’elle laisse libre.') };
       } }] },
@@ -154,7 +154,7 @@
       q: [{ t: 'Le bon contact', gen() {
         const L = pick([['une sphère posée sur un plan', 'ponctuelle'], ['un cylindre posé sur un plan', 'linéaire rectiligne'], ['une sphère dans un cylindre', 'linéaire annulaire'], ['un plan sur un plan', 'appui-plan'], ['une sphère dans une sphère creuse', 'rotule'], ['un cylindre long dans un alésage', 'pivot glissant']]);
         const autres = ['ponctuelle', 'linéaire rectiligne', 'linéaire annulaire', 'appui-plan', 'rotule', 'pivot glissant'].filter((x) => x !== L[1]);
-        return { text: `Quelle liaison modélise le contact entre <b>${L[0]}</b> ?`, fields: [choix('Liaison', L[1], melange(autres).slice(0, 3))],
+        return { text: `Quelle liaison modélise le contact entre <b>${L[0]}</b> ?`, fig: figContact(TYPE_CONTACT[L[0]]), fields: [choix('Liaison', L[1], melange(autres).slice(0, 3))],
           corr: pas([`On regarde la forme du contact : ${L[0]}.`, `Ce contact bloque certains mouvements et en laisse d’autres : c’est la définition de la liaison <b>${L[1]}</b>.`, 'Astuce : imaginer qu’on essaie de pousser, de faire glisser, de faire tourner, et noter ce qui est empêché.'],
             'la liaison se lit sur la géométrie du contact, pas sur la fonction de la pièce.') };
       } }] },
@@ -167,7 +167,7 @@
       'avant de nommer une liaison, toujours regrouper ce qui ne bouge pas ensemble.'),
       q: [{ t: 'Nombre de boucles', gen() {
         const S = pick([3, 4, 5, 6]), Lk = S - 1 + pick([0, 1, 1, 2]);
-        return { text: `Le graphe des liaisons d’un mécanisme compte ${S} blocs (bâti compris) et ${Lk} liaisons. Combien de boucles indépendantes contient-il ?`, fields: [{ l: 'γ', u: '', a: Lk - S + 1, abs: 0.01 }],
+        return { text: `Le graphe des liaisons d’un mécanisme compte ${S} blocs (bâti compris) et ${Lk} liaisons. Combien de boucles indépendantes contient-il ?`, fig: figGraphe(S, Lk), fields: [{ l: 'γ', u: '', a: Lk - S + 1, abs: 0.01 }],
           corr: pas([`On compte les boucles avec γ = L − S + 1 : ${Lk} − ${S} + 1 = <b>${Lk - S + 1}</b>.`, Lk - S + 1 === 0 ? 'γ = 0 : le graphe est une chaîne ouverte, comme un bras de robot.' : `γ = ${Lk - S + 1} : il y a ${Lk - S + 1} boucle${Lk - S + 1 > 1 ? 's' : ''} fermée${Lk - S + 1 > 1 ? 's' : ''}, comme dans un système bielle-manivelle.`, 'Pourquoi cette formule : un arbre qui relie S blocs a exactement S − 1 traits ; chaque trait de plus ferme une boucle.'],
             'γ = L − S + 1 : le nombre de « traits en trop » par rapport à un arbre.') };
       } }] },
@@ -183,7 +183,7 @@
           ['Une ponctuelle parfaite ne transmet qu’une force, portée par la normale au contact.', true, 'Oui : elle bloque un seul mouvement, l’enfoncement. La seule action possible est une force qui « pousse », le long de la normale.'],
           ['Deux pièces vissées ensemble forment deux classes d’équivalence.', false, 'Non : elles n’ont aucun mouvement l’une par rapport à l’autre. Elles forment une seule classe.'],
           ['Dans le plan, une glissière transmet une force perpendiculaire à son déplacement et un moment.', true, 'Oui : elle empêche de s’écarter perpendiculairement (force) et de tourner (moment). Seul le glissement est libre.']]);
-        return { text: L[0], fields: [vf(L[1])], corr: pas([L[2]], 'ce qu’une liaison laisse faire, elle ne peut pas l’empêcher : aucun effort dans cette direction.') };
+        return { text: L[0], fig: /pivot/.test(L[0]) ? figContact('pivot') : /ponctuelle/.test(L[0]) ? figContact('ponctuelle') : /vissées/.test(L[0]) ? figContact('encastrement') : figPlan('glissiere'), fields: [vf(L[1])], corr: pas([L[2]], 'ce qu’une liaison laisse faire, elle ne peut pas l’empêcher : aucun effort dans cette direction.') };
       } }] },
   ] };
 
@@ -211,7 +211,7 @@
       ['Centre de gravité G', 'le point où l’on peut appliquer tout le poids : le torseur du poids est un glisseur en G.']]),
       q: [{ t: 'Le moment d’une force', gen() {
         const Fv = pick([50, 80, 120, 200]), d = pick([0.15, 0.25, 0.3, 0.4]);
-        return { text: `Une force de ${Fv} N est appliquée perpendiculairement au bout d’une clé, à ${fmt(d)} m de l’écrou A. Quel est le moment de cette force en A ?`, fields: [{ l: 'M<sub>A</sub>', u: 'N·m', a: Fv * d, tol: .01 }],
+        return { text: `Une force de ${Fv} N est appliquée perpendiculairement au bout d’une clé, à ${fmt(d)} m de l’écrou A. Quel est le moment de cette force en A ?`, fig: figCle, fields: [{ l: 'M<sub>A</sub>', u: 'N·m', a: Fv * d, tol: .01 }],
           corr: pas([`Le moment mesure l’effet de rotation : force × bras de levier (la distance entre A et la droite qui porte la force).`, `La force est perpendiculaire à la clé : le bras de levier est la longueur ${fmt(d)} m.`, `M<sub>A</sub> = ${Fv} × ${fmt(d)} = <b>${fmt(Fv * d)} N·m</b>.`],
             'moment = force × distance du point à la droite d’action (le bras de levier), pas la distance au point d’application.') };
       } }] },
@@ -225,7 +225,7 @@
       ['Centre de gravité', 'x<sub>G</sub> = Σ m<sub>i</sub>·x<sub>i</sub> / Σ m<sub>i</sub>', 'une partie enlevée (un trou) compte avec une masse négative']]) + fig(figCharge(false), 'Une charge uniforme se remplace par une seule force R = f·L, au milieu.'),
       q: [{ t: 'Transport du moment', gen() {
         const Y = pick([100, 200, 300, 500]), d = pick([0.2, 0.4, 0.5, 0.8]), MA = pick([0, 20, 50]);
-        return { text: `En A, une action a pour résultante R = (0 ; ${Y} N) (verticale, vers le haut) et pour moment M<sub>A</sub> = ${MA} N·m. Le point B est à ${fmt(d)} m à droite de A (x<sub>B</sub> − x<sub>A</sub> = ${fmt(d)} m, même hauteur). Quel est le moment en B ?`, fields: [{ l: 'M<sub>B</sub>', u: 'N·m', a: MA - d * Y, tol: .01, abs: .01 }],
+        return { text: `En A, une action a pour résultante R = (0 ; ${Y} N) (verticale, vers le haut) et pour moment M<sub>A</sub> = ${MA} N·m. Le point B est à ${fmt(d)} m à droite de A (x<sub>B</sub> − x<sub>A</sub> = ${fmt(d)} m, même hauteur). Quel est le moment en B ?`, fig: scene([[0, 0, 'A'], [d, 0, 'B']], [[0, 0, 0, 1, 'R']], 'l’action en A et le point B'), fields: [{ l: 'M<sub>B</sub>', u: 'N·m', a: MA - d * Y, tol: .01, abs: .01 }],
           corr: pas([`On transporte : M<sub>B</sub> = M<sub>A</sub> + BA ∧ R. En plan : M<sub>B</sub> = M<sub>A</sub> + (x<sub>A</sub> − x<sub>B</sub>)·Y − (y<sub>A</sub> − y<sub>B</sub>)·X.`, `Ici x<sub>A</sub> − x<sub>B</sub> = −${fmt(d)} m, y<sub>A</sub> − y<sub>B</sub> = 0 et X = 0.`, `M<sub>B</sub> = ${MA} + (−${fmt(d)}) × ${Y} = <b>${fmt(MA - d * Y)} N·m</b>.`, `Contrôle de bon sens : vue depuis B, une force vers le haut placée à gauche fait tourner dans le sens des aiguilles d’une montre : moment négatif.`],
             'la résultante ne bouge pas ; le moment, lui, gagne l’effet de levier de R vu du nouveau point.') };
       } }] },
@@ -237,7 +237,7 @@
       '<b>Vérifier les unités</b> : N pour les forces, N·m pour les moments.']),
       q: [{ t: 'Force d’un vérin', gen() {
         const D = pick([40, 50, 63, 80]), p = pick([20, 40, 60, 100]), S = Math.PI * sq(D / 1000) / 4, Fv = p * 1e5 * S;
-        return { text: `Un vérin a un piston de diamètre ${D} mm, alimenté sous ${p} bar. Quelle force pousse le piston ?`, fields: [{ l: 'F', u: 'N', a: Fv, tol: .02 }],
+        return { text: `Un vérin a un piston de diamètre ${D} mm, alimenté sous ${p} bar. Quelle force pousse le piston ?`, fig: figVerin(), fields: [{ l: 'F', u: 'N', a: Fv, tol: .02 }],
           corr: pas([`La pression est une force par unité de surface : F = p × S.`, `Surface du piston : S = π·D²/4 = π × ${fmt(D / 1000)}² / 4 = ${fmt(S, 4)} m².`, `Pression en pascals : ${p} bar = ${fmt(p * 1e5)} Pa.`, `F = ${fmt(p * 1e5)} × ${fmt(S, 4)} = <b>${fmt(Fv)} N</b>, soit le poids d’environ ${fmt(Fv / g)} kg.`],
             'toujours repasser en unités SI : bar → Pa, mm → m.') };
       } }] },
@@ -250,7 +250,7 @@
       'une partie enlevée compte avec une masse négative ; le centre de gravité s’éloigne du trou.'),
       q: [{ t: 'Centre de gravité d’une pièce percée', gen() {
         const m1 = pick([2, 3, 4, 5]), L = pick([0.4, 0.6, 0.8]), x2 = L * pick([0.25, 0.7, 0.75, 0.8]), m2 = m1 * pick([0.1, 0.15, 0.2, 0.25]), xg = (m1 * L / 2 - m2 * x2) / (m1 - m2);
-        return { text: `Un bloc plein de ${m1} kg, de longueur ${fmt(L)} m, a son centre au milieu. On y perce un trou qui enlève ${fmt(m2)} kg, centré à x = ${fmt(x2)} m (origine à l’extrémité gauche). Position x<sub>G</sub> du centre de gravité du bloc percé ?`, fields: [{ l: 'x<sub>G</sub>', u: 'm', a: xg, tol: .01 }],
+        return { text: `Un bloc plein de ${m1} kg, de longueur ${fmt(L)} m, a son centre au milieu. On y perce un trou qui enlève ${fmt(m2)} kg, centré à x = ${fmt(x2)} m (origine à l’extrémité gauche). Position x<sub>G</sub> du centre de gravité du bloc percé ?`, fig: figBloc(L, x2), fields: [{ l: 'x<sub>G</sub>', u: 'm', a: xg, tol: .01 }],
           corr: pas([`Bloc plein : ${m1} kg en x = ${fmt(L / 2)} m. Trou : masse négative −${fmt(m2)} kg en x = ${fmt(x2)} m.`, `x<sub>G</sub> = (${m1} × ${fmt(L / 2)} − ${fmt(m2)} × ${fmt(x2)}) / (${m1} − ${fmt(m2)}) = ${fmt(m1 * L / 2 - m2 * x2, 4)} / ${fmt(m1 - m2)} = <b>${fmt(xg)} m</b>.`, `Le trou est ${x2 > L / 2 ? 'à droite' : 'à gauche'} du milieu : G s’en éloigne, vers la ${x2 > L / 2 ? 'gauche' : 'droite'}.`],
             'Σ m·x / Σ m, avec les masses enlevées comptées négativement.') };
       } }] },
@@ -262,7 +262,7 @@
       ['Placer la résultante d’une charge triangulaire au milieu.', 'Elle est au 2/3 de la longueur, du côté où la charge est la plus forte.']]) + fig(figCharge(true), 'La charge triangulaire se remplace par R = f<sub>max</sub>·L/2, placée au centre du triangle : au 2/3 côté charge forte.'),
       q: [{ t: 'Charge répartie', gen() {
         const tri = pick([0, 1]), f = pick([200, 500, 800, 1000]), L = pick([2, 3, 4, 5]), R = tri ? f * L / 2 : f * L, x = tri ? 2 * L / 3 : L / 2;
-        return { text: `Une poutre de ${L} m (de A en x = 0 à B en x = ${L} m) porte une charge ${tri ? `qui croît régulièrement de 0 en A à ${f} N/m en B` : `uniforme de ${f} N/m`}. Remplacer cette charge par une seule force : son intensité R et sa position x depuis A.`, fields: [{ l: 'R', u: 'N', a: R, tol: .01 }, { l: 'x', u: 'm', a: x, tol: .01 }],
+        return { text: `Une poutre de ${L} m (de A en x = 0 à B en x = ${L} m) porte une charge ${tri ? `qui croît régulièrement de 0 en A à ${f} N/m en B` : `uniforme de ${f} N/m`}. Remplacer cette charge par une seule force : son intensité R et sa position x depuis A.`, fig: figCharge(tri, true), fields: [{ l: 'R', u: 'N', a: R, tol: .01 }, { l: 'x', u: 'm', a: x, tol: .01 }],
           corr: pas([tri ? `La charge dessine un triangle : R = aire = ${f} × ${L} / 2 = <b>${fmt(R)} N</b>.` : `La charge dessine un rectangle : R = aire = ${f} × ${L} = <b>${fmt(R)} N</b>.`,
             tri ? `R passe par le centre du triangle, au 2/3 côté B : x = 2 × ${L} / 3 = <b>${fmt(x)} m</b>.` : `R passe au milieu : x = <b>${fmt(x)} m</b>.`, 'Pourquoi : la force unique doit pousser autant (même aire) et faire tourner autant autour de A (même moment) que toute la charge.'],
             'R = aire sous la charge ; position = centre de cette aire.') };
@@ -292,7 +292,7 @@
       ['Hyperstatique', 'plus d’inconnues que d’équations : la statique seule ne suffit pas.']]),
       q: [{ t: 'La balançoire', gen() {
         const m1 = pick([20, 25, 30, 40]), d1 = pick([1, 1.2, 1.5, 2]), m2 = pick([15, 20, 25, 35].filter((x) => x !== m1)), d2 = m1 * d1 / m2;
-        return { text: `Sur une balançoire, un enfant de ${m1} kg est assis à ${fmt(d1)} m du pivot. À quelle distance du pivot, de l’autre côté, doit s’asseoir un enfant de ${m2} kg pour l’équilibre ?`, fields: [{ l: 'd₂', u: 'm', a: d2, tol: .01 }],
+        return { text: `Sur une balançoire, un enfant de ${m1} kg est assis à ${fmt(d1)} m du pivot. À quelle distance du pivot, de l’autre côté, doit s’asseoir un enfant de ${m2} kg pour l’équilibre ?`, fig: figBalancoire(m1, d1, m2), fields: [{ l: 'd₂', u: 'm', a: d2, tol: .01 }],
           corr: pas([`On écrit l’équilibre des moments autour du pivot (la réaction du pivot y passe : bras de levier nul, elle disparaît de l’équation).`, `${m1}·g × ${fmt(d1)} = ${m2}·g × d<sub>2</sub> ; g se simplifie.`, `d<sub>2</sub> = ${m1} × ${fmt(d1)} / ${m2} = <b>${fmt(d2)} m</b>.`],
             'écrire les moments au point où passent les inconnues gênantes : elles disparaissent.') };
       } }] },
@@ -304,7 +304,7 @@
       ['Poutre sur deux appuis A et B, charge P à la distance a de A', 'R<sub>B</sub> = P·a/L ; R<sub>A</sub> = P − R<sub>B</sub>', 'moments en A, puis résultante']]),
       q: [{ t: 'Poutre sur deux appuis', gen() {
         const L = pick([2, 3, 4, 5]), a = L * pick([0.25, 0.3, 0.4, 0.6, 0.75]), Pv = pick([500, 800, 1200, 2000]), RB = Pv * a / L, RA = Pv - RB;
-        return { text: `Une poutre de ${L} m repose sur deux appuis, A (x = 0) et B (x = ${L} m). Elle porte une charge de ${Pv} N à ${fmt(a)} m de A (poids de la poutre négligé). Calculer les réactions verticales R<sub>A</sub> et R<sub>B</sub>.`, fields: [{ l: 'R<sub>A</sub>', u: 'N', a: RA, tol: .01 }, { l: 'R<sub>B</sub>', u: 'N', a: RB, tol: .01 }],
+        return { text: `Une poutre de ${L} m repose sur deux appuis, A (x = 0) et B (x = ${L} m). Elle porte une charge de ${Pv} N à ${fmt(a)} m de A (poids de la poutre négligé). Calculer les réactions verticales R<sub>A</sub> et R<sub>B</sub>.`, fig: figPoutre(), fields: [{ l: 'R<sub>A</sub>', u: 'N', a: RA, tol: .01 }, { l: 'R<sub>B</sub>', u: 'N', a: RB, tol: .01 }],
           corr: pas([`On isole la poutre. Trois forces verticales : R<sub>A</sub> (vers le haut), R<sub>B</sub> (vers le haut), la charge ${Pv} N (vers le bas).`, `Moments en A (R<sub>A</sub> y passe et disparaît) : R<sub>B</sub> × ${L} − ${Pv} × ${fmt(a)} = 0, donc R<sub>B</sub> = <b>${fmt(RB)} N</b>.`, `Résultante verticale : R<sub>A</sub> + R<sub>B</sub> = ${Pv}, donc R<sub>A</sub> = <b>${fmt(RA)} N</b>.`, `Bon sens : la charge est plus près de ${a < L / 2 ? 'A' : 'B'}, c’est donc ${a < L / 2 ? 'A' : 'B'} qui porte le plus.`],
             'une équation de moment bien placée donne une inconnue d’un coup ; la résultante donne la suivante.') };
       } }] },
@@ -330,7 +330,7 @@
       'chercher d’abord les solides à deux forces ; puis écrire les moments au point de l’articulation inconnue.'),
       q: [{ t: 'Potence et biellette', gen() {
         const Pv = pick([500, 800, 1000, 1500]), Lb = pick([1.5, 2, 2.5]), c = Lb * pick([0.4, 0.5, 0.6]), a = pick([30, 35, 40, 45, 50]), r = a * Math.PI / 180, Fb = Pv * Lb / (c * Math.sin(r));
-        return { text: `Bras AB horizontal, articulé en A ; charge ${Pv} N en B, à ${fmt(Lb)} m de A. Une biellette (deux articulations, sans poids) le soutient en C, à ${fmt(c)} m de A, et fait ${a}° avec le bras. Effort F dans la biellette ?`, fields: [{ l: 'F', u: 'N', a: Fb, tol: .02 }],
+        return { text: `Bras AB horizontal, articulé en A ; charge ${Pv} N en B, à ${fmt(Lb)} m de A. Une biellette (deux articulations, sans poids) le soutient en C, à ${fmt(c)} m de A, et fait ${a}° avec le bras. Effort F dans la biellette ?`, fig: figPotence(a), fields: [{ l: 'F', u: 'N', a: Fb, tol: .02 }],
           corr: pas(['La biellette est soumise à deux forces : son action sur le bras est dirigée selon la biellette.', `On isole le bras et on écrit les moments en A, pour éliminer les deux inconnues de l’articulation.`, `Seule la composante perpendiculaire au bras, F·sin ${a}°, fait tourner autour de A, avec un bras de levier de ${fmt(c)} m.`, `F × sin ${a}° × ${fmt(c)} = ${Pv} × ${fmt(Lb)}, d’où F = <b>${fmt(Fb)} N</b>. C’est bien plus que la charge : la biellette est près de l’articulation et peu inclinée.`],
             'une biellette articulée à ses deux bouts transmet un effort suivant sa propre direction.') };
       } }] },
@@ -346,7 +346,7 @@
           ['Une roue libre (non motrice, non freinée) en équilibre reçoit du sol une action qui passe par son axe.', true, 'Oui : elle n’a que deux actions, le sol et son axe ; elles sont donc opposées et alignées, sur la droite qui passe par le contact et le centre.'],
           ['Si trois forces non parallèles s’équilibrent, elles peuvent passer par trois points différents.', false, 'Non : elles sont concourantes. Sinon, la troisième ferait tourner le solide autour du point de rencontre des deux autres.'],
           ['Les actions entre deux pièces d’un ensemble isolé doivent figurer dans le PFS de cet ensemble.', false, 'Non : ce sont des actions intérieures. Elles s’annulent deux à deux et n’apparaissent pas.']]);
-        return { text: L[0], fields: [vf(L[1])], corr: pas([L[2]], 'deux forces : opposées et alignées ; trois forces : concourantes ou parallèles.') };
+        return { text: L[0], fig: /biellette/.test(L[0]) ? figBiellette() : /roue libre/.test(L[0]) ? figRoue() : /trois forces/.test(L[0]) ? figTroisForces() : '', fields: [vf(L[1])], corr: pas([L[2]], 'deux forces : opposées et alignées ; trois forces : concourantes ou parallèles.') };
       } }] },
   ] };
 
@@ -371,7 +371,7 @@
       ['Couple transmissible', 'C = n·f·F·R<sub>eq</sub> pour un embrayage à n faces frottantes serrées par F.']]),
       q: [{ t: 'Ça glisse ?', gen() {
         const m = pick([10, 20, 50]), f = pick([0.2, 0.3, 0.4, 0.5]), Fp = m * g * f * pick([0.6, 0.8, 1.2, 1.5]), glisse = Fp > f * m * g;
-        return { text: `Une caisse de ${m} kg est posée sur un sol horizontal (f = ${fmt(f)}). On la pousse horizontalement avec ${fmt(Fp)} N. Glisse-t-elle ?`, fields: [ouiNon('Elle glisse ?', glisse)],
+        return { text: `Une caisse de ${m} kg est posée sur un sol horizontal (f = ${fmt(f)}). On la pousse horizontalement avec ${fmt(Fp)} N. Glisse-t-elle ?`, fig: figCaisse({ F: 1 }), fields: [ouiNon('Elle glisse ?', glisse)],
           corr: pas([`Le sol pousse vers le haut : N = m·g = ${m} × 9,81 = ${fmt(m * g)} N.`, `Le frottement peut retenir au plus f·N = ${fmt(f)} × ${fmt(m * g)} = ${fmt(f * m * g)} N.`, glisse ? `On pousse avec ${fmt(Fp)} N, plus que ${fmt(f * m * g)} N : <b>elle glisse</b>.` : `On pousse avec ${fmt(Fp)} N, moins que ${fmt(f * m * g)} N : <b>elle ne glisse pas</b> ; le sol retient exactement ${fmt(Fp)} N.`],
             'comparer l’effort tangentiel nécessaire à f·N, la limite que le frottement peut fournir.') };
       } }] },
@@ -385,7 +385,7 @@
       ['Coulisseau arc-bouté (longueur de guidage h)', 'x ≥ h/(2f)', 'x : distance de l’effort à l’axe de guidage']]),
       q: [{ t: 'Angle de frottement', gen() {
         const f = pick([0.1, 0.15, 0.2, 0.3, 0.4, 0.6]), phi = Math.atan(f) * 180 / Math.PI;
-        return { text: `Coefficient de frottement f = ${fmt(f)}. Quel est l’angle de frottement φ (demi-angle du cône), et donc la pente maximale sur laquelle un objet tient sans glisser ?`, fields: [{ l: 'φ', u: '°', a: phi, tol: .02 }],
+        return { text: `Coefficient de frottement f = ${fmt(f)}. Quel est l’angle de frottement φ (demi-angle du cône), et donc la pente maximale sur laquelle un objet tient sans glisser ?`, fig: figCone(), fields: [{ l: 'φ', u: '°', a: phi, tol: .02 }],
           corr: pas([`tan φ = f, donc φ = arctan ${fmt(f)} = <b>${fmt(phi)}°</b>.`, `C’est aussi la pente limite : sur une pente α, ça tient tant que tan α ≤ f, soit α ≤ ${fmt(phi)}°.`, 'La masse n’intervient pas : elle appuie autant qu’elle tire, et s’élimine.'],
             'φ = arctan f : angle du cône de frottement et pente limite d’adhérence.') };
       } }] },
@@ -397,7 +397,7 @@
       '<b>Conclure</b> : l’effort obtenu est-il atteignable ? l’adhérence est-elle assurée ? y a-t-il arc-boutement ?']),
       q: [{ t: 'Pousser sur une pente', gen() {
         const m = pick([20, 40, 60]), a = pick([10, 15, 20]), f = pick([0.2, 0.3, 0.4]), r = a * Math.PI / 180, Fm = m * g * (Math.sin(r) + f * Math.cos(r));
-        return { text: `Une caisse de ${m} kg est sur une pente de ${a}° (f = ${fmt(f)}). Quelle force minimale, parallèle à la pente et vers le haut, faut-il pour la faire monter (à vitesse constante) ?`, fields: [{ l: 'F', u: 'N', a: Fm, tol: .02 }],
+        return { text: `Une caisse de ${m} kg est sur une pente de ${a}° (f = ${fmt(f)}). Quelle force minimale, parallèle à la pente et vers le haut, faut-il pour la faire monter (à vitesse constante) ?`, fig: figPente(a, { pousse: 1 }), fields: [{ l: 'F', u: 'N', a: Fm, tol: .02 }],
           corr: pas([`La caisse monte : elle glisse vers le haut, le frottement s’oppose donc vers le bas, avec T = f·N.`, `Perpendiculairement à la pente : N = m·g·cos ${a}° = ${fmt(m * g * Math.cos(r))} N.`, `Le long de la pente : F = m·g·sin ${a}° + f·N = ${fmt(m * g * Math.sin(r))} + ${fmt(f * m * g * Math.cos(r))} = <b>${fmt(Fm)} N</b>.`],
             'le sens du frottement se déduit du sens du glissement ; ensuite, PFS comme d’habitude.') };
       } }] },
@@ -410,7 +410,7 @@
       'l’arc-boutement ne dépend pas de la force, seulement de la géométrie et de f.'),
       q: [{ t: 'Arc-boutement', gen() {
         const h = pick([15, 20, 25, 30]), f = pick([0.1, 0.15, 0.2, 0.25]), x = h / (2 * f);
-        return { text: `Une mâchoire coulisse sur une barre, guidée sur h = ${h} mm (f = ${fmt(f)}). À partir de quelle distance x de la barre l’effort de serrage arc-boute-t-il la mâchoire ?`, fields: [{ l: 'x<sub>min</sub>', u: 'mm', a: x, tol: .01 }],
+        return { text: `Une mâchoire coulisse sur une barre, guidée sur h = ${h} mm (f = ${fmt(f)}). À partir de quelle distance x de la barre l’effort de serrage arc-boute-t-il la mâchoire ?`, fig: figCoulisseau(), fields: [{ l: 'x<sub>min</sub>', u: 'mm', a: x, tol: .01 }],
           corr: pas([`Condition d’arc-boutement du coulisseau : x ≥ h/(2f).`, `x<sub>min</sub> = ${h} / (2 × ${fmt(f)}) = <b>${fmt(x)} mm</b>.`, 'Lecture : la force de serrage n’apparaît pas. Si l’effort est appliqué assez loin, plus on serre, plus la mâchoire est retenue.'],
             'x ≥ h/(2f) : plus le guidage est court, plus vite on arc-boute.') };
       } }] },
@@ -422,7 +422,7 @@
       ['Confondre rayon extérieur et rayon équivalent.', 'Le frottement agit sur toute la couronne : prendre R<sub>eq</sub>.']]),
       q: [{ t: 'Embrayage', gen() {
         const R = pick([0.1, 0.12, 0.15]), r = R * pick([0.5, 0.6, 0.7]), Fv = pick([2000, 3000, 4000, 5000]), f = pick([0.25, 0.3, 0.35]), n = pick([2, 4, 6]), Req = 2 / 3 * (R ** 3 - r ** 3) / (R ** 2 - r ** 2), Cm = n * f * Fv * Req;
-        return { text: `Un embrayage a ${n} faces frottantes, des garnitures de rayons ${fmt(r * 1000)} mm et ${fmt(R * 1000)} mm, serrées par F = ${Fv} N, f = ${fmt(f)}, pression uniforme. Couple maximal transmissible ?`, fields: [{ l: 'C', u: 'N·m', a: Cm, tol: .02 }],
+        return { text: `Un embrayage a ${n} faces frottantes, des garnitures de rayons ${fmt(r * 1000)} mm et ${fmt(R * 1000)} mm, serrées par F = ${Fv} N, f = ${fmt(f)}, pression uniforme. Couple maximal transmissible ?`, fig: figGarniture(), fields: [{ l: 'C', u: 'N·m', a: Cm, tol: .02 }],
           corr: pas([`Rayon équivalent (pression uniforme) : R<sub>eq</sub> = (2/3)·(R³ − r³)/(R² − r²) = ${fmt(Req * 1000)} mm.`, `Une face transmet f·F·R<sub>eq</sub> = ${fmt(f)} × ${Fv} × ${fmt(Req, 4)} = ${fmt(f * Fv * Req)} N·m.`, `${n} faces : C = ${n} × ${fmt(f * Fv * Req)} = <b>${fmt(Cm)} N·m</b>.`],
             'C = n·f·F·R<sub>eq</sub> : multiplier les faces est le moyen le plus simple d’augmenter le couple.') };
       } }] },
@@ -487,20 +487,196 @@
   const figCoude = (a, b) => { const k = 400, xO = 120, yO = 190, ya = q1(yO - a * k), xb = q1(xO + b * k);
     return svgO(q1(xb + 80), 250, 'un levier coudé à angle droit sur son pivot O') + `<path d="M${xO} ${ya}L${xO} ${yO}L${xb} ${yO}" fill="none" stroke="${C.b}" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>` + pivot(xO, yO) +
       fl(xO + 72, ya, xO + 8, ya, C.r, 'F₁', xO + 46, ya - 9) + fl(xb, yO - 72, xb, yO - 8, C.r, 'F₂', xb + 8, yO - 56) + txt(xO - 28, yO + 4, 'O') + '</svg>'; };
-  const figTrottoir = (R, h) => { const k = 120 / R, cx = 170, gy = 240, cy = q1(gy - R * k), d = Math.sqrt(R * R - sq(R - h)) * k, xK = q1(cx + d), yK = q1(gy - h * k);
-    return svgO(440, 270, 'une roue contre l’arête K d’un trottoir') + sol(20, 420, gy) + `<rect x="${xK}" y="${yK}" width="${q1(420 - xK)}" height="${q1(gy - yK)}" fill="#e4e9ee" stroke="${C.t}" stroke-width="1.5"/><circle cx="${cx}" cy="${cy}" r="120" fill="none" stroke="${C.b}" stroke-width="6"/><circle cx="${cx}" cy="${cy}" r="4" fill="${C.t}"/>` +
+  const figTrottoir = (R, h) => { const k = 100 / R, cx = 170, gy = 240, cy = q1(gy - R * k), d = Math.sqrt(R * R - sq(R - h)) * k, xK = q1(cx + d), yK = q1(gy - h * k);
+    return svgO(440, 270, 'une roue contre l’arête K d’un trottoir') + sol(20, 420, gy) + `<rect x="${xK}" y="${yK}" width="${q1(420 - xK)}" height="${q1(gy - yK)}" fill="#e4e9ee" stroke="${C.t}" stroke-width="1.5"/><circle cx="${cx}" cy="${cy}" r="100" fill="none" stroke="${C.b}" stroke-width="6"/><circle cx="${cx}" cy="${cy}" r="4" fill="${C.t}"/>` +
       `<line x1="${cx}" y1="${cy}" x2="${xK}" y2="${yK}" stroke="${C.o}" stroke-width="1.6" stroke-dasharray="5 4"/><line x1="${xK}" y1="${yK}" x2="${xK}" y2="${q1(yK - 90)}" stroke="${C.g}" stroke-width="1.4" stroke-dasharray="4 4"/>` + txt(cx - 18, cy - 8, 'O') + txt(xK + 6, yK - 6, 'K') + txt(xK - 24, q1(yK - 40), 'β', { c: C.o, s: 15 }) + '</svg>'; };
   const figVehicule = () => { const gy = 230, R = 40, xr = 90, xf = 390, cy = gy - R, d = q1(Math.sqrt(R * R - sq(R - 18))), xK = xf + d, yK = gy - 18;
     return svgO(500, 300, 'un véhicule dont les roues avant arrivent contre un trottoir') + sol(20, 490, gy) + `<rect x="${xK}" y="${yK}" width="${q1(490 - xK)}" height="18" fill="#e4e9ee" stroke="${C.t}" stroke-width="1.5"/><rect x="60" y="${cy - 70}" width="370" height="62" rx="10" fill="${C.f}" stroke="${C.b}" stroke-width="2"/>` +
       `<circle cx="${xr}" cy="${cy}" r="${R}" fill="#fff" stroke="${C.t}" stroke-width="5"/><circle cx="${xf}" cy="${cy}" r="${R}" fill="#fff" stroke="${C.t}" stroke-width="5"/><circle cx="${xr}" cy="${cy}" r="3" fill="${C.t}"/><circle cx="${xf}" cy="${cy}" r="3" fill="${C.t}"/><circle cx="240" cy="${cy - 40}" r="6" fill="${C.r}"/>` +
       txt(250, cy - 44, 'G') + fl(240, cy - 34, 240, cy + 30, C.r, 'P', 246, cy + 26) + txt(xr, gy + 22, 'I', { a: 'middle' }) + txt(xK + 4, yK - 6, 'K') +
-      `<line x1="${xr}" y1="${gy + 34}" x2="${xf}" y2="${gy + 34}" stroke="${C.o}" stroke-width="1.4"/><line x1="${xr}" y1="${gy + 58}" x2="240" y2="${gy + 58}" stroke="${C.o}" stroke-width="1.4"/>` + txt(q1((xr + xf) / 2), gy + 50, 'e', { c: C.o, a: 'middle' }) + txt(165, gy + 54, 'a', { c: C.o, a: 'middle' }) +
+      `<line x1="${xr}" y1="${gy + 34}" x2="${xf}" y2="${gy + 34}" stroke="${C.o}" stroke-width="1.4"/><line x1="${xr}" y1="${gy + 58}" x2="240" y2="${gy + 58}" stroke="${C.o}" stroke-width="1.4"/>` + txt(q1((xr + xf) / 2), gy + 30, 'e', { c: C.o, a: 'middle' }) + txt(165, gy + 54, 'a', { c: C.o, a: 'middle' }) +
       txt(64, cy - 80, 'roues arrière motrices', { s: 12 }) + txt(300, cy - 80, 'roues avant libres', { s: 12 }) + '</svg>'; };
   const verin = (A2, B2) => { const dx = B2[0] - A2[0], dy = B2[1] - A2[1], l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l;
     return `<line x1="${q1(A2[0])}" y1="${q1(A2[1])}" x2="${q1(A2[0] + ux * l * 0.58)}" y2="${q1(A2[1] + uy * l * 0.58)}" stroke="${C.o}" stroke-width="14" stroke-linecap="round"/><line x1="${q1(A2[0] + ux * l * 0.4)}" y1="${q1(A2[1] + uy * l * 0.4)}" x2="${q1(B2[0])}" y2="${q1(B2[1])}" stroke="${C.t}" stroke-width="5" stroke-linecap="round"/>`; };
   const figBrasVerin = (th, Lb, c, D) => { const r = rad(th), k = 120, xO = 70, yO = 200, P2 = (x, y) => [q1(xO + x * k), q1(yO - y * k)], B2 = P2(Lb * Math.cos(r), Lb * Math.sin(r)), C2 = P2(c * Math.cos(r), c * Math.sin(r)), D2 = P2(D[0], D[1]), gy = D2[1] + 8, W = Math.max(B2[0] + 90, 360);
     return svgO(W, gy + 20, 'un bras articulé en O sur le bâti, soulevé par un vérin articulé entre D et C') + sol(20, W - 10, gy) + `<rect x="${xO - 8}" y="${yO}" width="16" height="${q1(gy - yO)}" fill="#d5dde4" stroke="${C.t}" stroke-width="1.5"/><line x1="${xO}" y1="${yO}" x2="${B2[0]}" y2="${B2[1]}" stroke="${C.b}" stroke-width="8" stroke-linecap="round"/>` +
       verin(D2, C2) + [[xO, yO, 'O'], [C2[0], C2[1], 'C'], [B2[0], B2[1], 'B'], [D2[0], D2[1], 'D']].map((p) => art(p[0], p[1], p[2])).join('') + fl(B2[0], B2[1] + 8, B2[0], B2[1] + 70, C.r, 'charge', B2[0] + 8, B2[1] + 64) + '</svg>'; };
+
+  // ================================================================
+  //   CROQUIS DES LIAISONS, DES MÉCANISMES ET DES CONTACTS (un dessin par question)
+  // ================================================================
+  const BATI = ['#eef3f7', '#d6e1ea', '#bfcfdc'], MOB = ['#fdeee2', '#f6d6bd', '#e9bb96'], NOIR = ['#8496a3', '#6b7f8d', '#566a78'];
+  // perspective cavalière : x vers la droite, y en profondeur (fuyante à 30°), z vers le haut
+  const PR = (ox, oy) => (x, y, z) => [q1(ox + x + 0.43 * y), q1(oy - z - 0.25 * y)];
+  const chemin = (pts) => 'M' + pts.map((p) => p[0] + ' ' + p[1]).join('L') + 'Z';
+  const poly = (pts, fill, op) => `<path d="${chemin(pts)}" fill="${fill}"${op != null ? ` fill-opacity="${op}"` : ''} stroke="${C.t}" stroke-width="1.3" stroke-linejoin="round"/>`;
+  const boite = (P, x, y, z, dx, dy, dz, c, op) => poly([P(x, y, z + dz), P(x + dx, y, z + dz), P(x + dx, y + dy, z + dz), P(x, y + dy, z + dz)], c[0], op) + poly([P(x + dx, y, z), P(x + dx, y + dy, z), P(x + dx, y + dy, z + dz), P(x + dx, y, z + dz)], c[2], op) + poly([P(x, y, z), P(x + dx, y, z), P(x + dx, y, z + dz), P(x, y, z + dz)], c[1], op);
+  function enveloppe(pts) {
+    const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+    p.forEach((q) => { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); });
+    p.slice().reverse().forEach((q) => { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); });
+    return lo.slice(0, -1).concat(up.slice(0, -1));
+  }
+  const cercleYZ = (r, yc, zc) => Array.from({ length: 28 }, (_, i) => [yc + r * Math.cos(Math.PI * i / 14), zc + r * Math.sin(Math.PI * i / 14)]);
+  const cylX = (P, x1, x2, yc, zc, r, c, op) => { const s = cercleYZ(r, yc, zc), b = s.map((p) => P(x2, p[0], p[1])); return poly(enveloppe(s.map((p) => P(x1, p[0], p[1])).concat(b)), c[1], op) + poly(b, c[0], op); };
+  // prisme d’axe x, de section convexe (y, z) parcourue dans le sens trigonométrique
+  const prismeX = (P, x1, x2, sec, c) => { let s = ''; sec.forEach((a, i) => { const b = sec[(i + 1) % sec.length], ny = b[1] - a[1], nz = a[0] - b[0]; if (ny < -1e-9 || nz > 1e-9) s += poly([P(x1, a[0], a[1]), P(x2, a[0], a[1]), P(x2, b[0], b[1]), P(x1, b[0], b[1])], nz > 0 ? c[0] : c[1]); }); return s + poly(sec.map((p) => P(x2, p[0], p[1])), c[2]); };
+  const trou = (P, x, yc, zc, r) => `<path d="${chemin(cercleYZ(r, yc, zc).map((p) => P(x, p[0], p[1])))}" fill="none" stroke="${C.t}" stroke-width="1.1"/>`;
+  const disqueXY = (P, xc, yc, z, r, fill) => `<path d="${chemin(Array.from({ length: 28 }, (_, i) => P(xc + r * Math.cos(Math.PI * i / 14), yc + r * Math.sin(Math.PI * i / 14), z)))}" fill="${fill}" stroke="${C.t}" stroke-width="1.2"/>`;
+  const boule = (Q, r, c) => `<circle cx="${Q[0]}" cy="${Q[1]}" r="${r}" fill="${c[1]}" stroke="${C.t}" stroke-width="1.3"/><ellipse cx="${q1(Q[0] - r * .35)}" cy="${q1(Q[1] - r * .4)}" rx="${q1(r * .3)}" ry="${q1(r * .18)}" fill="#fff" opacity=".75"/>`;
+  const tige = (Q1, Q2, c, w) => `<line x1="${Q1[0]}" y1="${Q1[1]}" x2="${Q2[0]}" y2="${Q2[1]}" stroke="${C.t}" stroke-width="${(w || 14) + 3}" stroke-linecap="round"/><line x1="${Q1[0]}" y1="${Q1[1]}" x2="${Q2[0]}" y2="${Q2[1]}" stroke="${c[1]}" stroke-width="${w || 14}" stroke-linecap="round"/>`;
+  const triedre = (X, Y) => fl(X, Y, X + 42, Y, C.t, 'x', X + 46, Y + 5) + fl(X, Y, X, Y - 42, C.t, 'z', X - 13, Y - 34) + fl(X, Y, X + 28, Y - 16, C.t, 'y', X + 31, Y - 18);
+  const ptA = (Q, l) => `<circle cx="${Q[0]}" cy="${Q[1]}" r="3.6" fill="${C.r}"/>` + txt(q1(Q[0] + 6), q1(Q[1] + 16), l || 'A', { c: C.r, s: 14 });
+  const hachures = (x, y, w, h) => { let s = ''; for (let k = 10; k < h + w; k += 12) s += `<line x1="${q1(x + Math.max(0, k - h))}" y1="${q1(y + Math.min(h, k))}" x2="${q1(x + Math.min(w, k))}" y2="${q1(y + Math.max(0, k - w))}" stroke="${C.t}" stroke-width=".7"/>`; return s; };
+  const barre2 = (a, b, c2) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c2 || C.b}" stroke-width="7" stroke-linecap="round"/>`;
+
+  // le contact réel entre deux pièces (bâti en gris-bleu, pièce mobile en orange) ; o.axes : trièdre et point A
+  function figContact(t, o) {
+    o = o || {};
+    const P = PR(40, 222), sol0 = () => boite(P, 0, 0, 0, 300, 150, 12, BATI);
+    let s = '', A = null, B2 = null, alt = '', trois = true;
+    const logement = (x, genre) => genre === 'rot' ? boule(P(x, 75, 85), 30, MOB) + boite(P, x - 36, 40, 50, 72, 70, 72, BATI, .35) : boite(P, x - 12, 5, 15, 24, 140, 140, BATI, .5) + trou(P, x + 12, 75, 85, 17);
+    switch (t) {
+      case 'ponctuelle': s = sol0() + boule(P(150, 75, 50), 38, MOB); A = P(150, 75, 12); alt = 'une sphère posée sur un plan'; break;
+      case 'lin-rect': { const a = P(50, 75, 12), b = P(250, 75, 12); s = sol0() + cylX(P, 50, 250, 75, 42, 30, MOB) + (o.axes ? `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${C.r}" stroke-width="2" stroke-dasharray="6 4"/>` : ''); A = P(150, 75, 12); alt = 'un cylindre couché sur un plan'; break; }
+      case 'appui-plan': s = sol0() + boite(P, 80, 35, 12, 150, 80, 48, MOB); A = P(155, 35, 12); alt = 'un bloc posé à plat sur un plan'; break;
+      case 'rotule': s = boite(P, 70, 25, 0, 170, 100, 60, BATI) + disqueXY(P, 155, 75, 60, 36, '#9fb3c2') + tige(P(155, 75, 78), P(255, 75, 175), MOB) + (o.doigt ? tige(P(108, 75, 74), P(126, 75, 76), NOIR, 6) : '') + boule(P(155, 75, 78), 34, MOB); A = P(155, 75, 78); alt = o.doigt ? 'une boule dans une cuvette, avec un doigt qui l’empêche de tourner sur elle-même' : 'une boule tenue dans une cuvette sphérique'; break;
+      case 'lin-ann': s = cylX(P, 165, 330, 75, 85, 9, MOB) + boule(P(165, 75, 85), 40, MOB) + cylX(P, 50, 280, 75, 85, 47, BATI, .35) + cylX(P, 280, 330, 75, 85, 9, MOB); A = P(165, 75, 85); alt = 'une sphère dans un tube cylindrique'; break;
+      case 'court': s = cylX(P, 20, 330, 75, 85, 22, MOB) + boite(P, 150, 5, 15, 24, 140, 140, BATI, .5) + trou(P, 174, 75, 85, 23) + cylX(P, 174, 330, 75, 85, 22, MOB); A = P(162, 75, 85); alt = 'un arbre dans un alésage court'; break;
+      case 'pivot-gl': case 'pivot': s = cylX(P, 15, 330, 75, 85, 22, MOB) + (t === 'pivot' ? cylX(P, 72, 95, 75, 85, 33, MOB) : '') + cylX(P, 95, 265, 75, 85, 50, BATI, .38) + trou(P, 265, 75, 85, 23) + cylX(P, 265, 330, 75, 85, 22, MOB) + (t === 'pivot' ? cylX(P, 268, 274, 75, 85, 28, NOIR) : ''); A = P(180, 75, 85); alt = t === 'pivot' ? 'un arbre dans un alésage long, avec un épaulement d’un côté et un anneau élastique de l’autre' : 'un arbre dans un alésage long'; break;
+      case 'glissiere': s = boite(P, 0, 45, 0, 320, 60, 36, BATI) + boite(P, 110, 33, 8, 110, 12, 28, MOB) + boite(P, 110, 33, 36, 110, 84, 34, MOB); A = P(165, 33, 22); alt = 'un coulisseau à cheval sur un rail'; break;
+      case 'helico': {
+        const filets = (x1, x2) => { let f = ''; for (let x = x1 + 4; x < x2 - 8; x += 13) { const a = P(x, 72, 102), b = P(x + 7, 72, 68); f += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${C.t}" stroke-width="1"/>`; } return f; };
+        const hex = Array.from({ length: 6 }, (_, i) => [75 + 44 * Math.cos(Math.PI / 6 + i * Math.PI / 3), 85 + 44 * Math.sin(Math.PI / 6 + i * Math.PI / 3)]);
+        s = cylX(P, 15, 330, 75, 85, 18, MOB) + filets(15, 150) + prismeX(P, 150, 205, hex, BATI) + cylX(P, 205, 330, 75, 85, 18, MOB) + filets(205, 330); A = P(178, 75, 85); alt = 'une vis dans son écrou'; break;
+      }
+      case 'encastrement': s = boite(P, 0, 20, 0, 300, 110, 40, BATI) + boite(P, 60, 35, 40, 180, 80, 22, MOB) + disqueXY(P, 100, 75, 62, 11, NOIR[1]) + disqueXY(P, 200, 75, 62, 11, NOIR[1]); A = P(150, 35, 40); alt = 'une plaque vissée sur un bloc'; break;
+      case 'rainure': trois = false;
+        s = `<path d="M40 80H170V120H130V170H270V120H230V80H360V230H40Z" fill="${BATI[1]}" stroke="${C.t}" stroke-width="1.4"/><path d="M176 40H224V124H264V164H136V124H176Z" fill="${MOB[1]}" stroke="${C.t}" stroke-width="1.4"/>` +
+          txt(200, 212, 'bâti, avec sa rainure en T', { a: 'middle', s: 12 }) + txt(232, 52, 'tenon', { s: 12 }) + txt(20, 258, 'Vue en coupe : la rainure se prolonge perpendiculairement au dessin.', { s: 12, c: '#587083' });
+        alt = 'un tenon en T dans une rainure en T, vue en coupe'; break;
+      case 'roulement': { trois = false; const L = !!o.libre;
+        s = `<line x1="30" y1="205" x2="420" y2="205" stroke="${C.t}" stroke-width="1" stroke-dasharray="14 4 3 4"/><rect x="30" y="165" width="390" height="40" fill="${MOB[1]}" stroke="${C.t}" stroke-width="1.3"/><rect x="168" y="140" width="22" height="25" fill="${MOB[1]}" stroke="${C.t}" stroke-width="1.3"/><rect x="250" y="151" width="6" height="14" fill="${NOIR[1]}"/>` +
+          `<path d="M120 50H330V${L ? 110 : 123}H${L ? 120 : 250}${L ? '' : 'V110H120'}Z" fill="${BATI[1]}" stroke="${C.t}" stroke-width="1.3"/>` + hachures(120, 50, 210, 60) + (L ? '' : `<rect x="184" y="110" width="6" height="11" fill="${NOIR[1]}"/>`) +
+          `<rect x="190" y="110" width="60" height="14" fill="${NOIR[0]}" stroke="${C.t}" stroke-width="1.2"/><rect x="190" y="151" width="60" height="14" fill="${NOIR[0]}" stroke="${C.t}" stroke-width="1.2"/><circle cx="220" cy="137.5" r="12" fill="#fff" stroke="${C.t}" stroke-width="1.4"/>` +
+          txt(340, 84, 'logement') + txt(342, 190, 'arbre') + txt(262, 140, 'roulement', { s: 12 }) + txt(20, 258, 'Demi-coupe : seule la moitié au-dessus de l’axe est dessinée.', { s: 12, c: '#587083' });
+        alt = L ? 'un roulement à billes libre en translation dans son logement, en demi-coupe' : 'un roulement à billes arrêté sur l’arbre et dans son logement, en demi-coupe'; break; }
+      // deux liaisons en parallèle entre l’arbre et le bâti
+      case 'eq-rot-la': case 'eq-rot-rot': case 'eq-la-la': {
+        const gA = t === 'eq-la-la' ? 'court' : 'rot', gB = t === 'eq-rot-rot' ? 'rot' : 'court';
+        s = cylX(P, 15, 345, 75, 85, 16, MOB) + logement(90, gA) + logement(265, gB) + cylX(P, gB === 'rot' ? 301 : 277, 345, 75, 85, 16, MOB); A = P(90, 75, 85); B2 = P(265, 75, 85);
+        alt = t === 'eq-rot-la' ? 'un arbre tenu par une rotule en A et une linéaire annulaire en B' : t === 'eq-rot-rot' ? 'un arbre tenu par deux rotules, en A et en B' : 'un arbre tenu par deux alésages courts, en A et en B'; break; }
+      case 'eq-pg-ap': s = cylX(P, 15, 340, 75, 85, 18, MOB) + cylX(P, 98, 120, 75, 85, 32, MOB) + cylX(P, 120, 290, 75, 85, 48, BATI, .38) + trou(P, 290, 75, 85, 19) + cylX(P, 290, 340, 75, 85, 18, MOB); A = P(205, 75, 85); alt = 'un arbre dans un alésage long, son épaulement en appui contre le bâti'; break;
+      case 'eq-la-ap': s = cylX(P, 15, 340, 75, 85, 18, MOB) + cylX(P, 120, 145, 75, 85, 34, MOB) + boite(P, 145, 5, 15, 24, 140, 140, BATI, .5) + trou(P, 169, 75, 85, 19) + cylX(P, 169, 340, 75, 85, 18, MOB); A = P(157, 75, 85); alt = 'un arbre dans un alésage court, son épaulement en appui contre le bâti'; break;
+      case 'eq-ap-ap': s = boite(P, 40, 120, 0, 260, 14, 190, BATI) + boite(P, 26, 0, 0, 14, 134, 190, BATI) + boite(P, 40, 40, 50, 120, 80, 80, MOB); A = P(40, 80, 90); alt = 'un bloc en appui contre deux parois perpendiculaires'; break;
+    }
+    const axes = o.axes || /^eq-/.test(t);
+    return svgO(470, 270, alt) + s + (trois && axes ? (t === 'eq-ap-ap' ? triedre(380, 262) : triedre(40, 75)) : '') + (A && axes ? ptA(A) : '') + (B2 && axes ? ptA(B2, 'B') : '') + '</svg>';
+  }
+  const TYPE_NOM = { 'encastrement': 'encastrement', 'pivot': 'pivot', 'glissière': 'glissiere', 'hélicoïdale': 'helico', 'pivot glissant': 'pivot-gl', 'rotule à doigt': 'rotule', 'rotule (sphérique)': 'rotule', 'rotule': 'rotule', 'appui-plan': 'appui-plan', 'linéaire annulaire': 'lin-ann', 'linéaire rectiligne': 'lin-rect', 'ponctuelle (sphère-plan)': 'ponctuelle', 'ponctuelle': 'ponctuelle' };
+  const figLiaison = (nom) => figContact(TYPE_NOM[nom] || 'pivot', { doigt: nom === 'rotule à doigt' });
+  const TYPE_CONTACT = { 'une sphère posée sur un plan': 'ponctuelle', 'un cylindre posé sur un plan': 'lin-rect', 'une sphère dans un cylindre': 'lin-ann', 'un plan sur un plan': 'appui-plan', 'une sphère dans une sphère creuse': 'rotule', 'un cylindre long dans un alésage': 'pivot-gl' };
+
+  // les liaisons dessinées dans le plan (x, y)
+  function figPlan(t) {
+    let s = '', alt = 'une liaison dans le plan';
+    if (t === 'pivot') { s = barre2([200, 110], [360, 50]) + pivot(200, 110); alt = 'une liaison pivot d’axe z, dans le plan'; }
+    else if (t === 'glissiere') { s = sol(90, 390, 150) + `<rect x="90" y="126" width="300" height="8" fill="${BATI[2]}" stroke="${C.t}" stroke-width="1.2"/><rect x="190" y="114" width="80" height="32" rx="3" fill="${MOB[1]}" stroke="${C.t}" stroke-width="1.4"/>` + barre2([230, 114], [330, 40]); alt = 'une liaison glissière de direction x, dans le plan'; }
+    else if (t === 'appui') { s = barre2([100, 97], [380, 97]) + appui(220, 104); alt = 'un appui ponctuel de normale y'; }
+    else if (t === 'encastrement') { s = `<rect x="70" y="40" width="22" height="150" fill="${BATI[1]}" stroke="${C.t}" stroke-width="1.4"/>` + hachures(70, 40, 22, 150) + barre2([96, 115], [380, 115]); alt = 'une poutre encastrée dans un mur'; }
+    else if (t === 'rotule') { s = `<path d="M184 106A18 18 0 0 0 220 106" fill="none" stroke="${C.t}" stroke-width="3"/><line x1="202" y1="124" x2="202" y2="140" stroke="${C.t}" stroke-width="3"/>` + sol(165, 245, 140) + barre2([202, 106], [350, 40]) + `<circle cx="202" cy="106" r="11" fill="${MOB[1]}" stroke="${C.t}" stroke-width="1.6"/>`; alt = 'une liaison rotule, vue dans le plan'; }
+    else { s = sol(80, 390, 150) + `<rect x="80" y="142" width="310" height="8" fill="${BATI[2]}" stroke="${C.t}" stroke-width="1.2"/>` + barre2([220, 118], [320, 50]) + `<circle cx="220" cy="118" r="24" fill="${MOB[1]}" stroke="${C.t}" stroke-width="1.6"/><circle cx="220" cy="118" r="4" fill="${C.t}"/>`; alt = 'un galet qui roule sur un rail'; }
+    return svgO(420, 230, alt) + s + fl(30, 205, 80, 205, C.t, 'x', 84, 210) + fl(30, 205, 30, 155, C.t, 'y', 16, 162) + '</svg>';
+  }
+
+  // mécanismes plans (schémas cinématiques simplifiés)
+  function figMeca(t) {
+    let s = '', alt = '';
+    const num = (x, y, n, c) => txt(x, y, n, { c: c || C.t, s: 14 });
+    if (t === 'bielle') {
+      const O = [90, 160], A = [140, 100], B = [320, 160];
+      s = `<line x1="285" y1="140" x2="410" y2="140" stroke="${C.t}" stroke-width="2"/><line x1="285" y1="180" x2="410" y2="180" stroke="${C.t}" stroke-width="2"/>` + sol(285, 410, 182) + barre2(O, A) + barre2(A, B, C.o) + `<rect x="298" y="143" width="46" height="34" rx="3" fill="${MOB[1]}" stroke="${C.t}" stroke-width="1.5"/>` + pivot(O[0], O[1]) + art(A[0], A[1], 'A') + art(B[0], B[1], 'B') + txt(O[0] - 28, O[1] - 6, 'O') + num(100, 124, '1', C.b) + num(228, 122, '2', C.o) + num(350, 132, '3') + num(392, 132, '0');
+      alt = 'un système bielle-manivelle : manivelle 1, bielle 2, piston 3, bâti 0';
+    } else if (t === 'quadri') {
+      const O1 = [90, 180], A = [130, 90], B = [300, 70], O2 = [340, 180];
+      s = barre2(O1, A) + barre2(A, B, C.o) + barre2(B, O2, C.v) + pivot(O1[0], O1[1]) + pivot(O2[0], O2[1]) + art(A[0], A[1], 'A') + art(B[0], B[1], 'B') + num(92, 130, '1', C.b) + num(210, 66, '2', C.o) + num(332, 124, '3', C.v) + num(210, 214, '0');
+      alt = 'un quadrilatère articulé : manivelle 1, bielle 2, balancier 3, bâti 0';
+    } else if (t === 'pelle') {
+      const O = [70, 202], K = [247, 66], T = [225, 35], L = [345, 205], D1 = [125, 202], E1 = [150, 140], E2 = [190, 110];
+      s = sol(40, 420, 222) + barre2(O, K) + barre2(T, L, C.o) + verin(D1, E1) + verin(E2, T) + pivot(O[0], O[1]) + pivot(D1[0], D1[1]) + [K, E1, E2, T].map((p) => art(p[0], p[1], '')).join('') + num(150, 175, 'flèche', C.b) + num(300, 118, 'balancier', C.o);
+      alt = 'un bras de pelle : flèche, balancier et deux vérins';
+    } else if (t === 'genouillere') {
+      const O = [90, 70], A = [200, 120], H = [340, 60], B = [200, 205];
+      s = `<line x1="172" y1="168" x2="172" y2="236" stroke="${C.t}" stroke-width="2"/><line x1="228" y1="168" x2="228" y2="236" stroke="${C.t}" stroke-width="2"/>` + sol(140, 260, 238) + barre2(O, A) + barre2(A, H) + barre2(A, [B[0], B[1] - 12], C.o) + `<rect x="178" y="193" width="44" height="40" rx="3" fill="${MOB[1]}" stroke="${C.t}" stroke-width="1.5"/>` + pivot(O[0], O[1]) + art(A[0], A[1], 'A') + art(B[0], B[1] - 12, '') + num(250, 132, 'levier 1', C.b) + num(206, 160, '2', C.o) + num(232, 220, '3');
+      alt = 'une presse à genouillère : levier 1, biellette 2, coulisseau 3';
+    } else if (t === 'porte') {
+      s = `<rect x="80" y="30" width="20" height="210" fill="${BATI[1]}" stroke="${C.t}" stroke-width="1.3"/>` + hachures(80, 30, 20, 210) + `<rect x="104" y="40" width="200" height="190" fill="${MOB[0]}" stroke="${C.t}" stroke-width="1.6"/><rect x="96" y="60" width="12" height="26" rx="3" fill="${NOIR[1]}"/><rect x="96" y="184" width="12" height="26" rx="3" fill="${NOIR[1]}"/>` + txt(116, 78, 'gond') + txt(116, 202, 'gond');
+      alt = 'une porte sur deux gonds';
+    } else {
+      // poutres et appuis
+      s = barre2([70, 110], [390, 110]);
+      if (t === 'enc-app') s = `<rect x="48" y="50" width="22" height="120" fill="${BATI[1]}" stroke="${C.t}" stroke-width="1.3"/>` + hachures(48, 50, 22, 120) + s + appui(370, 117) + txt(80, 150, 'A') + txt(364, 160, 'B');
+      if (t === 'piv-app') s += pivot(90, 110) + appui(370, 117) + txt(84, 156, 'A') + txt(364, 160, 'B');
+      if (t === 'piv-piv') s += pivot(90, 110) + pivot(370, 110) + txt(84, 156, 'A') + txt(364, 156, 'B');
+      if (t === 'piv-app-app') s += pivot(90, 110) + appui(230, 117) + appui(370, 117) + txt(84, 156, 'A') + txt(224, 160, 'B') + txt(364, 160, 'C');
+      alt = 'une poutre et ses appuis';
+    }
+    return svgO(440, 250, alt) + s + '</svg>';
+  }
+  function figGraphe(S, Lk) {
+    const cx = 220, cy = 120, R = 82, pt = (i) => [q1(cx + R * Math.cos(-Math.PI / 2 + 2 * Math.PI * i / S)), q1(cy + R * Math.sin(-Math.PI / 2 + 2 * Math.PI * i / S))];
+    const ar = []; for (let i = 0; i < S - 1; i++) ar.push([i, i + 1]);
+    const cand = S > 2 ? [[S - 1, 0]] : []; for (let i = 0; i < S; i++) for (let j = i + 2; j < S; j++) if (!(i === 0 && j === S - 1)) cand.push([i, j]);
+    let k = 0; while (ar.length < Lk) { ar.push(k < cand.length ? cand[k] : ar[(k - cand.length) % (S - 1)].concat(['double'])); k++; }
+    let s = svgO(440, 240, 'un graphe des liaisons : un rond par classe, un trait par liaison');
+    ar.forEach((e) => { const a = pt(e[0]), b = pt(e[1]); if (e[2]) { const mx = (a[0] + b[0]) / 2 + (b[1] - a[1]) * .3, my = (a[1] + b[1]) / 2 - (b[0] - a[0]) * .3; s += `<path d="M${a[0]} ${a[1]}Q${q1(mx)} ${q1(my)} ${b[0]} ${b[1]}" fill="none" stroke="${C.b}" stroke-width="2.4"/>`; } else s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${C.b}" stroke-width="2.4"/>`; });
+    for (let i = 0; i < S; i++) { const p = pt(i); s += `<circle cx="${p[0]}" cy="${p[1]}" r="17" fill="${i ? MOB[0] : BATI[1]}" stroke="${C.t}" stroke-width="1.6"/>` + txt(p[0], q1(p[1] + 5), String(i), { a: 'middle', s: 14 }); }
+    return s + txt(20, 232, 'Le rond 0 est le bâti.', { s: 12, c: '#587083' }) + '</svg>';
+  }
+
+  // efforts, actionneurs et contacts
+  const figPoids = () => svgO(360, 230, 'une pièce, son centre de gravité G et son poids') + `<rect x="110" y="40" width="140" height="90" rx="6" fill="${MOB[1]}" stroke="${C.t}" stroke-width="1.5"/><circle cx="180" cy="85" r="4" fill="${C.t}"/>` + txt(188, 82, 'G') + fl(180, 85, 180, 200, C.r, 'P = m·g', 188, 190) + '</svg>';
+  const figPorteDessus = (d) => { const x = q1(60 + d * 3.2); return svgO(440, 240, 'une porte vue de dessus, poussée à la distance d de l’axe des gonds') + `<rect x="60" y="132" width="340" height="14" fill="${MOB[1]}" stroke="${C.t}" stroke-width="1.5"/><circle cx="60" cy="139" r="9" fill="#fff" stroke="${C.t}" stroke-width="2"/>` + fl(x, 215, x, 150, C.r, 'F', x + 8, 205) + `<line x1="60" y1="110" x2="${x}" y2="110" stroke="${C.o}" stroke-width="1.5"/><path d="M60 104v12M${x} 104v12" stroke="${C.o}" stroke-width="1.5"/>` + txt(q1((60 + x) / 2), 100, 'd', { c: C.o, a: 'middle' }) + txt(26, 176, 'gonds') + txt(250, 230, 'vue de dessus', { s: 12, c: '#587083' }) + '</svg>'; };
+  const figVerin = (o) => { o = o || {}; const dbl = !!o.double;
+    let s = svgO(480, 210, dbl ? 'un vérin double effet en coupe : piston et tige' : 'un vérin en coupe : l’huile sous pression pousse le piston') + `<rect x="60" y="60" width="300" height="100" fill="#fff" stroke="${C.t}" stroke-width="3"/><rect x="63" y="63" width="147" height="94" fill="#d8ecf7"/>` + (dbl ? `<rect x="230" y="63" width="127" height="94" fill="#d8ecf7"/>` : '') +
+      `<rect x="210" y="63" width="20" height="94" fill="${MOB[1]}" stroke="${C.t}" stroke-width="1.5"/><rect x="230" y="98" width="200" height="24" fill="${MOB[0]}" stroke="${C.t}" stroke-width="1.5"/>` + [80, 100, 120, 140].map((y) => fl(168, y, 206, y, C.b)).join('') + txt(120, 50, 'p', { c: C.b, s: 15 }) +
+      `<line x1="44" y1="63" x2="44" y2="157" stroke="${C.o}" stroke-width="1.4"/>` + txt(36, 114, 'D', { c: C.o, a: 'end' }) + txt(250, 190, dbl ? 'piston et tige' : 'piston', { s: 12, c: '#587083' });
+    if (dbl) s += `<line x1="446" y1="98" x2="446" y2="122" stroke="${C.o}" stroke-width="1.4"/>` + txt(452, 115, 'd', { c: C.o });
+    return s + '</svg>'; };
+  const figRessort = () => { const zz = (x1, x2, y, n) => { let d = `M${x1} ${y}`; const p = (x2 - x1) / n; for (let i = 0; i < n; i++) d += `L${q1(x1 + p * (i + 0.25))} ${y - 16}L${q1(x1 + p * (i + 0.75))} ${y + 16}`; return d + `L${x2} ${y}`; };
+    return svgO(480, 220, 'un ressort : à sa longueur libre, puis comprimé') + `<rect x="40" y="30" width="16" height="170" fill="${BATI[2]}" stroke="${C.t}" stroke-width="1.2"/>` + `<path d="${zz(56, 400, 70, 9)}" fill="none" stroke="${C.g}" stroke-width="2.5" stroke-dasharray="6 4"/>` + txt(230, 38, 'longueur libre L₀', { a: 'middle', c: '#587083' }) +
+      `<path d="${zz(56, 300, 160, 9)}" fill="none" stroke="${C.b}" stroke-width="2.5"/><rect x="300" y="135" width="14" height="50" fill="${MOB[1]}" stroke="${C.t}" stroke-width="1.2"/>` + fl(390, 160, 318, 160, C.r, 'F', 366, 150) + txt(180, 206, 'comprimé : longueur L', { a: 'middle' }) + '</svg>'; };
+  const figAction = () => svgO(460, 200, 'deux pièces en contact : l’action de 1 sur 2 et celle de 2 sur 1') + `<rect x="60" y="60" width="160" height="90" fill="${BATI[1]}" stroke="${C.t}" stroke-width="1.5"/><rect x="220" y="40" width="160" height="90" fill="${MOB[1]}" stroke="${C.t}" stroke-width="1.5"/>` + txt(130, 112, '1', { s: 18 }) + txt(300, 92, '2', { s: 18 }) + fl(220, 95, 282, 128, C.r, 'action de 1 sur 2', 250, 160) + fl(220, 95, 158, 62, C.b, 'action de 2 sur 1', 70, 46) + '</svg>';
+  const figCaisse = (o) => { o = o || {}; let s = svgO(440, 210, o.livre ? 'un livre posé sur une table' : 'une caisse posée sur le sol') + sol(30, 410, 160);
+    s += o.livre ? `<rect x="160" y="136" width="130" height="24" rx="3" fill="${MOB[1]}" stroke="${C.t}" stroke-width="1.5"/><line x1="166" y1="142" x2="284" y2="142" stroke="${C.t}" stroke-width=".8"/>` : `<rect x="170" y="80" width="110" height="80" fill="${MOB[1]}" stroke="${C.t}" stroke-width="1.5"/>`;
+    if (o.F) s += fl(90, 120, 166, 120, C.r, 'F', 96, 110);
+    if (o.v) s += fl(195, 58, 270, 58, C.t, 'glisse', 276, 62);
+    return s + '</svg>'; };
+  const figFrein = () => svgO(420, 250, 'une roue de vélo et ses patins, à la distance R de l’axe') + `<circle cx="200" cy="140" r="88" fill="none" stroke="${C.t}" stroke-width="8"/><circle cx="200" cy="140" r="5" fill="${C.t}"/><rect x="188" y="38" width="24" height="16" rx="3" fill="${C.r}"/><line x1="200" y1="140" x2="200" y2="58" stroke="${C.o}" stroke-width="1.5" stroke-dasharray="5 4"/>` + txt(208, 104, 'R', { c: C.o }) + txt(200, 28, 'patins (un de chaque côté de la jante)', { s: 12, a: 'middle' }) + '</svg>';
+  const figPoutre = () => svgO(480, 190, 'une poutre posée sur deux appuis A et B, chargée en C') + `<rect x="50" y="96" width="380" height="12" fill="${C.f}" stroke="${C.b}" stroke-width="2"/>` + appui(70, 108) + appui(410, 108) + fl(250, 30, 250, 94, C.r, 'charge', 258, 44) + txt(64, 160, 'A') + txt(404, 160, 'B') + txt(244, 128, 'C') + '</svg>';
+  const figLevierBiel = () => svgO(460, 240, 'un levier articulé en O, poussé en A par une biellette et chargé en B') + `<line x1="80" y1="90" x2="400" y2="90" stroke="${C.b}" stroke-width="8" stroke-linecap="round"/><line x1="200" y1="90" x2="260" y2="190" stroke="${C.o}" stroke-width="5" stroke-linecap="round"/>` + pivot(80, 90) + pivot(260, 190) + art(200, 90, 'A') + fl(400, 98, 400, 160, C.r, 'F', 408, 150) + txt(54, 84, 'O') + txt(396, 78, 'B') + txt(240, 140, 'biellette', { s: 12, c: C.o }) + '</svg>';
+  const figChariot = () => svgO(480, 220, 'un chariot guidé par une glissière de direction x, poussé par un vérin') + sol(40, 460, 170) + `<rect x="40" y="152" width="420" height="10" fill="${BATI[2]}" stroke="${C.t}" stroke-width="1.2"/><rect x="40" y="96" width="14" height="56" fill="${BATI[2]}" stroke="${C.t}" stroke-width="1.2"/><rect x="230" y="100" width="120" height="50" rx="4" fill="${MOB[1]}" stroke="${C.t}" stroke-width="1.5"/>` + verin([54, 125], [230, 125]) + fl(330, 30, 300, 96, C.r, 'charge', 336, 44) + fl(380, 200, 440, 200, C.t, 'x', 444, 205) + '</svg>';
+  const figConsole = () => svgO(440, 200, 'une poutre encastrée dans un mur, chargée à son extrémité') + `<rect x="40" y="30" width="24" height="150" fill="${BATI[1]}" stroke="${C.t}" stroke-width="1.4"/>` + hachures(40, 30, 24, 150) + `<rect x="64" y="92" width="320" height="14" fill="${C.f}" stroke="${C.b}" stroke-width="2"/>` + fl(380, 22, 380, 90, C.r, 'F', 388, 36) + '</svg>';
+  const figRoue = (o) => { o = o || {}; let s = svgO(420, 230, 'une roue sur le sol') + sol(40, 380, 190) + `<circle cx="200" cy="130" r="58" fill="#fff" stroke="${C.t}" stroke-width="9"/><circle cx="200" cy="130" r="5" fill="${C.t}"/>` + txt(208, 126, 'O') + txt(196, 212, 'I');
+    if (o.couple) s += `<path d="M228 88A48 48 0 0 1 246 140" fill="none" stroke="${C.r}" stroke-width="2.4"/><path d="M246 140l-9 -6l12 -4z" fill="${C.r}"/>` + txt(254, 112, 'couple moteur', { c: C.r, s: 12 });
+    if (o.patine) s += fl(222, 180, 168, 180, C.r, '', 0, 0) + txt(118, 168, 'le pneu glisse vers l’arrière', { s: 12, c: C.r }) + fl(300, 50, 360, 50, C.t, 'avant', 300, 40);
+    return s + '</svg>'; };
+  const figPoulie = () => svgO(420, 240, 'une courroie qui glisse sur sa poulie') + `<circle cx="230" cy="125" r="62" fill="${BATI[0]}" stroke="${C.t}" stroke-width="2"/><circle cx="230" cy="125" r="6" fill="${C.t}"/><path d="M40 63H230A62 62 0 0 1 230 187H40" fill="none" stroke="${C.o}" stroke-width="7"/>` + fl(90, 42, 170, 42, C.o, 'courroie, plus rapide', 60, 28) + fl(205, 84, 245, 84, C.b, 'jante', 206, 104) + '</svg>';
+  const figDisque = () => svgO(420, 250, 'un disque de frein qui tourne sous la plaquette') + `<circle cx="190" cy="125" r="85" fill="${MOB[0]}" stroke="${C.t}" stroke-width="2"/><circle cx="190" cy="125" r="22" fill="#fff" stroke="${C.t}" stroke-width="1.5"/><rect x="250" y="92" width="30" height="66" rx="5" fill="${BATI[2]}" stroke="${C.t}" stroke-width="1.5"/><path d="M240 211.6A100 100 0 0 0 240 38.4" fill="none" stroke="${C.r}" stroke-width="2.2"/>` + fl(252, 46, 240, 38.4, C.r) + txt(120, 130, 'disque') + txt(300, 86, 'plaquette (fixe)', { s: 12 }) + '</svg>';
+  const figCone = () => { const X = 220, Y = 180, L = 130, ph = rad(22), be = rad(14);
+    return svgO(440, 230, 'le cône de frottement autour de la normale au contact') + sol(60, 380, Y) + `<line x1="${X}" y1="${Y}" x2="${X}" y2="${Y - L - 10}" stroke="${C.g}" stroke-width="1.5" stroke-dasharray="5 4"/><path d="M${X} ${Y}L${q1(X - L * Math.tan(ph))} ${Y - L}M${X} ${Y}L${q1(X + L * Math.tan(ph))} ${Y - L}" stroke="${C.o}" stroke-width="1.8" stroke-dasharray="7 4"/>` +
+      fl(X, Y, q1(X + 110 * Math.sin(be)), q1(Y - 110 * Math.cos(be)), C.r, 'action', q1(X + 110 * Math.sin(be) + 6), q1(Y - 110 * Math.cos(be))) + txt(X - 96, Y - L + 6, 'cône', { c: C.o }) + txt(X + 6, Y - 40, 'β', { c: C.r }) + txt(q1(X - L * Math.tan(ph) - 4), Y - L + 26, 'φ', { c: C.o, a: 'end' }) + txt(X - 26, Y - L - 16, 'normale') + '</svg>'; };
+  const figPedale = () => svgO(470, 240, 'une pédale de frein, son maître-cylindre et l’étrier') + `<rect x="180" y="14" width="40" height="14" fill="${BATI[2]}" stroke="${C.t}" stroke-width="1.2"/><line x1="200" y1="28" x2="200" y2="40" stroke="${C.t}" stroke-width="2"/><line x1="200" y1="40" x2="200" y2="200" stroke="${C.b}" stroke-width="8" stroke-linecap="round"/><rect x="180" y="196" width="40" height="12" rx="3" fill="${C.b}"/>` + art(200, 40, 'O') +
+    `<line x1="200" y1="80" x2="285" y2="80" stroke="${C.t}" stroke-width="4"/><rect x="285" y="62" width="70" height="36" fill="${BATI[1]}" stroke="${C.t}" stroke-width="1.5"/><path d="M355 80H405V150" fill="none" stroke="#3b8bc2" stroke-width="3"/><rect x="380" y="150" width="60" height="44" rx="4" fill="${BATI[1]}" stroke="${C.t}" stroke-width="1.5"/>` +
+    fl(118, 202, 176, 202, C.r, 'pied', 116, 192) + `<line x1="166" y1="40" x2="166" y2="200" stroke="${C.o}" stroke-width="1.2"/>` + txt(156, 130, 'a', { c: C.o, a: 'end' }) + `<line x1="232" y1="40" x2="232" y2="80" stroke="${C.o}" stroke-width="1.2"/>` + txt(238, 64, 'b', { c: C.o }) + txt(280, 118, 'maître-cylindre', { s: 12 }) + txt(384, 214, 'étrier', { s: 12 }) + '</svg>';
+  const figHelice = () => svgO(460, 240, 'un tour de filet déroulé : un plan incliné d’angle α') + `<path d="M60 190L390 190L390 120Z" fill="${MOB[0]}" stroke="${C.t}" stroke-width="2"/><path d="M120 190A60 60 0 0 0 118.7 177.5" fill="none" stroke="${C.o}" stroke-width="1.6"/>` + txt(128, 184, 'α', { c: C.o, s: 15 }) + txt(225, 212, 'π·d_m : la longueur d’un tour', { a: 'middle' }) + txt(398, 160, 'pas') + txt(20, 30, 'On déroule un tour de filet : la vis devient un plan incliné.', { s: 12, c: '#587083' }) + '</svg>';
+  const figBloc = (L, x2) => { const xh = q1(50 + x2 * 360 / L); return svgO(460, 180, 'un bloc percé d’un trou') + `<rect x="50" y="60" width="360" height="60" fill="${MOB[1]}" stroke="${C.t}" stroke-width="1.5"/><circle cx="${xh}" cy="90" r="18" fill="#fff" stroke="${C.t}" stroke-width="1.5"/>` + fl(50, 148, 424, 148, C.t, 'x', 428, 152) + txt(46, 168, '0') + `<line x1="${xh}" y1="120" x2="${xh}" y2="150" stroke="${C.o}" stroke-dasharray="3 3"/>` + txt(xh, 170, fmt(x2) + ' m', { c: C.o, a: 'middle' }) + '</svg>'; };
+  const figBalancoire = (m1, d1, m2) => svgO(560, 190, 'une balançoire : un enfant de chaque côté du pivot') + `<line x1="40" y1="100" x2="520" y2="100" stroke="${C.b}" stroke-width="6"/>${appui(280, 103)}<circle cx="${280 - d1 * 80}" cy="72" r="14" fill="${C.f}" stroke="${C.t}" stroke-width="2"/>${txt(280 - d1 * 80, 50, m1 + ' kg', { a: 'middle' })}<circle cx="440" cy="76" r="10" fill="${C.f}" stroke="${C.t}" stroke-width="2"/>${txt(440, 56, m2 + ' kg', { a: 'middle' })}` +
+    `<line x1="280" y1="150" x2="${280 - d1 * 80}" y2="150" stroke="${C.o}" stroke-width="1.5"/>${txt(280 - d1 * 40, 168, fmt(d1) + ' m', { c: C.o, a: 'middle' })}<line x1="280" y1="150" x2="440" y2="150" stroke="${C.o}" stroke-width="1.5"/>${txt(360, 168, 'd₂ = ?', { c: C.o, a: 'middle' })}</svg>`;
+  const figTroisForces = () => svgO(440, 230, 'un solide soumis à trois forces dont les droites d’action se coupent en un point') + `<path d="M110 170L300 190L250 80Z" fill="${MOB[0]}" stroke="${C.t}" stroke-width="1.5"/>` +
+    `<path d="M110 170L210 110M300 190L210 110M250 80L210 110" stroke="${C.g}" stroke-width="1.2" stroke-dasharray="5 4"/><circle cx="210" cy="110" r="3.5" fill="${C.t}"/>` + fl(110, 170, 55, 203, C.r, 'F₁', 36, 200) + fl(300, 190, 340, 226, C.r, 'F₂', 346, 224) + fl(250, 80, 298, 44, C.r, 'F₃', 304, 46) + txt(216, 106, 'I') + '</svg>';
+  const figLevierPiece = () => svgO(460, 240, 'un levier articulé en O et en C ; en C, une pièce qui reçoit elle-même trois actions') + `<line x1="80" y1="80" x2="400" y2="80" stroke="${C.b}" stroke-width="8" stroke-linecap="round"/><path d="M240 80L300 190L200 190Z" fill="${MOB[1]}" stroke="${C.t}" stroke-width="1.5"/>` + pivot(80, 80) + art(240, 80, 'C') + art(300, 190, '') + art(200, 190, '') + fl(400, 88, 400, 150, C.r, 'force connue', 330, 168) + fl(140, 200, 194, 192, C.r, '', 0, 0) + txt(56, 74, 'O') + txt(396, 70, 'A') + '</svg>';
+  const figBiellette = () => svgO(440, 200, 'une biellette articulée à ses deux extrémités B et D') + `<line x1="110" y1="150" x2="330" y2="60" stroke="${C.o}" stroke-width="8" stroke-linecap="round"/>` + art(110, 150, 'B') + art(330, 60, 'D') + '</svg>';
 
   // ================================================================
   //   LES ÉTAPES : bases (N), briques (B), calculs (PREPA_COURS), chaînes (CH)
@@ -513,13 +689,13 @@
     { t: 'Degrés de liberté d’une liaison', r: 'Un solide libre peut faire 6 mouvements de base : 3 translations (Tx, Ty, Tz) et 3 rotations (Rx, Ry, Rz). Le nombre de degrés de liberté (ddl) d’une liaison, c’est le nombre de ces mouvements qu’elle laisse possibles.', w: 'Une liaison se définit par ce qu’elle permet et ce qu’elle empêche. Tout ce qu’elle empêche, elle doit le retenir par un effort : c’est là qu’elle transmet des actions mécaniques.', gen() {
       const L = pick([['un tiroir et son meuble', 1, 'glissière', 'le tiroir ne peut que coulisser, dans une seule direction'], ['une roue de vélo et son axe', 1, 'pivot', 'la roue ne peut que tourner autour de son axe'], ['une bille et la table sur laquelle elle est posée', 5, 'ponctuelle', 'elle peut rouler dans tous les sens (3 rotations) et glisser dans 2 directions ; seul l’enfoncement dans la table est impossible'], ['un fer à repasser et la planche sur laquelle il est posé', 3, 'appui-plan', 'il glisse dans 2 directions et tourne autour de la verticale'], ['la boule d’attelage et la tête d’attelage de la remorque', 3, 'rotule', 'la remorque tourne dans tous les sens autour de la boule, sans pouvoir s’en écarter'], ['une vis et son écrou', 1, 'hélicoïdale', 'la vis avance en tournant : rotation et translation sont liées, cela ne fait qu’un seul mouvement'], ['le piston d’une seringue et son corps', 2, 'pivot glissant', 'le piston coulisse et peut tourner sur lui-même, autour du même axe']]);
       const noms = ['glissière', 'pivot', 'ponctuelle', 'appui-plan', 'rotule', 'hélicoïdale', 'pivot glissant'].filter((x) => x !== L[2]);
-      return { text: `Combien de degrés de liberté laisse la liaison entre ${L[0]} ? Comment s’appelle cette liaison ?`, fig: '',
+      return { text: `Combien de degrés de liberté laisse la liaison entre ${L[0]} ? Comment s’appelle cette liaison ?`, fig: figContact(TYPE_NOM[L[2]]),
         fields: [{ l: 'Nombre de ddl', u: '', a: L[1], abs: .01 }, choix('Nom de la liaison', L[2], melange(noms).slice(0, 3))],
         corr: pas([`On imagine ${L[0]} : ${L[3]}.`, `Cela fait <b>${L[1]}</b> mouvement${L[1] > 1 ? 's' : ''} de base possible${L[1] > 1 ? 's' : ''} sur 6 : ${L[1]} degré${L[1] > 1 ? 's' : ''} de liberté.`, `C’est la liaison <b>${L[2]}</b>. Elle bloque les ${6 - L[1]} autres mouvements.`], 'ddl = mouvements laissés libres ; 6 − ddl = mouvements bloqués, donc composantes d’effort que la liaison peut transmettre.') };
     } },
     { t: 'Inconnues d’une liaison dans le plan', r: 'Dans un problème plan (x, y), un solide n’a que 3 mouvements : Tx, Ty et Rz. Une liaison parfaite transmet un effort pour chaque mouvement qu’elle bloque : X (si Tx est bloqué), Y (si Ty est bloqué), un moment N autour de z (si Rz est bloqué).', w: 'Compter les inconnues avant d’écrire une équation, c’est savoir d’avance si le calcul aboutira : on n’a que 3 équations par solide isolé dans le plan.', gen() {
       const L = pick([['une liaison pivot d’axe (A, z)', 2, 'X et Y : elle empêche de glisser dans le plan mais laisse tourner autour de z'], ['une liaison glissière de direction x', 2, 'Y et N : elle empêche de s’écarter de la direction x et de tourner, mais laisse glisser selon x'], ['un appui ponctuel sans frottement, de normale y', 1, 'Y seulement : il empêche seulement de s’enfoncer selon y'], ['un encastrement', 3, 'X, Y et N : il bloque les trois mouvements du plan'], ['une liaison rotule de centre A', 2, 'X et Y : dans le plan, elle se comporte comme une pivot'], ['un galet qui roule sans frottement sur un rail de direction x', 1, 'Y seulement : le galet avance et tourne librement']]);
-      return { text: `Problème plan (x, y), liaisons parfaites. Combien d’inconnues d’effort apporte ${L[0]} ?`, fig: '',
+      return { text: `Problème plan (x, y), liaisons parfaites. Combien d’inconnues d’effort apporte ${L[0]} ?`, fig: figPlan(/pivot/.test(L[0]) ? 'pivot' : /glissière/.test(L[0]) ? 'glissiere' : /appui/.test(L[0]) ? 'appui' : /encastrement/.test(L[0]) ? 'encastrement' : /rotule/.test(L[0]) ? 'rotule' : 'galet'),
         fields: [{ l: 'Nombre d’inconnues', u: '', a: L[1], abs: .01 }],
         corr: pas(['Dans le plan, on passe en revue les trois mouvements : Tx, Ty, Rz.', `${maj(L[0])} transmet ${L[2]}.`, `Inconnues : <b>${L[1]}</b>.`], 'dans le plan : pivot 2, glissière 2, appui ponctuel 1, encastrement 3.') };
     } },
@@ -537,25 +713,25 @@
   NN['c3-ch2'] = [
     { t: 'Le poids', r: 'Le poids d’un objet de masse m vaut P = m·g, avec g = 9,81 m/s² (ou N/kg). Il est vertical, vers le bas, appliqué au centre de gravité G.', w: 'Le poids est presque toujours là, et c’est souvent la seule action connue au départ d’une étude : il faut le calculer sans hésiter.', gen() {
       const m = pick([2.5, 12, 45, 80, 350, 1200]), P2 = pick([49, 196, 981, 2450]);
-      return { text: `Calculer le poids d’une pièce de ${fmt(m)} kg. Une autre pièce pèse ${P2} N : quelle est sa masse ?`, fig: '',
+      return { text: `Calculer le poids d’une pièce de ${fmt(m)} kg. Une autre pièce pèse ${P2} N : quelle est sa masse ?`, fig: figPoids(),
         fields: [{ l: 'Poids', u: 'N', a: m * g, tol: .01 }, { l: 'Masse', u: 'kg', a: P2 / g, tol: .01 }],
         corr: pas([`P = m·g = ${fmt(m)} × 9,81 = <b>${fmt(m * g)} N</b>.`, `Dans l’autre sens : m = P/g = ${P2} / 9,81 = <b>${fmt(P2 / g)} kg</b>.`, 'Ordre de grandeur utile : 1 kg pèse environ 10 N ; 100 kg, environ 1 kN.'], 'P = m·g : des kilogrammes on passe aux newtons en multipliant par 9,81.') };
     } },
     { t: 'Le moment d’une force', r: 'Le moment d’une force autour d’un point A vaut M = F × d, où d est le bras de levier : la distance de A à la droite qui porte la force. Unité : N·m.', w: 'Pour faire tourner, la force ne suffit pas : l’endroit où on l’applique compte autant. C’est pourquoi une poignée de porte est loin des gonds.', gen() {
       const F = pick([20, 40, 60, 150]), d = pick([15, 25, 40, 80]), d2 = pick([10, 20, 50, 100].filter((x) => x !== d));
-      return { text: `On pousse une porte avec ${F} N, perpendiculairement, à ${d} cm de l’axe des gonds. Quel est le moment de cette force autour de l’axe ? Quelle force faudrait-il, toujours perpendiculaire, pour obtenir le même moment à ${d2} cm de l’axe ?`, fig: '',
+      return { text: `On pousse une porte avec ${F} N, perpendiculairement, à ${d} cm de l’axe des gonds. Quel est le moment de cette force autour de l’axe ? Quelle force faudrait-il, toujours perpendiculaire, pour obtenir le même moment à ${d2} cm de l’axe ?`, fig: figPorteDessus(d),
         fields: [{ l: 'Moment', u: 'N·m', a: F * d / 100, tol: .01 }, { l: `Force à ${d2} cm`, u: 'N', a: F * d / d2, tol: .01 }],
         corr: pas([`La force est perpendiculaire à la porte : le bras de levier vaut ${d} cm = ${fmt(d / 100)} m.`, `M = ${F} × ${fmt(d / 100)} = <b>${fmt(F * d / 100)} N·m</b>.`, `Même moment à ${fmt(d2 / 100)} m : F = ${fmt(F * d / 100)} / ${fmt(d2 / 100)} = <b>${fmt(F * d / d2)} N</b>. ${d2 < d ? 'Plus près de l’axe, il faut pousser plus fort.' : 'Plus loin de l’axe, il suffit de pousser moins fort.'}`], 'M = F × d : à moment égal, force et bras de levier varient en sens inverse.') };
     } },
     { t: 'La force de pression', r: 'Un fluide sous la pression p pousse une surface S avec la force F = p·S, perpendiculaire à la surface. Unités : p en pascals (1 bar = 10⁵ Pa), S en m², F en N.', w: 'C’est le principe des vérins, des presses et des freins hydrauliques : une pression modeste sur une grande surface donne une grande force.', gen() {
       const D = pick([25, 32, 40, 50, 63]), p = pick([6, 10, 50, 100]), S = Math.PI * sq(D / 1000) / 4;
-      return { text: `Un vérin a un piston de ${D} mm de diamètre, alimenté sous ${p} bar. Quelle est la surface du piston, puis la force qui le pousse ?`, fig: '',
+      return { text: `Un vérin a un piston de ${D} mm de diamètre, alimenté sous ${p} bar. Quelle est la surface du piston, puis la force qui le pousse ?`, fig: figVerin(),
         fields: [{ l: 'Surface', u: 'cm²', a: S * 1e4, tol: .01 }, { l: 'Force', u: 'N', a: p * 1e5 * S, tol: .02 }],
         corr: pas([`S = π·D²/4 = π × ${fmt(D / 1000)}² / 4 = ${fmt(S, 4)} m² = <b>${fmt(S * 1e4)} cm²</b>.`, `p = ${p} bar = ${fmt(p * 1e5)} Pa.`, `F = p·S = ${fmt(p * 1e5)} × ${fmt(S, 4)} = <b>${fmt(p * 1e5 * S)} N</b>.`], 'repasser en pascals et en m² avant de multiplier.') };
     } },
     { t: 'L’effort d’un ressort', r: 'Un ressort de raideur k, comprimé (ou étiré) de x par rapport à sa longueur libre L₀, exerce F = k·x. La raideur se donne souvent en N/mm.', w: 'Les ressorts rappellent une pièce à sa place (clapets, embrayages, soupapes) : il faut savoir combien ils poussent selon leur longueur.', gen() {
       const k = pick([2, 5, 8, 12]), L0 = pick([60, 80, 100]), x1 = pick([10, 15, 20]), x2 = x1 + pick([5, 10]);
-      return { text: `Un ressort de raideur ${k} N/mm a une longueur libre de ${L0} mm. Quelle force exerce-t-il quand il mesure ${L0 - x1} mm ? Et quand il mesure ${L0 - x2} mm ?`, fig: '',
+      return { text: `Un ressort de raideur ${k} N/mm a une longueur libre de ${L0} mm. Quelle force exerce-t-il quand il mesure ${L0 - x1} mm ? Et quand il mesure ${L0 - x2} mm ?`, fig: figRessort(),
         fields: [{ l: `À ${L0 - x1} mm`, u: 'N', a: k * x1, tol: .01 }, { l: `À ${L0 - x2} mm`, u: 'N', a: k * x2, tol: .01 }],
         corr: pas([`Écrasement : ${L0} − ${L0 - x1} = ${x1} mm, donc F = ${k} × ${x1} = <b>${k * x1} N</b>.`, `Écrasement : ${L0} − ${L0 - x2} = ${x2} mm, donc F = ${k} × ${x2} = <b>${k * x2} N</b>.`, `${x2 - x1} mm de plus donnent ${k * (x2 - x1)} N de plus : la force croît régulièrement avec l’écrasement.`], 'F = k·(L₀ − L) : toujours partir de la longueur libre.') };
     } },
@@ -569,7 +745,7 @@
     } },
     { t: 'Action et réaction', r: 'Théorème des actions réciproques : l’action de 2 sur 1 est l’opposée de l’action de 1 sur 2. Même droite, même intensité, sens opposés : chaque composante change de signe.', w: 'C’est ce qui permet de passer d’une pièce à l’autre dans une étude : ce qu’on a trouvé sur l’une, on le connaît aussitôt sur l’autre.', gen() {
       const X = pick([-300, 150, 420, -80]), Y = pick([-800, -250, 600, 1200]);
-      return { text: `Dans un mécanisme, l’action de la pièce 1 sur la pièce 2 a pour composantes X<sub>1→2</sub> = ${fmt(X)} N et Y<sub>1→2</sub> = ${fmt(Y)} N. Donner les composantes de l’action de 2 sur 1.`, fig: '',
+      return { text: `Dans un mécanisme, l’action de la pièce 1 sur la pièce 2 a pour composantes X<sub>1→2</sub> = ${fmt(X)} N et Y<sub>1→2</sub> = ${fmt(Y)} N. Donner les composantes de l’action de 2 sur 1.`, fig: figAction(),
         fields: [{ l: 'X<sub>2→1</sub>', u: 'N', a: -X, tol: .001, abs: .01 }, { l: 'Y<sub>2→1</sub>', u: 'N', a: -Y, tol: .001, abs: .01 }],
         corr: pas(['Actions réciproques : l’action de 2 sur 1 est l’opposée de celle de 1 sur 2.', `Chaque composante change de signe : X<sub>2→1</sub> = <b>${fmt(-X)} N</b>, Y<sub>2→1</sub> = <b>${fmt(-Y)} N</b>.`, 'Même intensité, même droite d’action, sens opposé : quand je pousse le mur, le mur me pousse.'], 'en changeant de pièce isolée, on change tous les signes.') };
     } },
@@ -583,7 +759,7 @@
   NN['c3-ch4'] = [
     { t: 'Pousser une caisse', r: 'Sur un sol horizontal, le sol porte N = m·g. Tant que la poussée reste sous f·N, rien ne bouge et le frottement vaut exactement la poussée ; pour faire glisser la caisse, il faut au moins F = f·N.', w: 'Le frottement s’adapte : il retient exactement ce qu’on pousse, jusqu’à sa limite f·N. C’est l’adhérence.', gen() {
       const m = pick([15, 30, 50, 120]), f = pick([0.2, 0.3, 0.45, 0.6]), Fl = f * m * g, F2 = Math.round(Fl / 2);
-      return { text: `Une caisse de ${m} kg est posée sur un sol horizontal, coefficient de frottement f = ${fmt(f)}. Quelle force horizontale faut-il au minimum pour la faire glisser ? Si l’on pousse seulement avec ${F2} N, que vaut la force de frottement ?`, fig: '',
+      return { text: `Une caisse de ${m} kg est posée sur un sol horizontal, coefficient de frottement f = ${fmt(f)}. Quelle force horizontale faut-il au minimum pour la faire glisser ? Si l’on pousse seulement avec ${F2} N, que vaut la force de frottement ?`, fig: figCaisse({ F: 1 }),
         fields: [{ l: 'Force pour glisser', u: 'N', a: Fl, tol: .02 }, { l: `Frottement sous ${F2} N`, u: 'N', a: F2, tol: .01 }],
         corr: pas([`Le sol porte la caisse : N = ${m} × 9,81 = ${fmt(m * g)} N.`, `Limite du frottement : f·N = ${fmt(f)} × ${fmt(m * g)} = <b>${fmt(Fl)} N</b>. En dessous, ça ne glisse pas.`, `Avec ${F2} N, la caisse reste immobile. L’équilibre impose que le frottement compense la poussée : T = <b>${F2} N</b>, et non f·N.`], 'en adhérence, T vaut ce qu’il faut pour l’équilibre ; f·N n’est que son maximum.') };
     } },
@@ -595,7 +771,7 @@
     } },
     { t: 'Un frein à patins', r: 'Un patin pressé avec la force N contre une pièce qui glisse sous lui la freine avec T = f·N, opposée au glissement.', w: 'Tout freinage par frottement repose sur ce produit : pour freiner plus, on serre plus fort ou on choisit un matériau qui accroche plus.', gen() {
       const N1 = pick([80, 120, 150, 200]), f = pick([0.4, 0.5, 0.6]), R = pick([0.3, 0.33, 0.35]);
-      return { text: `Les deux patins d’un frein de vélo serrent la jante, chacun avec ${N1} N (f = ${fmt(f)}). La jante glisse sous les patins. Quelle force de freinage totale s’exerce sur la jante ? Quel couple de freinage, si les patins sont à ${fmt(R)} m de l’axe de la roue ?`, fig: '',
+      return { text: `Les deux patins d’un frein de vélo serrent la jante, chacun avec ${N1} N (f = ${fmt(f)}). La jante glisse sous les patins. Quelle force de freinage totale s’exerce sur la jante ? Quel couple de freinage, si les patins sont à ${fmt(R)} m de l’axe de la roue ?`, fig: figFrein(),
         fields: [{ l: 'Force de freinage', u: 'N', a: 2 * f * N1, tol: .01 }, { l: 'Couple de freinage', u: 'N·m', a: 2 * f * N1 * R, tol: .02 }],
         corr: pas([`La jante glisse : chaque patin la freine avec T = f·N = ${fmt(f)} × ${N1} = ${fmt(f * N1)} N.`, `Deux patins : <b>${fmt(2 * f * N1)} N</b>.`, `Ces forces agissent à ${fmt(R)} m de l’axe : couple = ${fmt(2 * f * N1)} × ${fmt(R)} = <b>${fmt(2 * f * N1 * R)} N·m</b>.`], 'en glissement, T = f·N, opposé au glissement ; le couple, c’est T multiplié par la distance à l’axe.') };
     } },
@@ -613,14 +789,14 @@
         ['un tenon qui coulisse dans une rainure en T', 'glissière', 'La rainure ne laisse qu’un glissement, dans sa direction : 1 ddl.'],
         ['une semelle plane posée sur un grand plan', 'appui-plan', 'Le contact plan sur plan laisse 2 glissements et la rotation autour de la normale : 3 ddl.']]);
       const noms = ['pivot', 'pivot glissant', 'linéaire annulaire', 'rotule', 'glissière', 'appui-plan'].filter((x) => x !== L[1]);
-      return { text: `Quelle liaison modélise ${L[0]} ?`, fig: '', fields: [choix('Liaison', L[1], melange(noms).slice(0, 3))],
+      return { text: `Quelle liaison modélise ${L[0]} ?`, fig: /roulement/.test(L[0]) ? figContact('roulement', { libre: /libre/.test(L[0]) }) : /rainure/.test(L[0]) ? figContact('rainure') : /semelle/.test(L[0]) ? figContact('appui-plan') : /court/.test(L[0]) ? figContact('court') : /épaulement d’un côté/.test(L[0]) ? figContact('pivot') : figContact('pivot-gl'), fields: [choix('Liaison', L[1], melange(noms).slice(0, 3))],
         corr: pas([L[2], `Modèle : <b>liaison ${L[1]}</b>.`], 'on lit la liaison sur la géométrie du contact : longueur du centrage, arrêts axiaux, type de roulement.') };
     } },
     { t: 'Ce qu’une liaison peut transmettre', r: 'Une liaison parfaite transmet une force selon chaque translation qu’elle bloque, et un moment (en son centre) autour de chaque rotation qu’elle bloque. Dans la direction d’un mouvement libre, elle ne transmet rien.', w: 'C’est ainsi qu’on écrit un torseur transmissible sans hésiter : une inconnue par mouvement bloqué, un zéro par mouvement libre. C’est aussi la clé des questions du type « quelle liaison reprend l’effort selon x ? ».', gen() {
       const L = pick([['une pivot d’axe (A, x)', 'XYZMN', 'Rx'], ['une glissière de direction x', 'YZLMN', 'Tx'], ['une pivot glissant d’axe (A, x)', 'YZMN', 'Tx et Rx'], ['une rotule de centre A', 'XYZ', 'Rx, Ry et Rz'], ['un appui-plan de normale z', 'ZLM', 'Tx, Ty et Rz'], ['une linéaire annulaire d’axe (A, x)', 'YZ', 'Tx, Rx, Ry et Rz'], ['une ponctuelle de normale (A, z)', 'Z', 'Tx, Ty, Rx, Ry et Rz'], ['une linéaire rectiligne de normale z et de ligne de contact (A, x)', 'ZM', 'Tx, Ty, Rx et Rz']]);
       const Q = melange([['une force selon x', 'X'], ['une force selon y', 'Y'], ['une force selon z', 'Z'], ['un moment autour de x', 'L'], ['un moment autour de y', 'M'], ['un moment autour de z', 'N']]).slice(0, 2);
       const nomC = { X: 'X', Y: 'Y', Z: 'Z', L: 'L (moment autour de x)', M: 'M (moment autour de y)', N: 'N (moment autour de z)' };
-      return { text: `On considère ${L[0]}, supposée parfaite. Peut-elle transmettre ${Q[0][0]} ? Et ${Q[1][0]} (moments pris en A) ?`, fig: '',
+      return { text: `On considère ${L[0]}, supposée parfaite. Peut-elle transmettre ${Q[0][0]} ? Et ${Q[1][0]} (moments pris en A) ?`, fig: figContact(/pivot glissant/.test(L[0]) ? 'pivot-gl' : /pivot/.test(L[0]) ? 'pivot' : /glissière/.test(L[0]) ? 'glissiere' : /rotule/.test(L[0]) ? 'rotule' : /appui-plan/.test(L[0]) ? 'appui-plan' : /annulaire/.test(L[0]) ? 'lin-ann' : /rectiligne/.test(L[0]) ? 'lin-rect' : 'ponctuelle', { axes: true }),
         fields: Q.map((q) => ouiNon(`${maj(q[0])} ?`, L[1].indexOf(q[1]) >= 0)),
         corr: pas([`${maj(L[0])} laisse libres : ${L[2]}.`, `Elle transmet donc, en A : ${L[1].split('').map((c) => nomC[c]).join(', ')} ; toutes les autres composantes sont nulles.`].concat(Q.map((q) => `${maj(q[0])} : <b>${L[1].indexOf(q[1]) >= 0 ? 'oui' : 'non'}</b>.`)), 'mouvement libre ⇒ composante nulle dans le torseur transmissible ; mouvement bloqué ⇒ inconnue.') };
     } },
@@ -632,7 +808,7 @@
         ['Quadrilatère articulé : bâti 0, manivelle 1, bielle 2, balancier 3. Quatre pivots : 0-1, 1-2, 2-3, 3-0.', 4, 4, 8],
         ['Presse à genouillère : bâti 0, levier 1, biellette 2, coulisseau 3. Pivots 0-1, 1-2, 2-3 ; glissière 3-0 ; en fin de course, le coulisseau appuie aussi sur la pièce posée sur le bâti (appui ponctuel 3-0).', 4, 5, 9]]);
       const gam = L[2] - L[1] + 1;
-      return { text: `${L[0]} Problème plan. Combien de boucles indépendantes compte le graphe des liaisons ? Combien d’inconnues de liaison en tout ?`, fig: '',
+      return { text: `${L[0]} Problème plan. Combien de boucles indépendantes compte le graphe des liaisons ? Combien d’inconnues de liaison en tout ?`, fig: /bielle-manivelle/.test(L[0]) ? figMeca('bielle') : /levage/.test(L[0]) ? figBrasVerin(20, 2, 0.8, [0.3, -0.5]) : /pelle/.test(L[0]) ? figMeca('pelle') : /Quadrilatère/.test(L[0]) ? figMeca('quadri') : figMeca('genouillere'),
         fields: [{ l: 'γ', u: '', a: gam, abs: .01 }, { l: 'Inconnues de liaison', u: '', a: L[3], abs: .01 }],
         corr: pas([`On compte S = ${L[1]} classes (bâti compris) et L = ${L[2]} liaisons.`, `γ = L − S + 1 = ${L[2]} − ${L[1]} + 1 = <b>${gam}</b>.`, `Inconnues dans le plan : 2 par pivot, 2 par glissière, 1 par appui ponctuel. Total : <b>${L[3]}</b>.`, `Équations disponibles : 3 par classe mobile, soit 3 × ${L[1] - 1} = ${3 * (L[1] - 1)}.`], 'γ = L − S + 1 ; chaque boucle fermée ajoute des inconnues à partager entre les pièces.') };
     } },
@@ -679,7 +855,7 @@
         ['On isole une poutre posée sur deux appuis simples verticaux, en A et en B, chargée en C. On veut la réaction en A seule.', 'le moment en B', ['le moment en A', 'la résultante selon y', 'le moment en C'], 'La réaction en B passe par B : le moment en B l’élimine et ne laisse que R_A.'],
         ['On isole un levier articulé en O, poussé en A par une biellette (direction connue) et chargé en B par une force connue. On veut l’effort de la biellette.', 'le moment en O', ['le moment en A', 'le moment en B', 'la résultante selon x'], 'Les deux inconnues de la pivot O passent par O : le moment en O ne contient plus que l’effort de la biellette.'],
         ['On isole un chariot guidé par une glissière de direction x, poussé selon x par un vérin d’effort inconnu F, et chargé par une force connue de composantes (X ; Y). On veut F sans s’occuper de la glissière.', 'la résultante selon x', ['la résultante selon y', 'le moment au centre de la glissière', 'le moment au point d’attache du vérin'], 'Une glissière de direction x ne transmet rien selon x : la résultante projetée sur x ne contient que F et X.']]);
-      return { text: L[0] + ' Quelle équation du PFS écrire ?', fig: '', fields: [choix('Équation', L[1], L[2])],
+      return { text: L[0] + ' Quelle équation du PFS écrire ?', fig: /barre AB/.test(L[0]) ? figBarre(40) : /poutre/.test(L[0]) ? figPoutre() : /levier/.test(L[0]) ? figLevierBiel() : figChariot(), fields: [choix('Équation', L[1], L[2])],
         corr: pas([L[3], `On écrit donc <b>${L[1]}</b>.`], 'on écrit les moments là où passent les inconnues gênantes, et on projette perpendiculairement à elles.') };
     } },
     { t: 'Combien d’inconnues pour cet isolement ?', r: 'Dans le plan, un isolement donne 3 équations. On compte les inconnues des actions extérieures : pivot 2, glissière 2, appui ponctuel 1, encastrement 3, contact avec frottement 2 ; un solide à deux forces (biellette, vérin dont on néglige le poids) n’en apporte qu’une, son intensité.', w: 'Choisir un isolement, c’est chercher celui qui a au plus 3 inconnues, dont celle qu’on veut.', gen() {
@@ -690,7 +866,7 @@
         ['On isole un levier : pivot en O avec le bâti, pivot en C avec une pièce soumise à trois actions, force connue en A.', 4, 'pivot O : 2 ; pivot C : 2, car la pièce voisine n’est pas à deux forces'],
         ['On isole le piston d’un moteur : glissière avec le cylindre, bielle (sans poids, deux articulations) en B, effort de pression connu.', 3, 'glissière : 2 ; bielle à deux forces : 1'],
         ['On isole une roue motrice : pivot en O avec le châssis, contact en I avec le sol, avec frottement et sans glissement (une composante normale et une tangentielle), couple moteur connu.', 4, 'pivot O : 2 ; contact I : 2 (N et T). Le moment en O donne T, la résultante selon x donne X_O, mais Y_O et N restent mêlés dans une seule équation']]);
-      return { text: L[0] + ' Combien d’inconnues fait apparaître cet isolement (problème plan) ? Peut-on tout calculer avec lui seul ?', fig: '',
+      return { text: L[0] + ' Combien d’inconnues fait apparaître cet isolement (problème plan) ? Peut-on tout calculer avec lui seul ?', fig: /grue/.test(L[0]) ? figBrasVerin(15, 2, 0.8, [0.3, -0.5]) : /une barre/.test(L[0]) ? figBarre(45) : /encastrée/.test(L[0]) ? figConsole() : /piston/.test(L[0]) ? figMeca('bielle') : /roue motrice/.test(L[0]) ? figRoue({ couple: 1 }) : figLevierPiece(),
         fields: [{ l: 'Inconnues', u: '', a: L[1], abs: .01 }, ouiNon('Tout calculer avec cet isolement seul ?', L[1] <= 3)],
         corr: pas([`On compte : ${L[2]}. Total : <b>${L[1]}</b> inconnues.`, `Le PFS plan donne 3 équations : ${L[1] <= 3 ? '<b>oui</b>, l’isolement suffit.' : '<b>non</b>, il manque une équation : il faut un autre isolement (souvent celui d’un solide à deux forces, pour connaître une direction), ou une autre hypothèse.'}`], 'repérer les solides à deux forces avant d’isoler : chacun économise une inconnue.') };
     } },
@@ -716,7 +892,7 @@
         ['Une courroie glisse sur sa poulie : au contact, la courroie va plus vite que la jante, vers la droite. Sens de l’action tangentielle de la courroie sur la poulie ?', 'vers la droite', ['vers la gauche', 'vers le bas', 'aucun : elle est nulle'], 'Par rapport à la courroie, la jante recule (vers la gauche) : la courroie s’y oppose en l’entraînant vers la droite.'],
         ['Le disque d’un frein tourne et passe vers le haut sous la plaquette, immobile. Sens de l’action tangentielle de la plaquette sur le disque ?', 'vers le bas', ['vers le haut', 'vers la droite', 'aucun : elle est nulle'], 'Le disque glisse vers le haut par rapport à la plaquette : elle le freine, vers le bas.'],
         ['Un livre est posé, immobile, sur une table horizontale. Personne ne le pousse. Sens de l’action tangentielle de la table sur le livre ?', 'aucun : elle est nulle', ['vers la gauche', 'vers la droite', 'vers le bas'], 'Rien ne tend à le faire glisser : l’équilibre impose une composante tangentielle nulle. En adhérence, T vaut ce qu’il faut, ici 0.']]);
-      return { text: L[0], fig: '', fields: [choix('Sens', L[1], L[2])], corr: pas([L[3]], 'T(1→2) est opposée à la vitesse de glissement de 2 par rapport à 1 ; sans tendance au glissement, T = 0.') };
+      return { text: L[0], fig: /caisse/.test(L[0]) ? figCaisse({ v: 1 }) : /roue motrice/.test(L[0]) ? figRoue({ patine: 1 }) : /courroie/.test(L[0]) ? figPoulie() : /disque/.test(L[0]) ? figDisque() : figCaisse({ livre: 1 }), fields: [choix('Sens', L[1], L[2])], corr: pas([L[3]], 'T(1→2) est opposée à la vitesse de glissement de 2 par rapport à 1 ; sans tendance au glissement, T = 0.') };
     } },
     { t: 'Tient-il sur la pente ?', r: 'Sur une pente α, un objet posé tient tant que tan α ≤ f, donc tant que α ≤ φ, avec φ = arctan f. La masse n’intervient pas.', w: 'Le poids appuie (m·g·cos α) et tire (m·g·sin α) en même temps : les deux sont proportionnels à m, qui s’élimine.', gen() {
       const f = pick([0.2, 0.3, 0.4, 0.5, 0.7]), phi = deg(Math.atan(f)), a = Math.round(phi + pick([-6, -3, 3, 6]));
@@ -726,7 +902,7 @@
     } },
     { t: 'L’action est-elle dans le cône ?', r: 'Tant qu’il n’y a pas de glissement, l’action d’un contact avec frottement reste dans le cône de frottement : son angle β avec la normale vérifie tan β = T/N ≤ f, c’est-à-dire β ≤ φ.', w: 'C’est la version graphique de T ≤ f·N : il suffit de comparer deux angles.', gen() {
       const N1 = pick([400, 600, 1000]), T1 = N1 * pick([0.15, 0.25, 0.35, 0.5]), f = pick([0.2, 0.3, 0.4]), b = deg(Math.atan(T1 / N1)), phi = deg(Math.atan(f));
-      return { text: `L’équilibre d’une pièce demande, au contact, une composante normale de ${N1} N et une composante tangentielle de ${fmt(T1)} N. Le coefficient de frottement vaut f = ${fmt(f)}. Angle β de l’action avec la normale ? Angle de frottement φ ? L’adhérence est-elle assurée ?`, fig: '',
+      return { text: `L’équilibre d’une pièce demande, au contact, une composante normale de ${N1} N et une composante tangentielle de ${fmt(T1)} N. Le coefficient de frottement vaut f = ${fmt(f)}. Angle β de l’action avec la normale ? Angle de frottement φ ? L’adhérence est-elle assurée ?`, fig: figCone(),
         fields: [{ l: 'β', u: '°', a: b, abs: .5 }, { l: 'φ', u: '°', a: phi, abs: .5 }, ouiNon('Adhérence assurée ?', b <= phi)],
         corr: pas([`β = arctan(T/N) = arctan(${fmt(T1)} / ${N1}) = <b>${fmt(b)}°</b>.`, `φ = arctan f = arctan ${fmt(f)} = <b>${fmt(phi)}°</b>.`, b <= phi ? 'β ≤ φ : l’action est dans le cône, l’adhérence est <b>assurée</b>.' : 'β > φ : l’action devrait sortir du cône. L’adhérence <b>n’est pas assurée</b> : la pièce glisse.'], 'adhérence ⇔ action dans le cône ⇔ β ≤ φ ⇔ T ≤ f·N.') };
     } },
@@ -749,7 +925,7 @@
         ['un appui-plan de normale x et un appui-plan de normale y', 'glissière de direction z', 'Ty, Tz, Rx', 'Tx, Tz, Ry', 'Tz', 3, 3]]);
       const m = L[4].split(',').length, Is = L[5] + L[6], h = Is - 6 + m;
       const noms = ['pivot d’axe (A, x)', 'pivot glissant d’axe (A, x)', 'glissière de direction z', 'rotule de centre A', 'encastrement'].filter((x) => x !== L[1]);
-      return { text: `Deux pièces 1 et 2 sont reliées en parallèle par ${L[0]}. Quelle est la liaison équivalente ? Quel est le degré d’hyperstatisme h de cette association ?`, fig: '',
+      return { text: `Deux pièces 1 et 2 sont reliées en parallèle par ${L[0]}. Quelle est la liaison équivalente ? Quel est le degré d’hyperstatisme h de cette association ?`, fig: figContact(/rotule de centre A et une linéaire/.test(L[0]) ? 'eq-rot-la' : /deux linéaires/.test(L[0]) ? 'eq-la-la' : /pivot glissant/.test(L[0]) ? 'eq-pg-ap' : /linéaire annulaire d’axe/.test(L[0]) ? 'eq-la-ap' : 'eq-ap-ap'),
         fields: [choix('Liaison équivalente', L[1], melange(noms).slice(0, 3)), { l: 'h', u: '', a: h, abs: .01 }],
         hint: 'En parallèle, un mouvement n’est possible que si chacune des deux liaisons le permet : on garde les mouvements communs. Puis h = I<sub>s</sub> − E<sub>s</sub> + m, avec I<sub>s</sub> la somme des inconnues statiques, E<sub>s</sub> = 6 équations pour la pièce isolée, m le nombre de mobilités.',
         corr: pas([`Mouvements permis par la première liaison : ${L[2]} ; par la seconde : ${L[3]}.`, `Mouvements communs : ${L[4]}. La liaison équivalente est une <b>${L[1]}</b> (${m} ddl).`, `Inconnues statiques : ${L[5]} + ${L[6]} = ${Is}. On isole la pièce 2 : 6 équations, dont ${m} se réduisent à « 0 = 0 » (une par mobilité).`, `h = I<sub>s</sub> − E<sub>s</sub> + m = ${Is} − 6 + ${m} = <b>${h}</b>${h ? ` : ${h} inconnue${h > 1 ? 's' : ''} ne ${h > 1 ? 'peuvent' : 'peut'} pas être calculée${h > 1 ? 's' : ''} par la statique ; il faut des tolérances de fabrication serrées pour que le montage soit possible` : ' : association isostatique, chaque inconnue se calcule'}.`],
@@ -764,7 +940,7 @@
         ['un système bielle-manivelle dans l’espace : pivot pour la manivelle, deux rotules aux bouts de la bielle, pivot glissant pour le piston', 4, 4, 9, 3, 'la rotation de la manivelle, plus deux mobilités internes : la bielle tourne sur elle-même entre ses rotules, le piston tourne sur lui-même'],
         ['une porte sur deux gonds, modélisés par deux pivots de même axe', 2, 2, 2, 1, 'la rotation de la porte']]);
       const S = L[1], Lk = L[2], Ic = L[3], m = L[4], gam = Lk - S + 1, h = m - Ic + 6 * gam;
-      return { text: `On étudie ${L[0]}. Calculer le nombre de boucles γ, puis le degré d’hyperstatisme h (modèle dans l’espace).`, fig: '',
+      return { text: `On étudie ${L[0]}. Calculer le nombre de boucles γ, puis le degré d’hyperstatisme h (modèle dans l’espace).`, fig: /deux roulements/.test(L[0]) ? figContact('eq-rot-rot') : /rotule en A/.test(L[0]) ? figContact('eq-rot-la') : /bielle-manivelle/.test(L[0]) ? figMeca('bielle') : figMeca('porte'),
         fields: [{ l: 'γ', u: '', a: gam, abs: .01 }, { l: 'h', u: '', a: h, abs: .01 }],
         hint: 'Approche cinématique : h = m − I<sub>c</sub> + 6γ, avec I<sub>c</sub> la somme des degrés de liberté des liaisons, γ = L − S + 1 (S pièces, bâti compris) et m le nombre de mobilités, utiles et internes.',
         corr: pas([`S = ${S} pièces (bâti compris), L = ${Lk} liaisons : γ = ${Lk} − ${S} + 1 = <b>${gam}</b>.`, `Somme des degrés de liberté des liaisons : I<sub>c</sub> = ${Ic}.`, `Mobilités : m = ${m} (${L[5]}).`, `h = m − I<sub>c</sub> + 6γ = ${m} − ${Ic} + 6 × ${gam} = <b>${h}</b>${h ? ' : le montage est hyperstatique ; il faudra des tolérances de position (ou un peu d’élasticité) pour pouvoir l’assembler' : ' : le montage est isostatique'}.`],
@@ -779,7 +955,7 @@
         ['un système bielle-manivelle plan : trois pivots et une glissière', 4, 8, 1, '3 pivots × 2 + glissière 2'],
         ['un quadrilatère articulé plan : quatre pivots', 4, 8, 1, '4 pivots × 2']]);
       const S = L[1], Is = L[2], m = L[3], Es = 3 * (S - 1), h = Is - Es + m;
-      return { text: `Problème plan : ${L[0]}. Calculer le degré d’hyperstatisme h.`, fig: '',
+      return { text: `Problème plan : ${L[0]}. Calculer le degré d’hyperstatisme h.`, fig: /encastrée/.test(L[0]) ? figMeca('enc-app') : /\(pivot\) et posée/.test(L[0]) ? figMeca('piv-app') : /deux pivots/.test(L[0]) ? figMeca('piv-piv') : /deux appuis simples/.test(L[0]) ? figMeca('piv-app-app') : /bielle-manivelle/.test(L[0]) ? figMeca('bielle') : figMeca('quadri'),
         fields: [{ l: 'h', u: '', a: h, abs: .01 }],
         hint: 'Dans le plan : h = I<sub>s</sub> − 3(S − 1) + m, avec I<sub>s</sub> les inconnues de liaison (pivot 2, appui 1, glissière 2, encastrement 3), S le nombre de pièces bâti compris, m les mobilités.',
         corr: pas([`Inconnues : ${L[4]} = ${Is}.`, `Équations : 3 par pièce mobile, 3 × ${S - 1} = ${Es}.`, `Mobilités : m = ${m}.`, `h = ${Is} − ${Es} + ${m} = <b>${h}</b>${h ? ' : hyperstatique, une réaction de trop pour la statique seule' : ' : isostatique'}.`], 'plus d’appuis que nécessaire : plus de rigidité, mais des réactions que la statique ne sait plus calculer seule.') };
@@ -823,7 +999,7 @@
     } },
     { t: 'Vérin double effet : sortie, rentrée, pression utile', gen() {
       const D = pick([40, 50, 63, 80, 100]), d = Math.round(D * pick([0.4, 0.5])), p = pick([60, 100, 160]), S = Math.PI * sq(D / 1000) / 4, s = Math.PI * (sq(D / 1000) - sq(d / 1000)) / 4, Fc = Math.round(p * 1e5 * S * pick([0.4, 0.6]) / 100) * 100;
-      return { text: `Un vérin double effet a un piston de ${D} mm et une tige de ${d} mm, alimenté sous ${p} bar. Force en sortie ? Force en rentrée ? Pour pousser une charge de ${fmt(Fc, 4)} N en sortie, quelle pression suffit ?`, fig: '',
+      return { text: `Un vérin double effet a un piston de ${D} mm et une tige de ${d} mm, alimenté sous ${p} bar. Force en sortie ? Force en rentrée ? Pour pousser une charge de ${fmt(Fc, 4)} N en sortie, quelle pression suffit ?`, fig: figVerin({ double: 1 }),
         fields: [{ l: 'F sortie', u: 'N', a: p * 1e5 * S, tol: .02 }, { l: 'F rentrée', u: 'N', a: p * 1e5 * s, tol: .02 }, { l: 'Pression utile', u: 'bar', a: Fc / S / 1e5, tol: .02 }],
         hint: 'En sortie, l’huile pousse sur tout le piston, S = πD²/4 ; en rentrée, sur la couronne autour de la tige, S’ = π(D² − d²)/4. Pression = force / surface.',
         corr: pas([`Sortie : S = π × ${fmt(D / 1000)}²/4 = ${fmt(S, 4)} m² ; F = ${p} × 10⁵ × ${fmt(S, 4)} = <b>${fmt(p * 1e5 * S)} N</b>.`, `Rentrée : S’ = π × (${fmt(D / 1000)}² − ${fmt(d / 1000)}²)/4 = ${fmt(s, 4)} m² ; F = <b>${fmt(p * 1e5 * s)} N</b>, plus faible : la tige prend de la place.`, `Pression pour ${fmt(Fc, 4)} N : p = F/S = ${fmt(Fc, 4)} / ${fmt(S, 4)} = ${fmt(Fc / S)} Pa = <b>${fmt(Fc / S / 1e5)} bar</b>.`],
@@ -859,7 +1035,7 @@
     { t: 'Pédale de frein et circuit hydraulique', gen() {
       const F = pick([150, 200, 300]), a = pick([0.25, 0.3]), b = pick([0.05, 0.06, 0.075]), d1 = pick([19, 22, 25]), d2 = pick([42, 48, 54]);
       const Ft = F * a / b, S1 = Math.PI * sq(d1 / 1000) / 4, p = Ft / S1, S2 = Math.PI * sq(d2 / 1000) / 4, Fe = p * S2;
-      return { text: `Le pied appuie avec ${F} N, perpendiculairement à la pédale, à ${fmt(a)} m de son pivot. La tige du maître-cylindre est attachée à ${fmt(b * 1000)} mm du pivot et pousse perpendiculairement à la pédale. Le maître-cylindre a un piston de ${d1} mm ; l’étrier, un piston de ${d2} mm. Calculer l’effort dans la tige, la pression du liquide de frein, puis la force sur le piston de l’étrier.`, fig: '',
+      return { text: `Le pied appuie avec ${F} N, perpendiculairement à la pédale, à ${fmt(a)} m de son pivot. La tige du maître-cylindre est attachée à ${fmt(b * 1000)} mm du pivot et pousse perpendiculairement à la pédale. Le maître-cylindre a un piston de ${d1} mm ; l’étrier, un piston de ${d2} mm. Calculer l’effort dans la tige, la pression du liquide de frein, puis la force sur le piston de l’étrier.`, fig: figPedale(),
         fields: [{ l: 'Effort dans la tige', u: 'N', a: Ft, tol: .02 }, { l: 'Pression', u: 'bar', a: p / 1e5, tol: .02 }, { l: 'Force sur l’étrier', u: 'N', a: Fe, tol: .02 }],
         hint: 'Moments au pivot de la pédale ; puis p = F/S au maître-cylindre ; la même pression agit sur le piston de l’étrier.',
         corr: pas([`Pédale : moments au pivot, ${F} × ${fmt(a)} = F<sub>t</sub> × ${fmt(b)}, donc F<sub>t</sub> = <b>${fmt(Ft)} N</b>.`, `Pression : p = F<sub>t</sub> / (π × ${fmt(d1 / 1000)}²/4) = ${fmt(Ft)} / ${fmt(S1, 4)} = ${fmt(p)} Pa = <b>${fmt(p / 1e5)} bar</b>.`, `Étrier : F = p × π × ${fmt(d2 / 1000)}²/4 = <b>${fmt(Fe)} N</b>.`, `Gain total : ${fmt(Fe / F)}, soit ${fmt(a / b)} par le levier et ${fmt(S2 / S1)} par le rapport des surfaces.`], 'chaîne d’efforts : levier (rapport des bras), puis hydraulique (rapport des surfaces) ; les gains se multiplient.') };
@@ -889,7 +1065,7 @@
     } },
     { t: 'Vis et écrou : couple de manœuvre, irréversibilité', gen() {
       const m = pick([500, 1000, 1500]), dm = pick([16, 20, 24]), p = pick([3, 4, 5]), f = pick([0.08, 0.1, 0.15]), F = m * g, al = Math.atan(p / (Math.PI * dm)), ph = Math.atan(f), Cpl = F * dm / 2000 * Math.tan(al + ph);
-      return { text: `Un cric à vis (filet carré) soulève ${m} kg. Vis de diamètre moyen ${dm} mm et de pas ${p} mm, f = ${fmt(f)}. Calculer l’angle d’hélice α, le couple à exercer pour monter la charge (frottement de la tête de vis négligé), et dire si le système est irréversible (la charge ne peut pas faire tourner la vis toute seule).`, fig: '',
+      return { text: `Un cric à vis (filet carré) soulève ${m} kg. Vis de diamètre moyen ${dm} mm et de pas ${p} mm, f = ${fmt(f)}. Calculer l’angle d’hélice α, le couple à exercer pour monter la charge (frottement de la tête de vis négligé), et dire si le système est irréversible (la charge ne peut pas faire tourner la vis toute seule).`, fig: figHelice(),
         fields: [{ l: 'α', u: '°', a: deg(al), abs: .05 }, { l: 'C montée', u: 'N·m', a: Cpl, tol: .02 }, ouiNon('Irréversible ?', al <= ph)],
         hint: 'tan α = pas / (π·d_m). En déroulant le filet, la vis devient un plan incliné d’angle α : monter la charge revient à pousser un bloc sur cette pente, avec frottement. C = F·(d_m/2)·tan(α + φ). Irréversible si α ≤ φ.',
         corr: pas([`tan α = ${p} / (π × ${dm}) = ${fmt(Math.tan(al))}, donc α = <b>${fmt(deg(al))}°</b>. Et φ = arctan ${fmt(f)} = ${fmt(deg(ph))}°.`, `On déroule un tour de filet : une pente d’angle α. Pour y faire monter la charge de ${fmt(F)} N, il faut un effort tangentiel F·tan(α + φ) au rayon moyen.`, `C = ${fmt(F)} × ${fmt(dm / 2000)} × tan(${fmt(deg(al))}° + ${fmt(deg(ph))}°) = <b>${fmt(Cpl)} N·m</b>.`, al <= ph ? 'α ≤ φ : <b>oui</b>, irréversible. Laissée seule, la charge ne fait pas tourner la vis : c’est l’arc-boutement d’une liaison hélicoïdale, voulu pour un cric.' : 'α > φ : <b>non</b>, réversible. Laissée seule, la charge ferait redescendre la vis : il faut un frein.'], 'une liaison hélicoïdale avec frottement est irréversible si α ≤ φ ; son rendement est alors inférieur à 50 %.') };
@@ -957,7 +1133,7 @@
     { t: 'Cric à vis : couple, rendement, sécurité', gen() {
       const m = pick([500, 1000, 1500]), dm = pick([16, 20, 24]), p = pick([3, 4, 5]), f = pick([0.08, 0.1, 0.15]), l = pick([0.25, 0.3, 0.4]), F = m * g;
       const al = Math.atan(p / (Math.PI * dm)), ph = Math.atan(f), Cpl = F * dm / 2000 * Math.tan(al + ph), eta = Math.tan(al) / Math.tan(al + ph), Fm = Cpl / l;
-      return { text: `Un cric à vis à filet carré soulève une charge de ${m} kg. Vis : diamètre moyen ${dm} mm, pas ${p} mm, f = ${fmt(f)} (frottement de la tête négligé). La manivelle a un bras de ${fmt(l)} m.<br>Q1. Angle d’hélice α. Q2. Angle de frottement φ. Q3. Le cric est-il irréversible ? Q4. Couple de montée. Q5. Rendement. Q6. Effort à la manivelle.`, fig: '',
+      return { text: `Un cric à vis à filet carré soulève une charge de ${m} kg. Vis : diamètre moyen ${dm} mm, pas ${p} mm, f = ${fmt(f)} (frottement de la tête négligé). La manivelle a un bras de ${fmt(l)} m.<br>Q1. Angle d’hélice α. Q2. Angle de frottement φ. Q3. Le cric est-il irréversible ? Q4. Couple de montée. Q5. Rendement. Q6. Effort à la manivelle.`, fig: figHelice(),
         fields: [{ l: 'Q1 · α', u: '°', a: deg(al), abs: .05 }, { l: 'Q2 · φ', u: '°', a: deg(ph), abs: .05 }, ouiNon('Q3 · Irréversible ?', al <= ph), { l: 'Q4 · C', u: 'N·m', a: Cpl, tol: .02 }, { l: 'Q5 · η', u: '%', a: 100 * eta, tol: .02 }, { l: 'Q6 · Effort', u: 'N', a: Fm, tol: .02 }],
         corr: pas([
           `<b>Q1.</b> tan α = pas/(π·d<sub>m</sub>) = ${p}/(π × ${dm}) = ${fmt(Math.tan(al))} : α = <b>${fmt(deg(al))}°</b>.`,

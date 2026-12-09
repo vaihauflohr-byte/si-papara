@@ -1024,7 +1024,7 @@ Réponds en JSON : {"pourquoi": "…", "etapes": ["…"], "erreur": "…", "imag
       <div class="pp-msg" id="ppmsg" hidden></div><div class="pp-tools">${pdf(doc, 0, 'Le chapitre du formateur (PDF)')}${nCalc ? `<a class="b sec" href="#prepa-quiz-${esc(doc.id)}">S’entraîner : ${nCalc} calculs corrigés</a>` : ''}</div>`;
     F.parties.forEach((p, k) => {
       h += `<div class="pp-card pp-fp"><h2>${PARTIES[p.k] || esc(p.k)}</h2>${p.h}`;
-      Q.forEach((q, j) => { if (q.p === k) h += `<div class="pp-vq" data-q="${j}"><div class="eyebrow">Vérifie que tu as compris</div><div class="pp-qtxt">${q.inst.text}</div><form data-q="${j}">${champs(q.inst, q.rep, null, 'q' + j)}<div class="btns"><button class="b" type="submit">Valider</button></div></form><div class="pp-qr"></div></div>`; });
+      Q.forEach((q, j) => { if (q.p === k) h += `<div class="pp-vq" data-q="${j}"><div class="eyebrow">Vérifie que tu as compris</div><div class="pp-qtxt">${q.inst.text}</div>${q.inst.fig ? `<div class="fig">${q.inst.fig}</div>` : ''}<form data-q="${j}">${champs(q.inst, q.rep, null, 'q' + j)}<div class="btns"><button class="b" type="submit">Valider</button></div></form><div class="pp-qr"></div></div>`; });
       h += '</div>';
     });
     const nom = (d) => esc(FI()[d.id].titre);
