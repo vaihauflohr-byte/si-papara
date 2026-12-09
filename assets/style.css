@@ -291,8 +291,15 @@ table.fige th:first-child, table.fige td:first-child { position: sticky; left: 0
 table.fige th:first-child { z-index: 3; background: var(--paper-2); box-shadow: inset -1px -1px 0 var(--rule); }
 table.fige td:first-child { min-width: 110px; max-width: 190px; }
 table.fige tr.cliquable:hover td:first-child { background: var(--accent-soft); }
+table.fige td.fige-nom { min-width: 185px; }   /* devoirs E4 : le nom et le prénom tiennent sur une ligne, sauf les très longs */
+@media (max-width: 600px) { table.fige td.fige-nom { min-width: 110px; } }
+/* tableau qui défile vers la droite (Schéma simu : une colonne par défi, deux lignes de titres) : le nom reste visible */
+.col-nom { position: sticky; left: 0; z-index: 1; background: var(--paper); box-shadow: inset -1px 0 0 var(--rule); }
+th.col-nom { z-index: 3; background: var(--paper-2); }
+tr.cliquable:hover td.col-nom { background: var(--accent-soft); }
+tfoot td.col-nom { background: var(--paper-2); }
 table.grille-bac td.num .discret { white-space: nowrap; }
-@media print { .table-defil.figee { max-height: none; overflow: visible; } table.fige th, table.fige td:first-child { position: static; box-shadow: none; } }
+@media print { .table-defil.figee { max-height: none; overflow: visible; } table.fige th, table.fige td:first-child, .col-nom { position: static; box-shadow: none; } }
 
 /* ---------- calendrier de lecture ---------- */
 .cal { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; max-width: 360px; }
