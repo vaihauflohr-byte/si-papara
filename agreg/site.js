@@ -90,9 +90,21 @@
     if (error) throw { code: /not.?found|bucket/i.test(String(error.message || error.error || "")) || error.statusCode === "404" ? "prepa_absente" : "prepa_erreur" };
     return JSON.parse(await data.text());
   }
+  // Un nouveau cycle peut arriver dans ses propres fichiers (programme-c3.json, textes-c3.json…), sans toucher aux
+  // premiers : Supabase ne remplace pas un fichier du même nom. On les lit à la suite (c3, c4… jusqu'au premier absent).
+  async function suites(base, fusion, o) {
+    for (let n = 3; n < 30; n++) {
+      let x; try { x = await lireJSON(`${base}-c${n}.json`); } catch (e) { break; }
+      fusion(o, x);
+    }
+    return o;
+  }
   const prepa = {
-    programme: () => lireJSON("programme.json"),
-    textes: () => lireJSON("textes.json"),
+    programme: async () => suites("programme", (p, x) => {
+      (x.cycles || []).forEach((c) => { p.cycles = (p.cycles || []).filter((y) => y.id !== c.id).concat([c]); });
+      if (x.maj && (!p.maj || x.maj > p.maj)) p.maj = x.maj;
+    }, await lireJSON("programme.json")),
+    textes: async () => suites("textes", (t, x) => Object.assign(t, x), await lireJSON("textes.json")),
     async liens(chemins, duree) {
       if (!chemins.length) return {};
       const { data, error } = await sb.storage.from(BAC).createSignedUrls(chemins, duree || 3600);
