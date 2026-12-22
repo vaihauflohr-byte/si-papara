@@ -1052,6 +1052,7 @@ sw.js                 service worker de l'appli (généré par si_papara_appli.p
 assets/               moteur (notation /20), données, styles, connecteur
                       + appli.js (installation, service worker) + signaler.js (fenêtre « Signaler une erreur »)
                       + dessins.js (les dessins SVG des questions : SIP.dessin, appelés par SIP.des)
+                      + vignettes.js (la banque d'images : une par notion, série, étude, outil ; SIP.vignette)
 contenu/illus-tsi.js  les dessins et les indices des « questions de cours » de Terminale (SIP.ILLUS), posés par moteur.js
 contenu/illus-1si.js  les mêmes pour la Première
 entrainements/robots.html  page Robots (MakeCode dans le site) + assets/robots.js + assets/makecode-embed.js (MIT, micro:bit Foundation)
@@ -1235,3 +1236,8 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - `RESERVES`, dans `bac-si.html`, dit pour chaque réservoir son fichier et ses nombres de générateurs. Après une modification : `node outils/bac-reserves/verifier.js` (tire chaque générateur, cherche les erreurs, dit si `RESERVES` est à jour ; `--ecrire` le met à jour). C'est aussi le mode d'emploi pour ajouter une notion.
 - `outils/bac-v2/build_essai.py` s'appuyait sur le texte des réservoirs dans la page : pour réécrire une notion, modifier maintenant son fichier dans `entrainements/bac/`. `outils/flash-bac/construire.py` charge tout avant de tirer (`BACSI_TOUT`).
 - Bilans : chaque erreur s'ouvre avec sa figure, la réponse donnée, la réponse attendue et la méthode ; la copie corrigée du sujet blanc montre aussi les figures. La longue note du bas de page est repliée.
+
+**Une image par notion, par série et par outil (22 décembre 2026)** : demande du professeur, « Améliore encore le site, image et tout ».
+- `assets/vignettes.js` : la banque d'images, 130 dessins SVG originaux (240 × 110), nets à toutes les tailles, en clair et en sombre, sans réseau ; un repli pour les vieux téléphones (sans `color-mix`). `SIP.vignette("meca-actions")` rend le dessin, `.tete(id)` l'image en tête d'une carte, `.ligne(id)` la petite image d'une ligne. Un nom est celui d'une notion du bac, d'un module, d'une notion ou d'une étude E4, d'un sujet, d'un DS blanc ou d'un outil (table `ALIAS` pour ceux qui partagent une image). Ajouter une image : une entrée de plus dans `V`. Sans image, une carte garde son icône ou son texte.
+- Dans `assets/app.js` : les notions à lire avant un DS et « Ce qui tombe » en cartes illustrées (`carteNotion` : cours, fiche, série), les images des notions dans « Mes DS », les cours, les fiches (liste et en-tête de chaque fiche, jamais à l'impression), « Aller plus loin », les notions du bac ; les séries de Seconde, de Première et de BTS ; les outils du BTS (`vg` dans `tuileOutil`). Le rond de la note passe à droite de la ligne.
+- Corrigé : « vu en cours le… » (date calculée, pas toujours vraie) retiré des pages de DS ; au téléphone, les tableaux larges des cours défilent dans leur cadre et les boutons des DS d'avant ne débordent plus.

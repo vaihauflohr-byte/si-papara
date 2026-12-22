@@ -11,11 +11,11 @@
 window.SIP = window.SIP || {};
 (function (SIP) {
   const RACINE = new URL("../", (document.currentScript && document.currentScript.src) || location.href).href;
-  const BTS = ["assets/dessins.js", "contenu/bts1.js", "contenu/bts2.js", "contenu/bts-sti.js", "contenu/bts-adm.js"];
+  const BTS = ["assets/vignettes.js", "assets/dessins.js", "contenu/bts1.js", "contenu/bts2.js", "contenu/bts-sti.js", "contenu/bts-adm.js"];
   const PAQUETS = {
-    "2SI": ["assets/dessins.js", "contenu/seconde-si.js", "@flash"],
-    "1SI": ["assets/dessins.js", "contenu/illus-1si.js", "contenu/1si-s1a.js", "contenu/1si-s1b.js", "contenu/1si-s2-s6.js", "contenu/1si-s3.js", "contenu/1si-s4-s5.js"],
-    TSI: ["assets/dessins.js", "contenu/illus-tsi.js", "contenu/bac-si.js", "contenu/ds-blancs.js", "contenu/prep-ds.js", "contenu/calendrier.js", "assets/calendrier.js", "contenu/methode-bac.js",
+    "2SI": ["assets/vignettes.js", "assets/dessins.js", "contenu/seconde-si.js", "@flash"],
+    "1SI": ["assets/vignettes.js", "assets/dessins.js", "contenu/illus-1si.js", "contenu/1si-s1a.js", "contenu/1si-s1b.js", "contenu/1si-s2-s6.js", "contenu/1si-s3.js", "contenu/1si-s4-s5.js"],
+    TSI: ["assets/vignettes.js", "assets/dessins.js", "contenu/illus-tsi.js", "contenu/bac-si.js", "contenu/ds-blancs.js", "contenu/prep-ds.js", "contenu/calendrier.js", "assets/calendrier.js", "contenu/methode-bac.js",
       "contenu/fiches-bac.js", "contenu/cours-bac.js", "contenu/cours-ds02.js", "contenu/cours-ds01.js", "contenu/cours-ds04.js",
       "contenu/tsi-s7-s11.js", "contenu/tsi-s8.js", "contenu/tsi-s9-s10.js", "contenu/tsi-s12-s13.js", "contenu/tsi-robot.js", "@flash"],
     BTS1: BTS, BTS2: BTS,

@@ -85,6 +85,11 @@
   // ---------------- Vues ----------------
   // L'accueil : le paysage de Papara coté comme un dessin technique (assets/decor.js), puis une porte par classe
   const decor = (niv) => (SIP.decor ? SIP.decor.bandeau(niv) : "");
+  // les images (assets/vignettes.js, chargées avec le contenu de la classe) : en tête d'une carte, ou petite, au début d'une ligne ;
+  // une par notion du bac, par série, par outil. Sans elles, la carte garde son texte et son icône.
+  const vue = (id) => (SIP.vignette ? SIP.vignette.tete(id) : ""), vueMini = (id) => (SIP.vignette ? SIP.vignette.ligne(id) : "");
+  // pas de « : » ni de « ; » seul au début d'une ligne
+  const insec = (t) => String(t || "").replace(/ ([:;!?»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
   function vueAccueil() {
     const porte = (id, nom, txt) => `<a class="porte" data-classe="${id}" href="#/connexion/${id}"><span class="porte-img">${decor(id)}</span><span class="porte-t"><b>${nom}</b><span>${txt}</span></span></a>`;
     const bts = (an, txt) => `<div class="porte bts" data-classe="BTS${an}"><span class="porte-img">${decor("BTS" + an)}</span><div class="porte-t"><b>BTS Électrotechnique ${an}<sup>${an === 1 ? "re" : "e"}</sup> année</b><span>${txt}</span>
@@ -317,10 +322,11 @@
     mesfiches: '<path d="M5 19.5v-15A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zm0 0A1.5 1.5 0 0 0 6.5 21H19"/><path d="M9 7.5h6M9 11h4"/>'
   };
   // une tuile : o.titre, o.sous et o.info sont déjà en HTML sûr (échappés par l'appelant)
-  const tuileOutil = (o) => `<a class="outil${o.etat ? " " + o.etat : ""}" href="${o.href}"${o.id ? ` id="${o.id}"` : ""}>
-      <span class="outil-ic${o.t ? " " + o.t : ""}" aria-hidden="true"><svg viewBox="0 0 24 24">${IC[o.ic]}</svg></span>
-      ${o.sur ? `<span class="outil-sur">${o.sur}</span>` : ""}<b>${o.titre}</b><span class="discret"${o.idTxt ? ` id="${o.idTxt}"` : ""}>${o.sous}</span>
-      ${o.info ? `<span class="outil-etat">${o.info}</span>` : ""}</a>`;
+  // o.vg : son image (assets/vignettes.js) ; à défaut, son icône o.ic
+  const tuileOutil = (o) => { const v = o.vg ? vue(o.vg) : ""; return `<a class="outil${v ? " a-img" : ""}${o.etat ? " " + o.etat : ""}" href="${o.href}"${o.id ? ` id="${o.id}"` : ""}>
+      ${v || `<span class="outil-ic${o.t ? " " + o.t : ""}" aria-hidden="true"><svg viewBox="0 0 24 24">${IC[o.ic]}</svg></span>`}
+      ${o.sur ? `<span class="outil-sur">${o.sur}</span>` : ""}<b>${o.titre}</b><span class="discret"${o.idTxt ? ` id="${o.idTxt}"` : ""}>${insec(o.sous)}</span>
+      ${o.info ? `<span class="outil-etat">${o.info}</span>` : ""}</a>`; };
   const optionDe = (n) => (/-(STI|ADM)$/.exec(n || "") || [])[1] || "";
   const modulesRevision = (n) => (/^BTS2-/.test(n || "") ? SIP.modulesDu("BTS1-" + optionDe(n)).filter((m) => !m.niveaux.includes(n)) : []);
   const moduleOuvert = (m, n) => !!m && (m.niveaux.includes(n) || modulesRevision(n).some((x) => x.id === m.id));
@@ -362,7 +368,8 @@
   function lignesCours(ms, hist) {
     return `<div class="qc">${ms.map((m) => {
       const essais = hist.filter((x) => x.module === m.id), best = essais.reduce((b, x) => Math.max(b, sur20(x.score, x.score_max)), -1);
-      return `<a class="qc-l" href="#/module/${m.id}" title="${esc(m.description || "")}"><span class="mod-n ${essais.length ? SIP.appreciation(best).cls : ""}">${essais.length ? SIP.nb(best, 2) : ""}</span><span class="qc-t"><b>${esc(m.titre)}</b><span class="discret">${esc(m.description || "")}</span></span></a>`;
+      const v = vueMini(m.id), rond = `<span class="mod-n ${essais.length ? SIP.appreciation(best).cls : ""}">${essais.length ? SIP.nb(best, 2) : ""}</span>`;          // l'image à gauche, le rond de la note à droite
+      return `<a class="qc-l${v ? " a-img" : ""}" href="#/module/${m.id}" title="${esc(m.description || "")}">${v || rond}<span class="qc-t"><b>${esc(m.titre)}</b><span class="discret">${esc(m.description || "")}</span></span>${v ? rond : ""}</a>`;
     }).join("")}</div>`;
   }
   // les défis réussis de l'atelier schémas restent dans le navigateur de l'élève (clé schemas:progres:<nom>, écrite par entrainements/schemas/editeur.js)
@@ -373,7 +380,7 @@
       let L = []; try { L = ((JSON.parse(localStorage.getItem("schemas:parcours")) || []).find((x) => x[0] === "projets") || [])[1] || []; } catch (e) { L = []; }
       let P = {}; try { P = JSON.parse(localStorage.getItem("schemas:progres:" + ((s && s.nom) || "local"))) || {}; } catch (e) { P = {}; }
       const k = L.filter((id) => P[id]).length;
-      return tuileOutil({ href: "entrainements/schemas.html#defis=projets", ic: "schema", t: "t-elec", sur: "Schéma simu · défis projets", titre: "Schémas des projets",
+      return tuileOutil({ href: "entrainements/schemas.html#defis=projets", vg: "schemas-projets", ic: "schema", t: "t-elec", sur: "Schéma simu · défis projets", titre: "Schémas des projets",
         sous: "Télégestion, éclairage, injection, arrosage, silo : câbler, programmer, simuler.", info: L.length ? `${k} / ${L.length} défis projets réussis` : n ? `${n} / ${tot} défis réussis` : "", etat: L.length && k >= L.length ? "fait" : "" });
     }
     return tuileOutil({ href: "entrainements/schemas.html", ic: "schema", t: "t-elec", sur: "commande · puissance · automate", titre: "Schéma simu", sous: "dessiner un schéma, puis le simuler",
@@ -383,45 +390,45 @@
   function outilDepannages(s) {
     let n = 0; try { n = Object.keys(JSON.parse(localStorage.getItem("schemas:depannage:" + ((s && s.nom) || "local"))) || {}).length; } catch (e) { n = 0; }
     const tot = +localStorage.getItem("schemas:nbdep") || 0;
-    return tuileOutil({ href: "entrainements/schemas.html#depannages", ic: "panne", t: "t-elec", sur: "Schéma simu · dépannages", titre: "Trouver la panne",
+    return tuileOutil({ href: "entrainements/schemas.html#depannages", vg: "panne", ic: "panne", t: "t-elec", sur: "Schéma simu · dépannages", titre: "Trouver la panne",
       sous: "Un schéma qui marchait, une panne cachée : essais, voltmètre, consignation.", info: n ? `${n}${tot ? " / " + tot : ""} dépannage${n > 1 ? "s" : ""} réussi${n > 1 ? "s" : ""}` : "", etat: tot && n >= tot ? "fait" : "" });
   }
   // U51 : la station de pompage du labo (SPBE-C, platine Zelio), redessinée dans l'atelier schémas : on la fait tourner, puis on
   // trouve la panne cachée, comme au CCF (dépannage p6-spbe ; réussi : clé schemas:depannage:<nom>)
   function outilStation(s) {
     let ok = false; try { ok = !!(JSON.parse(localStorage.getItem("schemas:depannage:" + ((s && s.nom) || "local"))) || {})["p6-spbe"]; } catch (e) { ok = false; }
-    return tuileOutil({ href: "entrainements/schemas.html#depannage=p6-spbe", ic: "station", t: "t-elec", sur: "Schéma simu · système du labo", titre: "Station de pompage",
+    return tuileOutil({ href: "entrainements/schemas.html#depannage=p6-spbe", vg: "station", ic: "station", t: "t-elec", sur: "Schéma simu · système du labo", titre: "Station de pompage",
       sous: "La platine Zelio de la SPBE-C : fais-la tourner, puis trouve la panne.", info: ok ? "Panne trouvée" : "", etat: ok ? "fait" : "" });
   }
   // U51 : le Ciné 3S, la salle de spectacle du labo (Specta-Simul 3SA, automate TSX 37), redessinée de la même façon : l'éclairage
   // par gradateur, l'extraction deux vitesses dans un îlot IT, le chauffage, le désenfumage et le BAES, le pupitre ; puis la panne cachée (dépannage p7-3sa)
   function outilSalle(s) {
     let ok = false; try { ok = !!(JSON.parse(localStorage.getItem("schemas:depannage:" + ((s && s.nom) || "local"))) || {})["p7-3sa"]; } catch (e) { ok = false; }
-    return tuileOutil({ href: "entrainements/schemas.html#depannage=p7-3sa", ic: "salle", t: "t-elec", sur: "Schéma simu · système du labo", titre: "Ciné 3S",
+    return tuileOutil({ href: "entrainements/schemas.html#depannage=p7-3sa", vg: "cine3s", ic: "salle", t: "t-elec", sur: "Schéma simu · système du labo", titre: "Ciné 3S",
       sous: "La salle de spectacle du labo : éclairage, chauffage, désenfumage, puis la panne.", info: ok ? "Panne trouvée" : "", etat: ok ? "fait" : "" });
   }
   // U51 : le banc Harmotris du labo (harmoniques, filtres), redessiné de la même façon : les éclairages et le variateur qui polluent,
   // la self, les filtres accordés, le transformateur Dyn11, l'analyseur de réseau sur les points de mesure ; puis la panne cachée (p8-harmotris)
   function outilHarmotris(s) {
     let ok = false; try { ok = !!(JSON.parse(localStorage.getItem("schemas:depannage:" + ((s && s.nom) || "local"))) || {})["p8-harmotris"]; } catch (e) { ok = false; }
-    return tuileOutil({ href: "entrainements/schemas.html#depannage=p8-harmotris", ic: "harmo", t: "t-elec", sur: "Schéma simu · système du labo", titre: "Banc Harmotris",
+    return tuileOutil({ href: "entrainements/schemas.html#depannage=p8-harmotris", vg: "harmotris", ic: "harmo", t: "t-elec", sur: "Schéma simu · système du labo", titre: "Banc Harmotris",
       sous: "Mesure les harmoniques à l'analyseur, filtre-les, puis trouve la panne.", info: ok ? "Panne trouvée" : "", etat: ok ? "fait" : "" });
   }
   // U51 : le monte-charge du labo (DEC Industrie, automate Twido, ATV31), redessiné de la même façon : la ligne de sécurité, les deux
   // portes palières, le frein piloté par le variateur, le réglage de la vitesse et de la rampe ; puis la panne cachée (p9-mc-labo)
   function outilMonteCharge(s) {
     let ok = false; try { ok = !!(JSON.parse(localStorage.getItem("schemas:depannage:" + ((s && s.nom) || "local"))) || {})["p9-mc-labo"]; } catch (e) { ok = false; }
-    return tuileOutil({ href: "entrainements/schemas.html#depannage=p9-mc-labo", ic: "monte", t: "t-elec", sur: "Schéma simu · système du labo", titre: "Monte-charge",
+    return tuileOutil({ href: "entrainements/schemas.html#depannage=p9-mc-labo", vg: "monte-charge", ic: "monte", t: "t-elec", sur: "Schéma simu · système du labo", titre: "Monte-charge",
       sous: "Automate Twido et variateur : fais-le monter, descendre, puis trouve la panne.", info: ok ? "Panne trouvée" : "", etat: ok ? "fait" : "" });
   }
   // U52 : la conduite de son projet (planning, commandes et délais, risques, revues) — l'onglet Planning de son projet
   function outilPlanning() {
-    return tuileOutil({ href: "entrainements/bts-projets.html#/planning", ic: "planning", sur: "conduite de projet", titre: "Planning et risques",
+    return tuileOutil({ href: "entrainements/bts-projets.html#/planning", vg: "planning", ic: "planning", sur: "conduite de projet", titre: "Planning et risques",
       sous: "Les semaines de ton projet, les commandes de matériel, les risques, les revues." });
   }
   // U4 : ce qui peut tomber (entrainements/bts-e4.html#/pronostic) : la probabilité de chaque notion, et l'entraînement ciblé
   function outilPronostic() {
-    return tuileOutil({ href: "entrainements/bts-e4.html#/pronostic", ic: "proba", t: "t-note", sur: "épreuve E4 · U4", titre: "Ce qui peut tomber",
+    return tuileOutil({ href: "entrainements/bts-e4.html#/pronostic", vg: "pronostic", ic: "proba", t: "t-note", sur: "épreuve E4 · U4", titre: "Ce qui peut tomber",
       sous: "Les chances de chaque notion au prochain E4, et un entraînement sur tes points faibles." });
   }
   // BTS 2 : devoirs notés de l'entraînement E4, en études de quatre niveaux (listes SIP.DEVOIRS_E4 et SIP.SERIES_E4, contenu/bts2.js) ;
@@ -437,14 +444,14 @@
   }
   function outilDevoirs(hist) {
     const D = devoirSuivant(hist); if (!D) return "";
-    return tuileOutil({ href: `entrainements/bts-e4.html#/devoirs${D.serie ? "/" + D.serie.id : ""}`, ic: "devoir", t: "t-note", sur: "travail noté", titre: "Devoirs notés",
+    return tuileOutil({ href: `entrainements/bts-e4.html#/devoirs${D.serie ? "/" + D.serie.id : ""}`, vg: "devoirs", ic: "devoir", t: "t-note", sur: "travail noté", titre: "Devoirs notés",
       sous: D.suiv ? `${esc(D.serie.titre)}, niveau ${D.suiv.niveau}${D.suiv.nomNiveau ? " « " + esc(D.suiv.nomNiveau) + " »" : ""}` : "Tous les niveaux sont rendus.",
       info: `${D.nR} / ${D.nT} niveaux rendus${D.dernier ? `, dernière note ${SIP.nb(sur20(D.dernier.score, D.dernier.score_max), 3)}` : ""}`, etat: D.suiv ? "a-faire" : "fait" });
   }
   // BTS 2 : le projet U61/U62 (entrainements/bts-projets.html) — le titre du projet s'affiche quand il est attribué ou choisi
   function outilProjet() {
     setTimeout(majTuileProjet, 0);
-    return tuileOutil({ href: "entrainements/bts-projets.html", id: "tuile-projet", ic: "projet", sur: "épreuve E6 · U61, U62", titre: "Mon projet",
+    return tuileOutil({ href: "entrainements/bts-projets.html", id: "tuile-projet", vg: "projet", ic: "projet", sur: "épreuve E6 · U61, U62", titre: "Mon projet",
       sous: "Cahier des charges, dossiers 1, 2 et 3, dépôt de tes fichiers.", idTxt: "tuile-projet-txt" });
   }
   async function majTuileProjet() {
@@ -461,11 +468,11 @@
   function outilE4(hist) {
     const e4 = hist.filter((h) => h.type === "externe" && /^e4-/.test(h.module || "") && !/^e4-devoir-/.test(h.module || ""));
     const meilleur = e4.length ? Math.max(...e4.map((h) => sur20(h.score, h.score_max))) : null;
-    return tuileOutil({ href: "entrainements/bts-e4.html", ic: "e4", sur: "épreuve E4 · U4", titre: "Entraînement E4", sous: "Les sujets d'annales question par question, puis un sujet blanc chronométré.",
+    return tuileOutil({ href: "entrainements/bts-e4.html", vg: "e4", ic: "e4", sur: "épreuve E4 · U4", titre: "Entraînement E4", sous: "Les sujets d'annales question par question, puis un sujet blanc chronométré.",
       info: e4.length ? `Meilleur résultat : ${SIP.nb(meilleur, 3)}/20` : "", etat: e4.length ? "fait" : "" });
   }
   function outilDocsU4() {
-    return tuileOutil({ href: "entrainements/bts-u4-atelier.html", ic: "docs", sur: "épreuve E4 · U4", titre: "Atelier documents", sous: "Trouve la donnée dans les vraies pages des annales, reporte-la dans le document réponse." });
+    return tuileOutil({ href: "entrainements/bts-u4-atelier.html", vg: "docs", ic: "docs", sur: "épreuve E4 · U4", titre: "Atelier documents", sous: "Trouve la donnée dans les vraies pages des annales, reporte-la dans le document réponse." });
   }
   // Questions signalées comme fausses par l'élève (assets/signaler.js) : la liste, et la réponse du professeur une fois traitées
   async function afficherMesSignalements() {
@@ -579,7 +586,7 @@
         <div class="ds-tete"><div><div class="eyebrow">Prochain DS</div><div class="bac-titre">Préparer le ${esc(lot[0].ds || "DS")}</div><div class="discret">${esc(jour(lot[0].ds_date).replace(/^./, (c) => c.toUpperCase()))} : ${esc(lot.map((n) => n.lab.toLowerCase()).join(" ; "))}</div></div>
           <div class="ds-compte"><div class="grand">${faites}<small> / ${E.length}</small></div><div class="discret">étape${faites > 1 ? "s" : ""} validée${faites > 1 ? "s" : ""}</div></div></div>
         ${E[0].defi && !E[0].ok && !E[0].libre ? `<p class="prep-cle"><b>Pour ouvrir la préparation du ${esc(lot[0].ds || "DS")}, fais d'abord le défi.</b> L'étape 1 s'ouvre dès que tu l'as rendu, quelle que soit ta note.</p>` : ""}
-        ${aLire(lot, hist, "À lire d'abord")}
+        ${aLire(lot, hist, "À lire d'abord", true)}
         <ol class="ds-lot prep-liste">${lignes}</ol>
         ${progres(E)}
         <p class="bac-regle">${E[0].defi ? (E[0].libre ? "Le défi est facultatif : le DS blanc question par question, pour voir le niveau du DS ; après chaque question ratée, le site te dit quelle étape la travaille. Les étapes, dans l'ordre : chacune" : "Commence par le défi, obligatoire pour ouvrir les étapes : le DS blanc question par question, pour voir le niveau du DS ; après chaque question ratée, le site te dit quelle étape la travaille. Puis les étapes dans l'ordre : chacune") : "Dans l'ordre : chaque étape"} validée à ${PREP_SEUIL}/20 ouvre la suivante (on part de 20, −2 par erreur ; les valeurs changent à chaque essai)${E[0].defi ? ". Enfin la revanche, en conditions de DS" : ""}. Essais illimités, avant 6 h le jour du DS.</p>
@@ -602,12 +609,20 @@
   // Les DS passés : le plus récent en carte (pour revoir ses erreurs), les autres repliés dessous.
   // Pour chacun : le DS blanc (question par question), la préparation en étapes (elle ne compte plus pour la
   // validation des notions, mais reste ouverte), les fiches des notions.
-  // les notions d'un DS, avec leur cours et leur fiche : une pastille par notion
-  function aLire(notions, hist, titre) {
+  // une notion d'un DS, en image : son cours, sa fiche et, sur la page du DS, sa série
+  function carteNotion(n, hist, avecSerie) {
+    const e = etatNotion(n, hist), fn = noteFiche(hist, n.id), ok = fn !== null && fn >= 16;
+    const serie = !avecSerie ? "" : n.enLigne ? `<a class="btn sec${e.valide ? " fait" : ""}" href="${PAGE_BAC}#n=${n.id}">${e.valide ? "✓ Série" : "Série"}${!e.valide && e.txt.includes("/20") ? ` <small>${e.txt.replace(/^.*?(\d[\d,]*)\/20.*$/, "$1")}/20</small>` : ""}</a>` : `<span class="btn sec off">série bientôt</span>`;
+    return `<li class="nv-c${(avecSerie ? e.valide : ok) ? " fait" : ""}">${vue(n.id)}<div class="nv-t"><div><b>${esc(avecSerie ? n.lab : labCourt(n.lab))}</b>${avecSerie ? `<span class="discret">${DOM_BAC[n.dom] || ""}</span>` : ""}</div>
+      <span class="nv-b">${coursBac(n.id) ? `<a class="btn sec" href="#/cours/${n.id}" aria-label="Cours : ${esc(n.lab)}">Cours</a>` : ""}${ficheBac(n.id) ? `<a class="btn sec${ok ? " fait" : ""}" href="#/fiche/${n.id}" aria-label="Fiche : ${esc(n.lab)}">${ok ? "✓ " : ""}Fiche${fn !== null && !ok ? ` <small>${SIP.nb(fn, 3)}/20</small>` : ""}</a>` : ""}${serie}</span></div></li>`;
+  }
+  // les notions d'un DS, avec leur cours et leur fiche : une pastille par notion ; en cartes illustrées pour le prochain DS (cartes)
+  function aLire(notions, hist, titre, cartes) {
     const L = notions.filter((n) => ficheBac(n.id) || coursBac(n.id)); if (!L.length) return "";
+    if (cartes && SIP.vignette) return `<div class="a-lire cartes"><h3>${titre}</h3><ul class="nv">${L.map((n) => carteNotion(n, hist)).join("")}</ul></div>`;
     return `<div class="a-lire"><span class="discret">${titre}</span>${L.map((n) => {
       const fn = noteFiche(hist, n.id), ok = fn !== null && fn >= 16;
-      return `<span class="duo${ok ? " fait" : ""}"><b title="${esc(n.lab)}">${esc(labCourt(n.lab))}</b>${coursBac(n.id) ? `<a href="#/cours/${n.id}" aria-label="Cours : ${esc(n.lab)}">cours</a>` : ""}${ficheBac(n.id) ? `<a href="#/fiche/${n.id}" aria-label="Fiche : ${esc(n.lab)}">${ok ? "✓ " : ""}fiche${fn !== null && !ok ? ` ${SIP.nb(fn, 3)}/20` : ""}</a>` : ""}</span>`; }).join("")}</div>`;
+      return `<span class="duo${ok ? " fait" : ""}">${vueMini(n.id)}<b title="${esc(n.lab)}">${esc(labCourt(n.lab))}</b>${coursBac(n.id) ? `<a href="#/cours/${n.id}" aria-label="Cours : ${esc(n.lab)}">cours</a>` : ""}${ficheBac(n.id) ? `<a href="#/fiche/${n.id}" aria-label="Fiche : ${esc(n.lab)}">${ok ? "✓ " : ""}fiche${fn !== null && !ok ? ` ${SIP.nb(fn, 3)}/20` : ""}</a>` : ""}</span>`; }).join("")}</div>`;
   }
   function dsPasses(hist) {
     const B = SIP.BAC; if (!B) return "";
@@ -680,13 +695,6 @@
           <span class="ds-puce-n">${esc(x.ds)}</span><span class="ds-puce-d">${esc(jourDS(x.date))}</span><span class="ds-puce-q">${quandDS(x)}</span>${defiAFaire(x, hist) ? `<span class="ds-puce-defi">Fais d'abord le défi</span>` : ""}</a></li>`).join("")}</ol>
       </section>`;
   }
-  // une notion du DS : son cours, sa fiche, sa série
-  function ligneNotionDS(n, hist) {
-    const C = coursBac(n.id), F = ficheBac(n.id), e = etatNotion(n, hist), fn = noteFiche(hist, n.id), comprise = fn !== null && fn >= 16;
-    const serie = n.enLigne ? `<a class="btn ${e.valide ? "sec fait" : "sec"}" href="${PAGE_BAC}#n=${n.id}">${e.valide ? "✓ Série" : "Série"}${!e.valide && e.txt.includes("/20") ? ` <small>${e.txt.replace(/^.*?(\d[\d,]*)\/20.*$/, "$1")}/20</small>` : ""}</a>` : `<span class="btn sec off">série bientôt</span>`;
-    return `<li class="${e.valide ? "ok" : ""}"><span class="ds-nom"><b>${esc(n.lab)}</b><span class="discret">${DOM_BAC[n.dom] || ""}${n.cours ? `, vu en cours le ${jourCourt(n.cours)}` : ""}</span></span>
-      <span class="ds-btns">${C ? `<a class="btn sec" href="#/cours/${n.id}">Cours</a>` : ""}${F ? `<a class="btn sec${comprise ? " fait" : ""}" href="#/fiche/${n.id}">${comprise ? "✓ " : ""}Fiche${fn !== null && !comprise ? ` <small>${SIP.nb(fn, 3)}/20</small>` : ""}</a>` : ""}${serie}</span></li>`;
-  }
   async function vueDS(id) {
     const s = SIP.session.get();
     if (!SIP.BAC || s.niveau !== "TSI") { location.hash = "#/tableau"; return; }
@@ -697,7 +705,7 @@
     const ligne = (d) => `<li><a class="ds-ligne${d.prochain ? " prochain" : ""}" href="#/ds/${d.id}">
         <span class="ds-l-txt"><span class="ds-l-t">${esc(d.ds)}</span><span class="ds-l-d">${esc(jourLong(d.date))}</span>
           <span class="discret">${esc(d.notions.map((n) => n.lab).join(" ; "))}</span>${defiAFaire(d, hist) ? `<span class="ds-puce-defi">Fais d'abord le défi : il ouvre la préparation</span>` : ""}</span>
-        <span class="etiquette">${quandDS(d)}</span></a></li>`;
+        <span class="ds-l-im">${d.notions.slice(0, 3).map((n) => vueMini(n.id)).join("")}</span><span class="etiquette">${quandDS(d)}</span></a></li>`;
     const avenir = L.filter((d) => !d.passe), passes = L.filter((d) => d.passe).reverse();
     $app.innerHTML = `<p class="no-print"><a href="#/tableau">← Tableau de bord</a></p>
       <h1>Mes DS</h1>
@@ -725,7 +733,7 @@
       <div class="ds-page-tete"><div><h1>${esc(x.ds)}</h1>
         <p class="ds-page-d">${esc(jourLong(x.date).replace(/^./, (c) => c.toUpperCase()))}${x.passe ? "" : `, ${quandDS(x)}`}. ${pluriel(x.notions.length, "notion")} au programme.</p></div>${nav}</div>
       <h2>Ce qui tombe <span class="discret">le cours, la fiche et la série de chaque notion</span></h2>
-      <ul class="ds-lot ds-notions">${x.notions.map((n) => ligneNotionDS(n, hist)).join("")}</ul>
+      <ul class="nv page">${x.notions.map((n) => carteNotion(n, hist, true)).join("")}</ul>
       ${prep}`;
   }
 
@@ -741,7 +749,7 @@
   function tuileDSBlancs(hist) {
     const L = SIP.DS_BLANCS || []; if (!L.length) return "";
     const E = hist.filter((h) => h.type === "externe" && /^dsb-/.test(h.module || "")), dernier = E[0];
-    return `<a class="carte tuile" href="entrainements/ds-blanc.html">
+    return `<a class="carte tuile" href="entrainements/ds-blanc.html">${vue("ds")}
         <div class="discret">DS blancs</div><div class="grand">${dernier ? `${SIP.nb(sur20(dernier.score, dernier.score_max), 3)}<small> / 20</small>` : `${L.length}<small> sujet${L.length > 1 ? "s" : ""}</small>`}</div>
         <div class="discret">${dernier ? `Dernier le ${SIP.fmtDate(dernier.fait_le)} · ${pluriel(E.length, "essai")}.` : "Un sujet du même type que le DS, en 1 h, corrigé et noté."}</div></a>`;
   }
@@ -767,12 +775,13 @@
   }
   function ligneNotion(n, hist) {
     const e = etatNotion(n, hist);
-    const inner = `<span class="nb-rk">${n.rang}</span>
-      <span class="nb-nm"><b>${esc(n.lab)}</b><span class="discret">${DOM_BAC[n.dom] || ""}${n.ds ? ` · ${esc(n.ds)} le ${jourCourt(n.ds_date)}` : ""}</span></span>
+    const v = vueMini(n.id), img = v ? " a-img" : "";          // l'image à la place du rang, qui passe dans la ligne du dessous
+    const inner = `${v || `<span class="nb-rk">${n.rang}</span>`}
+      <span class="nb-nm"><b>${esc(n.lab)}</b><span class="discret">${v ? `n° ${n.rang} · ` : ""}${DOM_BAC[n.dom] || ""}${n.ds ? ` · ${esc(n.ds)} le ${jourCourt(n.ds_date)}` : ""}</span></span>
       <span class="nb-p" title="Probabilité d'apparition à l'écrit"><span class="nb-t"><i style="width:${n.p}%"></i></span><b>${n.p} %</b></span>
       <span class="etiquette ${e.cls}">${e.txt}</span>`;
-    const ligne = n.enLigne ? `<a class="nb-row" href="${PAGE_BAC}#n=${n.id}" title="S'entraîner sur cette notion">${inner}<span class="nb-go" aria-hidden="true">→</span></a>`
-      : `<div class="nb-row off">${inner}<span class="nb-go"></span></div>`;
+    const ligne = n.enLigne ? `<a class="nb-row${img}" href="${PAGE_BAC}#n=${n.id}" title="S'entraîner sur cette notion">${inner}<span class="nb-go" aria-hidden="true">→</span></a>`
+      : `<div class="nb-row off${img}">${inner}<span class="nb-go"></span></div>`;
     if (!nbFichesBac()) return ligne;
     const fn = noteFiche(hist, n.id), comprise = fn !== null && fn >= 16;
     return `<div class="nb-ligne">${ligne}${ficheBac(n.id) ? `<a class="nb-fiche${comprise ? " comprise" : ""}" href="#/fiche/${n.id}" title="Fiche de révision : ${esc(n.lab)}${fn !== null ? ` · vérification : ${SIP.nb(fn, 3)}/20` : ""}">Fiche${comprise ? " ✓" : ""}</a>` : `<span class="nb-fiche vide" aria-hidden="true"></span>`}</div>`;
@@ -798,27 +807,27 @@
     const blancs = hist.filter((h) => h.module === "bac-blanc"), dernier = blancs[0];
     const parc = hist.filter((h) => h.module === "bac-parcours" && SIP.jourTahiti(h.fait_le) >= il7).length;
     const nbFiches = SIP.METHODE ? SIP.METHODE.fiches.length : 0;
-    return `<div class="grille outils">
-      <a class="carte tuile ${jours >= 5 ? "fait" : "a-faire"}" href="${PAGE_BAC}#revision">
+    return `<div class="grille outils${SIP.vignette ? " a-img" : ""}">
+      <a class="carte tuile ${jours >= 5 ? "fait" : "a-faire"}" href="${PAGE_BAC}#revision">${vue("revision-jour")}
         <div class="discret">Révision du jour</div><div class="grand">${jours}<small> / 7 j</small></div>
         <div class="discret">5 à 10 minutes par jour pour ancrer les formules.</div></a>
-      <a class="carte tuile" href="${PAGE_BAC}#parcours">
+      <a class="carte tuile" href="${PAGE_BAC}#parcours">${vue("parcours")}
         <div class="discret">Mon parcours</div><div class="grand">${parc ? `${parc}<small> cette sem.</small>` : "Faiblesses"}</div>
         <div class="discret">10 questions sur les notions que tu maîtrises le moins.</div></a>
       ${tuileDSBlancs(hist)}
-      <a class="carte tuile" href="${PAGE_BAC}#blanc">
+      <a class="carte tuile" href="${PAGE_BAC}#blanc">${vue("sujet-blanc")}
         <div class="discret">Sujet blanc</div><div class="grand">${dernier ? `${SIP.nb(sur20(dernier.score, dernier.score_max), 3)}<small> / 20</small>` : "40 min"}</div>
         <div class="discret">${dernier ? `Dernier le ${SIP.fmtDate(dernier.fait_le)} · ${pluriel(blancs.length, "sujet")}.` : "20 questions chronométrées, en conditions d'examen."}</div></a>
-      ${SIP.MISSIONS && SIP.MISSIONS.total().possibles ? (() => { const t = SIP.MISSIONS.total(); return `<a class="carte tuile" href="#/fiches-bac">
+      ${SIP.MISSIONS && SIP.MISSIONS.total().possibles ? (() => { const t = SIP.MISSIONS.total(); return `<a class="carte tuile" href="#/fiches-bac">${vue("missions")}
         <div class="discret">Missions des fiches</div><div class="grand">${t.gagnees}<small> / ${t.possibles} ★</small></div>
         <div class="discret">Manipule les animations et gagne tes étoiles.</div></a>`; })() : ""}
-      ${SIP.COURS_BAC && Object.keys(SIP.COURS_BAC).length ? `<a class="carte tuile" href="#/cours">
+      ${SIP.COURS_BAC && Object.keys(SIP.COURS_BAC).length ? `<a class="carte tuile" href="#/cours">${vue("cours")}
         <div class="discret">Les cours</div><div class="grand">${Object.keys(SIP.COURS_BAC).length}<small> cours</small></div>
         <div class="discret">Ceux du prof, à relire écran par écran.</div></a>` : ""}
-      ${nbFiches ? `<a class="carte tuile" href="#/methode">
+      ${nbFiches ? `<a class="carte tuile" href="#/methode">${vue("methode")}
         <div class="discret">Réussir l'écrit</div><div class="grand">${nbFiches}<small> fiches</small></div>
         <div class="discret">Calculer, conclure, gérer ton temps.</div></a>` : ""}
-      ${(() => { const n = defisSchemas(SIP.session.get()); return `<a class="carte tuile" href="entrainements/schemas.html">
+      ${(() => { const n = defisSchemas(SIP.session.get()); return `<a class="carte tuile" href="entrainements/schemas.html">${vue("schema-simu")}
         <div class="discret">Schéma simu</div><div class="grand">${n ? `${n}<small> défi${n > 1 ? "s" : ""}</small>` : "Simuler"}</div>
         <div class="discret">Dessiner un schéma électrique et le simuler : contacteurs, relais, moteur.</div></a>`; })()}
     </div>`;
@@ -845,8 +854,8 @@
     const anim = SIP.ANIMS_BAC && SIP.ANIMS_BAC[id];
     $app.innerHTML = `<p class="no-print"><a href="${connecte ? "#/fiches-bac" : "#/"}">← ${connecte ? "Toutes les fiches" : "Accueil"}</a></p>
       <div class="print-tete"><img src="assets/logo-papara.svg" alt="" width="54" height="43"><div><div class="eyebrow">Lycée Tuianu Le Gayic · Papara · Terminale SI · fiche de révision${ds}</div><b>${esc(F.titre)}</b></div></div>
-      <div class="fiche-bac-tete no-print">
-        <div><h1>${esc(F.titre)}</h1><p class="fiche-pour">${pour}</p>${F.sous ? `<p class="discret">${esc(F.sous)}</p>` : ""}</div>
+      <div class="fiche-bac-tete${vue(id) ? " a-img" : ""} no-print">
+        <div><h1>${insec(esc(F.titre))}</h1><p class="fiche-pour">${pour}</p>${F.sous ? `<p class="discret">${insec(esc(F.sous))}</p>` : ""}</div>${vue(id)}
         <div class="fiche-bac-actions">${coursBac(id) ? `<a class="btn sec" href="#/cours/${id}">Le cours</a>` : ""}${n && n.enLigne ? `<a class="btn" href="${PAGE_BAC}#n=${id}">S'entraîner sur cette notion</a>` : ""}${anim && SIP.OBSERVE && SIP.OBSERVE.nb(id) ? `<button class="btn sec" type="button" id="go-obs">Observe et réponds <span class="discret">${SIP.OBSERVE.nb(id)} questions</span></button>` : anim ? `<button class="btn sec" type="button" id="go-obs">Comprendre en manipulant</button>` : ""}<button class="btn sec" type="button" id="imp">Imprimer</button></div>
       </div>
       <article class="fiche fiche-bac">${F.html}</article>
@@ -922,8 +931,8 @@
       <h1>Les cours</h1>
       <p class="discret">Les cours présentés en classe, écran par écran : relis-les avant la fiche et la série. Chaque cours commence par « pourquoi », avance une idée à la fois, et finit par les pièges qui coûtent des points au DS.</p>
       ${groupes.map((g) => `<h2>${esc(g.ds || "Hors DS")} <span class="discret">${g.date ? jourLong(g.date) : ""}</span></h2>
-        <div class="nb-liste">${g.l.map((n) => { const C = coursBac(n.id); return `<a class="nb-row fiche-ligne" href="#/cours/${n.id}"><span class="nb-rk">▶</span>
-          <span class="nb-nm"><b>${esc(C.titre)}</b><span class="discret">${esc(C.sous || n.lab)} · ${C.ecrans.length} écrans</span></span><span class="nb-go" aria-hidden="true">→</span></a>`; }).join("")}</div>`).join("")}`;
+        <div class="nv cours">${g.l.map((n) => { const C = coursBac(n.id); return `<a class="nv-c" href="#/cours/${n.id}">${vue(n.id)}<span class="nv-t"><span><b>${insec(esc(C.titre))}</b>
+          <span class="discret">${insec(esc(C.sous || n.lab))}</span></span><span class="suite">${C.ecrans.length} écrans</span></span></a>`; }).join("")}</div>`).join("")}`;
   }
   function vueCours(id, mode) {
     if (PROJ) { document.removeEventListener("keydown", PROJ); PROJ = null; }
@@ -967,8 +976,8 @@
     } else {
       $app.innerHTML = `<p class="no-print"><a href="${connecte ? "#/tableau" : "#/"}">← ${connecte ? "Tableau de bord" : "Accueil"}</a></p>
         <div class="print-tete"><img src="assets/logo-papara.svg" alt="" width="54" height="43"><div><div class="eyebrow">Lycée Tuianu Le Gayic · Papara · Terminale SI · cours${ds}</div><b>${esc(C.titre)}</b></div></div>
-        <div class="fiche-bac-tete no-print">
-          <div><h1>${esc(C.titre)}</h1><p class="fiche-pour">${pour}</p>${C.sous ? `<p class="discret">${esc(C.sous)}</p>` : ""}</div>
+        <div class="fiche-bac-tete${vue(id) ? " a-img" : ""} no-print">
+          <div><h1>${insec(esc(C.titre))}</h1><p class="fiche-pour">${pour}</p>${C.sous ? `<p class="discret">${insec(esc(C.sous))}</p>` : ""}</div>${vue(id)}
           <div class="fiche-bac-actions"><a class="btn" href="#/cours/${id}/projeter">Projeter</a>${liens}<button class="btn sec" type="button" id="imp">Imprimer</button></div>
         </div>
         ${C.objectifs ? `<div class="carte cours-obj"><h2>Ce que tu dois savoir faire au DS</h2><ul>${C.objectifs.map((o) => `<li>${o}</li>`).join("")}</ul></div>` : ""}
@@ -979,7 +988,7 @@
     }
     $app.querySelectorAll("[data-rep]").forEach((b) => (b.onclick = () => { b.hidden = true; b.nextElementSibling.hidden = false; }));
   }
-  // un dessin par matière : l'œil la retrouve avant d'avoir lu le titre
+  // un dessin par matière, si l'image de la notion (assets/vignettes.js) n'est pas là
   const ICD = {
     ana: '<rect x="8.500" y="3.500" width="7" height="5" rx="1"/><rect x="3" y="15.500" width="7" height="5" rx="1"/><rect x="14" y="15.500" width="7" height="5" rx="1"/><path d="M12 8.500V12M6.500 15.500V12h11v3.500"/>',
     meca: '<circle cx="12" cy="12" r="3"/><path d="M12 3.500v2.700M12 17.800v2.700M3.500 12h2.700M17.800 12h2.700M6 6l1.900 1.900M16.100 16.100L18 18M18 6l-1.900 1.900M7.900 16.100L6 18"/><circle cx="12" cy="12" r="6"/>',
@@ -998,7 +1007,7 @@
     const reste = B ? B.notions.length - notions.length : 0;
     const ligne = (n) => {
       const fn = noteFiche(hist, n.id), plus = [DOM_BAC[n.dom] || "", SIP.ANIMS_BAC && SIP.ANIMS_BAC[n.id] ? "avec une animation" : ""].filter(Boolean).join(", ");
-      return `<li class="fb-l"><a class="fb-a" href="#/fiche/${n.id}"><span class="fb-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${ICD[n.dom] || ICD.ana}</svg></span>
+      return `<li class="fb-l"><a class="fb-a" href="#/fiche/${n.id}">${vueMini(n.id) || `<span class="fb-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${ICD[n.dom] || ICD.ana}</svg></span>`}
         <span class="fb-t"><b>${esc(ficheBac(n.id).titre)}</b><span class="discret">${plus}${SIP.MISSIONS ? SIP.MISSIONS.etoilesHTML(n.id) : ""}</span></span>${fn !== null ? etiquetteNote(fn, 20) : ""}</a>${coursBac(n.id) ? `<a class="btn sec" href="#/cours/${n.id}" aria-label="Cours : ${esc(ficheBac(n.id).titre)}">Cours</a>` : ""}</li>`;
     };
     const groupe = (g) => `<section class="fb-g"><h2>${esc(g.ds || "Pour l'écrit du bac")} <span class="discret">${g.date ? jourLong(g.date) : ""}</span></h2><ul class="fb">${g.l.map(ligne).join("")}</ul></section>`;
@@ -1027,8 +1036,9 @@
   function ligneModule(m, hist) {
     const essais = hist.filter((h) => h.module === m.id), n = essais.length;
     const best = essais.reduce((b, h) => Math.max(b, sur20(h.score, h.score_max)), -1);
-    return `<a class="mod-l" href="#/module/${m.id}"><span class="mod-n ${n ? SIP.appreciation(best).cls : ""}" title="${n ? "meilleure note sur 20" : "pas encore fait"}">${n ? SIP.nb(best, 2) : ""}</span>
-      <span class="mod-t"><b>${esc(m.titre)}</b><span class="discret">${esc(m.description || "")}${n ? ` ${pluriel(n, "essai")}.` : ""}</span></span><span class="mod-a">${n ? "Refaire" : "Commencer"}</span></a>`;
+    const v = vueMini(m.id), rond = `<span class="mod-n ${n ? SIP.appreciation(best).cls : ""}" title="${n ? "meilleure note sur 20" : "pas encore fait"}">${n ? SIP.nb(best, 2) : ""}</span>`;
+    return `<a class="mod-l${v ? " a-img" : ""}" href="#/module/${m.id}">${v || rond}
+      <span class="mod-t"><b>${esc(m.titre)}</b><span class="discret">${esc(m.description || "")}${n ? ` ${pluriel(n, "essai")}.` : ""}</span></span>${v ? rond : ""}<span class="mod-a">${n ? "Refaire" : "Commencer"}</span></a>`;
   }
   function blocsModules(modules, hist, sansTitre) {
     if (!modules.length) return sansTitre ? "" : `<h2>Entraînements</h2><p class="discret">Aucun module pour l'instant.</p>`;
@@ -1172,7 +1182,7 @@
     const file = fichesSuivies().filter((f) => f.active && !f.lu_aujourdhui);
     const total = file.length; let i = 0;
     if (!fichesSuivies().some((f) => f.active)) {
-      $app.innerHTML = `<p><a href="#/tableau">← Retour</a></p><h1>Fiches du jour</h1><div class="carte"><p>Tu n'as pas encore de fiche en cours. Termine un entraînement : des mini-fiches te seront proposées à la fin.</p><a class="btn" href="#/tableau">Choisir un entraînement</a></div>`;
+      $app.innerHTML = `<p><a href="#/tableau">← Retour</a></p><h1>Fiches du jour</h1><div class="carte im-vide">${vue("fiches")}<p>Tu n'as pas encore de fiche en cours. Termine un entraînement : des mini-fiches te seront proposées à la fin.</p><a class="btn" href="#/tableau">Choisir un entraînement</a></div>`;
       return;
     }
     const suivante = () => {
@@ -1243,7 +1253,7 @@
     await chargerEtat();
     const fs = fichesSuivies();
     if (!fs.length) {
-      $app.innerHTML = `<p><a href="#/tableau">← Retour</a></p><h1>Révision de la semaine</h1><div class="carte"><p>La révision porte sur tes fiches. Ajoute d'abord des fiches à la fin d'un entraînement.</p></div>`;
+      $app.innerHTML = `<p><a href="#/tableau">← Retour</a></p><h1>Révision de la semaine</h1><div class="carte im-vide">${vue("hebdo")}<p>La révision porte sur tes fiches. Ajoute d'abord des fiches à la fin d'un entraînement.</p></div>`;
       return;
     }
     const lancer = () => {
