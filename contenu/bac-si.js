@@ -291,7 +291,7 @@ SIP.BAC = {
 "ds": "DS 12",
 "ds_date": "2027-02-11",
 "echeance": "2027-02-11T06:00:00-10:00",
-"enLigne": false
+"enLigne": true
 },
 {
 "id": "phy-gravitation",
@@ -435,7 +435,7 @@ SIP.BAC = {
 "ds": null,
 "ds_date": null,
 "echeance": null,
-"enLigne": false
+"enLigne": true
 },
 {
 "id": "dd-environnement",
@@ -495,7 +495,7 @@ SIP.BAC = {
 "ds": null,
 "ds_date": null,
 "echeance": null,
-"enLigne": false
+"enLigne": true
 }
 ],
 "semaines": [
