@@ -1318,3 +1318,10 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Matrices de décision dessinées : une colonne par solution, avec son image, la solution demandée en couleur. Elles tiennent sur un téléphone, ce que le tableau à cinq colonnes ne faisait pas.
 - Temps de retour (énergie ou CO₂) : la dépense de départ en pointillés, remboursée année après année par des barres. Coûts ou émissions de deux solutions : deux droites qui se croisent.
 - Une longue formule (plus de 26 signes) peut passer à la ligne (`F()` dans `entrainements/bac-si.html`, classe `fl`). Les 41 notions ont été rejouées sur un écran de 360 px : 4 091 écrans mesurés, plus aucun ne déborde.
+
+**Étapes de révision de tous les DS, flashs sur toutes les notions (22 décembre 2026)**
+
+- `contenu/prep-ds.js` décrit maintenant les étapes de DS 01 et de DS 06 à DS 14 : ce qu'on y travaille, les générateurs retenus, le nombre de questions. Quand le sujet d'un DS est prêt, garder dans `g` les générateurs qui lui ressemblent. Un DS sans liste tire 10, 6 puis 5 générateurs (au lieu de 8 à chaque étape, trop long à l'étape 3).
+- La page de chaque DS (« Mes DS ») montre les trois étapes avec leur contenu, au lieu d'un seul bouton (`listeEtapes` dans `assets/app.js`, la même liste que la carte du prochain DS).
+- Flashs : 201 questions type bac au lieu de 75, sur les notions de tous les DS (`outils/flash-bac/construire.py` : 6 générateurs par bloc et 2 jeux de valeurs pour les DS ajoutés). Les indices s'affichent en vrai indice, les vecteurs n'ont plus qu'une flèche, et la barre de projection passe à la ligne sur une tablette ou un téléphone.
+- Français : « de le », « à le », « celui de ultrasons »… corrigés dans cinq questions, après une recherche dans toutes les questions du bac.
