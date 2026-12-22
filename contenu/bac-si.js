@@ -279,7 +279,7 @@ SIP.BAC = {
 "ds": "DS 11",
 "ds_date": "2027-02-04",
 "echeance": "2027-02-04T06:00:00-10:00",
-"enLigne": false
+"enLigne": true
 },
 {
 "id": "ener-circuits",
@@ -315,7 +315,7 @@ SIP.BAC = {
 "ds": "DS 11",
 "ds_date": "2027-02-04",
 "echeance": "2027-02-04T06:00:00-10:00",
-"enLigne": false
+"enLigne": true
 },
 {
 "id": "phy-energie-meca",
@@ -471,7 +471,7 @@ SIP.BAC = {
 "ds": null,
 "ds_date": null,
 "echeance": null,
-"enLigne": false
+"enLigne": true
 },
 {
 "id": "ener-thermique",
