@@ -1282,3 +1282,10 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - **Anglais** : 108 mots avec chacun son dessin (`contenu/illus-anglais.js`) et 24 phrases (client, fabricant), en cartes, à l'oreille (voix du téléphone) ou à écrire. Une carte réussie deux fois est sue, une carte ratée revient en premier.
 - Rangé dans l'état du projet (`carnet`, `oral`, `anglais`), donc transmis au professeur comme les dossiers, sans rien changer dans Supabase. Ces trois parties suivent l'étudiant quand son projet change. Espace prof, onglet Projets : le carnet et la préparation de l'oral se lisent dans la fiche de chaque étudiant, la dernière semaine notée dans la liste.
 - `assets/vignettes.js` : `SIP.vignette.outils` et `SIP.vignette.ajouter(nom, couleur, dessin)` pour des images rangées dans un autre fichier ; images « carnet », « soutenance » et « anglais ».
+
+**DS 09 et DS 10 : cinq notions de plus à l'entraînement, un dessin à chaque question (22 décembre 2026)**
+- Ouvertes dans `contenu/bac-si.js` : « Principe fondamental de la dynamique » et « Gravitation, satellites » (`entrainements/bac/dynamique-gravitation.js`, 72 générateurs), « Schéma-bloc », « Performances » et « Correcteurs » (`entrainements/bac/automatique.js`, 110 générateurs). Relues une par une ; 65 000 tirages sans erreur.
+- Toutes les questions ont une figure, étape par étape : véhicules et efforts, rotor et sa montée en vitesse, treuil, pirogue, planètes et orbites, rover, boucles d'asservissement avec les valeurs de l'énoncé, allure de la réponse (consigne, valeur finale, premier pic, temps de réponse), drone, étuve, chauffe-eau. Fonctions de dessin en tête de chaque fichier (`fx_dyn_`, `fx_grav_`, `fx_auto_`).
+- Étiquettes posées d'office sur les figures (`fAuto` dans `entrainements/bac-si.html`) : unités N/kg, (rad/s)/V et V/(rad/s) ; « t ≤ 2 s » au lieu de « t = ≤ 2 s » ; une longue liste passe à la ligne ; un calcul (« K1 + K2 + K3 = 23,1 ») n'est plus pris pour une donnée. `brut:1` sur une question : la figure reste telle quelle.
+- Catalogues de moteurs en lignes (moteur, couple) : ils tiennent sur un téléphone.
+
