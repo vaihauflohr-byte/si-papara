@@ -5660,7 +5660,8 @@ function genGroupe(nid, lv, i) {
 }
 E4.tirerSerie = function (nid) {
   const N = B[nid]; if (!N) return [];
-  const cnt = N.count || { 1: 4, 2: 3, 3: 3 }, vu = vuLire(nid), parNiv = { 1: [], 2: [], 3: [] };
+  /* BTS 1 (E4.BASES) : les bases de l'épreuve, six questions de niveau 1 puis quatre de niveau 2, sans rédaction */
+  const cnt = E4.BASES ? { 1: 6, 2: 4, 3: 0 } : N.count || { 1: 4, 2: 3, 3: 3 }, vu = vuLire(nid), parNiv = { 1: [], 2: [], 3: [] };
   [1, 2, 3].forEach((lv) => {
     const out = parNiv[lv];
     const n = (N.gens[lv] || []).length; if (!n) return;

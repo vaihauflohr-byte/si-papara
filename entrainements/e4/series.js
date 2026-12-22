@@ -114,8 +114,9 @@
   /* ---------- routage (appelé par la page) ---------- */
   E4.routeSeries = function (app, p) {
     E4.stopSeries();
-    if (p[0] === "series") return vueListe(app);
+    if (p[0] === "series") return E4.BASES ? vueBases(app) : vueListe(app);
     if (p[0] === "serie" && p[1] && B[p[1]]) return vueJeu(app, p[1]);
+    if (E4.BASES && p[0] !== "bilan-serie") { location.hash = "#/series"; return; }
     if (p[0] === "express") return vueJeu(app, "express");
     if (p[0] === "pronostic") return vuePronostic(app);
     if (p[0] === "cible") return vueJeu(app, "cible");
@@ -192,6 +193,20 @@
   }
 
   /* ---------- liste des notions ---------- */
+  /* BTS 1 : les bases de l'épreuve (22 décembre). Les notions qui ont au moins trois questions de niveau 1, dans l'ordre où
+     elles servent en première année ; dix questions, niveaux 1 et 2, sans la durée ni les annales de deuxième année. */
+  const BASES = ["bilan-puissances", "rendement-energie", "compensation", "protections", "cables", "mecanique", "transformateur", "regulation-automatisme", "fluides", "economie-normes", "secours-asi"];
+  function vueBases(app) {
+    const best = lireMeilleurs(), N = BASES.map((id) => (E4.NOTIONS || []).find((n) => n.id === id)).filter((n) => n && B[n.id]), nT = (id) => (B[id].gens[1] || []).length + (B[id].gens[2] || []).length;
+    const ok = N.filter((n) => best[n.id] && best[n.id].note >= 16).length;
+    app.innerHTML = `
+      <h1>Les bases de l'épreuve E4</h1>
+      <p class="chapeau">En fin de deuxième année, l'U4 dure quatre heures, avec un gros dossier de documents. Commence dès maintenant : trouver la bonne donnée dans un document, appliquer une relation, écrire l'unité.</p>
+      <p class="discret" style="max-width:860px">Une dizaine de questions par série, avec de nouvelles valeurs à chaque essai. Tu pars de 20 points ; une erreur en retire 2, et « Où chercher ? » en retire 1,5. Une notion est validée à <b>16 / 20</b>.${ok ? ` <b>${ok} notion${ok > 1 ? "s" : ""} validée${ok > 1 ? "s" : ""} sur ${N.length}.</b>` : ""}</p>
+      <div class="e4-entrees bases" style="margin-top:18px">${N.map((n) => { const b = best[n.id], v = b && b.note >= 16;
+        return `<a class="entree${v ? " fait" : ""}" href="#/serie/${n.id}">${IM().vgT(n.id)}<b>${esc(n.nom)}</b><span>${esc(n.desc || "")}</span><span class="base-pied">${b ? `<span class="pastille ${v ? "n3" : b.note >= 10 ? "n2" : "n1"}">${nf(b.note, 1)} / 20</span> ${b.n} essai${b.n > 1 ? "s" : ""}` : `${nT(n.id)} types de questions`}</span></a>`; }).join("")}</div>
+      <p class="pied">Questions construites à partir des sujets E4 de 2022 à 2026. Les documents ressources reprennent ceux des sujets (NF C 15-100, EN 50588…). En deuxième année, tu auras aussi les sujets complets, les devoirs notés et l'épreuve chronométrée.</p>`;
+  }
   function vueListe(app) {
     const best = lireMeilleurs(), N = (E4.NOTIONS || []).filter((n) => B[n.id]), max = Math.max(...N.map((n) => n.nb));
     const ex = best.express, TD = E4.tendances ? E4.tendances() : null, tendHTML = (id) => (TD ? E4.tendanceHTML(id) : "");
