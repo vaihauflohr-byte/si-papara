@@ -20,19 +20,19 @@
   <rect x="146" y="46" width="14" height="46" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2"/>
   <text x="166" y="42" font-size="10" fill="currentColor" text-anchor="end">S : maître-couple</text>
   <path d="M8 60 h22 M4 70 h20 M10 80 h14" stroke="currentColor" stroke-width="1" opacity=".6"/>
-  <g style="color:var(--accent)">${fleche(96, 36, 142, 36, 2.6)}<text x="112" y="30" font-size="13" font-weight="700" font-style="italic" fill="currentColor">v</text></g>
+  <g style="color:var(--accent)">${fleche(82, 20, 128, 20, 2.6)}<text x="134" y="24" font-size="13" font-weight="700" font-style="italic" fill="currentColor">v</text></g>
   <g style="color:var(--force, #b8441c)">${fleche(96, 70, 56, 70, 2.6)}<text x="66" y="66" font-size="13" font-weight="700" font-style="italic" fill="currentColor">T</text>
   <text x="92" y="118" font-size="11" fill="currentColor" text-anchor="middle">T = ½·ρ·S·Cx·v²</text></g>
   <text x="92" y="134" font-size="10" fill="currentColor" text-anchor="middle" opacity=".8">opposée à la vitesse · double v : T × 4</text>
   <path d="M200 40 q8 -5 16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0" fill="none" stroke="currentColor" stroke-width="1.3"/>
   <rect x="200" y="44" width="136" height="100" fill="currentColor" opacity=".07"/>
   <path d="M236 70 h54 q10 0 10 10 v16 q0 10 -10 10 h-54 q-10 0 -10 -10 v-16 q0 -10 10 -10 z" fill="var(--paper, #fff)" stroke="currentColor" stroke-width="1.6"/>
-  <circle cx="263" cy="76" r="2.6" fill="currentColor"/><text x="268" y="74" font-size="11" fill="currentColor">C</text>
-  <circle cx="263" cy="100" r="2.6" fill="currentColor"/><text x="268" y="110" font-size="11" fill="currentColor">G</text>
+  <circle cx="263" cy="76" r="2.6" fill="currentColor"/><text x="269" y="82" font-size="11" fill="currentColor">C</text>
+  <circle cx="263" cy="100" r="2.6" fill="currentColor"/><text x="269" y="99" font-size="11" fill="currentColor">G</text>
   <g style="color:var(--accent)">${fleche(263, 76, 263, 48, 2.6)}<text x="270" y="56" font-size="13" font-weight="700" fill="currentColor">Π</text></g>
   <g style="color:var(--force, #b8441c)">${fleche(263, 100, 263, 130, 2.6)}<text x="270" y="130" font-size="13" font-weight="700" font-style="italic" fill="currentColor">P</text></g>
-  <text x="206" y="58" font-size="10" fill="currentColor" opacity=".8">eau ρ = 1 025 kg/m³</text>
-  <text x="268" y="144" font-size="10" fill="currentColor" text-anchor="middle">Π = ρ·V·g en C, au-dessus de G</text>
+  <text x="205" y="118" font-size="9" fill="currentColor" opacity=".8">eau : ρ =</text><text x="205" y="129" font-size="9" fill="currentColor" opacity=".8">1 025 kg/m³</text>
+  <text x="268" y="142.500" font-size="9.2" fill="currentColor" text-anchor="middle">Π = ρ·V·g en C, au-dessus de G</text>
 </svg><figcaption>Traînée : dans l'air, en v². Archimède : le poids du volume de fluide déplacé, vers le haut, au centre du volume immergé.</figcaption></figure>`;
 
   const F = {

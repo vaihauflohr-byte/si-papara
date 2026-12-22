@@ -2213,29 +2213,29 @@ ${figOrbite}
   const figBoucle = (() => {
     const y = 36, yr = 100, xc = 94;
     const blocDe = (x, w, txt, cap, yy = y) => `<rect x="${x}" y="${yy - 14}" width="${w}" height="28" rx="3" fill="none" stroke="currentColor" stroke-width="1.3"/>
-  <text x="${x + w / 2}" y="${yy + 4}" font-size="10.5" text-anchor="middle" fill="currentColor">${txt}</text>
+  <text x="${x + w / 2}" y="${yy + 4}" font-size="${txt.length > 5 ? 9.3 : 10.5}" text-anchor="middle" fill="currentColor">${txt}</text>
   <text x="${x + w / 2}" y="${yy + 26}" font-size="9.5" text-anchor="middle" fill="currentColor" opacity=".75">${cap}</text>`;
     const fil = (x1, x2, yy = y) => `<line x1="${x1}" y1="${yy}" x2="${x2 - 5}" y2="${yy}" stroke="currentColor" stroke-width="1.2"/><path d="M${x2} ${yy} l-6 -3 v6 z" fill="currentColor"/>`;
     const sig = (x, nom, val, yy = y) => `<text x="${x}" y="${yy - 6}" font-size="11" font-style="italic" text-anchor="middle" fill="currentColor">${nom}</text>
   <text x="${x}" y="${yy + 13}" font-size="9.5" text-anchor="middle" fill="currentColor">${val}</text>`;
-    return `<figure class="fig-fiche"><svg viewBox="0 0 360 130" role="img" aria-label="Schéma-bloc de l'asservissement de vitesse : consigne 300 radians par seconde, adaptateur, Uc = 3,75 volts, comparateur, écart 0,375 volt, correcteur de gain 10, Ucom = 3,75 volts, hacheur de gain 2,4, Um = 9 volts, moteur de gain 30, vitesse 270 radians par seconde ; capteur de gain 0,0125 dans la chaîne de retour, mesure 3,38 volts.">
+    return `<figure class="fig-fiche"><svg viewBox="0 0 368 130" role="img" aria-label="Schéma-bloc de l'asservissement de vitesse : consigne 300 radians par seconde, adaptateur, Uc = 3,75 volts, comparateur, écart 0,375 volt, correcteur de gain 10, Ucom = 3,75 volts, hacheur de gain 2,4, Um = 9 volts, moteur de gain 30, vitesse 270 radians par seconde ; capteur de gain 0,0125 dans la chaîne de retour, mesure 3,38 volts.">
   <text x="0" y="11" font-size="10" fill="currentColor">ω<tspan font-size="7.5" dy="2.5">c</tspan><tspan dy="-2.5"> = 300 rad/s</tspan></text>
   ${fil(0, 20)}${blocDe(20, 32, "0,0125", "adapt.")}
   ${fil(52, xc - 8)}${sig(69, "Uc", "3,75 V")}
   <circle cx="${xc}" cy="${y}" r="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
   <path d="M${xc - 5.7} ${y - 5.7} L${xc + 5.7} ${y + 5.7} M${xc - 5.7} ${y + 5.7} L${xc + 5.7} ${y - 5.7}" stroke="currentColor" stroke-width=".9"/>
   <text x="${xc - 9}" y="${y - 10}" font-size="11" text-anchor="middle" fill="currentColor">+</text>
-  <text x="${xc + 11}" y="${y + 20}" font-size="11" text-anchor="middle" fill="currentColor">−</text>
+  <text x="${xc - 8}" y="${y + 19}" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor">−</text>
   ${fil(xc + 8, 138)}${sig(120, "ε", "0,375 V")}
   ${blocDe(138, 32, "10", "correcteur")}
   ${fil(170, 206)}${sig(188, "Ucom", "3,75 V")}
   ${blocDe(206, 32, "2,4", "hacheur")}
   ${fil(238, 272)}${sig(255, "Um", "9,00 V")}
   ${blocDe(272, 32, "30", "moteur")}
-  <g style="color:var(--accent)">${fil(304, 358)}<text x="318" y="${y - 6}" font-size="11" font-style="italic" text-anchor="middle" fill="currentColor">ω</text>
-  <text x="333" y="${y + 13}" font-size="9.5" font-weight="700" text-anchor="middle" fill="currentColor">270 rad/s</text></g>
-  <circle cx="330" cy="${y}" r="2.2" fill="currentColor"/>
-  <path d="M330 ${y} V${yr} H252 M220 ${yr} H${xc} V${y + 13}" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M${xc} ${y + 8} l-3 6 h6 z" fill="currentColor"/>
+  <g style="color:var(--accent)">${fil(304, 366)}<text x="318" y="${y - 6}" font-size="11" font-style="italic" text-anchor="middle" fill="currentColor">ω</text>
+  <text x="328" y="${y + 13}" font-size="8.8" font-weight="700" text-anchor="middle" fill="currentColor">270 rad/s</text></g>
+  <circle cx="353" cy="${y}" r="2.2" fill="currentColor"/>
+  <path d="M353 ${y} V${yr} H252 M220 ${yr} H${xc} V${y + 13}" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M${xc} ${y + 8} l-3 6 h6 z" fill="currentColor"/>
   ${blocDe(220, 32, "0,0125", "capteur", yr)}
   ${sig(157, "Umes", "3,38 V", yr)}
 </svg><figcaption>Gains : adaptateur et capteur en V/(rad/s), moteur en (rad/s)/V, correcteur et hacheur sans unité. Chaque bloc multiplie son entrée par son gain.</figcaption></figure>`;
@@ -2255,14 +2255,14 @@ ${figOrbite}
   <line x1="${X(0)}" y1="150" x2="${X(0)}" y2="12" stroke="currentColor" stroke-width="1.2"/>
   ${[0, 1, 2, 3, 4].map((t) => `<line x1="${X(t)}" y1="150" x2="${X(t)}" y2="154" stroke="currentColor"/><text x="${X(t)}" y="164" font-size="10" text-anchor="middle" fill="currentColor">${t}</text>`).join("")}
   ${[0, 20, 40, 60].map((c) => `<text x="${X(0) - 5}" y="${f1(Y(c) + 3.5)}" font-size="10" text-anchor="end" fill="currentColor">${c}</text>`).join("")}
-  <text x="${X(0) + 4}" y="10" font-size="10" fill="currentColor">x (cm)</text><text x="326" y="164" font-size="10" text-anchor="end" fill="currentColor">t (s)</text>
+  <text x="${X(0) + 4}" y="10" font-size="10" fill="currentColor">x (cm)</text><text x="328" y="145" font-size="10" text-anchor="end" fill="currentColor">t (s)</text>
   <line x1="${X(0)}" y1="${Y(50)}" x2="${X(4)}" y2="${Y(50)}" stroke="currentColor" stroke-width="1" stroke-dasharray="5 3"/>
   <text x="${X(4)}" y="${f1(Y(50) - 4)}" font-size="9.5" text-anchor="end" fill="currentColor">consigne 50,0</text>
   <line x1="${X(2.6)}" y1="${f1(Y(50))}" x2="${X(2.6)}" y2="${f1(Y(46))}" stroke="currentColor" stroke-width="1"/>
-  <text x="${X(2.6) + 4}" y="${f1(Y(46) + 13)}" font-size="9.5" fill="currentColor">s∞ = 46,0 · εs</text>
-  <text x="${X(3.2)}" y="${f1(Y(43.7) + 11)}" font-size="9" fill="currentColor" opacity=".8">bande ± 5 % de s∞</text>
+  <text x="${X(2.6) + 4}" y="${f1(Y(48) + 3)}" font-size="9.5" font-weight="700" fill="currentColor">εs</text><text x="${X(2.6) + 4}" y="${f1(Y(46) + 14)}" font-size="9.5" fill="currentColor">s∞ = 46,0</text>
+  <text x="${X(4)}" y="${f1(Y(43.7) + 22)}" font-size="9" text-anchor="end" fill="currentColor" opacity=".8">bande ± 5 % de s∞</text>
   <circle cx="${f1(X(t1e))}" cy="${f1(Y(x(t1e)))}" r="2.6" fill="none" stroke="currentColor" stroke-width="1.2"/>
-  <text x="${f1(X(t1e) - 4)}" y="${f1(Y(36))}" font-size="9" text-anchor="end" fill="currentColor">1<tspan font-size="7" dy="-3">er</tspan><tspan dy="3"> passage</tspan></text>
+  <text x="${f1(X(t1e) + 5)}" y="${f1(Y(37))}" font-size="9" fill="currentColor">1<tspan font-size="7" dy="-3">er</tspan><tspan dy="3"> passage</tspan></text>
   <g style="color:var(--accent)"><polyline points="${courbe}" fill="none" stroke="currentColor" stroke-width="2.2"/>
   <line x1="${f1(X(tpk))}" y1="${f1(Y(56.63))}" x2="${f1(X(tpk) + 18)}" y2="${f1(Y(56.63))}" stroke="currentColor" stroke-width="1"/>
   <text x="${f1(X(tpk) + 21)}" y="${f1(Y(56.63) + 3.5)}" font-size="10" fill="currentColor">s max = 56,6 cm</text>
@@ -2279,12 +2279,12 @@ ${figOrbite}
     // PI : Kp = 8, Ki = 20, simulé pas à pas
     let w = 0, S = 0; const pts = [];
     for (let i = 0; i <= 20000; i++) { const t = i * 1e-4; if (i % 250 === 0) pts.push(`${f1(X(t))},${f1(Y(w))}`); const e = vc - w, u = 8 * e + 20 * S; S += e * 1e-4; w += ((K * u - w) / tau) * 1e-4; }
-    return `<figure class="fig-fiche"><svg viewBox="0 0 330 168" role="img" aria-label="Vitesse du tapis pour une consigne de 10 kilomètres par heure : avec le correcteur P de gain 8, elle se stabilise à 6,67 kilomètres par heure ; avec un gain de 76, à 9,5 kilomètres par heure, presque instantanément ; avec le correcteur PI, elle rejoint 10 kilomètres par heure après un léger dépassement.">
+    return `<figure class="fig-fiche"><svg viewBox="0 -3 330 171" role="img" aria-label="Vitesse du tapis pour une consigne de 10 kilomètres par heure : avec le correcteur P de gain 8, elle se stabilise à 6,67 kilomètres par heure ; avec un gain de 76, à 9,5 kilomètres par heure, presque instantanément ; avec le correcteur PI, elle rejoint 10 kilomètres par heure après un léger dépassement.">
   <line x1="${X(0)}" y1="146" x2="${X(2) + 8}" y2="146" stroke="currentColor" stroke-width="1.2"/>
   <line x1="${X(0)}" y1="146" x2="${X(0)}" y2="8" stroke="currentColor" stroke-width="1.2"/>
   ${[0, 0.5, 1, 1.5, 2].map((t) => `<line x1="${X(t)}" y1="146" x2="${X(t)}" y2="150" stroke="currentColor"/><text x="${X(t)}" y="160" font-size="10" text-anchor="middle" fill="currentColor">${String(t).replace(".", ",")}</text>`).join("")}
   ${[0, 5, 10].map((w) => `<text x="${X(0) - 5}" y="${f1(Y(w) + 3.5)}" font-size="10" text-anchor="end" fill="currentColor">${w}</text>`).join("")}
-  <text x="${X(0) + 4}" y="8" font-size="10" fill="currentColor">v (km/h)</text><text x="326" y="160" font-size="10" text-anchor="end" fill="currentColor">t (s)</text>
+  <text x="${X(0) + 4}" y="8" font-size="10" fill="currentColor">v (km/h)</text><text x="328" y="141" font-size="10" text-anchor="end" fill="currentColor">t (s)</text>
   <line x1="${X(0)}" y1="${Y(10)}" x2="${X(2)}" y2="${Y(10)}" stroke="currentColor" stroke-width="1" stroke-dasharray="5 3"/>
   <text x="${X(2)}" y="${f1(Y(10) - 4)}" font-size="9.5" text-anchor="end" fill="currentColor">consigne 10,0</text>
   <polyline points="${p(76)}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="4 3"/>
@@ -2777,19 +2777,19 @@ ${figSumo}
   <rect x="146" y="46" width="14" height="46" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2"/>
   <text x="166" y="42" font-size="10" fill="currentColor" text-anchor="end">S : maître-couple</text>
   <path d="M8 60 h22 M4 70 h20 M10 80 h14" stroke="currentColor" stroke-width="1" opacity=".6"/>
-  <g style="color:var(--accent)">${fleche(96, 36, 142, 36, 2.6)}<text x="112" y="30" font-size="13" font-weight="700" font-style="italic" fill="currentColor">v</text></g>
+  <g style="color:var(--accent)">${fleche(82, 20, 128, 20, 2.6)}<text x="134" y="24" font-size="13" font-weight="700" font-style="italic" fill="currentColor">v</text></g>
   <g style="color:var(--force, #b8441c)">${fleche(96, 70, 56, 70, 2.6)}<text x="66" y="66" font-size="13" font-weight="700" font-style="italic" fill="currentColor">T</text>
   <text x="92" y="118" font-size="11" fill="currentColor" text-anchor="middle">T = ½·ρ·S·Cx·v²</text></g>
   <text x="92" y="134" font-size="10" fill="currentColor" text-anchor="middle" opacity=".8">opposée à la vitesse · double v : T × 4</text>
   <path d="M200 40 q8 -5 16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0" fill="none" stroke="currentColor" stroke-width="1.3"/>
   <rect x="200" y="44" width="136" height="100" fill="currentColor" opacity=".07"/>
   <path d="M236 70 h54 q10 0 10 10 v16 q0 10 -10 10 h-54 q-10 0 -10 -10 v-16 q0 -10 10 -10 z" fill="var(--paper, #fff)" stroke="currentColor" stroke-width="1.6"/>
-  <circle cx="263" cy="76" r="2.6" fill="currentColor"/><text x="268" y="74" font-size="11" fill="currentColor">C</text>
-  <circle cx="263" cy="100" r="2.6" fill="currentColor"/><text x="268" y="110" font-size="11" fill="currentColor">G</text>
+  <circle cx="263" cy="76" r="2.6" fill="currentColor"/><text x="269" y="82" font-size="11" fill="currentColor">C</text>
+  <circle cx="263" cy="100" r="2.6" fill="currentColor"/><text x="269" y="99" font-size="11" fill="currentColor">G</text>
   <g style="color:var(--accent)">${fleche(263, 76, 263, 48, 2.6)}<text x="270" y="56" font-size="13" font-weight="700" fill="currentColor">Π</text></g>
   <g style="color:var(--force, #b8441c)">${fleche(263, 100, 263, 130, 2.6)}<text x="270" y="130" font-size="13" font-weight="700" font-style="italic" fill="currentColor">P</text></g>
-  <text x="206" y="58" font-size="10" fill="currentColor" opacity=".8">eau ρ = 1 025 kg/m³</text>
-  <text x="268" y="144" font-size="10" fill="currentColor" text-anchor="middle">Π = ρ·V·g en C, au-dessus de G</text>
+  <text x="205" y="118" font-size="9" fill="currentColor" opacity=".8">eau : ρ =</text><text x="205" y="129" font-size="9" fill="currentColor" opacity=".8">1 025 kg/m³</text>
+  <text x="268" y="142.500" font-size="9.2" fill="currentColor" text-anchor="middle">Π = ρ·V·g en C, au-dessus de G</text>
 </svg><figcaption>Traînée : dans l'air, en v². Archimède : le poids du volume de fluide déplacé, vers le haut, au centre du volume immergé.</figcaption></figure>`;
 
   const F = {

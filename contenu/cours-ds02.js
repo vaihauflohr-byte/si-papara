@@ -142,7 +142,7 @@ window.SIP = window.SIP || {};
     ${small(235, 100, "vérin : pousse ou tire", ' text-anchor="middle"')}${small(235, 114, "le long de sa tige", ' text-anchor="middle"')}
     <circle cx="380" cy="70" r="14" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="380" cy="70" r="3" fill="currentColor"/>
     ${AR(380, 70, 426, 70)}${lab(418, 60, "X")}${AR(380, 70, 380, 22)}${lab(386, 30, "Y")}
-    ${small(380, 100, "pivot (axe, articulation) :", ' text-anchor="middle"')}${small(380, 114, "X et Y inconnues,", ' text-anchor="middle"')}${small(380, 128, "pas de moment", ' text-anchor="middle"')}
+    ${small(380, 100, "pivot (articulation) :", ' text-anchor="middle"')}${small(380, 114, "X et Y inconnues,", ' text-anchor="middle"')}${small(380, 128, "pas de moment", ' text-anchor="middle"')}
     ${small(220, 150, "dans les trois cas, l'action passe par le point de contact", ' text-anchor="middle"')}`,
     "Trois actions courantes : un câble tire le long de son axe, un vérin pousse ou tire le long de sa tige, un pivot transmet une force de direction inconnue, notée par ses deux composantes X et Y");
 
@@ -324,11 +324,11 @@ window.SIP = window.SIP || {};
     s += gsym(f(G[0]), f(G[1]));
     s += AR(+f(G[0]), +f(G[1]), +f(G[0]), +f(G[1] + 80), "var(--warn)") + lab(G[0] + 6, G[1] + 80, "P", "var(--warn)");
     const Bc = P(180, 0), Nn = P(180, 80 * ca), Tt = P(180 + 80 * sa, 0);
-    s += AR(+f(Bc[0]), +f(Bc[1]), +f(Nn[0]), +f(Nn[1])) + lab(Nn[0] - 26, Nn[1] + 4, "N");
+    s += AR(+f(Bc[0]), +f(Bc[1]), +f(Nn[0]), +f(Nn[1])) + lab(Nn[0] - 24, Nn[1] + 14, "N");
     s += AR(+f(Bc[0]), +f(Bc[1]), +f(Tt[0]), +f(Tt[1]), "var(--good)") + lab(Tt[0] + 4, Tt[1] + 22, "T", "var(--good)");
     s += `<path d="M${O[0] + 50} ${O[1]} A50 50 0 0 0 ${f(O[0] + 50 * ca)} ${f(O[1] - 50 * sa)}" fill="none" stroke="currentColor" stroke-width="1"/>` + T(O[0] + 56, O[1] - 8, "α", ' font-size="15" font-style="italic"');
     s += L(O[0], O[1], O[0] + 330, O[1], dash);
-    s += small(20, 22, "on incline la planche : à l'angle où ça") + small(20, 38, "commence à glisser, tan α = f");
+    s += small(20, 20, "on incline la planche :") + small(20, 35, "à l'angle où ça commence") + small(20, 50, "à glisser, tan α = f");
     return svg(420, 215, s, "Un objet posé sur une planche inclinée d'un angle alpha : le poids P, l'action normale N et l'action tangentielle T ; à l'angle où l'objet commence à glisser, la tangente de alpha vaut f");
   })();
 

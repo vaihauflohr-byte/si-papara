@@ -118,7 +118,7 @@ SIP.definirModule({
 (function () {
   const F = (n, d) => `<span class="frac"><span class="nu">${n}</span><span class="sr"> sur </span><span class="de">${d}</span></span>`;
   // Planeur vu de côté. cg = position du centre de gravité en % de la longueur (0 = nez), ou null.
-  const planeur = (cg, extra = "") => `<svg viewBox="0 0 320 110" style="max-width:340px;width:100%;display:block;margin:8px 0" role="img" aria-label="Planeur vu de côté">
+  const planeur = (cg, extra = "") => `<svg viewBox="0 -6 320 116" style="max-width:340px;width:100%;display:block;margin:8px 0" role="img" aria-label="Planeur vu de côté">
     <g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
       <path d="M20 62 q4 -12 22 -12 h118 l10 8 h110 v-34 l-18 0 -14 30" />
       <path d="M20 62 q2 6 12 6 h268 v-10" />
@@ -128,7 +128,7 @@ SIP.definirModule({
     <text x="150" y="36" font-size="11" fill="currentColor" text-anchor="middle">aile</text>
     <text x="278" y="84" font-size="11" fill="currentColor" text-anchor="middle">stabilisateur</text>
     <text x="30" y="88" font-size="11" fill="currentColor" text-anchor="middle">nez</text>
-    ${cg == null ? "" : `<g transform="translate(${20 + cg * 2.8} 60)"><circle r="7" fill="#fff" stroke="#b42318" stroke-width="2"/><path d="M0 -7 A7 7 0 0 1 7 0 H0 Z M0 7 A7 7 0 0 1 -7 0 H0 Z" fill="#b42318"/><text y="-12" font-size="11" fill="#b42318" text-anchor="middle" font-weight="600">G</text></g>`}
+    ${cg == null ? "" : `<g transform="translate(${20 + cg * 2.8} 60)"><circle r="7" fill="#fff" stroke="#b42318" stroke-width="2"/><path d="M0 -7 A7 7 0 0 1 7 0 H0 Z M0 7 A7 7 0 0 1 -7 0 H0 Z" fill="#b42318"/><text x="11" y="4" font-size="11" fill="#b42318" font-weight="600">G</text></g>`}
     ${extra}</svg>`;
   const fleche = (x, y, dx, dy, nom, coul) => `<g stroke="${coul}" fill="${coul}" stroke-width="2.5"><line x1="${x}" y1="${y}" x2="${x + dx}" y2="${y + dy}"/><path d="M${x + dx} ${y + dy} l${dy ? -4 : (dx > 0 ? -7 : 7)} ${dy ? (dy > 0 ? -7 : 7) : -4} l${dy ? 8 : 0} ${dy ? 0 : 8} z"/><text x="${x + dx + (dy ? 8 : (dx > 0 ? 6 : -6))}" y="${y + dy + (dy ? 0 : 4)}" font-size="12" stroke="none" text-anchor="${dy ? "start" : (dx > 0 ? "start" : "end")}">${nom}</text></g>`;
   const forces = planeur(42, fleche(112, 42, 0, -32, "①", "#146c43") + fleche(138, 68, 0, 32, "②", "#b42318") + fleche(200, 26, 44, 0, "③", "#8a5a00"));

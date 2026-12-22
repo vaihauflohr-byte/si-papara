@@ -1272,6 +1272,7 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Les longues explications (grille du bac, devoirs E4, projets) sont repliées sous « Comment lire ce tableau » ou « Comment ça marche ». Grille du bac : une image par notion, deux lignes par case au lieu de trois. « Aperçu élève » et « Faire un DS blanc moi-même » : une image par classe et par sujet.
 - Au téléphone : les onglets, les cartes et les liens de l'en-tête défilent sur une ligne ; la liste des devoirs E4 ne déborde plus.
 - `assets/vignettes.js` : une image pour le DS 05 blanc (la cuve de monoï).
+- Contrôle de tous les dessins (50 pages de cours et de fiches, 12 900 dessins de séries tirés au sort) : textes qui se chevauchaient ou sortaient du cadre corrigés dans cinq fiches et cours (correcteurs, performances, schéma-bloc, fluides, adhérence, liaisons) et dans trois familles de questions (planeur en vol, potentiomètre, triphasé).
 
 **BTS 2 : le carnet de bord, la soutenance blanche et l'anglais du projet (22 décembre 2026)**
 - Trois onglets de plus dans la page Projets BTS 2, pour les vrais projets comme pour les parties d'entraînement, et trois tuiles sous « U61 et U62 » dans le tableau de bord. On les ouvre aussi sans projet attribué (`bts-projets.html#/oral`, `#/anglais`, `#/carnet`). Code : `assets/projets-oral.js` et `.css`, chargés à l'ouverture de l'onglet ; textes : `contenu/oral-bts2.js`, à modifier directement sur GitHub.

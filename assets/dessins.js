@@ -151,7 +151,7 @@
     fl(290, 60, 290, 88, { c: R, w: 2.6, k: 9 }) + t(294, 102, "pertes", { t: 10 }) + t(294, 114, "mécaniques", { t: 10 }) + `</svg>`;
   // Les trois tensions simples d'un réseau triphasé, en vecteurs.
   D.fresnel = (o = {}) => { const P = (a, r) => [+(90 + r * Math.cos(a)).toFixed(1), +(70 - r * Math.sin(a)).toFixed(1)], A = [Math.PI / 2, Math.PI / 2 - 2 * Math.PI / 3, Math.PI / 2 + 2 * Math.PI / 3];
-    return svg(340, 136, "Les trois tensions simples V1, V2 et V3 d'un réseau triphasé équilibré, dessinées en vecteurs. L'angle entre V1 et V2 est à trouver.", 390) + A.map((a, i) => { const p = P(a, 54), q = P(a, 66); return fl(90, 70, p[0], p[1], { c: [R, "#8a5a00", B][i], w: 2.4 }) + t(q[0], q[1] + 4, "V" + (i + 1), { a: "middle", g: 1, c: [R, "#8a5a00", B][i] }); }).join("") +
+    return svg(340, 136, "Les trois tensions simples V1, V2 et V3 d'un réseau triphasé équilibré, dessinées en vecteurs. L'angle entre V1 et V2 est à trouver.", 390) + A.map((a, i) => { const p = P(a, 54), q = P(a, 63); return fl(90, 70, p[0], p[1], { c: [R, "#8a5a00", B][i], w: 2.4 }) + t(q[0], q[1] + 4, "V" + (i + 1), { a: "middle", g: 1, c: [R, "#8a5a00", B][i] }); }).join("") +
       che("M90 44 A26 26 0 0 1 112.5 83", { c: R, w: 1.4 }) + t(120, 56, o.angle || "?", { t: 13 }) + t(186, 58, "trois tensions de même valeur,", { t: 10.5 }) + t(186, 73, "décalées du même angle", { t: 10.5 }) + `</svg>`; };
 
   /* ---------- BTS STI : dimensionner, motoriser ---------- */
@@ -1032,7 +1032,8 @@
     return svg(440, H, `Un graphe : ${o.yl || "v"} en fonction du temps. ${[...(o.ylab || []).map((x) => x[1]), ...(o.tlab || []).map((x) => x[1]), ...(o.seg || []).map((x) => x[1]), o.aire && "aire sous la courbe : " + o.aire].concat(L).filter(Boolean).join(". ")}.`, 490) +
       (o.aire ? `<path d="${d} L${X(P[P.length - 1][0])} 132 L${X(P[0][0])} 132 Z" fill="${B}" fill-opacity="0.14"/>` : "") +
       fl(90, 132, 390, 132, { w: 1.3, k: 7 }) + fl(90, 140, 90, 12, { w: 1.3, k: 7 }) + t(98, 16, o.yl || "v", { t: 10.5 }) + t(388, 125, o.xl || "t", { a: "end", t: 10.5 }) +
-      (o.ylab || []).map(([v, s]) => { const p = P.find((q) => q[1] === v); return (p && v ? l(90, Y(v), X(p[0]), Y(v), { w: 1, d: "3 3" }) : "") + ec(84, Y(v) + 4, s, "end", B); }).join("") +
+      (() => { let bas = -99; return (o.ylab || []).slice().sort((a, b) => b[0] - a[0]).map(([v, s]) => { const p = P.find((q) => q[1] === v), yt = Math.max(Y(v) + 4, bas + 12); bas = yt;          // deux niveaux proches : leurs textes s'écartent
+        return (p && v ? l(90, Y(v), X(p[0]), Y(v), { w: 1, d: "3 3" }) : "") + ec(84, yt, s, "end", B); }).join(""); })() +
       (o.tlab || []).map(([v, s]) => l(X(v), yA(v), X(v), 136, { w: 1, d: "3 3" }) + ec(X(v), 148, s, "middle")).join("") +
       che(d, { c: B, w: 2.4 }) +
       (o.seg || []).map(([i, s]) => { const a = P[i], b2 = P[i + 1], dx = X(b2[0]) - X(a[0]), dy = Y(b2[1]) - Y(a[1]), n = Math.hypot(dx, dy) || 1, k = Math.sign(b2[1] - a[1]);
