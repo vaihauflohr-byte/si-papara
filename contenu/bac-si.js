@@ -363,7 +363,7 @@ SIP.BAC = {
 "ds": "DS 14",
 "ds_date": "2027-03-04",
 "echeance": "2027-03-04T06:00:00-10:00",
-"enLigne": false
+"enLigne": true
 },
 {
 "id": "auto-schema-bloc",
@@ -399,7 +399,7 @@ SIP.BAC = {
 "ds": null,
 "ds_date": null,
 "echeance": null,
-"enLigne": false
+"enLigne": true
 },
 {
 "id": "phy-optique",
@@ -447,7 +447,7 @@ SIP.BAC = {
 "ds": null,
 "ds_date": null,
 "echeance": null,
-"enLigne": false
+"enLigne": true
 },
 {
 "id": "meca-rdm",
