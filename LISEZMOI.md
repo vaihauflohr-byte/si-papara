@@ -1266,3 +1266,9 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Cours du DS 05 : huit dessins de plus, pour les situations qui n'étaient que du texte (scooter, pompe, treuil, voiture électrique, chariot de golf, pompage solaire, bouilloire, chauffe-eau solaire) ; la perceuse, la bouilloire et les trois systèmes thermiques redessinés ; le maximum de la courbe de rendement est bien à 2,5 kW.
 - Projection : le texte des cours reprend une grande taille (la refonte l'avait ramené à celle de la page) et suit aussi la hauteur de l'écran (`.proj-zone` dans `assets/theme-app.css`).
 - DS blancs 02, 03 et 05 : étiquettes coupées ou hors de leur cadre corrigées dans les figures.
+
+**Espace prof : « En classe », en images (22 décembre 2026)**
+- Sur la première page de chaque classe, une bande de cartes illustrées ouvre ce qui sert pendant la séance (`tuilesClasse` et `bandeClasse` dans `assets/prof.js`, `.pf` dans `assets/theme-app.css`). Terminale : le prochain DS avec sa date (`contenu/calendrier.js`), un clic par notion pour projeter son cours, le flash du jour, le DS blanc du prochain DS, l'évaluation en classe ; à droite, tous les cours et les DS blancs d'avant. Seconde : flash, planeur, notes et STL, robots. Première et BTS : leurs ateliers. Une notion sans cours ouvre sa fiche.
+- Les longues explications (grille du bac, devoirs E4, projets) sont repliées sous « Comment lire ce tableau » ou « Comment ça marche ». Grille du bac : une image par notion, deux lignes par case au lieu de trois. « Aperçu élève » et « Faire un DS blanc moi-même » : une image par classe et par sujet.
+- Au téléphone : les onglets, les cartes et les liens de l'en-tête défilent sur une ligne ; la liste des devoirs E4 ne déborde plus.
+- `assets/vignettes.js` : une image pour le DS 05 blanc (la cuve de monoï).

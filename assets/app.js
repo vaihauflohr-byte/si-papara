@@ -937,7 +937,7 @@
     document.body.classList.remove("projection");
     if (!id) return vueListeCours();
     const C = coursBac(id), connecte = !!SIP.session.get();
-    if (!C) { location.hash = connecte ? "#/tableau" : "#/"; return; }
+    if (!C) { location.hash = ficheBac(id) ? "#/fiche/" + id : connecte ? "#/tableau" : "#/"; return; }
     const n = SIP.BAC ? SIP.BAC.notions.find((x) => x.id === id) : null, F = ficheBac(id);
     const ds = n && n.ds ? ` · ${esc(n.ds)} le ${jourLong(n.ds_date)}` : "", pour = n ? `${DOM_BAC[n.dom] || ""}${n.ds ? `, pour le ${esc(n.ds)} du ${jourLong(n.ds_date)}` : ""}` : "";
     const proj = mode === "projeter";

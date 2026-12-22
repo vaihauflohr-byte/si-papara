@@ -137,7 +137,8 @@
           return `<button data-niv="${c}" aria-pressed="${c === niveau}" title="${esc(n.nom + (n.desc ? " — " + n.desc : ""))}">${esc(nomClasse(c))}</button>`; }).join("")}</div>
         <div class="rang" style="margin-left:auto"><button class="btn sec" id="maj">Actualiser</button><button class="btn sec" id="csv" title="Tous les résultats de la classe ${esc(SIP.niveau(niveau).nom)}">Exporter CSV</button></div></div>
       <div class="onglets no-print">${P.map((o) => `<button data-o="${o}" class="${o === onglet ? "actif" : ""}">${PAGES[o]}${o === "signalements" ? pastille(nbSigNouveaux()) : ""}</button>`).join("")}</div>
-      <div id="corps">${contenu}</div>`;
+      <div id="corps">${onglet === P[0] && !(onglet === "devoirs" && devoirVu !== "tout") ? bandeClasse() : ""}${contenu}</div>`;
+    const oa = document.querySelector(".onglets .actif"); if (oa) oa.parentElement.scrollLeft = oa.offsetLeft - 40;          // au téléphone, les onglets défilent : le bon reste visible
     document.querySelectorAll("[data-esp]").forEach((b) => (b.onclick = () => {
       const x = ESPACES.find((y) => y.id === b.dataset.esp); if (!x || x === espace) return;
       espace = x; niveau = ""; onglet = ""; if (SIP.profProjets) SIP.profProjets.fermer(); afficher(); window.scrollTo(0, 0);
@@ -146,6 +147,39 @@
     document.getElementById("maj").onclick = async () => { schemasRecus = null; await charger(); if (SIP.profProjets) await SIP.profProjets.recharger(); afficher(); };
     document.getElementById("csv").onclick = exporterCSV;
     document.querySelectorAll("[data-o]").forEach((b) => (b.onclick = () => { onglet = b.dataset.o; if (onglet === "projets" && SIP.profProjets) SIP.profProjets.fermer(); afficher(); }));
+  }
+  // ---------------- « En classe » : ce que le professeur projette ou ouvre pendant la séance, en images (assets/vignettes.js) ----------------
+  const vg = (id) => (SIP.vignette ? SIP.vignette.tete(id) : "");
+  const tuilePf = ([im, nom, quoi, href, titre]) => `<a class="pf-t" href="${href}" target="_blank" rel="noopener"${titre ? ` title="${esc(titre)}"` : ""}>${vg(im)}<span class="pf-tt"><b>${esc(nom)}</b><span>${esc(quoi)}</span></span></a>`;
+  // une explication longue, repliée : on l'ouvre quand on en a besoin
+  const aide = (titre, html) => `<details class="pf-aide"><summary>${titre}</summary><div class="discret">${html}</div></details>`;
+  // le prochain DS de Terminale (le jour même compte encore) et ses notions, dans l'ordre du bac
+  function prochainDS() {
+    const auj = SIP.aujourdhui(), N = BAC.notions.filter((n) => n.ds && n.ds_date && n.ds_date >= auj).sort((a, b) => a.ds_date.localeCompare(b.ds_date) || a.rang - b.rang);
+    return N.length ? { ds: N[0].ds, date: N[0].ds_date, notions: N.filter((n) => n.ds === N[0].ds) } : null;
+  }
+  function tuilesClasse(p) {
+    const T = { schema: ["schema-simu", "Schéma simu", "dessiner, câbler, simuler", "entrainements/schemas.html"], docs: ["docs", "Atelier documents", "lire le DRES, remplir le DREP", "entrainements/bts-u4-atelier.html"],
+      robots: ["robots", "Robots", "les blocs, le simulateur, le tatami", "entrainements/robots.html"], tel: ["telecommande", "Télécommande", "piloter un robot au téléphone", "entrainements/telecommande.html"],
+      site: [niveau, "Le site des élèves", "en aperçu : rien n'est transmis", `index.html#/apercu/${niveau}`] };
+    const flash = ["flash", "Flash du jour", "le projeter et le lancer", `index.html#/flash/projeter/classe-${niveau}`, "Questions, code à taper par les élèves, chrono, correction"];
+    if (niveau === "TSI") {
+      const b = p && (SIP.DS_BLANCS || []).find((x) => x.ds === p.ds);
+      return (p ? p.notions.map((n) => [n.id, court(n.lab), "projeter le cours", `index.html#/cours/${n.id}/projeter`, n.lab]) : []).concat([flash],
+        b ? [["dsb-" + b.id, `${b.ds} blanc`, "le faire moi-même", lienDSB(b), `${b.titre} · aperçu professeur : rien n'est transmis`]] : [],
+        [["sujet-blanc", "Évaluation en classe", "sur papier, un sujet par élève", "entrainements/evaluation.html", "Les mêmes questions que le site, avec d'autres valeurs ; corrigé et comparaison avec les notes en ligne"]]);
+    }
+    if (niveau === "2SI") return [flash, ["planeur", "Projet planeur", "les ateliers d'idées et 3D", "entrainements/2si-planeur.html"], ["pl-dessin", "Notes et STL", "le planeur de chaque élève", "entrainements/2si-planeur-notes.html"], T.robots, T.tel, T.site];
+    if (niveau === "1SI") return [T.robots, T.tel, T.schema, T.site];
+    if (/^BTS1/.test(niveau)) return [T.schema, T.docs, T.tel, T.site];
+    return [["e4", "Entraînement E4", "les sujets d'annales", "entrainements/bts-e4.html"], ["devoirs", "Devoirs notés", "la page des étudiants", "entrainements/bts-e4.html#/devoirs"], ["projet", "Projets", "la page des étudiants", "entrainements/bts-projets.html"], T.docs, T.schema, T.site];
+  }
+  function bandeClasse() {
+    const p = niveau === "TSI" ? prochainDS() : null, T = tuilesClasse(p), j = p ? SIP.joursEntre(SIP.aujourdhui(), p.date) : 0;
+    const avant = niveau === "TSI" ? (SIP.DS_BLANCS || []).filter((b) => !p || b.ds !== p.ds).reverse() : [];
+    return `<section class="pf no-print" aria-label="En classe"><div class="pf-h"><h2>${p ? `${esc(p.ds)} · ${jourLongFl(p.date)}` : "En classe"}</h2>${p ? `<span class="pf-j">${j <= 0 ? "aujourd'hui" : j === 1 ? "demain" : `dans ${j} jours`}</span>` : ""}
+        ${niveau === "TSI" ? `<span class="pf-liens"><a href="index.html#/cours" target="_blank" rel="noopener">Tous les cours</a>${avant.map((b) => ` · <a href="${lienDSB(b)}" target="_blank" rel="noopener" title="${esc(b.titre)}">${esc(b.ds)} blanc</a>`).join("")}</span>` : ""}</div>
+      <div class="pf-g">${T.map(tuilePf).join("")}</div></section>`;
   }
   const elevesFiltres = () => D.eleves.filter((e) => !niveau || e.niveau === niveau).sort((a, b) => a.niveau.localeCompare(b.niveau) || a.nom.localeCompare(b.nom));
 
@@ -872,25 +906,20 @@
   // Lien entrainements/ds-blanc.html?prof#dsXX : la page vérifie l'accès prof, passe en aperçu Terminale SI,
   // et l'IA vérifie les rédactions avec la session prof de ce navigateur.
   const lienDSB = (b) => `entrainements/ds-blanc.html?prof#${encodeURIComponent(b.id)}`;
-  function blocDSBlancs(compact) {
+  function blocDSBlancs() {
     const L = (SIP.DS_BLANCS || []).slice().reverse();   // le plus récent (le prochain DS) en premier
     if (!L.length) return "";
-    if (compact) return `<div class="carte rang no-print" style="align-items:center;gap:10px;flex-wrap:wrap"><b>Faire un DS blanc moi-même</b>
-      ${L.map((b, i) => `<a class="btn${i ? " sec" : ""}" href="${lienDSB(b)}" target="_blank" rel="noopener">${esc(b.ds)} blanc ↗</a>`).join("")}
-      <span class="discret">aperçu professeur : rien n'est transmis</span></div>`;
-    return `<section class="carte"><div class="eyebrow">Terminale SI</div><h2>Faire un DS blanc moi-même</h2>
+    return `<section class="pf"><div class="pf-h"><h2>Faire un DS blanc moi-même</h2></div>
       <p class="discret">Le DS blanc s'ouvre comme pour un élève de Terminale SI, en aperçu professeur : question par question, en conditions de DS (chrono) ou à ton rythme, avec la correction, le barème et la vérification par l'IA des réponses rédigées. <b>Rien n'est transmis</b> : tes essais restent dans ce navigateur et n'apparaissent pas dans le suivi des élèves.</p>
-      <div class="grille">${L.map((b) => `<div class="carte tuile"><div class="discret">${esc(b.ds)} · ${b.duree_min} min</div><h3>${esc(b.titre)}</h3>
-        <a class="btn" style="margin-top:auto" href="${lienDSB(b)}" target="_blank" rel="noopener">Faire le DS blanc ↗</a></div>`).join("")}</div></section>`;
+      <div class="pf-g">${L.map((b) => tuilePf(["dsb-" + b.id, b.titre, `${b.ds} blanc · ${b.duree_min} min`, lienDSB(b)])).join("")}</div></section>`;
   }
 
   // ---------------- Aperçu élève : le site tel que le voit chaque filière, sans compte élève ----------------
   function vueApercu() {
     const extra = { TSI: "Tableau de bord tourné vers le bac : prochain DS, fiches, séries notées, sujet blanc.", "BTS2-STI": "Avec l'entraînement E4 (sujets d'annales, auto-évaluation N0–N3) et la page « Mon projet » (dossiers 1-2-3).", "BTS2-ADM": "Avec l'entraînement E4 (sujets d'annales, auto-évaluation N0–N3) et la page « Mon projet » (dossiers 1-2-3)." };
-    cadre((espace.id === "lycee" ? blocDSBlancs() : "") + `<p class="discret">Ouvre le site élève comme un élève de la filière choisie, sans identifiant. Tout fonctionne (séries, fiches du jour, révision de la semaine, bac SI, E4) mais <b>rien n'est transmis</b> : tes essais restent dans ce navigateur et n'apparaissent ni dans le suivi ni dans les grilles. Dans l'aperçu, un bandeau permet de changer de filière, d'effacer tes essais ou de quitter.</p>
-      <div class="grille">${espace.classes.map((id) => SIP.niveau(id)).filter(Boolean).map((n) => `<div class="carte tuile"><div class="discret">${esc(n.groupe)}</div><h3>${esc(n.nom)}</h3>
-        ${n.desc ? `<div class="discret">${esc(n.desc)}</div>` : ""}${extra[n.id] ? `<div class="discret">${esc(extra[n.id])}</div>` : ""}<span class="etiquette" style="margin:6px 0 12px">${SIP.modulesDu(n.id).length} modules</span>
-        <a class="btn" style="margin-top:auto" href="index.html#/apercu/${n.id}" target="_blank" rel="noopener">Ouvrir l'aperçu ↗</a></div>`).join("")}</div>`);
+    cadre(`<section class="pf"><div class="pf-h"><h2>Voir le site comme un élève</h2></div>
+      <p class="discret">Ouvre le site élève comme un élève de la filière choisie, sans identifiant. Tout fonctionne (séries, fiches du jour, révision de la semaine, bac SI, E4) mais <b>rien n'est transmis</b> : tes essais restent dans ce navigateur et n'apparaissent ni dans le suivi ni dans les grilles. Dans l'aperçu, un bandeau permet de changer de filière, d'effacer tes essais ou de quitter.</p>
+      <div class="pf-g large">${espace.classes.map((id) => SIP.niveau(id)).filter(Boolean).map((n) => tuilePf([n.id, n.nom, extra[n.id] || n.desc || `${SIP.modulesDu(n.id).length} séries`, `index.html#/apercu/${n.id}`])).join("")}</div></section>` + (espace.id === "lycee" ? blocDSBlancs() : ""));
   }
 
   // ---------------- Grille de compétences de la classe ----------------
@@ -996,13 +1025,13 @@
     const tetePrep = dsList.map((d) => `<th class="num" title="Préparation du ${esc(d.ds)} : trois étapes validées à ${BAC.seuil}/20 avant le ${SIP.fmtDate(d.date)} 6 h, puis le DS blanc">Préparation<div class="discret">${esc(d.ds)} · ${SIP.fmtDate(d.date)}</div></th>`).join("");
     const fiche = (c) => (c.f !== null ? `<div class="discret" title="Meilleure note à la vérification de la fiche">fiche ${c.f >= 16 ? "✓ " : ""}${SIP.nb(c.f, 3)}</div>` : "");
     const cell = (c) => c.b !== null
-      ? `<td class="num"><span class="etiquette ${c.ok ? "ok" : "alerte"}">${c.ok ? "✓ " : ""}${SIP.nb(c.b, 3)}</span>${c.a !== null ? `<div class="discret">après : ${SIP.nb(c.a, 3)}</div>` : ""}<div class="discret">${c.n}×</div>${fiche(c)}</td>`
+      ? `<td class="num"><span class="etiquette ${c.ok ? "ok" : "alerte"}">${c.ok ? "✓ " : ""}${SIP.nb(c.b, 3)}</span>${c.a !== null ? `<div class="discret">après : ${SIP.nb(c.a, 3)}</div>` : ""}<div class="discret">${c.n}×${c.f !== null ? ` · <span title="Meilleure note à la vérification de la fiche">fiche ${c.f >= 16 ? "✓ " : ""}${SIP.nb(c.f, 3)}</span>` : ""}</div></td>`
       : c.a !== null ? `<td class="num"><span class="etiquette ko">hors délai</span><div class="discret">${SIP.nb(c.a, 3)}</div>${fiche(c)}</td>`
       : c.pv ? `<td class="num"><span class="etiquette ok" title="Validée par les trois étapes de la préparation du DS">✓ prép.</span>${fiche(c)}</td>`
       : `<td class="num">${c.passe ? `<span class="etiquette ko">—</span>` : `<span class="discret">à faire</span>`}${fiche(c)}</td>`;
-    const tete = cols.map((n) => `<th class="num" title="${esc(n.lab)} · ${esc(n.ds || "")} : échéance le ${SIP.fmtDate(n.ds_date)} à 6 h${n.enLigne ? "" : " · série pas encore en ligne"}">${esc(court(n.lab))}<div class="discret">${esc(n.ds || "")} · ${SIP.fmtDate(n.ds_date)}</div></th>`).join("");
-    cadre(blocDSBlancs(true) + `<p class="discret">Une notion est <b>validée</b> quand l'élève atteint <b>${BAC.seuil}/20</b> à l'une de ses séries <b>avant l'échéance</b> : le jour de son DS, 6 h (heure de réception par le serveur). Sous la note : le nombre d'essais. « après » : meilleure note obtenue après l'échéance, qui ne compte pas. « fiche » : meilleure note /20 à la vérification « Ai-je compris ? » de la fiche de révision (✓ dès 16).
-      <b>Préparation</b> : les trois étapes du DS (E1 les briques, E2 les calculs, E3 les chaînes), chacune validée à ${BAC.seuil}/20 avant l'échéance et ouvrant la suivante, puis le DS blanc (DSb : meilleure note en conditions de DS ou à son rythme ; q/q : meilleure note question par question, avec le corrigé après chaque question). Les trois étapes validées valident aussi les notions du DS (« ✓ prép. »).</p>
+    const tete = cols.map((n) => `<th class="num" title="${esc(n.lab)} · ${esc(n.ds || "")} : échéance le ${SIP.fmtDate(n.ds_date)} à 6 h${n.enLigne ? "" : " · série pas encore en ligne"}">${SIP.vignette ? `<span class="pf-im">${SIP.vignette(n.id, { mini: true })}</span>` : ""}${esc(court(n.lab))}<div class="discret">${esc(n.ds || "")} · ${SIP.fmtDate(n.ds_date)}</div></th>`).join("");
+    cadre(aide("Comment lire ce tableau", `Une notion est <b>validée</b> quand l'élève atteint <b>${BAC.seuil}/20</b> à l'une de ses séries <b>avant l'échéance</b> : le jour de son DS, 6 h (heure de réception par le serveur). Sous la note : le nombre d'essais. « après » : meilleure note obtenue après l'échéance, qui ne compte pas. « fiche » : meilleure note /20 à la vérification « Ai-je compris ? » de la fiche de révision (✓ dès 16).
+      <b>Préparation</b> : les trois étapes du DS (E1 les briques, E2 les calculs, E3 les chaînes), chacune validée à ${BAC.seuil}/20 avant l'échéance et ouvrant la suivante, puis le DS blanc (DSb : meilleure note en conditions de DS ou à son rythme ; q/q : meilleure note question par question, avec le corrigé après chaque question). Les trois étapes validées valident aussi les notions du DS (« ✓ prép. »).`) + `
       <div class="table-defil figee"><table class="grille-bac fige"><thead><tr><th>Élève</th>${tete}${tetePrep}<th class="num">Validées à temps</th><th class="num">Note /10</th><th class="num">Révision du jour (7&nbsp;j)</th><th class="num">Parcours (7&nbsp;j)</th><th class="num">Sujet blanc</th><th class="num" title="Dernier DS blanc fait (entrainements/ds-blanc.html) : dernière note, meilleure note et nombre d'essais sur ce DS">DS blanc</th>${flashCols.map((f) => `<th class="num" title="Flash du ${esc(jourLongFl(f.jour))}${f.p > 1 ? ` · ${f.p}e passage` : ""} : la note /20 de chaque copie reçue (— : pas de copie)">Flash<div class="discret">${nomFlash(f)}</div></th>`).join("")}<th class="num" title="Moyenne des flashs rendus par l'élève, et nombre de flashs rendus sur le nombre de flashs donnés à la classe">Moyenne flashs</th></tr></thead><tbody>
       ${lignes.map((l) => `<tr class="cliquable" data-id="${l.e.id}" title="${esc(l.e.nom)}"><td><b>${esc(l.e.nom)}</b></td>${l.cells.map(cell).join("")}${l.preps.map(prep).join("")}
         <td class="num">${l.echues ? `${l.valides} / ${l.echues}` : "—"}</td>
@@ -1015,9 +1044,7 @@
         <td class="num">${l.flash ? `<span class="etiquette ${SIP.appreciation(l.flash.moy).cls}">${SIP.nb(l.flash.moy, 3)}</span><div class="discret">${l.flash.n} flash${l.flash.n > 1 ? "s" : ""} sur ${flashCols.length}</div>` : `<span class="discret">—</span>`}</td></tr>`).join("")}
       </tbody></table></div>
       ${masques.length ? `<p class="discret">Masqué tant qu'aucun élève n'a commencé : ${masques.join(" · ")}.</p>` : ""}
-      <div class="rang no-print" style="margin-top:12px"><button class="btn sec" id="csv-bac">Exporter cette grille (CSV, pour Pronote)</button>
-        <a class="btn sec" href="index.html#/flash/projeter/classe-TSI" title="Le flash du jour à projeter : questions, code à taper par les élèves, chrono, correction">⚡ Projeter le flash du jour</a>
-        <a class="btn" href="entrainements/evaluation.html" title="Sujets papier avec les mêmes questions que le site, autres valeurs, un par élève ; corrigé et comparaison avec les notes en ligne">Évaluation en classe →</a></div>
+      <div class="rang no-print" style="margin-top:12px"><button class="btn sec" id="csv-bac">Exporter cette grille (CSV, pour Pronote)</button></div>
       <p class="discret no-print">Pour vérifier que les notes en ligne sont bien celles de l'élève (et pas celles d'une IA) : <a href="entrainements/evaluation.html">prépare une évaluation en classe</a> avec les mêmes questions et d'autres valeurs, puis compare.</p>
       <p class="discret">Clique sur un élève pour voir chacune de ses séries, question par question (réponse donnée, réponse attendue, durée).</p>`);
     document.querySelectorAll("tr[data-id]").forEach((tr) => (tr.onclick = () => vueDetail(tr.dataset.id)));
@@ -1370,9 +1397,9 @@
     cadre(`
       ${choixDevoir(LD)}
       <h2 style="margin-top:8px">Devoirs notés · vue d'ensemble</h2>
-      <p class="discret" style="max-width:900px">${(() => { const nA = SE.filter(estAnnale).length, nE = SE.length - nA;
-        return `${nE} étude${nE > 1 ? "s" : ""} de cas, chacune en quatre niveaux (du plus guidé à l'épreuve, puis au-delà) ; dans une étude, un niveau s'ouvre quand l'élève a rendu le précédent. On part de 20, −2 points par erreur.${nA ? ` ${nA > 1 ? `Les ${nA} sujets` : "Le sujet"} d'annales : chacun en deux devoirs de 2 h chrono (« 1re », « 2de » moitié) ; une erreur y retire 20 divisé par le nombre de questions du devoir.` : ""}`; })()} ${REGLE_ESSAIS} « (avant …) » : notes des essais précédents. « … » : commencé, pas encore rendu. Pour le détail d'un niveau (parties, questions les moins réussies, copies), choisis-le dans la liste.</p>
-      <div class="rang no-print"><a class="btn sec" href="entrainements/bts-e4.html#/devoirs" target="_blank" rel="noopener">Ouvrir la page des devoirs</a><button class="btn sec" id="dv-csv">Toutes les notes (CSV)</button></div>
+      ${aide("Comment ça marche", `${(() => { const nA = SE.filter(estAnnale).length, nE = SE.length - nA;
+        return `${nE} étude${nE > 1 ? "s" : ""} de cas, chacune en quatre niveaux (du plus guidé à l'épreuve, puis au-delà) ; dans une étude, un niveau s'ouvre quand l'élève a rendu le précédent. On part de 20, −2 points par erreur.${nA ? ` ${nA > 1 ? `Les ${nA} sujets` : "Le sujet"} d'annales : chacun en deux devoirs de 2 h chrono (« 1re », « 2de » moitié) ; une erreur y retire 20 divisé par le nombre de questions du devoir.` : ""}`; })()} ${REGLE_ESSAIS} « (avant …) » : notes des essais précédents. « … » : commencé, pas encore rendu. Pour le détail d'un niveau (parties, questions les moins réussies, copies), choisis-le dans la liste.`)}
+      <div class="rang no-print"><button class="btn sec" id="dv-csv">Toutes les notes (CSV)</button></div>
       ${E.length ? `<div class="table-defil figee" style="margin-top:12px"><table class="fige"><thead><tr><th>Élève</th><th>Classe</th>${SE.map((s, j) => `<th title="${esc(bilan[j])}">${esc(s.titre)}<br><span class="discret">${niveauxEtude(LD, s.id).map(courtNiv).join(" · ")}</span></th>`).join("")}</tr></thead><tbody>${M.map((m) =>
         `<tr><td class="fige-nom"><b>${esc(m.e.nom)}</b></td><td style="white-space:nowrap">${esc((SIP.niveau(m.e.niveau) || {}).court || m.e.niveau)}</td>${m.X.map((L) => `<td style="white-space:nowrap">${L.map(badge).join(" ")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
         : `<div class="carte" style="margin-top:12px"><p>Aucun élève en ${esc(SIP.niveau(niveau).nom)} : crée-les dans « Élèves et codes ».</p></div>`}

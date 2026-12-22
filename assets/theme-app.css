@@ -224,6 +224,22 @@ a.porte:hover b { text-decoration: underline; text-underline-offset: 5px; text-d
 main.large { font-size: .96rem; } main.large th { font-family: var(--f-disp); font-size: .96rem; } main.large h2 { margin-top: 30px; }
 .onglets button, .espaces button { text-transform: none; letter-spacing: 0; } .onglets button { font-size: 1.08rem; } .espaces button { font-size: 1.3rem; border-radius: 11px; }
 @media (min-width: 761px) { body.lecture main.large { max-width: none; } }
+/* « En classe » : ce que le professeur projette ou ouvre, en images ; les explications longues repliées ; une image par notion dans la grille du bac */
+.pf { margin: 0 0 20px; } .pf-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 10px; } main.large .pf-h h2 { margin: 0; font-size: 1.55rem; }
+.pf-h h2::first-letter { text-transform: uppercase; } .pf-j { font-weight: 600; color: var(--accent); } .pf-liens { margin-left: auto; font-size: .94rem; color: var(--ink-3); }
+.pf-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 12px; } .pf-g.large { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.pf-t { display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; color: inherit; text-decoration: none; }
+.pf-t:hover { border-color: var(--accent); } .pf-t:hover b { color: var(--accent); } .pf-tt { display: flex; flex-direction: column; gap: 2px; padding: 9px 13px 12px; line-height: 1.32; }
+.pf-tt b { font: 700 1.2rem/1.12 var(--f-disp); } .pf-tt span { font-size: .87rem; color: var(--ink-2); }
+.pf-aide { margin: 0 0 14px; } .pf-aide summary { cursor: pointer; font-weight: 600; color: var(--accent); width: fit-content; } .pf-aide > .discret { margin-top: 6px; max-width: 92ch; line-height: 1.5; }
+main.large select { max-width: 100%; }
+.pf-im { display: block; width: 74px; margin: 0 0 5px auto; border-radius: 7px; overflow: hidden; } .grille-bac th { vertical-align: bottom; } .grille-bac th:has(.pf-im) { vertical-align: top; } .grille-bac td .discret { white-space: nowrap; } table.grille-bac td.prep-cell { min-width: 178px; }
+@media (max-width: 760px) {
+  .pf-g:not(.large) { display: flex; overflow-x: auto; scroll-snap-type: x proximity; margin: 0 -14px; padding: 0 14px 6px; } .pf-g:not(.large) .pf-t { flex: 0 0 156px; scroll-snap-align: start; scroll-margin-left: 14px; } .pf-liens { margin-left: 0; flex-basis: 100%; }
+  .onglets { flex-wrap: nowrap; overflow-x: auto; margin: 14px -14px 16px; padding: 0 14px; scrollbar-width: none; } .onglets::-webkit-scrollbar { display: none; } .onglets button { flex: none; white-space: nowrap; }
+  .choix-classe { flex-wrap: nowrap; } .choix-classe button { padding: 8px 13px; white-space: nowrap; }
+  .haut.large .qui { flex-basis: calc(100% + 32px); max-width: none; white-space: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; } .haut.large .qui::-webkit-scrollbar { display: none; }
+}
 
 /* ---------- les images (assets/vignettes.js) : une par notion, par série, par outil ----------
    .vg-tete : l'image en tête d'une carte ; .vg-mini : la petite image d'une ligne (base des deux : assets/vignettes.js) */
