@@ -13,9 +13,9 @@
   css.textContent = `
     .sip-bandeau{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;
       padding:7px 14px;font:14px/1.4 var(--f-body,system-ui,sans-serif);border-bottom:1px solid rgba(0,0,0,.08)}
-    .sip-bandeau.ok{background:#E7F4EC;color:#0D5A2C}
-    .sip-bandeau.ko{background:#FDECEA;color:#8A1C1C}
-    .sip-bandeau.ap{background:#E2E9F5;color:#1D3F7A}
+    .sip-bandeau.ok{background:var(--good-soft,#E7F4EC);color:var(--good,#0D5A2C)}
+    .sip-bandeau.ko{background:var(--bad-soft,#FDECEA);color:var(--bad,#8A1C1C)}
+    .sip-bandeau.ap{background:var(--accent-soft,#E2E9F5);color:var(--accent,#1D3F7A)}
     .sip-bandeau a{color:inherit;font-weight:700}
     .sip-toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:92vw;z-index:70;
       background:#16181B;color:#fff;padding:10px 16px;border-radius:6px;font:14px/1.4 var(--f-body,system-ui,sans-serif);

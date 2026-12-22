@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../assets/theme.js"></script>
+<script src="../assets/typo.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bac SI · entraînement</title>
 <style>
@@ -601,6 +602,20 @@ main.wrap{max-width:1160px;padding-block:20px 60px}
 .rcard .rface{font-size:1.3rem}.days i,.days28 i{border-radius:50%;font:600 .82rem var(--f-body)}.wk{border-radius:12px;padding:12px 16px}.wk.past{opacity:.75}.wk .ty{font:600 .86rem var(--f-body)}.wk .sn,.wk .dt{font-family:var(--f-body)}.agenda dt{font:600 .88rem var(--f-body)}.vac,.exam{border-left:0;padding-left:16px}
 body.playing main.wrap{max-width:1160px}
 @media (max-width:760px){.card{padding:17px 16px}.row{grid-template-columns:30px minmax(0,1fr)}.qbox{padding:17px 15px}main.wrap{padding-inline:14px}body.playing .haut{position:static}}
+/* les images (assets/vignettes.js) : une par notion, une en tête des grandes cartes */
+.c-h{display:grid;grid-template-columns:minmax(0,1fr) 176px;gap:6px 18px;align-items:start}.c-h>div{grid-column:1;grid-row:1;display:flex;flex-direction:column;gap:9px}.c-h .vg-tete{grid-column:2;border-radius:11px}
+.nds{list-style:none;margin:2px 0 6px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.nds li{display:flex;flex-direction:column;overflow:hidden;background:var(--paper);border:1px solid var(--rule);border-radius:14px}
+.nds li>div{display:flex;flex-direction:column;flex:1;gap:9px;padding:11px 14px 14px}.nds b{font-weight:600;line-height:1.25}.nds-b{display:flex;gap:7px;margin-top:auto}.nds-b .btn{flex:1;min-height:40px;font-size:.93rem;padding:.3rem .7rem}
+.row.im{grid-template-columns:92px minmax(0,1.5fr) minmax(140px,1fr) auto;padding:8px 14px 8px 9px}.row .vg-mini{border-radius:9px}.row.im .dm::before{display:none}
+.n-tete{display:grid;grid-template-columns:300px minmax(0,1fr);gap:6px 24px;align-items:center;margin:0 0 16px;overflow:hidden;background:var(--paper);border:1px solid var(--rule);border-radius:16px}
+.n-tete h1{font:700 2.1rem/1.05 var(--f-disp);margin:0 0 6px}.n-tete p{margin:0;color:var(--ink-2)}.n-tete>div{padding:16px 22px 16px 0}
+@media (max-width:760px){.row.im{grid-template-columns:78px minmax(0,1fr);align-items:start}.row.im .vg-mini{margin-top:3px}}
+@media (max-width:560px){.c-h{display:flow-root}.c-h>div{display:block}.c-h>div>*+*{margin-top:9px}.c-h .vg-tete{float:right;width:122px;margin:0 0 6px 12px}
+.seg.scope{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.seg.scope span{display:grid;place-content:center;height:100%;padding:.45rem .3rem;font-size:.86rem;line-height:1.3;text-align:center}.prep .btn.off{justify-content:flex-start}
+.nds{gap:9px}.nds li{display:grid;grid-template-columns:118px minmax(0,1fr)}.nds .vg-tete{display:grid;align-items:center;height:100%}.nds li>div{padding:10px 12px}
+.n-tete{grid-template-columns:minmax(0,1fr)}.n-tete h1{font-size:1.6rem}.n-tete>div{padding:4px 16px 16px}}
+@media print{.vg-tete,.vg-mini{display:none}}
 </style>
 </head>
 <body>
@@ -617,6 +632,7 @@ body.playing main.wrap{max-width:1160px}
 <header class="haut"><div class="haut-in"><a class="logo" href="../index.html#/tableau"><img class="logo-img" src="../assets/logo-papara.svg" alt="Lycée Tuianu Le Gayic, Papara" width="60" height="48"><span class="logo-txt"><span class="logo-ey">Lycée Tuianu Le Gayic · Papara</span><span class="logo-nom">SI <em>Papara</em></span></span></a><div class="qui"></div></div></header>
 <script src="../assets/menu.js"></script>
 <script src="../assets/decor.js"></script>
+<script src="../assets/vignettes.js"></script>
 
 
 <main class="wrap" id="app"></main>
@@ -1605,6 +1621,16 @@ let st=null;
 window.__bacsi=()=>st;
 
 
+/* ---------- images (assets/vignettes.js) : tête d'une carte, petite image d'une ligne ; rien si la banque d'images n'est pas là ---------- */
+const vgT=id=>window.SIP&&SIP.vignette?SIP.vignette.tete(id):"", vgM=id=>window.SIP&&SIP.vignette?SIP.vignette.ligne(id):"";
+/* le haut d'une carte de l'accueil : le texte à gauche, l'image à droite */
+const carteTete=(img,h)=>{ const v=vgT(img); return v?`<div class="c-h">${v}<div>${h}</div></div>`:h; };
+/* les notions d'un DS en images : la fiche du site, puis la série */
+function notionsDS(L){
+  if(!L.length) return "";
+  if(!vgT(L[0].id)) return `<p class="lbl2">${esc(L.map(n=>n.lab).join(" ; "))}</p>`;
+  return `<ul class="nds">${L.map(n=>`<li>${vgT(n.id)}<div><b>${esc(n.lab)}</b><span class="nds-b"><a class="btn" href="../index.html#/fiche/${n.id}" aria-label="Fiche : ${esc(n.lab)}">Fiche</a>${isAvail(n.id)?`<button class="btn" type="button" data-n="${n.id}" aria-label="Série : ${esc(n.lab)}">Série</button>`:""}</span></div></li>`).join("")}</ul>`;
+}
 /* ---------- accueil ---------- */
 const BANDS=[
   {min:80,t:"Presque toujours",d:"Tombent dans au moins 8 sujets sur 10 : à maîtriser en priorité."},
@@ -1647,7 +1673,7 @@ function weekCard(){
   if(w){ title=w.titre; body=weekBody(w)+agenda(w,!!cur&&cur.s===w.s,false); }
   const after=vac?next:(w?WEEKS.find(x=>x.s===w.s+1):null);
   const ids=weekIds(w).filter(isAvail);
-  return `<section class="card week" aria-labelledby="wk-t"><div class="eyebrow">${eb}</div><h2 id="wk-t">${esc(title)}</h2>${body}
+  return `<section class="card week" aria-labelledby="wk-t">${carteTete(vac?"vacances":w&&(w.notions||[])[0]||"hebdo",`<div class="eyebrow">${eb}</div><h2 id="wk-t">${esc(title)}</h2>${vac?body:""}`)}${vac?"":body}
     <div class="card-act">${ids.length?`<button class="btn primary" type="button" data-p="semaine">Parcours de la semaine</button>`:""}<button class="btn" type="button" id="see-plan">Tout le planning</button></div>
     ${after?`<p class="nxt">${vac?"Reprise":"Semaine suivante"} : <b>semaine ${after.s}</b> · ${esc(after.titre)} · ${fD(after.d0)}</p>`:""}</section>`;
 }
@@ -1676,8 +1702,8 @@ function parcoursCard(){
   const sc=curScope(), counts={ok:0,mid:0,ko:0,ne:0};
   const strip=avail.map(r=>{ const v=mastery(r.id), s=mState(v); counts[s]++; return `<i data-s="${s}" title="n° ${r.rank} · ${esc(r.lab)} : ${MLAB[s]}${v!=null?" ("+pct(v)+")":""}"></i>`; }).join("");
   const opts=Object.keys(SCOPES).map(k=>{ const n=scopeIds(k).length; return `<label${n?"":' class="dis"'}><input type="radio" name="scope" value="${k}"${k===sc?" checked":""}${n?"":" disabled"}><span>${SCOPES[k]} <em>${n}</em></span></label>`; }).join("");
-  return `<section class="card parc" aria-labelledby="pc-t"><h2 id="pc-t">Mon parcours</h2>
-    <p>Dix questions sur les notions que tu maîtrises le moins et qui tombent le plus. Une question ratée revient plus loin, avec d'autres valeurs.</p>
+  return `<section class="card parc" aria-labelledby="pc-t">${carteTete("parcours",`<h2 id="pc-t">Mon parcours</h2>
+    <p>Dix questions sur les notions que tu maîtrises le moins et qui tombent le plus. Une question ratée revient plus loin, avec d'autres valeurs.</p>`)}
     <div class="seg scope" role="radiogroup" aria-label="Notions du parcours">${opts}</div>
     <div class="bande"><div class="strip" aria-label="Carte de maîtrise des notions disponibles">${strip}</div>
     <div class="legend"><span data-s="ok">${counts.ok} maîtrisée${counts.ok>1?"s":""}</span><span data-s="mid">${counts.mid} en cours</span><span data-s="ko">${counts.ko} à retravailler</span><span data-s="ne">${counts.ne} non évaluée${counts.ne>1?"s":""}</span></div></div>
@@ -1712,8 +1738,9 @@ function home(){
     rows.forEach(r=>{
       const M=keysOf(r.id).length?MODULES[r.id]:null, bo=M?bestOf(r.id):null, v=M?mastery(r.id):null, s=mState(v);
       const act=M?`${bo!=null?`<span class="best">meilleure <b>${bo}/20</b></span>`:""}<button class="btn primary" type="button" data-n="${r.id}">${M.series.length>1?`${M.series.length} séries`:"S'entraîner"}</button>`:`<span class="soon">bientôt</span>`;
-      h+=`<div class="row${M?"":" off"}" style="--dc:var(--c-${r.dom})"><span class="rk">${r.rank}</span>
-        <div><div class="nm">${esc(r.lab)}</div><div class="dm">${DOM[r.dom]}${M&&reserve(r.id)?` · ${reserve(r.id)} questions en réserve`:""}${M&&v!=null?`<span class="mb" data-s="${s}">${MLAB[s]} · ${pct(v)} · niv. ${curLevel(r.id)}</span>`:""}</div></div>
+      const im=vgM(r.id);
+      h+=`<div class="row${M?"":" off"}${im?" im":""}" style="--dc:var(--c-${r.dom})">${im||`<span class="rk">${r.rank}</span>`}
+        <div><div class="nm">${esc(r.lab)}</div><div class="dm">${im?`n° ${r.rank} · `:""}${DOM[r.dom]}${M&&reserve(r.id)?` · ${reserve(r.id)} questions en réserve`:""}${M&&v!=null?`<span class="mb" data-s="${s}">${MLAB[s]} · ${pct(v)} · niv. ${curLevel(r.id)}</span>`:""}</div></div>
         <div class="prob" title="Probabilité d'apparition"><div class="t"><i style="width:${r.p}%"></i></div><b>${r.p} %</b></div>
         <div class="act">${act}</div></div>`;
     });
@@ -1852,7 +1879,7 @@ function revCard(){
     :n?`<button class="btn primary big" type="button" id="rev-go">Réviser : ${n} fiche${n>1?"s":""}</button>`
     :`<button class="btn big" type="button" id="rev-go">${done?"Faite aujourd'hui ✓ · refaire 5 fiches au hasard":"Tout est à jour : 5 fiches au hasard"}</button>`;
   return `<section class="card rev" aria-labelledby="rv-t"><div class="rev-in">
-    <div><div class="eyebrow">Révision du jour · 5 à 10 minutes, tous les jours</div><h2 id="rv-t">${done&&!n?"Révision faite aujourd'hui":"Tes fiches du jour"}</h2>
+    <div>${carteTete("revision-jour",`<div class="eyebrow">Révision du jour · 5 à 10 minutes, tous les jours</div><h2 id="rv-t">${done&&!n?"Révision faite aujourd'hui":"Tes fiches du jour"}</h2>`)}
       <p>Une formule ou une fin de phrase est cachée : retrouve-la de tête, puis vérifie. Une fiche sue revient après 1, 2, 4, 7, 14 puis 30 jours. Au bout de deux mois de réussites, elle est ancrée dans ta mémoire à long terme.</p></div>
     <div class="rev-side"><div class="days" aria-label="Tes sept derniers jours de révision">${week}</div>
       <p class="rev-stats"><b>${s}</b> jour${s>1?"s":""} d'affilée · <b>${R_.anch}</b> fiche${R_.anch>1?"s":""} ancrée${R_.anch>1?"s":""} · ${R_.learn} en cours · ${R_.all.length-R_.anch-R_.learn} à découvrir</p>
@@ -1914,6 +1941,7 @@ function openNotion(id){
   const r=byId[id]; document.body.classList.remove("playing"); st=null;
   const v=mastery(id), s=mState(v);
   app.innerHTML=`<div class="crumb"><button class="btn" id="back" type="button">← Toutes les notions</button><span class="rk">n° ${r.rank}</span><b>${esc(r.lab)}</b><span class="soon">probabilité ${r.p} %</span>${v!=null?`<span class="mb" data-s="${s}">${MLAB[s]} · ${pct(v)}</span>`:""}</div>
+    ${vgT(id)?`<div class="n-tete">${vgT(id)}<div><h1>${esc(r.lab)}</h1><p>${DOM[r.dom]}. ${M.series.length} séries de 10 questions : vise 16/20, les valeurs changent à chaque essai.</p></div></div>`:""}
     <div class="levels">${M.series.map((se,k)=>{ const b=best(id,k), n=se.key?poolCount(se.key):se.b().length;
       return `<article class="lvl-card"><div class="top-row"><span class="lvl-n">Série ${k+1}</span><span class="best">${b==null?"pas encore faite":`meilleure note <b>${b}/20</b>`}</span></div><h2>${se.t}</h2><div class="meta">${n} questions tirées parmi ${se.key?poolSize(se.key):n} · valeurs au hasard</div><div><button class="btn primary" type="button" data-k="${k}">${b==null?"Commencer":"Recommencer"}</button></div></article>`; }).join("")}</div>
     <div class="sec-h"><h2>Fiche à relire</h2></div><div class="fiches">${ficheHTML(M.fiche)}</div>${ficheLien(id)}`;
@@ -2125,8 +2153,8 @@ function blancIds(){ const v=vuesIds(); return v.length>=3?v:avail.map(r=>r.id);
 function blancCard(){
   const ids=blancIds(), vues=vuesIds().length>=3, B=LS.get(JK,[]).filter(e=>e.k==="b"), last=B[B.length-1], top=B.length?Math.max(...B.map(e=>e.note)):null;
   if(!ids.length) return "";
-  return `<section class="card blanc" aria-labelledby="bl-t"><div class="bl-in"><div><h2 id="bl-t">Sujet blanc</h2>
-    <p>${BL_N} questions en ${BL_MIN} minutes sur ${vues?`les ${ids.length} notions déjà vues`:`${ids.length} notions`}, tirées selon leur fréquence au bac. Aucune correction avant la fin, tu peux revenir en arrière : comme le jour de l'écrit.</p></div>
+  return `<section class="card blanc" aria-labelledby="bl-t"><div class="bl-in"><div>${carteTete("sujet-blanc",`<h2 id="bl-t">Sujet blanc</h2>
+    <p>${BL_N} questions en ${BL_MIN} minutes sur ${vues?`les ${ids.length} notions déjà vues`:`${ids.length} notions`}, tirées selon leur fréquence au bac. Aucune correction avant la fin, tu peux revenir en arrière : comme le jour de l'écrit.</p>`)}</div>
     <div class="bl-side">${last?`<p class="rev-stats">Dernier : <b>${nf(last.note,1)}/20</b> le ${fDay(last.t)}${B.length>1?` · meilleur : <b>${nf(top,1)}/20</b>`:""}</p>`:""}
     <div class="card-act"><button class="btn primary big" type="button" id="bl-go">Commencer le sujet blanc</button></div></div></div></section>`;
 }
@@ -2354,7 +2382,7 @@ function prepCard(){
   const D=prepProchain(); if(!D) return "";
   const E=prepEtat(D), faits=E.filter(x=>x.ok).length;
   return `<section class="card prepc" aria-labelledby="pp-t"><h2 id="pp-t">Préparer le ${esc(D.ds)}</h2>
-    ${D.notions.length?`<p class="lbl2">${esc(D.notions.map(n=>n.lab).join(" ; "))}</p>`:""}
+    ${notionsDS(D.notions)}
     <p>${E.some(x=>x.defi)?(E.some(x=>x.defi&&x.blanc.defi_libre)?"Le défi est facultatif : le DS blanc question par question, pour voir le niveau du DS. Trois":"D'abord le défi : le DS blanc question par question, pour voir le niveau du DS. Puis trois"):"Trois"} étapes dans l'ordre, chacune validée à ${PREP_SEUIL}/20 ouvre la suivante${E.some(x=>x.revanche)?", puis la revanche en conditions de DS":""}. Les valeurs changent à chaque essai ; recommence autant de fois qu'il faut, jusqu'à 6 h le jour du DS.</p>
     ${prepListe(D,E)}
     <p class="fine">${faits} / ${E.length} étape${E.length>1?"s":""} validée${faits>1?"s":""} sur cet appareil${window.SIP&&SIP.session&&SIP.session.get()?" · le détail transmis au professeur est sur <a href=\"../index.html#/tableau\">ton espace</a>":""}.</p></section>`;
@@ -2365,12 +2393,12 @@ function prepView(id){
   const E=prepEtat(D), faits=E.filter(x=>x.ok).length, passe=!!(D.echeance&&Date.parse(D.echeance)<=Date.now());
   app.innerHTML=`<div class="crumb"><button class="btn" id="back" type="button">← Accueil</button><b>${passe?"Revoir":"Préparer"} le ${esc(D.ds)}</b><span class="soon">${fDS(D.date)}</span></div>
     <section class="card prepc"><div class="eyebrow">${passe?"DS passé":"Prochain DS"} · ${fDS(D.date)}</div><h2>${passe?"Revoir":"Préparer"} le ${esc(D.ds)}</h2>
-    ${D.notions.length?`<p class="lbl2">${esc(D.notions.map(n=>n.lab).join(" · "))}</p>`:""}
+    ${notionsDS(D.notions)}
     <p>${passe?"Le DS est passé : refais les étapes pour revoir ce que tu n'as pas compris. Elles ne comptent plus pour la validation des notions. ":""}${E.some(x=>x.defi)?(E.some(x=>x.defi&&x.blanc.defi_libre)?"Le défi est facultatif : le DS blanc question par question ; après chaque question ratée, il te dit quelle étape la travaille. Trois":"D'abord le défi : le DS blanc question par question ; après chaque question ratée, il te dit quelle étape la travaille. Puis trois"):"Trois"} étapes dans l'ordre : chacune, validée à ${PREP_SEUIL}/20, ouvre la suivante${E.some(x=>x.revanche)?", puis la revanche, le DS blanc en conditions de DS":""}. On part de 20, −2 par erreur ; les valeurs changent à chaque essai.</p>
     ${prepListe(D,E)}
     <p class="fine">${faits} / ${E.length} validée${faits>1?"s":""} sur cet appareil.</p></section>
     ${D.notions.some(n=>MODULES[n.id]&&MODULES[n.id].fiche)?`<div class="sec-h"><h2>Fiches à relire</h2></div><div class="fiches">${D.notions.filter(n=>MODULES[n.id]&&MODULES[n.id].fiche).map(n=>`<div>${ficheHTML(MODULES[n.id].fiche)}${ficheLien(n.id)}</div>`).join("")}</div>`:""}`;
-  $("#back").onclick=home; prepBind(app); window.scrollTo({top:0});
+  $("#back").onclick=home; prepBind(app); app.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>openNotion(b.dataset.n)); window.scrollTo({top:0});
 }
 function endPrep(){
   const {D,e,k}=st.prep, note=st.note, errs=st.res.filter(r=>!r.ok), ok=note>=PREP_SEUIL;

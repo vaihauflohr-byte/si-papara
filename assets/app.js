@@ -88,8 +88,6 @@
   // les images (assets/vignettes.js, chargées avec le contenu de la classe) : en tête d'une carte, ou petite, au début d'une ligne ;
   // une par notion du bac, par série, par outil. Sans elles, la carte garde son texte et son icône.
   const vue = (id) => (SIP.vignette ? SIP.vignette.tete(id) : ""), vueMini = (id) => (SIP.vignette ? SIP.vignette.ligne(id) : "");
-  // pas de « : » ni de « ; » seul au début d'une ligne
-  const insec = (t) => String(t || "").replace(/ ([:;!?»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
   function vueAccueil() {
     const porte = (id, nom, txt) => `<a class="porte" data-classe="${id}" href="#/connexion/${id}"><span class="porte-img">${decor(id)}</span><span class="porte-t"><b>${nom}</b><span>${txt}</span></span></a>`;
     const bts = (an, txt) => `<div class="porte bts" data-classe="BTS${an}"><span class="porte-img">${decor("BTS" + an)}</span><div class="porte-t"><b>BTS Électrotechnique ${an}<sup>${an === 1 ? "re" : "e"}</sup> année</b><span>${txt}</span>
@@ -325,7 +323,7 @@
   // o.vg : son image (assets/vignettes.js) ; à défaut, son icône o.ic
   const tuileOutil = (o) => { const v = o.vg ? vue(o.vg) : ""; return `<a class="outil${v ? " a-img" : ""}${o.etat ? " " + o.etat : ""}" href="${o.href}"${o.id ? ` id="${o.id}"` : ""}>
       ${v || `<span class="outil-ic${o.t ? " " + o.t : ""}" aria-hidden="true"><svg viewBox="0 0 24 24">${IC[o.ic]}</svg></span>`}
-      ${o.sur ? `<span class="outil-sur">${o.sur}</span>` : ""}<b>${o.titre}</b><span class="discret"${o.idTxt ? ` id="${o.idTxt}"` : ""}>${insec(o.sous)}</span>
+      ${o.sur ? `<span class="outil-sur">${o.sur}</span>` : ""}<b>${o.titre}</b><span class="discret"${o.idTxt ? ` id="${o.idTxt}"` : ""}>${o.sous}</span>
       ${o.info ? `<span class="outil-etat">${o.info}</span>` : ""}</a>`; };
   const optionDe = (n) => (/-(STI|ADM)$/.exec(n || "") || [])[1] || "";
   const modulesRevision = (n) => (/^BTS2-/.test(n || "") ? SIP.modulesDu("BTS1-" + optionDe(n)).filter((m) => !m.niveaux.includes(n)) : []);
@@ -855,7 +853,7 @@
     $app.innerHTML = `<p class="no-print"><a href="${connecte ? "#/fiches-bac" : "#/"}">← ${connecte ? "Toutes les fiches" : "Accueil"}</a></p>
       <div class="print-tete"><img src="assets/logo-papara.svg" alt="" width="54" height="43"><div><div class="eyebrow">Lycée Tuianu Le Gayic · Papara · Terminale SI · fiche de révision${ds}</div><b>${esc(F.titre)}</b></div></div>
       <div class="fiche-bac-tete${vue(id) ? " a-img" : ""} no-print">
-        <div><h1>${insec(esc(F.titre))}</h1><p class="fiche-pour">${pour}</p>${F.sous ? `<p class="discret">${insec(esc(F.sous))}</p>` : ""}</div>${vue(id)}
+        <div><h1>${esc(F.titre)}</h1><p class="fiche-pour">${pour}</p>${F.sous ? `<p class="discret">${esc(F.sous)}</p>` : ""}</div>${vue(id)}
         <div class="fiche-bac-actions">${coursBac(id) ? `<a class="btn sec" href="#/cours/${id}">Le cours</a>` : ""}${n && n.enLigne ? `<a class="btn" href="${PAGE_BAC}#n=${id}">S'entraîner sur cette notion</a>` : ""}${anim && SIP.OBSERVE && SIP.OBSERVE.nb(id) ? `<button class="btn sec" type="button" id="go-obs">Observe et réponds <span class="discret">${SIP.OBSERVE.nb(id)} questions</span></button>` : anim ? `<button class="btn sec" type="button" id="go-obs">Comprendre en manipulant</button>` : ""}<button class="btn sec" type="button" id="imp">Imprimer</button></div>
       </div>
       <article class="fiche fiche-bac">${F.html}</article>
@@ -931,8 +929,8 @@
       <h1>Les cours</h1>
       <p class="discret">Les cours présentés en classe, écran par écran : relis-les avant la fiche et la série. Chaque cours commence par « pourquoi », avance une idée à la fois, et finit par les pièges qui coûtent des points au DS.</p>
       ${groupes.map((g) => `<h2>${esc(g.ds || "Hors DS")} <span class="discret">${g.date ? jourLong(g.date) : ""}</span></h2>
-        <div class="nv cours">${g.l.map((n) => { const C = coursBac(n.id); return `<a class="nv-c" href="#/cours/${n.id}">${vue(n.id)}<span class="nv-t"><span><b>${insec(esc(C.titre))}</b>
-          <span class="discret">${insec(esc(C.sous || n.lab))}</span></span><span class="suite">${C.ecrans.length} écrans</span></span></a>`; }).join("")}</div>`).join("")}`;
+        <div class="nv cours">${g.l.map((n) => { const C = coursBac(n.id); return `<a class="nv-c" href="#/cours/${n.id}">${vue(n.id)}<span class="nv-t"><span><b>${esc(C.titre)}</b>
+          <span class="discret">${esc(C.sous || n.lab)}</span></span><span class="suite">${C.ecrans.length} écrans</span></span></a>`; }).join("")}</div>`).join("")}`;
   }
   function vueCours(id, mode) {
     if (PROJ) { document.removeEventListener("keydown", PROJ); PROJ = null; }
@@ -977,7 +975,7 @@
       $app.innerHTML = `<p class="no-print"><a href="${connecte ? "#/tableau" : "#/"}">← ${connecte ? "Tableau de bord" : "Accueil"}</a></p>
         <div class="print-tete"><img src="assets/logo-papara.svg" alt="" width="54" height="43"><div><div class="eyebrow">Lycée Tuianu Le Gayic · Papara · Terminale SI · cours${ds}</div><b>${esc(C.titre)}</b></div></div>
         <div class="fiche-bac-tete${vue(id) ? " a-img" : ""} no-print">
-          <div><h1>${insec(esc(C.titre))}</h1><p class="fiche-pour">${pour}</p>${C.sous ? `<p class="discret">${insec(esc(C.sous))}</p>` : ""}</div>${vue(id)}
+          <div><h1>${esc(C.titre)}</h1><p class="fiche-pour">${pour}</p>${C.sous ? `<p class="discret">${esc(C.sous)}</p>` : ""}</div>${vue(id)}
           <div class="fiche-bac-actions"><a class="btn" href="#/cours/${id}/projeter">Projeter</a>${liens}<button class="btn sec" type="button" id="imp">Imprimer</button></div>
         </div>
         ${C.objectifs ? `<div class="carte cours-obj"><h2>Ce que tu dois savoir faire au DS</h2><ul>${C.objectifs.map((o) => `<li>${o}</li>`).join("")}</ul></div>` : ""}

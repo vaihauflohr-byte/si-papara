@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../assets/theme.js"></script>
+<script src="../assets/typo.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Robots · programmer ton robot</title>
 <meta name="theme-color" content="#1d3f7a">
@@ -103,7 +104,9 @@ body.rb-plein #editeur{display:block}
 <style>
 .rb-choix{grid-template-columns:repeat(5,minmax(0,1fr))}.rb-carte{padding:12px 14px 14px;justify-content:flex-start}.rb-carte svg{max-width:210px}
 @media (max-width:1000px){.rb-choix{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:640px){.rb-choix{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.rb-carte{padding:8px 10px 12px;text-align:center}.rb-carte b{font-size:1.15rem}.rb-carte .discret{display:none}.rb-carte[aria-pressed="true"]{grid-column:1/-1}.rb-carte[aria-pressed="true"] .discret{display:block}}
+.rb-act.im{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.rb-act.im .carte{overflow:hidden;padding:0 16px 16px}.rb-act.im .vg-tete{margin:0 -16px 5px}   /* l'image de chaque activité (assets/vignettes.js) */
+@media (max-width:1000px){.rb-act.im{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.rb-choix{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.rb-carte{padding:8px 10px 12px;text-align:center}.rb-carte b{font-size:1.15rem}.rb-carte .discret{display:none}.rb-carte[aria-pressed="true"]{grid-column:1/-1}.rb-carte[aria-pressed="true"] .discret{display:block}.rb-act.im{gap:10px}.rb-act.im .carte{padding:0 12px 13px}.rb-act.im .vg-tete{margin:0 -12px 3px}.rb-act.im .carte b{font-size:1.16rem}.rb-act.im .carte .discret{font-size:.86rem;line-height:1.4}}
 </style>
 </head>
 <body>
@@ -113,6 +116,7 @@ body.rb-plein #editeur{display:block}
 </div></header>
 <script src="../assets/menu.js"></script>
 <script src="../assets/decor.js"></script>
+<script src="../assets/vignettes.js"></script>
 
 <main id="choix">
   <section class="une"><div class="une-txt"><h1>Programmer ton robot</h1>

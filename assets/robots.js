@@ -294,15 +294,18 @@
       afficherChoix();
     });
     const R = ROBOTS[robotChoisi];
+    // l'image de chaque activité (assets/vignettes.js) ; sans la banque d'images, la carte reste en texte
+    const vue = (a) => (SIP.vignette ? SIP.vignette.tete({ sumo: "tuto-sumo", libre: "robot-libre", telecommande: "telecommande", test: "robot-test" }[a]) : "");
+    $("activites").classList.toggle("im", !!vue("sumo"));
     $("activites").innerHTML = (R.activites || Object.keys(ACTIVITES)).map((a) => {
       const A = ACTIVITES[a];
-      if (A.fixe) return `<div class="carte"><b>${esc(A.nom)}</b><span class="discret">${esc(R.descTest || A.desc)}</span>
+      if (A.fixe) return `<div class="carte">${vue(a)}<b>${esc(A.nom)}</b><span class="discret">${esc(R.descTest || A.desc)}</span>
         <span class="rb-btns"><a class="btn sec" href="#${robotChoisi}/${a}">${esc(A.ouvrir)}</a></span></div>`;
       const g = lireGarde(robotChoisi, a), d = distants && distants[robotChoisi + ":" + a];
       const inv = s && !s.apercu ? lireCle(PREFIXE + "invite:" + robotChoisi + ":" + a) : null;
       const garde = d ? `✓ Ton programme est sur ton compte (${esc(heure(d))}) : tu le retrouves sur n'importe quel poste.`
         : g ? `✓ Ton programme est gardé ici (${esc(heure(g.quand))})${cpt && g.sale ? ", il partira sur ton compte à l'ouverture" : ""}.` : "";
-      return `<div class="carte"><b>${esc(A.nom)}</b><span class="discret">${esc(A.desc)}</span>
+      return `<div class="carte">${vue(a)}<b>${esc(A.nom)}</b><span class="discret">${esc(A.desc)}</span>
         ${garde ? `<span class="rb-garde">${garde}</span>` : ""}
         ${inv ? `<span class="discret">Un programme a été fait sur cet appareil sans être connecté (${esc(heure(inv.quand))}). <button type="button" class="btn-lien" data-inv="${a}">C'est le mien : le reprendre</button></span>` : ""}
         <span class="rb-btns"><a class="btn" href="#${robotChoisi}/${a}">${g || d ? "Reprendre" : esc(A.ouvrir)}</a>

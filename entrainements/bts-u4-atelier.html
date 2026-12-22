@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../assets/theme.js"></script>
+<script src="../assets/typo.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BTS Électrotechnique · U4 · Atelier documents</title>
 <meta name="description" content="Atelier E4 (U4) du BTS Électrotechnique : lire le dossier ressources sur les vraies pages des annales et répondre sur le document réponse.">
@@ -80,7 +81,8 @@ main{max-width:1280px;margin:0 auto;padding:18px 16px 70px}
 .niv a{display:flex;flex-direction:column;align-items:flex-start;min-width:118px}
 .niv a small{font-weight:400;color:var(--ink-3);font-size:.75rem}
 .btn.plein small{color:inherit;opacity:.85}
-@media (max-width:760px){.fam{grid-template-columns:1fr}}
+.fam.im{grid-template-columns:230px minmax(0,1fr) auto;gap:8px 20px;padding:0 20px 0 0;overflow:hidden}.fam.im>.vg-tete{display:grid;align-items:center;height:100%}.fam.im>div{padding:16px 0}
+@media (max-width:760px){.fam{grid-template-columns:1fr}.fam.im{grid-template-columns:118px minmax(0,1fr);gap:0 14px;padding:0 14px 0 0}.fam.im>div{padding:12px 0 8px}.fam.im>.niv{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 0 14px 14px}.fam.im .niv a{min-width:0;padding:8px 9px;line-height:1.25}}
 .at-tete{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:10px}
 .at-tete h1{margin:0;font-size:clamp(1.3rem,3vw,1.9rem)}
 .at-prog{margin-left:auto;font-family:var(--f-mono);font-size:.9rem;color:var(--ink-2)}
@@ -154,6 +156,7 @@ main{max-width:1280px;margin:0 auto;padding:18px 16px 70px}
 <script src="../assets/menu.js"></script>
 <main id="app"></main>
 
+<script src="../assets/vignettes.js"></script>
 <script src="e4/atelier.js"></script>
 <!-- site SI Papara : connexion de l'élève et envoi des résultats au professeur (ignoré si la page est ouverte seule) -->
 <script src="../config.js" onerror="void 0"></script>
@@ -176,6 +179,9 @@ const sess = () => { try { return window.SIP && SIP.session && SIP.session.get()
 const CLE_BEST = () => "u4atelier:" + ((sess() || {}).nom || "local");
 const famDe = (id) => A.FAMILLES.find((f) => f.id === id);
 
+const vgT = (id) => (window.SIP && SIP.vignette ? SIP.vignette.tete(id) : "");          // l'image d'une famille (assets/vignettes.js)
+const IMG_FAM = { sections: "e4-cables", ks: "e4-bilan", calibres: "e4-protections", lmax: "slt" };
+
 /* ---------- accueil ---------- */
 function accueil() {
   const best = lire(CLE_BEST()) || {};
@@ -187,7 +193,7 @@ function accueil() {
       <div><b>2 · Je trouve le tableau</b>Par son titre : le DRES est rangé par documents et chaque tableau a un nom.</div>
       <div><b>3 · Ligne, puis colonne</b>Je lis au croisement, sans sauter de ligne, et je reporte la valeur avec son unité.</div>
     </div>
-    <div class="fams">${A.FAMILLES.map((f) => `<section class="carte fam"><div><div class="eyebrow">${esc(f.doc)}</div><h3>${esc(f.titre)}</h3><p class="discret" style="margin:0">${esc(f.resume)}</p></div>
+    <div class="fams">${A.FAMILLES.map((f) => `<section class="carte fam${vgT(IMG_FAM[f.id]) ? " im" : ""}">${vgT(IMG_FAM[f.id])}<div><div class="eyebrow">${esc(f.doc)}</div><h3>${esc(f.titre)}</h3><p class="discret" style="margin:0">${esc(f.resume)}</p></div>
       <div class="niv">${A.NIVEAUX.map((n) => { const b = best[f.id + "-" + n.n]; return `<a class="btn ${n.n === 1 ? "plein" : ""}" href="#${f.id}/${n.n}" title="${esc(n.resume)}">Niveau ${n.n}<small>${esc(n.titre)}${b != null ? ` · meilleur ${nf(b, 1)}/20` : ""}</small></a>`; }).join("")}</div></section>`).join("")}</div>
     <p class="discret" style="margin-top:16px">${A.NIVEAUX.map((n) => `<b>Niveau ${n.n}</b> · ${esc(n.resume)}`).join("<br>")}</p>`;
 }

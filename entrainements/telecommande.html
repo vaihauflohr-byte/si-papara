@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../assets/theme.js"></script>
+<script src="../assets/typo.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Télécommande · piloter ton robot avec le téléphone</title>
 <meta name="theme-color" content="#1d3f7a">
@@ -24,6 +25,7 @@ main.tc{max-width:760px;padding-top:14px}
 .tc-choix{margin:0 0 12px;padding:12px;background:var(--paper);border:1px solid var(--rule);border-radius:14px}
 .tc-choix-titre{font-weight:600;margin:0 0 8px}
 .tc-choix-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.tc-choix-liste>p{grid-column:1/-1;margin:0}   /* « Aucun relais ouvert… » : sur toute la largeur, pas dans une case de robot */
 .tc-robot{appearance:none;font:inherit;text-align:left;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:12px;
   border:2px solid var(--accent);background:var(--accent-soft);color:var(--ink);cursor:pointer;min-height:64px}
 .tc-robot b{font:700 1.35rem var(--f-mono)} .tc-robot span{font-size:.82rem;color:var(--ink-2)}
@@ -84,7 +86,10 @@ body.tc-edition .tc-zone{outline:2px dashed var(--accent);outline-offset:3px}
 .tc-aide summary{cursor:pointer;font-family:var(--f-disp);font-weight:700;font-size:1.05rem}
 .tc-aide li{margin:4px 0}
 .tc-aide table{border-collapse:collapse;font-size:.9rem;margin:6px 0}
-.tc-aide td,.tc-aide th{border-bottom:1px solid var(--rule-2);padding:5px 8px;text-align:left;vertical-align:top}
+.tc-aide td,.tc-aide th{border-bottom:1px solid var(--rule-2);padding:5px 8px;text-align:left;vertical-align:top;white-space:normal}
+.tc-pas{list-style:none;margin:10px 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.tc-pas li{margin:0;font-size:.95rem;line-height:1.45}.tc-pas .n{margin-right:3px;color:var(--accent)}.tc-pas .vg-tete{border-radius:11px;margin:0 0 8px}
+@media (max-width:600px){.tc-pas{grid-template-columns:minmax(0,1fr);gap:11px}.tc-pas .vg-tete{float:left;width:118px;margin:3px 12px 2px 0}.tc-pas li{overflow:hidden}}
 .tc-bloc{display:inline-block;padding:1px 7px;border-radius:5px;background:#1e6fd9;color:#fff;font-size:.86rem;font-weight:600}
 @media (max-width:600px){ .haut .logo-txt{display:none} .tc-tete h1{font-size:1.45rem} }
 </style>
@@ -153,12 +158,12 @@ body.tc-edition .tc-zone{outline:2px dashed var(--accent);outline-offset:3px}
   <div class="tc-aide">
     <details open>
       <summary>Comment ça marche</summary>
-      <ol>
-        <li>Sur la page <a href="robots.html">Programmer ton robot</a>, choisis ton robot (Keyestudio, Maqueen ou Mecanum), puis l'activité
+      <ol class="tc-pas">
+        <li data-vue="robots"><b class="n">1.</b> Sur la page <a href="robots.html">Programmer ton robot</a>, choisis ton robot (Keyestudio, Maqueen ou Mecanum), puis l'activité
           <b>Télécommande</b>, et envoie le programme au robot. Allume-le : il fait défiler son <b>nom</b> (5 lettres, par exemple « zogev »).</li>
-        <li>Le professeur ouvre la page <b>Relais</b> sur l'ordinateur de la salle, avec la micro:bit relais branchée.</li>
-        <li>Ici : touche le nom de ton robot. Une coche s'affiche sur le robot.</li>
-        <li>Pilote ! Si ton téléphone se tait (veille, réseau perdu), le robot s'arrête de lui-même.</li>
+        <li data-vue="relais"><b class="n">2.</b> Le professeur ouvre la page <b>Relais</b> sur l'ordinateur de la salle, avec la micro:bit relais branchée.</li>
+        <li data-vue="telecommande"><b class="n">3.</b> Ici : touche le nom de ton robot (une coche s'affiche dessus), puis pilote ! Si ton téléphone se tait (veille, réseau perdu),
+          le robot s'arrête de lui-même.</li>
       </ol>
       <p class="discret">N'importe quel téléphone (iPhone, Android) ou ordinateur, dans l'appli SI Papara ou un navigateur : rien à installer.
         Sur un ordinateur : les flèches pilotent, la barre d'espace arrête, les touches A B C D et 1 à 8 appuient sur les boutons.</p>
@@ -191,6 +196,8 @@ body.tc-edition .tc-zone{outline:2px dashed var(--accent);outline-offset:3px}
   if (window.SIP_CONFIG && SIP_CONFIG.supabaseUrl && SIP_CONFIG.supabaseAnonKey)
     document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');
 </script>
+<script src="../assets/vignettes.js"></script>
+<script>if (window.SIP && SIP.vignette) document.querySelectorAll(".tc-pas [data-vue]").forEach(function (li) { li.insertAdjacentHTML("afterbegin", SIP.vignette.tete(li.dataset.vue)); });</script>
 <script src="../assets/qrcode.js"></script>
 <script src="../assets/telecommande.js"></script>
 </body>

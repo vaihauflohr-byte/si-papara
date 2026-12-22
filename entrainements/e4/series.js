@@ -152,6 +152,8 @@
   };
   const maitrise = (id) => { const b = lireMeilleurs(), x = [b[id], b["a:" + id]].filter((v) => v && v.note >= 0).map((v) => v.note); return x.length ? Math.max(...x) : null; };
   E4.poidsCible = (id) => { const P = E4.probabilites(), x = P && P.L.find((k) => k.id === id); if (!x) return 0; const m = maitrise(id); return x.part * (0.25 + (m == null ? 1 : Math.max(0, 1 - m / 20))); };
+  // les images (assets/vignettes.js), posées avec les mêmes aides que l'accueil de la page (bts-e4.html, E4.images)
+  const IM = () => E4.images || { vgT: () => "", vgM: () => "", sujet: () => "", etude: () => "" };
   function vuePronostic(app) {
     const P = E4.probabilites();
     if (!P) { app.innerHTML = `<p>La carte des sujets n'est pas chargée : recharge la page.</p><p><a href="#/">← Accueil E4</a></p>`; return; }
@@ -164,14 +166,14 @@
       <h1>Ce qui peut tomber à l'épreuve E4</h1>
       <p style="max-width:880px">Calculé sur les <b>${P.sujets} sujets 2022-2026</b> : une notion qui revient dans presque tous les sujets a de fortes chances de tomber encore. Les sujets ${P.rec} et après <b>comptent double</b>, parce qu'ils ressemblent plus au prochain.</p>
       <p class="discret" style="max-width:880px">Ce n'est pas une certitude : on n'affiche jamais 0 % ni 100 %, et un sujet peut toujours surprendre. Commence par le haut du tableau, sans faire d'impasse totale.</p>
-      <div class="grille2" style="margin-top:14px">
-        <div class="carte serie-hero" style="border-color:var(--accent)">
+      <div class="grille2 deux" style="margin-top:14px">
+        <div class="carte im serie-hero" style="border-color:var(--accent)">${IM().vgT("pronostic")}
           <div class="eyebrow">Entraînement ciblé · 12 questions</div>
           <h3 style="margin-top:4px">Les questions tombent selon leurs chances, et plus souvent sur tes points faibles</h3>
           <p class="discret">Chaque question est tirée selon la place de sa notion dans les sujets, et revient plus souvent si ta meilleure note sur cette notion est basse, ou si tu ne l'as jamais travaillée. Pas de limite de temps ; note sur 20, transmise au professeur.</p>
           <div class="actions"><a class="btn plein" href="#/cible">Démarrer l'entraînement ciblé</a>${cb ? `<span class="discret">Meilleur : <b>${nf(cb.note, 1)} / 20</b> · ${cb.n} essai${cb.n > 1 ? "s" : ""}</span>` : ""}</div>
         </div>
-        <div class="carte">
+        <div class="carte im">${IM().vgT("parcours")}
           <div class="eyebrow">Tes priorités</div><h3 style="margin-top:4px">Probable, et pas encore maîtrisé</h3>
           ${top.length ? `<ol class="prio-e4">${top.map((x) => { const m = maitrise(x.id); return `<li><a href="#/serie/${x.id}"><b>${esc(x.nom)}</b></a> <span class="discret">· ${pct(x.proba)} % de chances · ${m == null ? "jamais travaillée" : "ton meilleur : " + nf(m, 1) + " / 20"}</span></li>`; }).join("")}</ol>`
             : `<p class="discret">Toutes les notions probables sont à 16 / 20 ou plus dans tes séries. Garde la main avec l'entraînement ciblé et l'épreuve express.</p>`}
@@ -180,7 +182,7 @@
       <h2>Notion par notion <span class="discret" style="font-family:var(--f-body);font-weight:400;text-transform:none;font-size:.88rem">de la plus probable à la moins probable</span></h2>
       <div class="carte" style="padding:8px 14px"><table class="t-series t-proba"><thead><tr><th>Notion</th><th style="width:32%">Chances qu'elle tombe</th><th class="num c-q">Questions attendues</th><th class="num">Mon meilleur</th><th></th></tr></thead><tbody>
       ${L.map((x) => { const m = maitrise(x.id), ok = m != null && m >= 16;
-        return `<tr><td><b>${esc(x.nom)}</b><br><span class="discret">${esc(x.desc || "")}</span></td>
+        return `<tr><td${IM().vgM(x.id) ? ' class="n-im"' : ""}>${IM().vgM(x.id)}<b>${esc(x.nom)}</b><br><span class="discret">${esc(x.desc || "")}</span></td>
           <td><div class="barre"><span style="width:${pct(x.proba)}%"></span></div><span class="discret"><b>${pct(x.proba)} %</b> · dans ${x.sujets} sujet${x.sujets > 1 ? "s" : ""} sur ${x.total}${x.nbRecents ? `, dont ${x.recents} sur ${x.nbRecents} depuis ${P.rec}` : ""}</span></td>
           <td class="num c-q">${attendu(x.attendu)}</td>
           <td class="num">${m != null ? `<span class="pastille ${ok ? "n3" : m >= 10 ? "n2" : "n1"}">${nf(m, 1)}</span>` : "—"}</td>
@@ -197,13 +199,13 @@
       <p><a href="#/">← Accueil E4</a></p>
       <h1>Séries d'entraînement par notion</h1>
       <p class="discret" style="max-width:860px">Chaque série reprend les questions types des sujets 2022-2026, <b>avec d'autres valeurs à chaque fois</b>. Comme le jour de l'épreuve, les données se cherchent dans des <b>extraits de dossiers ressources</b> (tableaux de la NF C 15-100, abaques, documentations) affichés à gauche : il faut trouver la bonne ligne, la bonne colonne, puis dérouler le calcul. Tu pars de 20 points ; chaque erreur en retire (2 points sur une série de 10). Une notion est validée à <b>16 / 20</b>.</p>
-      <div class="grille2" style="margin-top:14px">
-        <div class="carte serie-hero">
+      <div class="grille2 deux" style="margin-top:14px">
+        <div class="carte im serie-hero">${IM().vgT("e4-express")}
           <div class="eyebrow">Gestion du temps</div><h3 style="margin-top:4px">Épreuve express · 12 questions</h3>
           <p class="discret">Des questions de toutes les notions, tirées selon leur poids dans les sujets${TD ? ` (celles des sujets ${TD.recents.label} comptent double)` : ""}. Temps limité, calculé au rythme de l'épreuve (4 h pour ≈ 35 questions) : à la fin du temps, les questions sans réponse comptent comme fausses. Entraîne-toi à ne pas rester bloqué.</p>
           <div class="actions"><a class="btn plein" href="#/express">Démarrer l'épreuve express</a>${ex ? `<span class="discret">Meilleur : <b>${nf(ex.note, 1)} / 20</b> · ${ex.n} essai${ex.n > 1 ? "s" : ""}</span>` : ""}</div>
         </div>
-        <div class="carte">
+        <div class="carte im">${IM().vgT("methode")}
           <div class="eyebrow">Méthode</div><h3 style="margin-top:4px">Comment travailler une série</h3>
           <ol class="discret" style="margin:6px 0 0;padding-left:1.2em"><li>Lis la situation, puis ouvre le document qui contient la donnée (onglets à gauche).</li><li>Rédige le calcul sur ta copie : relation, valeurs, unité, résultat.</li><li>Saisis ton résultat (3 chiffres significatifs suffisent) et lis le corrigé, même si tu as juste.</li><li>« Où chercher ? » t'indique la ligne ou la colonne : <b>chaque usage retire 1,5 point</b> à ta note.</li><li>Les questions <b>✎ Rédaction</b> (justifier, expliquer, conclure) se rédigent dans le cadre prévu : une IA compare ta réponse au corrigé, élément par élément du barème.</li></ol>
         </div>
@@ -212,7 +214,7 @@
       ${TD ? `<p class="discret" style="margin:-4px 0 10px;max-width:860px">▲ ▼ : part des questions de la notion dans les sujets ${TD.avant.label}, puis dans les sujets ${TD.recents.label}. Commence par les notions lourdes, surtout celles qui montent.</p>` : ""}
       <div class="carte" style="padding:8px 14px"><table class="t-series"><thead><tr><th>Notion</th><th style="width:26%">Poids dans les sujets</th><th class="num">Types de questions</th><th class="num">Mon meilleur</th><th></th></tr></thead><tbody>
       ${N.map((n) => { const b = best[n.id], ok = b && b.note >= 16, td = tendHTML(n.id);
-        return `<tr><td><b>${esc(n.nom)}</b><br><span class="discret">${esc(n.desc || "")}</span>${td ? `<div class="tend-m">${td}</div>` : ""}</td>
+        return `<tr><td${IM().vgM(n.id) ? ' class="n-im"' : ""}>${IM().vgM(n.id)}<b>${esc(n.nom)}</b><br><span class="discret">${esc(n.desc || "")}</span>${td ? `<div class="tend-m">${td}</div>` : ""}</td>
           <td><div class="barre"><span style="width:${Math.round(100 * n.nb / max)}%"></span></div><span class="discret">${n.nb} questions d'annales</span>${td ? `<div class="tend-d">${td}</div>` : ""}</td>
           <td class="num">${E4.nbGenerateurs(n.id)}</td>
           <td class="num">${b ? `<span class="pastille ${ok ? "n3" : b.note >= 10 ? "n2" : "n1"}">${nf(b.note, 1)}</span>` : "—"}</td>
@@ -230,7 +232,7 @@
       <h1>Sujets en morceaux</h1>
       <p class="discret" style="max-width:860px">Un sujet d'annales découpé par partie. Chaque partie se fait comme une série : une question à la fois, la correction tout de suite et <b>une note sur 20</b> : chaque erreur coûte des points. <b>Chaque essai a ses propres valeurs</b>, différentes d'un élève à l'autre et d'un essai à l'autre, avec les documents de l'installation redessinés. Les dossiers ressources sont ceux du sujet. Ta note part chez le professeur.</p>
       ${Object.entries(parSujet).map(([sid, ms]) => { const s = (E4.SUJETS || []).find((x) => x.id === sid) || { titre: sid, session: "", parties: [] };
-        return `<h2>${esc(s.session)} · ${esc(s.titre)}</h2><div class="grille2">${ms.map((m) => { const b = best["m:" + m.id];
+        return `<h2 class="h2-im">${IM().sujet(sid)}<span>${esc(s.titre)} <span class="discret">${esc(s.session)}</span></span></h2><div class="grille2">${ms.map((m) => { const b = best["m:" + m.id];
           return `<div class="carte"><div class="eyebrow">Partie ${esc(m.partie)} · repère ≈ ${m.duree_min} min</div><h3 style="margin-top:4px">${esc(m.titre)}</h3><p class="discret">${esc(m.resume)}</p>
             <div class="actions"><a class="btn plein" href="#/morceau/${m.id}">${b ? "Recommencer · nouvelles valeurs" : "Commencer"}</a>${b ? `<span class="discret">Meilleur : <b>${nf(b.note, 1)} / 20</b> · ${b.n} essai${b.n > 1 ? "s" : ""}</span>` : ""}</div></div>`; }).join("")}</div>`; }).join("")}
       <p class="pied">Les parties suivent l'ordre du sujet officiel et ses questions ; les valeurs des documents de l'installation changent d'un essai à l'autre, les relations et la démarche restent celles du corrigé.</p>`;
@@ -662,7 +664,7 @@
         : e.suiv ? (e.annale ? `${e.suiv.faites ? "Reprendre" : e.rendus ? "Continuer" : "Commencer"} : ${moitie(e.suiv)}`
           : e.suiv.faites ? `Reprendre le niveau ${e.suiv.niveau}` : e.rendus ? `Continuer : niveau ${e.suiv.niveau}` : "Commencer : niveau 1") : voir;
       const manque = e.annale ? 0 : 4 - e.niveaux.length;
-      return `<div class="carte"><div class="eyebrow">Étude ${e.num} · ${e.annale ? "2 devoirs de 2 h" : `${e.niveaux.length} niveau${e.niveaux.length > 1 ? "x" : ""}`}${manque > 0 ? " pour l'instant" : ""}</div>
+      return `<div class="carte im">${IM().etude(e)}<div class="eyebrow">Étude ${e.num} · ${e.annale ? "2 devoirs de 2 h" : `${e.niveaux.length} niveau${e.niveaux.length > 1 ? "x" : ""}`}${manque > 0 ? " pour l'instant" : ""}</div>
           <h3 style="margin-top:4px">${esc(e.titre)}</h3><p class="discret">${esc(e.desc)}</p>
           ${e.notions.length ? `<p class="discret" style="font-size:.85rem;margin:6px 0 0"><b>Notions :</b> ${esc(nomsNotions(e.notions))}</p>` : ""}
           <div class="actions" style="align-items:center">${e.niveaux.map(puceNiv).join("")}${manque > 0 ? `<span class="chip">N${e.niveaux.length + 1}${manque > 1 ? " à N4" : ""} · bientôt</span>` : ""}<a class="btn${suiv === e ? " plein" : ""}" href="#/devoirs/${e.id}">${lib}</a></div></div>`;
@@ -673,20 +675,20 @@
         const L = niveauxDe(etude.id), num = ET.indexOf(etude) + 1;
         app.innerHTML = `
         <p><a href="#/devoirs">← Toutes les études</a></p>
-        <div class="eyebrow">Devoir noté · étude ${num}${ET.length > 1 ? " sur " + ET.length : ""}</div>
-        <h1 style="margin-top:4px">${esc(etude.titre)}</h1>
-        <p class="discret" style="max-width:860px">${esc(etude.desc || "")}${(etude.notions || []).length ? ` <b>Notions :</b> ${esc(nomsNotions(etude.notions))}.` : ""}</p>
+        <div class="s-tete">${IM().etude(etude, true)}<div><div class="eyebrow">Devoir noté · étude ${num}${ET.length > 1 ? " sur " + ET.length : ""}</div>
+        <h1>${esc(etude.titre)}</h1>
+        <p class="discret">${esc(etude.desc || "")}${(etude.notions || []).length ? ` <b>Notions :</b> ${esc(nomsNotions(etude.notions))}.` : ""}</p></div></div>
         ${connecte() ? "" : CONNEXION}
         <div class="grille2" style="margin-top:14px">${L.map((d) => carte(d, S)).join("")}</div>
         ${L.length < 4 && !etude.annale ? `<p class="discret" style="margin-top:10px">${L.length === 3 ? "Le niveau 4 arrive" : `Les niveaux ${L.length + 1} à 4 arrivent`} bientôt : chacun s'ouvrira quand tu auras rendu le précédent.</p>` : ""}
-        <details class="carte" style="max-width:860px;margin-top:14px"><summary><b>Règles du devoir</b></summary>${REGLES(ET)}</details>
+        <details class="carte regles" style="margin-top:14px"><summary><b>Règles du devoir</b></summary>${REGLES(ET)}</details>
         <p class="pied">${etude.annale ? "Sujet officiel de l'épreuve E4, coupé en deux devoirs de 2 h ; les valeurs numériques sont tirées pour chaque élève." : "Devoirs écrits pour le site dans la forme de l'épreuve E4 (dossier technique, dossier ressources, questions liées). Les installations étudiées sont inventées."}</p>`;
       } else {
         const EE = E4.etatEtudes(), suiv = connecte() && !enApercu() ? E4.etudeSuivante(EE) : null;
         app.innerHTML = `
         <p><a href="#/">← Accueil E4</a></p>
         <h1>Devoirs notés</h1>
-        <div class="carte" style="max-width:860px"><div class="eyebrow">Règles du devoir</div>${REGLES(ET)}</div>
+        <details class="carte regles"${EE.some((x) => x.rendus || x.enCours) ? "" : " open"}><summary><b>Règles du devoir</b></summary>${REGLES(ET)}</details>
         ${connecte() ? "" : CONNEXION}
         <div class="grille2" style="margin-top:14px">${EE.map((e) => carteEtude(e, suiv)).join("")}</div>
         <p class="pied">Devoirs par niveaux écrits pour le site dans la forme de l'épreuve E4 (dossier technique, dossier ressources, questions liées) : leurs installations sont inventées. Les devoirs « Annales » reprennent les sujets officiels, avec tes valeurs.</p>`;
