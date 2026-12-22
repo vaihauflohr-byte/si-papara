@@ -1325,3 +1325,12 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - La page de chaque DS (« Mes DS ») montre les trois étapes avec leur contenu, au lieu d'un seul bouton (`listeEtapes` dans `assets/app.js`, la même liste que la carte du prochain DS).
 - Flashs : 201 questions type bac au lieu de 75, sur les notions de tous les DS (`outils/flash-bac/construire.py` : 6 générateurs par bloc et 2 jeux de valeurs pour les DS ajoutés). Les indices s'affichent en vrai indice, les vecteurs n'ont plus qu'une flèche, et la barre de projection passe à la ligne sur une tablette ou un téléphone.
 - Français : « de le », « à le », « celui de ultrasons »… corrigés dans cinq questions, après une recherche dans toutes les questions du bac.
+
+**BTS : douze séries de questions de cours en images, les bases de l'E4, Schéma simu relié au compte (22 décembre 2026)**
+
+- `contenu/bts1-cours.js` (69 questions) : transformateur monophasé, protéger un départ, Grafcet et automate, capteurs et chaîne de mesure, habilitation et consignation, éclairage et énergie. `contenu/bts2-cours.js` (65 questions) : démarrer et faire varier un moteur, harmoniques, pompes, réseaux et télégestion, solaire et recharge, conduire un chantier (U52). Les deux options ont les mêmes ; `unite: "U51"` dans un module le range sous cette épreuve au tableau de bord (U4 sans rien).
+- `assets/dessins-bts.js` : les images de ces questions, appelées par `SIP.des("nom", {…})` comme celles de `assets/dessins.js`, avec les couleurs de la banque d'images. Ne pas y reprendre un nom qui existe déjà dans `assets/dessins.js` : les questions qui s'en servent ne s'afficheraient plus.
+- `assets/dessins.js` : les couleurs sont des variables (`--d-b`, `--d-r`… dans `assets/style.css`). Avant, la moitié des figures de toutes les classes étaient presque illisibles en mode nuit.
+- BTS 1 : « Les bases de l'E4 », onze notions tirées des annales avec les questions de niveau 1 et 2 seulement (`BASES` dans `entrainements/e4/series.js`). BTS 2 : la page des notions E4 est plus courte, une ligne par notion avec ses trois boutons.
+- Tableau de bord BTS : le nombre de séries à 16 ou plus par épreuve ; la première année repliée en BTS 2 ; cinq outils par épreuve sans trou.
+- Schéma simu : les défis, les dépannages et les autres exercices réussis sont lus dans le compte de l'élève (`simuReussis` dans `assets/app.js`, `reprendreSuivi` dans `entrainements/schemas/editeur.js`). Sur un autre appareil, il retrouve ce qu'il a fait ; avant, tout restait dans le navigateur.
