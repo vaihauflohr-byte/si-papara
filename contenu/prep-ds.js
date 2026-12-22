@@ -78,5 +78,23 @@ window.SIP_PREP = {
         { k: "meca-cinematique", l: 3, g: [0, 1, 2, 3], n: 1 },
         { k: "phy-newton", l: 3, g: [0, 1, 2, 3], n: 1 } ] }
     ]
+  },
+  /* DS 05 · puissance, rendement et chaleur : P = C·ω et P = U·I, énergie lue sur une courbe, batterie ; rendement global,
+     puissance absorbée, pertes ; Q = m·c·ΔT, fusion, résistance thermique et flux ; conclusion sur une exigence. */
+  ds05: {
+    etapes: [
+      { t: "Les briques", d: "une formule à la fois : puissance, énergie, rendement, pertes, chaleur, résistance d'une paroi", q: 10, blocs: [
+        { k: "ener-puissance", l: 1, g: [0, 1, 2, 3, 4, 5, 8, 10], n: 3 },
+        { k: "ener-rendement", l: 1, g: [0, 1, 2, 4, 5, 7, 9, 10], n: 3 },
+        { k: "phy-thermo", l: 1, g: [0, 1, 2, 3, 4, 6, 7, 10, 11], n: 4 } ] },
+      { t: "Les calculs", d: "deux calculs à enchaîner : puissance puis courant, batterie puis autonomie, flux et pertes, énergie puis durée de chauffe", q: 12, blocs: [
+        { k: "ener-puissance", l: 2, g: [1, 2, 5, 6, 7, 11], n: 2 },
+        { k: "ener-rendement", l: 2, g: [0, 1, 2, 3, 5, 11], n: 2 },
+        { k: "phy-thermo", l: 2, g: [0, 3, 4, 5, 6, 8], n: 3 } ] },
+      { t: "Les chaînes", d: "jusqu'à la conclusion, comme au DS : autonomie, constituant à remplacer, chauffe avec changement d'état", q: 12, blocs: [
+        { k: "ener-puissance", l: 3, g: [1, 4, 5, 7], n: 1 },
+        { k: "ener-rendement", l: 3, g: [0, 1, 3, 7], n: 2 },
+        { k: "phy-thermo", l: 3, g: [0, 2, 4, 9, 10, 11], n: 2 } ] }
+    ]
   }
 };

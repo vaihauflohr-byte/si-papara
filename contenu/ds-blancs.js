@@ -1,7 +1,8 @@
 /* Généré par si_papara_dsb.py : les DS blancs de Terminale SI (page entrainements/ds-blanc.html).
    Le tableau de bord propose le DS blanc du prochain DS, sous ses notions.
    "defi_libre": true : le défi (le DS blanc question par question) est facultatif, les étapes de la préparation
-   restent ouvertes sans lui et la revanche aussi (DS 04 blanc, mis en ligne la veille du DS, le 7 décembre 2026). */
+   restent ouvertes sans lui et la revanche aussi (DS 04 blanc, mis en ligne la veille du DS, le 7 décembre 2026 ;
+   DS 05 blanc, mis en ligne le 22 décembre, pendant les vacances, quand la préparation avait déjà commencé). */
 window.SIP = window.SIP || {};
 SIP.DS_BLANCS = [
  {
@@ -27,6 +28,15 @@ SIP.DS_BLANCS = [
   "titre": "Voiturette à bagages d'un hôtel de Moorea",
   "duree_min": 60,
   "page": "entrainements/ds-blanc.html#ds04",
+  "defi_libre": true
+ },
+ {
+  "id": "ds05",
+  "ds": "DS 05",
+  "module": "dsb-ds05",
+  "titre": "Cuve de monoï d'un atelier de Papara",
+  "duree_min": 60,
+  "page": "entrainements/ds-blanc.html#ds05",
   "defi_libre": true
  }
 ];
