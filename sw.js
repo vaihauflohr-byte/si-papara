@@ -10,7 +10,7 @@
    22 déc. 2026, à la main aussi : COEUR ne garde plus que le socle du site ; le contenu de la classe (assets/charger.js)
    est gardé quand l'élève l'ouvre, comme les autres pages. Avant, chaque téléphone téléchargeait les cinq classes.
    ===================================================================== */
-const VERSION = "2026-12-22T23:00";
+const VERSION = "2026-12-22T23:20";
 const CACHE = "sip-site-v1";
 const COEUR = [
   "./",
@@ -20,6 +20,7 @@ const COEUR = [
   "assets/icones/icone-192.png",
   "assets/theme.js",
   "assets/typo.js",
+  "assets/agrandir.js",
   "assets/style.css",
   "assets/theme.css",
   "assets/theme-app.css",

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <script src="../assets/theme.js"></script>
 <script src="../assets/typo.js" defer></script>
+<script src="../assets/agrandir.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DS blancs · Terminale SI · SI Papara</title>
 <meta name="description" content="DS blancs de Terminale SI : un sujet du même type que le prochain DS, chronométré, vérifié, corrigé et noté.">
@@ -764,7 +765,7 @@ function ds02b_site(P){
   const yp = (x) => (x <= x1 ? y0 - k1 * (x - x0) : y1 - k2 * (x - x1));
   let s = "";
   /* terrain (colline) sous la piste, et piste en béton */
-  s += `<path d="M0 ${y0 + 4} L${x0} ${y0} L${x1} ${f1(y1)} L${x2} ${f1(y2)} L400 ${f1(y2)} L400 214 L0 214 Z" class="v-block" style="fill-opacity:.55"/>`;
+  s += `<path d="M0 ${y0 + 4} L${x0} ${y0} L${x1} ${f1(y1)} L${x2} ${f1(y2)} L410 ${f1(y2)} L410 214 L0 214 Z" class="v-block" style="fill-opacity:.55"/>`;
   s += `<path d="M${x0} ${y0} L${x1} ${f1(y1)} L${x2} ${f1(y2)}" class="v-ink" style="stroke-width:3.2"/>`;
   /* chariot sur le tronçon de 40 % (repère de la piste : a le long de la piste, b perpendiculaire) */
   const kk = Math.hypot(1, k2), u = [1 / kk, -k2 / kk], n = [-k2 / kk, -1 / kk];
@@ -794,7 +795,7 @@ function ds02b_site(P){
   const ch = M(20, 9); s += L(ch[0] - 1, ch[1] + 3, ch[0] - 22, ch[1] + 42, "v-thin") + T(ch[0] - 26, ch[1] + 53, "chariot", "v-sm", "middle");
   s += multi(52, 148, ["piste en béton", `(pente ${ds02b_d(P.pb, 0)} %)`], "v-cap", "middle", 13);
   s += multi(338, 150, ["piste en béton", `(pente ${ds02b_d(P.p, 0)} %)`], "v-cap", "middle", 13) + L(306, 137, 274, 112, "v-thin");
-  return ds02b_svg("0 22 400 194", s, "Monte-charge : un chariot à quatre roues roule sur une piste en béton à deux tronçons de pentes différentes, tiré par le câble d'un treuil fixé en haut, près du faré");
+  return ds02b_svg("0 22 410 194", s, "Monte-charge : un chariot à quatre roues roule sur une piste en béton à deux tronçons de pentes différentes, tiré par le câble d'un treuil fixé en haut, près du faré");
 }
 
 /* Figure 2 : extrait du diagramme des exigences */
@@ -803,14 +804,14 @@ function ds02b_exig(P){
     + T(x + w / 2, y + 11, "«requirement»", "v-ster", "middle") + T(x + w / 2, y + 24, esc(nom), "v-smb", "middle")
     + T(x + 6, y + 37, `Id = "${id}"`, "v-sm") + multi(x + 6, y + 50, wrapTxt(`Text = "${txt}"`, wrap), "v-sm", "start", 11.5);
   const nb = " ";
-  let s = R(40, 4, 320, 68, "Monter les charges au faré", "1", `Permettre de monter jusqu'au faré ${P.mq}${nb}kg de charges sans les porter dans l'escalier`, 68);
+  let s = R(40, 4, 320, 68, "Monter les charges au faré", "1", `Permettre de monter jusqu'au faré ${P.mq}${nb}kg de charges sans les porter dans l'escalier`, 60);
   s += `<circle cx="200" cy="78" r="6" class="v-box"/>` + L(194, 78, 206, 78, "v-thin") + L(200, 72, 200, 84, "v-thin");
   const xs = [2, 136, 270], w = 128, y = 96, h = 90;
   [["Traction", "1.1", `Le couple demandé au treuil ne dépasse pas ${P.lim11}${nb}% de son couple maximal`],
    ["Immobilisation", "1.2", `Câble rompu : le chariot chargé reste immobile sur la piste, même mouillée`],
    ["Appui", "1.3", `Chaque essieu du chariot supporte au plus ${ds02b_d(P.lim13, 0)}${nb}N`]].forEach((r, i) => {
     const cx = xs[i] + w / 2;
-    s += `<polyline points="200,84 ${cx},90 ${cx},${y}" class="v-thin"/>` + R(xs[i], y, w, h, r[0], r[1], r[2], 24); });
+    s += `<polyline points="200,84 ${cx},90 ${cx},${y}" class="v-thin"/>` + R(xs[i], y, w, h, r[0], r[1], r[2], 22); });
   ["Treuil électrique", "Frein de sécurité", "Chariot à 4 roues"].forEach((b, i) => {
     const cx = xs[i] + w / 2, by = y + h + 22;
     s += `<rect x="${xs[i] + 14}" y="${by}" width="100" height="34" rx="3" class="v-box"/>` + T(cx, by + 13, "«block»", "v-ster", "middle") + T(cx, by + 27, b, "v-smb", "middle");
@@ -829,9 +830,9 @@ function ds02b_modele(P, c){
   const vcote = (s0, h1, h2) => `<line x1="${f1(X(s0))}" y1="${f1(Y(h1))}" x2="${f1(X(s0))}" y2="${f1(Y(h2))}" class="v-cote" marker-start="url(#m-d)" marker-end="url(#m-d)"/>`;
   const Ld = P.L, dG = c.d, rw = 0.09;
   let s = `<g transform="${rot}">` + ground(X(-0.62), X(Ld + 0.62), O[1]);
-  s += L(X(0), Y(-0.03), X(0), Y(-0.33), "v-cote") + L(X(Ld), Y(-0.03), X(Ld), Y(-0.33), "v-cote");
-  s += L(X(dG), Y(P.h), X(dG), Y(0), "v-dash") + L(X(dG), Y(-0.03), X(dG), Y(-0.19), "v-cote");
-  s += cote(X(0), X(dG), Y(-0.15), ds02b_d(dG, 2)) + cote(X(0), X(Ld), Y(-0.29), ds02b_d(Ld, 2));
+  s += L(X(0), Y(-0.03), X(0), Y(-0.40), "v-cote") + L(X(Ld), Y(-0.03), X(Ld), Y(-0.40), "v-cote");
+  s += L(X(dG), Y(P.h), X(dG), Y(0), "v-dash") + L(X(dG), Y(-0.03), X(dG), Y(-0.25), "v-cote");
+  s += cote(X(0), X(dG), Y(-0.21), ds02b_d(dG, 2)) + cote(X(0), X(Ld), Y(-0.36), ds02b_d(Ld, 2));
   s += L(X(dG), Y(P.h), X(-0.50), Y(P.h), "v-dash") + vcote(-0.44, 0, P.h) + T(X(-0.41), Y(P.h / 2) + 4, ds02b_d(P.h, 2), "v-cap");
   s += vcote(Ld + 0.47, 0, P.hc) + T(X(Ld + 0.50), Y(P.hc / 2) + 4, ds02b_d(P.hc, 2), "v-cap");
   s += `</g>`;
@@ -847,7 +848,7 @@ function ds02b_modele(P, c){
   s += L(C[0], C[1], Ce[0], Ce[1], "v-ink");
   const cl = Q(Ld + 0.52, P.hc); s += L(cl[0], cl[1] - 3, cl[0] - 4, 58, "v-thin") + T(cl[0] - 6, 42, "câble", "v-sm", "middle") + T(cl[0] - 14, 54, "(vers le treuil)", "v-sm", "middle");
   const B = Q(0, 0), A = Q(Ld, 0), G = Q(dG, P.h);
-  s += pt(B[0], B[1], "B", -27, -3) + pt(A[0], A[1], "A", 9, 15) + pt(C[0], C[1], "", 0, 0) + T(C[0] + 6, C[1] - 7, "C", "v-lab s");
+  s += pt(B[0], B[1], "B", -37, 1) + pt(A[0], A[1], "A", 9, 15) + pt(C[0], C[1], "", 0, 0) + T(C[0] + 6, C[1] - 7, "C", "v-lab s");
   s += gSym(G[0], G[1]) + T(G[0] + 10, G[1] - 9, "G", "v-lab");
   /* repère lié à la piste et angle α */
   const o = [34, 70], lx = 74, r = 56;
@@ -875,7 +876,7 @@ function ds02b_cone(P, c, o){
   s += `<path d="M${ap(-45, Rg)} A${Rg} ${Rg} 0 0 1 ${ap(45, Rg)}" class="v-cote"/>`;
   for (let p = -45; p <= 45; p += 5){ const a1 = at(p, Rg), a2 = at(p, Rg + (p % 10 === 0 ? 8 : 4)); s += L(a1[0], a1[1], a2[0], a2[1], "v-cote");
     if (p % 10 === 0){ const t = at(p, Rg + 18); s += T(t[0], t[1] + 4, String(Math.abs(p)), "v-cap", "middle"); } }
-  const nn = at(0, Rg + 34); s += L(A[0], A[1], ...at(0, Rg - 4), "v-dash") + T(nn[0], nn[1], "normale à la piste", "v-cap", "middle");
+  const nn = at(0, Rg + 40); s += L(A[0], A[1], ...at(0, Rg - 4), "v-dash") + T(nn[0], nn[1], "normale à la piste", "v-cap", "middle");
   const cones = o.cones || (o.sol ? [{ phi: c.phs, lab: "piste sèche" }, { phi: c.phm, lab: "piste mouillée" }] : []);
   /* le plus large en tireté, le second en trait plein un peu plus foncé ; légende sous la piste, à droite */
   const sty = ['class="v-cone"', 'style="fill:var(--coulomb);fill-opacity:.2;stroke:var(--coulomb);stroke-width:1.5"'];
@@ -1292,11 +1293,11 @@ function ds03b_site(){
   /* boîtier, antenne, panneau photovoltaïque sur le parapet */
   s += `<rect x="206" y="32" width="18" height="16" rx="2" class="v-box"/>` + L(220, 32, 220, 18, "v-thin") + `<circle cx="220" cy="16" r="2.2" class="v-pt"/>`;
   s += `<path d="M206 30 L190 22 L192 18 L208 26 Z" class="v-block"/>`;
-  s += `<path d="M226 12 A7 7 0 0 1 226 22 M230 9 A11 11 0 0 1 230 25" class="v-thin"/>` + multi(236, 24, ["vers la", "passerelle", "(mairie)"], "v-ster", "start", 9);
+  s += `<path d="M226 12 A7 7 0 0 1 226 22 M230 9 A11 11 0 0 1 230 25" class="v-thin"/>` + multi(236, 18, ["vers la", "passerelle", "(mairie)"], "v-ster", "start", 12);
   /* panneau lumineux d'alerte au bord de la route */
   s += L(44, 48, 44, 22, "v-ink") + `<rect x="24" y="6" width="40" height="16" rx="2" class="v-box"/>` + T(44, 18, "CRUE", "v-smb", "middle");
-  s += multi(70, 8, ["panneau lumineux", "d'alerte"], "v-sm", "start", 11);
-  return `<svg viewBox="0 0 300 200" role="img" aria-label="Coupe de la rivière sous le pont : capteur à ultrasons fixé sous le pont, qui mesure la hauteur d'eau ; boîtier, antenne et panneau photovoltaïque sur le parapet ; panneau lumineux d'alerte au bord de la route">${s}</svg>`;
+  s += multi(70, 11, ["panneau lumineux", "d'alerte"], "v-sm", "start", 12);
+  return `<svg viewBox="0 -2 300 202" role="img" aria-label="Coupe de la rivière sous le pont : capteur à ultrasons fixé sous le pont, qui mesure la hauteur d'eau ; boîtier, antenne et panneau photovoltaïque sur le parapet ; panneau lumineux d'alerte au bord de la route">${s}</svg>`;
 }
 
 /* Figure 4 : algorigramme de gerer_alerte */
@@ -1332,13 +1333,13 @@ function ds03b_support(P){
   /* action du vent F en C (centre du panneau) */
   s += L(X(84), 50, X(146), 50, "v-t", "c") + T(X(94), 42, "F", "v-lab c", A("start")) + pt(X(150), 50, "C", g ? 6 : -14, -6);
   /* poids P en G */
-  s += gSym(X(150), 118) + T(X(162), 114, "G", "v-lab", A("start")) + L(X(150), 126, X(150), 160, "v-f", "f") + T(X(158), 152, "P", "v-lab", A("start"));
+  s += gSym(X(150), 118) + T(X(162), 114, "G", "v-lab", A("start")) + L(X(150), 126, X(150), 160, "v-f", "f") + T(X(158), 141, "P", "v-lab", A("start"));
   /* arête de basculement A */
   s += pt(X(190), 168, "A", g ? 6 : -15, -5);
   /* cotes */
   s += `<line x1="${X(236)}" y1="168" x2="${X(236)}" y2="50" class="v-cote" marker-start="url(#m-d)" marker-end="url(#m-d)"/>` + L(X(154), 50, X(242), 50, "v-dash") + T(X(240), 112, `h = ${ds03b_d(P.h, 2)} m`, "v-cap", A("start"));
-  s += L(X(190), 172, X(190), 196, "v-dash") + L(X(150), 176, X(150), 196, "v-dash") + `<line x1="${X(150)}" y1="192" x2="${X(190)}" y2="192" class="v-cote" marker-start="url(#m-d)" marker-end="url(#m-d)"/>` + T(X(170), 205, `a = ${ds03b_d(P.a, 2)} m`, "v-cap", "middle");
-  return `<svg viewBox="0 2 300 208" role="img" aria-label="Panneau lumineux sur un socle lesté posé au sol : action du vent F appliquée en C, au centre du panneau, à la hauteur h ; poids P appliqué en G, à la distance a du bord A du socle, autour duquel il peut basculer ; le vent souffle de la ${g ? "gauche vers la droite" : "droite vers la gauche"}">${s}</svg>`;
+  s += L(X(190), 172, X(190), 196, "v-dash") + L(X(150), 176, X(150), 196, "v-dash") + `<line x1="${X(150)}" y1="192" x2="${X(190)}" y2="192" class="v-cote" marker-start="url(#m-d)" marker-end="url(#m-d)"/>` + T(X(170), 208, `a = ${ds03b_d(P.a, 2)} m`, "v-cap", "middle");
+  return `<svg viewBox="0 2 300 211" role="img" aria-label="Panneau lumineux sur un socle lesté posé au sol : action du vent F appliquée en C, au centre du panneau, à la hauteur h ; poids P appliqué en G, à la distance a du bord A du socle, autour duquel il peut basculer ; le vent souffle de la ${g ? "gauche vers la droite" : "droite vers la gauche"}">${s}</svg>`;
 }
 
 /* tableau à largeurs de colonnes imposées (police 9 pt) */
@@ -2082,7 +2083,7 @@ function ds05b_site(){
   s += `<path d="M160 154l5 -5l7 9l7 -9l7 9l7 -9l7 9l7 -9l7 9l5 -5" class="v-t" style="stroke-width:2"/>` + L(218, 74, 218, 120, "v-thin") + `<circle cx="218" cy="122" r="3" class="v-pt"/>`;
   /* coffret, batterie, câbles */
   s += `<rect x="300" y="36" width="74" height="62" rx="4" class="v-box"/>` + multi(337, 58, ["coffret de", "commande"], "v-smb", "middle", 13) + `<circle cx="318" cy="86" r="3.2" style="fill:var(--good)"/><circle cx="330" cy="86" r="3.2" class="v-dot"/><rect x="342" y="82" width="22" height="8" class="v-body"/>`;
-  s += `<rect x="306" y="150" width="62" height="34" rx="3" class="v-body"/><rect x="314" y="145" width="9" height="5" class="v-box"/><rect x="351" y="145" width="9" height="5" class="v-box"/>` + multi(337, 164, ["batterie de", "secours 24 V"], "v-sm", "middle", 12);
+  s += `<rect x="300" y="150" width="74" height="34" rx="3" class="v-body"/><rect x="314" y="145" width="9" height="5" class="v-box"/><rect x="351" y="145" width="9" height="5" class="v-box"/>` + multi(337, 164, ["batterie de", "secours 24 V"], "v-sm", "middle", 12);
   s += `<path d="M206 35H300" class="v-el"/><path d="M337 98V145" class="v-el"/><path d="M300 78H293V154H212" class="v-thin" style="stroke-dasharray:4 3"/><path d="M218 74V64H286V66H300" class="v-thin" style="stroke-dasharray:2 3"/>`;
   /* repères */
   s += T(168, 18, "motoréducteur", "v-ster", "end") + T(170, 108, "huile", "v-ster", "middle");
@@ -2185,7 +2186,7 @@ function ds05b_chaine(P, o){
     x += w + 29.5;
   });
   if (!o.flux) s += T(366, y + h + 20, ds05b_sub("P", "u", ` = ${P.Pud} W`), "v-smb", "middle");
-  return ds05b_svg("0 20 402 124", s, `Chaîne de puissance de l'agitateur : la batterie fournit la puissance P e au hacheur, de rendement ${ds05b_d(P.e1, 2)}, qui fournit P 1 au moteur, de rendement ${ds05b_d(P.e2, 2)}, qui fournit P 2 au réducteur, de rendement ${ds05b_d(P.e3, 2)}, qui fournit P u égale à ${P.Pud} watts à l'agitateur ; chaque constituant a des pertes`);
+  return ds05b_svg("0 20 405 124", s, `Chaîne de puissance de l'agitateur : la batterie fournit la puissance P e au hacheur, de rendement ${ds05b_d(P.e1, 2)}, qui fournit P 1 au moteur, de rendement ${ds05b_d(P.e2, 2)}, qui fournit P 2 au réducteur, de rendement ${ds05b_d(P.e3, 2)}, qui fournit P u égale à ${P.Pud} watts à l'agitateur ; chaque constituant a des pertes`);
 }
 
 /* Figure 7 : la paroi de la cuve en coupe ; o.flux : flèche du flux (corrigé) */
