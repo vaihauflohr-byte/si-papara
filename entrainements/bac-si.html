@@ -455,7 +455,8 @@ details.corr .qtext{font-size:.98rem;margin:.4rem 0}
 .doc-zoom:hover,.doc-zoom:focus-visible{border-color:var(--accent);color:var(--accent)}
 .doc-c{padding:12px;background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:20px 20px}
 .doc-c>svg{display:block;width:100%;height:auto;max-height:340px}
-.doc-c sub{font-size:.72em;line-height:0}
+sub{font-size:.74em;line-height:0;vertical-align:baseline;position:relative;top:.28em}
+svg text .ix{font-size:.76em}
 
 /* chaîne de puissance en blocs */
 .d2-chaine{display:flex;align-items:stretch;justify-content:center;gap:0}
@@ -785,17 +786,17 @@ function fnFaire(fig,D,o){ D=(D||[]).filter(Boolean).map(d=>typeof d==="string"?
   return fig.replace(/viewBox="0 0 [\d.]+ [\d.]+"/,`viewBox="0 0 ${W} ${lig.length?H+17+18*lig.length:H}"`).replace(/<\/svg>\s*$/,bande+"</svg>"); }
 
 /* ----- les nombres d'un énoncé : « lettre = valeur », ou un nombre suivi de son unité (nommé par le mot qui le précède) ----- */
-const FN_U="\\((?:rad\\/s|m\\/s|mm\\/s|L\\/min)\\)|N·m|kN|N\\/kg|N(?!\\/kg)|kWh|kW|Wh|MW|mW|W|kJ|MJ|J|kV|mV|V|mAh|Ah|mA|µA|A|kΩ|Ω|tr\\/min|rad\\/s|m\\/s²|m\\/s|km\\/h|mm|cm|km|m³\\/h|m|kg|g|°C|K|°|%|ms|µs|s|min|h|kHz|MHz|Hz|L|bar|Pa|kPa|MPa|nm|µm|dB|[kMG]?bit\\/s|µF|mF|mH|T(?![A-Za-zà-ÿ])";
+const FN_U="\\((?:rad\\/s|m\\/s|mm\\/s|L\\/min)\\)|N·m|kN|N\\/kg|N(?!\\/kg)|kWh|kW|Wh|MW|mW|W|kJ|MJ|J|kV|mV|V|mAh|Ah|mA|µA|A|MΩ|kΩ|Ω|tr\\/min|rad\\/s|m\\/s²|m\\/s|km\\/h|mm|cm|km|m³\\/h|m|kg|g|°C|K|°|%|ms|µs|s|min|h|kHz|MHz|Hz|L|bar|Pa|kPa|MPa|nm|µm|dB|[kMG]?bit\\/s|µF|mF|nF|pF|mH|[mµnp]C(?![A-Za-zà-ÿ])|T(?![A-Za-zà-ÿ])|(?:F|C)(?=\\/m|[\\s.,;)]|$)";
 const FN_UX="((?:[²³]|⁻[¹²³])?(?:[·.\\/](?:\\([A-Za-zµΩ°·.\\/⁻¹²³]{1,12}\\)|[A-Za-zµΩ°]{1,3}(?:[²³]|⁻[¹²³])?))*)";   // la suite d'une unité composée : « /(m·K) », « ·kg⁻¹ », « ² »
 const FN_NB="-?(?:\\d{1,3}(?:[ \\u00a0\\u202f\\u2009]\\d{3})+|\\d+)(?:,\\d+)?(?:(?:\\s?×\\s?10)?⁻?[⁰¹²³⁴-⁹]+)?";   // « 2 300 », « 0,5 », « 12 », « 3,2 × 10⁻⁵ »
 const FN_SYM="[A-Za-zÀ-ÿΑ-Ωα-ωℓ‖|][^\\s=;:,(){}«»]{0,11}";
 const FN_NOMS=[["masse|charge","kg|g"],["poids|force|effort|norme|charge|traction|poussée","N|kN"],["tension","V|mV|kV"],["courant|intensité","A|mA|µA"],["puissance","W|kW|mW|MW"],["énergie|consommation","J|kJ|MJ|Wh|kWh"],
   ["vitesse|célérité","m/s|km/h|tr/min|rad/s"],["accélération|décélération","m/s²"],["durée|temps|période|retard|latence","s|min|h|ms|µs"],["longueur d'onde","nm|µm|mm|cm|m"],["niveau|atténuation","dB"],["débit","bit/s|kbit/s|Mbit/s|Gbit/s"],["distance|longueur|hauteur|largeur|épaisseur|profondeur|diamètre|rayon|course|entraxe|dénivelé|portée|altitude|levée|flèche|bras de levier","mm|cm|m|km"],
   ["angle|inclinaison|pente","°"],["pente|rendement|tolérance|incertitude|dispersion|écart|précision|erreur|charge|rapport cyclique|taux","%"],["couple|moment","N·m"],["fréquence","Hz|kHz|MHz|tr/min"],["température","°C|K"],["pression","bar|Pa|kPa|MPa"],["débit","m³/h|L"],
-  ["résistance","Ω|kΩ"],["capacité|autonomie","Wh|kWh|h|L|km|Ah|mAh"],["volume","L"]];
+  ["résistance","Ω|kΩ|MΩ"],["capacité|autonomie","Wh|kWh|h|L|km|Ah|mAh"],["volume","L"]];
 const FN_DEFAUT={"ms":"durée","µs":"durée","kHz":"fréquence","MHz":"fréquence","nm":"longueur d'onde","µm":"longueur","dB":"niveau sonore","mV":"tension","kV":"tension","µA":"courant","Ah":"capacité","mAh":"capacité","mW":"puissance","MW":"puissance",
-  "bit/s":"débit","kbit/s":"débit","Mbit/s":"débit","Gbit/s":"débit","µF":"capacité","mF":"capacité","mH":"inductance","T":"champ magnétique",
-  "N·m":"couple","kN":"force","N":"force","N/kg":"intensité de la pesanteur","kW":"puissance","W":"puissance","kWh":"énergie","Wh":"énergie","kJ":"énergie","MJ":"énergie","J":"énergie","V":"tension","mA":"courant","A":"courant","kΩ":"résistance","Ω":"résistance",
+  "bit/s":"débit","kbit/s":"débit","Mbit/s":"débit","Gbit/s":"débit","µF":"capacité","mF":"capacité","nF":"capacité","pF":"capacité","F":"capacité","C":"charge","mC":"charge","µC":"charge","nC":"charge","pC":"charge","mH":"inductance","T":"champ magnétique",
+  "N·m":"couple","kN":"force","N":"force","N/kg":"intensité de la pesanteur","kW":"puissance","W":"puissance","kWh":"énergie","Wh":"énergie","kJ":"énergie","MJ":"énergie","J":"énergie","V":"tension","mA":"courant","A":"courant","MΩ":"résistance","kΩ":"résistance","Ω":"résistance",
   "tr/min":"vitesse de rotation","rad/s":"vitesse de rotation","m/s²":"accélération","m/s":"vitesse","km/h":"vitesse","mm":"longueur","cm":"longueur","km":"distance","m³/h":"débit","m":"longueur","kg":"masse","g":"masse","°C":"température","K":"température","°":"angle","%":"",
   "s":"durée","min":"durée","h":"durée","Hz":"fréquence","L":"volume","bar":"pression","Pa":"pression","kPa":"pression","MPa":"pression",
   "m²":"surface","cm²":"surface","mm²":"section","m³":"volume","kg/m³":"masse volumique","L/min":"débit","L/h":"débit","L/s":"débit","m³/s":"débit","W/m²":"flux","N/m":"raideur","N/mm":"raideur","kg·m²":"moment d'inertie","rad/s²":"accélération angulaire",
@@ -841,6 +842,7 @@ function fnDonnees(enonce,deja,strict){ const txt=fnTexte(enonce), D=[], vus=[],
     if(/^\s?=/.test(fin)||/\/\s?$/.test(deb)) continue;                               // « 1 L/min = … » : une conversion
     if(/=\s?$/.test(deb)){ const eg=/(?:^|[\s;:,«(])((?:[A-Za-zÀ-ÿΑ-Ωα-ωℓ‖|][^\s=;:,«»]{0,14})(?:\s?\([^()=]{1,12}\)|\ssur\s\d{1,3})?)\s?=\s?$/.exec(deb);   // « u(x) = 0,03 V », « c (solide) = 900 J·kg⁻¹·K⁻¹ » : une lettre suivie d'une parenthèse
       if(eg&&!/[×+−*\/]/.test(eg[1])&&!/\d\s?[×+−*\/]?\s?$/.test(deb.slice(0,deb.length-eg[0].length+1))&&neuf(nb,u)) D.push(eg[1].trim()+" = "+fnEcrit(nb)+colle(u)+u); continue; }
+    if(u==="%"&&/méthode des\s?$/.test(deb)) continue;                               // « la méthode des 63 % » : le nom d'une méthode
     if(/^\s?près/.test(fin)) continue;                                                // « à 0,1 % près » : une consigne d'arrondi
     if(!neuf(nb,u)) continue;
     const avant=deb.slice(-60).split(/[.;!?]\s/).pop().replace(/cahier des charges/gi,"cahier"); let nom="", pos=-1, v=fnEcrit(nb)+colle(u)+u, trouve=false;
@@ -848,6 +850,8 @@ function fnDonnees(enonce,deja,strict){ const txt=fnTexte(enonce), D=[], vus=[],
     if(u===u0) for(const g of FN_NOMS){ if(("|"+g[1]+"|").indexOf("|"+u+"|")>=0) cherche(g[0]); } else cherche(FN_NOMS2);
     if(u==="%"){ const ap=/^\s(d(?:e la|e l'|u|es|e|')\s?[A-Za-zÀ-ÿ'’-]+(?:\s[A-Za-zÀ-ÿ'’-]{3,}){0,1})/.exec(fin); if(ap&&!nom){ v+=" "+ap[1]; } }   // « 55 % du poids »
     const bo=/(?:^|\s)(?:(au plus|inférieure? (?:ou égale? )?à|ne d(?:oit|oivent) pas dépasser|sans dépasser|maximale? de)|(au moins|supérieure? (?:ou égale? )?à|minimale? de)|(moins de)|(plus de))\s?$/.exec(avant); if(bo) v=(bo[1]?"≤ ":bo[2]?"≥ ":bo[3]?"&lt; ":"&gt; ")+v;   // une exigence : « au plus 65 dB »
+    const nie=/(?:^|\s)n(?:e\s|['’])[^.;:]{0,60}à?\s?(plus|moins) de\s?$/.exec(avant); if(nie&&bo) v=(nie[1]==="plus"?"≤ ":"≥ ")+v.replace(/^(?:&[lg]t;|[<>≤≥])\s?/,"");   // « ne doit pas être déchargée à plus de 50 % »
+    const dp=/(?:^|[.;]\s+)([^.;:=()«»\d]{2,30}?)\s?:\s?$/.exec(deb); if(dp&&dp[1].trim().split(/\s/).length<=4&&!/^(?:données?|rappels?|exigence|cahier|note|remarque|mesures?|essais?|modèle|résultats?|valeurs?|consigne|air|eau|question|q)$/i.test(dp[1].trim())){ const z=dp[1].trim(); nom=/^[A-ZÀ-Ý][a-zà-ÿ]/.test(z)?z.charAt(0).toLowerCase()+z.slice(1):z; }   // « Autonomie : 267 h », « τ attendue : 484 ms »
     if(u==="%"&&/±\s?$/.test(deb)){ v="± "+v; if(!nom&&/dispers/.test(avant)) nom="dispersion"; }   // « dispersés de ± 3 % »
     trouve=!!nom;
     if(!nom&&/^(mm|cm|m)$/.test(u)){ const par=/([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’-]{2,})\s\($/.exec(avant); if(par) nom=par[1].toLowerCase(); }   // « béton (20 cm) » : le mot devant la parenthèse
@@ -859,6 +863,14 @@ function fnDonnees(enonce,deja,strict){ const txt=fnTexte(enonce), D=[], vus=[],
   ordre.forEach(nom=>{ const G=groupes[nom], t=(nom?nom+" : ":"")+G.join(", "), L=G.length===1&&G.ok&&FN_LETTRES.find(x=>("|"+x[0]+"|").indexOf("|"+nom+"|")>=0&&("|"+x[1]+"|").indexOf("|"+G.u+"|")>=0);
     const l=(L&&seule(L[1])?L[2]:[]).concat(G.length===1&&nom?[nom]:[]); D.push(l.length?{t,l,v:G[0]}:t); });
   return D; }
+/* « T_lim », « R_th », « ‖N_A‖ », « ΔU_BAT » : un nom à indice s'écrit dans les réservoirs avec un tiret bas et s'affiche avec un vrai indice, dans les
+   textes (indH) comme sur les figures (indS). Le code Python (<pre>, <code>) garde son tiret bas. */
+const FN_IND=/(^|[^A-Za-zÀ-ÿΑ-Ωα-ω0-9_.])((?:[ΔδΣ])?[A-Za-zΑ-Ωα-ω]\d?)_([A-Za-zÀ-ÿΑ-Ωα-ω0-9]{1,16}(?:,[a-z]{2,})?)(?![A-Za-zÀ-ÿ0-9_])/g;
+const indS=s=>s.replace(/(<text\b[^>]*>)([\s\S]*?)(<\/text>)/g,(m,a,b,c)=>b.indexOf("_")<0?m:a+b.replace(/(<[^>]*>)|([^<]+)/g,(z,bal,t)=>bal||t.replace(FN_IND,(y,av,l,i,pos,tout)=>`${av}${l}<tspan class="ix" dy=".26em">${i}</tspan>`+(pos+y.length<tout.length?`<tspan dy="-.19em">\u200b</tspan>`:"")))+c);
+const indH=h=>typeof h!=="string"||h.indexOf("_")<0?h:h.replace(/(<(svg|pre|code)\b[\s\S]*?<\/\2>)|(<[^>]*>)|([^<]+)/g,(z,bloc,n,bal,t)=>bloc?(n==="svg"?indS(bloc):bloc):bal||t.replace(FN_IND,"$1$2<sub>$3</sub>"));
+function indQ(q){ if(/^info-programmation/.test(q.key||"")) return;
+  ["q","ctx","ctx0","expl","data","fig","lire","piege","ret","modele"].forEach(c=>{ if(typeof q[c]==="string") q[c]=indH(q[c]); });
+  ["ch","met","why","phr"].forEach(c=>{ if(Array.isArray(q[c])) q[c]=q[c].map(indH); }); }
 /* complète la figure d'une question avec les nombres de son énoncé qui n'y sont pas (ni sur un tableau ou un listing joint) ;
    brut:1 sur la question : la figure reste telle quelle (l'énoncé contient des nombres qui prêteraient à confusion, comme le calcul faux d'un élève) */
 function fAuto(q){ try{ if(!q||q.brut||typeof q.fig!=="string"||!/^\s*<svg\b[\s\S]*<\/svg>\s*$/.test(q.fig)) return;
@@ -1278,7 +1290,10 @@ const RESERVES={
   "auto-correcteur":{"f":"automatique","n":[12,12,12],"titre":"Correcteurs P, PI, PID","fiche":{"t":"Correcteurs P, PI, PID","l":["Le correcteur reçoit <span class=\"f\">l'écart ε</span> et élabore la commande ; P : <span class=\"f\">u = Kp·ε</span> ; PI : <span class=\"f\">u = Kp·ε + Ki·Σε</span> (Σε : somme des écarts).","Augmenter Kp : <span class=\"f\">plus rapide</span> et <span class=\"f\">erreur statique plus faible</span>, mais <span class=\"f\">plus de dépassement</span>, jusqu'à l'instabilité.","Action intégrale : <span class=\"f\">erreur statique nulle</span> pour une consigne constante ; action dérivée : <span class=\"f\">meilleur amortissement</span>.","Premier ordre K, τ et correcteur P, retour unitaire : <span class=\"f\">K<sub>BF</sub> = <span class=\"frac\"><span class=\"nu\">K·Kp</span><span class=\"sr\"> sur </span><span class=\"de\">1 + K·Kp</span></span></span> ; <span class=\"f\">εs = <span class=\"frac\"><span class=\"nu\">1</span><span class=\"sr\"> sur </span><span class=\"de\">1 + K·Kp</span></span></span> ; <span class=\"f\">τ<sub>BF</sub> = <span class=\"frac\"><span class=\"nu\">τ</span><span class=\"sr\"> sur </span><span class=\"de\">1 + K·Kp</span></span></span>.","Pièges : doubler Kp <span class=\"f\">ne divise pas εs par 2</span> ; commande limitée par l'alimentation : <span class=\"f\">saturation</span>, le modèle linéaire ne s'applique plus ; un gain trop grand rend la boucle instable."]}},
   "meca-liaisons":{"f":"liaisons-fluides","n":[12,12,12],"titre":"Liaisons et schéma cinématique","fiche":{"t":"Liaisons mécaniques","l":["Mobilités : T (translation), R (rotation). Pivot : <span class=\"f\">1 R (1 ddl)</span> ; glissière : <span class=\"f\">1 T (1 ddl)</span> ; pivot glissant : <span class=\"f\">1 T + 1 R (2 ddl)</span> ; encastrement : 0 ddl.","Rotule : <span class=\"f\">3 R (3 ddl)</span> ; appui plan : <span class=\"f\">2 T + 1 R (3 ddl)</span> ; linéaire annulaire et linéaire rectiligne : 4 ddl ; ponctuelle : <span class=\"f\">5 ddl</span>.","Arbre long dans un alésage : <span class=\"f\">pivot glissant</span> ; sphère dans un cylindre : <span class=\"f\">linéaire annulaire</span> ; cylindre posé sur un plan : <span class=\"f\">linéaire rectiligne</span>.","Classe d'équivalence : <span class=\"f\">pièces sans mouvement relatif</span> (pièces déformables exclues) ; graphe : une ellipse par classe, un trait par liaison ; vis-écrou : <span class=\"f\">v = p·N</span>, N en tr/s.","Pièges : sans arrêts axiaux, ce n'est pas une pivot ; vis-écrou : <span class=\"f\">hélicoïdale, 1 seul ddl</span> ; liaisons en parallèle : <span class=\"f\">seuls les mouvements communs restent</span>."]}},
   "meca-fluides":{"f":"liaisons-fluides","n":[14,13,13],"titre":"Pression, vérins, traînée, portance","fiche":{"t":"Fluides : pression, vérins, traînée, portance","l":["Pression : <span class=\"f\">p = <span class=\"frac\"><span class=\"nu\">F</span><span class=\"sr\"> sur </span><span class=\"de\">S</span></span></span> en pascals (1 Pa = 1 N/m²) ; <span class=\"f\">1 bar = 10<sup>5</sup> Pa</span> et 1 MPa = 10 bar ; sous une hauteur h de liquide : <span class=\"f\">p = ρ·g·h</span>.","Vérin, poussée (chambre côté fond) : <span class=\"f\">F = p·<span class=\"frac\"><span class=\"nu\">π·D²</span><span class=\"sr\"> sur </span><span class=\"de\">4</span></span></span> ; traction (chambre côté tige), section annulaire : <span class=\"f\">S = <span class=\"frac\"><span class=\"nu\">π·(D² − d²)</span><span class=\"sr\"> sur </span><span class=\"de\">4</span></span></span>.","Débit : <span class=\"f\">Q = S·v</span> (m³/s, m², m/s) ; vitesse de la tige : <span class=\"f\">v = <span class=\"frac\"><span class=\"nu\">Q</span><span class=\"sr\"> sur </span><span class=\"de\">S</span></span></span> ; conversion : <span class=\"f\">1 L/min = <span class=\"frac\"><span class=\"nu\">10<sup>−3</sup> m³</span><span class=\"sr\"> sur </span><span class=\"de\">60 s</span></span></span>.","Traînée : <span class=\"f\">Fx = ½·ρ·S·Cx·v²</span> ; portance : <span class=\"f\">Fz = ½·ρ·S·Cz·v²</span> (Cx et Cz sans unité) ; puissance pour vaincre la traînée : <span class=\"f\">P = Fx·v</span>.","Pièges : D en mètres (<span class=\"f\">1 mm² = 10<sup>−6</sup> m²</span>), bar en Pa, v en m/s ; côté tige, retirer la section de la tige ; vitesse doublée : <span class=\"f\">traînée × 4, puissance × 8</span>."]}},
-  "phy-fluides":{"f":"liaisons-fluides","n":[13,13,12],"titre":"Archimède, statique, Bernoulli","fiche":{"t":"Fluides : Archimède, statique, débit, Bernoulli","l":["Poussée d'Archimède, verticale vers le haut, appliquée au centre de carène : <span class=\"f\">Π = ρ<sub>fluide</sub>·V<sub>imm</sub>·g</span> ; objet qui flotte à l'équilibre : <span class=\"f\">Π = P = m·g</span>.","Fluide au repos : <span class=\"f\">pB − pA = ρ·g·(zA − zB)</span> (z vers le haut) ; à la profondeur h sous la surface libre : <span class=\"f\">p = p0 + ρ·g·h</span>.","Fluide incompressible : <span class=\"f\">Q = S1·v1 = S2·v2</span> ; si la section est divisée par 2 : <span class=\"f\">vitesse multipliée par 2</span>.","Bernoulli (écoulement parfait, incompressible, permanent) : <span class=\"f\">p + ½·ρ·v² + ρ·g·z = cte</span> ; vidange d'un réservoir : <span class=\"f\">v = √(2·g·h)</span>.","Pièges : <span class=\"f\">V<sub>imm</sub> ≠ V<sub>total</sub></span> pour un objet qui flotte ; eau de mer : 1 025 kg/m³ ; 1 cm² = 10<sup>−4</sup> m² ; Venturi : <span class=\"f\">section ↓, vitesse ↑, pression ↓</span>."]}}
+  "phy-fluides":{"f":"liaisons-fluides","n":[13,13,12],"titre":"Archimède, statique, Bernoulli","fiche":{"t":"Fluides : Archimède, statique, débit, Bernoulli","l":["Poussée d'Archimède, verticale vers le haut, appliquée au centre de carène : <span class=\"f\">Π = ρ<sub>fluide</sub>·V<sub>imm</sub>·g</span> ; objet qui flotte à l'équilibre : <span class=\"f\">Π = P = m·g</span>.","Fluide au repos : <span class=\"f\">pB − pA = ρ·g·(zA − zB)</span> (z vers le haut) ; à la profondeur h sous la surface libre : <span class=\"f\">p = p0 + ρ·g·h</span>.","Fluide incompressible : <span class=\"f\">Q = S1·v1 = S2·v2</span> ; si la section est divisée par 2 : <span class=\"f\">vitesse multipliée par 2</span>.","Bernoulli (écoulement parfait, incompressible, permanent) : <span class=\"f\">p + ½·ρ·v² + ρ·g·z = cte</span> ; vidange d'un réservoir : <span class=\"f\">v = √(2·g·h)</span>.","Pièges : <span class=\"f\">V<sub>imm</sub> ≠ V<sub>total</sub></span> pour un objet qui flotte ; eau de mer : 1 025 kg/m³ ; 1 cm² = 10<sup>−4</sup> m² ; Venturi : <span class=\"f\">section ↓, vitesse ↑, pression ↓</span>."]}},
+  "ener-circuits":{"f":"circuits-convertisseurs","n":[13,13,13],"titre":"Mailles, nœuds, pont diviseur","fiche":{"t":"Circuits électriques","l":["Loi d'Ohm, convention récepteur : <span class=\"f\">U = R·I</span> ; nœud : <span class=\"f\">ΣI_entrants = ΣI_sortants</span> ; maille à un générateur : <span class=\"f\">E = U1 + U2 + U3</span>.","Série (même courant) : <span class=\"f\">R_éq = R1 + R2</span> ; parallèle (même tension) : <span class=\"f\">R_éq = <span class=\"frac\"><span class=\"nu\">R1·R2</span><span class=\"sr\"> sur </span><span class=\"de\">R1 + R2</span></span></span>, plus petite que chaque résistance.","Pont diviseur à vide : <span class=\"f\">U2 = E·<span class=\"frac\"><span class=\"nu\">R2</span><span class=\"sr\"> sur </span><span class=\"de\">R1 + R2</span></span></span> ; avec une CTN ou une photorésistance, U2 suit la grandeur mesurée, puis le CAN la numérise.","LED : <span class=\"f\">R = <span class=\"frac\"><span class=\"nu\">E − U_LED</span><span class=\"sr\"> sur </span><span class=\"de\">I</span></span></span>, puis la valeur E12 juste au-dessus ; puissance dissipée <span class=\"f\">P = R·I²</span>, à comparer à la puissance admissible.","Pièges : mA et kΩ non convertis, résistances en parallèle additionnées, tension de seuil de la LED oubliée, pont diviseur chargé par l'entrée qu'il alimente."]}},
+  "ener-convertisseur":{"f":"circuits-convertisseurs","n":[12,13,12],"titre":"Hacheur, MLI et onduleur","fiche":{"t":"Convertisseurs : moduler l'énergie","l":["Hacheur série : <span class=\"f\">⟨u⟩ = α·U</span> avec <span class=\"f\">α = <span class=\"frac\"><span class=\"nu\">t_on</span><span class=\"sr\"> sur </span><span class=\"de\">T</span></span></span>, entre 0 et 1 ; fréquence de découpage <span class=\"f\">f = <span class=\"frac\"><span class=\"nu\">1</span><span class=\"sr\"> sur </span><span class=\"de\">T</span></span></span>.","MLI sur 8 bits : analogWrite(broche, n) avec n de 0 à 255, donc <span class=\"f\">α = <span class=\"frac\"><span class=\"nu\">n</span><span class=\"sr\"> sur </span><span class=\"de\">255</span></span></span> ; la période ne change pas, seule la largeur des impulsions varie.","Moteur à courant continu, R·I négligée : <span class=\"f\">E = k·Ω ≈ α·U</span>, donc <span class=\"f\">N = α·N_max</span> ; pont en H : une diagonale fermée, l'autre diagonale inverse le sens.","Onduleur : continu → alternatif ; redresseur : alternatif → continu ; hacheur : continu → continu ; rendement <span class=\"f\">η = <span class=\"frac\"><span class=\"nu\">P_s</span><span class=\"sr\"> sur </span><span class=\"de\">P_e</span></span></span>, élevé car les transistors commutent.","Pièges : α en % au lieu du décimal, 255 et non 256 ou 1 023, T en secondes, deux interrupteurs d'un même bras fermés (court-circuit), puissance d'une résistance α·<span class=\"frac\"><span class=\"nu\">U²</span><span class=\"sr\"> sur </span><span class=\"de\">R</span></span> et non <span class=\"frac\"><span class=\"nu\">⟨u⟩²</span><span class=\"sr\"> sur </span><span class=\"de\">R</span></span>."]}},
+  "phy-electricite":{"f":"circuits-convertisseurs","n":[12,12,12],"titre":"Condensateur, circuit RC, champ","fiche":{"t":"Condensateur, circuit RC, champ électrique","l":["Condensateur : charge <span class=\"f\">q = C·u</span> (C en farads) ; courant <span class=\"f\">i = C·<span class=\"frac\"><span class=\"nu\">du</span><span class=\"sr\"> sur </span><span class=\"de\">dt</span></span></span>, nul une fois chargé ; énergie stockée <span class=\"f\">W = ½·C·u²</span>.","Circuit RC : constante de temps <span class=\"f\">τ = R·C</span> (en s) ; charge sous E : <span class=\"f\">u_C = E·(1 − e<sup>−<span class=\"frac\"><span class=\"nu\">t</span><span class=\"sr\"> sur </span><span class=\"de\">τ</span></span></sup>)</span> ; décharge : <span class=\"f\">u_C = E·e<sup>−<span class=\"frac\"><span class=\"nu\">t</span><span class=\"sr\"> sur </span><span class=\"de\">τ</span></span></sup></span>.","Lecture de τ : en charge, <span class=\"f\">u_C(τ) = 0,63·E</span> ; en décharge, <span class=\"f\">u_C(τ) = 0,37·E</span> ; ou tangente à l'origine. Charge terminée à <span class=\"f\">t = 5τ</span>.","Condensateur plan : <span class=\"f\">C = <span class=\"frac\"><span class=\"nu\">ε·S</span><span class=\"sr\"> sur </span><span class=\"de\">e</span></span></span> (capteurs capacitifs) ; champ uniforme entre les plaques <span class=\"f\">E = <span class=\"frac\"><span class=\"nu\">U</span><span class=\"sr\"> sur </span><span class=\"de\">d</span></span></span>, dirigé vers la plaque − ; force <span class=\"f\">F = |q|·E</span>.","Pièges : µF et kΩ non convertis (τ en s), 63 % en charge mais 37 % en décharge, tension non élevée au carré dans l'énergie, d en mètres pour le champ, force opposée au champ pour une charge négative."]}}
 };
 var POOLS={};
 Object.keys(RESERVES).forEach(k=>{ const r=RESERVES[k], P=POOLS[k]={attente:true,count:r.c||{1:4,2:4,3:3}}; r.n.forEach((n,i)=>{ P[i+1]=Array(n).fill(1); }); if(r.v2) P.v2=true; if(r.titre) P.titre=r.titre; if(r.fiche) P.fiche=r.fiche; });
@@ -1302,6 +1317,7 @@ function genGroup(key,l,i){
     if(j>0){ const b=arr[0], p=arr[j-1]; if(q.fig==null) q.fig=p.fig; if(q.data==null) q.data=p.data; if(b.ctx&&q.ctx!==b.ctx&&!(q.ctx||"").includes(b.ctx)) q.ctx0=b.ctx; }
     fAuto(q);   // tous les nombres de l'énoncé sur la figure
   });
+  arr.forEach(indQ);   // T_lim → T avec « lim » en indice
   return arr;
 }
 /* Choisit un générateur du niveau l que l'élève n'a pas vu récemment (mémorisé sur l'appareil). */
@@ -1338,12 +1354,12 @@ function rappelPrecedent(qs,i){
   const q=qs[i]; if(!q||!q.gj) return "";
   const meme=k=>(k.key!=null&&k.key===q.key&&k.gi===q.gi&&k.lv===q.lv)||(q.grp!=null&&k.grp===q.grp);
   const parts=[]; for(let k=i-1;k>=0&&meme(qs[k])&&qs[k].gj<q.gj;k--) parts.unshift(qs[k]);
-  const strip=t=>String(t==null?"":t).replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim();
+  const strip=t=>String(t==null?"":t).replace(/<sub>([^<]*)<\/sub>/g,"_$1").replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim();
   const items=parts.filter(p=>p.type!=="ch"&&typeof p.ans==="number"&&isFinite(p.ans)).map(p=>{
     const a=Number.isInteger(p.ans)?p.ans:Math.abs(p.ans)>=100?Math.round(p.ans):Number(p.ans.toPrecision(3));
     const phrases=strip(p.q).split(/(?<=[.?!])\s+/), ask=phrases.filter(x=>/calcul|détermin|quel|combien|déduis|donne|exprime|évalue|\?/i.test(x));
     const txt=(ask.length?ask[ask.length-1]:phrases[phrases.length-1]).replace(/[.?!]\s*$/,"");
-    return p.nom?`<li>${p.nom} = <b>${nf(a,4)}${p.unit?" "+p.unit:""}</b></li>`:`<li>${txt} : <b>${nf(a,4)}${p.unit?" "+p.unit:""}</b></li>`; });
+    return p.nom?`<li>${indH(p.nom)} = <b>${nf(a,4)}${p.unit?" "+p.unit:""}</b></li>`:`<li>${indH(txt)} : <b>${nf(a,4)}${p.unit?" "+p.unit:""}</b></li>`; });
   if(!items.length) return "";
   const court=parts.filter(p=>p.type!=="ch"&&typeof p.ans==="number"&&isFinite(p.ans)).every(p=>p.nom);
   return `<div class="rappel${court?" court":""}"><span class="rp-t">${court?"Pour la suite, on prendra":"On prendra, d'après "+(items.length>1?"les questions précédentes":"la question précédente")}</span><ul>${items.join("")}</ul></div>`;
@@ -1456,7 +1472,7 @@ function corrDiag(q,r){
   if(q.type==="ch") return q.why&&r.k!=null&&q.why[r.k]?q.why[r.k]:"";
   const v=r.v; if(!isFinite(v)||!isFinite(q.ans)) return "";
   const est=a=>isFinite(a)&&a!==q.ans&&numOk(Object.assign({},q,{ans:a}),v);
-  for(const d of (q.diag||[])) if(est(d.v)) return d.m;
+  for(const d of (q.diag||[])) if(est(d.v)) return indH(d.m);
   if(!q.ans||!v) return "";
   const k=v/q.ans, pres=x=>Math.abs(k/x-1)<0.025;
   const G=[[1000,"ta valeur est environ 1 000 fois trop grande : vérifie les unités (mm et m, W et kW, g et kg)."],[0.001,"ta valeur est environ 1 000 fois trop petite : vérifie les unités (mm et m, W et kW, g et kg)."],
@@ -1516,7 +1532,7 @@ window.BACSI_V2={numOk:(q,v)=>numOk(q,v),corrDiag,corrHTML};
                   incomplète (≥ 50 %) → −1 ; sinon −2. Une question "red" garde ses choix (ch, ok) pour le sujet blanc. */
 const POIDS_RED={present:1,partiel:.5,absent:0};
 const iaDispo=()=>{ try{ return !!(window.SIP&&SIP.ia&&SIP.ia.actif()&&SIP.session.get()); }catch(e){ return false; } };
-const brut=h=>String(h==null?"":h).replace(/<span class="sr">[^<]*<\/span>/g,"/").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();
+const brut=h=>String(h==null?"":h).replace(/<sub>([^<]*)<\/sub>/g,"_$1").replace(/<span class="sr">[^<]*<\/span>/g,"/").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();
 function attenduTxt(q){ return q.type==="ch"?q.ch[q.ok]:q.type==="red"?q.modele:q.type==="trous"?q.phr.map(x=>typeof x==="string"?x:`<b>${esc(x.o[x.ok])}</b>`).join(""):shownAns(q); }
 function ansV2(q){
   if(q.type==="trous") return `<p class="trous">${q.phr.map((x,i)=>typeof x==="string"?x:`<select class="trou" data-g="${i}" aria-label="Élément manquant"><option value="">choisir…</option>${x.o.map((o,k)=>`<option value="${k}">${esc(o)}</option>`).join("")}</select>`).join("")}</p><div class="num"><button class="btn primary" id="val" type="button">Valider</button></div><div class="warnmsg" id="wm" hidden></div>`;
@@ -1801,7 +1817,7 @@ function home(){
 const JK="bacsi-journal";
 function logAct(e){ const L=LS.get(JK,[]); L.push({t:new Date().toISOString(),...e}); LS.set(JK,L.slice(-200)); }
 /* site SI Papara : chaque série, parcours ou révision du jour est aussi transmis au professeur (window.BACSI_HOOK) */
-const txt=h=>String(h==null?"":h).replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();
+const txt=h=>String(h==null?"":h).replace(/<sub>([^<]*)<\/sub>/g,"_$1").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();
 function hook(ev){ try{ if(typeof window.BACSI_HOOK==="function") return window.BACSI_HOOK(ev); }catch(e){ console.warn(e); } return null; }
 function detailsOf(res){ return res.map(r=>({q:txt((r.q.ctx?r.q.ctx+" · ":"")+r.q.q+(r.q.don?" [figures : "+r.q.don+"]":"")).slice(0,400),rep:txt(r.rep).slice(0,r.q.type==="red"?500:r.q.type==="trous"?300:80),attendu:txt(r.correct).slice(0,r.q.type==="red"||r.q.type==="trous"?300:120),pts:r.ok?1:0,notion:r.q.nid||null,niveau:r.q.lv||1,
   g:r.q.key!=null&&r.q.gi!=null?`${r.q.key}:${r.q.lv||1}:${r.q.gi}`:null})); } // g : générateur de la question (l'évaluation en classe peut la reposer avec d'autres valeurs)
@@ -1863,8 +1879,8 @@ const CARDS={};
 function cardsOf(id){
   if(CARDS[id]) return CARDS[id];
   const out=[], tpl=document.createElement("template");
-  MODULES[id].fiche.l.forEach(line=>{
-    const h=hsh(line); tpl.innerHTML=line;
+  MODULES[id].fiche.l.forEach(brute=>{
+    const h=hsh(brute), line=indH(brute); tpl.innerHTML=line;
     const fs=[...tpl.content.querySelectorAll(".f")].filter(e=>!(e.parentElement&&e.parentElement.closest(".f")));
     if(fs.length){
       fs.slice(0,3).forEach((_,k)=>{
@@ -1880,8 +1896,8 @@ function cardsOf(id){
       out.push({id:`${id}·${h}·t`,nid:id,front:`${line.slice(0,i)} : <span class="hole">…</span>`,back:`${line.slice(0,i)} : <span class="hi">${line.slice(i+3)}</span>`});
       return;
     }
-    const txt=line.replace(/<[^>]+>/g,""), w=txt.split(" "), cut=Math.max(2,Math.ceil(w.length*0.45));
-    out.push({id:`${id}·${h}·w`,nid:id,front:`${esc(w.slice(0,cut).join(" "))} <span class="hole">…</span>`,back:`${esc(w.slice(0,cut).join(" "))} <span class="hi">${esc(w.slice(cut).join(" "))}</span>`});
+    const txt=brute.replace(/<[^>]+>/g,""), w=txt.split(" "), cut=Math.max(2,Math.ceil(w.length*0.45));
+    out.push({id:`${id}·${h}·w`,nid:id,front:indH(`${esc(w.slice(0,cut).join(" "))} <span class="hole">…</span>`),back:indH(`${esc(w.slice(0,cut).join(" "))} <span class="hi">${esc(w.slice(cut).join(" "))}</span>`)});
   });
   return CARDS[id]=out;
 }
@@ -1965,7 +1981,7 @@ document.addEventListener("keydown",e=>{
 });
 
 /* ---------- séries d'une notion ---------- */
-const ficheHTML=f=>`<div class="fiche"><h3>${f.t}</h3><ul>${f.l.map(x=>`<li>${x}</li>`).join("")}</ul></div>`;
+const ficheHTML=f=>`<div class="fiche"><h3>${f.t}</h3><ul>${f.l.map(x=>`<li>${indH(x)}</li>`).join("")}</ul></div>`;
 // lien vers la fiche de révision complète du site (contenu/fiches-bac.js : une par notion de SIP.BAC)
 const ficheLien=id=>(window.SIP&&SIP.BAC&&SIP.BAC.notions.some(n=>n.id===id))?`<p class="fine"><a class="btn" href="../index.html#/fiche/${id}">Fiche de révision complète</a></p>`:"";
 function openNotion(id){
