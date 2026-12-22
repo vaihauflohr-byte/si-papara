@@ -864,7 +864,7 @@ const EC2=[
   /* calcul inverse : valeur mesurée à partir d'un écart annoncé, puis exigence */
   ()=>{ const p=rnd(PERF.filter(q=>q.d>0)), want=Math.random()<0.5;
     const o=draw(()=>{ const S=r2(rnd(p.A)*rnd([0.95,1,1.05,1.1]),p.d), pc=rnd([4,5,6,8,10,12]), sup=Math.random()<0.5, M=S*(1+(sup?1:-1)*pc/100), A=rnd(p.A); return {S,pc,sup,M,A,ok:okDir(p,M,A)}; },o=>far(o.M,o.A,0.03)&&o.ok===want);
-    const ctx=`Pour ${p.s}, ${p.a}${p.g} ${agr(p,"mesuré")} est ${o.sup?agr(p,"supérieur"):agr(p,"inférieur")} de ${o.pc} % à ${p.a}${p.g} ${agr(p,"simulé")} (écart relatif, référence : simulation), qui vaut ${pv(p,o.S)}.`;
+    const ctx=`Pour ${p.s}, ${p.a}${p.g} ${agr(p,"mesuré")} est ${o.sup?agr(p,"supérieur"):agr(p,"inférieur")} de ${o.pc} % ${p.a==="le "?"au ":`à ${p.a}`}${p.g} ${agr(p,"simulé")} (écart relatif, référence : simulation), qui vaut ${pv(p,o.S)}.`;
     const fig=f2_ec_barSM({obj:p.o,cap:[...wrapTxt(cap(p.g),20),...wrapTxt(f2_ec_sys(p),20)],Mr:1+(o.sup?1:-1)*o.pc/100,Sv:pv(p,o.S),lab:`mesure ${o.sup?"supérieure":"inférieure"} de ${o.pc} %`});
     return [{fig,ctx,q:`Calcule ${p.a}${p.g} ${agr(p,"mesuré")}.`,type:"num",ans:o.M,tolR:0.01,unit:p.u,expl:`${F(`M = S × (1 ${o.sup?"+":"−"} ${nf(o.pc/100,2)})`)} = ${nf(o.S,p.d)} × ${nf(1+(o.sup?1:-1)*o.pc/100,2)} = ${U(o.M,p.u)}.`},
       {fig,ctx,q:`Exigence : ${p.a}${p.g} doit être d'${dirT(p)} ${pv(p,o.A)}. Le système réel la satisfait-il ?`,type:"ch",ch:YN,ok:o.ok?0:1,
@@ -971,7 +971,7 @@ const EC3=[
     const CH=["Oui, même en tenant compte de l'écart habituel entre le modèle et le système réel","Oui, puisque la valeur simulée satisfait l'exigence","Non : la valeur simulée satisfait l'exigence, mais pas la valeur corrigée","Non : même la valeur simulée ne satisfait pas l'exigence"];
     const idx=cs===0?[0,2,3]:[0,1,2,3], ch=idx.map(i=>CH[i]), okI=idx.indexOf(cs===0?0:cs===1?2:3);
     const fig=f2_ec_fiche({obj:p.o,cap:[cap(p.g),f2_ec_sys(p)],cards:[f2_ec_cA(`${dirT(p)} ${pv(p,o.A)}`),f2_ec_cS(pv(p,o.S),"nouvelle version (modèle)"),{ico:"chrono",t:"Essais précédents",st:`mesure ${p.dir>0?"inférieure":"supérieure"} de ${o.pc} % à la simulation`},{ico:f2_ec_mi(p),t:"Mesurée",st:"nouvelle version",v:"?",q:true}],alt:`${cap(p.g)} d'${p.s} : exigence, simulation de la nouvelle version, défaut connu du modèle ; valeur réelle cherchée`});
-    const ctx=`Lors des essais d'${p.s}, le modèle s'est montré optimiste : ${p.a}${p.g} ${agr(p,"mesuré")} était ${p.dir>0?"inférieur":"supérieur"}${p.f?"e":""} de ${o.pc} % à ${p.a}${p.g} ${agr(p,"simulé")} (référence : simulation). Pour une nouvelle version, le modèle prévoit ${pv(p,o.S)}. Exigence : ${dirT(p)} ${pv(p,o.A)}.`;
+    const ctx=`Lors des essais d'${p.s}, le modèle s'est montré optimiste : ${p.a}${p.g} ${agr(p,"mesuré")} était ${p.dir>0?"inférieur":"supérieur"}${p.f?"e":""} de ${o.pc} % ${p.a==="le "?"au ":`à ${p.a}`}${p.g} ${agr(p,"simulé")} (référence : simulation). Pour une nouvelle version, le modèle prévoit ${pv(p,o.S)}. Exigence : ${dirT(p)} ${pv(p,o.A)}.`;
     return [{fig,ctx,q:`Quelle valeur ${p.a==="le "?"du ":"de "+p.a}${p.g} peut-on raisonnablement attendre du système réel, si le modèle garde le même défaut ?`,type:"num",ans:o.Mp,tolR:0.01,unit:p.u,
         expl:`${F(`M ≈ S × (1 ${p.dir>0?"−":"+"} ${nf(o.pc/100,2)})`)} = ${nf(o.S,p.d)} × ${nf(1-p.dir*o.pc/100,2)} = ${U(o.Mp,p.u)}.`},
       {fig,ctx,q:"L'exigence sera-t-elle vraisemblablement satisfaite par la nouvelle version ?",type:"ch",ch,ok:okI,

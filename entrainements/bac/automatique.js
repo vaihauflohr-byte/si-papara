@@ -12,6 +12,8 @@ const draw=(gen,ok)=>{ for(let i=0;i<20000;i++){ const v=gen(); if(ok(v)) return
 const far=(x,ref,r)=>Math.abs(x-ref)/Math.abs(ref)>=(r||0.05);
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+/* « de » devant un nom avec son article : de la régulation, du pilote automatique */
+const DE=t=>`de ${t}`.replace(/^de le /,"du ").replace(/^de les /,"des ");
 const YN=["Oui","Non"];
 const P2=p=>`${(+p[0]).toFixed(1)},${(+p[1]).toFixed(1)}`;
 const r2=(x,d)=>Math.round(x*10**d)/10**d;
@@ -336,7 +338,7 @@ const loopP=(C,o)=>fx_auto_bloc({e:o.c!=null?`${vu(C,o.c)}`:"consigne",d:[["Corr
 const SB1=[
   /* constituant à la place du « ? » */
   ()=>{ const S=rnd(SYS), k=ri(0,3);
-    return {fig:loopFig(S,{q:k<3?k:"r"}),ctx:`Schéma-bloc de ${S.nm}.`,q:"Quel constituant occupe la place du « ? » dans ce schéma-bloc ?",type:"ch",...mc(cap(S.N[k]),S.N.filter((_,i)=>i!==k).map(cap)),
+    return {fig:loopFig(S,{q:k<3?k:"r"}),ctx:`Schéma-bloc ${DE(S.nm)}.`,q:"Quel constituant occupe la place du « ? » dans ce schéma-bloc ?",type:"ch",...mc(cap(S.N[k]),S.N.filter((_,i)=>i!==k).map(cap)),
       expl:ROLE(S,k,"Le bloc « ? »")}; },
   /* signal repéré par un numéro */
   ()=>{ const nums=shuffle([1,2,3,4,5,6]), keys=["e",0,1,2,3,"r"], num={}; keys.forEach((k,i)=>num[k]=nums[i]);
@@ -470,7 +472,7 @@ const SB2=[
       {nm:"l'asservissement d'altitude d'un drone",g:"zc",u:"m",Kc:[0.2,0.25,0.4,0.5],X:[2,3,4,5],cap:["Capteur","à ultrasons"],B:[["Correcteur"],["Moteurs","+ hélices"]],y:"z"}]);
     const Kc=rnd(c.Kc), X=rnd(c.X), Uc=r2(Kc*X,6), ku=`V/${c.u}`;
     const fig=fx_auto_bloc({e:`${c.g} (${c.u})`,a:["Adapta-","teur","Ka = ?"],ea:"Uc (V)",d:c.B,lk:["ε (V)","Ucom (V)",`${c.y} (${c.u})`],r:[...c.cap,`Kc = ${nf(Kc,3)} ${ku}`],lr:"Umes (V)"});
-    const ctx=`Schéma-bloc de ${c.nm}. La consigne ${c.g} est convertie en tension Uc par un adaptateur de gain Ka.`;
+    const ctx=`Schéma-bloc ${DE(c.nm)}. La consigne ${c.g} est convertie en tension Uc par un adaptateur de gain Ka.`;
     return [{fig,ctx,q:"Quel gain Ka faut-il donner à l'adaptateur ?",type:"ch",...mc(`Ka = Kc = ${nf(Kc,3)} ${ku}`,[`Ka = ${FRAC("1","Kc")} = ${nf(1/Kc,3)} ${c.u}/V`,"Ka = 1, sans unité",`Ka = 2·Kc = ${nf(2*Kc,3)} ${ku}`]),
         expl:`Le comparateur calcule ε = Ka·${c.g} − Kc·${c.y}. Pour que ε soit nul exactement quand ${c.y} = ${c.g}, il faut ${F("Ka = Kc")} = ${nf(Kc,3)} ${ku} : alors ε = Kc·(${c.g} − ${c.y}).`},
       {fig,ctx,q:`Calcule la tension de consigne Uc pour ${c.g} = ${wu(X,c.u)}.`,type:"num",ans:Uc,tolR:0.02,unit:"V",

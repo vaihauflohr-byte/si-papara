@@ -1121,7 +1121,7 @@ const INN3=[
   return [{fig:fx_inn_matrice(S,o.w,o.N,top),brut:1,ctx,q:`Calcule le score pondéré de la solution « ${S.sol[top]} ».`,type:"num",ans:o.sc[top],tolA:0,unit:"points",
       expl:`${F("score = Σ poids × note")} = ${o.N[top].map((x,i)=>`${o.w[i]} × ${x}`).join(" + ")} = ${U(o.sc[top],"points")} : c'est le meilleur score (${S.sol.map((s,k)=>`${lc1(s)} ${o.sc[k]}`).join(" ; ")}).`},
     {fig:fx_inn_matrice(S,o.w,o.N),brut:1,ctx,q:"Quelle solution faut-il retenir ?",type:"ch",ch:S.sol.slice(),ok:sec,
-      expl:`« ${S.sol[top]} » a le meilleur score, mais ${nf(val[top],E.d)} ${E.u} ne respecte pas l'exigence F0 (${elT(E)}) : elle est ${F("éliminée")}. Parmi les solutions restantes, le meilleur score est celui de ${HL(lc1(S.sol[sec]))} (${o.sc[sec]} points).`}]; },
+      expl:`« ${S.sol[top]} » a le meilleur score, mais ${nf(val[top],E.d)} ${E.u} ne respecte pas l'exigence F0 (${elT(E)}) : elle est ${F("éliminée")}. Parmi les solutions restantes, le meilleur score est celui de ${HL(`« ${S.sol[sec]} »`)} (${o.sc[sec]} points).`}]; },
 /* sensibilité de la matrice au choix des poids */
 ()=>{ const flip=Math.random()<0.5;
   const o=draw(()=>{ const w=[rnd([3,4,5]),rnd([2,3]),rnd([1,2])], A=[rnd([4,5]),rnd([2,3]),rnd([2,3])], B=[rnd([2,3]),rnd([4,5]),rnd([4,5])], w2=[w[0],w[1],w[2]+rnd([2,3])];
@@ -1426,7 +1426,7 @@ const DD1=[
 ()=>{ const fig=fx_dd_boucles(), ctx="Le schéma montre les voies possibles pour un produit en fin de vie : deux boucles (1 et 2) et une flèche (3).";
   if(Math.random()<0.5){ const k=rnd([1,2,3]), C=["La réparation ou le réemploi : le produit lui-même sert à nouveau","Le recyclage : la matière récupérée sert à fabriquer de nouveaux produits","L'élimination : enfouissement ou incinération des déchets"];
     return {fig,ctx,q:`Que représente la voie numérotée ${k} ?`,type:"ch",...mc(C[k-1],C.filter((_,i)=>i!==k-1).concat(["L'extraction de nouvelles matières premières"])),
-      expl:`Voie 1 : le produit revient à l'utilisation (réparation, réemploi). Voie 2 : la matière revient à la fabrication (recyclage). Voie 3 : élimination. La voie ${k} correspond donc à ${F(["la réparation ou le réemploi","le recyclage","l'élimination"][k-1])}.`}; }
+      expl:`Voie 1 : le produit revient à l'utilisation (réparation, réemploi). Voie 2 : la matière revient à la fabrication (recyclage). Voie 3 : élimination. La voie ${k} correspond donc ${F(["à la réparation ou au réemploi","au recyclage","à l'élimination"][k-1])}.`}; }
   return {fig,ctx,q:"Classe ces trois voies de la plus favorable à la moins favorable pour l'environnement.",type:"ch",...mc("1, puis 2, puis 3",["2, puis 1, puis 3","3, puis 2, puis 1","2, puis 3, puis 1"]),
     expl:`Plus la boucle est courte, plus elle préserve de ressources : la réparation ou le réemploi (1) garde le produit entier et évite une nouvelle fabrication ; le recyclage (2) récupère la matière, mais il faut de l'énergie pour la refondre et refabriquer ; l'élimination (3) perd la matière. D'où la hiérarchie : ${F("réparer, réemployer, puis recycler")}.`}; }
 ];
