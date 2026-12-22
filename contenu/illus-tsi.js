@@ -855,7 +855,7 @@
   // deux états et une transition : l'étiquette au-dessus de la flèche (« \n » : deux lignes)
   const deuxEtats = (S, C, e, plus) => D("etats", Object.assign({ H: 96, E: [ST(S, 82, 48, 132), ST(C, 378, 48, 132)], T: [{ de: S, vers: C, e, lx: 230, ly: e.includes("\n") ? 30 : 38 }] }, plus || {}));
   const feuStm = (q, L) => { const v = [...String(q.enonce).matchAll(/after\((\d+) s\)/g)].map((m) => m[1]);
-    return D("etats", { H: 172, E: [ST("Vert", 80, 40, 90, { c: "#146c43" }), ST("Orange", 380, 40, 90, { c: "#f08c00" }), ST("Rouge", 230, 132, 90, { c: "#b42318" })], init: [{ x: 14, y: 40, vers: [34, 40] }],
+    return D("etats", { H: 172, E: [ST("Vert", 80, 40, 90, { c: "var(--d-v, #146c43)" }), ST("Orange", 380, 40, 90, { c: "var(--d-o, #f08c00)" }), ST("Rouge", 230, 132, 90, { c: "var(--d-r, #b42318)" })], init: [{ x: 14, y: 40, vers: [34, 40] }],
       T: [{ de: "Vert", vers: "Orange", e: `after(${v[0]} s)`, lx: 230, ly: 32 }, { de: "Orange", vers: "Rouge", e: `after(${v[1]} s)`, lx: 322, ly: 96, la: "start" }, { de: "Rouge", vers: "Vert", e: `after(${v[2]} s)`, lx: 138, ly: 96, la: "end" }],
       L, Lx: 300, Ly: 150 }); };
   // un état composite : l'état d'avant, le super-état et ses sous-états (le premier est l'initial), l'état visé depuis le bord
@@ -973,10 +973,10 @@
         return D("neurone", { x: ["x₁ = " + x1, "x₂ = " + x2], w: ["w₁ = " + w1, "w₂ = " + w2], b: "b = ?", s: "s = 0" }); },
       "s = w₁ × x₁ + w₂ × x₂ + b doit valoir 0, donc b = −(w₁ × x₁ + w₂ × x₂) : le biais est l'opposé de la somme des produits."],
     ["images étiquetées :", (b, q) => { const [N, p] = cd(q, /dispose de (\d+) images étiquetées : (\d+) %/), test = /Nombre d'images de test/.test(q.enonce);
-        return D("barre", { total: N + " images étiquetées", parts: [["entraînement : " + p + " %", +p / 100, "#146c43"], ["test", 1 - p / 100, "#f08c00"]], L: [test ? "images de test = ?" : "images d'entraînement = ?"] }); },
+        return D("barre", { total: N + " images étiquetées", parts: [["entraînement : " + p + " %", +p / 100, "var(--d-v, #146c43)"], ["test", 1 - p / 100, "var(--d-o, #f08c00)"]], L: [test ? "images de test = ?" : "images d'entraînement = ?"] }); },
       `Deux étapes : <b>1.</b> entraînement = ${F("pourcentage", "100")} × nombre d'images. <b>2.</b> test = le reste (total − entraînement).`],
     ["il en classe correctement", (b) => { const N = nbx(b[0]), ok = nbx(b[1]);
-        return D("barre", { total: b[0], parts: [["bien classées : " + b[1], N ? ok / N : 0.9, "#146c43"], ["erreurs", N ? 1 - ok / N : 0.1, "#b42318"]], L: ["taux de réussite = ? %"] }); },
+        return D("barre", { total: b[0], parts: [["bien classées : " + b[1], N ? ok / N : 0.9, "var(--d-v, #146c43)"], ["erreurs", N ? 1 - ok / N : 0.1, "var(--d-r, #b42318)"]], L: ["taux de réussite = ? %"] }); },
       `Taux de réussite = ${F("images bien classées", "images de test")} × 100.`],
     ["Matrice de confusion d'un classifieur", null, (b, q) => (/Taux de réussite/.test(q.enonce) ? `Deux étapes : <b>1.</b> additionne les bonnes prédictions, sur la diagonale (réel = prédit). <b>2.</b> taux = ${F("bonnes prédictions", "total des images")} × 100.` : MAT)],
     ["que modifie-t-on ?", () => D("neurone", { x: ["x₁", "x₂"], w: ["w₁ ?", "w₂ ?"], b: "b ?", s: "s" })],
