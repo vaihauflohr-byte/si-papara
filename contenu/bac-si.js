@@ -231,7 +231,7 @@ SIP.BAC = {
 "ds": "DS 09",
 "ds_date": "2027-01-21",
 "echeance": "2027-01-21T06:00:00-10:00",
-"enLigne": false
+"enLigne": true
 },
 {
 "id": "phy-thermo",
@@ -267,7 +267,7 @@ SIP.BAC = {
 "ds": "DS 10",
 "ds_date": "2027-01-28",
 "echeance": "2027-01-28T06:00:00-10:00",
-"enLigne": false
+"enLigne": true
 },
 {
 "id": "meca-liaisons",
@@ -303,7 +303,7 @@ SIP.BAC = {
 "ds": "DS 09",
 "ds_date": "2027-01-21",
 "echeance": "2027-01-21T06:00:00-10:00",
-"enLigne": false
+"enLigne": true
 },
 {
 "id": "meca-fluides",
@@ -339,7 +339,7 @@ SIP.BAC = {
 "ds": "DS 10",
 "ds_date": "2027-01-28",
 "echeance": "2027-01-28T06:00:00-10:00",
-"enLigne": false
+"enLigne": true
 },
 {
 "id": "ana-comportement",
@@ -375,7 +375,7 @@ SIP.BAC = {
 "ds": "DS 10",
 "ds_date": "2027-01-28",
 "echeance": "2027-01-28T06:00:00-10:00",
-"enLigne": false
+"enLigne": true
 },
 {
 "id": "meca-frottement",
