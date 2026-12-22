@@ -172,6 +172,7 @@ a.ouvrir{white-space:nowrap}
 .filtres{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
 .filtres button{appearance:none;border:1px solid var(--rule);background:var(--paper);color:var(--ink-2);border-radius:999px;padding:5px 12px;font:600 .82rem var(--f-body);cursor:pointer}
 .filtres button.actif{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.ob-outils{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin:0 0 6px}
 .etapes{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));counter-reset:et}
 .etape{background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);padding:14px 14px 12px 50px;position:relative}
 .etape::before{counter-increment:et;content:counter(et);position:absolute;left:12px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:700 1rem/28px var(--f-disp);text-align:center}
@@ -452,6 +453,9 @@ dl.qr dd{margin:2px 0 0;color:var(--ink-2);font-style:italic}
   const ecrireLocal = () => { try { localStorage.setItem(cleLocale, JSON.stringify(ETAT)); } catch (e) {} };
   const normaliser = (e) => Object.assign({ v: 1, projet: null, docs: {}, planning: null, mes: null, risques: null, maj: null }, e || {}, { docs: (e && e.docs) || {} });
 
+  // ce qui suit l'étudiant quand il change de projet : son carnet de bord, sa préparation de l'oral, son anglais
+  const garder = (e) => ({ carnet: e.carnet, oral: e.oral, anglais: e.anglais });
+
   async function charger() {
     const loc = lireLocal(); if (loc) ETAT = normaliser(loc);
     if (!S) { SERVEUR = "local"; return; }
@@ -471,7 +475,7 @@ dl.qr dd{margin:2px 0 0;color:var(--ink-2);font-style:italic}
     if (!ATTRIBUE && S && S.nom) ATTRIBUE = ATTRIB[S.nom] || ATTRIB[String(S.nom).toLowerCase()] || null;
     if (ATTRIBUE && ETAT.projet && ETAT.projet !== ATTRIBUE) {   // l'étudiant avait choisi un autre projet : on garde une copie et on repart
       try { localStorage.setItem(cleLocale + ":ancien", JSON.stringify(ETAT)); } catch (e) {}
-      ETAT = normaliser({ projet: ATTRIBUE });
+      ETAT = normaliser(Object.assign({ projet: ATTRIBUE }, garder(ETAT)));
     }
   }
   // Le professeur attribue les projets (onglet Projets de prof.html). Tant qu'il ne l'a pas fait, l'étudiant
@@ -710,6 +714,7 @@ dl.qr dd{margin:2px 0 0;color:var(--ink-2);font-style:italic}
       ${p ? (estEnt(p) ? heroEntrainement(p) : heroMonProjet(p)) : ""}
       ${!p ? `<section class="une"><div class="une-txt"><h1>Mon projet</h1><p class="une-quoi">${PARC ? "Ouvre ta partie dans le cas que ton professeur t'a donné, puis appuie sur <b>« C'est ma partie »</b>." : "Ouvre le projet que ton professeur t'a donné, puis appuie sur <b>« C'est mon projet »</b> pour construire tes dossiers."}${S ? "" : " Tu n'es pas connecté : ton travail reste sur cet appareil."}</p>
         <div class="une-act">${S ? (estBTS2 ? `<a class="btn" href="#/depot">Déposer un fichier</a>` : "") : `<a class="btn" href="../index.html#/connexion/BTS2-STI">Me connecter</a>`}</div></div><div class="une-img">${window.SIP && SIP.decor ? SIP.decor.bandeau("BTS2") : ""}</div></section>` : ""}
+      ${outilsOral(mien)}
       ${PARC ? `<h2>Parcours d'entraînement <span class="discret">d'ici décembre · le vrai projet découpé en étapes, une étape à la fois</span></h2>
       <ol class="parcours">${ETAPES.map((e) => `<li class="${e.ouverte ? "ouverte" : ""}"><span class="pn">${e.n}${icone(e.id)}</span><b>${esc(e.titre)}</b><span class="discret">${esc(e.quand)}</span>${e.ouverte ? `<span class="chip accent">en cours</span>` : `<span class="chip">à venir</span>`}</li>`).join("")}</ol>
       <h2>Les cas d'entraînement <span class="discret">un cas par domaine · une partie par étudiant, calée sur son vrai projet</span></h2>
@@ -776,10 +781,46 @@ dl.qr dd{margin:2px 0 0;color:var(--ink-2);font-style:italic}
 
   // ---------------- Page d'un projet ----------------
   const ONGLETS = [["projet", "Le projet"], ["dossiers", "Mes dossiers 1·2·3"], ["planning", "Planning"], ["mes", "Mise en service"], ["risques", "Risques"], ["grilles", "Contrats et grilles"]];
+  // carnet de bord, soutenance blanche, anglais : assets/projets-oral.js et contenu/oral-bts2.js, chargés à l'ouverture de l'onglet
+  const ORAL = [["carnet", "Carnet de bord"], ["oral", "Soutenance blanche"], ["anglais", "Anglais"]];
+  const DOM_SUP = { SPBE: ["mot", "auto"], MC: ["mot", "auto"], BAR: ["auto", "mot"], CINE: ["bt", "mot"], HARM: ["harm", "bt"], ATELIER: ["auto", "bt"] }, DOM_CAS = { E1: ["bt"], E2: ["pv", "bt"], E3: ["ssi", "mot"], E4: ["auto", "mot"], E5: ["mot", "auto"] };
+  let oralPret = null;
+  function chargerOral() {
+    const js = (u) => new Promise((ok, ko) => { const s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+    const css = () => new Promise((ok) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "../assets/projets-oral.css"; l.onload = l.onerror = ok; document.head.appendChild(l); });
+    if (!oralPret) oralPret = Promise.all([css(), js("../contenu/oral-bts2.js"), js("../assets/projets-oral.js")]).catch((e) => { oralPret = null; throw e; });
+    return oralPret;
+  }
+  // les images des mots anglais : la banque d'images du site, puis une image par mot ; sans elles, les cartes marchent quand même
+  let imagesPret = null;
+  function chargerImages() {
+    const js = (u) => new Promise((ok) => { const s = document.createElement("script"); s.src = u; s.onload = s.onerror = ok; document.head.appendChild(s); });
+    return (imagesPret = imagesPret || (window.SIP && SIP.vignette ? Promise.resolve() : js("../assets/vignettes.js")).then(() => js("../contenu/illus-anglais.js")));
+  }
+  async function ongletOral(quoi, p, c, mien) {
+    c.innerHTML = `<p class="discret">Ouverture…</p>`;
+    try { await chargerOral(); if (quoi === "anglais") await chargerImages(); } catch (e) { c.innerHTML = `<div class="carte info">Cet outil n'a pas pu se charger. Vérifie ta connexion, puis <a href="${location.hash}" onclick="location.reload()">recharge la page</a>.</div>`; return; }
+    if (!document.body.contains(c)) return;   // l'étudiant est déjà parti sur un autre onglet
+    const ent = estEnt(p), cal = calDe(p), sup = p && p.support;
+    SIP_ORAL_OUTILS[quoi](c, { etat: () => ETAT, modif, mien, connecte: !!S, esc, P, toast, fmtJour, lundi, ajJ, auj, semaines: () => semaines(p), jalons: cal.J, per: cal.PER,
+      critere: (k) => (CRIT[k] ? CRIT[k].txt : ""), domaines: !p ? ["bt", "mot", "auto"] : ent ? DOM_CAS[p.cas] || ["bt"] : p.id === "P12" ? ["pv", "bt"] : DOM_SUP[sup] || ["bt"],
+      exigences: p && !ent ? p.exigences : [], anglais: (p && p.anglais) || "", titre: !p ? "Mon projet" : ent ? `${p.partie}, ${casDe(p).court}` : p.court });
+  }
+  const ILL_ORAL = {
+    carnet: `<svg viewBox="0 0 240 92" aria-hidden="true" focusable="false"><rect class="fd" width="240" height="92" rx="8"/><path class="tk" d="M64 20 Q92 12 120 22 Q148 12 176 20 V74 Q148 66 120 76 Q92 66 64 74 Z"/><path class="k" d="M120 22 V76"/><path class="t fin" d="M74 32 Q94 27 111 32 M74 42 Q94 37 111 42 M74 52 Q90 48 101 51"/><path class="t fin" d="M129 32 Q148 27 166 31 M129 42 Q146 38 158 41"/><path class="tf" d="M196 22 L204 28 L170 68 L160 72 L163 62 Z"/><path class="k fin" d="M163 62 L170 68"/><circle class="tk" cx="38" cy="46" r="15"/><path class="t" d="M38 37 V46 L45 50"/></svg>`,
+    oral: `<svg viewBox="0 0 240 92" aria-hidden="true" focusable="false"><rect class="fd" width="240" height="92" rx="8"/><line class="sl" x1="4" y1="82" x2="236" y2="82"/><rect class="tk" x="22" y="12" width="66" height="42" rx="3"/><path class="t" d="M31 44 L45 32 L56 38 L78 22"/><path class="k" d="M55 54 V82"/><circle class="tf" cx="108" cy="33" r="8"/><path class="tf" d="M96 82 V56 Q96 45 108 45 Q120 45 120 56 V82 Z"/><path class="t" d="M98 54 L86 42"/><circle class="tk" cx="143" cy="22" r="11"/><path class="t fin" d="M143 15 V22 L148 25 M143 8 V11"/>${[164, 188, 212].map((x) => `<circle class="tk" cx="${x}" cy="50" r="7"/><path class="tk" d="M${x - 10} 82 V68 Q${x - 10} 60 ${x} 60 Q${x + 10} 60 ${x + 10} 68 V82 Z"/>`).join("")}<rect class="tf" x="150" y="72" width="76" height="10"/></svg>`,
+    anglais: `<svg viewBox="0 0 240 92" aria-hidden="true" focusable="false"><rect class="fd" width="240" height="92" rx="8"/><path class="tk" d="M22 16 H114 Q120 16 120 22 V44 Q120 50 114 50 H52 L40 62 V50 H22 Q16 50 16 44 V22 Q16 16 22 16 Z"/><text class="txt" x="68" y="38" text-anchor="middle" font-size="13" style="fill:var(--ink)">disjoncteur</text><path class="tf" d="M126 36 H218 Q224 36 224 42 V64 Q224 70 218 70 H204 V82 L192 70 H126 Q120 70 120 64 V42 Q120 36 126 36 Z"/><text class="txt" x="172" y="57" text-anchor="middle" font-size="13" style="fill:var(--ink)">circuit breaker</text></svg>`
+  };
+  const outilsOral = (mien) => `<h2>Mes outils pour l'oral</h2><div class="ob-outils">${[["carnet", "Carnet de bord", "Cinq minutes par semaine : la revue est déjà écrite.", "--i-atel"], ["oral", "Soutenance blanche", "Un chronomètre, ton plan et les questions du jury.", "--i-mc"], ["anglais", "Anglais du projet", "Les mots de l'armoire, les phrases à dire au client.", "--i-mot"]].map(([k, t, d, col]) => `<a class="cp" href="#/${mien ? `p/${mien}/` : ""}${k}" style="--c:var(${col})"><span class="ill">${ILL_ORAL[k]}</span><span class="cp-t">${t}</span><span class="cp-l">${d}</span></a>`).join("")}</div>`;
+  // les trois outils sans projet attribué (#/carnet, #/oral, #/anglais) : on peut déjà s'entraîner
+  function vueOutil(quoi) {
+    app.innerHTML = `<nav class="fil no-print"><a href="#/">← Tous les projets</a></nav><nav class="onglets no-print" aria-label="Préparer l'oral">${ORAL.map(([k, t]) => `<a href="#/${k}" class="${k === quoi ? "actif" : ""}" ${k === quoi ? 'aria-current="page"' : ""}>${t}</a>`).join("")}</nav><div id="contenu"></div>`;
+    ongletOral(quoi, null, document.getElementById("contenu"), quoi !== "carnet" && !!S); window.scrollTo(0, 0);
+  }
   function vueProjet(p, onglet) {
     if (estEnt(p)) return vueEntrainement(p, onglet);
     const mien = monProjet() === p.id;
-    const ongs = mien ? ONGLETS.concat([["depot", "Mon dépôt"]]) : ONGLETS;
+    const ongs = ONGLETS.concat(ORAL, mien ? [["depot", "Mon dépôt"]] : []);
     if (!ongs.some((o) => o[0] === onglet)) onglet = "projet";
     const nom = S && !S.apercu ? S.nom : "";
     app.innerHTML = `
@@ -796,7 +837,8 @@ dl.qr dd{margin:2px 0 0;color:var(--ink-2);font-style:italic}
       <div id="contenu"></div>`;
     brancherChoix(p, onglet);
     const c = document.getElementById("contenu");
-    ({ projet: ongletProjet, dossiers: ongletDossiers, planning: ongletPlanning, mes: ongletMES, risques: ongletRisques, grilles: ongletGrilles, depot: ongletDepot }[onglet])(p, c, mien);
+    if (ORAL.some((o) => o[0] === onglet)) ongletOral(onglet, p, c, mien);
+    else ({ projet: ongletProjet, dossiers: ongletDossiers, planning: ongletPlanning, mes: ongletMES, risques: ongletRisques, grilles: ongletGrilles, depot: ongletDepot }[onglet])(p, c, mien);
     indicateur(); centrerOnglet();
     window.scrollTo(0, 0);
   }
@@ -811,7 +853,7 @@ dl.qr dd{margin:2px 0 0;color:var(--ink-2);font-style:italic}
     const quoi = estEnt(p) ? "la partie" : "le projet";
     btn.onclick = () => {
       if (ETAT.projet && ETAT.projet !== p.id && Object.keys(ETAT.docs).length && !confirm(`Tu as déjà commencé ${ETAT.projet}. Passer à ${p.id} efface ton travail sur ${ETAT.projet} (une copie est gardée sur cet appareil). Continuer ?`)) return;
-      if (ETAT.projet && ETAT.projet !== p.id) { try { localStorage.setItem(cleLocale + ":ancien", JSON.stringify(ETAT)); } catch (e) {} ETAT = normaliser({}); }
+      if (ETAT.projet && ETAT.projet !== p.id) { try { localStorage.setItem(cleLocale + ":ancien", JSON.stringify(ETAT)); } catch (e) {} ETAT = normaliser(garder(ETAT)); }
       ETAT.projet = p.id; modif(); toast(estEnt(p) ? `Partie ${p.id} enregistrée comme ta partie.` : `Projet ${p.id} enregistré comme ton projet.`); vueProjet(p, onglet);
     };
     btn.setAttribute("aria-label", `Déclarer ${quoi} ${p.id} comme le mien`);
@@ -866,12 +908,12 @@ dl.qr dd{margin:2px 0 0;color:var(--ink-2);font-style:italic}
   function vueEntrainement(p, onglet) {
     const c = casDe(p);
     const mien = monProjet() === p.id;
-    const ong = [["parcours", "Mon parcours"], ["cas", "Le cas"]].concat(ouvertes().map((e) => [e.id, `Étape ${e.n} · ${e.court}`]), mien ? [["depot", "Mon dépôt"]] : []);
+    const ong = [["parcours", "Mon parcours"], ["cas", "Le cas"]].concat(ouvertes().map((e) => [e.id, `Étape ${e.n} · ${e.court}`]), ORAL, mien ? [["depot", "Mon dépôt"]] : []);
     if (!ong.some((o) => o[0] === onglet)) onglet = etapeCourante().id;
     const nom = S && !S.apercu ? S.nom : "";
     const e = etapeDe(onglet);
     app.innerHTML = `
-      <div class="print-tete"><img src="../assets/logo-papara.svg" alt="" onerror="this.remove()"><div><b>LPO Papara — BTS Électrotechnique — parcours d'entraînement aux projets</b><br>${e ? `Étape ${e.n} · ${esc(e.titre)}` : onglet === "cas" ? "Dossier de visite" : onglet === "depot" ? "Mon espace de dépôt" : "Mon parcours"} · cas ${esc(c.id)}, partie ${esc(p.id)}${nom ? ` · ${esc(nom)}` : ""}</div></div>
+      <div class="print-tete"><img src="../assets/logo-papara.svg" alt="" onerror="this.remove()"><div><b>LPO Papara — BTS Électrotechnique — parcours d'entraînement aux projets</b><br>${e ? `Étape ${e.n} · ${esc(e.titre)}` : onglet === "cas" ? "Dossier de visite" : onglet === "depot" ? "Mon espace de dépôt" : (ORAL.find((o) => o[0] === onglet) || ["", "Mon parcours"])[1]} · cas ${esc(c.id)}, partie ${esc(p.id)}${nom ? ` · ${esc(nom)}` : ""}</div></div>
       <nav class="fil no-print"><a href="#/">← Tous les projets</a></nav>
       <header class="tete-projet">
         <div class="eyebrow">Entraînement · cas ${esc(c.id)} : ${esc(c.domaine)} · partie ${esc(p.id)}</div>
@@ -884,7 +926,7 @@ dl.qr dd{margin:2px 0 0;color:var(--ink-2);font-style:italic}
       <div id="contenu"></div>`;
     brancherChoix(p, onglet);
     const cc = document.getElementById("contenu");
-    if (onglet === "cas") ongletCas(p, cc); else if (onglet === "parcours") ongletParcours(p, cc, mien); else if (onglet === "depot") ongletDepot(p, cc); else ongletEtape(p, cc, e, mien);
+    if (onglet === "cas") ongletCas(p, cc); else if (onglet === "parcours") ongletParcours(p, cc, mien); else if (onglet === "depot") ongletDepot(p, cc); else if (ORAL.some((o) => o[0] === onglet)) ongletOral(onglet, p, cc, mien); else ongletEtape(p, cc, e, mien);
     indicateur(); centrerOnglet();
     window.scrollTo(0, 0);
   }
@@ -1283,10 +1325,12 @@ dl.qr dd{margin:2px 0 0;color:var(--ink-2);font-style:italic}
     /* qui est connecté : l'en-tête (assets/menu.js) */
   }
   function route() {
+    if (window.SIP_ORAL_OUTILS) SIP_ORAL_OUTILS.quitter();   // arrête le chronomètre et la voix quand on change de page
     const h = location.hash.replace(/^#\/?/, "");
     if (h === "depot") { vueDepotSeul(); indicateur(); return; }
-    const mo = /^(projet|dossiers|planning|mes|risques|grilles)$/.exec(h);   // liens du tableau de bord (U52 : planning ; U61 · U62 : dossiers) : l'onglet de son projet
+    const mo = /^(projet|dossiers|planning|mes|risques|grilles|carnet|oral|anglais)$/.exec(h);   // liens du tableau de bord (U52 : planning ; U61 · U62 : dossiers) : l'onglet de son projet
     if (mo && monProjet()) { location.replace("#/p/" + monProjet() + "/" + mo[1]); return; }
+    if (mo && ORAL.some((o) => o[0] === mo[1])) { vueOutil(mo[1]); indicateur(); return; }
     const m = /^p\/([A-Z]\d{1,2}(?:-\d{1,2})?)(?:\/([a-z0-9]+))?/.exec(h);
     if (m && projet(m[1])) vueProjet(projet(m[1]), m[2] || "projet"); else vueAccueil();
     indicateur();
