@@ -8,7 +8,7 @@
 (function () {
   "use strict";
   var NB = "\u00a0", SAUF = "svg,script,style,textarea,select,button,code,pre,kbd,samp,canvas,.anim,[contenteditable]";
-  var UNITES = "h|min|s|ms|mm²|mm³|mm|cm²|cm³|cm|m²|m³|m\\/s|km\\/h|km|m|mg|kg|g|t|kWh|kW|kVA|kV|kHz|kJ|kN|kΩ|W|Wh|VA|V|mA|Ah|A|Hz|N·m|N|J|Pa|bars?|Ω|rad\\/s|tr\\/min|°C|°|€|F|pts?|q\\.";
+  var UNITES = "h|min|s|ms|mm²|mm³|mm|cm²|cm³|cm|m²|m³|m\\/s|km\\/h|km|m|mg|kg|g|t|kWh|kW|kVA|kV|kHz|kJ|MJ|kN|kΩ|Wh|W|VA|V|mAh|mA|Ah|A|K\\/W|K|L|Hz|N·m|N|J|Pa|bars?|Ω|rad\\/s|tr\\/min|°C|°|€|F|pts?|q\\.";
   var REGLES = [
     [/« /g, "«" + NB],
     [/[ \n]+(?=[»:;!?%](?![\w/]))/g, NB],

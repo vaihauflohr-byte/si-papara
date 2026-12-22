@@ -246,7 +246,7 @@ textarea { font-family: var(--f-mono); font-size: .92rem; }
 .fiche-titre { font-family: var(--f-disp); font-weight: 600; font-size: 1.2rem; line-height: 1.1; }
 .fiche-recto { font-size: 1.1rem; font-weight: 600; padding: 18px 0; }
 .formule { background: var(--paper-2); color: var(--ink); border-radius:10px; padding: 10px 12px; margin: 8px 0;
-  font-weight: 600; text-align: center; font-family: "Cambria Math", "STIX Two Math", Georgia, serif; font-size: 1.08rem; overflow-x: auto; }
+  font-weight: 600; text-align: center; font-family: var(--f-body); font-size: 1.08rem; overflow-x: auto; }
 .astuce { background: var(--warn-soft); border-radius: 5px; padding: 8px 12px; font-size: .92rem; }
 .fiche ul, .fiche ol { padding-left: 1.2em; margin: .4em 0; }
 .cycle { height: 6px; background: var(--rule-2); border-radius: 2px; overflow: hidden; margin-top: 12px; }
@@ -772,6 +772,7 @@ details.sequence.anim-pli > .anim { border: 0; margin: 0; }
 .cours-corps .piege { background: var(--warn-soft); padding: 6px 10px; border-radius:10px; margin: 6px 0; }
 .cours-corps .retenir { background: var(--good-soft); padding: 8px 12px; border-radius:10px; margin: 8px 0; font-weight: 600; }
 .cours-q { margin-top: 12px; padding: 10px 14px; background: var(--accent-soft); border-radius: 6px; }
+.cours-q figure { margin: 10px auto; max-width: 480px; } .cours-q figure svg { width: 100%; height: auto; display: block; }
 .cours-q > div { margin-top: 4px; } .cours-q .eyebrow { color: var(--accent); }
 .cours-cherche { margin-top: 8px; } .cours-rep { margin-top: 8px; padding: 8px 12px; background: var(--paper); border-radius: 5px; border: 1px solid var(--rule); }
 .cours-rep p { margin: .3em 0; }
@@ -793,7 +794,7 @@ body.projection main, body.projection #app { max-width: none; padding: 0; margin
 .proj-zone .cours-ecran h2 { font-size: clamp(1.6rem, 3.6vw, 3rem); margin-bottom: 18px; padding-right: 0; }
 .proj-zone .cours-num { display: none; }
 .proj-zone .cours-corps figure { max-width: min(760px, 60vw); } .proj-zone .cours-corps .deux figure { max-width: 100%; }
-.proj-zone .cours-corps pre.code { font-size: .85em; }
+.proj-zone .cours-corps pre.code { font-size: .85em; } .proj-zone .cours-q figure { max-width: min(640px, 50vw); }
 .proj-zone .cours-q { margin-top: 24px; padding: 16px 22px; }
 .proj-zone .btn { font-size: 1rem; }
 @media print { .cours-ecran { break-inside: avoid; } .cours-q .btn { display: none; } .cours-rep[hidden] { display: block !important; } .proj-barre { display: none; } }
