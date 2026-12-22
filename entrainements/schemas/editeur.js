@@ -1879,7 +1879,7 @@
   const noteDefi = (st) => Math.max(10, 20 - 2 * Math.min(5, st.rates || 0) - (st.indice ? 3 : 0));
   // la note s'affiche à chaque fois (demande d'Olivier, 1er décembre) : sur la carte du défi, après chaque « Vérifier », dans la liste.
   // Défi réussi : la note de la première réussite (celle qui part au professeur) ; défi en cours : la note s'il réussit maintenant.
-  const noteReussie = (id) => { const p = progres()[id]; return p ? noteDefi({ rates: p.rates || 0, indice: !!p.indice }) : null; };   // comme à l'envoi : réussi avant le suivi des essais → 20
+  const noteReussie = (id) => { const p = progres()[id]; return !p ? null : p.compte && p.note != null ? p.note : noteDefi({ rates: p.rates || 0, indice: !!p.indice }); };   // comme à l'envoi : réussi avant le suivi des essais → 20
   const pourquoiNote = (st) => { const r = st.rates || 0, L = [r ? `${r} vérification${r > 1 ? "s" : ""} ratée${r > 1 ? "s" : ""}` : "", st.indice ? "indice ouvert" : ""].filter(Boolean); return L.length ? ` (${L.join(", ")})` : " (du premier coup, sans indice)"; };
   const texteNoteDefi = (D) => { const p = progres()[D.id];
     return p ? `Défi réussi : ta note est <b>${nf(noteReussie(D.id))} / 20</b>${p.rates == null ? "" : pourquoiNote(p)}. Tu peux le refaire pour t'entraîner, elle ne change plus.`
@@ -3486,6 +3486,29 @@
     return true;
   }
   const progres = () => lire(CLE.progres) || {};
+  /* ---------- la progression suit l'élève d'un appareil à l'autre (22 décembre) ----------
+     Les réussites n'étaient gardées que dans le navigateur : sur un autre ordinateur, tout semblait à refaire. Connecté, l'atelier
+     lit maintenant les résultats du compte et complète ce navigateur. Il ajoute, il n'efface jamais ; sans réseau, rien ne change.
+     Rend le nombre de réussites reprises. */
+  let suiviLu = 0;
+  async function reprendreSuivi() {
+    if (!session || Date.now() - suiviLu < 3 * 60000) return 0;
+    suiviLu = Date.now(); let H = [];
+    try { const S = await chargerSite(); if (!S || !S.api || !S.api.etat || !S.session.get()) return 0; H = ((await S.api.etat()) || {}).historique || []; } catch (e) { return 0; }
+    const P = { defi: CLE.progres, dep: CLE.depProgres, lecture: CLE.lecProgres, dim: CLE.dimProgres, service: CLE.svProgres, icc: CLE_ICCS, solaire: CLE_SOLS }, L = {}, partis = lire(CLE.envois) || {};
+    let n = 0, ne = 0;
+    for (const h of H) {
+      const m = h.type === "externe" && /^schemas-(defi|dep|lecture|dim|service|icc|solaire)-(.+)$/.exec(h.module || ""); if (!m) continue;
+      const k = m[1], id = m[2], note = Math.round(80 * Number(h.score) / (Number(h.score_max) || 20)) / 4, t = Date.parse(h.fait_le) || Date.now(), Q = L[k] || (L[k] = lire(P[k]) || {}), a = Q[id];
+      if (k === "defi" && !partis["defi:" + id]) { partis["defi:" + id] = t; ne++; }        // déjà dans le compte : il ne repart pas
+      if (k === "dep" && !note) continue;                                                     // panne abandonnée
+      if (!a) { Q[id] = k === "defi" || k === "dep" ? { ok: true, t, note, compte: true } : { note, t }; n++; }
+      else if (k !== "defi" && k !== "dep" && note > a.note) { a.note = note; n++; }
+    }
+    if (n) for (const k in L) garder(P[k], L[k]);
+    if (ne) garder(CLE.envois, partis);
+    return n;
+  }
   function carteDefi() {
     const D = defiParId(doc.defi); if (!D) return "";
     if (D.prof) return carteCplt(D);
@@ -3622,8 +3645,9 @@
     return `<p class="df-fin" id="df-fin"><b>Parcours ${i + 1} terminé : ${esc(G.nom)}.</b> ${G2 ? `Le parcours ${X.PARCOURS.indexOf(G2) + 1} t'attend : ${esc(G2.nom)} (fenêtre « Défis »).` : "Tu as réussi tous les défis de l'atelier. Bravo !"}</p>`;
   };
   function ouvrirDefis() {
+    reprendreSuivi().then((n) => { if (n && $("d-defis-c").offsetParent) ouvrirDefis(); });
     const P = progres(), n = X.DEFIS.filter((d) => P[d.id]).length, prochainDefi = X.DEFIS.find((d) => !P[d.id]);
-    $("d-defis-c").innerHTML = `<p class="discret">Chaque défi part d'un schéma à compléter. « Vérifier » rejoue des essais sur ton schéma (appuyer sur S2, surcharge…) et te dit ce qui ne va pas. ${n ? `<b>${n} défi${n > 1 ? "s" : ""} réussi${n > 1 ? "s" : ""} sur ${X.DEFIS.length}.</b>` : ""} Ta progression reste dans ce navigateur${QUI !== "local" ? ` (${esc(QUI)})` : ""}.</p>
+    $("d-defis-c").innerHTML = `<p class="discret">Chaque défi part d'un schéma à compléter. « Vérifier » rejoue des essais sur ton schéma (appuyer sur S2, surcharge…) et te dit ce qui ne va pas. ${n ? `<b>${n} défi${n > 1 ? "s" : ""} réussi${n > 1 ? "s" : ""} sur ${X.DEFIS.length}.</b>` : ""} ${session ? "Tes réussites suivent ton compte, d'un appareil à l'autre." : "Ta progression reste dans ce navigateur : connecte-toi au site pour la retrouver partout."}</p>
       ${prochainDefi ? `<div class="rang"><button class="btn" type="button" id="df-reprendre" data-dfgo="${prochainDefi.id}">${n ? "Continuer" : "Commencer"} : défi ${X.DEFIS.indexOf(prochainDefi) + 1} · ${esc(prochainDefi.titre)} →</button></div>` : `<div class="bravo">Tous les défis sont réussis. Bravo !</div>`}
       ${groupesDefis().map(({ G, i, L }) => (G ? `<h3 class="df-parcours" data-parcours="${esc(G.id)}">${i + 1}. ${esc(G.nom)} <span>· ${L.filter((d) => P[d.id]).length} sur ${L.length} réussi${L.length > 1 ? "s" : ""}</span></h3><p class="discret df-parcours-r">${esc(G.resume)}</p>` : "") +
         `<div class="cartes">${L.map((d) => { const k = X.DEFIS.indexOf(d); return `<button class="carte-x${d === prochainDefi ? " df-ensuite" : ""}" type="button" data-df="${d.id}"><div class="ap">${apercu(d.depart())}</div><span class="etq${P[d.id] ? " fait" : ""}">Défi ${k + 1} · ${"●".repeat(d.niveau)}${"○".repeat(3 - d.niveau)}${P[d.id] ? ` · ${nf(noteReussie(d.id))}/20 ✓` : ""}</span><b>${esc(d.titre)}</b><span>${esc(d.resume)}</span></button>`; }).join("")}</div>`).join("")}`;
@@ -4887,6 +4911,7 @@
   garder("schemas:nbdep", X.DEPANNAGES.length);
   construirePalette();
   if (session && session.nom) $("sc-qui").textContent = session.nom;
+  if (session) setTimeout(() => { reprendreSuivi().then((n) => { if (n && doc.type === "defi" && !resultatDefi && !sim) majPanneau(); }); }, 1800);
   new ResizeObserver(() => appliquerVue()).observe(vueEl);
   function depart() {
     const h = location.hash.replace(/^#/, ""), m = /^(defi|exemple|depannage|lecture|service)=([\w-]+)$/.exec(h), mp = /^panne=([\w-]+)$/.exec(h), mc = /^complet=([\w-]+)$/.exec(h);
