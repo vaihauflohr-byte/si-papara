@@ -30,6 +30,7 @@ async def tirer(port):
         await cx.route("**/config.js", lambda r: r.abort()); await cx.route("**/cdn.jsdelivr.net/**", lambda r: r.abort())
         pg = await cx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
         await pg.goto(f"http://127.0.0.1:{port}/entrainements/bac-si.html"); await pg.wait_for_timeout(1200)
+        await pg.evaluate("window.BACSI_TOUT ? BACSI_TOUT() : null")          # les réservoirs de questions sont dans entrainements/bac/*.js
         src = open(os.path.join(ICI, "convertir.js"), encoding="utf-8").read()
         r = await pg.evaluate(src[src.index("\n(K) =>") + 1:], K)   # la fonction, sans le commentaire de tête
         await b.close()
