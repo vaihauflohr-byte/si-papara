@@ -71,6 +71,7 @@ def feuille(html_bac, questions):
         morceaux = []
         for s in sel.split(","):
             s = s.strip(); cl = re.findall(r"\.([A-Za-z0-9_-]+)", s)
+            if "vec" in cl: continue          # les vecteurs : la flèche du site (assets/style.css) suffit, sinon il y en a deux
             if not cl or not set(cl) <= classes or ":root" in s or re.search(r"(^|[\s>+~])(html|body)\b", s): continue
             morceaux.append(s if re.match(r"^\.m-[kacfd]$", s) else ".fl-bac " + s)
         if morceaux: garde.append((media, ", ".join(morceaux), corps))

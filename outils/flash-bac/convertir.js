@@ -3,6 +3,8 @@
    Pour chaque DS de contenu/prep-ds.js, l'étape « Les calculs » (niveau 2) donne ses générateurs ; chacun est tiré
    K fois avec une graine fixe (Math.random remplacé le temps du tirage), puis converti au format des flashs :
      { enonce, fig, ia, corrige, elements: [{ t, p, aide }] }   (voir contenu/flashs-banque.js)
+   Pour les DS autres que DS 02 à DS 05, on garde les 6 premiers générateurs de chaque bloc et 2 jeux de valeurs : le fichier
+   reste léger (environ 2 Mo, dix fois moins une fois compressé) alors que les 14 DS y sont.
    Une question de flash garde au plus 3 parties liées (a, b, c) : calculs (num), choix (ch) et conclusion à rédiger
    (trous). Tout est affiché d'un coup : l'énoncé d'une partie ne redonne pas le résultat d'une partie précédente.
    ===================================================================== */
@@ -101,12 +103,13 @@
   const PREP = window.SIP_PREP || {}, vus = {}, out = [], R0 = Math.random;
   for (const ds of Object.keys(PREP).sort()) {
     const e = (PREP[ds].etapes || [])[1]; if (!e) continue;
-    for (const b of e.blocs || []) for (const g of b.g || []) {
+    const riche = /^ds0[2-5]$/.test(ds), nJeux = riche ? K : Math.min(K, 2);
+    for (const b of e.blocs || []) for (const g of (b.g || []).slice(0, riche ? 99 : 6)) {
       const id = `${b.k.replace(/#/g, "_")}.${b.l}.${g}`;   // sans « # » : la référence passe dans l'adresse (#/flash/projeter/q:t~…)
       if (vus[id]) { if (!vus[id].ds.includes(ds)) vus[id].ds.push(ds); continue; }
       const notion = b.k.replace(/#\d+$/, ""), rec = vus[id] = { id, notion, ds: [ds], theme: RANK_LAB[notion] || notion, parties: 0, v: [] };
       const vusTxt = new Set();
-      for (let v = 0; v < K; v++) {
+      for (let v = 0; v < nJeux; v++) {
         Math.random = mulberry(hash(id + "|" + v));
         let G = null; try { G = genGroup(b.k, b.l, g); } catch (err) { G = null; } finally { Math.random = R0; }
         const Q = G && convertir(Array.isArray(G) ? G : [G]);
