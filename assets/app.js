@@ -45,37 +45,13 @@
   function aller(h) { if (location.hash === h) router(); else location.hash = h; }
   const salut = (s) => (s.apercu ? `Aperçu · ${esc(SIP.niveau(s.niveau).nom)}` : `Bonjour ${esc(s.nom)}`);
   const boutonDeco = () => (SIP.apercu.actif() ? `<button class="btn-lien" id="deco">Quitter l'aperçu</button>` : `<button class="btn-lien" id="deco">Se déconnecter</button>`);
-  // Le menu de la classe (22 décembre 2026) : en haut sur un ordinateur, sous le pouce au téléphone (assets/theme.css).
-  // Peu d'entrées, toujours les mêmes, dans le même ordre : l'élève retrouve son chemin sans chercher.
-  const ICM = {
-    accueil: '<path d="M4 11.200L12 4.500l8 6.700"/><path d="M6.200 9.800V19a1 1 0 0 0 1 1h3.300v-5h3v5h3.300a1 1 0 0 0 1-1V9.800"/>',
-    ds: '<rect x="4" y="5.500" width="16" height="14.500" rx="2"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4M8.500 14.500l2.300 2.200 4.300-4.200"/>',
-    fiches: '<path d="M5 19.500v-15A1.500 1.500 0 0 1 6.500 3H19v15H6.500A1.500 1.500 0 0 0 5 19.500zm0 0A1.500 1.500 0 0 0 6.500 21H19"/><path d="M9 7.500h6M9 11h4"/>',
-    cible: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.300"/><circle cx="12" cy="12" r=".9"/>',
-    robot: '<rect x="4.500" y="8" width="15" height="10" rx="2.500"/><circle cx="9.300" cy="13" r="1.500"/><circle cx="14.700" cy="13" r="1.500"/><path d="M12 8V4.500M10 4.500h4M4.500 13H2.800M21.200 13h-1.700M8 18v2M16 18v2"/>',
-    planeur: '<path d="M3 13.500l18-6.500-6.500 4.500-2 7-2.500-4.500z"/><path d="M10 14l4.500-2.500"/>',
-    schema: '<path d="M12 2.200v5M12 12.400L7.200 7.600M12 12.400v1.300"/><rect x="6.500" y="13.700" width="11" height="5" rx=".7"/><path d="M12 18.700v3.100"/>',
-    e4: '<circle cx="12" cy="13.500" r="7.500"/><path d="M12 13.500V9.500M10 2.500h4M12 2.500V6M18.300 6.700l1.600-1.600"/>',
-    projet: '<path d="M3 7.500a2 2 0 0 1 2-2h4l2 2.500h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 11h18"/>',
-    notes: '<path d="M4 20h16"/><rect x="5.500" y="12" width="3" height="8" rx=".8"/><rect x="10.500" y="7" width="3" height="13" rx=".8"/><rect x="15.500" y="9.500" width="3" height="10.500" rx=".8"/>'
-  };
-  const ROBOTS = ["entrainements/robots.html", "robot", "Robots"], ACCUEIL = ["#/tableau", "accueil", "Accueil"], NOTES = ["#/historique", "notes", "Mes notes"], SIMU = ["entrainements/schemas.html", "schema", "Schémas"];
-  const MENU = {
-    TSI: [ACCUEIL, ["#/ds", "ds", "Mes DS"], ["#/fiches-bac", "fiches", "Fiches"], ["entrainements/bac-si.html", "cible", "S'entraîner"], ROBOTS],
-    "2SI": [ACCUEIL, ["entrainements/2si-planeur.html#continuer", "planeur", "Mon planeur"], ROBOTS, NOTES],
-    "1SI": [ACCUEIL, ["#/mes-fiches", "fiches", "Mes fiches"], ROBOTS, NOTES],
-    BTS1: [ACCUEIL, SIMU, ["#/mes-fiches", "fiches", "Mes fiches"], NOTES],
-    BTS2: [ACCUEIL, ["entrainements/bts-e4.html", "e4", "Épreuve E4"], SIMU, ["entrainements/bts-projets.html", "projet", "Mon projet"], NOTES]
-  };
-  const ICI = { ds: "#/ds", fiche: "#/fiches-bac", cours: "#/fiches-bac", "fiches-bac": "#/fiches-bac", methode: "#/fiches-bac", "mes-fiches": "#/mes-fiches", fiches: "#/mes-fiches", hebdo: "#/mes-fiches", historique: "#/historique", competences: "#/historique", tableau: "#/tableau", flash: "#/tableau" };
+  // Le menu de la classe est dans assets/menu.js (le même sur toutes les pages)
+  const ICI = { ds: "index.html#/ds", fiche: "index.html#/fiches-bac", cours: "index.html#/fiches-bac", "fiches-bac": "index.html#/fiches-bac", methode: "index.html#/fiches-bac", "mes-fiches": "index.html#/mes-fiches", fiches: "index.html#/mes-fiches", hebdo: "index.html#/mes-fiches", historique: "index.html#/historique", competences: "index.html#/historique", tableau: "index.html#/tableau", flash: "index.html#/tableau" };
   function entete() {
-    const s = SIP.session.get(), q = document.getElementById("qui"), nav = document.getElementById("nav");
+    const s = SIP.session.get(), q = document.getElementById("qui");
     if (window.SIP_THEME) SIP_THEME.poser(s ? s.niveau : /^#\/connexion\//.test(location.hash) ? decodeURIComponent(location.hash.split("/")[2] || "") : "");
     q.innerHTML = s ? `<b>${s.apercu ? "Aperçu prof" : esc(s.nom)}</b><br>${esc(SIP.niveau(s.niveau).nom)}` : `<a href="prof.html">Espace professeur</a>`;
-    if (!nav) return;
-    const M = s && !CADRE ? MENU[window.SIP_THEME ? SIP_THEME.classe(s.niveau) : s.niveau] || [] : [], ici = ICI[location.hash.replace(/^#\/?/, "").split("/")[0]] || "";
-    nav.hidden = !M.length; document.body.classList.toggle("avec-nav", !!M.length);
-    nav.innerHTML = M.map((m) => `<a href="${m[0]}"${m[0] === ici ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${ICM[m[1]]}</svg><span>${m[2]}</span></a>`).join("");
+    if (SIP.menu) SIP.menu.poser(s && !CADRE ? s.niveau : "", ICI[location.hash.replace(/^#\/?/, "").split("/")[0]] || "");
   }
 
   // État des fiches adoptées, enrichi du contenu
@@ -1128,7 +1104,7 @@
       <div class="carte bilan-note">
         <svg class="jauge ${app.cls}" viewBox="0 0 148 148" role="img" aria-label="${SIP.nb(note, 3)} sur 20"><circle class="f" cx="74" cy="74" r="62"/>${note > 0 ? `<circle class="v" cx="74" cy="74" r="62" stroke-dasharray="${(tour * note) / 20} ${tour}"/>` : ""}<text class="n" x="74" y="84">${SIP.nb(note, 3)}</text><text class="s" x="74" y="104">sur 20</text></svg>
         <div><h2>${app.txt}</h2>
-          <div class="pas" role="img" aria-label="${res.details.length - erreurs.length} questions justes du premier coup sur ${res.details.length}">${res.details.map((d) => `<i class="${etat(d)}"></i>`).join("")}</div>
+          <div class="film" role="img" aria-label="${res.details.length - erreurs.length} questions justes du premier coup sur ${res.details.length}">${res.details.map((d) => `<i class="${etat(d)}"></i>`).join("")}</div>
           <div class="discret">${nbErr ? `${pluriel(nbErr, "erreur")}, ${nbErr * SIP.PENALITE} points de moins` : "Aucune erreur"}. Temps : ${Math.floor(res.duree_s / 60)} min ${res.duree_s % 60} s.</div>
         </div><div style="grid-column:1/-1">
         ${competences && competences.some((c) => SIP.COMPETENCES[c]) ? `<details class="comp-d"><summary>Compétences travaillées</summary><ul>${competences.map((c) => SIP.COMPETENCES[c] ? `<li><b>${c}</b> ${esc(SIP.COMPETENCES[c].txt)}</li>` : "").join("")}</ul></details>` : ""}

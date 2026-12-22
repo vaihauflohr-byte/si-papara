@@ -153,5 +153,9 @@ window.SIP = window.SIP || {};
     pompage: () => cadre(() => `<rect width="240" height="120" class="dc-ciel"/>` + P("M0 98C80 90 160 102 240 94V120H0Z", "dc-terre") + pompage(82, 102), "Un réservoir et sa station de pompage"),
     pirogue: () => cadre(() => `<rect width="240" height="120" class="dc-ciel"/><path d="M0 62H240V120H0Z" class="dc-lagon"/>` + P(vagues(80, 6, 234, 40, 4) + vagues(104, 0, 240, 48, 5), "dc-vague") + pirogue(88, 78, 1), "Une pirogue solaire sur le lagon")
   };
-  SIP.decor = { panorama, bandeau, scene: (nom) => (SCENES[nom] ? SCENES[nom]() : ""), scenes: Object.keys(SCENES), cle };
+  // d'autres fichiers ajoutent leurs scènes avec les mêmes outils (assets/decor-e4.js) : SIP.decor.ajouter(nom, () => "<svg…>")
+  SIP.decor = { panorama, bandeau, scene: (nom) => (SCENES[nom] ? SCENES[nom]() : ""), scenes: Object.keys(SCENES), cle, ajouter: (nom, f) => { SCENES[nom] = f; }, outils: { P, g, cadre, palme, eolienne, pylone, fil, panneaux, vagues, pompage, robot, tatami, planeur } };
+  // <div data-decor="robots"></div> : une scène ; <div data-decor="classe:BTS2"></div> : le morceau de paysage d'une classe
+  const remplir = () => document.querySelectorAll("[data-decor]").forEach((d) => { if (d.firstChild) return; const n = d.dataset.decor; d.innerHTML = /^classe:/.test(n) ? bandeau(n.slice(7)) : SIP.decor.scene(n); });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", remplir); else remplir();
 })(window.SIP);

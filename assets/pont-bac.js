@@ -11,7 +11,7 @@
   const RACINE = "../";
   const css = document.createElement("style");
   css.textContent = `
-    .sip-bandeau{position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;
+    .sip-bandeau{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;
       padding:7px 14px;font:14px/1.4 var(--f-body,system-ui,sans-serif);border-bottom:1px solid rgba(0,0,0,.08)}
     .sip-bandeau.ok{background:#E7F4EC;color:#0D5A2C}
     .sip-bandeau.ko{background:#FDECEA;color:#8A1C1C}
@@ -24,21 +24,16 @@
   document.head.appendChild(css);
 
   const b = document.getElementById("sip-bandeau");
-  if (b) document.body.insertBefore(b, document.body.firstChild);   // tout en haut de la page
+  const H = document.querySelector("header.haut");
+  if (b) { if (H) H.after(b); else document.body.insertBefore(b, document.body.firstChild); }   // sous l'en-tête du site
 
   function bandeau() {
     if (!b) return;
-    const s = SIP.session.get(), demo = SIP.api && SIP.api.mode === "demo" ? " · mode démo" : "";
+    const s = SIP.session.get();
+    // connecté (ou aperçu du professeur) : c'est écrit dans l'en-tête (assets/menu.js) ; ici, seulement l'alerte de l'élève qui n'est pas connecté
+    if (s) { b.hidden = true; b.innerHTML = ""; return; }
     b.hidden = false;
-    if (s && s.apercu) {
-      b.className = "sip-bandeau ap";
-      b.innerHTML = `<span><b>Aperçu professeur</b> (${SIP.esc((SIP.niveau(s.niveau) || {}).court || s.niveau)}) · rien n'est transmis : séries et révisions restent dans ce navigateur.</span>
-        <a href="${RACINE}index.html#/tableau">Tableau de bord de l'aperçu</a>`;
-    } else if (s) {
-      b.className = "sip-bandeau ok";
-      b.innerHTML = `<span>Connecté(e) : <b>${SIP.esc(s.nom)}</b> (${SIP.esc((SIP.niveau(s.niveau) || {}).court || s.niveau)})${demo} · tes séries, parcours et révisions sont transmis au professeur.</span>
-        <a href="${RACINE}index.html#/tableau">Mon espace</a>`;
-    } else {
+    {
       b.className = "sip-bandeau ko";
       b.innerHTML = `<span><b>Tu n'es pas connecté(e)</b> : tes résultats restent sur cet appareil et ne comptent pas.</span>
         <a href="${RACINE}index.html#/connexion/TSI">Me connecter</a>`;

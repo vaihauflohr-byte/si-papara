@@ -101,7 +101,7 @@
         <div class="serie-titre">${SIP.esc(opts.titre)}</div>
         <div class="serie-score" title="Tu pars de 20 ; chaque erreur retire ${SIP.PENALITE} points"><span data-points>${points}</span> / ${SIP.NOTE_MAX}</div>
       </div>
-      <div class="pas" data-pas role="img" aria-label="Question ${i + 1} sur ${n}">${film()}</div>`;
+      <div class="film" data-pas role="img" aria-label="Question ${i + 1} sur ${n}">${film()}</div>`;
     }
     // un segment par question : vert, moitié rouge moitié vert (juste au 2e essai), rouge ; bleu : la question en cours
     const etat = (d) => (!d.erreurs ? "ok" : d.essais === 2 && d.erreurs === 1 ? "mi" : "ko");

@@ -285,7 +285,7 @@
   function afficherChoix() {
     document.body.classList.remove("rb-plein");
     const s = session(), cpt = compte();
-    $("qui").innerHTML = !s ? "Pas connecté" : s.apercu ? "Aperçu du professeur" : "Connecté : <b>" + esc(s.nom) + "</b>";
+    const q = $("qui"); if (q) q.innerHTML = !s ? "Pas connecté" : s.apercu ? "Aperçu du professeur" : "Connecté : <b>" + esc(s.nom) + "</b>";          // assets/menu.js l'écrit dans l'en-tête
     $("robots").innerHTML = Object.keys(ROBOTS).map((r) => `<button type="button" class="rb-carte" data-r="${r}" aria-pressed="${r === robotChoisi}">
         ${DESSINS[r]}<b>${esc(ROBOTS[r].nom)}</b><span class="discret">${esc(ROBOTS[r].desc)}</span></button>`).join("");
     $("robots").querySelectorAll("[data-r]").forEach((b) => b.onclick = () => {
@@ -297,7 +297,7 @@
     $("activites").innerHTML = (R.activites || Object.keys(ACTIVITES)).map((a) => {
       const A = ACTIVITES[a];
       if (A.fixe) return `<div class="carte"><b>${esc(A.nom)}</b><span class="discret">${esc(R.descTest || A.desc)}</span>
-        <span class="rb-btns"><a class="btn sec" href="#${robotChoisi}/${a}">${esc(A.ouvrir)} →</a></span></div>`;
+        <span class="rb-btns"><a class="btn sec" href="#${robotChoisi}/${a}">${esc(A.ouvrir)}</a></span></div>`;
       const g = lireGarde(robotChoisi, a), d = distants && distants[robotChoisi + ":" + a];
       const inv = s && !s.apercu ? lireCle(PREFIXE + "invite:" + robotChoisi + ":" + a) : null;
       const garde = d ? `✓ Ton programme est sur ton compte (${esc(heure(d))}) : tu le retrouves sur n'importe quel poste.`
@@ -305,7 +305,7 @@
       return `<div class="carte"><b>${esc(A.nom)}</b><span class="discret">${esc(A.desc)}</span>
         ${garde ? `<span class="rb-garde">${garde}</span>` : ""}
         ${inv ? `<span class="discret">Un programme a été fait sur cet appareil sans être connecté (${esc(heure(inv.quand))}). <button type="button" class="btn-lien" data-inv="${a}">C'est le mien : le reprendre</button></span>` : ""}
-        <span class="rb-btns"><a class="btn" href="#${robotChoisi}/${a}">${g || d ? "Reprendre" : esc(A.ouvrir)} →</a>
+        <span class="rb-btns"><a class="btn" href="#${robotChoisi}/${a}">${g || d ? "Reprendre" : esc(A.ouvrir)}</a>
         ${g || d ? `<button type="button" class="btn-lien" data-zero="${a}">Recommencer à zéro</button>` : ""}</span></div>`;
     }).join("");
     $("activites").querySelectorAll("[data-zero]").forEach((b) => b.onclick = () => recommencer(robotChoisi, b.dataset.zero));
@@ -315,7 +315,8 @@
       : s && s.apercu ? "Aperçu du professeur : les programmes restent dans ce navigateur, rien n'est envoyé."
       : s ? "Tes programmes sont gardés dans ce navigateur, à ton nom."
       : `Tu n'es pas connecté : tes programmes restent dans ce navigateur. <a href="../index.html">Me connecter</a> pour les retrouver sur n'importe quel poste.`);
-    $("savoir").innerHTML = `<details><summary>Voir ton robot rouler sans le brancher</summary>${aideSimulateur(robotChoisi)}</details>
+    $("savoir").innerHTML = `<details><summary>Quel robot, quel câble ?</summary><p>Le Keyestudio, le Maqueen et le Mecanum portent une carte micro:bit : ils se programment avec MakeCode. Le mBot et le Rover se programment avec les mêmes blocs : la page traduit ton programme et l'envoie par leur câble USB. Pour piloter avec ton téléphone, choisis l'activité <b>Télécommande</b> ; le professeur ouvre la <a href="relais.html">page Relais</a> sur l'ordinateur de la salle.</p></details>
+      <details><summary>Voir ton robot rouler sans le brancher</summary>${aideSimulateur(robotChoisi)}</details>
       <details><summary>Envoyer ton programme au robot</summary>${aideEnvoi(robotChoisi)}</details>
       <details><summary>À savoir sur le ${esc(R.nom)}</summary><ul>${R.savoir.map((t) => `<li>${t}</li>`).join("")}</ul></details>`;
   }
