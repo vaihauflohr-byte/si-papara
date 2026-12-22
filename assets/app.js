@@ -555,6 +555,21 @@
       best: meilleure(revs), ok: revs.length > 0, okT: revs.some((h) => aTemps(h, lim)), n: revs.length, open: !!b.defi_libre || prev || revs.length > 0, lien: b.page + "/revanche" });
     return out;
   }
+  // les étapes d'un DS (défi, étapes, revanche), l'une sous l'autre, avec ce qu'on y travaille
+  function listeEtapes(E) {
+    const cur = E.find((x) => x.open && !x.ok);
+    const btn = (x) => {
+      if (!x.open) return `<span class="btn sec off">${x.k === 1 && E[0].defi && !E[0].libre ? "fais d'abord le défi" : `après l'étape ${x.k - 1}`}</span>`;
+      const note = x.best !== null ? ` <small>${SIP.nb(x.best, 3)}/20</small>` : "";
+      const lab = x.ok ? (x.blanc ? `↺ Refaire${x.best !== null ? ` <small>meilleur ${SIP.nb(x.best, 3)}/20</small>` : ""}` : `✓ Validée${note}`) : x.best !== null ? `Reprendre${note}` : x.defi ? "Relever le défi" : x.revanche ? "Prendre ma revanche" : "Commencer";
+      return `<a class="btn ${x.ok ? "sec fait" : cur && cur.k === x.k ? "" : "sec"}" href="${x.lien}">${lab}</a>`;
+    };
+    const lignes = E.map((x) => `<li class="prep-et ${x.ok ? "ok" : x.open ? (cur && cur.k === x.k ? "cur" : "") : "off"}${x.blanc ? " ds-blanc" : ""}">
+        <span class="prep-n" aria-hidden="true">${x.ok ? "✓" : !x.open ? SVG_CADENAS : x.defi ? SVG_DRAPEAU : x.revanche ? SVG_ETOILE : x.k}</span>
+        <span class="ds-nom"><b>${x.blanc ? "" : `<span class="sr">Étape ${x.k} : </span>`}${esc(x.t)}</b><span class="discret">${esc(x.d)}${x.q ? `, environ ${x.q} questions` : ""}${x.n ? `, ${pluriel(x.n, "essai")}` : ""}</span></span>
+        <span class="ds-btns">${btn(x)}</span></li>`).join("");
+    return `<ol class="ds-lot prep-liste">${lignes}</ol>`;
+  }
   const labCourt = (lab) => lab.split(/,| \(|:/)[0];
   const SVG_CADENAS = '<svg viewBox="0 0 24 24"><rect x="5" y="10.500" width="14" height="10" rx="2"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3"/></svg>', SVG_DRAPEAU = '<svg viewBox="0 0 24 24"><path d="M6 21V4M6 4.500h11l-2.500 4 2.500 4H6"/></svg>', SVG_ETOILE = '<svg viewBox="0 0 24 24"><path d="M12 3.500l2.500 5.300 5.800.7-4.300 4 1.100 5.700L12 16.300l-5.100 2.900L8 13.500l-4.300-4 5.800-.7z"/></svg>';
   // essai du DS blanc en conditions de DS (titre sans « (question par question) » ni « (sans chrono) »)
@@ -576,23 +591,13 @@
     const jour = (d) => new Date(d + "T12:00:00-10:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Pacific/Tahiti" });
     const E = etapesDS(lot[0].ds, lot, hist);
     if (E.length) {
-      const faites = E.filter((x) => x.ok).length, cur = E.find((x) => x.open && !x.ok);
-      const btn = (x) => {
-        if (!x.open) return `<span class="btn sec off">${x.k === 1 && E[0].defi && !E[0].libre ? "fais d'abord le défi" : `après l'étape ${x.k - 1}`}</span>`;
-        const note = x.best !== null ? ` <small>${SIP.nb(x.best, 3)}/20</small>` : "";
-        const lab = x.ok ? (x.blanc ? `↺ Refaire${x.best !== null ? ` <small>meilleur ${SIP.nb(x.best, 3)}/20</small>` : ""}` : `✓ Validée${note}`) : x.best !== null ? `Reprendre${note}` : x.defi ? "Relever le défi" : x.revanche ? "Prendre ma revanche" : "Commencer";
-        return `<a class="btn ${x.ok ? "sec fait" : cur && cur.k === x.k ? "" : "sec"}" href="${x.lien}">${lab}</a>`;
-      };
-      const lignes = E.map((x) => `<li class="prep-et ${x.ok ? "ok" : x.open ? (cur && cur.k === x.k ? "cur" : "") : "off"}${x.blanc ? " ds-blanc" : ""}">
-          <span class="prep-n" aria-hidden="true">${x.ok ? "✓" : !x.open ? SVG_CADENAS : x.defi ? SVG_DRAPEAU : x.revanche ? SVG_ETOILE : x.k}</span>
-          <span class="ds-nom"><b>${x.blanc ? "" : `<span class="sr">Étape ${x.k} : </span>`}${esc(x.t)}</b><span class="discret">${esc(x.d)}${x.q ? `, environ ${x.q} questions` : ""}${x.n ? `, ${pluriel(x.n, "essai")}` : ""}</span></span>
-          <span class="ds-btns">${btn(x)}</span></li>`).join("");
+      const faites = E.filter((x) => x.ok).length;
       return `<section class="carte ds-hero ${faites === E.length ? "fait" : "a-faire"}">
         <div class="ds-tete"><div><div class="eyebrow">Prochain DS</div><div class="bac-titre">Préparer le ${esc(lot[0].ds || "DS")}</div><div class="discret">${esc(jour(lot[0].ds_date).replace(/^./, (c) => c.toUpperCase()))} : ${esc(lot.map((n) => n.lab.toLowerCase()).join(" ; "))}</div></div>
           <div class="ds-compte"><div class="grand">${faites}<small> / ${E.length}</small></div><div class="discret">étape${faites > 1 ? "s" : ""} validée${faites > 1 ? "s" : ""}</div></div></div>
         ${E[0].defi && !E[0].ok && !E[0].libre ? `<p class="prep-cle"><b>Pour ouvrir la préparation du ${esc(lot[0].ds || "DS")}, fais d'abord le défi.</b> L'étape 1 s'ouvre dès que tu l'as rendu, quelle que soit ta note.</p>` : ""}
         ${aLire(lot, hist, "À lire d'abord", true)}
-        <ol class="ds-lot prep-liste">${lignes}</ol>
+        ${listeEtapes(E)}
         ${progres(E)}
         <p class="bac-regle">${E[0].defi ? (E[0].libre ? "Le défi est facultatif : le DS blanc question par question, pour voir le niveau du DS ; après chaque question ratée, le site te dit quelle étape la travaille. Les étapes, dans l'ordre : chacune" : "Commence par le défi, obligatoire pour ouvrir les étapes : le DS blanc question par question, pour voir le niveau du DS ; après chaque question ratée, le site te dit quelle étape la travaille. Puis les étapes dans l'ordre : chacune") : "Dans l'ordre : chaque étape"} validée à ${PREP_SEUIL}/20 ouvre la suivante (on part de 20, −2 par erreur ; les valeurs changent à chaque essai)${E[0].defi ? ". Enfin la revanche, en conditions de DS" : ""}. Essais illimités, avant 6 h le jour du DS.</p>
       </section>`;
@@ -727,12 +732,12 @@
       const E = x.b ? essaisDSB(hist, x.b) : [], best = E.length ? Math.max(...E.map((h) => sur20(h.score, h.score_max))) : null;
       const liens = [
         x.b ? `<a class="btn" href="${x.b.page}">DS blanc : ${esc(x.b.titre)}${best !== null ? ` <small>meilleur ${SIP.nb(best, 3)}/20</small>` : ""}</a>` : "",
-        x.prep ? `<a class="btn sec" href="${PAGE_BAC}#prep=${x.id}">Préparation en 3 étapes</a>` : "",
       ].join("");
-      if (liens) prep = `<h2>${x.passe ? "Revoir le DS" : "Prendre de l'avance"}</h2><section class="carte ds-passe"><p class="discret">${x.passe
+      const ET = x.prep ? etapesDS(x.ds, x.notions, hist).filter((e) => !e.blanc) : [];
+      if (liens || ET.length) prep = `<h2>${x.passe ? "Revoir le DS" : "Prendre de l'avance"}</h2><section class="carte ds-passe"><p class="discret">${x.passe
         ? `${x.b ? "Refais le DS blanc question par question : la correction s'affiche après chaque réponse. " : ""}La préparation reste ouverte ; elle ne compte plus pour la validation.`
         : "Ce n'est pas encore le prochain DS, mais tu peux déjà t'entraîner : les étapes de la préparation sont ouvertes dans l'ordre."}</p>
-        <div class="rang ds-passe-liens">${liens}</div></section>`;
+        ${liens ? `<div class="rang ds-passe-liens">${liens}</div>` : ""}${ET.length ? listeEtapes(ET) : ""}</section>`;
     }
     $app.innerHTML = `<p class="no-print"><a href="#/ds">← Mes DS</a> · <a href="#/tableau">Tableau de bord</a></p>
       <div class="ds-page-tete"><div><h1>${esc(x.ds)}</h1>
