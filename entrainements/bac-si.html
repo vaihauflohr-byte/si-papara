@@ -916,9 +916,9 @@ function sPente(o){
   s+=`</g>`;
   s+=L(40,215,230,215,"v-dash");
   const r=120; s+=`<path d="M${cx+r} ${cy} A${r} ${r} 0 0 0 ${(cx+r*Math.cos(th)).toFixed(1)} ${(cy-r*Math.sin(th)).toFixed(1)}" class="v-cote"/>`;
-  s+=T(cx+r+8,cy-6,o.lab||`pente ${o.p} %`,"v-cap");
+  s+=T(cx+r+8,cy+17,o.lab||`pente ${o.p} %`,"v-cap");          /* sous l'horizontale : au-dessus, il y a les hachures, P et I */
   const [gx,gy]=rot(216,172); s+=gSym(gx,gy)+L(gx,gy+8,gx,gy+62,"v-f","f")+T(gx+8,gy+58,"P","v-lab");
-  const [ix,iy]=rot(216,215); s+=pt(ix,iy,"",0,0)+T(ix+6,iy+22,"I","v-lab s");
+  const [ix,iy]=rot(216,215); s+=pt(ix,iy,"",0,0)+T(ix+7,iy-5,"I","v-lab s");
   if(o.q){ const [qx,qy]=rot(270,210); s+=T(qx,qy,"?","v-q"); }
   return svg(250,s,o.lab||`Mobile sur une pente de ${o.p} %`);
 }
@@ -929,7 +929,7 @@ function sCone(o){
     s+=`<path d="M200 215 L${xl.toFixed(1)} ${yt.toFixed(1)} A${Lc} ${Lc} 0 0 1 ${xr.toFixed(1)} ${yt.toFixed(1)} Z" class="v-cone"/>`;
     s+=`<path d="M200 165 A50 50 0 0 0 ${(200-50*Math.sin(f)).toFixed(1)} ${(215-50*Math.cos(f)).toFixed(1)}" class="v-cote"/>`;
     s+=T(200-62*Math.sin(f/2)-4,215-62*Math.cos(f/2),"φ","v-lab c","end");
-    s+=T(xl-4,yt-6,"cône d'adhérence","v-cap","end")+anc(xl-4,yt+10,"φ","v-lab c s","end"); }
+    s+=(xl<112?T(xl-4,yt-19,"cône","v-cap","end")+T(xl-4,yt-6,"d'adhérence","v-cap","end"):T(xl-4,yt-6,"cône d'adhérence","v-cap","end"))+anc(xl-4,yt+10,"φ","v-lab c s","end"); }
   const a=rad(o.alpha), rx=200+150*Math.sin(a), ry=215-150*Math.cos(a);
   s+=anc(200+104*Math.sin(Math.max(a,o.phi!=null?rad(o.phi):0))+12,219-100*Math.cos(a),"α","v-lab s")+anc(310,239,A_F,"v-lab s","middle");
   s+=L(200,215,rx,ry,"v-r","c")+T(rx+6,ry-4,"R","v-lab c");

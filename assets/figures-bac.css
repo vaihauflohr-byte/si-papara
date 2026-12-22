@@ -24,6 +24,8 @@
 .fl-bac .v-n { stroke:var(--accent);stroke-width:2.4;fill:none }
 .fl-bac .v-t { stroke:var(--coulomb);stroke-width:2.6;fill:none }
 .fl-bac .v-r { stroke:var(--coulomb);stroke-width:2.6;fill:none }
+.fl-bac .v-el { stroke:var(--accent);stroke-width:2.2;fill:none }
+.fl-bac .v-me { stroke:var(--coulomb);stroke-width:2.2;fill:none }
 .fl-bac .v-inf { stroke:var(--ink-3);stroke-width:1.6;stroke-dasharray:5 4;fill:none }
 .fl-bac .v-dash { stroke:var(--ink-3);stroke-width:1.2;stroke-dasharray:4 4;fill:none }
 .fl-bac .v-grid { stroke:var(--rule);stroke-width:1 }
@@ -37,10 +39,12 @@
 .fl-bac .v-cap { fill:var(--ink-3);font-family:var(--f-body);font-size:12px }
 .fl-bac .v-sm { fill:var(--ink);font-family:var(--f-body);font-size:10.5px }
 .fl-bac .v-smb { fill:var(--ink);font-family:var(--f-body);font-size:11px;font-weight:600 }
+.fl-bac .v-ster { fill:var(--ink-3);font-family:var(--f-body);font-size:10px;font-style:italic }
 .fl-bac .v-q { fill:var(--coulomb);font-family:var(--f-mono);font-size:26px;font-weight:600 }
 .fl-bac .v-numc { fill:var(--paper);stroke:var(--ink);stroke-width:1.5 }
 .fl-bac .v-numt { fill:var(--ink);font-family:var(--f-mono);font-size:13px;font-weight:600 }
 .fl-bac .v-pt { fill:var(--ink) }
+.fl-bac .v-dot { fill:var(--coulomb) }
 .m-k { fill:var(--ink) }
 .m-a { fill:var(--accent) }
 .m-c { fill:var(--coulomb) }

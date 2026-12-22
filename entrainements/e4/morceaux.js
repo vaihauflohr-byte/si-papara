@@ -238,7 +238,7 @@ M.push({ id: "beauval-A", sujet: BV, partie: "A", court: "Beauval 2025 · A", ti
 /* ---------- outils communs aux parties B, C, D ---------- */
 const r2 = (x) => Math.round(x * 100) / 100, r3 = (x) => Math.round(x * 1000) / 1000;
 const e2 = (x) => Number(x).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });   // euros, toujours deux décimales
-const ind = (t) => `<tspan baseline-shift="sub" font-size="9">${t}</tspan>`;                                      // indice dans une figure
+const ind = (t) => `<tspan dy="2.8" font-size="8.8">${t}</tspan><tspan dy="-2.8">\u200b</tspan>`;                                      // indice dans une figure
 const fleche = (x1, y1, x2, y2, c = "v-ink") => {                                                                 // trait terminé par une pointe en (x2, y2)
   const a = Math.atan2(y2 - y1, x2 - x1), p = (da) => [x2 - 8 * Math.cos(a + da), y2 - 8 * Math.sin(a + da)];
   return Ln(x1, y1, x2, y2, c) + Pl([p(0.42), [x2, y2], p(-0.42)], c);

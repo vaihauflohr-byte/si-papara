@@ -152,7 +152,7 @@ function fx_adh_cone3(o){
 /* action R repérée par son angle beta avec le sol */
 function fx_adh_Rsol(o){
   const cx=200, cy=210, sd=o.side||1, b=rad(o.beta), r=60;
-  let s=ground(40,360,cy)+L(cx,cy,cx,50,"v-dash")+T(cx-6,60,"normale","v-cap","end");
+  let s=ground(40,360,cy)+L(cx,cy,cx,50,"v-dash")+T(cx-sd*6,60,"normale","v-cap",sd>0?"end":"start");
   const ex=cx+sd*160*Math.cos(b), ey=cy-160*Math.sin(b);
   s+=L(cx,cy,ex,ey,"v-r","c")+T(ex+sd*8,ey+4,"R","v-lab c",sd>0?"start":"end");
   s+=`<path d="M${cx+sd*r} ${cy} A${r} ${r} 0 0 ${sd>0?0:1} ${(cx+sd*r*Math.cos(b)).toFixed(1)} ${(cy-r*Math.sin(b)).toFixed(1)}" class="v-cote"/>`;

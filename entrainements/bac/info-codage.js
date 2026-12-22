@@ -577,7 +577,7 @@ POOLS["info-codage"]={
   /* nombre de valeurs / valeur maximale sur n bits */
   ()=>{ const C=rnd([
       {t:n=>`Un compteur d'impulsions est un entier non signé codé sur ${n} bits.`,q:"Quelle est la plus grande valeur que ce compteur peut atteindre ?",n:[8,10,12,16],max:1,ic:"codeur",lab:"compteur d'impulsions"},
-      {t:n=>`Un convertisseur analogique-numérique fournit un code sur ${n} bits.`,q:"Combien de valeurs différentes ce code peut-il prendre ?",n:[8,10,12,14,16],ic:"puce",it:"CAN",lab:"convertisseur analogique-numérique"},
+      {t:n=>`Un convertisseur analogique-numérique fournit un code sur ${n} bits.`,q:"Combien de valeurs différentes ce code peut-il prendre ?",n:[8,10,12,14,16],ic:"puce",it:"CAN",lab:"convertisseur analogique- numérique"},
       {t:()=>"Sur un bus I²C, l'adresse de chaque composant est codée sur 7 bits.",q:"Combien d'adresses différentes peut-on former avec 7 bits ?",n:[7],ic:"puce",it:"I²C",lab:"adresse d'un composant I²C"},
       {t:()=>"L'identifiant d'un message sur un bus CAN standard est codé sur 11 bits.",q:"Combien d'identifiants différents peut-on former ?",n:[11],ic:"puce",it:"bus",lab:"identifiant d'un message CAN"},
       {t:n=>`Un codeur absolu donne la position angulaire de son arbre sous forme d'un mot de ${n} bits.`,q:"Combien de positions différentes peut-il distinguer sur un tour ?",n:[8,10,12,13],ic:"codeur",lab:"codeur absolu"},

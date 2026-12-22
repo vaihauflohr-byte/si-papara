@@ -134,7 +134,7 @@ function fx_act_ressort(o){
   let s=ground(40,370,y0);
   s+=spring(xa,y0,ya,7,12)+`<rect x="${xa-26}" y="${(ya-8).toFixed(1)}" width="52" height="8" rx="2" class="v-box"/>`;
   s+=spring(xb,y0,yb,7,14)+`<rect x="${xb-26}" y="${(yb-8).toFixed(1)}" width="52" height="8" rx="2" class="v-box"/>`;
-  s+=vec([xb,yb-78],[xb,yb-10])+T(xb+8,yb-60,`F = ${o.F} N`,"v-lab c s");
+  s+=vec([xb,Math.max(6,yb-78)],[xb,yb-10])+T(xb+8,Math.max(20,yb-60),`F = ${o.F} N`,"v-lab c s");
   s+=vcote(xa-40,y0,ya,`L0 = ${o.L0} mm`,"end")+vcote(xb+40,y0,yb,`L = ${o.L} mm`);
   s+=T(xa,y0+28,"à vide","v-cap","middle")+T(xb,y0+28,"chargé","v-cap","middle");
   return svg(250,s,"Ressort à vide et ressort comprimé par un effort F");

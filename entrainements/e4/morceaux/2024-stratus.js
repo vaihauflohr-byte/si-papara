@@ -368,7 +368,7 @@ const inductance = (x, y) => `<path d="M${x} ${y} a5 5 0 0 1 10 0 a5 5 0 0 1 10 
 function blocEquivB(v) {
   const yh = 52, yb = 120;
   let s = T(6, 16, "Schéma équivalent d'une phase : transformateur et câble C0 en court-circuit", "v-cap");
-  s += Ci(40, 86, 17, "v-box") + T(40, 91, "~", "v-smb", "middle") + T(64, 92, `m·v${ind("1")}`, "v-smb");
+  s += Ci(40, 86, 17, "v-box") + T(40, 91, "~", "v-smb", "middle") + T(62, 107, `m·v${ind("1")}`, "v-smb");
   s += Ln(40, 69, 40, yh) + Ln(40, yh, 76, yh) + Rc(76, yh - 7, 40, 14, "v-box", 1) + Ln(116, yh, 136, yh) + inductance(136, yh) + Ln(176, yh, 196, yh);
   s += Rc(196, yh - 7, 40, 14, "v-box", 1) + Ln(236, yh, 256, yh) + inductance(256, yh) + Ln(296, yh, 352, yh);
   s += T(96, yh - 14, `R${ind("STR")}`, "v-smb", "middle") + T(156, yh - 14, `X${ind("STR")}`, "v-smb", "middle") + T(216, yh - 14, `R${ind("C0")}`, "v-smb", "middle") + T(276, yh - 14, `X${ind("C0")}`, "v-smb", "middle");
