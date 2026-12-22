@@ -809,17 +809,17 @@ POOLS["info-codage"]={
   ()=>{ const k=R(1,7), M=1<<k, t=R(0,2), e0=retry(()=>R(0x21,0xDE),e=>t===0?((e>>k)&1)===0:t===1?((e>>k)&1)===1:true);
     const S=rnd([["le voyant de défaut","l'octet de commande des voyants"],["le ventilateur","l'octet de commande des sorties"],["l'électrovanne","le registre des sorties"]]);
     if(t===0){ const r=e0|M;
-      return [{ctx:`Le bit b${k} de la variable etat (${S[1]}) commande ${S[0]}.`,q:`Quelle instruction met le bit b${k} à 1 sans modifier les autres bits ?`,type:"ch",...mcx(cd(`etat = etat | ${H(M)}`),[cd(`etat = etat & ${H(M)}`),cd(`etat = ${H(M)}`),cd(`etat = etat | ${k}`)]),
+      return [{fig:fx_cod_reg({v:e0,hi:[k]}),ctx:`Le bit b${k} de la variable etat (${S[1]}) commande ${S[0]}. La figure montre son contenu à un instant.`,q:`Quelle instruction met le bit b${k} à 1 sans modifier les autres bits ?`,type:"ch",...mcx(cd(`etat = etat | ${H(M)}`),[cd(`etat = etat & ${H(M)}`),cd(`etat = ${H(M)}`),cd(`etat = etat | ${k}`)]),
           expl:`${F("x | masque")} force à 1 les bits placés en face des 1 du masque et laisse les autres intacts. Masque de b${k} : ${P2(k)} = ${M} = ${H(M)} = ${B(M)}. « & » effacerait les autres bits, « etat = ${H(M)} » les écraserait, « | ${k} » confond le rang du bit et le masque.`},
         {fig:code(pl([`etat = ${H(e0)}`,`etat = etat | ${H(M)}`,"print(etat)"])),q:"Quelle valeur décimale ce programme affiche-t-il ?",type:"num",ans:r,tolA:0,unit:"",
           expl:`${B(e0)} OU ${B(M)} = ${B(r)} = ${H(r)} = ${F(r)}.`}]; }
     if(t===1){ const nm=255^M, r=e0&nm;
-      return [{ctx:`Le bit b${k} de la variable etat (${S[1]}) commande ${S[0]}.`,q:`Quelle instruction met le bit b${k} à 0 sans modifier les autres bits ?`,type:"ch",...mcx(cd(`etat = etat & ${H(nm)}`),[cd(`etat = etat & ${H(M)}`),cd(`etat = etat | ${H(nm)}`),cd(`etat = ${H(nm)}`)]),
+      return [{fig:fx_cod_reg({v:e0,hi:[k]}),ctx:`Le bit b${k} de la variable etat (${S[1]}) commande ${S[0]}. La figure montre son contenu à un instant.`,q:`Quelle instruction met le bit b${k} à 0 sans modifier les autres bits ?`,type:"ch",...mcx(cd(`etat = etat & ${H(nm)}`),[cd(`etat = etat & ${H(M)}`),cd(`etat = etat | ${H(nm)}`),cd(`etat = ${H(nm)}`)]),
           expl:`${F("x & masque")} garde les bits placés en face des 1 du masque et met à 0 ceux placés en face des 0. Pour n'effacer que b${k}, le masque a un 0 en b${k} et des 1 ailleurs : ${B(nm)} = ${H(nm)}.`},
         {fig:code(pl([`etat = ${H(e0)}`,`etat = etat & ${H(nm)}`,"print(etat)"])),q:"Quelle valeur décimale ce programme affiche-t-il ?",type:"num",ans:r,tolA:0,unit:"",
           expl:`${B(e0)} ET ${B(nm)} = ${B(r)} = ${H(r)} = ${F(r)}.`}]; }
     const on=((e0>>k)&1)===1, dv=rnd(["le moteur","la pompe","le capteur de niveau"]);
-    return [{ctx:`Le bit b${k} de la variable etat vaut 1 quand ${dv} est en défaut ; les autres bits servent à d'autres informations.`,q:`Quelle condition est vraie seulement quand le bit b${k} vaut 1, quels que soient les autres bits ?`,type:"ch",...mcx(cd(`if etat & ${H(M)}:`),[cd(`if etat == ${H(M)}:`),cd(`if etat | ${H(M)}:`),cd(`if etat & ${k}:`)]),
+    return [{fig:fx_cod_reg({v:null,hi:[k]}),ctx:`Le bit b${k} de la variable etat vaut 1 quand ${dv} est en défaut ; les autres bits servent à d'autres informations.`,q:`Quelle condition est vraie seulement quand le bit b${k} vaut 1, quels que soient les autres bits ?`,type:"ch",...mcx(cd(`if etat & ${H(M)}:`),[cd(`if etat == ${H(M)}:`),cd(`if etat | ${H(M)}:`),cd(`if etat & ${k}:`)]),
         expl:`etat & ${H(M)} vaut ${H(M)} (non nul, donc vrai) si b${k} = 1, et 0 (faux) sinon. « == » exige en plus que tous les autres bits soient à 0 ; « | » donne toujours un résultat non nul ; « & ${k} » teste d'autres bits.`},
       {fig:code(pl([`etat = ${H(e0)}`,`if etat & ${H(M)}:`,'    print("Défaut")',"else:",'    print("OK")'])),q:"Quel message ce programme affiche-t-il ?",type:"ch",ch:["Défaut","OK"],ok:on?0:1,
         expl:`${B(e0)} ET ${B(M)} = ${B(e0&M)} : ${on?"résultat non nul, la condition est vraie → « Défaut ».":"résultat nul, la condition est fausse → « OK »."}`}]; },
