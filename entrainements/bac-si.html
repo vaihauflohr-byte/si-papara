@@ -2358,8 +2358,8 @@ function prepEtapes(D){
     if(e&&(e.blocs||[]).some(okBloc)){ et.push({k,t:e.t||PREP_T[k],d:e.d||PREP_D[k],q:e.q||null,blocs:e.blocs.filter(okBloc).map(b=>({k:b.k,l:b.l,g:b.g.filter(i=>POOLS[b.k][b.l][i]),n:b.n}))}); return; }
     const blocs=[]; D.notions.forEach(n=>keysOf(n.id).forEach(key=>{ const P=POOLS[key]; if(P&&P[k]&&P[k].length) blocs.push({k:key,l:k,g:[...Array(P[k].length).keys()],n:0}); }));
     if(!blocs.length) return;
-    const tot=8; blocs.forEach((b,i)=>{ b.n=Math.min(b.g.length,Math.floor(tot/blocs.length)+(i<tot%blocs.length?1:0)); });
-    et.push({k,t:PREP_T[k],d:PREP_D[k],q:null,blocs:blocs.filter(b=>b.n>0)});
+    const tot=[0,10,6,5][k]; blocs.forEach((b,i)=>{ b.n=Math.min(b.g.length,Math.floor(tot/blocs.length)+(i<tot%blocs.length?1:0)); });
+    et.push({k,t:e&&e.t||PREP_T[k],d:e&&e.d||PREP_D[k],q:null,blocs:blocs.filter(b=>b.n>0)});
   });
   /* DS blanc : « le défi » d'abord (question par question), « la revanche » à la fin (en conditions de DS) */
   const b=dsBlancDe(D.id);
