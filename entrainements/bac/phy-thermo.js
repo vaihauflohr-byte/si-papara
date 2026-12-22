@@ -926,7 +926,7 @@ POOLS["phy-thermo"]={
       const o=draw(()=>{ const P=rnd([10,12,15,18,20,25,30,40]), Tjm=rnd([125,150,175]), Ta=rnd([35,40,45,50]), Rjb=rnd([0.5,0.8,1,1.5]), Rbd=rnd([0.3,0.4,0.5]), Rm=(Tjm-Ta)/P-Rjb-Rbd, i=CAT.findIndex(c=>c[1]<=Rm);
           return {P,Tjm,Ta,Rjb,Rbd,Rm,i}; },o=>o.i>=1&&far(CAT[o.i][1],o.Rm,0.06)&&far(CAT[o.i-1][1],o.Rm,0.06));
       const lo=Math.max(0,o.i-3), hi=Math.min(o.i-1,CAT.length-4), j0=lo+Math.floor(Math.random()*(hi-lo+1)), opts=CAT.slice(j0,j0+4);
-      const data=table(["Dissipateur",...CAT.map(c=>c[0])],[["R (embase → air)",...CAT.map(c=>`${nf(c[1],1)} K/W`)]]);
+      const data=table(["Dissipateur","R (embase → air)"],CAT.map(c=>[c[0],`${nf(c[1],1)} K/W`]));
       const ctx=`Un composant dissipe P = ${o.P} W. Sa jonction ne doit pas dépasser ${o.Tjm} °C quand l'air ambiant est à ${o.Ta} °C. Résistances thermiques : jonction → boîtier ${nf(o.Rjb,1)} K/W ; boîtier → dissipateur (pâte thermique) ${nf(o.Rbd,1)} K/W. Plus un dissipateur est grand, plus sa résistance thermique est petite.`;
       const fig=f2_th_compo({P:o.P,tjm:o.Tjm,ta:o.Ta,rjb:o.Rjb,rbd:o.Rbd});
       return [{fig,data,ctx,q:"Quelle résistance thermique maximale le dissipateur (de son embase à l'air) peut-il avoir ?",type:"num",ans:o.Rm,tolR:0.02,unit:"K/W",
