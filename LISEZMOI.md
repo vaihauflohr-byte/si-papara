@@ -1302,3 +1302,11 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Il n'y a plus une seule question sans figure ni tableau dans les 35 notions ouvertes : les dernières (cours sur les ondes et les réseaux, masque d'un octet, types de vérin) ont reçu leur dessin.
 - Les noms avec un indice s'affichent comme sur une copie, dans les textes, les réponses, les fiches et les dessins : on écrit `R_th` ou `u_C` dans le contenu, la page met l'indice (`indH`, `indS` et `indQ` dans `entrainements/bac-si.html`). Le code Python garde son tiret bas.
 - Étiquettes posées d'office (`fAuto`) : unités de charge et de capacité (nF, pF, mC, µC…) ; « ne doit pas dépasser 50 % » s'écrit « ≤ 50 % » ; le nom écrit devant les deux-points est repris (« autonomie : 267 h »).
+
+**DS 13 : états et séquences, logique, optique ouverts (22 décembre 2026)**
+
+- Ouvertes dans `contenu/bac-si.js` : « Séquence, états-transitions », « Logique booléenne » et « Optique, photon » (`entrainements/bac/comportement-logique-optique.js`, 110 générateurs). Relues une par une ; 44 000 tirages sans erreur.
+- États et séquences : la transition ou l'état dont parle la question est dessiné, avec le mot demandé en couleur ; vignettes des diagrammes SysML (sd, stm, uc, req, bdd) ; relevés de température avec les deux seuils ; valeurs de l'énoncé écrites sous le diagramme.
+- Logique : capteurs et sorties en images (porte, fenêtre, pluie, fin de course, sirène, pompe…, `ICO` en tête de fichier) ; logigramme de chaque équation, avec la valeur des entrées ; rangée de LED commandée par un octet ; mot et bit de parité ; robot suiveur vu de dessus.
+- Optique : la source et son rayon ont la vraie couleur de la radiation, en tirets quand elle est invisible, et l'onde est d'autant plus serrée que λ est courte ; plaque de métal et électron extrait ; flot de photons ; panneau solaire ; laser à impulsions ; photodiode ; lampe UV-C. Fonctions `fx_cmp_`, `fx_log_` et `fx_opt_`.
+- Tableaux de bits plus serrés : les huit colonnes tiennent sur un téléphone.
