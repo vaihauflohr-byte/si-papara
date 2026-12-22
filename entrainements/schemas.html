@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<script src="../assets/theme.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Schéma simu · dessiner et simuler un schéma électrique</title>
 <meta name="description" content="Dessiner un schéma électrique (commande et puissance) avec les symboles normalisés, puis le simuler : contacteurs, relais, temporisations, moteurs, automate programmable (Ladder, GRAFCET, logigramme, texte structuré) et variateur de vitesse. Exemples et défis corrigés.">
@@ -125,8 +126,8 @@ circle.fil-auto{stroke-dasharray:none;fill:var(--good-soft)}
 @keyframes sc-vibre{0%{transform:translate(0,0)}25%{transform:translate(.8px,-.6px)}50%{transform:translate(-.7px,.5px)}75%{transform:translate(.6px,.7px)}}
 @media (prefers-reduced-motion:reduce){.fil.court,.sy .corps-b.vibre,.sy .corps-m.peine,.sy .jet{animation:none}}
 /* bulles sur la feuille */
-.sc-bulle{position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:min(92%,560px);background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:8px;padding:7px 12px;font-size:.88rem;box-shadow:var(--sc-ombre);z-index:6}
-.sc-bulle.alerte{border-left-color:var(--bad)}
+.sc-bulle{position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:min(92%,560px);background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:7px 12px;font-size:.88rem;box-shadow:var(--sc-ombre);z-index:6}
+.sc-bulle.alerte{border-color:var(--bad)}
 @media (max-width:620px){.sc-bulle{font-size:.8rem;line-height:1.35;padding:6px 10px;top:6px}}
 .pn .btn.ko{background:var(--bad);border-color:var(--bad);color:#fff}
 .sc-bulle button{margin-left:8px}
@@ -154,7 +155,7 @@ body:not(.simu) [data-a="chrono"]{display:none}
 .ch-poignee{height:9px;flex:none;cursor:ns-resize;position:relative;touch-action:none}
 .ch-poignee::after{content:"";position:absolute;left:50%;top:3px;width:44px;height:3px;margin-left:-22px;border-radius:2px;background:var(--rule)}
 .ch-tete{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:0 10px 6px;border-bottom:1px solid var(--rule-2);font-size:.85rem}
-.ch-tete > b{font-family:var(--f-disp);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.ch-tete > b{font-family:var(--f-disp);font-weight:700;}
 .ch-mesure{flex:1;min-width:140px;color:var(--ink-3);font-size:.76rem;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ch-outils{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .ch-fen{display:inline-flex;align-items:center;gap:5px;margin:0;font-size:.8rem;font-weight:500;color:var(--ink-2)}
@@ -164,7 +165,7 @@ body:not(.simu) [data-a="chrono"]{display:none}
 .ch-b[aria-pressed="true"],.ch-b[aria-expanded="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .ch-choix{flex:none;max-height:42%;overflow:auto;padding:6px 10px;border-bottom:1px solid var(--rule-2);display:flex;flex-wrap:wrap;gap:6px 22px;font-size:.82rem}
 .ch-choix[hidden]{display:none}
-.ch-gr{display:flex;flex-direction:column;gap:3px;min-width:170px} .ch-gr > b{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)} .ch-gr small{color:var(--ink-3);font-weight:400}
+.ch-gr{display:flex;flex-direction:column;gap:3px;min-width:170px} .ch-gr > b{font-size:.72rem;color:var(--ink-3)} .ch-gr small{color:var(--ink-3);font-weight:400}
 .ch-choix label{display:flex;align-items:center;gap:6px;margin:0;font-size:.82rem;font-weight:600;cursor:pointer}
 .ch-choix input[type=checkbox]{width:15px;height:15px;min-height:0;flex:none;margin:0;padding:0;box-shadow:none;accent-color:var(--accent)}
 .ch-trace{flex:1;overflow:auto;cursor:crosshair;overscroll-behavior:contain}
@@ -285,7 +286,7 @@ button.lien{background:none;border:0;padding:0;margin:0;font:inherit;color:var(-
 .pn .rang{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .pn .btn{min-height:38px;padding:.35rem .8rem;font-size:.88rem}
 .pn-carte{border:1px solid var(--rule);border-radius:8px;padding:10px 12px;margin:0 0 12px;background:var(--paper-2)}
-.pn-defi{border-left:5px solid var(--accent);background:var(--accent-soft)}
+.pn-defi{background:var(--accent-soft);border-radius:10px}
 .pn-defi .eyebrow{color:var(--accent)}
 .pn-defi h2{border:0;margin:2px 0 6px;padding:0}
 .pn-defi ul{margin:.3em 0;padding-left:1.2em;font-size:.9rem}
@@ -305,10 +306,10 @@ button.lien{background:none;border:0;padding:0;margin:0;font:inherit;color:var(-
 .res .constat{grid-column:2;color:var(--ink-2);font-size:.82rem}
 .bravo{background:var(--good-soft);color:var(--good);border-radius:8px;padding:8px 10px;font-weight:600;margin-top:8px}
 .msgs{list-style:none;margin:0;padding:0;display:grid;gap:5px}
-.msgs li{font-size:.86rem;padding:6px 9px;border-radius:6px;background:var(--paper-2);border-left:4px solid var(--accent)}
-.msgs li.erreur{background:var(--bad-soft);border-left-color:var(--bad)}
-.msgs li.alerte{background:var(--warn-soft);border-left-color:var(--warn)}
-.msgs li.info{border-left-color:var(--accent)}
+.msgs li{font-size:.86rem;padding:6px 9px;border-radius:10px;background:var(--paper-2);}
+.msgs li.erreur{background:var(--bad-soft);border-color:var(--bad)}
+.msgs li.alerte{background:var(--warn-soft);border-color:var(--warn)}
+.msgs li.info{border-color:var(--accent)}
 .msgs li small{display:block;color:var(--ink-3);font-family:var(--f-mono);font-size:.72rem}
 .cmd-l{display:grid;gap:6px}
 .cmd{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:6px 8px;border:1px solid var(--rule);border-radius:7px;background:var(--paper)}
@@ -425,7 +426,7 @@ button.lien{background:none;border:0;padding:0;margin:0;font:inherit;color:var(-
 .ledh.on{background:#2fb344;border-color:#2b8a3e;color:#fff}
 .io-l.s .ledh.on{background:#f59f00;border-color:#e67700}
 .io-x{flex:1 1 100%;margin:2px 0 0;font-size:.78rem;color:var(--ink-2);min-height:1em}
-.io-perf{flex:1 1 100%;margin:4px 0 0;padding:4px 8px;border-left:3px solid var(--accent);background:var(--paper-2);border-radius:0 5px 5px 0;font-size:.78rem;color:var(--ink-2)}
+.io-perf{flex:1 1 100%;margin:4px 0 0;padding:4px 8px;background:var(--paper-2);border-radius:10px;font-size:.78rem;color:var(--ink-2)}
 .io-perf:empty{display:none}
 .io-perf .pf-t{display:block;color:var(--ink);font-weight:600}
 .ecran-v{font-family:var(--f-mono);font-weight:700;font-size:1rem;min-width:66px;text-align:center;padding:4px 8px;border-radius:5px;background:#17261c;color:#69db7c}
@@ -471,7 +472,7 @@ dialog.sc-d.sc-prog .d-corps{height:calc(100% - 66px);box-sizing:border-box;posi
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .pastille{display:inline-block;min-width:18px;padding:0 5px;border-radius:999px;background:var(--warn);color:#fff;font-size:.72rem;line-height:18px;text-align:center}
 .pg-msg{position:sticky;top:0;z-index:3}
-.pg-msg>div{background:var(--accent-soft);border-left:4px solid var(--accent);border-radius:6px;padding:7px 10px;margin-bottom:8px;font-size:.88rem}
+.pg-msg>div{background:var(--accent-soft);border-radius:10px;padding:7px 10px;margin-bottom:8px;font-size:.88rem}
 .pg-aide{background:var(--paper-2);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:.88rem}
 .pg-aide ul{margin:.3em 0;padding-left:1.2em}
 .pg-noms{border:1px solid var(--rule);border-radius:8px;padding:8px 10px;margin-bottom:8px;background:var(--paper-2);max-height:340px;overflow:auto}
@@ -630,7 +631,7 @@ dialog.sc-d::backdrop{background:rgba(10,15,25,.45)}
 .carte-x:hover{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .carte-x .ap{background:var(--sc-feuille);border:1px solid var(--rule-2);border-radius:7px;height:150px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .carte-x .ap svg{width:100%;height:100%}
-.carte-x b{font-family:var(--f-disp);font-size:1.12rem;text-transform:uppercase;letter-spacing:.02em}
+.carte-x b{font-family:var(--f-disp);font-size:1.12rem;}
 .carte-x span{font-size:.86rem;color:var(--ink-2)}
 .carte-x .etq{align-self:flex-start;font-size:.74rem;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
 .carte-x .etq.fait{background:var(--good-soft);color:var(--good)}
@@ -690,7 +691,7 @@ table.raccourcis td:first-child{white-space:nowrap;width:1%}
 /* nomenclature et bornier */
 .nomen{width:100%;border-collapse:collapse;font-size:.9rem;margin:6px 0 14px}
 .nomen th,.nomen td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
-.nomen th{font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.05em;font-size:.78rem;color:var(--ink-2);background:var(--paper-2)}
+.nomen th{font-family:var(--f-disp);font-size:.881rem;color:var(--ink-2);background:var(--paper-2)}
 .nomen td:first-child{font-weight:700;white-space:nowrap}
 .nomen td.n{font-family:var(--f-mono);white-space:nowrap}
 .nomen-defil{overflow-x:auto}
@@ -758,7 +759,7 @@ dialog.sc-d.sc-dim .d-corps{flex:1 1 auto;min-height:0;overflow:auto}
 .dim-c.juste{border-color:var(--good);box-shadow:0 0 0 2px var(--good-soft)}
 .dim-t{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .dim-t .dim-nom{flex:1;font-weight:700;min-height:38px;padding:.3rem .6rem}
-.dim-t b{flex:1;font-family:var(--f-disp);font-size:1.08rem;text-transform:uppercase;letter-spacing:.02em}
+.dim-t b{flex:1;font-family:var(--f-disp);font-size:1.08rem;}
 .dim-t .dim-x{min-height:38px;padding:0 12px}
 .dim-etat{font-weight:700;color:var(--good);font-size:.9rem}
 .dim-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 10px}
@@ -906,9 +907,9 @@ dialog.sc-d.sc-dim .d-corps{flex:1 1 auto;min-height:0;overflow:auto}
 .pr-courbes .pr-n{font:700 10px system-ui,sans-serif}.pr-courbes .pr-n.q1{fill:#c92a2a}.pr-courbes .pr-n.q2{fill:#1864ab}
 .pr-courbes .pr-icc{stroke:#212529;stroke-width:1.6;stroke-dasharray:6 4;fill:none}.pr-courbes .pr-is{stroke:#e8590c;stroke-width:1.6;stroke-dasharray:3 3;fill:none}
 .pr-courbes .pr-ti{font:700 9px ui-monospace,monospace;fill:#212529}.pr-courbes .pr-ts{font:700 9px ui-monospace,monospace;fill:#d9480f}
-.pr-verdict{border-left:4px solid var(--good);padding:6px 10px;background:var(--good-soft);border-radius:6px;margin:8px 0}
-.pr-verdict.partielle{border-left-color:#e8590c;background:#fff4e6;color:#7c2d12}
-.pr-verdict.nulle{border-left-color:var(--bad);background:var(--bad-soft)}
+.pr-verdict{padding:6px 10px;background:var(--good-soft);border-radius:10px;margin:8px 0}
+.pr-verdict.partielle{border-color:#e8590c;background:#fff4e6;color:#7c2d12}
+.pr-verdict.nulle{border-color:var(--bad);background:var(--bad-soft)}
 .pr-fs{border:1px solid var(--rule);border-radius:8px;padding:6px 10px 10px;margin:0 0 8px}
 .pr-fs legend{font-weight:700;font-size:.85rem;padding:0 4px}
 .pr-coche{display:flex!important;align-items:center;gap:6px;align-self:end;min-height:38px}
@@ -956,7 +957,7 @@ dialog.sc-d.sc-dim .d-corps{flex:1 1 auto;min-height:0;overflow:auto}
 .so-uni .so-pv path{fill:#dbe4ff;stroke:#364fc7;stroke-width:1.4;stroke-linejoin:round}
 .so-uni text{font:600 9px system-ui,sans-serif;fill:#16202a}
 .so-uni .so-tn{font-weight:800;font-size:9.5px}.so-uni .so-tv{font:800 10px ui-monospace,monospace;fill:#d9480f}.so-uni .so-d{font-weight:400;fill:#48525c;font-size:8.2px}
-.so-obj{border:1px solid var(--accent);border-left-width:5px;border-radius:8px;padding:6px 12px 10px;margin:8px 0;background:var(--accent-soft)}
+.so-obj{border:1px solid var(--accent);border-radius:8px;padding:6px 12px 10px;margin:8px 0;background:var(--accent-soft)}
 .so-obj ul{list-style:none;margin:4px 0 8px;padding:0}
 .so-obj li{padding:2px 0}.so-obj li.ok{color:var(--good);font-weight:600}.so-obj li.ko{color:var(--bad);font-weight:600}
 .so-avis{margin:8px 0;padding-left:1.2em;color:var(--ink)}
@@ -1740,12 +1741,14 @@ text.ma-alerte{fill:var(--bad)}
 }
 @media print{.sc-machine{display:none}}
 </style>
+<link rel="stylesheet" href="../assets/theme.css">
 </head>
 <body class="sc-app">
 <header class="haut"><div class="haut-in">
   <a class="logo" href="../index.html#/tableau"><img class="logo-img" src="../assets/logo-papara.svg" alt="Lycée Tuianu Le Gayic, Papara" width="60" height="48"><span class="logo-txt"><span class="logo-ey">Lycée Tuianu Le Gayic · Papara</span><span class="logo-nom">Schéma <em>simu</em></span></span></a>
-  <div class="qui"><span class="q-long discret" id="sc-qui"></span><a href="../index.html#/tableau">Mon espace</a></div>
+  <div class="qui" data-garde><span class="q-long discret" id="sc-qui"></span><a href="../index.html#/tableau">Mon espace</a></div>
 </div></header>
+<script src="../assets/menu.js" data-bas="non"></script>
 
 <nav class="sc-barre" id="sc-barre" aria-label="Outils">
   <button class="sc-b seul-tel" type="button" data-a="palette" title="Les symboles"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Symboles</span></button>

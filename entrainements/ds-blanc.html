@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<script src="../assets/theme.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DS blancs · Terminale SI · SI Papara</title>
 <meta name="description" content="DS blancs de Terminale SI : un sujet du même type que le prochain DS, chronométré, vérifié, corrigé et noté.">
@@ -39,12 +40,12 @@ a{color:var(--accent);text-underline-offset:2px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 b,strong{font-weight:600}
 main{max-width:860px;margin:0 auto;padding:18px 16px 110px}
-h1{font-family:var(--f-disp);font-weight:700;text-transform:uppercase;font-size:clamp(1.8rem,5vw,2.5rem);line-height:1;margin:.15em 0 .45em;text-wrap:balance}
+h1{font-family:var(--f-disp);font-weight:700;font-size:clamp(1.8rem,5vw,2.5rem);line-height:1;margin:.15em 0 .45em;text-wrap:balance}
 h1 .sous{display:block;font-size:.5em;text-transform:none;letter-spacing:.01em;color:var(--ink-2);margin-top:.3em;font-weight:600}
-h2{font-family:var(--f-disp);font-weight:700;text-transform:uppercase;font-size:1.3rem;line-height:1.1;margin:28px 0 10px}
-.eyebrow{font-family:var(--f-disp);font-weight:600;text-transform:uppercase;letter-spacing:.12em;font-size:.76rem;color:var(--ink-3)}
+h2{font-family:var(--f-disp);font-weight:700;font-size:1.3rem;line-height:1.1;margin:28px 0 10px}
+.eyebrow{font-family:var(--f-disp);font-weight:600;font-size:.86rem;color:var(--ink-3)}
 .discret{color:var(--ink-2);font-size:.9rem}
-.haut{margin:0 0 8px;font-size:.92rem}
+.fil{margin:0 0 8px;font-size:.92rem}
 #sip-etat{margin:0 0 14px}
 .sip{display:inline-block;font-size:.84rem;padding:3px 10px;border-radius:999px;border:1px solid var(--rule)}
 .sip.ok{background:var(--good-soft);border-color:transparent}.sip.ko{background:var(--warn-soft);border-color:transparent}.sip.ap{background:var(--accent-soft);border-color:transparent}
@@ -66,11 +67,11 @@ a.carte{display:flex;color:inherit;text-decoration:none}
 .table-defil{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 0 12px}
 table.essais{border-collapse:collapse;width:100%;font-size:.92rem;background:var(--paper)}
 table.essais th,table.essais td{border-bottom:1px solid var(--rule);padding:7px 8px;text-align:left;white-space:nowrap}
-table.essais th{font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.06em;font-size:.78rem;color:var(--ink-3)}
+table.essais th{font-family:var(--f-disp);font-size:.881rem;color:var(--ink-3)}
 .num{text-align:right}
 /* barre de la copie */
 .barre{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--paper);margin:0 -16px 12px;padding:8px 16px;padding-top:calc(8px + env(safe-area-inset-top,0px))}
-.barre .barre-q{color:inherit;text-decoration:none;font-family:var(--f-disp);font-weight:700;text-transform:uppercase;letter-spacing:.04em;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barre .barre-q{color:inherit;text-decoration:none;font-family:var(--f-disp);font-weight:700;font-size:1.2rem;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .barre .chrono{font-family:var(--f-mono);font-weight:600;font-size:1.25rem;font-variant-numeric:tabular-nums}
 .barre .chrono.urgent{color:#ff8f84}
 .barre .avance{font-family:var(--f-mono);font-size:.85rem;opacity:.8;white-space:nowrap}
@@ -86,13 +87,13 @@ table.essais th{font-family:var(--f-disp);text-transform:uppercase;letter-spacin
 .cart .right{display:grid;grid-template-columns:1fr 1fr;margin:0}
 .cart .cell{padding:5px 9px;border-bottom:1px solid var(--line-strong);border-right:1px solid var(--line-strong)}
 .cart .cell:nth-child(2n){border-right:0}.cart .cell:nth-last-child(-n+2){border-bottom:0}
-.cart dt{font-family:var(--f-disp);font-weight:600;text-transform:uppercase;letter-spacing:.1em;font-size:.7rem;color:var(--ink-3)}
+.cart dt{font-family:var(--f-disp);font-weight:600;font-size:.86rem;color:var(--ink-3)}
 .cart dd{margin:0;font-family:var(--f-mono);font-weight:500}
 @media (max-width:640px){.cart{grid-template-columns:auto minmax(0,1fr)}.cart .right{grid-column:1 / -1;border-top:1.5px solid var(--line-strong)}.cart .left{border-right:0}.cart .logo img{width:58px}}
 .notions{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 12px;font-size:.82rem}
-.notions b{font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.08em;font-size:.72rem;color:var(--ink-3);align-self:center;margin-right:4px}
+.notions b{font-family:var(--f-disp);font-size:.86rem;color:var(--ink-3);align-self:center;margin-right:4px}
 .notions span{border:1px solid var(--rule);border-radius:3px;padding:0 6px;color:var(--ink-2)}
-.consignes{font-size:.92rem;color:var(--ink-2);border-left:3px solid var(--accent);padding:3px 10px;margin:0 0 12px}
+.consignes{font-size:.92rem;color:var(--ink-2);border-left:1px solid var(--rule);padding:3px 10px;margin:0 0 12px}
 h2.part{font-size:1.2rem;margin:22px 0 4px;padding-bottom:3px;border-bottom:1.5px solid var(--line-strong);display:flex;justify-content:space-between;gap:10px}
 h2.part span{font-family:var(--f-mono);font-size:.82rem;font-weight:500;color:var(--ink-3);text-transform:none;white-space:nowrap}
 .obj{font-style:italic;color:var(--ink-2);margin:4px 0 8px}
@@ -104,7 +105,7 @@ figcaption{font-size:.8rem;color:var(--ink-3);margin-top:3px}
 .duo figure{margin:6px 0}
 table.t{border-collapse:collapse;margin:6px auto;font-size:.88rem}
 table.t th,table.t td{border:1px solid var(--rule);padding:4px 8px;text-align:left;vertical-align:top}
-table.t th{background:var(--paper-2);font-family:var(--f-disp);font-weight:600;text-transform:uppercase;letter-spacing:.05em;font-size:.74rem}
+table.t th{background:var(--paper-2);font-family:var(--f-disp);font-weight:600;font-size:.86rem}
 table.t td.n{font-family:var(--f-mono);text-align:right}
 .f{font-family:var(--f-mono);font-weight:600}
 .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.12;margin:0 .12em;font-family:var(--f-mono);font-weight:600}
@@ -153,11 +154,11 @@ ul.mes-rep{list-style:none;margin:6px 0;padding:0}
 ul.mes-rep li{padding:5px 8px;border-radius:4px;margin:3px 0;background:var(--paper-2)}
 ul.mes-rep li.ok{background:var(--good-soft)}ul.mes-rep li.ko{background:var(--bad-soft)}
 ul.mes-rep .att{color:var(--ink-2);font-size:.88rem}
-.ma-redac{border-left:3px solid var(--ink-3);padding:4px 10px;margin:8px 0;background:var(--paper-2)}.ma-redac p{margin:.25em 0}
-.ans{background:var(--good-soft);border-left:3px solid var(--good);padding:8px 12px;border-radius:2px;margin:8px 0;font-size:.95rem}
+.ma-redac{padding:4px 10px;margin:8px 0;background:var(--paper-2);border-radius:10px}.ma-redac p{margin:.25em 0}
+.ans{background:var(--good-soft);padding:8px 12px;border-radius:10px;margin:8px 0;font-size:.95rem}
 .ans .eyebrow{color:var(--good)}.ans p{margin:.25rem 0}
 table.bareme{border-collapse:collapse;width:100%;font-size:.88rem;margin:6px 0}
-table.bareme th{font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.05em;font-size:.72rem;color:var(--ink-3);text-align:left;padding:3px 6px}
+table.bareme th{font-family:var(--f-disp);font-size:.86rem;color:var(--ink-3);text-align:left;padding:3px 6px}
 table.bareme td{border-top:1px solid var(--rule);padding:6px;vertical-align:middle}
 table.bareme tr.ok td{background:var(--good-soft)}table.bareme tr.part td{background:var(--warn-soft)}table.bareme tr.ko td{background:var(--bad-soft)}
 table.bareme td.qui{white-space:nowrap;font-size:.82rem}table.bareme td.num{white-space:nowrap;font-family:var(--f-mono)}
@@ -185,7 +186,7 @@ h2.modes-t{font-size:1.05rem;margin:16px 0 8px}
 .mode{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);padding:12px 14px;cursor:pointer;min-height:44px}
 .mode:hover{border-color:var(--accent)}
 .mode.conseil{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
-.mode-t{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-family:var(--f-disp);font-weight:700;text-transform:uppercase;letter-spacing:.03em;font-size:1.1rem;color:var(--accent)}
+.mode-t{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-family:var(--f-disp);font-weight:700;font-size:1.1rem;color:var(--accent)}
 .mode-t .etiquette{font-family:var(--f-body);text-transform:none;letter-spacing:0}
 .mode-d{display:block;font-size:.9rem;color:var(--ink-2);margin-top:3px}
 /* question par question */
@@ -227,8 +228,8 @@ ul.rn li.part .rn-b i{background:var(--warn)}ul.rn li.ko .rn-b i{background:var(
 .feuille.corr .q{scroll-margin-top:12px}
 /* vérification des rédactions par l'IA */
 .ia-r{font-size:.84rem;color:var(--ink-2);margin-top:3px}
-.ia-note{font-size:.88rem;margin:8px 0;padding:7px 11px;border-radius:5px;background:var(--paper-2);border-left:3px solid var(--accent)}
-.ia-note p{margin:.2rem 0}.ia-note.ko{background:var(--warn-soft);border-left-color:var(--warn)}
+.ia-note{font-size:.88rem;margin:8px 0;padding:7px 11px;border-radius:10px;background:var(--paper-2);}
+.ia-note p{margin:.2rem 0}.ia-note.ko{background:var(--warn-soft);border-color:var(--warn)}
 .attente{color:var(--ink-3);font-style:italic}
 .btn.petit{min-height:34px;padding:4px 12px;font-size:.88rem;margin-top:4px}
 @media (max-width:560px){ul.rn li{grid-template-columns:minmax(0,1fr) auto}.rn-b{grid-column:1 / -1;grid-row:2}}
@@ -240,7 +241,7 @@ pre.code{font-family:var(--f-mono);font-size:.84rem;line-height:1.45;background:
 .ch-ligne code{white-space:pre;font-family:var(--f-mono)}
 .ch-ligne input{width:9em;font:inherit;font-family:var(--f-mono);font-size:16px;padding:6px 8px;border:1px solid var(--rule);border-radius:5px;background:var(--paper);color:var(--ink)}
 code.ligne{font-family:var(--f-mono);white-space:pre-wrap;background:var(--paper);border-radius:3px;padding:0 4px}
-.revoir{font-size:.9rem;margin:8px 0;padding:7px 11px;border-radius:5px;background:var(--accent-soft);border-left:3px solid var(--accent)}
+.revoir{font-size:.9rem;margin:8px 0;padding:7px 11px;border-radius:10px;background:var(--accent-soft);}
 ol.plan{margin:6px 0 4px;padding-left:1.3em}ol.plan li{margin:.35em 0}
 .carte.defi{border-color:var(--accent);background:var(--accent-soft)}.carte.defi p{margin:.3em 0}
 .recommencer{margin:-6px 0 10px;font-size:.88rem}
@@ -284,8 +285,18 @@ ol.plan{margin:6px 0 4px;padding-left:1.3em}ol.plan li{margin:.35em 0}
 .v-dot{fill:var(--coulomb)}
 .m-k{fill:var(--ink)} .m-a{fill:var(--accent)} .m-c{fill:var(--coulomb)} .m-f{fill:var(--ink-2)} .m-d{fill:var(--ink-3)}
 </style>
+<link rel="stylesheet" href="../assets/theme.css">
+<link rel="stylesheet" href="../assets/decor.css">
+<style>
+.image.dsb-carte{margin:0 0 16px;align-items:stretch;flex-wrap:nowrap}.image.dsb-carte .image-d{min-height:176px}.dsb-n{font:600 1rem var(--f-body)!important;color:var(--accent)}#sip-etat:empty{display:none}.sip{border-radius:10px;padding:8px 14px}
+main{max-width:900px;padding:18px 20px 110px}@media (max-width:560px){main{padding:14px 14px 110px}}
+body:has(#app > .barre) > .haut,body:has(#app > .barre) .nav{display:none}
+.feuille h2{margin:22px 0 4px}.feuille .btn{min-height:40px}.cart .logo{display:flex;color:inherit;gap:0}.cart .eyebrow{font-size:.84rem}
+</style>
 </head>
 <body>
+<header class="haut"><div class="haut-in"><a class="logo" href="../index.html#/tableau"><img class="logo-img" src="../assets/logo-papara.svg" alt="Lycée Tuianu Le Gayic, Papara" width="60" height="48"><span class="logo-txt"><span class="logo-ey">Lycée Tuianu Le Gayic · Papara</span><span class="logo-nom">SI <em>Papara</em></span></span></a><div class="qui"></div></div></header>
+<script src="../assets/menu.js"></script>
 <!-- Généré par si_papara_dsb.py : ne pas modifier à la main (les sujets sont dans ds/dsXXb.js). -->
 <!-- DS 04 blanc (bloc ds04b, à la fin du premier script) ajouté à la main le 7 décembre 2026 : ses sources ne sont pas dans le dépôt. -->
 <svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
@@ -298,6 +309,8 @@ ol.plan{margin:6px 0 4px;padding-left:1.3em}ol.plan li{margin:.35em 0}
   </defs>
 </svg>
 <main id="app" aria-live="polite"><p class="discret">Chargement…</p></main>
+<script src="../assets/decor.js"></script>
+<script src="../assets/decor-ds.js"></script>
 <script src="../config.js"></script>
 <script>
   if (window.SIP_CONFIG && SIP_CONFIG.supabaseUrl && SIP_CONFIG.supabaseAnonKey)
@@ -2233,9 +2246,9 @@ if (typeof window !== "undefined"){
   function etat() {
     const s = session();
     if (!SIPok()) return `<span class="sip ko">Hors site · copie gardée sur cet appareil</span>`;
-    if (s && s.apercu) return `<span class="sip ap"><b>Aperçu professeur</b> · rien n'est envoyé, l'IA vérifie avec ta session prof · <a href="${RACINE}prof.html">Espace prof</a> · <a href="${RACINE}index.html#/tableau">Tableau de bord</a></span>`;
-    if (s) return `<span class="sip ok">Connecté(e) : <b>${esc(s.nom)}</b> · ta note part chez ton professeur · <a href="${RACINE}index.html#/tableau">Mon espace</a></span>`;
-    return `<span class="sip ko">Non connecté(e) · <a href="${RACINE}index.html#/connexion/TSI">Me connecter</a> pour que ta note parte chez ton professeur</span>`;
+    if (s && s.apercu) return `<span class="sip ap">Aperçu professeur : rien n'est envoyé, l'IA vérifie avec ta <a href="${RACINE}prof.html">session prof</a>.</span>`;
+    if (s) return "";          // qui est connecté : l'en-tête du site (assets/menu.js)
+    return `<span class="sip ko">Tu n'es pas connecté : <a href="${RACINE}index.html#/connexion/TSI">connecte-toi</a> pour que ta note parte chez ton professeur.</span>`;
   }
   const dateDS = (S) => {
     const B = window.SIP && SIP.BAC; if (!B) return null;
@@ -2287,16 +2300,15 @@ if (typeof window !== "undefined"){
     const cartes = SUJETS.slice().reverse().map((S) => {                /* le plus récent (le prochain DS) en premier */
       const d = dossier(S.id), faits = d.essais.filter((e) => e.rendu), c = enCours(d), j = dateDS(S);
       const meilleur = faits.length ? Math.max(...faits.map((e) => e.note || 0)) : null;
-      return `<a class="carte dsb-carte" href="#${S.id}">
-        <div><div class="eyebrow">Entraînement au ${esc(S.ds)}${j ? " · " + esc(j) : ""}</div>
-          <h2 class="dsb-t">${esc(S.ds)} blanc <span>${esc(S.titre)}</span></h2>
-          <p class="discret">${S.notions.map((n) => esc(nomNotion(n))).join(" · ")}</p></div>
-        <div class="dsb-d">${c ? `<span class="etiquette alerte">copie en cours</span>` : meilleur != null ? `<div class="grand">${note20(meilleur)}<small> / 20</small></div><div class="discret">meilleure note · ${faits.length} essai${faits.length > 1 ? "s" : ""}</div>` : `<span class="discret">${S.duree_min} min</span>`}<span class="btn">${c ? "Reprendre →" : "Ouvrir →"}</span></div></a>`;
+      return `<a class="image large dsb-carte" href="#${S.id}"><span class="image-d">${window.SIP && SIP.decor ? SIP.decor.scene(S.id) : ""}</span>
+        <span class="image-t"><b>${esc(S.ds)} blanc : ${esc(S.titre.charAt(0).toLowerCase() + S.titre.slice(1))}</b>
+          <span class="discret">${j ? `Pour le ${esc(S.ds)} du ${esc(j)}. ` : ""}${S.notions.map((n) => esc(nomNotion(n))).join(" ; ")}. ${S.duree_min} minutes.</span>
+          ${meilleur != null ? `<span>Meilleure note : <b class="dsb-n">${note20(meilleur)}/20</b>, ${faits.length} essai${faits.length > 1 ? "s" : ""}</span>` : ""}
+          <span class="suite">${c ? "Reprendre ma copie" : meilleur != null ? "Refaire, avec d'autres valeurs" : "Commencer"}</span></span></a>`;
     }).join("");
-    $app.innerHTML = `<p class="haut"><a href="${RACINE}index.html#/tableau">← Tableau de bord</a></p>
+    $app.innerHTML = `<h1>DS blancs</h1>
+      <p class="chapeau">Un sujet du même type que ton prochain DS : mêmes notions, même durée, un autre système. Fais-le d'abord question par question, avec la correction, puis en conditions de DS.</p>
       <div id="sip-etat">${etat()}</div>
-      <h1>DS blancs <span class="discret" style="font-size:1rem;text-transform:none;font-family:var(--f-body);font-weight:400">Terminale SI</span></h1>
-      <p>Un DS blanc, c'est un sujet du même type que ton prochain DS : mêmes notions, même durée, mêmes types de questions, mais un autre système. Commence question par question, avec la correction après chaque réponse, puis refais-le en conditions de DS.</p>
       ${cartes || `<p class="discret">Aucun DS blanc pour l'instant.</p>`}`;
   }
 
@@ -2319,7 +2331,7 @@ if (typeof window !== "undefined"){
       : voulu === "ds"
       ? `<div class="carte defi"><div class="eyebrow">La revanche</div><p><b>Le même type de sujet, avec d'autres valeurs, en conditions de DS</b> : ${S.duree_min} min de chrono, la correction à la fin.${bDefi != null ? ` Au défi, tu avais <b>${note20(bDefi)} / 20</b>.` : ""}${bRev != null ? ` Ta meilleure revanche : <b>${note20(bRev)} / 20</b>.` : ""}</p><p class="discret">Prends le temps de t'installer : une fois commencé, le chrono continue, même si tu fermes la page.</p></div>`
       : "";
-    $app.innerHTML = `<p class="haut"><a href="#">← DS blancs</a> · <a href="${RACINE}index.html#/tableau">Tableau de bord</a></p>
+    $app.innerHTML = `<p class="fil"><a href="#">← DS blancs</a> · <a href="${RACINE}index.html#/tableau">Tableau de bord</a></p>
       <div id="sip-etat">${etat()}</div>
       <div class="eyebrow">Entraînement au ${esc(S.ds)}${j ? " du " + esc(j) : ""}</div>
       <h1>${esc(S.ds)} blanc <span class="sous">${esc(S.titre)}</span></h1>
@@ -2713,7 +2725,7 @@ if (typeof window !== "undefined"){
       ${p.intro ? `<details class="enonce"><summary>Documents de la partie</summary><div class="part-intro">${p.intro}</div></details>` : ""}
       ${p.questions.map((q) => questionCorr(S, essai, I, q, R.parQ.find((x) => x.q === q).r)).join("")}`).join("");
     const duree = Math.round(((essai.fin || Date.now()) - essai.debut) / 60000);
-    $app.innerHTML = `<p class="haut"><a href="#${S.id}">← ${esc(S.ds)} blanc</a> · <a href="${RACINE}index.html#/tableau">Tableau de bord</a></p>
+    $app.innerHTML = `<p class="fil"><a href="#${S.id}">← ${esc(S.ds)} blanc</a> · <a href="${RACINE}index.html#/tableau">Tableau de bord</a></p>
       <div id="sip-etat">${etat()}</div>
       <div class="eyebrow">Correction · essai n° ${essai.n} · ${nomMode(essai.mode)} · ${duree} min${essai.ecoule ? " · temps écoulé, copie ramassée" : ""}</div>
       <h1>${esc(D.libelle)} <span class="sous">${esc(D.titre)}</span></h1>

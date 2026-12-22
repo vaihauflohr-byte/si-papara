@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<script src="../assets/theme.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BTS Électrotechnique · U4 · Atelier documents</title>
 <meta name="description" content="Atelier E4 (U4) du BTS Électrotechnique : lire le dossier ressources sur les vraies pages des annales et répondre sur le document réponse.">
@@ -33,10 +34,10 @@ body{background:var(--ground);color:var(--ink);font:15.5px/1.55 var(--f-body)}
 a{color:var(--accent);text-underline-offset:2px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 b,strong{font-weight:600}
-h1{font-family:var(--f-disp);font-weight:700;text-transform:uppercase;font-size:clamp(1.7rem,3.6vw,2.4rem);line-height:1;margin:.1em 0 .5em;text-wrap:balance}
-h2{font-family:var(--f-disp);font-weight:700;text-transform:uppercase;font-size:1.35rem;line-height:1.1;margin:30px 0 12px;padding-bottom:6px;border-bottom:1.5px solid var(--line-strong)}
-h3{font-family:var(--f-disp);font-weight:600;text-transform:uppercase;letter-spacing:.03em;font-size:1.1rem;line-height:1.15;margin:0 0 .35em}
-.eyebrow{font-family:var(--f-disp);font-weight:600;text-transform:uppercase;letter-spacing:.12em;font-size:.76rem;color:var(--ink-3)}
+h1{font-family:var(--f-disp);font-weight:700;font-size:clamp(1.7rem,3.6vw,2.4rem);line-height:1;margin:.1em 0 .5em;text-wrap:balance}
+h2{font-family:var(--f-disp);font-weight:700;font-size:1.35rem;line-height:1.1;margin:30px 0 12px;padding-bottom:6px;border-bottom:1.5px solid var(--line-strong)}
+h3{font-family:var(--f-disp);font-weight:600;font-size:1.1rem;line-height:1.15;margin:0 0 .35em}
+.eyebrow{font-family:var(--f-disp);font-weight:600;font-size:.86rem;color:var(--ink-3)}
 .discret{color:var(--ink-2);font-size:.9rem}
 .mono{font-family:var(--f-mono)}
 /* en-tête */
@@ -45,8 +46,8 @@ h3{font-family:var(--f-disp);font-weight:600;text-transform:uppercase;letter-spa
 .logo{display:inline-flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none;min-width:0}
 .logo img{width:46px;height:auto;display:block}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo img{filter:invert(1)}}
-.logo-ey{font-family:var(--f-disp);font-weight:600;text-transform:uppercase;letter-spacing:.12em;font-size:.7rem;color:var(--ink-3)}
-.logo-nom{font-family:var(--f-disp);font-weight:700;text-transform:uppercase;font-size:1.45rem;line-height:.95}
+.logo-ey{font-family:var(--f-disp);font-weight:600;font-size:.86rem;color:var(--ink-3)}
+.logo-nom{font-family:var(--f-disp);font-weight:700;font-size:1.45rem;line-height:.95}
 .haut-droite{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.86rem}
 .sip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:.82rem}
 .sip.ok{background:var(--good-soft);color:var(--good)}.sip.ko{background:var(--warn-soft);color:var(--warn)}.sip.ap{background:var(--accent-soft);color:var(--accent)}
@@ -70,8 +71,8 @@ main{max-width:1280px;margin:0 auto;padding:18px 16px 70px}
 /* ---------- atelier documents ---------- */
 .retour-e4{display:inline-block;margin-bottom:8px}
 .methode{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0 18px}
-.methode div{background:var(--paper);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:var(--r);padding:10px 12px}
-.methode b{display:block;font-family:var(--f-disp);text-transform:uppercase;letter-spacing:.04em;font-size:1rem}
+.methode div{background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);padding:10px 12px}
+.methode b{display:block;font-family:var(--f-disp);font-size:1.13rem}
 .fams{display:grid;gap:12px}
 .fam{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 18px;align-items:center}
 .fam h3{margin:2px 0 4px}
@@ -109,7 +110,7 @@ main{max-width:1280px;margin:0 auto;padding:18px 16px 70px}
 .at-figw{overflow-x:auto;margin-top:8px}
 .at-sit .at-fig{display:block;width:100%;min-width:540px;max-width:660px;height:auto;color:var(--ink)}
 .at-sit p{margin:0}
-.etape{border-left:5px solid var(--accent)}
+.etape{border-left:1px solid var(--rule)}
 .etape h2{margin:4px 0 8px;font-size:1.15rem;border:0;padding:0}
 .etape .consigne{font-size:1.02rem}
 .retour{margin-top:10px;padding:8px 12px;border-radius:5px;font-weight:500}
@@ -119,7 +120,7 @@ main{max-width:1280px;margin:0 auto;padding:18px 16px 70px}
 .retour.montre{background:var(--warn-soft);color:var(--warn)}
 .etape-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .drep{background:var(--paper);border:2px solid var(--line-strong);border-radius:3px;padding:0}
-.drep-titre{font-family:var(--f-disp);font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding:8px 12px;border-bottom:2px solid var(--line-strong)}
+.drep-titre{font-family:var(--f-disp);font-weight:700;padding:8px 12px;border-bottom:2px solid var(--line-strong)}
 .drep-tab{overflow-x:auto}
 .drep table{border-collapse:collapse;width:100%;font-size:.9rem}
 .drep th,.drep td{border:1px solid var(--line-strong);padding:6px 7px;text-align:center;vertical-align:middle}
@@ -143,12 +144,14 @@ main{max-width:1280px;margin:0 auto;padding:18px 16px 70px}
 .etiq.ko{background:var(--bad-soft);color:var(--bad);border-color:transparent}
 
 </style>
+<link rel="stylesheet" href="../assets/theme.css">
 </head>
 <body>
 <header class="haut"><div class="haut-in">
-  <a class="logo" href="#"><img src="../assets/logo-papara.svg" alt="" onerror="this.remove()"><span><span class="logo-ey">LPO Papara · BTS Électrotechnique</span><br><span class="logo-nom">Atelier documents</span></span></a>
-  <div class="haut-droite"><span class="discret">Épreuve E4 · U4</span><span id="sip-etat" class="discret"></span></div>
+  <a class="logo" href="../index.html#/tableau"><img class="logo-img" src="../assets/logo-papara.svg" alt="Lycée Tuianu Le Gayic, Papara" width="60" height="48"><span class="logo-txt"><span class="logo-ey">Lycée Tuianu Le Gayic · Papara</span><span class="logo-nom">SI <em>Papara</em></span></span></a>
+  <div class="haut-droite"><span id="sip-etat" class="discret"></span></div>
 </div></header>
+<script src="../assets/menu.js"></script>
 <main id="app"></main>
 
 <script src="e4/atelier.js"></script>
@@ -453,8 +456,6 @@ function route() {
 A.etat = () => R;   // l'exercice en cours (vérifications automatiques)
 window.addEventListener("hashchange", route);
 window.addEventListener("resize", () => { if (R && R.zoom) document.getElementById("at-page").style.width = Math.round(largeurAjustee() * R.zoom) + "px"; });
-const etat = document.getElementById("sip-etat"), s0 = sess();
-if (etat) etat.textContent = s0 ? `· ${s0.nom}` : "· non connecté (note non transmise)";
 route();
 })();
 

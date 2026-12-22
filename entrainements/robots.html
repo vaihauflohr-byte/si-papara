@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<script src="../assets/theme.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Robots · programmer ton robot</title>
 <meta name="theme-color" content="#1d3f7a">
@@ -10,19 +11,19 @@
 <style>
 .rb-intro{max-width:46rem}
 .rb-choix{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:10px 0 6px}
-.rb-carte{display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-top:4px solid var(--rule);border-radius:var(--r);padding:14px 16px;cursor:pointer}
+.rb-carte{display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);padding:14px 16px;cursor:pointer}
 .rb-carte:hover{border-color:var(--accent)}
 .rb-carte[aria-pressed="true"]{border-color:var(--accent);border-top-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .rb-carte svg{width:100%;max-width:260px;height:auto;align-self:center;margin:2px 0 4px}
-.rb-carte b{font-family:var(--f-disp);font-weight:700;text-transform:uppercase;font-size:1.3rem;line-height:1.05}
+.rb-carte b{font-family:var(--f-disp);font-weight:700;font-size:1.3rem;line-height:1.05}
 .rb-act{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:10px 0 6px}
-.rb-act .carte{display:flex;flex-direction:column;gap:8px;border-top:4px solid var(--accent)}
-.rb-act .carte b{font-family:var(--f-disp);font-weight:700;text-transform:uppercase;font-size:1.3rem;line-height:1.05}
+.rb-act .carte{display:flex;flex-direction:column;gap:8px; border-top:1px solid var(--rule);}
+.rb-act .carte b{font-family:var(--f-disp);font-weight:700;font-size:1.3rem;line-height:1.05}
 .rb-act .rb-btns{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:auto}
 .rb-garde{font-size:.85rem;color:var(--good)}
 .rb-savoir{margin:18px 0 0}
 .rb-savoir details{background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);padding:10px 14px;margin:0 0 8px}
-.rb-savoir summary{cursor:pointer;font-family:var(--f-disp);font-weight:700;text-transform:uppercase;font-size:1.05rem}
+.rb-savoir summary{cursor:pointer;font-family:var(--f-disp);font-weight:700;font-size:1.05rem}
 .rb-savoir ol,.rb-savoir ul{margin:8px 0 4px;padding-left:1.3em}
 .rb-savoir li{margin:4px 0}
 /* l'éditeur : MakeCode prend tout l'écran, sous une petite barre */
@@ -31,7 +32,7 @@ body.rb-plein .haut,body.rb-plein #choix{display:none}
 #editeur{display:none}
 body.rb-plein #editeur{display:block}
 .rb-barre{position:fixed;left:0;right:0;top:0;height:48px;display:flex;align-items:center;gap:10px;padding:0 10px;background:var(--paper);border-bottom:1px solid var(--rule);z-index:6}
-.rb-barre .rb-titre{font-family:var(--f-disp);font-weight:700;text-transform:uppercase;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.rb-barre .rb-titre{font-family:var(--f-disp);font-weight:700;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .rb-barre .rb-etat{font-size:.82rem;color:var(--ink-3);white-space:nowrap}
 .rb-barre .btn{padding:6px 12px;min-height:0;white-space:nowrap}
 .rb-barre .rb-d{margin-left:auto;display:flex;gap:8px;align-items:center}
@@ -63,7 +64,7 @@ body.rb-plein #editeur{display:block}
 .tt-msg.tt-erreur{border-color:var(--bad);font-size:1rem;text-align:left}
 .tt-cote{flex:0 0 350px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .tt-haut{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.tt-titre{font-family:var(--f-disp);text-transform:uppercase;font-size:1.25rem}
+.tt-titre{font-family:var(--f-disp);font-size:1.25rem}
 .tt-haut .btn{padding:4px 10px;min-height:0}
 .tt-etat{font-size:.92rem;line-height:1.35;color:var(--ink-2);min-height:2.7em}
 .tt-microbit{display:flex;align-items:center;justify-content:center;gap:16px;background:#15181d;border-radius:14px;padding:12px}
@@ -97,28 +98,32 @@ body.rb-plein #editeur{display:block}
 .rb-qr svg{width:150px;height:auto;background:#fff;border-radius:6px;border:1px solid var(--rule)}
 .rb-tel{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:10px 0 4px}
 </style>
+<link rel="stylesheet" href="../assets/theme.css">
+<link rel="stylesheet" href="../assets/decor.css">
+<style>
+.rb-choix{grid-template-columns:repeat(5,minmax(0,1fr))}.rb-carte{padding:12px 14px 14px;justify-content:flex-start}.rb-carte svg{max-width:210px}
+@media (max-width:1000px){.rb-choix{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.rb-choix{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.rb-carte{padding:8px 10px 12px;text-align:center}.rb-carte b{font-size:1.15rem}.rb-carte .discret{display:none}.rb-carte[aria-pressed="true"]{grid-column:1/-1}.rb-carte[aria-pressed="true"] .discret{display:block}}
+</style>
 </head>
 <body>
 <header class="haut"><div class="haut-in">
   <a class="logo" href="../index.html#/tableau"><img class="logo-img" src="../assets/logo-papara.svg" alt="Lycée Tuianu Le Gayic, Papara" width="60" height="48"><span class="logo-txt"><span class="logo-ey">Lycée Tuianu Le Gayic · Papara</span><span class="logo-nom">SI <em>Papara</em></span></span></a>
   <div class="qui"><span id="qui"></span><br><a href="../index.html#/tableau">← Tableau de bord</a></div>
 </div></header>
+<script src="../assets/menu.js"></script>
+<script src="../assets/decor.js"></script>
 
 <main id="choix">
-  <div class="eyebrow">Lycée SI · robots</div>
-  <h1>Programmer ton robot</h1>
-  <p class="rb-intro">Tu programmes ton robot ici, avec les blocs de MakeCode. Les blocs de ton robot sont déjà là, en français : tu n'as rien à installer. Dans le simulateur, un robot dessiné fait ce que dit ton programme : tu vois s'il avance avant de l'envoyer au vrai robot.
-    Et avec le bouton <b>tatami</b>, ton programme combat sur un vrai tatami de sumo dessiné, contre un adversaire à pousser dehors.
-    Le mBot et le Rover se programment avec les mêmes blocs : la page traduit ton programme et l'envoie au robot par son câble USB.
-    Avec l'activité <b>Télécommande</b> (Keyestudio, Maqueen et Mecanum), tu pilotes ton robot avec ton téléphone : <a href="telecommande.html">la télécommande</a>
-    (le professeur ouvre la <a href="relais.html">page Relais</a> sur l'ordinateur de la salle).</p>
-  <p class="rb-tel"><a class="btn" href="telecommande.html">Piloter avec mon téléphone</a>
-    <span class="discret">la télécommande (activité Télécommande, page Relais ouverte par le professeur)</span></p>
+  <section class="une"><div class="une-txt"><h1>Programmer ton robot</h1>
+    <p class="une-quoi">Des blocs en français, rien à installer. Essaie ton programme dans le simulateur, fais-le combattre sur le tatami, puis envoie-le au vrai robot.</p>
+    <div class="une-act"><a class="btn" href="telecommande.html">Piloter avec mon téléphone</a></div></div>
+    <div class="une-img" data-decor="classe:TSI"></div></section>
 
-  <h2>1. Ton robot</h2>
+  <h2>Ton robot</h2>
   <div class="rb-choix" id="robots"></div>
 
-  <h2>2. Ce que tu fais</h2>
+  <h2>Ce que tu fais</h2>
   <div class="rb-act" id="activites"></div>
   <p class="discret" id="ou-garde"></p>
 
