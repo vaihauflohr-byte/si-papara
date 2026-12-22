@@ -216,7 +216,7 @@
         ${["d1", "d2", "d3"].map((d) => `<td class="num">${a && a[d].n ? `${a[d].v + a[d].p}/${a[d].n}${a[d].v ? ` <span class="etiquette ok" title="validés">${a[d].v} ✓</span>` : ""}${a[d].r ? ` <span class="etiquette ko" title="à reprendre">${a[d].r} ↺</span>` : ""}` : "—"}</td>`).join("")}
         <td class="num">${aValider ? `<span class="etiquette alerte">${aValider}</span>` : "—"}</td>
         <td class="num">${D.length ? `${D.length}${nv ? ` <span class="etiquette alerte" title="pas encore ouverts">${nv} nouveau${nv > 1 ? "x" : ""}</span>` : ""}` : "—"}</td>
-        <td>${r.maj_eleve ? SIP.fmtDate(r.maj_eleve, true) : "<span class='discret'>jamais</span>"}</td>
+        <td>${r.maj_eleve ? SIP.fmtDate(r.maj_eleve, true) : "<span class='discret'>jamais</span>"}${(() => { const L = carnetDe(r.etat || {}); return L.length ? `<br><span class="discret">carnet : ${jourLong(L[0].d)}</span>` : ""; })()}</td>
         <td class="num">${n1.complet ? `${SIP.nb(n1.v, 3)}/20` : "—"}</td><td class="num">${n2.complet ? `${SIP.nb(n2.v, 3)}/20` : "—"}</td>
         <td><button class="btn sec" data-ouvrir="${e.id}" ${p || D.length ? "" : "disabled"}>Ouvrir</button></td></tr>`;
     }).join("");
@@ -263,6 +263,19 @@
     if (await maj(id, { projet: pid })) vueListe();
   }
 
+  // carnet de bord, soutenance blanche et anglais (assets/projets-oral.js) : ce que l'étudiant a noté, en lecture seule
+  const jourLong = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" });
+  const carnetDe = (et) => ((et.carnet && Array.isArray(et.carnet.l) && et.carnet.l) || []).slice().sort((a, b) => String(b.d).localeCompare(String(a.d)));
+  function sectionOral(et) {
+    const L = carnetDe(et), h = (u) => L.filter((x) => x.u === u).reduce((s, x) => s + (Number(x.h) || 0), 0), br = (t) => esc(t || "").replace(/\n/g, "<br>") || "—", pl = (n) => (n > 1 ? "s" : "");
+    const o = et.oral || {}, E = Array.isArray(o.essais) ? o.essais : [], q = Object.values(o.q || {}), su = q.filter((v) => v === 2).length, an = Object.values(et.anglais || {}).filter((v) => v >= 2).length;
+    const min = (s) => `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, "0")}`;
+    return `<h2>Carnet de bord <span class="discret">${L.length ? `${L.length} semaine${pl(L.length)} · U61 ${SIP.nb(h("u61"), 3)} h · U62 ${SIP.nb(h("u62"), 3)} h` : ""}</span></h2>
+      ${L.length ? `<div class="table-defil"><table><thead><tr><th>Semaine du</th><th class="num">Heures</th><th>Travail fait</th><th>Difficulté et solution</th><th>Suite</th></tr></thead><tbody>${L.map((x) => `<tr><td style="white-space:nowrap"><b>${jourLong(x.d)}</b><br><span class="discret">${({ prelim: "préliminaire", u61: "U61", u62: "U62" })[x.u] || ""}${(x.c || []).length ? " · " + x.c.map(esc).join(" ") : ""}</span></td><td class="num">${x.h ? SIP.nb(Number(x.h), 3) : "—"}</td><td>${br(x.fait)}</td><td>${br(x.diff)}</td><td>${br(x.suite)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="discret">Rien de noté pour l'instant. L'étudiant le remplit chaque semaine dans l'onglet « Carnet de bord » de sa page.</p>`}
+      <h2>Préparation de l'oral</h2>
+      <p>${E.length ? `${E.length} exposé${pl(E.length)} chronométré${pl(E.length)} : ${E.slice(-4).map((x) => `${String(x.u).toUpperCase()} ${min(Number(x.tot) || 0)} le ${jourLong(String(x.le).slice(0, 10))}`).join(" ; ")}.` : "Aucun exposé chronométré."} ${q.length ? `Questions du jury : ${su} sue${pl(su)}, ${q.length - su} à revoir (d'après l'étudiant).` : "Aucune question du jury travaillée."} ${an ? `Anglais : ${an} carte${pl(an)} sue${pl(an)}.` : ""}</p>`;
+  }
+
   // ----------------------------- fiche d'un étudiant -----------------------------
   function vueEleve(id) {
     const e = ctx.D.eleves.find((x) => x.id === id); if (!e) { ouvert = null; return vueListe(); }
@@ -306,6 +319,7 @@
       ${sectionDepots(e, p)}
       ${P.dossiers.map((d) => `<h2>Dossier ${d.num} — ${esc(d.titre)}</h2>
         <div class="table-defil"><table><thead><tr><th>Document</th><th>Étudiant</th><th style="min-width:250px">Ta validation</th></tr></thead><tbody>${docsDu(p).filter((x) => x.dossier === d.id).map(docLigne).join("")}</tbody></table></div>`).join("")}
+      ${sectionOral(et)}
       <h2>Planning (réalisation par anticipation)</h2>${plan}
       <h2>Protocole et rapport de mise en service</h2>${mes}
       <h2>Analyse des risques</h2>${ris}
@@ -375,6 +389,7 @@
         <textarea id="pj-msg" rows="2" style="width:100%">${esc(rv.message || "")}</textarea><div class="rang" style="margin-top:6px"><button class="btn" id="pj-msg-ok">Enregistrer le message</button><span class="discret" id="pj-etat"></span><span class="discret">Dernier travail : ${r.maj_eleve ? SIP.fmtDate(r.maj_eleve, true) : "jamais"}</span></div></div>
       ${sectionDepots(e, p)}
       ${ouvertes().map(etape).join("")}
+      ${sectionOral(et)}
       ${avenir.length ? `<h2>Étapes à venir</h2><p class="discret">${avenir.map((x) => `${x.n} · ${esc(x.titre)} (${esc(x.quand)})`).join(" ; ")}.</p>` : ""}
       <p class="discret">Le positionnement sur les grilles U61 et U62 du CCF se fera sur le vrai projet, à partir de janvier.</p>
       <div class="rang no-print"><button class="btn sec" onclick="print()">Imprimer cette fiche</button></div>`);

@@ -342,7 +342,7 @@
     const bts2 = /^BTS2/.test(s.niveau), opt = optionDe(s.niveau);
     const T = { U4: [], U51: [outilStation(s), outilSalle(s), outilHarmotris(s), outilMonteCharge(s), outilDepannages(s)], U52: [], U6: [] }, Q = { U4: [], U51: [], U52: [], U6: [] };
     if (bts2) { T.U4.push(outilPronostic(), outilE4(hist), outilDevoirs(hist), outilDocsU4()); T.U52.push(outilPlanning()); T.U6.push(outilProjet()); }
-    if (bts2) T.U6.push(outilSchemas(s, true));   // les défis des projets, sous U61 et U62
+    if (bts2) T.U6.push(...outilsOral(), outilSchemas(s, true));   // le carnet, l'oral et l'anglais du projet, puis les défis des projets, sous U61 et U62
     modules.forEach((m) => Q[uniteModule(m)].push(m));
     let h = "";
     // l'atelier schémas tout en haut, au même niveau que les épreuves (3 décembre, demande d'Olivier) : il sert à toutes, en BTS 1
@@ -423,6 +423,13 @@
   function outilPlanning() {
     return tuileOutil({ href: "entrainements/bts-projets.html#/planning", vg: "planning", ic: "planning", sur: "conduite de projet", titre: "Planning et risques",
       sous: "Les semaines de ton projet, les commandes de matériel, les risques, les revues." });
+  }
+  // U61, U62 : le carnet de bord, la soutenance blanche et l'anglais du projet (assets/projets-oral.js)
+  function outilsOral() {
+    return [["carnet", "chaque semaine, cinq minutes", "Carnet de bord", "Ce que tu as fait, ce qui a coincé, la suite. À la revue, tout est déjà écrit."],
+      ["oral", "20 minutes chrono", "Soutenance blanche", "Ton exposé partie par partie, puis les questions du jury."],
+      ["anglais", "compétence C4", "Anglais du projet", "Les mots de l'armoire et les phrases à dire au client, à lire et à écouter."]]
+      .map(([k, sur, titre, sous]) => tuileOutil({ href: "entrainements/bts-projets.html#/" + k, vg: k === "oral" ? "soutenance" : k, ic: "projet", sur, titre, sous }));
   }
   // U4 : ce qui peut tomber (entrainements/bts-e4.html#/pronostic) : la probabilité de chaque notion, et l'entraînement ciblé
   function outilPronostic() {
