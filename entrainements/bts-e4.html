@@ -338,7 +338,13 @@ td.n-im{padding-left:78px}td.n-im>.vg-mini{left:2px;width:66px}.h2-im .discret{d
 .t-series td.n-im{padding-left:78px}.t-series td.n-im>.vg-mini{top:3px}.t-series td:nth-child(2){grid-column:1/-1;grid-row:2;width:auto;padding-left:78px}.t-series td:nth-child(2) .discret{display:block;font-size:.86rem;margin-top:3px}.t-series td:nth-child(4){grid-column:2;grid-row:1}
 .t-series td:nth-child(5){grid-column:1/-1;display:flex;gap:7px;padding:5px 0 0 78px}.t-series .btn.petit{flex:0 1 128px;justify-content:center}
 .t-notions thead{display:none}.t-notions tr{display:block;padding:11px 0;border-bottom:1px solid var(--rule)}.t-notions tr:last-child{border-bottom:0}.t-notions td.n-im,.t-notions td.act{display:block;border:0;padding:0 0 0 78px}.t-notions td.n-im>.vg-mini{top:3px}
-.t-notions td.act{display:flex;flex-wrap:wrap;gap:7px;padding-top:7px}.t-notions td.act .btn{margin:0;display:inline-flex;align-items:center}}
+.t-notions td.act{padding-top:7px}.t-notions .act-l{display:flex;flex-wrap:wrap;gap:5px}.t-notions td.act .btn{margin:0;display:inline-flex;align-items:center;padding-left:7px;padding-right:7px}}
+@media (min-width:761px){.t-notions td{vertical-align:middle;padding-top:11px;padding-bottom:11px}.t-notions td.n-im{height:66px}.t-notions td.n-im>.vg-mini{top:50%;transform:translateY(-50%)}.t-notions .c-part{width:13%}.t-notions .c-q{white-space:nowrap}.t-notions td.act{white-space:normal;width:276px}
+.t-notions .act-l{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.t-notions .act-l .btn{margin:0}}
+@media (min-width:761px) and (max-width:1120px){.t-notions .c-tend{display:none}.tend-m{display:block}.t-notions td.act{width:180px}.t-notions .act-l{justify-content:flex-start}}
+/* BTS 1 (html[data-classe="BTS1"]) : les séries de base et l'atelier documents, rien d'autre */
+:root[data-classe="BTS1"] .onglets-e4 a[data-o]:not([data-o="series"]){display:none}
+.bases .entree{padding-bottom:14px}.base-pied{margin-top:auto;padding-top:8px;font-variant-numeric:tabular-nums}.entree.fait{border-color:var(--good)}
 </style>
 </head>
 <body>
@@ -399,6 +405,7 @@ td.n-im{padding-left:78px}td.n-im>.vg-mini{left:2px;width:66px}.h2-im .discret{d
 (function () {
   "use strict";
   const E4 = window.E4;
+  E4.BASES = document.documentElement.getAttribute("data-classe") === "BTS1";          // BTS 1 : les bases de l'épreuve (e4/series.js, vueBases)
   const SUJETS = E4.SUJETS || [];
   const NOTIONS = E4.NOTIONS || [];
   const CARTE = E4.CARTE || [];
@@ -513,6 +520,7 @@ td.n-im{padding-left:78px}td.n-im>.vg-mini{left:2px;width:66px}.h2-im .discret{d
     const nav = document.getElementById("onglets-e4"), o = ["", "pronostic", "series", "devoirs", "morceaux", "sujet"].includes(p[0]) ? p[0] : null;
     if (nav) { nav.hidden = o === null; nav.querySelectorAll("a[data-o]").forEach((a) => a.classList.toggle("actif", a.dataset.o === o)); }
     if (E4.stopSeries) E4.stopSeries();
+    if (E4.BASES && !["series", "serie", "bilan-serie"].includes(p[0])) { location.replace("#/series"); return; }          // BTS 1 : seulement les séries de base
     if (E4.routeSeries && ["series", "serie", "express", "pronostic", "cible", "bilan-serie", "morceaux", "morceau", "annales", "devoirs", "devoir"].includes(p[0])) return E4.routeSeries(app, p);
     if (p[0] === "sujet" && p[1]) return vueSujet(p[1]);
     if (p[0] === "jouer" && p[1] && p[2]) return vueJouer(parcoursSujet(p[1], p[2]));
@@ -582,13 +590,13 @@ td.n-im{padding-left:78px}td.n-im>.vg-mini{left:2px;width:66px}.h2-im .discret{d
       <h2>Les notions de l'épreuve <span class="discret">${TOTAL_CARTE} questions des ${CARTE.length} sujets ${TD ? TD.tout.label : "2022–2026"}, classées par notion</span></h2>
       <div class="carte">
         <p style="margin-top:0;max-width:900px">${phraseCarte}</p>
-        <p class="discret">${TD ? `Tendance : part des questions de la notion dans les sujets ${TD.avant.label} (${TD.avant.sujets} sujets), puis dans les sujets ${TD.recents.label} (${TD.recents.sujets} sujets). ` : ""}Une notion est « disponible » dès qu'un sujet transcrit la contient : l'entraînement par notion enchaîne alors ses questions, documents compris. <b>Annales au hasard</b> : les questions des sujets sur cette notion, avec d'autres valeurs à chaque essai, corrigées tout de suite et notées sur 20.</p>
-        <table class="t-notions"><thead><tr><th>Notion</th><th class="c-part" style="width:28%">Part des questions</th>${TD ? `<th class="c-tend">Tendance<span class="th-sous">${TD.avant.label} → ${TD.recents.label}</span></th>` : ""}<th class="num c-q">Questions</th><th class="num c-suj">Sujets</th><th></th></tr></thead><tbody>
+        <p class="discret">${TD ? `Tendance : part des questions de la notion dans les sujets ${TD.avant.label} (${TD.avant.sujets} sujets), puis dans les sujets ${TD.recents.label} (${TD.recents.sujets} sujets). ` : ""}<b>Annales</b> : les questions des sujets sur cette notion, documents compris, avec la grille du barème. <b>Autres valeurs</b> : les mêmes questions, avec de nouvelles valeurs à chaque essai, corrigées tout de suite et notées sur 20.</p>
+        <table class="t-notions"><thead><tr><th>Notion</th><th class="c-part">Part des questions</th>${TD ? `<th class="c-tend">Tendance<span class="th-sous">${TD.avant.label} → ${TD.recents.label}</span></th>` : ""}<th class="c-q">Annales</th><th></th></tr></thead><tbody>
         ${NOTIONS.map((n) => { const ns = CARTE.filter((c) => c.notions[n.id]).length, k = nbParNotionDispo[n.id] || 0, td = tendHTML(n.id), na = E4.nbAnnalesNotion ? E4.nbAnnalesNotion(n.id) : 0;
           return `<tr><td${vgM(n.id) ? ' class="n-im"' : ""}>${vgM(n.id)}<b>${esc(n.nom)}</b><br><span class="discret">${esc(n.desc)}</span>${td ? `<div class="tend-m">${td}</div>` : ""}</td>
             <td class="c-part"><div class="barre" title="${n.nb} questions sur ${TOTAL_CARTE}"><span style="width:${Math.round(100 * n.nb / max)}%"></span></div><span class="discret">${Math.round(100 * n.nb / TOTAL_CARTE)} %</span></td>
-            ${TD ? `<td class="c-tend">${td}</td>` : ""}<td class="num c-q">${n.nb}</td><td class="num c-suj">${ns} / ${CARTE.length}</td>
-            <td class="act">${E4.BANQUE && E4.BANQUE[n.id] ? `<a class="btn petit plein" href="#/serie/${n.id}">Série</a> ` : ""}${na ? `<a class="btn petit" href="#/annales/${n.id}" title="Questions des sujets 2022-2026 sur cette notion, avec d'autres valeurs à chaque essai : correction immédiate, note sur 20">Annales au hasard</a> ` : ""}${k ? `<a class="btn petit" href="#/notion/${n.id}" title="Questions d'annales avec les valeurs du sujet, auto-évaluation avec la grille du barème">Annales · ${k} q.</a>` : `<span class="discret">annales à venir</span>`}</td></tr>`; }).join("")}
+            ${TD ? `<td class="c-tend">${td}</td>` : ""}<td class="c-q">${n.nb} questions<span class="th-sous">dans ${ns} sujet${ns > 1 ? "s" : ""} sur ${CARTE.length}</span></td>
+            <td class="act"><div class="act-l">${E4.BANQUE && E4.BANQUE[n.id] ? `<a class="btn petit plein" href="#/serie/${n.id}">Série</a> ` : ""}${k ? `<a class="btn petit" href="#/notion/${n.id}" title="Les ${k} questions d'annales de cette notion, avec les valeurs du sujet : auto-évaluation avec la grille du barème">Annales</a> ` : `<span class="discret">annales à venir</span> `}${na ? `<a class="btn petit" href="#/annales/${n.id}" title="Les questions des sujets 2022-2026 sur cette notion, avec d'autres valeurs à chaque essai : correction immédiate, note sur 20">Autres valeurs</a>` : ""}</div></td></tr>`; }).join("")}
         </tbody></table>
       </div>
       <p class="pied">Sujets officiels de l'épreuve E4 du BTS Électrotechnique (référentiel 2020), sessions 2022 à 2026. Grille d'indicateurs et niveaux N0–N3 : barème officiel de correction quand il est publié (2022, 2023) ; sinon grille reconstituée sur le même modèle. La note sur 20 est indicative : elle pondère chaque question par son nombre d'indicateurs.</p>`;
