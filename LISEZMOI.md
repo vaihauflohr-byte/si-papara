@@ -1289,3 +1289,8 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Étiquettes posées d'office sur les figures (`fAuto` dans `entrainements/bac-si.html`) : unités N/kg, (rad/s)/V et V/(rad/s) ; « t ≤ 2 s » au lieu de « t = ≤ 2 s » ; une longue liste passe à la ligne ; un calcul (« K1 + K2 + K3 = 23,1 ») n'est plus pris pour une donnée. `brut:1` sur une question : la figure reste telle quelle.
 - Catalogues de moteurs en lignes (moteur, couple) : ils tiennent sur un téléphone.
 
+**DS 11 : liaisons et fluides ouverts (22 décembre 2026).**
+
+- Ouvertes dans `contenu/bac-si.js` : « Liaisons, schéma cinématique », « Fluides : pression, portance, traînée » et « Fluides » en sciences physiques (`entrainements/bac/liaisons-fluides.js`, 114 générateurs). Relues une par une ; 50 000 tirages sans erreur.
+- Une figure ou un tableau à chaque question : contacts vus en coupe, axes à vis avec moteur, réducteur et codeur, table croisée, robot cartésien, portail et ses gonds ; vélo, voiture, drone, trottinette et pirogue avec v, Fx et S ; manomètre, ventouse, seringue, soufflerie, presse, ULM face au vent ; plongeur, va'a, bouée, radeau, château d'eau, trompe à eau. Fonctions de dessin en tête du fichier (`fx_lia_`, `fx_flu_`, `fx_pf_`).
+- Étiquettes posées d'office (`fAuto`) : « S = 8 m × 4 m » reste entier, « la nacelle 1 s'oriente » n'est plus lu « 1 s », « ± 3 % » garde son signe, « à 50 m de profondeur » est nommé, et « h = 2 m » sur le dessin ne cache plus « S = 2 m² ».
