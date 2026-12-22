@@ -1310,3 +1310,11 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Logique : capteurs et sorties en images (porte, fenêtre, pluie, fin de course, sirène, pompe…, `ICO` en tête de fichier) ; logigramme de chaque équation, avec la valeur des entrées ; rangée de LED commandée par un octet ; mot et bit de parité ; robot suiveur vu de dessus.
 - Optique : la source et son rayon ont la vraie couleur de la radiation, en tirets quand elle est invisible, et l'onde est d'autant plus serrée que λ est courte ; plaque de métal et électron extrait ; flot de photons ; panneau solaire ; laser à impulsions ; photodiode ; lampe UV-C. Fonctions `fx_cmp_`, `fx_log_` et `fx_opt_`.
 - Tableaux de bits plus serrés : les huit colonnes tiennent sur un téléphone.
+
+**DS 14 : sources d'énergie, conception, environnement ouverts (22 décembre 2026)**
+
+- Ouvertes dans `contenu/bac-si.js` : « Photovoltaïque, éolien, hydrogène », « Innovation et conception » et « Impact environnemental » (`entrainements/bac/sources-conception-env.js`, 115 générateurs). **Les 41 notions du bac sont ouvertes.** Relues une par une ; 46 000 tirages sans erreur.
+- Une bibliothèque d'images d'objets (`OBJ`, `obj(nom, x, y, échelle)` en tête du fichier : panneau, éolienne, pile, cargo, avion, vélo, imprimante 3D, climatiseur…) sert à toutes les questions : fiches d'un objet avec ses données, deux cas côte à côte, objets reliés par des flèches, étapes en images (`fx_sce_`).
+- Matrices de décision dessinées : une colonne par solution, avec son image, la solution demandée en couleur. Elles tiennent sur un téléphone, ce que le tableau à cinq colonnes ne faisait pas.
+- Temps de retour (énergie ou CO₂) : la dépense de départ en pointillés, remboursée année après année par des barres. Coûts ou émissions de deux solutions : deux droites qui se croisent.
+- Une longue formule (plus de 26 signes) peut passer à la ligne (`F()` dans `entrainements/bac-si.html`, classe `fl`). Les 41 notions ont été rejouées sur un écran de 360 px : 4 091 écrans mesurés, plus aucun ne déborde.
