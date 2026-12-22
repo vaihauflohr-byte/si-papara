@@ -284,8 +284,8 @@ window.SIP = window.SIP || {};
     // un flash lancé que l'élève n'a pas encore commencé (1er passage ou relance avec d'autres valeurs) : il y va tout de suite
     if (L && !lire({ id: L.id }) && !faits({ id: L.id }, hist).length) {
       return `<a class="carte fl-tuile a-faire" href="#/flash/${auj}"><span class="fl-eclair" aria-hidden="true">⚡</span>
-        <div><div class="eyebrow">Flash du jour · noté${L.passage > 1 ? ` · ${eme(L.passage)} passage` : ""}</div><div class="fl-tuile-t">Le flash est lancé !</div>
-        <div class="discret">Ouvre-le vite : ton chrono a démarré avec celui du tableau.</div></div><span class="btn">Ouvrir →</span></a>`;
+        <div><div class="eyebrow">Flash du jour, noté${L.passage > 1 ? ` · ${eme(L.passage)} passage` : ""}</div><div class="fl-tuile-t">Le flash est lancé !</div>
+        <div class="discret">Ouvre-le vite : ton chrono a démarré avec celui du tableau.</div></div><span class="btn">Ouvrir</span></a>`;
     }
     const P = passagesDe(auj, hist), p = P.length ? P[P.length - 1] : 1, id = idDe(auj, p), base = { id, date: auj };
     const st = lire(base), fait = faits(base, hist)[0], F = seanceDeId(id), pass = p > 1 ? ` · ${eme(p)} passage` : "";
@@ -293,28 +293,28 @@ window.SIP = window.SIP || {};
     if ((fait || (st && st.rendu)) && !visible(auj)) {
       const fini = chronoFini(id), n = fini ? noteDe(F, st, fait) : null;
       return `<a class="carte fl-tuile fait" href="#/flash/${auj}"><span class="fl-eclair" aria-hidden="true">⚡</span>
-        <div><div class="eyebrow">Flash du jour · rendu${pass}</div><div class="fl-tuile-t">${n !== null ? `${nb(n)}<small>/20</small>` : "Copie rendue ✓"}</div>
-        <div class="discret">${n !== null ? "Ta correction s'affichera quand le prof la montrera." : fini ? "Ta note s'affichera dès que ta copie sera corrigée." : "Ta note s'affichera à la fin du chrono."}</div></div><span class="btn sec">Ma copie →</span></a>`;
+        <div><div class="eyebrow">Flash du jour, rendu${pass}</div><div class="fl-tuile-t">${n !== null ? `${nb(n)}<small>/20</small>` : "Copie rendue ✓"}</div>
+        <div class="discret">${n !== null ? "Ta correction s'affichera quand le prof la montrera." : fini ? "Ta note s'affichera dès que ta copie sera corrigée." : "Ta note s'affichera à la fin du chrono."}</div></div><span class="btn sec">Ma copie</span></a>`;
     }
     if (fait || (st && st.envoye && F)) {
       const n = fait ? sur20(fait.score, fait.score_max) : sur20(total(F, st).s, total(F, st).m);
       return `<a class="carte fl-tuile fait" href="#/flash/${auj}"><span class="fl-eclair" aria-hidden="true">⚡</span>
-        <div><div class="eyebrow">Flash du jour · rendu${pass}</div><div class="fl-tuile-t">${nb(n)}<small>/20</small></div><div class="discret">Revois ta correction et le corrigé.</div></div><span class="btn sec">Ma correction →</span></a>`;
+        <div><div class="eyebrow">Flash du jour, rendu${pass}</div><div class="fl-tuile-t">${nb(n)}<small>/20</small></div><div class="discret">Revois ta correction et le corrigé.</div></div><span class="btn sec">Ma correction</span></a>`;
     }
     const enCours = st && st.debut && !st.rendu, rendu = st && st.rendu;
     return `<a class="carte fl-tuile ${enCours || rendu || duNiveau(flashDe(auj), niveau) ? "a-faire" : "pret"}" href="#/flash/${auj}"><span class="fl-eclair" aria-hidden="true">⚡</span>
-      <div><div class="eyebrow">Flash du jour · noté${pass}</div><div class="fl-tuile-t">${enCours ? "Ton chrono tourne" : rendu ? "Copie rendue" : "Quand le prof le lance"}</div>
+      <div><div class="eyebrow">Flash du jour, noté${pass}</div><div class="fl-tuile-t">${enCours ? "Ton chrono tourne" : rendu ? "Copie rendue" : "Quand le prof le lance"}</div>
       <div class="discret">${enCours ? "Reviens vite à ta copie." : rendu ? "Vois ta correction." : "Ouvre-le et attends : il démarre avec le chrono du tableau."}</div></div>
-      <span class="btn">${enCours ? "Reprendre →" : rendu ? "Ma correction →" : "Ouvrir →"}</span></a>`;
+      <span class="btn">${enCours ? "Reprendre" : rendu ? "Ma correction" : "Ouvrir"}</span></a>`;
   }
 
   // carte de l'accueil, pour le professeur connecté dans ce navigateur
   function carteProf() {
     const auj = SIP.aujourdhui(), niveau = niveauProf(), f = duNiveau(flashDe(auj), niveau), n = dejaTombe(auj, niveau).length;
-    return `<section class="carte fl-prof"><div class="eyebrow">Mode professeur · flash</div>
-      <h2>${f ? `Flash préparé aujourd'hui : ${f.questions.length} questions · ${minutes(f)}` : "Flash du jour"} <span class="discret">· ${esc(nomClasse(niveau))}</span></h2>
+    return `<section class="carte fl-prof">
+      <h2>${f ? `Flash préparé aujourd'hui : ${f.questions.length} questions · ${minutes(f)}` : "Flash du jour"} <span class="discret">${esc(nomClasse(niveau))}</span></h2>
       <p class="discret">Choisis la classe (Terminale SI ou Seconde SI) puis le flash ${f ? "(celui préparé, " : "("}${niveau === "TSI" ? "des questions type bac avec leurs figures, " : ""}3 questions au hasard parmi les ${n} de la classe, ou celles que tu coches), projette-le puis clique « Lancer » : le chrono des élèves part avec le tien. À la fin du chrono, ils voient leur note ; leur correction reste cachée jusqu'à ce que tu cliques « Montrer la correction aux élèves ».</p>
-      <a class="btn" href="#/flash/projeter">⚡ Choisir et projeter le flash</a></section>`;
+      <a class="btn" href="#/flash/projeter">Choisir et projeter le flash</a></section>`;
   }
 
   // ---------- liste des flashs de l'élève ----------

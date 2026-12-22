@@ -1,0 +1,157 @@
+/* =====================================================================
+   SI Papara — le décor du site (22 décembre 2026)
+   Le paysage de Papara, coté comme un dessin technique : la montagne et ses courbes de niveau, l'éolienne, la ligne
+   électrique, le réservoir et sa station de pompage, l'atelier vu en coupe (toit solaire, armoire, monte-charge),
+   le lagon et la pirogue solaire, le planeur, les robots sur leur tatami. Une seule scène, dessinée ici en SVG :
+     SIP.decor.panorama()          toute la scène (l'accueil) ;
+     SIP.decor.bandeau("TSI")      le morceau de la scène qui parle de la classe (tableaux de bord, connexion) ;
+     SIP.decor.scene("robots")     un petit dessin pour une carte (robots, télécommande, schéma, planeur, flash…).
+   Couleurs : variables CSS --dc-… (assets/style.css), jour et nuit. Rien à charger, rien à télécharger d'autre.
+   ===================================================================== */
+window.SIP = window.SIP || {};
+(function (SIP) {
+  const n1 = (v) => Math.round(v * 10) / 10;
+  const P = (d, c, o) => `<path d="${d}"${c ? ` class="${c}"` : ""}${o || ""}/>`;
+  const g = (t, s) => `<g transform="${t}">${s}</g>`;
+
+  // ---------- la montagne et la mer ----------
+  // une crête : liste de points, reliés par des segments presque droits (les arêtes vives des montagnes de Tahiti)
+  const crete = (pts, bas) => "M" + pts.map((p) => p[0] + " " + p[1]).join("L") + `L${pts[pts.length - 1][0]} ${bas}L${pts[0][0]} ${bas}Z`;
+  // courbes de niveau : la crête ramenée vers le bas, de plus en plus douce
+  function niveaux(pts, bas, k) {
+    let s = "";
+    for (let i = 1; i <= k; i++) {
+      const f = i / (k + 1), q = pts.map((p) => [p[0], n1(p[1] + (bas - p[1]) * f * 0.92)]);
+      let d = `M${q[0][0]} ${q[0][1]}`;
+      for (let j = 1; j < q.length - 1; j++) { const mx = n1((q[j][0] + q[j + 1][0]) / 2), my = n1((q[j][1] + q[j + 1][1]) / 2); d += `Q${q[j][0]} ${q[j][1]} ${mx} ${my}`; }
+      d += `L${q[q.length - 1][0]} ${q[q.length - 1][1]}`;
+      s += P(d, "dc-niv");
+    }
+    return s;
+  }
+  const LOIN = [[-40, 300], [60, 262], [130, 214], [178, 236], [252, 168], [300, 196], [372, 122], [410, 150], [452, 104], [520, 176], [588, 150], [640, 196], [716, 158], [772, 206], [860, 176], [930, 224], [1010, 196], [1098, 246], [1190, 222], [1290, 262], [1400, 244], [1510, 282], [1660, 268]];
+  const PRES = [[-40, 356], [70, 330], [150, 288], [214, 306], [300, 246], [348, 274], [430, 232], [500, 290], [580, 270], [668, 318], [760, 300], [850, 336], [960, 322], [1080, 346], [1220, 332], [1360, 350], [1500, 338], [1660, 354]];
+  const vagues = (y, x0, x1, pas, a) => { let d = `M${x0} ${y}`; for (let x = x0; x < x1; x += pas) d += `q${pas / 4} ${-a} ${pas / 2} 0t${pas / 2} 0`; return d; };
+
+  // ---------- ce qui pousse et ce qu'on a bâti ----------
+  function palme(x, y, h, pench, e) {
+    const cx = pench, cy = -h, tr = `M-3 0C${n1(pench * 0.1 - 3)} ${n1(-h * 0.45)} ${n1(pench * 0.55 - 2)} ${n1(-h * 0.8)} ${cx - 1.6} ${cy}L${cx + 1.6} ${cy}C${n1(pench * 0.6 + 3)} ${n1(-h * 0.78)} ${n1(pench * 0.16 + 4)} ${n1(-h * 0.42)} 4 0Z`;
+    const f = (a, l, t) => { const r = (a * Math.PI) / 180, ex = l * Math.cos(r), ey = -l * Math.sin(r) + t, mx = l * 0.52 * Math.cos(r), my = -l * 0.62 * Math.sin(r) - l * 0.2; return `M${cx} ${cy}Q${n1(cx + mx)} ${n1(cy + my)} ${n1(cx + ex)} ${n1(cy + ey)}Q${n1(cx + mx * 0.86)} ${n1(cy + my + l * 0.24)} ${cx} ${cy}Z`; };
+    return g(`translate(${x} ${y}) scale(${e || 1})`, P(tr, "dc-tronc") + [[172, 33, 13], [146, 34, 4], [112, 29, 0], [66, 29, 0], [32, 35, 5], [6, 34, 14], [-24, 26, 14], [204, 26, 14]].map((v) => P(f(v[0], v[1], v[2]), "dc-palme")).join("") + `<circle cx="${cx - 2}" cy="${cy + 4}" r="2.4" class="dc-noix"/><circle cx="${cx + 3}" cy="${cy + 5}" r="2.4" class="dc-noix"/>`);
+  }
+  function eolienne(x, y, h, r) {
+    const pale = `M0 -2.6C${n1(r * 0.14)} ${n1(-r * 0.1)} ${n1(r * 0.4)} ${n1(-r * 0.075)} ${r} -0.8L${r} 0.8C${n1(r * 0.5)} ${n1(r * 0.03)} ${n1(r * 0.2)} 2.4 0 2.2Z`;
+    return g(`translate(${x} ${y})`, P(`M-4.5 0L-2 ${-h}H2L4.5 0Z`, "dc-blanc dc-tr") + `<g transform="translate(0 ${-h})"><g class="dc-pales">${[10, 130, 250].map((a) => g(`rotate(${a})`, P(pale, "dc-blanc dc-tr"))).join("")}</g><circle r="4" class="dc-blanc dc-tr"/></g>`);
+  }
+  function pylone(x, y, h, e) {
+    const w = 15, t = 4, k = 5; let s = `M${-w} 0L${-t} ${-h}M${w} 0L${t} ${-h}M${-t} ${-h}L0 ${-h - 9}L${t} ${-h}`;
+    for (let i = 0; i < k; i++) { const a = i / k, b = (i + 1) / k, wa = w + (t - w) * a, wb = w + (t - w) * b, ya = -h * a, yb = -h * b; s += `M${n1(-wa)} ${n1(ya)}L${n1(wb)} ${n1(yb)}M${n1(wa)} ${n1(ya)}L${n1(-wb)} ${n1(yb)}M${n1(-wb)} ${n1(yb)}H${n1(wb)}`; }
+    [[0.98, 20], [0.8, 24]].forEach((b) => { s += `M${-b[1]} ${n1(-h * b[0])}H${b[1]}M${-b[1]} ${n1(-h * b[0])}L${-t} ${n1(-h * b[0] - 6)}M${b[1]} ${n1(-h * b[0])}L${t} ${n1(-h * b[0] - 6)}M${-b[1]} ${n1(-h * b[0])}v5M${b[1]} ${n1(-h * b[0])}v5`; });
+    return g(`translate(${x} ${y}) scale(${e || 1})`, P(s, "dc-fer"));
+  }
+  const fil = (x1, y1, x2, y2, f) => P(`M${x1} ${y1}Q${(x1 + x2) / 2} ${Math.max(y1, y2) + f} ${x2} ${y2}`, "dc-fil");
+  const hach = (x, y, w, h, id) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id})"/><rect x="${x}" y="${y}" width="${w}" height="${h}" class="dc-coupe"/>`;
+  function panneaux(x, y, n, w, dx, dy) { let s = ""; for (let i = 0; i < n; i++) { const a = x + i * (w + 3); s += P(`M${a} ${y}h${w}l${dx} ${dy}h${-w}Z`, "dc-pv") + P(`M${n1(a + w / 3)} ${y}l${dx} ${dy}M${n1(a + (2 * w) / 3)} ${y}l${dx} ${dy}M${n1(a + dx / 2)} ${n1(y + dy / 2)}h${w}`, "dc-pvl"); } return s; }
+
+  // l'atelier du lycée, vu en coupe (murs et dalles hachurés) : toit solaire, armoire électrique ouverte, moteur, monte-charge
+  function atelier(x, y, id) {
+    const armoire = `<rect x="52" y="-64" width="40" height="58" rx="2" class="dc-blanc dc-tr"/><path d="M92 -64l15 -7v58l-15 7Z" class="dc-gris dc-tr"/><path d="M56 -55h32M56 -40h32M56 -25h32" class="dc-fin"/>` +
+      [0, 1, 2, 3, 4].map((i) => `<rect x="${57 + i * 6.2}" y="-59" width="4.6" height="8" rx=".8" class="${i === 2 ? "dc-soleil" : "dc-lagonf"}"/>`).join("") + [0, 1, 2].map((i) => `<rect x="${58 + i * 10}" y="-45" width="7.5" height="10" rx="1" class="dc-encre"/>`).join("") + `<path d="M57 -20h30M57 -15h30M57 -11h30" class="dc-cuivre"/>`;
+    const moteur = `<rect x="128" y="-24" width="34" height="18" rx="4" class="dc-lagonf dc-tr"/><path d="M134 -24v18M140 -24v18M146 -24v18M152 -24v18" class="dc-fin"/><rect x="138" y="-29" width="12" height="6" rx="1" class="dc-lagonf dc-tr"/><path d="M162 -15h9" class="dc-gros"/><path d="M107 -18C116 -18 116 -12 128 -12" class="dc-cuivre"/>`;
+    const monte = `<rect x="194" y="-92" width="40" height="86" class="dc-vide"/><path d="M215 -92v28" class="dc-fin"/><rect x="201" y="-64" width="28" height="28" rx="1.5" class="dc-soleil dc-tr"/><rect x="207" y="-52" width="16" height="16" class="dc-blanc dc-tr"/><path d="M207 -52l16 16M223 -52l-16 16" class="dc-fin"/><circle cx="215" cy="-96" r="5" class="dc-blanc dc-tr"/>` + cote(241, -8, 241, -38, "v", { dx: -7, dy: -20, i: 1 });
+    return g(`translate(${x} ${y})`, `<rect x="0" y="-104" width="250" height="100" class="dc-int"/>` + `<path d="M8 -52h180" class="dc-fin"/>` + armoire + moteur + monte + `<rect x="14" y="-40" width="22" height="34" class="dc-lagonf dc-tr"/><path d="M14 -48h22" class="dc-gros"/>` +
+      hach(-6, -108, 8, 104, id) + hach(248, -108, 8, 104, id) + hach(-10, -6, 270, 9, id) + P("M-16 -108L10 -126H262L268 -108Z", "dc-toit dc-tr") + panneaux(14, -124, 6, 34, -6, 13));
+  }
+  // le réservoir sur sa butte, la conduite et la station de pompage
+  function pompage(x, y) {
+    return g(`translate(${x} ${y})`, P("M-64 0C-40 -16 -28 -44 0 -46H44C70 -44 82 -14 112 0Z", "dc-butte") + `<path d="M46 -60V-36C46 -22 112 -26 112 -10V-6" class="dc-tuyau"/><rect x="-6" y="-82" width="54" height="38" rx="3" class="dc-blanc dc-tr"/><path d="M-6 -68q6.7 -4 13.5 0t13.5 0t13.5 0t13.5 0V-47a3 3 0 0 1-3 3H-3a3 3 0 0 1-3-3Z" class="dc-eau"/><path d="M-6 -82h54" class="dc-gros"/>` +
+      `<path d="M94 0V-26L116 -36L138 -26V0Z" class="dc-blanc dc-tr"/><path d="M90 -25L116 -37L142 -25" class="dc-toitl"/><circle cx="110" cy="-11" r="7" class="dc-lagonf dc-tr"/><rect x="117" y="-16" width="14" height="10" rx="2" class="dc-lagonf dc-tr"/>` + cote(-22, -44, -22, -68, "h"));
+  }
+  function pirogue(x, y, e) {
+    return g(`translate(${x} ${y}) scale(${e || 1})`, `<path d="M-6 17C20 25 74 25 104 15C80 34 18 34 -6 17Z" class="dc-bois2 dc-tr"/><path d="M22 0L30 18M62 0L66 19" class="dc-gros"/><path d="M-46 -9C-30 1 60 7 108 -12C98 4 74 9 30 9C-6 9 -34 6 -46 -9Z" class="dc-bois dc-tr"/><path d="M4 -5L16 -21H62L50 -4Z" class="dc-pv"/><path d="M19.500 -5L31.500 -21M35 -4.500L47 -21M10 -13H56" class="dc-pvl"/>` + P("M-60 16q9 -5 18 0t18 0M96 24q9 -5 18 0t18 0", "dc-vague"));
+  }
+  // le planeur du projet de Seconde : fuselage bleu, aile et stabilisateur orange (vu de trois quarts)
+  function planeur(x, y, e, a) {
+    return g(`translate(${x} ${y}) rotate(${a || 0}) scale(${e || 1})`, `<path d="M8 -4L-34 -38L-20 -41L30 -7Z" class="dc-aile2"/><path d="M-62 5L-58 0L48 -8L58 -9L58 -5L-52 9Z" class="dc-fus dc-tr"/><path d="M40 -8L52 -30L62 -31L58 -8Z" class="dc-fus dc-tr"/><path d="M46 -5L74 9L63 11L34 -3Z" class="dc-aile dc-tr"/><path d="M-10 -2L34 37L18 41L-34 1Z" class="dc-aile dc-tr"/>`);
+  }
+  // un robot sumo vu de trois quarts : la lame devant, une roue motrice, les yeux à ultrasons, la carte et ses voyants
+  function robot(x, y, e, c, miroir) {
+    const led = []; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2 === 0) led.push(`<rect x="${-16 + i * 5}" y="${-41 + j * 3.4}" width="2.6" height="1.8" class="dc-led"/>`);
+    return g(`translate(${x} ${y}) scale(${miroir ? -e : e} ${e})`, `<ellipse cx="0" cy="2" rx="48" ry="6" class="dc-ombre"/><path d="M-36 -10L-30 -31H20L34 -10Z" class="${c} dc-tr"/><path d="M-30 -31L-22 -39H14L20 -31Z" class="dc-gris dc-tr"/><rect x="-20" y="-44" width="26" height="12" rx="1.6" class="dc-encre"/>${led.join("")}` +
+      `<path d="M34 -10L52 0H28L22 -10Z" class="dc-blanc dc-tr"/><path d="M27 -21L36 -9" class="dc-gros"/><circle cx="21" cy="-24" r="4.200" class="dc-blanc dc-tr"/><circle cx="21" cy="-24" r="1.700" class="dc-encre"/><circle cx="-16" cy="-8" r="11" class="dc-encre"/><circle cx="-16" cy="-8" r="5" class="dc-soleil"/><circle cx="-16" cy="-8" r="1.500" class="dc-encre"/><path d="M8 -6h12" class="dc-gros"/><circle cx="16" cy="-3.500" r="3.600" class="dc-gris dc-tr"/>`);
+  }
+  const tatami = (x, y, rx) => `<ellipse cx="${x}" cy="${y + 7}" rx="${rx}" ry="${n1(rx * 0.17)}" class="dc-tat3"/><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${n1(rx * 0.17)}" class="dc-tat2"/><ellipse cx="${x}" cy="${y}" rx="${n1(rx * 0.94)}" ry="${n1(rx * 0.156)}" class="dc-tat"/>`;
+
+  // ---------- les cotes du dessin technique ----------
+  const fleche = (x, y, a) => { const r = (a * Math.PI) / 180, u = 7; return `M${n1(x - u * Math.cos(r - 0.38))} ${n1(y - u * Math.sin(r - 0.38))}L${x} ${y}L${n1(x - u * Math.cos(r + 0.38))} ${n1(y - u * Math.sin(r + 0.38))}`; };
+  function cote(x1, y1, x2, y2, t, o) {
+    o = o || {}; const a = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI, mx = (x1 + x2) / 2, my = (y1 + y2) / 2, vert = Math.abs(x2 - x1) < Math.abs(y2 - y1);
+    return P(`M${x1} ${y1}L${x2} ${y2}` + fleche(x2, y2, a) + (o.simple ? "" : fleche(x1, y1, a + 180)), o.i ? "dc-ci" : "dc-cote") + (t ? `<text x="${n1(mx + (o.dx != null ? o.dx : vert ? 7 : 0))}" y="${n1(my + (o.dy != null ? o.dy : vert ? 4 : -6))}" class="dc-txt${o.i ? " dc-ti" : ""}"${vert || o.g ? "" : ' text-anchor="middle"'}>${t}</text>` : "");
+  }
+  const force = (x1, y1, x2, y2) => P(`M${x1} ${y1}L${x2} ${y2}` + fleche(x2, y2, (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI), "dc-force");
+  const axe = (x, y, r) => P(`M${x - r} ${y}H${x + r}M${x} ${y - r}V${y + r}`, "dc-axe");
+
+  // ---------- la scène entière (1600 × 560) ----------
+  let NUM = 0;
+  const defs = (id) => `<defs><pattern id="${id}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V5" class="dc-h"/></pattern></defs>`;
+  function monde(id, o) {
+    o = o || {};
+    const S = 392;                                   // le niveau du sol
+    let s = defs(id) + `<rect x="-40" width="1700" height="600" class="dc-ciel"/>`;
+    s += `<g class="dc-nuit">${[[90, 60], [210, 30], [330, 84], [520, 40], [690, 74], [880, 34], [1010, 92], [1330, 50], [1460, 96], [1540, 30], [610, 110], [1230, 24]].map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i % 3 ? 1.300 : 2}" class="dc-etoile"/>`).join("")}</g>`;
+    s += `<circle cx="1196" cy="112" r="44" class="dc-astre"/>` + axe(1196, 112, 62);
+    s += P("M240 92c6 -14 28 -16 36 -4c12 -8 30 0 28 12h-74c-6 -2 2 -10 10 -8Z", "dc-nuage") + P("M936 70c8 -18 36 -20 46 -4c15 -9 36 0 34 15h-92c-8 -2 2 -13 12 -11Z", "dc-nuage") + P("M1410 134c5 -12 24 -14 31 -3c10 -6 25 0 23 10h-63c-5 -2 2 -9 9 -7Z", "dc-nuage");
+    s += P(crete(LOIN, 420), "dc-mont1") + niveaux(LOIN, 420, 4) + P(crete(PRES, 440), "dc-mont2") + niveaux(PRES, 430, 4);
+    s += P(`M-40 ${S - 14}C200 ${S - 24} 420 ${S - 4} 700 ${S - 12}S1240 ${S - 22} 1660 ${S - 10}V470H-40Z`, "dc-terre");
+    // la ligne électrique, de la montagne à l'atelier
+    s += pylone(196, S - 34, 92, 0.8) + pylone(436, S - 14, 112, 1) + pylone(1540, S - 18, 100, 0.95);
+    s += fil(212, S - 104, 412, S - 122, 26) + fil(216, S - 90, 412, S - 102, 26) + fil(-40, S - 96, 180, S - 104, 20) + (o.sansAtelier ? fil(460, S - 122, 1520, S - 112, 70) : fil(460, S - 122, 650, S - 108, 30) + fil(460, S - 102, 650, S - 100, 28) + fil(908, S - 108, 1520, S - 112, 40));
+    s += eolienne(318, S - 40, 130, 56) + (o.nu ? "" : cote(318, S - 170, 366, S - 199, "R", { dx: 4, dy: -4, g: 1 }));
+    s += pompage(1150, S - 6);
+    s += palme(560, S - 6, 74, 12, 1) + palme(596, S - 2, 58, -9, 0.92) + palme(1008, S - 4, 70, -14, 1) + palme(1046, S, 88, 10, 1.05) + palme(1398, S - 2, 80, -12, 1.05) + palme(1438, S - 4, 62, 13, 0.95) + palme(92, S - 6, 84, 14, 1.05) + palme(54, S - 2, 62, -10, 0.95);
+    if (!o.sansAtelier) s += atelier(650, S + 4, id);
+    // la plage, le récif, le lagon
+    s += P(`M-40 ${S + 8}C160 ${S + 2} 380 ${S + 14} 640 ${S + 7}H930C1160 ${S + 12} 1380 ${S + 2} 1660 ${S + 10}V${S + 40}H-40Z`, "dc-plage");
+    s += P(`M-40 ${S + 26}C180 ${S + 18} 420 ${S + 34} 700 ${S + 26}S1260 ${S + 18} 1660 ${S + 28}V600H-40Z`, "dc-lagon") + P(vagues(S + 48, 20, 560, 60, 5) + vagues(S + 48, 1010, 1580, 60, 5) + vagues(S + 78, -30, 470, 74, 6) + vagues(S + 78, 1080, 1640, 74, 6), "dc-vague") + P(`M-40 ${S + 112}C260 ${S + 100} 520 ${S + 122} 820 ${S + 112}S1330 ${S + 100} 1660 ${S + 114}V600H-40Z`, "dc-large") + P(vagues(S + 110, -40, 1640, 50, 6), "dc-recif");
+    s += pirogue(1290, S + 62, 1);
+    // le tatami et ses deux robots, au premier plan
+    s += tatami(782, S + 76, 190) + robot(700, S + 76, 1.12, "dc-lagonf") + robot(866, S + 76, 1.12, "dc-aile", true) + (o.nu ? "" : force(762, S + 60, 780, S + 60) + force(804, S + 60, 786, S + 60) + `<text x="783" y="${S + 48}" class="dc-txt dc-f" text-anchor="middle">F</text>`);
+    // le planeur et sa trajectoire
+    s += P("M70 236C250 78 440 62 566 104", "dc-traj") + `<g class="dc-vol">${planeur(612, 118, 1.12, -6)}</g>`;
+    if (!o.nu) s += cote(690, 122, 794, 154, "", { simple: 1 }) + `<text x="744" y="126" class="dc-txt" transform="rotate(17 744 126)">v = 6 m/s</text>`;
+    return s;
+  }
+  function panorama(o) {
+    o = o || {}; const id = "dch" + ++NUM;
+    return `<svg class="dc dc-panorama" viewBox="${o.vue || "0 0 1600 540"}" preserveAspectRatio="${o.cadre || "xMidYMax slice"}" role="img" aria-label="${o.titre || "Le paysage de Papara coté comme un dessin technique : montagne, éolienne, ligne électrique, planeur, atelier en coupe, station de pompage, pirogue solaire et robots"}">${monde(id, o)}</svg>`;
+  }
+  // le morceau de la scène qui parle de la classe
+  const CADRES = {
+    "2SI": ["392 12 460 206", "Le planeur au-dessus de la montagne"], "1SI": ["1068 288 470 214", "Le réservoir, la station de pompage et la pirogue solaire"],
+    "TSI": ["560 292 446 206", "Deux robots sumo sur leur tatami, au bord du lagon", { sansAtelier: 1 }], "BTS1": ["120 158 470 216", "L'éolienne et la ligne électrique"],
+    "BTS2": ["602 250 372 172", "L'atelier en coupe : toit solaire, armoire électrique, moteur et monte-charge"]
+  };
+  const cle = (niv) => (/^BTS1/.test(niv) ? "BTS1" : /^BTS2/.test(niv) ? "BTS2" : niv);
+  function bandeau(niv, o) {
+    const c = CADRES[cle(niv)] || CADRES.TSI;
+    return panorama(Object.assign({ vue: c[0], titre: c[1], cadre: "xMidYMid slice" }, c[2] || {}, o || {}));
+  }
+
+  // ---------- petits dessins pour les cartes (240 × 120) ----------
+  const cadre = (s, l, vb) => { const id = "dch" + ++NUM; return `<svg class="dc dc-scene" viewBox="${vb || "0 0 240 120"}" role="img" aria-label="${l}">${defs(id)}${s(id)}</svg>`; };
+  const SCENES = {
+    robots: () => cadre(() => `<rect width="240" height="120" class="dc-fond"/>` + tatami(120, 88, 104) + robot(78, 88, 0.86, "dc-lagonf") + robot(166, 88, 0.86, "dc-aile", true), "Deux robots sumo face à face sur leur tatami"),
+    telecommande: () => cadre(() => `<rect width="240" height="120" class="dc-fond"/><path d="M96 46a26 26 0 0 1 0 28M108 38a40 40 0 0 1 0 44M120 30a54 54 0 0 1 0 60" class="dc-onde"/><g transform="translate(28 14)"><rect width="50" height="92" rx="8" class="dc-encre"/><rect x="4" y="8" width="42" height="74" rx="2" class="dc-blanc"/><circle cx="25" cy="36" r="13" class="dc-gris"/><circle cx="30" cy="31" r="6.500" class="dc-lagonf"/><circle cx="16" cy="66" r="5.500" class="dc-soleil"/><circle cx="34" cy="66" r="5.500" class="dc-aile"/></g><path d="M134 95h96" class="dc-gros"/>` + robot(182, 93, 0.9, "dc-lagonf"), "Un téléphone qui pilote un robot"),
+    planeur: () => cadre(() => `<rect width="240" height="120" class="dc-ciel"/>` + P("M0 96L30 74L52 84L92 52L120 78L150 62L188 90L240 72V120H0Z", "dc-mont1") + P("M0 108L50 92L96 104L150 88L240 104V120H0Z", "dc-mont2") + P("M8 74C50 36 86 30 116 40", "dc-traj") + planeur(144, 50, 0.86, -7), "Le planeur en vol au-dessus de la montagne"),
+    atelier: () => cadre((id) => `<rect width="286" height="140" class="dc-ciel"/>` + atelier(18, 134, id), "L'atelier en coupe : toit solaire, armoire électrique, moteur, monte-charge", "0 0 286 140"),
+    schema: () => cadre(() => `<rect width="240" height="120" class="dc-papier"/><path d="M0 20H240M0 40H240M0 60H240M0 80H240M0 100H240M20 0V120M40 0V120M60 0V120M80 0V120M100 0V120M120 0V120M140 0V120M160 0V120M180 0V120M200 0V120M220 0V120" class="dc-quadri"/>` +
+      `<path d="M24 14H216M24 108H216" class="dc-sch"/><path d="M52 14V30M52 42V56M52 68V78M52 98V108M112 14V56M112 68V84M112 108V96M172 14V56M172 68V78M172 98V108M52 50H82V56M82 68V74H52" class="dc-sch"/>` +
+      `<path d="M52 42L44 29M44 29M44 35H36M36 31V39M52 68L44 55M82 68L74 55M112 68L104 55M172 68L164 55" class="dc-sch"/><rect x="40" y="78" width="24" height="20" class="dc-sch2"/><rect x="160" y="78" width="24" height="20" class="dc-sch2"/><circle cx="112" cy="90" r="7" class="dc-sch3"/><path d="M107 85L117 95M117 85L107 95" class="dc-sch"/><circle cx="52" cy="14" r="2.200" class="dc-encre"/><circle cx="112" cy="14" r="2.200" class="dc-encre"/><circle cx="172" cy="14" r="2.200" class="dc-encre"/><circle cx="52" cy="50" r="2.200" class="dc-encre"/><circle cx="52" cy="74" r="2.200" class="dc-encre"/><path d="M60 14V24" class="dc-non"/>` +
+      `<text x="24" y="48" class="dc-lt">S1</text><text x="86" y="66" class="dc-lt">KM1</text><text x="70" y="92" class="dc-lt">KM1</text><text x="123" y="94" class="dc-lt">H1</text><text x="189" y="92" class="dc-lt">KM2</text>`, "Un schéma de commande : bouton, contacteurs, voyant"),
+    flash: () => cadre(() => `<rect width="240" height="120" class="dc-fond"/><circle cx="120" cy="66" r="40" class="dc-blanc dc-tr2"/><path d="M112 14h16M120 14v12M150 32l8 -8" class="dc-gros3"/><path d="M120 66V36A30 30 0 0 1 149 74Z" class="dc-soleil"/><circle cx="120" cy="66" r="4" class="dc-encre"/><path d="M120 66V38" class="dc-gros"/>` + [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((a) => `<path d="M120 31v5" class="dc-gros" transform="rotate(${a} 120 66)"/>`).join(""), "Un chronomètre"),
+    energie: () => cadre(() => `<rect width="240" height="120" class="dc-ciel"/>` + P("M0 90L40 66L70 78L120 50L160 80L240 62V120H0Z", "dc-mont1") + P("M0 104C60 96 160 108 240 98V120H0Z", "dc-terre") + eolienne(52, 104, 70, 32) + pylone(196, 104, 62, 0.9) + g("translate(98 104)", `<path d="M0 0V-14M44 0V-14" class="dc-gros"/>` + panneaux(-4, -34, 3, 15, -8, 20)), "Une éolienne, des panneaux solaires et une ligne électrique"),
+    pompage: () => cadre(() => `<rect width="240" height="120" class="dc-ciel"/>` + P("M0 98C80 90 160 102 240 94V120H0Z", "dc-terre") + pompage(82, 102), "Un réservoir et sa station de pompage"),
+    pirogue: () => cadre(() => `<rect width="240" height="120" class="dc-ciel"/><path d="M0 62H240V120H0Z" class="dc-lagon"/>` + P(vagues(80, 6, 234, 40, 4) + vagues(104, 0, 240, 48, 5), "dc-vague") + pirogue(88, 78, 1), "Une pirogue solaire sur le lagon")
+  };
+  SIP.decor = { panorama, bandeau, scene: (nom) => (SCENES[nom] ? SCENES[nom]() : ""), scenes: Object.keys(SCENES), cle };
+})(window.SIP);

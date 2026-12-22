@@ -86,7 +86,8 @@
   // Appréciation de la note /20 (auto-évaluation)
   SIP.appreciation = (note) => note >= 16 ? { txt: "Maîtrisé", cls: "ok" } : note >= 12 ? { txt: "En cours d'acquisition", cls: "accent" } : note >= 8 ? { txt: "Fragile", cls: "alerte" } : { txt: "À retravailler", cls: "ko" };
 
-  const texte = (html) => { const d = document.createElement("div"); d.innerHTML = html; return d.textContent.replace(/\s+/g, " ").trim(); };
+  // le texte d'une question sans celui de ses dessins (sinon les étiquettes du schéma se collent à la phrase dans « À corriger » et dans l'espace prof)
+  const texte = (html) => { const d = document.createElement("div"); d.innerHTML = html; const tout = d.textContent; d.querySelectorAll("svg, figcaption, style").forEach((x) => x.remove()); return (d.textContent.trim() || tout).replace(/\s+/g, " ").trim(); };
 
   // ---------------- Lecteur d'exercices ----------------
   // opts: { titre, questions, surFin({score, score_max, erreurs, duree_s, details}), surQuitter }
@@ -100,8 +101,11 @@
         <div class="serie-titre">${SIP.esc(opts.titre)}</div>
         <div class="serie-score" title="Tu pars de 20 ; chaque erreur retire ${SIP.PENALITE} points"><span data-points>${points}</span> / ${SIP.NOTE_MAX}</div>
       </div>
-      <div class="barre"><span style="width:${(i / n) * 100}%"></span></div>`;
+      <div class="pas" data-pas role="img" aria-label="Question ${i + 1} sur ${n}">${film()}</div>`;
     }
+    // un segment par question : vert, moitié rouge moitié vert (juste au 2e essai), rouge ; bleu : la question en cours
+    const etat = (d) => (!d.erreurs ? "ok" : d.essais === 2 && d.erreurs === 1 ? "mi" : "ko");
+    function film() { return qs.map((_, k) => `<i class="${details[k] ? etat(details[k]) : k === i ? "cur" : ""}"></i>`).join(""); }
     function penaliser() {
       erreurs++; points = Math.max(0, points - SIP.PENALITE);
       const s = racine.querySelector("[data-points]"); if (s) s.textContent = points;
@@ -114,14 +118,14 @@
       let corps;
       if (q.type === "qcm") {
         corps = `<div class="choix">${q.choix.map((c, k) => `<button class="choix-btn" data-k="${k}">${c}</button>`).join("")}</div>
-          <p class="aide">Une seule réponse. Erreur = −${SIP.PENALITE} points.</p>`;
+          <p class="aide">Une seule réponse. Une erreur retire ${SIP.PENALITE} points.</p>`;
       } else {
         const num = q.type === "num";
         corps = `<form class="rep-num" autocomplete="off">
           <input ${num ? 'inputmode="decimal"' : 'autocapitalize="off" spellcheck="false"'} placeholder="ta réponse" aria-label="réponse" required>
           ${q.unite ? `<span class="unite">${q.unite}</span>` : ""}
           <button class="btn">Valider</button></form>
-          <p class="aide">${num ? `Virgule acceptée. Tolérance : ${q.absolu !== undefined ? "± " + SIP.nb(q.absolu) : q.tolerance + " %"}. ` : ""}2 essais — chaque erreur = −${SIP.PENALITE} points.</p>`;
+          <p class="aide">${num ? `Virgule acceptée. Tolérance : ${q.absolu !== undefined ? "± " + SIP.nb(q.absolu) : q.tolerance + " %"}. ` : ""}Deux essais ; chaque erreur retire ${SIP.PENALITE} points.</p>`;
       }
       racine.innerHTML = `${entete()}
         <div class="carte q-carte">
@@ -143,16 +147,16 @@
     function retour(ok, html, fini) {
       const r = racine.querySelector(".retour"); r.hidden = false;
       r.className = "retour " + (ok ? "ok" : "ko");
-      r.innerHTML = html + (fini ? `<button class="btn" data-suivant>${i + 1 < n ? "Question suivante →" : "Voir mon résultat"}</button>` : "");
+      r.innerHTML = html + (fini ? `<button class="btn" data-suivant>${i + 1 < n ? "Question suivante" : "Voir mon résultat"}</button>` : "");
       if (fini) { const b = r.querySelector("[data-suivant]"); b.focus(); b.onclick = () => { i++; i < n ? afficher() : terminer(); }; }
     }
-    const noter = (q, rep, attendu) => details.push({ q: texte(q.enonce), rep, attendu, erreurs: q._err, pts: -SIP.PENALITE * q._err, essais: q._essais, fiche: q.fiche || null });
+    const noter = (q, rep, attendu) => { details.push({ q: texte(q.enonce), rep, attendu, erreurs: q._err, pts: -SIP.PENALITE * q._err, essais: q._essais, fiche: q.fiche || null }); const z = racine.querySelector("[data-pas]"); if (z) z.innerHTML = film(); };
 
     function repondreQcm(q, k) {
       const ok = k === q.bonne; q._essais = 1; if (!ok) { q._err = 1; penaliser(); }
       racine.querySelectorAll(".choix-btn").forEach((b, j) => { b.disabled = true; if (j === q.bonne) b.classList.add("bon"); else if (j === k) b.classList.add("faux"); });
       noter(q, texte(q.choix[k]), texte(q.choix[q.bonne]));
-      retour(ok, `<strong>${ok ? "Exact." : `Non — −${SIP.PENALITE} points.`}</strong> ${q.explication || ""}`, true);
+      retour(ok, `<strong>${ok ? "Exact." : `Non : ${SIP.PENALITE} points de moins.`}</strong> ${q.explication || ""}`, true);
     }
 
     function juste(q, brut) {
@@ -170,12 +174,12 @@
       if (ok || q._essais >= 2) {
         racine.querySelector("form").querySelectorAll("input,button").forEach((x) => (x.disabled = true));
         noter(q, q._reps.join(" puis ") + (q.unite && q.type !== "texte" ? " " + texte(q.unite) : ""), attendu);
-        const tete = ok ? (q._err ? `Exact au 2e essai (−${SIP.PENALITE} pour le 1er).` : "Exact.") : `Faux — −${SIP.PENALITE} points.`;
+        const tete = ok ? (q._err ? `Exact au 2e essai (−${SIP.PENALITE} pour le 1er).` : "Exact.") : `Faux : ${SIP.PENALITE} points de moins.`;
         retour(ok, `<strong>${tete}</strong> Réponse attendue : <b>${q.type === "texte" ? SIP.esc(attendu) : SIP.nb(q.reponse) + " " + (q.unite || "")}</b>.<div class="explic">${q.explication || ""}</div>`, true);
       } else {
         let indice = "";
         if (q.type !== "texte") indice = ` (résultat ${SIP.lireNombre(brut) > q.reponse ? "trop grand" : "trop petit"})`;
-        retour(false, `<strong>Pas encore — −${SIP.PENALITE} points</strong>${indice}. ${q.aide ? "<b>Un indice :</b> " + q.aide + " Dernier essai." : "Vérifie " + (q.type === "texte" ? "ta réponse" : "tes unités et ta formule") + " — dernier essai."}`, false);
+        retour(false, `<strong>Pas encore : ${SIP.PENALITE} points de moins</strong>${indice}. ${q.aide ? "<b>Un indice :</b> " + q.aide + " Dernier essai." : "Vérifie " + (q.type === "texte" ? "ta réponse" : "tes unités et ta formule") + " — dernier essai."}`, false);
         const inp = racine.querySelector("input"); inp.select(); inp.focus();
       }
     }

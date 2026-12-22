@@ -1,0 +1,45 @@
+/* SI Papara — couleurs et traits du décor (assets/decor.js) : le jour, et la nuit quand l'appareil est en mode sombre */
+:root {
+  --dc-ciel: #cfe6ef; --dc-astre: #f6c453; --dc-nuage: #eef7fa; --dc-mont1: #8fb9ab; --dc-mont2: #4f8a6d; --dc-niv: #ffffff; --dc-terre: #3f7457; --dc-butte: #5d9670;
+  --dc-plage: #eadcb8; --dc-lagon: #4fb6bf; --dc-large: #1f6f96; --dc-vague: #d8f1f2; --dc-encre: #17304a; --dc-blanc: #ffffff; --dc-gris: #c9d5de; --dc-int: #f3f8fa; --dc-toit: #2b4a66;
+  --dc-pv: #1f3f74; --dc-pvl: #8fb4e6; --dc-aile: #ef8a1d; --dc-aile2: #d8740c; --dc-fus: #1d3f7a; --dc-lagonf: #1f8f9c; --dc-soleil: #f6c453; --dc-tronc: #7a5a3c; --dc-palme: #2f6b46;
+  --dc-bois: #a8562a; --dc-cuivre: #c0692c; --dc-tat: #22313f; --dc-cote: #17304a; --dc-fond: #dcebf0; --dc-papier: #fbfdfe;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --dc-ciel: #12263a; --dc-astre: #e9eef2; --dc-nuage: #1d364d; --dc-mont1: #1f4350; --dc-mont2: #1a3a3a; --dc-niv: #6fa3a0; --dc-terre: #16302c; --dc-butte: #22463c;
+  --dc-plage: #5a5743; --dc-lagon: #17566a; --dc-large: #0e3350; --dc-vague: #5fb0bd; --dc-encre: #0a1520; --dc-blanc: #dfe8ee; --dc-gris: #8396a5; --dc-int: #fbe7b0; --dc-toit: #24384c;
+  --dc-pv: #294b82; --dc-pvl: #7fa6dc; --dc-cote: #d7e6ee; --dc-fond: #1a2f42; --dc-papier: #16242f; --dc-palme: #2b5a42; --dc-tronc: #6b543f;
+} :root:not([data-theme="light"]) .dc-nuit { opacity: .8; } }
+.dc { display: block; width: 100%; height: 100%; }
+.dc * { vector-effect: non-scaling-stroke; }
+.dc-ciel { fill: var(--dc-ciel); } .dc-astre { fill: var(--dc-astre); } .dc-nuage { fill: var(--dc-nuage); } .dc-mont1 { fill: var(--dc-mont1); } .dc-mont2 { fill: var(--dc-mont2); }
+.dc-niv { fill: none; stroke: var(--dc-niv); stroke-width: 1; opacity: .28; } .dc-terre { fill: var(--dc-terre); } .dc-butte { fill: var(--dc-butte); } .dc-plage { fill: var(--dc-plage); }
+.dc-lagon { fill: var(--dc-lagon); } .dc-large { fill: var(--dc-large); } .dc-vague { fill: none; stroke: var(--dc-vague); stroke-width: 1.6; stroke-linecap: round; opacity: .75; }
+.dc-recif { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; opacity: .85; }
+.dc-blanc { fill: var(--dc-blanc); } .dc-gris { fill: var(--dc-gris); } .dc-encre { fill: var(--dc-encre); } .dc-int { fill: var(--dc-int); } .dc-vide { fill: rgba(23, 48, 74, .12); }
+.dc-lagonf { fill: var(--dc-lagonf); } .dc-soleil { fill: var(--dc-soleil); } .dc-aile { fill: var(--dc-aile); } .dc-aile2 { fill: var(--dc-aile2); } .dc-fus { fill: var(--dc-fus); }
+.dc-pv { fill: var(--dc-pv); } .dc-toit { fill: var(--dc-toit); } .dc-eau { fill: #5fb7e0; } .dc-bois { fill: var(--dc-bois); } .dc-bois2 { fill: #8a4a26; } .dc-tronc { fill: var(--dc-tronc); }
+.dc-palme { fill: var(--dc-palme); } .dc-noix { fill: #8a5a2c; }
+.dc-tr { stroke: var(--dc-encre); stroke-width: 1.4; stroke-linejoin: round; } .dc-tr2 { stroke: var(--dc-encre); stroke-width: 4; }
+.dc-fin { fill: none; stroke: var(--dc-encre); stroke-width: .9; opacity: .75; } .dc-gros { fill: none; stroke: var(--dc-encre); stroke-width: 2.2; stroke-linecap: round; }
+.dc-gros3 { fill: none; stroke: var(--dc-encre); stroke-width: 5; stroke-linecap: round; } .dc-pvl { fill: none; stroke: var(--dc-pvl); stroke-width: .8; }
+.dc-toitl { fill: none; stroke: var(--dc-toit); stroke-width: 3.4; stroke-linejoin: round; stroke-linecap: round; } .dc-fer { fill: none; stroke: var(--dc-encre); stroke-width: 1.1; opacity: .85; }
+.dc-fil { fill: none; stroke: var(--dc-encre); stroke-width: .9; opacity: .7; } .dc-cuivre { fill: none; stroke: var(--dc-cuivre); stroke-width: 1.8; }
+.dc-tuyau { fill: none; stroke: #2f86b8; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; } .dc-coupe { fill: none; stroke: var(--dc-encre); stroke-width: 1.6; }
+.dc .dc-h { stroke: var(--dc-encre); stroke-width: 1.3; vector-effect: none; } .dc-ombre { fill: #000; opacity: .18; } .dc-led { fill: #ff5a4a; }
+.dc-tat { fill: var(--dc-tat); } .dc-tat2 { fill: #fff; } .dc-tat3 { fill: #0f1a24; opacity: .5; }
+.dc-cote, .dc-ci { fill: none; stroke: var(--dc-cote); stroke-width: 1.3; } .dc-ci { stroke: #17304a; } .dc-axe { fill: none; stroke: var(--dc-cote); stroke-width: .9; stroke-dasharray: 14 3 3 3; opacity: .6; }
+.dc-traj { fill: none; stroke: var(--dc-cote); stroke-width: 1.6; stroke-dasharray: 7 6; opacity: .8; } .dc-force { fill: none; stroke: #d8432f; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.dc-txt { font: 600 15px "Barlow Condensed", "Arial Narrow", sans-serif; fill: var(--dc-cote); letter-spacing: .02em; } .dc-ti { fill: #17304a; } .dc-f { fill: #d8432f; font-size: 17px; }
+.dc-fond { fill: var(--dc-fond); } .dc-papier { fill: var(--dc-papier); } .dc-quadri { fill: none; stroke: #9fc3d3; stroke-width: .6; opacity: .6; } .dc-non { display: none; }
+.dc-sch { fill: none; stroke: var(--dc-cote); stroke-width: 1.8; stroke-linecap: round; } .dc-sch2 { fill: var(--dc-papier); stroke: var(--dc-cote); stroke-width: 1.8; } .dc-sch3 { fill: var(--dc-soleil); stroke: var(--dc-cote); stroke-width: 1.8; }
+.dc-lt { font: 600 11px "Barlow Condensed", sans-serif; fill: var(--dc-cote); } .dc-onde { fill: none; stroke: var(--dc-lagonf); stroke-width: 3; stroke-linecap: round; }
+.dc-nuit { opacity: 0; } .dc-etoile { fill: #fff; }
+/* l'éolienne tourne, le planeur plane : lentement, et jamais si l'appareil demande moins de mouvement */
+@media (prefers-reduced-motion: no-preference) {
+  .dc-pales { animation: dc-tourne 9s linear infinite; }
+  .dc-vol { animation: dc-plane 7s ease-in-out infinite alternate; }
+}
+@keyframes dc-tourne { to { transform: rotate(360deg); } }
+@keyframes dc-plane { from { transform: translate(-5px, 3px); } to { transform: translate(6px, -4px); } }
+@media print { .dc-panorama { display: none; } }
