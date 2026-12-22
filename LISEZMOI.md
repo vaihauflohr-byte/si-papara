@@ -1253,3 +1253,9 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - `contenu/prep-ds.js` : les trois étapes de préparation du DS 05 (les questions les plus proches du DS, difficulté croissante).
 - Tous les cours : formules dans la police du site, dessins des questions à la même taille que les autres. `assets/typo.js` connaît aussi MJ, K, K/W, L et mAh.
 - DS blancs : le texte ne parle plus de « document réponse » quand le sujet n'en a pas.
+
+**DS 08 : deux notions de plus à l'entraînement, un dessin à chaque question (22 décembre 2026)**
+- « Ondes, son, interférences » et « Trames, protocoles, réseaux » sont ouvertes (`entrainements/bac/ondes-transmission.js`, `"enLigne": true` dans `contenu/bac-si.js`) : 81 générateurs sur trois niveaux, relus un par un (24 300 tirages contrôlés). Presque toutes les questions ont maintenant leur dessin : 32 dessins nouveaux (capteurs sur un rail, une corde ou la houle, sonomètre et machines, casque antibruit, ambulance qui passe, cuve à ondes, fentes et franges, tsunami, trames, adresse IP et masque, bus I2C, encapsulation, automate et variateurs…).
+- Les nombres de l'énoncé ajoutés d'office sur les dessins (`fAuto` dans `bac-si.html`) connaissent plus d'unités (ms, µs, kHz, nm, µm, dB, Ah, mV, bit/s, µF…) et les puissances de dix ; une exigence s'écrit avec son signe (« ≤ 85 dB », « ≥ 8 h ») ; « 8N1 », « C1K » ou « t = 0 » ne sont plus pris pour des mesures.
+- Tableaux des questions : les colonnes de nombres sont alignées à droite avec leur titre, les colonnes de mots restent à gauche ; au téléphone, un tableau trop large défile dans son cadre.
+- Au téléphone, l'indication « Touches 1 à 4 pour répondre » n'apparaît plus.
