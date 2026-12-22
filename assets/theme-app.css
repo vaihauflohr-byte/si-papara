@@ -91,7 +91,7 @@
 @media (max-width: 480px) { .mod-l { padding: 12px 14px; } .mod-a { display: none; } }
 .qc { background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .qc-l { grid-template-columns: 42px minmax(0, 1fr); padding: 10px 14px; margin-top: -1px; } .qc-l:nth-child(odd):not(:last-child) { border-right: 1px solid var(--rule-2); }
-.qc-t { min-width: 0; } .qc-t b { display: block; font-weight: 600; line-height: 1.3; font-size: .98rem; } .qc-t .discret { display: block; font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qc-t { min-width: 0; } .qc-t b { display: block; font-weight: 600; line-height: 1.3; font-size: .98rem; } .qc-t .discret { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: .85rem; line-height: 1.35; margin-top: 2px; }
 .qc:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 700px) { .qc { grid-template-columns: minmax(0, 1fr); } .qc-l:nth-child(odd):not(:last-child) { border-right: 0; } }
 /* les révisions : des liens en liste, l'état à droite */
@@ -114,7 +114,13 @@
 .outil b, .outils-qc .outil b { font-size: 1.22rem; line-height: 1.1; } .outil .discret { font-size: .89rem; line-height: 1.4; color: var(--ink-2); }
 .outil-sur { display: none; } .outil-etat { margin-top: 3px; padding-top: 0; font-size: .86rem; }
 .outil.a-faire { border-color: var(--warn); }
-.outils-titre, h4.outils-titre { font: 700 1.05rem/1.2 var(--f-disp); color: var(--ink); margin: 16px 0 8px; } .outils-titre .discret { font-size: .88rem; }
+.outils-titre, h4.outils-titre { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font: 700 1.05rem/1.2 var(--f-disp); color: var(--ink); margin: 16px 0 8px; } .outils-titre .discret { font-size: .88rem; margin-left: 0; }
+.outils-n { margin-left: auto; font: 600 .88rem/1.2 var(--f-body); color: var(--good); }
+/* la première année, repliée en BTS 2 : une ligne qui s'ouvre */
+.revoir { align-self: start; background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
+.revoir > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 14px; align-items: center; padding: 12px 16px; } .revoir > summary::-webkit-details-marker { display: none; }
+.revoir > summary b { font-weight: 600; } .revoir > summary .discret { grid-column: 1; font-size: .86rem; line-height: 1.4; } .revoir > summary::after { content: "Ouvrir"; grid-column: 2; grid-row: 1 / span 2; font-weight: 600; font-size: .92rem; color: var(--accent); } .revoir[open] > summary::after { content: "Fermer"; }
+.revoir > summary:hover { background: var(--accent-soft); } .revoir > summary:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; } .revoir > .qc { border: 0; border-top: 1px solid var(--rule); border-radius: 0; }
 @media (max-width: 860px) { .unite-bts { grid-template-columns: minmax(0, 1fr); padding: 18px 0; } .unite-code { display: inline-block; margin: 0 8px 0 0; font-size: 1.7rem; } .unite-titre .discret { margin-top: 2px; } }
 @media (max-width: 560px) { .outils, .outils:has(> :nth-child(4):last-child), .outils:has(> :nth-child(2):last-child) { grid-template-columns: minmax(0, 1fr); } .outil { padding: 13px 14px; } .outil b { font-size: 1.2rem; } .outil .discret { font-size: .89rem; } }
 
@@ -277,6 +283,11 @@ main.large select { max-width: 100%; }
 .outil.a-img { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 0 0 15px; overflow: hidden; border-radius: 14px; }
 .outil.a-img > .vg-tete { margin-bottom: 9px; } .outil.a-img > :not(.vg-tete) { margin-left: 16px; margin-right: 16px; }
 .outils:has(> :only-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1100px) {      /* cinq outils : trois en haut, deux larges en dessous, sans trou */
+  .outils:has(> :nth-child(5):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); } .outils:has(> :nth-child(5):last-child) > * { grid-column: span 2; } .outils:has(> :nth-child(5):last-child) > :nth-child(n + 4) { grid-column: span 3; }
+  .outils:has(> :nth-child(5):last-child) > .outil.a-img:nth-child(n + 4) { justify-content: center; min-height: 112px; padding: 13px 0 13px 172px; }
+  .outils:has(> :nth-child(5):last-child) > .outil.a-img:nth-child(n + 4) > .vg-tete { position: absolute; top: 0; bottom: 0; left: 0; width: 172px; margin: 0; display: grid; align-items: center; }
+}
 @media (min-width: 561px) {
   .outils:has(> :nth-child(4):last-child) > .outil.a-img, .outils:has(> :nth-child(2):last-child) > .outil.a-img, .outils:has(> :only-child) > .outil.a-img { justify-content: center; min-height: 112px; padding: 13px 0 13px 172px; }
   .outils:has(> :nth-child(4):last-child) > .outil.a-img > .vg-tete, .outils:has(> :nth-child(2):last-child) > .outil.a-img > .vg-tete, .outils:has(> :only-child) > .outil.a-img > .vg-tete { position: absolute; top: 0; bottom: 0; left: 0; width: 172px; margin: 0; display: grid; align-items: center; }

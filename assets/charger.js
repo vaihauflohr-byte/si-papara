@@ -11,7 +11,7 @@
 window.SIP = window.SIP || {};
 (function (SIP) {
   const RACINE = new URL("../", (document.currentScript && document.currentScript.src) || location.href).href;
-  const BTS = ["assets/vignettes.js", "assets/dessins.js", "contenu/bts1.js", "contenu/bts2.js", "contenu/bts-sti.js", "contenu/bts-adm.js"];
+  const BTS = ["assets/vignettes.js", "assets/dessins.js", "assets/dessins-bts.js", "contenu/bts1.js", "contenu/bts1-cours.js", "contenu/bts2.js", "contenu/bts2-cours.js", "contenu/bts-sti.js", "contenu/bts-adm.js"];
   const PAQUETS = {
     "2SI": ["assets/vignettes.js", "assets/dessins.js", "contenu/seconde-si.js", "@flash"],
     "1SI": ["assets/vignettes.js", "assets/dessins.js", "contenu/illus-1si.js", "contenu/1si-s1a.js", "contenu/1si-s1b.js", "contenu/1si-s2-s6.js", "contenu/1si-s3.js", "contenu/1si-s4-s5.js"],

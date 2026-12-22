@@ -487,7 +487,7 @@ window.SIP = window.SIP || {};
     "tsi-sumo-adherence": "sumo-pousse", "tsi-sumo-motorisation": "chaine-puissance", "tsi-sumo-demarrage": "sumo-demarrage", "tsi-sumo-commande": "sumo-capteurs",
     "bts1-mono": "mono", "bts1-slt": "slt", "bts2-tri": "tri", "bts2-mas": "mas", "bts1-sti-dimens": "dimens", "bts2-sti-levage": "levage", "bts1-adm-fmd": "maintenance", "bts2-adm-diagnostic": "diagnostic", "bts-cine3s": "cine3s",
     "protections": "e4-protections", "bilan-puissances": "e4-bilan", "fluides": "e4-fluides", "economie-normes": "e4-economie", "regulation-automatisme": "e4-regulation", "cables": "e4-cables", "transformateur": "e4-transfo", "secours-asi": "e4-secours",
-    "mecanique": "e4-mecanique", "rendement-energie": "ener-rendement", "compensation": "e4-compensation", "thermique-environnement": "e4-thermique", "harmoniques": "e4-harmoniques", "moteurs": "mas", "chaine-energetique": "chaine-puissance", "variateurs": "e4-variateurs",
+    "mecanique": "e4-mecanique", "rendement-energie": "ener-rendement", "compensation": "e4-compensation", "thermique-environnement": "e4-thermique", "harmoniques": "e4-harmoniques", "moteurs": "mas", "chaine-energetique": "chaine-puissance", "chaine-energie": "chaine-puissance", "variateurs": "e4-variateurs",
     "et-dim": "dimens", "et-pompe": "e4-fluides", "et-prot": "slt", "et-eco": "e4-economie", "et-reg": "e4-regulation", "et-poste": "e4-transfo", "et-secours": "e4-secours", "et-moteur": "levage", "et-qualite": "e4-harmoniques",
     "et-an-marilyn": "s-marilyn", "et-an-beauval": "s-beauval", "et-an-stratus": "s-stratus", "et-an-cogeneration": "s-cogeneration", "et-an-microcentrale": "s-microcentrale", "et-an-telesiege": "s-telesiege", "et-an-aerosol": "s-aerosol",
     "2026-marilyn": "s-marilyn", "2025-beauval": "s-beauval", "2024-stratus": "s-stratus", "2023-cogeneration": "s-cogeneration", "2023nc-microcentrale": "s-microcentrale", "2022nc-telesiege": "s-telesiege", "2022-aerosol": "s-aerosol",
@@ -512,7 +512,7 @@ window.SIP = window.SIP || {};
   vignette.liste = () => Object.keys(V);
   vignette.alias = () => Object.keys(ALIAS);
   // la boîte à outils, pour des images qui vivent dans un autre fichier (contenu/illus-anglais.js) : ajouter("nom", couleur, () => dessin)
-  vignette.outils = { n, R, C, E, L, P, PL, PG, T, G, F, AR, fonction, sol, ombre, nuage, soleil, fare, voiture, engrenage, moteur, reducteur, poids, eclair, batterie, panneau, pylone, transfo, disj, contacteur, api, variateur, armoire, coffret, multimetre, terre, groupe, ampoule, pompe, fenetre, portable, ecran, telephone, axes, carre, ondes, coche, cuve, tuyau, goutte, thermometre, feuille, loupe, chrono, cible, cle, perso, casque, bloc, bobine, contactNO, contactNF, carte };
+  vignette.outils = { n, R, C, E, L, P, PL, PG, T, G, F, AR, fonction, sol, ombre, nuage, soleil, fare, voiture, engrenage, moteur, reducteur, poids, eclair, batterie, panneau, pylone, transfo, disj, contacteur, api, variateur, armoire, coffret, multimetre, terre, groupe, ampoule, pompe, fenetre, portable, ecran, telephone, axes, carre, ondes, coche, cuve, tuyau, goutte, flamme, thermometre, feuille, loupe, chrono, cible, cle, perso, casque, bloc, bobine, contactNO, contactNF, carte };
   vignette.ajouter = (id, c, f) => { V[id] = [c, f]; };
   SIP.vignette = vignette;
   SIP.scene = (id, o = {}) => { const e = S[id]; return e ? svg(e[0], e[1], o.c || e[2], e[3](), " scene" + (o.k ? " " + o.k : ""), o.par || "") : ""; };

@@ -337,30 +337,35 @@
     { id: "U52", nom: "Conduite de projet, de chantier", sous: "CCF" },
     { id: "U6", code: "U61 et U62", nom: "Projet", sous: "U61 : conception, étude détaillée. U62 : réalisation, mise en service" }
   ];
-  const uniteModule = (m) => (/option adm|systèmes du labo/i.test(m.sequence || "") ? "U51" : "U4");
+  const uniteModule = (m) => m.unite || (/option adm|systèmes du labo/i.test(m.sequence || "") ? "U51" : "U4");          // m.unite : l'épreuve écrite dans le module
   function tableauBTS(s, hist, modules) {
     const bts2 = /^BTS2/.test(s.niveau), opt = optionDe(s.niveau);
-    const T = { U4: [], U51: [outilStation(s), outilSalle(s), outilHarmotris(s), outilMonteCharge(s), outilDepannages(s)], U52: [], U6: [] }, Q = { U4: [], U51: [], U52: [], U6: [] };
+    const T = { U4: [], U51: [outilStation, outilSalle, outilHarmotris, outilMonteCharge, outilDepannages].map((f) => f(s, hist)), U52: [], U6: [] }, Q = { U4: [], U51: [], U52: [], U6: [] };
     if (bts2) { T.U4.push(outilPronostic(), outilE4(hist), outilDevoirs(hist), outilDocsU4()); T.U52.push(outilPlanning()); T.U6.push(outilProjet()); }
-    if (bts2) T.U6.push(...outilsOral(), outilSchemas(s, true));   // le carnet, l'oral et l'anglais du projet, puis les défis des projets, sous U61 et U62
+    else T.U4.push(outilBasesE4(hist), outilDocsU4());
+    if (bts2) T.U6.push(...outilsOral(), outilSchemas(s, true, hist));   // le carnet, l'oral et l'anglais du projet, puis les défis des projets, sous U61 et U62
     modules.forEach((m) => Q[uniteModule(m)].push(m));
     let h = "";
     // l'atelier schémas tout en haut, au même niveau que les épreuves (3 décembre, demande d'Olivier) : il sert à toutes, en BTS 1
     // comme en BTS 2 ; c'est dans les épreuves qu'on voit la différence (U51 : les systèmes du labo et les dépannages ; U61 et U62 : les défis projets)
-    const n = defisSchemas(s), tot = +localStorage.getItem("schemas:nbdefis") || 48;
+    const n = defisSchemas(s, hist), tot = +localStorage.getItem("schemas:nbdefis") || 48;
     h += `<div class="images"><a class="image large" href="entrainements/schemas.html"><span class="image-d">${SIP.decor ? SIP.decor.scene("schema") : ""}</span><span class="image-t"><b>Schéma simu</b>
         <span class="discret">Dessine un schéma de commande ou de puissance, câble l'automate, puis appuie sur Simuler. Il sert pour toutes tes épreuves : exemples, défis notés et dépannages.</span>
         <span class="suite">${n ? `${n} défi${n > 1 ? "s" : ""} réussi${n > 1 ? "s" : ""} sur ${tot} : continuer` : "Ouvrir l'atelier"}</span></span></a></div>
       <h2>Tes épreuves <span class="discret">${bts2 ? "BTS 2" : "BTS 1"}, option ${opt}</span></h2>`;
+    const reussies = (ms) => ms.filter((m) => hist.some((x) => x.module === m.id && sur20(x.score, x.score_max) >= 16)).length;
+    let regle = true;                                      // la règle des séries se dit une fois, au premier bloc
     UNITES_BTS.forEach((U) => {
-      const t = T[U.id].filter(Boolean), q = Q[U.id];
+      const t = T[U.id].filter(Boolean), q = Q[U.id], nr = q.length ? reussies(q) : 0;
       if (!t.length && !q.length) return;
       h += `<section class="unite-bts"><div class="unite-tete"><h3 class="unite-titre"><span class="unite-code">${U.code || U.id}</span> ${U.nom} <span class="discret">${U.sous}</span></h3></div><div>
         ${t.length ? `<div class="outils">${t.join("")}</div>` : ""}
-        ${q.length ? `<h4 class="outils-titre">Questions de cours <span class="discret">dix questions, −${SIP.PENALITE} points par erreur</span></h4>${lignesCours(q, hist)}` : ""}</div></section>`;
+        ${q.length ? `<h4 class="outils-titre">Questions de cours${regle ? ` <span class="discret">dix questions, −${SIP.PENALITE} points par erreur</span>` : ""}${nr ? `<span class="outils-n">${nr} sur ${q.length} à 16 ou plus</span>` : ""}</h4>${lignesCours(q, hist)}` : ""}</div></section>`;
+      if (q.length) regle = false;
     });
     const rev = modulesRevision(s.niveau);
-    if (bts2 && rev.length) h += `<section class="unite-bts"><div class="unite-tete"><h3 class="unite-titre">Revoir la première année <span class="discret">les bases qui retombent en BTS 2</span></h3></div><div>${lignesCours(rev, hist)}</div></section>`;
+    if (bts2 && rev.length) h += `<section class="unite-bts"><div class="unite-tete"><h3 class="unite-titre">Revoir la première année <span class="discret">les bases qui retombent en BTS 2</span></h3></div>
+      <details class="revoir"${rev.some((m) => hist.some((x) => x.module === m.id)) ? " open" : ""}><summary><b>${rev.length} séries de questions</b><span class="discret">${rev.map((m) => (m.court || m.titre).split(" : ")[0]).slice(0, 4).join(", ")}…</span></summary>${lignesCours(rev, hist)}</details></section>`;
     return h;
   }
   function lignesCours(ms, hist) {
@@ -370,14 +375,20 @@
       return `<a class="qc-l${v ? " a-img" : ""}" href="#/module/${m.id}" title="${esc(m.description || "")}">${v || rond}<span class="qc-t"><b>${esc(m.titre)}</b><span class="discret">${esc(m.description || "")}</span></span>${v ? rond : ""}</a>`;
     }).join("")}</div>`;
   }
-  // les défis réussis de l'atelier schémas restent dans le navigateur de l'élève (clé schemas:progres:<nom>, écrite par entrainements/schemas/editeur.js)
-  function defisSchemas(s) { try { return Object.keys(JSON.parse(localStorage.getItem("schemas:progres:" + ((s && s.nom) || "local"))) || {}).length; } catch (e) { return 0; } }
-  function outilSchemas(s, projets) {
-    const n = defisSchemas(s), tot = +localStorage.getItem("schemas:nbdefis") || 48;   // l'atelier écrit le vrai nombre à sa première ouverture ; 48 défis le 4 décembre
+  // Schéma simu : ce que l'élève a réussi, lu dans son compte (donc sur tous ses appareils) et dans ce navigateur (clés écrites par
+  // entrainements/schemas/editeur.js : un résultat pas encore envoyé compte aussi). quoi : "defi" ou "dep" ; rend { identifiant: 1 }
+  function simuReussis(s, hist, quoi) {
+    const P = {}, re = new RegExp("^schemas-" + quoi + "-(.+)$");
+    try { Object.keys(JSON.parse(localStorage.getItem((quoi === "dep" ? "schemas:depannage:" : "schemas:progres:") + ((s && s.nom) || "local"))) || {}).forEach((k) => { P[k] = 1; }); } catch (e) { /* stockage indisponible */ }
+    (hist || []).forEach((h) => { const m = h.type === "externe" && h.score > 0 && re.exec(h.module || ""); if (m) P[m[1]] = 1; });          // 0 : panne abandonnée
+    return P;
+  }
+  const defisSchemas = (s, hist) => Object.keys(simuReussis(s, hist, "defi")).length;
+  function outilSchemas(s, projets, hist) {
+    const n = defisSchemas(s, hist), tot = +localStorage.getItem("schemas:nbdefis") || 48;   // l'atelier écrit le vrai nombre à sa première ouverture ; 48 défis le 4 décembre
     if (projets) {   // BTS 2, sous U61 et U62 : les défis du parcours « Projets BTS » (sa liste est gardée par l'atelier : schemas:parcours)
       let L = []; try { L = ((JSON.parse(localStorage.getItem("schemas:parcours")) || []).find((x) => x[0] === "projets") || [])[1] || []; } catch (e) { L = []; }
-      let P = {}; try { P = JSON.parse(localStorage.getItem("schemas:progres:" + ((s && s.nom) || "local"))) || {}; } catch (e) { P = {}; }
-      const k = L.filter((id) => P[id]).length;
+      const P = simuReussis(s, hist, "defi"), k = L.filter((id) => P[id]).length;
       return tuileOutil({ href: "entrainements/schemas.html#defis=projets", vg: "schemas-projets", ic: "schema", t: "t-elec", sur: "Schéma simu · défis projets", titre: "Schémas des projets",
         sous: "Télégestion, éclairage, injection, arrosage, silo : câbler, programmer, simuler.", info: L.length ? `${k} / ${L.length} défis projets réussis` : n ? `${n} / ${tot} défis réussis` : "", etat: L.length && k >= L.length ? "fait" : "" });
     }
@@ -385,37 +396,37 @@
       info: n ? `${n} / ${tot} défis réussis` : "exemples, défis, dépannages", etat: n >= tot ? "fait" : "" });
   }
   // U51 : les dépannages de l'atelier schémas (une panne cachée dans un schéma qui marchait ; progression : schemas:depannage:<nom>)
-  function outilDepannages(s) {
-    let n = 0; try { n = Object.keys(JSON.parse(localStorage.getItem("schemas:depannage:" + ((s && s.nom) || "local"))) || {}).length; } catch (e) { n = 0; }
+  function outilDepannages(s, hist) {
+    const n = Object.keys(simuReussis(s, hist, "dep")).length;
     const tot = +localStorage.getItem("schemas:nbdep") || 0;
     return tuileOutil({ href: "entrainements/schemas.html#depannages", vg: "panne", ic: "panne", t: "t-elec", sur: "Schéma simu · dépannages", titre: "Trouver la panne",
       sous: "Un schéma qui marchait, une panne cachée : essais, voltmètre, consignation.", info: n ? `${n}${tot ? " / " + tot : ""} dépannage${n > 1 ? "s" : ""} réussi${n > 1 ? "s" : ""}` : "", etat: tot && n >= tot ? "fait" : "" });
   }
   // U51 : la station de pompage du labo (SPBE-C, platine Zelio), redessinée dans l'atelier schémas : on la fait tourner, puis on
   // trouve la panne cachée, comme au CCF (dépannage p6-spbe ; réussi : clé schemas:depannage:<nom>)
-  function outilStation(s) {
-    let ok = false; try { ok = !!(JSON.parse(localStorage.getItem("schemas:depannage:" + ((s && s.nom) || "local"))) || {})["p6-spbe"]; } catch (e) { ok = false; }
+  function outilStation(s, hist) {
+    const ok = !!simuReussis(s, hist, "dep")["p6-spbe"];
     return tuileOutil({ href: "entrainements/schemas.html#depannage=p6-spbe", vg: "station", ic: "station", t: "t-elec", sur: "Schéma simu · système du labo", titre: "Station de pompage",
       sous: "La platine Zelio de la SPBE-C : fais-la tourner, puis trouve la panne.", info: ok ? "Panne trouvée" : "", etat: ok ? "fait" : "" });
   }
   // U51 : le Ciné 3S, la salle de spectacle du labo (Specta-Simul 3SA, automate TSX 37), redessinée de la même façon : l'éclairage
   // par gradateur, l'extraction deux vitesses dans un îlot IT, le chauffage, le désenfumage et le BAES, le pupitre ; puis la panne cachée (dépannage p7-3sa)
-  function outilSalle(s) {
-    let ok = false; try { ok = !!(JSON.parse(localStorage.getItem("schemas:depannage:" + ((s && s.nom) || "local"))) || {})["p7-3sa"]; } catch (e) { ok = false; }
+  function outilSalle(s, hist) {
+    const ok = !!simuReussis(s, hist, "dep")["p7-3sa"];
     return tuileOutil({ href: "entrainements/schemas.html#depannage=p7-3sa", vg: "cine3s", ic: "salle", t: "t-elec", sur: "Schéma simu · système du labo", titre: "Ciné 3S",
       sous: "La salle de spectacle du labo : éclairage, chauffage, désenfumage, puis la panne.", info: ok ? "Panne trouvée" : "", etat: ok ? "fait" : "" });
   }
   // U51 : le banc Harmotris du labo (harmoniques, filtres), redessiné de la même façon : les éclairages et le variateur qui polluent,
   // la self, les filtres accordés, le transformateur Dyn11, l'analyseur de réseau sur les points de mesure ; puis la panne cachée (p8-harmotris)
-  function outilHarmotris(s) {
-    let ok = false; try { ok = !!(JSON.parse(localStorage.getItem("schemas:depannage:" + ((s && s.nom) || "local"))) || {})["p8-harmotris"]; } catch (e) { ok = false; }
+  function outilHarmotris(s, hist) {
+    const ok = !!simuReussis(s, hist, "dep")["p8-harmotris"];
     return tuileOutil({ href: "entrainements/schemas.html#depannage=p8-harmotris", vg: "harmotris", ic: "harmo", t: "t-elec", sur: "Schéma simu · système du labo", titre: "Banc Harmotris",
       sous: "Mesure les harmoniques à l'analyseur, filtre-les, puis trouve la panne.", info: ok ? "Panne trouvée" : "", etat: ok ? "fait" : "" });
   }
   // U51 : le monte-charge du labo (DEC Industrie, automate Twido, ATV31), redessiné de la même façon : la ligne de sécurité, les deux
   // portes palières, le frein piloté par le variateur, le réglage de la vitesse et de la rampe ; puis la panne cachée (p9-mc-labo)
-  function outilMonteCharge(s) {
-    let ok = false; try { ok = !!(JSON.parse(localStorage.getItem("schemas:depannage:" + ((s && s.nom) || "local"))) || {})["p9-mc-labo"]; } catch (e) { ok = false; }
+  function outilMonteCharge(s, hist) {
+    const ok = !!simuReussis(s, hist, "dep")["p9-mc-labo"];
     return tuileOutil({ href: "entrainements/schemas.html#depannage=p9-mc-labo", vg: "monte-charge", ic: "monte", t: "t-elec", sur: "Schéma simu · système du labo", titre: "Monte-charge",
       sous: "Automate Twido et variateur : fais-le monter, descendre, puis trouve la panne.", info: ok ? "Panne trouvée" : "", etat: ok ? "fait" : "" });
   }
@@ -430,6 +441,13 @@
       ["oral", "20 minutes chrono", "Soutenance blanche", "Ton exposé partie par partie, puis les questions du jury."],
       ["anglais", "compétence C4", "Anglais du projet", "Les mots de l'armoire et les phrases à dire au client, à lire et à écouter."]]
       .map(([k, sur, titre, sous]) => tuileOutil({ href: "entrainements/bts-projets.html#/" + k, vg: k === "oral" ? "soutenance" : k, ic: "projet", sur, titre, sous }));
+  }
+  // BTS 1, U4 : les séries de base de l'épreuve (entrainements/bts-e4.html#/series, mode E4.BASES) ; les notions validées à 16 / 20
+  function outilBasesE4(hist) {
+    const M = {}; hist.forEach((h) => { const m = h.type === "externe" && /^e4-serie-([a-z-]+)$/.exec(h.module || ""); if (m) M[m[1]] = Math.max(M[m[1]] || 0, sur20(h.score, h.score_max)); });
+    const n = Object.values(M).filter((x) => x >= 16).length, k = Object.keys(M).length;
+    return tuileOutil({ href: "entrainements/bts-e4.html#/series", vg: "e4-series", ic: "e4", sur: "épreuve E4 · U4", titre: "Les bases de l'E4",
+      sous: "Onze notions : trouver la donnée dans un document, appliquer une relation.", info: k ? `${n} notion${n > 1 ? "s" : ""} validée${n > 1 ? "s" : ""} sur 11` : "", etat: n >= 11 ? "fait" : "" });
   }
   // U4 : ce qui peut tomber (entrainements/bts-e4.html#/pronostic) : la probabilité de chaque notion, et l'entraînement ciblé
   function outilPronostic() {
@@ -837,7 +855,7 @@
       ${nbFiches ? `<a class="carte tuile" href="#/methode">${vue("methode")}
         <div class="discret">Réussir l'écrit</div><div class="grand">${nbFiches}<small> fiches</small></div>
         <div class="discret">Calculer, conclure, gérer ton temps.</div></a>` : ""}
-      ${(() => { const n = defisSchemas(SIP.session.get()); return `<a class="carte tuile" href="entrainements/schemas.html">${vue("schema-simu")}
+      ${(() => { const n = defisSchemas(SIP.session.get(), hist); return `<a class="carte tuile" href="entrainements/schemas.html">${vue("schema-simu")}
         <div class="discret">Schéma simu</div><div class="grand">${n ? `${n}<small> défi${n > 1 ? "s" : ""}</small>` : "Simuler"}</div>
         <div class="discret">Dessiner un schéma électrique et le simuler : contacteurs, relais, moteur.</div></a>`; })()}
     </div>`;

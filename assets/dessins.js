@@ -9,7 +9,8 @@
    (vieille page gardée en mémoire), la question s'affiche sans dessin au lieu de planter.
    ===================================================================== */
 (function () {
-  const B = "#1d3f7a", R = "#b42318", V = "#146c43", O = "#f08c00", GRIS = "#c9d6e8";
+  // les couleurs des dessins : des variables de assets/style.css (--d-b…), plus claires en mode nuit ; à défaut, la couleur du jour
+  const B = "var(--d-b, #1d3f7a)", R = "var(--d-r, #b42318)", V = "var(--d-v, #146c43)", O = "var(--d-o, #f08c00)", GRIS = "var(--d-g, #c9d6e8)", AM = "var(--d-a, #8a5a00)";
   const svg = (w, h, alt, max) => `<svg viewBox="0 0 ${w} ${h}" style="max-width:${max || Math.round(w * 1.2)}px;width:100%;display:block;margin:6px 0" role="img" aria-label="${String(alt).replace(/<[^>]+>/g, "").replace(/_/g, "").replace(/"/g, "&quot;")}">`;
   // texte ; un « ? » le met en rouge et en gras (c'est ce qu'on cherche)
   const ind = (s) => String(s).replace(/_([A-Za-z0-9Δéè]+[+−]?(?:\/[A-Za-z0-9]+)?)/g, '<tspan dy="3" font-size="75%">$1</tspan><tspan dy="-3">\u200b</tspan>');   // « R_A » : le A en indice ; « A_2/1 » : le 2/1 en indice ; « V_e+ » : le e+ en indice ; « J_éq »
@@ -23,15 +24,15 @@
   // cote : un trait fin entre deux butées
   const cote = (x1, y1, x2, y2, o = {}) => { const c = { c: o.c, w: 1 }; return l(x1, y1, x2, y2, c) + (Math.abs(x2 - x1) < 0.5 ? l(x1 - 4, y1, x1 + 4, y1, c) + l(x2 - 4, y2, x2 + 4, y2, c) : l(x1, y1 - 4, x1, y1 + 4, c) + l(x2, y2 - 4, x2, y2 + 4, c)); };
   // appareil de mesure : un rond, sa lettre, et ce qu'il affiche à côté
-  const app = (x, y, lettre, o = {}) => rond(x, y, 11, { f: "#fff", w: 1.5 }) + `<text x="${x}" y="${y + 4}" font-size="11" font-weight="700" fill="#15202b" text-anchor="middle">${lettre}</text>`;
+  const app = (x, y, lettre, o = {}) => rond(x, y, 11, { f: "var(--d-w, #fff)", w: 1.5 }) + `<text x="${x}" y="${y + 4}" font-size="11" font-weight="700" fill="var(--d-i, #15202b)" text-anchor="middle">${lettre}</text>`;
   const terre = (x, y) => l(x - 10, y, x + 10, y, { w: 2 }) + l(x - 6, y + 4, x + 6, y + 4, { w: 1.5 }) + l(x - 2.5, y + 8, x + 2.5, y + 8, { w: 1.5 });
-  const horloge = (x, y, r) => rond(x, y, r, { f: "#fff", w: 1.8 }) + `<path d="M${x} ${y - r * 0.62} V${y} l${r * 0.42} ${r * 0.28}" fill="none" stroke="#15202b" stroke-width="1.8" stroke-linecap="round"/>`;
+  const horloge = (x, y, r) => rond(x, y, r, { f: "var(--d-w, #fff)", w: 1.8 }) + `<path d="M${x} ${y - r * 0.62} V${y} l${r * 0.42} ${r * 0.28}" fill="none" stroke="var(--d-i, #15202b)" stroke-width="1.8" stroke-linecap="round"/>`;
   const D = {};
 
   /* ---------- Seconde SI : le robot et ses composants ----------
      ici = le composant mis en couleur ; ordres = la flèche des ordres est nommée. Les noms des fonctions ne sont pas écrits : c'est la question. */
   D.robot = (o = {}) => { const C = { capteur: [14, 30, 92, ["capteur", "à ultrasons"]], carte: [150, 30, 92, ["carte", "micro:bit"]], ecran: [286, 30, 92, ["écran LCD"]], batterie: [14, 104, 74, ["batterie"]], pont: [116, 104, 74, ["pont en H"]], moteur: [218, 104, 74, ["moteur"]], reducteur: [320, 104, 74, ["réducteur"]] };
-    const boite = (k) => { const [x, y, w, L] = C[k], ici = o.ici === k; return bo(x, y, w, 38, { f: ici ? O : GRIS, fo: ici ? 0.75 : 0.4, w: ici ? 2.6 : 1.5, c: ici ? "#15202b" : undefined }) + L.map((s, i) => `<text x="${x + w / 2}" y="${y + (L.length === 1 ? 24 : 16 + i * 14)}" font-size="12" font-weight="${ici ? 700 : 400}" fill="${ici ? "#15202b" : "currentColor"}" text-anchor="middle">${s}</text>`).join(""); };
+    const boite = (k) => { const [x, y, w, L] = C[k], ici = o.ici === k; return bo(x, y, w, 38, { f: ici ? O : GRIS, fo: ici ? 0.75 : 0.4, w: ici ? 2.6 : 1.5, c: ici ? "var(--d-i, #15202b)" : undefined }) + L.map((s, i) => `<text x="${x + w / 2}" y="${y + (L.length === 1 ? 24 : 16 + i * 14)}" font-size="12" font-weight="${ici ? 700 : 400}" fill="${ici ? "#15202b" : "currentColor"}" text-anchor="middle">${s}</text>`).join(""); };
     const roue = o.ici === "roue";
     return svg(470, 176, "Un robot roulant et ses composants : capteur à ultrasons, carte micro:bit et écran LCD reliés par des traits fins ; batterie, pont en H, moteur, réducteur et roue reliés par des traits épais." + (o.ici ? " Le composant de la question est en orange." : ""), 520) +
       fl(106, 49, 148, 49, { c: B, w: 1.3 }) + fl(242, 49, 284, 49, { c: B, w: 1.3 }) + fl(170, 68, 158, 102, { c: B, w: 1.3 }) + (o.ordres ? t(174, 90, "les ordres", { t: 11.5, c: B, g: 1 }) : "") +
@@ -42,7 +43,7 @@
   /* ---------- Seconde SI : puissance, énergie, rendement ---------- */
   // Une pile (ou une batterie) alimente un appareil : U à côté de la pile, I sur le fil, la puissance dans l'appareil. o.secteur : une prise du secteur (~) à la place de la pile.
   D.pileAppareil = (o) => svg(350, 112, `Une source de tension alimente ${o.nom}. ${o.U}. ${o.I}. ${o.P}.`, 400) +
-    (o.secteur ? che("M44 38 V22 H262 V34 M44 66 V90 H262 V78") + rond(44, 52, 14, { f: "#fff" }) + `<path d="M36 52 q4 -8 8 0 t8 0" fill="none" stroke="#15202b" stroke-width="1.6"/>` : che("M44 44 V22 H262 V34 M44 60 V90 H262 V78") + l(30, 44, 58, 44, { w: 1.5 }) + l(37, 60, 51, 60, { w: 4 }) + t(22, 41, "+", { t: 12, g: 1 })) + t(64, 57, o.U, { g: 1 }) +
+    (o.secteur ? che("M44 38 V22 H262 V34 M44 66 V90 H262 V78") + rond(44, 52, 14, { f: "var(--d-w, #fff)" }) + `<path d="M36 52 q4 -8 8 0 t8 0" fill="none" stroke="var(--d-i, #15202b)" stroke-width="1.6"/>` : che("M44 44 V22 H262 V34 M44 60 V90 H262 V78") + l(30, 44, 58, 44, { w: 1.5 }) + l(37, 60, 51, 60, { w: 4 }) + t(22, 41, "+", { t: 12, g: 1 })) + t(64, 57, o.U, { g: 1 }) +
     fl(132, 22, 160, 22, { c: B, w: 2 }) + t(146, 13, o.I, { a: "middle", c: /\?/.test(o.I) ? undefined : B, g: 1 }) +
     bo(214, 34, 96, 44, { f: GRIS, fo: 0.45 }) + t(262, 52, o.nom, { a: "middle" }) + t(262, 68, o.P, { a: "middle", g: 1 }) + `</svg>`;
   // Un appareil, une durée, une énergie : appareil × horloge = énergie.
@@ -51,11 +52,11 @@
     horloge(172, 40, 20) + t(172, 78, "pendant " + o.t, { a: "middle", g: 1 }) + t(216, 49, "=", { t: 16, a: "middle", g: 1 }) + t(232, 39, "énergie", {}) + t(232, 56, o.E, { g: 1, t: 12.5 }) + (o.note ? t(180, 93, o.note, { t: 9.5, a: "middle" }) : "") + `</svg>`;
   // Une batterie alimente un appareil : combien de temps ?
   D.autonomie = (o) => svg(360, 92, `Une batterie de ${o.E} alimente ${o.nom} qui consomme ${o.P}. Durée : ${o.t}.`, 410) +
-    bo(12, 24, 96, 44, { f: "#fff3bf", fo: 0.9 }) + bo(108, 38, 7, 16, { f: "currentColor", r: 1 }) + `<text x="60" y="42" font-size="11" fill="#15202b" text-anchor="middle">batterie</text><text x="60" y="58" font-size="11" font-weight="700" fill="#15202b" text-anchor="middle">${o.E}</text>` +
+    bo(12, 24, 96, 44, { f: "var(--d-j, #fff3bf)", fo: 0.9 }) + bo(108, 38, 7, 16, { f: "currentColor", r: 1 }) + `<text x="60" y="42" font-size="11" fill="var(--d-i, #15202b)" text-anchor="middle">batterie</text><text x="60" y="58" font-size="11" font-weight="700" fill="var(--d-i, #15202b)" text-anchor="middle">${o.E}</text>` +
     fl(120, 46, 158, 46, { c: O, w: 4, k: 10 }) + bo(162, 24, 96, 44, { f: GRIS, fo: 0.45 }) + t(210, 42, o.nom, { a: "middle" }) + t(210, 58, o.P, { a: "middle", g: 1 }) + horloge(300, 40, 19) + t(300, 78, o.t, { a: "middle", g: 1, t: 12 }) + `</svg>`;
   // L'étiquette d'une batterie, telle qu'elle est imprimée.
   D.etiquetteBatterie = (o) => svg(330, 84, `Une batterie. Sur son étiquette : ${o.U}, ${o.Q}. Énergie stockée : ${o.E}.`, 380) +
-    bo(12, 16, 150, 52, { f: "#fff3bf", fo: 0.9, w: 2 }) + bo(162, 32, 8, 20, { f: "currentColor", r: 1 }) + `<text x="87" y="38" font-size="13" font-weight="700" fill="#15202b" text-anchor="middle">${o.U}</text><text x="87" y="57" font-size="13" font-weight="700" fill="#15202b" text-anchor="middle">${o.Q}</text>` +
+    bo(12, 16, 150, 52, { f: "var(--d-j, #fff3bf)", fo: 0.9, w: 2 }) + bo(162, 32, 8, 20, { f: "currentColor", r: 1 }) + `<text x="87" y="38" font-size="13" font-weight="700" fill="var(--d-i, #15202b)" text-anchor="middle">${o.U}</text><text x="87" y="57" font-size="13" font-weight="700" fill="var(--d-i, #15202b)" text-anchor="middle">${o.Q}</text>` +
     t(87, 80, "l'étiquette de la batterie", { t: 9, a: "middle" }) + t(192, 40, "énergie stockée", {}) + t(192, 58, o.E, { g: 1, t: 12.5 }) + `</svg>`;
   // Le bilan d'un moteur : ce qu'il absorbe, ce qu'il rend d'utile, ce qu'il perd.
   D.rendement = (o) => svg(390, 124, `Un ${o.nom || "moteur"} : une puissance absorbée${o.Pa ? " (" + o.Pa + ")" : ""}, une puissance utile${o.Pu ? " (" + o.Pu + ")" : ""}.${o.eta ? " " + o.eta + "." : ""} Le reste est perdu en chaleur.`, 440) +
@@ -78,12 +79,12 @@
   // Le triangle des puissances : P à plat, Q debout, S en travers. Chaque côté porte son texte.
   D.triangle = (o) => svg(350, 150, `Le triangle des puissances. ${[o.P, o.Q, o.S, o.phi].filter(Boolean).join(". ")}.`, 400) +
     che("M40 118 H240 V34 Z", { f: GRIS, fo: 0.3, w: 1 }) + l(40, 118, 240, 118, { c: B, w: 3 }) + l(240, 118, 240, 34, { c: O, w: 3 }) + l(40, 118, 240, 34, { w: 3 }) + che("M82 118 A42 42 0 0 0 78.7 101.7", { w: 1.2 }) + che("M228 118 V106 H240", { w: 1 }) +
-    t(92, 112, o.phi || "φ", { t: 11 }) + t(140, 138, o.P, { a: "middle", g: 1, c: /\?/.test(o.P) ? undefined : B }) + t(250, 80, o.Q, { g: 1, c: /\?/.test(o.Q) ? undefined : "#8a5a00" }) + t(132, 66, o.S, { a: "end", g: 1 }) + `</svg>`;
+    t(92, 112, o.phi || "φ", { t: 11 }) + t(140, 138, o.P, { a: "middle", g: 1, c: /\?/.test(o.P) ? undefined : B }) + t(250, 80, o.Q, { g: 1, c: /\?/.test(o.Q) ? undefined : AM }) + t(132, 66, o.S, { a: "end", g: 1 }) + `</svg>`;
   // Relever le facteur de puissance : même P, l'angle se ferme, le condensateur fournit la différence de Q. Dessin à l'échelle (c1, c2 : cos φ avant et après).
   D.releve = (o) => { const t1 = Math.tan(Math.acos(o.c1)), t2 = Math.tan(Math.acos(o.c2)), b = Math.min(170, 100 / t1), x0 = 30, x1 = +(x0 + b).toFixed(1), y0 = 126, y1 = +(y0 - b * t1).toFixed(1), y2 = +(y0 - b * t2).toFixed(1);
     return svg(390, 172, `Relèvement du facteur de puissance. ${o.P}. Avant : cos φ = ${SIP.nb(o.c1)}. Après : cos φ = ${SIP.nb(o.c2)}. ${o.reseau}. La puissance réactive que doit fournir le condensateur est à calculer.`, 440) +
       l(x0, y0, x1, y0, { c: B, w: 3 }) + l(x0, y0, x1, y1, { w: 1.6, d: "5 4" }) + l(x0, y0, x1, y2, { w: 2.4 }) + l(x1, y0, x1, y2, { c: O, w: 3 }) + l(x1, y2, x1, y1, { c: R, w: 4 }) +
-      t((x0 + x1) / 2, y0 + 15, o.P, { a: "middle", g: 1, c: B }) + t(x1 + 9, (y1 + y2) / 2 + 4, "Q_C = ? (le condensateur)", {}) + t(x1 + 9, (y0 + y2) / 2 + 4, "Q après", { c: "#8a5a00" }) +
+      t((x0 + x1) / 2, y0 + 15, o.P, { a: "middle", g: 1, c: B }) + t(x1 + 9, (y1 + y2) / 2 + 4, "Q_C = ? (le condensateur)", {}) + t(x1 + 9, (y0 + y2) / 2 + 4, "Q après", { c: AM }) +
       l(30, 152, 56, 152, { w: 1.6, d: "5 4" }) + t(62, 156, "avant : cos φ = " + SIP.nb(o.c1), { g: 1 }) + l(30, 166, 56, 166, { w: 2.4 }) + t(62, 170, "après : cos φ = " + SIP.nb(o.c2), { g: 1 }) + t(382, 156, "réseau :", { a: "end", t: 10 }) + t(382, 170, o.reseau, { a: "end", g: 1 }) + `</svg>`; };
 
   /* ---------- BTS : schémas de liaison à la terre ----------
@@ -95,15 +96,15 @@
       che("M92 30 a5 5 0 0 1 0 10 a5 5 0 0 1 0 10 a5 5 0 0 1 0 10", { w: 2 }) + (o.U0 ? t(82, 49, o.U0, { a: "end", g: 1 }) : "") +
       l(92, 30, 356, 30) + t(362, 34, "L", { t: 10.5, g: 1 }) + l(92, 60, 356, 60, { c: c ? V : B, w: c ? 2 : 1.5 }) + t(362, 64, c ? "PEN" : "N", { t: 10.5, g: 1, c: c ? V : B }) + rond(92, 60, 3, { f: "currentColor" }) +
       // le neutre : à la terre (TT, TN) ou isolé, surveillé par le CPI (IT)
-      (it ? l(92, 60, 92, 112) + bo(72, 112, 40, 22, { f: "#fff" }) + `<text x="92" y="127" font-size="10.5" font-weight="700" fill="#15202b" text-anchor="middle">CPI</text>` + l(92, 134, 92, 184) + t(118, 121, "neutre isolé,", { t: 9.5 }) + t(118, 133, "surveillé par le CPI", { t: 9.5 })
-          : l(92, 60, 92, 118) + bo(84, 118, 16, 30, { f: "#fff", r: 1 }) + l(92, 148, 92, 184) + (o.RB ? t(106, 137, o.RB, { g: 1 }) : "")) + terre(92, 184) +
+      (it ? l(92, 60, 92, 112) + bo(72, 112, 40, 22, { f: "var(--d-w, #fff)" }) + `<text x="92" y="127" font-size="10.5" font-weight="700" fill="var(--d-i, #15202b)" text-anchor="middle">CPI</text>` + l(92, 134, 92, 184) + t(118, 121, "neutre isolé,", { t: 9.5 }) + t(118, 133, "surveillé par le CPI", { t: 9.5 })
+          : l(92, 60, 92, 118) + bo(84, 118, 16, 30, { f: "var(--d-w, #fff)", r: 1 }) + l(92, 148, 92, 184) + (o.RB ? t(106, 137, o.RB, { g: 1 }) : "")) + terre(92, 184) +
       // le récepteur (à droite) dans sa masse métallique ; le défaut va du récepteur à la masse
       l(304, 30, 304, 110) + l(330, 60, 330, 110, { c: c ? V : B }) + bo(258, 98, 92, 56, { w: 3, r: 6 }) + bo(290, 110, 52, 34, { f: GRIS, fo: 0.45, w: 1 }) + t(316, 131, "récepteur", { a: "middle", t: 9.5 }) + t(356, 150, "masse", { t: 9.5 }) +
       (o.defaut ? che("M290 118 l-12 6 l8 3 l-16 8 l-10 3", { c: R, w: 2.4 }) + t(252, 122, "défaut", { a: "end", c: R, g: 1, t: 10.5 }) : "") +
       // la masse : reliée à la terre (TT, IT) ou au conducteur de protection (TN)
       (tn ? (c ? che("M274 60 V98", { c: V, w: 2, d: "6 3" }) + rond(274, 60, 3, { f: V, c: V }) : che("M92 60 V82 H274 V98", { c: V, w: 2, d: "6 3" }) + t(176, 77, "PE", { t: 10.5, g: 1, c: V, a: "middle" }))
-          : l(304, 154, 304, 160) + bo(296, 160, 16, 20, { f: "#fff", r: 1 }) + l(304, 180, 304, 184) + terre(304, 184) + (o.RA ? t(318, 174, o.RA, { g: 1 }) : "")) +
-      (o.ddr ? bo(150, 22, 44, 46, { f: "#fff" }) + `<text x="172" y="49" font-size="10.5" font-weight="700" fill="#15202b" text-anchor="middle">DDR</text>` + t(172, 82, o.ddr, { a: "middle", g: 1 }) : "") +
+          : l(304, 154, 304, 160) + bo(296, 160, 16, 20, { f: "var(--d-w, #fff)", r: 1 }) + l(304, 180, 304, 184) + terre(304, 184) + (o.RA ? t(318, 174, o.RA, { g: 1 }) : "")) +
+      (o.ddr ? bo(150, 22, 44, 46, { f: "var(--d-w, #fff)" }) + `<text x="172" y="49" font-size="10.5" font-weight="700" fill="var(--d-i, #15202b)" text-anchor="middle">DDR</text>` + t(172, 82, o.ddr, { a: "middle", g: 1 }) : "") +
       // le chemin du courant de défaut
       (boucle ? fl(216, 30, 244, 30, { c: R, w: 2.4 }) + (o.Id ? t(230, 20, o.Id, { a: "middle", g: 1, c: /\?/.test(o.Id) ? undefined : R }) : "") +
         (tn ? (c ? fl(232, 60, 204, 60, { c: R, w: 2.4 }) : fl(232, 82, 204, 82, { c: R, w: 2.4 })) : che("M304 196 V204 H92 V196", { c: R, w: 1.6, d: "5 4" }) + fl(212, 204, 184, 204, { c: R, w: 2.4 }) + t(198, 199, "retour par la terre", { a: "middle", t: 9.5, c: R })) : "") +
@@ -123,35 +124,35 @@
       (o.W ? o.W.map((x, i) => app(160, Y[i], "W") + t(176, Y[i] - 7, x, { g: 1 })).join("") : "") +
       (ch.type === "rien" ? "" : ch.type === "boite" ? bo(286, 12, 114, 84, { f: GRIS, fo: 0.45 }) + (ch.L || []).map((x, i, T) => t(343, 58 - (T.length - 1) * 8 + i * 16, x, { a: "middle", g: i > 0 })).join("")
         : ch.type === "moteur" ? rond(336, 54, 37, { f: GRIS, fo: 0.45 }) + t(336, 52, "M", { a: "middle", g: 1, t: 15 }) + t(336, 68, "3 ~", { a: "middle", t: 11 }) + (o.bornes ? ["U", "V", "W"].map((x, i) => t(fin[i] - 6, Y[i] - 5, x, { a: "end", t: 10.5, g: 1 })).join("") : "") + (ch.L || []).map((x, i) => t(336, 108 + i * 14, x, { a: "middle", g: 1 })).join("")
-        : ch.type === "etoile" ? Y.map((y) => bo(270, y - 7, 48, 14, { f: "#fff", r: 1 }) + l(318, y, 350, y)).join("") + l(350, 26, 350, 82) + rond(350, 54, 3, { f: "currentColor" }) + t(294, 12, ch.R, { a: "middle", g: 1 }) + t(310, 99, "couplage étoile", { a: "middle", t: 9.5 })
-        : rond(270, 26, 3, { f: "currentColor" }) + rond(270, 54, 3, { f: "currentColor" }) + rond(270, 82, 3, { f: "currentColor" }) + l(270, 26, 270, 82) + bo(263, 31, 14, 18, { f: "#fff", r: 1 }) + bo(263, 59, 14, 18, { f: "#fff", r: 1 }) + che("M270 26 H326 V82 H270") + bo(319, 43, 14, 22, { f: "#fff", r: 1 }) + (ch.J ? fl(344, 40, 344, 68, { c: B, w: 2 }) + t(352, 58, ch.J, { g: 1 }) : "") + t(300, 98, "couplage triangle", { a: "middle", t: 9.5 })) + `</svg>`; };
+        : ch.type === "etoile" ? Y.map((y) => bo(270, y - 7, 48, 14, { f: "var(--d-w, #fff)", r: 1 }) + l(318, y, 350, y)).join("") + l(350, 26, 350, 82) + rond(350, 54, 3, { f: "currentColor" }) + t(294, 12, ch.R, { a: "middle", g: 1 }) + t(310, 99, "couplage étoile", { a: "middle", t: 9.5 })
+        : rond(270, 26, 3, { f: "currentColor" }) + rond(270, 54, 3, { f: "currentColor" }) + rond(270, 82, 3, { f: "currentColor" }) + l(270, 26, 270, 82) + bo(263, 31, 14, 18, { f: "var(--d-w, #fff)", r: 1 }) + bo(263, 59, 14, 18, { f: "var(--d-w, #fff)", r: 1 }) + che("M270 26 H326 V82 H270") + bo(319, 43, 14, 22, { f: "var(--d-w, #fff)", r: 1 }) + (ch.J ? fl(344, 40, 344, 68, { c: B, w: 2 }) + t(352, 58, ch.J, { g: 1 }) : "") + t(300, 98, "couplage triangle", { a: "middle", t: 9.5 })) + `</svg>`; };
   // La plaque signalétique d'un moteur : des cases [étiquette, valeur], trois par ligne.
   D.plaque = (o) => { const C = o.cases, lignes = Math.ceil(C.length / 3), h = 34 + lignes * 36 + 8;
-    return svg(366, h, `Plaque signalétique : ${C.map((x) => x[0] + " " + x[1]).join(" ; ")}.`, 420) + bo(3, 3, 360, h - 6, { f: "#e8ecef", fo: 0.9, w: 2, r: 8 }) + [[13, 13], [353, 13], [13, h - 13], [353, h - 13]].map((p) => rond(p[0], p[1], 3.2, { w: 1, f: "#fff" })).join("") +
-      `<text x="183" y="24" font-size="11.5" font-weight="700" fill="#15202b" text-anchor="middle" letter-spacing=".6">${o.titre || "MOTEUR ASYNCHRONE TRIPHASÉ"}</text>` +
-      C.map((x, i) => { const cx = 14 + (i % 3) * 114, cy = 34 + Math.floor(i / 3) * 36; return `<rect x="${cx}" y="${cy}" width="110" height="32" rx="2" fill="#fff" stroke="#15202b" stroke-width="1"/><text x="${cx + 5}" y="${cy + 11}" font-size="8.5" fill="#15202b">${x[0]}</text><text x="${cx + 55}" y="${cy + 26}" font-size="12.5" font-weight="700" fill="${/\?/.test(x[1]) ? R : "#15202b"}" text-anchor="middle">${x[1]}</text>`; }).join("") + `</svg>`; };
+    return svg(366, h, `Plaque signalétique : ${C.map((x) => x[0] + " " + x[1]).join(" ; ")}.`, 420) + bo(3, 3, 360, h - 6, { f: "var(--d-q, #e8ecef)", fo: 0.9, w: 2, r: 8 }) + [[13, 13], [353, 13], [13, h - 13], [353, h - 13]].map((p) => rond(p[0], p[1], 3.2, { w: 1, f: "var(--d-w, #fff)" })).join("") +
+      `<text x="183" y="24" font-size="11.5" font-weight="700" fill="var(--d-i, #15202b)" text-anchor="middle" letter-spacing=".6">${o.titre || "MOTEUR ASYNCHRONE TRIPHASÉ"}</text>` +
+      C.map((x, i) => { const cx = 14 + (i % 3) * 114, cy = 34 + Math.floor(i / 3) * 36; return `<rect x="${cx}" y="${cy}" width="110" height="32" rx="2" fill="var(--d-w, #fff)" stroke="var(--d-i, #15202b)" stroke-width="1"/><text x="${cx + 5}" y="${cy + 11}" font-size="8.5" fill="var(--d-i, #15202b)">${x[0]}</text><text x="${cx + 55}" y="${cy + 26}" font-size="12.5" font-weight="700" fill="${/\?/.test(x[1]) ? R : "var(--d-i, #15202b)"}" text-anchor="middle">${x[1]}</text>`; }).join("") + `</svg>`; };
   // Le stator vu de face : ses pôles nord et sud, alternés. On compte les paires.
   D.stator = (o) => { const n = o.poles, cx = 66, cy = 64, P = (r, a) => `${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`;
     return svg(360, 128, `Le stator d'un moteur asynchrone vu de face : ${n} pôles, nord et sud alternés. ${o.f}.`, 410) + rond(cx, cy, 54, { w: 2 }) +
       Array.from({ length: n }, (_, i) => { const a0 = (i / n) * 2 * Math.PI - Math.PI / 2 + 0.06, a1 = ((i + 1) / n) * 2 * Math.PI - Math.PI / 2 - 0.06, am = (a0 + a1) / 2, nord = i % 2 === 0;
-        return `<path d="M${P(50, a0)} A50 50 0 0 1 ${P(50, a1)} L${P(28, a1)} A28 28 0 0 0 ${P(28, a0)} Z" fill="${nord ? R : B}" fill-opacity=".8" stroke="none"/><text x="${(cx + 39 * Math.cos(am)).toFixed(1)}" y="${(cy + 39 * Math.sin(am) + 4).toFixed(1)}" font-size="${n > 6 ? 10 : 11.5}" font-weight="700" fill="#fff" text-anchor="middle">${nord ? "N" : "S"}</text>`; }).join("") + rond(cx, cy, 22, { f: GRIS, fo: 0.6 }) + t(cx, cy + 4, "rotor", { a: "middle", t: 9.5 }) +
+        return `<path d="M${P(50, a0)} A50 50 0 0 1 ${P(50, a1)} L${P(28, a1)} A28 28 0 0 0 ${P(28, a0)} Z" fill="${nord ? R : B}" fill-opacity=".8" stroke="none"/><text x="${(cx + 39 * Math.cos(am)).toFixed(1)}" y="${(cy + 39 * Math.sin(am) + 4).toFixed(1)}" font-size="${n > 6 ? 10 : 11.5}" font-weight="700" fill="var(--d-w, #fff)" text-anchor="middle">${nord ? "N" : "S"}</text>`; }).join("") + rond(cx, cy, 22, { f: GRIS, fo: 0.6 }) + t(cx, cy + 4, "rotor", { a: "middle", t: 9.5 }) +
       t(140, 44, "stator : " + n + " pôles", { g: 1, t: 12 }) + t(140, 61, "(nord et sud alternés)", { t: 10 }) + t(140, 84, "alimentation : " + o.f, { g: 1, t: 12 }) + t(140, 106, o.ns || "", { t: 12 }) + `</svg>`; };
   // Le champ tournant et le rotor : deux vitesses.
   D.tournant = (o) => svg(390, 128, `Un moteur asynchrone vu de face : le champ tournant du stator${o.ns ? ", " + o.ns : ""}, et le rotor${o.n ? ", " + o.n : ""}.${o.g ? " " + o.g + "." : ""}`, 440) +
     che("M66 12 A52 52 0 1 1 20.9 38", { c: B, w: 3, d: "7 4" }) + `<polygon points="20.9,38 22,52 32,42" fill="${B}" transform="rotate(-18 20.9 38)"/>` +
-    rond(66, 64, 30, { f: O, fo: 0.35, w: 2 }) + che("M66 44 A20 20 0 1 1 48.7 54", { c: "#8a5a00", w: 2.4 }) + `<polygon points="48.7,54 50,64 57,56" fill="#8a5a00" transform="rotate(-18 48.7 54)"/>` +
+    rond(66, 64, 30, { f: O, fo: 0.35, w: 2 }) + che("M66 44 A20 20 0 1 1 48.7 54", { c: AM, w: 2.4 }) + `<polygon points="48.7,54 50,64 57,56" fill=AM transform="rotate(-18 48.7 54)"/>` +
     l(140, 36, 166, 36, { c: B, w: 3, d: "7 4" }) + t(172, 34, "champ tournant du stator", {}) + (o.ns ? t(172, 50, o.ns, { g: 1, t: 12 }) : "") +
     bo(140, 68, 26, 12, { f: O, fo: 0.35 }) + t(172, 76, "rotor", {}) + (o.n ? t(172, 92, o.n, { g: 1, t: 12 }) : "") + (o.g ? t(140, 116, o.g, { g: 1, t: 12 }) : "") + `</svg>`;
   // L'arbre des puissances du moteur asynchrone : ce qui entre, ce qui passe au rotor, ce qui sort, et les pertes en chemin.
   D.bilanMAS = (o) => svg(400, 140, `Le bilan des puissances d'un moteur asynchrone. ${[o.Pa, o.Ptr, o.g, o.pjr, o.Pu].filter(Boolean).join(". ")}.`, 450) +
-    fl(10, 40, 392, 40, { c: O, w: 7, k: 15 }) + bo(92, 22, 70, 36, { f: "#fff" }) + `<text x="127" y="44" font-size="11" fill="#15202b" text-anchor="middle">stator</text>` + bo(238, 22, 70, 36, { f: "#fff" }) + `<text x="273" y="${o.g ? 38 : 44}" font-size="11" fill="#15202b" text-anchor="middle">rotor</text>` + (o.g ? `<text x="273" y="52" font-size="10.5" font-weight="700" fill="#15202b" text-anchor="middle">${o.g}</text>` : "") +
+    fl(10, 40, 392, 40, { c: O, w: 7, k: 15 }) + bo(92, 22, 70, 36, { f: "var(--d-w, #fff)" }) + `<text x="127" y="44" font-size="11" fill="var(--d-i, #15202b)" text-anchor="middle">stator</text>` + bo(238, 22, 70, 36, { f: "var(--d-w, #fff)" }) + `<text x="273" y="${o.g ? 38 : 44}" font-size="11" fill="var(--d-i, #15202b)" text-anchor="middle">rotor</text>` + (o.g ? `<text x="273" y="52" font-size="10.5" font-weight="700" fill="var(--d-i, #15202b)" text-anchor="middle">${o.g}</text>` : "") +
     t(48, 16, o.Pa || "absorbée P_a", { a: "middle", g: 1 }) + t(200, 16, o.Ptr || "transmise au rotor", { a: "middle", g: 1 }) + t(350, 16, o.Pu || "utile P_u", { a: "middle", g: 1 }) +
     fl(127, 60, 127, 88, { c: R, w: 2.6, k: 9 }) + t(127, 102, "pertes au stator", { a: "middle", t: 10 }) + t(127, 114, "(Joule et fer)", { a: "middle", t: 10 }) +
     fl(258, 60, 258, 88, { c: R, w: 2.6, k: 9 }) + t(254, 102, "pertes Joule", { a: "end", t: 10 }) + t(254, 114, "au rotor", { a: "end", t: 10 }) + (o.pjr ? t(254, 128, o.pjr, { a: "end", g: 1 }) : "") +
     fl(290, 60, 290, 88, { c: R, w: 2.6, k: 9 }) + t(294, 102, "pertes", { t: 10 }) + t(294, 114, "mécaniques", { t: 10 }) + `</svg>`;
   // Les trois tensions simples d'un réseau triphasé, en vecteurs.
   D.fresnel = (o = {}) => { const P = (a, r) => [+(90 + r * Math.cos(a)).toFixed(1), +(70 - r * Math.sin(a)).toFixed(1)], A = [Math.PI / 2, Math.PI / 2 - 2 * Math.PI / 3, Math.PI / 2 + 2 * Math.PI / 3];
-    return svg(340, 136, "Les trois tensions simples V1, V2 et V3 d'un réseau triphasé équilibré, dessinées en vecteurs. L'angle entre V1 et V2 est à trouver.", 390) + A.map((a, i) => { const p = P(a, 54), q = P(a, 63); return fl(90, 70, p[0], p[1], { c: [R, "#8a5a00", B][i], w: 2.4 }) + t(q[0], q[1] + 4, "V" + (i + 1), { a: "middle", g: 1, c: [R, "#8a5a00", B][i] }); }).join("") +
+    return svg(340, 136, "Les trois tensions simples V1, V2 et V3 d'un réseau triphasé équilibré, dessinées en vecteurs. L'angle entre V1 et V2 est à trouver.", 390) + A.map((a, i) => { const p = P(a, 54), q = P(a, 63); return fl(90, 70, p[0], p[1], { c: [R, AM, B][i], w: 2.4 }) + t(q[0], q[1] + 4, "V" + (i + 1), { a: "middle", g: 1, c: [R, AM, B][i] }); }).join("") +
       che("M90 44 A26 26 0 0 1 112.5 83", { c: R, w: 1.4 }) + t(120, 56, o.angle || "?", { t: 13 }) + t(186, 58, "trois tensions de même valeur,", { t: 10.5 }) + t(186, 73, "décalées du même angle", { t: 10.5 }) + `</svg>`; };
 
   /* ---------- BTS STI : dimensionner, motoriser ---------- */
@@ -164,8 +165,8 @@
   // Une ligne : le tableau, le câble (sa longueur, sa section), le récepteur au bout. o.disj : un disjoncteur au départ ; o.notes : lignes écrites dessous.
   D.ligne = (o) => { const N = o.notes || [], xi = o.disj ? 212 : 160;
     return svg(410, 86 + N.length * 16, `Une ligne électrique : ${[(o.source || []).join(" "), o.disj, o.cable, o.L, o.Ib, (o.charge || []).join(" ")].concat(N).filter(Boolean).join(". ")}.`, 460) +
-      l(78, 44, 312, 44, { c: "#b87333", w: 5 }) + bo(8, 22, 70, 44, { f: "#fff" }) + (o.source || []).map((x, i) => `<text x="43" y="${41 + i * 15}" font-size="11" font-weight="${i ? 700 : 400}" fill="#15202b" text-anchor="middle">${x}</text>`).join("") +
-      (o.disj ? bo(96, 32, 40, 24, { f: "#fff" }) + `<text x="116" y="48" font-size="10.5" font-weight="700" fill="#15202b" text-anchor="middle">Q1</text>` + t(116, 24, o.disj, { a: "middle", g: 1 }) : "") +
+      l(78, 44, 312, 44, { c: "#b87333", w: 5 }) + bo(8, 22, 70, 44, { f: "var(--d-w, #fff)" }) + (o.source || []).map((x, i) => `<text x="43" y="${41 + i * 15}" font-size="11" font-weight="${i ? 700 : 400}" fill="var(--d-i, #15202b)" text-anchor="middle">${x}</text>`).join("") +
+      (o.disj ? bo(96, 32, 40, 24, { f: "var(--d-w, #fff)" }) + `<text x="116" y="48" font-size="10.5" font-weight="700" fill="var(--d-i, #15202b)" text-anchor="middle">Q1</text>` + t(116, 24, o.disj, { a: "middle", g: 1 }) : "") +
       (o.cable ? t(o.disj ? 236 : 195, 16, o.cable, { a: "middle", g: 1 }) : "") + (o.Ib ? fl(xi, 44, xi + 30, 44, { c: B, w: 2.2 }) + t(xi + 15, 35, o.Ib, { a: "middle", g: 1, c: /\?/.test(o.Ib) ? undefined : B }) : "") +
       (o.L ? cote(78, 60, 312, 60) + t(195, 76, o.L, { a: "middle", g: 1 }) : "") + bo(312, 22, 92, 44, { f: GRIS, fo: 0.45 }) + (o.charge || []).map((x, i, T) => t(358, T.length === 1 ? 48 : 41 + i * 15, x, { a: "middle", g: i === 1 })).join("") +
       N.map((x, i) => t(78, (o.L ? 96 : 84) + i * 16, x, { g: 1 })).join("") + `</svg>`; };
@@ -175,7 +176,7 @@
       l(78, 38, 100, 38, { w: 3 }) + l(176, 38, 264, 38, { w: 3 }) + bo(8, 22, 70, 32, { f: GRIS, fo: 0.45 }) + t(43, 42, "moteur", { a: "middle" }) + (o.moteur ? t(43, 69, o.moteur, { a: "middle", g: 1 }) : "") +
       bo(100, 22, 76, 32, { f: GRIS, fo: 0.45 }) + t(138, 42, "réducteur", { a: "middle" }) + (o.red ? t(138, 69, o.red, { a: "middle", g: 1 }) : "") +
       rond(286, 38, 22, { f: GRIS, fo: 0.6, w: 2 }) + rond(286, 38, 3, { f: "currentColor" }) + t(286, 11, "tambour" + (o.tambour ? " " + o.tambour : ""), { a: "middle", g: !!o.tambour }) + (o.nt ? t(220, 54, o.nt, { a: "middle", g: 1 }) : "") +
-      l(308, 38, 308, 112, { w: 2 }) + bo(276, 112, 64, 50, { f: "#fff3bf", fo: 0.9, w: 2 }) + `<text x="308" y="133" font-size="11" fill="#15202b" text-anchor="middle">cabine</text><text x="308" y="148" font-size="11" fill="#15202b" text-anchor="middle">+ charge</text>` + (o.m ? t(308, 180, o.m, { a: "middle", g: 1 }) : "") +
+      l(308, 38, 308, 112, { w: 2 }) + bo(276, 112, 64, 50, { f: "var(--d-j, #fff3bf)", fo: 0.9, w: 2 }) + `<text x="308" y="133" font-size="11" fill="var(--d-i, #15202b)" text-anchor="middle">cabine</text><text x="308" y="148" font-size="11" fill="var(--d-i, #15202b)" text-anchor="middle">+ charge</text>` + (o.m ? t(308, 180, o.m, { a: "middle", g: 1 }) : "") +
       (o.v ? (o.descente ? fl(356, 118, 356, 158, { c: B, w: 2.4 }) : fl(356, 158, 356, 118, { c: B, w: 2.4 })) + t(364, 136, o.v.split(" = ")[0] + (o.v.includes(" = ") ? " =" : ""), { g: 1, c: B }) + (o.v.includes(" = ") ? t(364, 151, o.v.split(" = ")[1], { g: 1, c: /\?/.test(o.v) ? undefined : B }) : "") : "") +
       (o.h ? cote(262, 66, 262, 162) + t(256, 118, o.h, { a: "end", g: 1 }) : "") + N.map((x, i) => t(8, 104 + i * 17, x, { g: 1 })).join("") + `</svg>`; };
   // Les puissances normalisées des moteurs, sur une règle ; le repère rouge marque la valeur calculée.
@@ -211,7 +212,7 @@
     cote(20, 58, 380, 58) + t(200, 75, "en 1 000 h : ? pannes", { a: "middle", t: 12 }) + `</svg>`;
   // Les trois enroulements d'un moteur, couplés en triangle ou en étoile, et l'ohmmètre branché entre deux bornes.
   D.enroulements = (o) => { const tr = o.couplage === "triangle", A = [58, 106], Bp = [198, 106], C = tr ? [128, 20] : [128, 14], S = [128, 72];
-    const res = (p, q, nom) => { const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, a = Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI; return l(p[0], p[1], q[0], q[1]) + `<rect x="${mx - 18}" y="${my - 6.5}" width="36" height="13" rx="1" fill="#fff" stroke="currentColor" stroke-width="1.5" transform="rotate(${a.toFixed(1)} ${mx} ${my})"/>`; };
+    const res = (p, q, nom) => { const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, a = Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI; return l(p[0], p[1], q[0], q[1]) + `<rect x="${mx - 18}" y="${my - 6.5}" width="36" height="13" rx="1" fill="var(--d-w, #fff)" stroke="currentColor" stroke-width="1.5" transform="rotate(${a.toFixed(1)} ${mx} ${my})"/>`; };
     return svg(400, 156, `Les trois enroulements d'un moteur couplés en ${o.couplage}. Un ohmmètre branché entre deux bornes affiche ${o.mes}. La résistance d'un enroulement est à trouver.`, 450) +
       (tr ? res(A, Bp) + res(A, C) + res(Bp, C) + t(128, 96, "R", { a: "middle", t: 10.5, g: 1 }) + t(80, 58, "R", { a: "end", t: 10.5, g: 1 }) + t(176, 58, "R", { t: 10.5, g: 1 })
           : res(S, A) + res(S, Bp) + res(S, C) + rond(S[0], S[1], 3, { f: "currentColor" }) + t(84, 82, "R", { a: "end", t: 10.5, g: 1 }) + t(172, 82, "R", { t: 10.5, g: 1 }) + t(140, 46, "R", { t: 10.5, g: 1 })) +
@@ -220,7 +221,7 @@
   // Un mégohmmètre branché entre un enroulement du moteur et sa masse. o.lignes : ce qu'il affiche ; o.bas : ce qu'on cherche.
   D.megohm = (o) => svg(400, 116, `Un mégohmmètre branché entre un enroulement du moteur et sa masse. ${(o.lignes || []).concat([o.bas]).filter(Boolean).join(". ")}.`, 450) +
     rond(52, 50, 30, { f: GRIS, fo: 0.45 }) + t(52, 48, "M", { a: "middle", g: 1, t: 14 }) + t(52, 63, "3 ~", { a: "middle", t: 10.5 }) + l(52, 80, 52, 94) + terre(52, 94) +
-    che("M80 40 H150 M150 62 H112 V94 H62", { c: B }) + t(115, 34, "enroulement", { a: "middle", t: 9.5 }) + t(118, 106, "masse", { t: 9.5 }) + bo(150, 28, 76, 46, { f: "#fff" }) + `<text x="188" y="48" font-size="13" font-weight="700" fill="#15202b" text-anchor="middle">MΩ</text><text x="188" y="64" font-size="9" fill="#15202b" text-anchor="middle">mégohmmètre</text>` +
+    che("M80 40 H150 M150 62 H112 V94 H62", { c: B }) + t(115, 34, "enroulement", { a: "middle", t: 9.5 }) + t(118, 106, "masse", { t: 9.5 }) + bo(150, 28, 76, 46, { f: "var(--d-w, #fff)" }) + `<text x="188" y="48" font-size="13" font-weight="700" fill="var(--d-i, #15202b)" text-anchor="middle">MΩ</text><text x="188" y="64" font-size="9" fill="var(--d-i, #15202b)" text-anchor="middle">mégohmmètre</text>` +
     (o.lignes || []).map((x, i) => t(242, 42 + i * 18, x, { g: 1, t: 12 })).join("") + (o.bas ? t(242, 100, o.bas, { t: 12 }) : "") + `</svg>`;
   // Une ligne de grille AMDEC : le mode de défaillance et ses notes F, G, D ; la criticité C. o.ici : la colonne mise en couleur.
   D.amdec = (o) => { const col = [["F", 232], ["G", 274], ["D", 316], ["C", 358]];
@@ -244,16 +245,16 @@
     (o.N ? che("M196 36 A8 20 0 0 1 196 76", { c: B, w: 2 }) + `<polygon points="196,76 205,71 199,66" fill="${B}"/>` + t(150, 104, o.N, { a: "middle", g: 1, c: /\?/.test(o.N) ? undefined : B }) : "") + lignes(238, 44, o.L) + `</svg>`;
   // Un véhicule sur une route : sa vitesse (o.v), sa masse (o.m), une force (o.F ; o.frein : elle le retient), le rayon de roue (o.R), des lignes à droite (o.L).
   D.vehicule = (o) => svg(410, 116, `Un véhicule sur une route horizontale. ${[o.v, o.m, o.F, o.R].concat(o.L || []).filter(Boolean).join(". ")}.`, 460) + l(10, 88, 250, 88, { w: 2 }) +
-    che("M62 74 V60 Q62 54 70 53 L92 50 Q104 34 122 34 H150 Q166 34 174 50 L184 54 Q190 56 190 62 V74 Z", { f: GRIS, fo: 0.6 }) + rond(90, 75, 13, { f: "#fff", w: 2 }) + rond(158, 75, 13, { f: "#fff", w: 2 }) + rond(90, 75, 2.5, { f: "currentColor" }) + rond(158, 75, 2.5, { f: "currentColor" }) +
+    che("M62 74 V60 Q62 54 70 53 L92 50 Q104 34 122 34 H150 Q166 34 174 50 L184 54 Q190 56 190 62 V74 Z", { f: GRIS, fo: 0.6 }) + rond(90, 75, 13, { f: "var(--d-w, #fff)", w: 2 }) + rond(158, 75, 13, { f: "var(--d-w, #fff)", w: 2 }) + rond(90, 75, 2.5, { f: "currentColor" }) + rond(158, 75, 2.5, { f: "currentColor" }) +
     (o.m ? t(126, 62, o.m, { a: "middle", t: 10.5, g: 1 }) : "") + (o.v ? fl(96, 20, 150, 20, { c: B, w: 2.4 }) + t(156, 24, o.v, { g: 1, c: /\?/.test(o.v) ? undefined : B }) : "") +
     (o.F ? (o.frein ? fl(60, 64, 16, 64, { c: R, w: 3, k: 11 }) + t(8, 52, o.F, { g: 1, c: /\?/.test(o.F) ? undefined : R }) : fl(192, 64, 238, 64, { c: R, w: 3, k: 11 }) + t(196, 52, o.F, { g: 1, c: /\?/.test(o.F) ? undefined : R })) : "") +
     (o.R ? t(158, 107, o.R, { a: "middle", t: 10.5, g: 1 }) : "") + lignes(268, 40, o.L) + `</svg>`;
   // Un point haut et un point bas. o.mode : "pente" (un chemin qui descend), "vertical" (chute ou lancer), "bassins" (deux réservoirs). o.haut, o.bas : lignes ; o.h : la hauteur.
   D.denivele = (o) => { const m = o.mode || "pente", H = m === "vertical" ? [120, 24] : [64, 30], Bp = m === "vertical" ? [120, 100] : [236, 100];
     return svg(400, 124, `Un point haut et un point bas. En haut : ${(o.haut || []).join(", ")}. En bas : ${(o.bas || []).join(", ")}. ${o.h || ""}.`, 450) +
-      (m === "bassins" ? bo(20, 26, 88, 22, { f: "#74c0fc", fo: 0.7, r: 2 }) + bo(192, 92, 88, 22, { f: "#74c0fc", fo: 0.7, r: 2 }) + che("M108 44 L192 96", { w: 5, c: "#868e96" })
+      (m === "bassins" ? bo(20, 26, 88, 22, { f: "var(--d-e, #74c0fc)", fo: 0.7, r: 2 }) + bo(192, 92, 88, 22, { f: "var(--d-e, #74c0fc)", fo: 0.7, r: 2 }) + che("M108 44 L192 96", { w: 5, c: "#868e96" })
         : m === "vertical" ? l(120, 24, 120, 100, { d: "5 4", w: 1.3 }) + l(84, 104, 156, 104, { w: 2 }) : che("M64 30 C120 34 150 96 236 100 H300", { w: 2.4 }) + l(40, 30, 64, 30, { w: 2.4 })) +
-      (m === "bassins" ? "" : rond(H[0], H[1] - (m === "vertical" ? 0 : 6), 6, { f: O, c: "#8a5a00" }) + rond(Bp[0], Bp[1] - 6, 6, { f: O, fo: 0.35, c: "#8a5a00" })) +
+      (m === "bassins" ? "" : rond(H[0], H[1] - (m === "vertical" ? 0 : 6), 6, { f: O, c: AM }) + rond(Bp[0], Bp[1] - 6, 6, { f: O, fo: 0.35, c: AM })) +
       lignes(m === "vertical" ? 134 : m === "bassins" ? 22 : 78, m === "bassins" ? 16 : 22, o.haut, { pas: 15 }) + lignes(m === "vertical" ? 134 : m === "bassins" ? 196 : 246, m === "vertical" ? 84 : m === "bassins" ? 84 : 76, o.bas, { pas: 15 }) +
       (o.h ? (m === "vertical" ? cote(72, 24, 72, 100) + t(66, 66, o.h, { a: "end", g: 1 }) : cote(336, m === "bassins" ? 37 : 30, 336, m === "bassins" ? 103 : 100) + t(344, 70, o.h, { g: 1 })) : "") + `</svg>`; };
   // Des constituants en série : o.blocs = [[nom, 2e ligne], …] ; o.entree, o.sortie : ce qui entre et ce qui sort ; o.bas : une ligne dessous.
@@ -267,7 +268,7 @@
   // Un pack de batteries : o.s éléments en série (un nombre, ou "?"), o.p branches en parallèle ; o.elem : ce que porte un élément ; o.L : lignes dessous.
   D.pack = (o) => { const inconnu = !(+o.s > 0), n = inconnu ? 4 : Math.min(+o.s, 8), p = Math.min(+o.p || 1, 4), x0 = 34, yb = 22 + p * 24, L = o.L || [];
     return svg(400, yb + 20 + L.length * 17, `Un pack de batteries : ${inconnu ? "un nombre inconnu d'" : o.s + " "}éléments en série${p > 1 ? ", " + p + " branches en parallèle" : ""}. Chaque élément : ${o.elem}. ${L.join(". ")}.`, 450) +
-      Array.from({ length: p }, (_, r) => { const y = 20 + r * 24; return l(x0 - 12, y + 8, x0 + n * 40 + 4, y + 8, { w: 1.3 }) + Array.from({ length: n }, (_, i) => (inconnu && i === 2 ? `<rect x="${x0 + i * 40 - 2}" y="${y}" width="34" height="16" fill="#fff" stroke="none"/>` + t(x0 + i * 40 + 15, y + 12, "…", { a: "middle", g: 1, t: 13 }) : bo(x0 + i * 40, y, 28, 16, { f: "#fff3bf", fo: 1, r: 2 }) + bo(x0 + i * 40 + 28, y + 5, 3, 6, { f: "currentColor", r: 0, w: 1 }))).join(""); }).join("") +
+      Array.from({ length: p }, (_, r) => { const y = 20 + r * 24; return l(x0 - 12, y + 8, x0 + n * 40 + 4, y + 8, { w: 1.3 }) + Array.from({ length: n }, (_, i) => (inconnu && i === 2 ? `<rect x="${x0 + i * 40 - 2}" y="${y}" width="34" height="16" fill="var(--d-w, #fff)" stroke="none"/>` + t(x0 + i * 40 + 15, y + 12, "…", { a: "middle", g: 1, t: 13 }) : bo(x0 + i * 40, y, 28, 16, { f: "var(--d-j, #fff3bf)", fo: 1, r: 2 }) + bo(x0 + i * 40 + 28, y + 5, 3, 6, { f: "currentColor", r: 0, w: 1 }))).join(""); }).join("") +
       (p > 1 ? l(x0 - 12, 28, x0 - 12, 28 + (p - 1) * 24, { w: 1.3 }) + l(x0 + n * 40 + 4, 28, x0 + n * 40 + 4, 28 + (p - 1) * 24, { w: 1.3 }) : "") + t(x0 - 26, 32, "−", { g: 1, t: 13 }) + t(x0 + n * 40 + 10, 32, "+", { g: 1, t: 13 }) +
       t(x0, yb + 12, "chaque élément : " + o.elem, { g: 1 }) + lignes(x0, yb + 29, L) + `</svg>`; };
   // Un signal périodique : o.forme "sinus" (par défaut) ou "carre". o.T : la période ; o.max : l'amplitude ; o.dt : un second signal décalé ;
@@ -278,9 +279,9 @@
     else for (let i = 0; i <= 96; i++) { const x = x0 + i * 2, a = (i * 2 / P) * 2 * Math.PI; d += (i ? " L" : "M") + x + " " + (y0 - A * Math.sin(a)).toFixed(1); d2 += (i ? " L" : "M") + x + " " + (y0 - A * Math.sin(a - Math.PI / 2)).toFixed(1); }
     return svg(400, car ? 146 : 134, `Un signal ${car ? "rectangulaire" : "sinusoïdal"}. ${[o.T, o.max, o.dt, o.haut, o.bas].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) +
       fl(x0, o.zero ? y0 + A : y0, 244, o.zero ? y0 + A : y0, { w: 1.2, k: 7 }) + fl(x0, 114, x0, 8, { w: 1.2, k: 7 }) + t(246, (o.zero ? y0 + A : y0) + 14, "t", { t: 10, a: "end" }) +
-      (car && o.moy ? (() => { const ym = +(y0 + A - 2 * A * wh / 96).toFixed(1); return l(x0, ym, x0 + 192, ym, { c: O, w: 2, d: "6 4" }) + t(x0 + 196, ym + 4, o.moy, { g: 1, t: 10, c: rq(o.moy, "#8a5a00") }); })() : "") + (o.dt && !car ? che(d2, { c: O, w: 2, d: "5 3" }) : "") + che(d, { c: B, w: 2.4 }) +
+      (car && o.moy ? (() => { const ym = +(y0 + A - 2 * A * wh / 96).toFixed(1); return l(x0, ym, x0 + 192, ym, { c: O, w: 2, d: "6 4" }) + t(x0 + 196, ym + 4, o.moy, { g: 1, t: 10, c: rq(o.moy, AM) }); })() : "") + (o.dt && !car ? che(d2, { c: O, w: 2, d: "5 3" }) : "") + che(d, { c: B, w: 2.4 }) +
       (car ? (o.haut ? t(x0 + 6, y0 - A - 7, o.haut, { g: 1, t: 10 }) : "") + (o.bas ? t(x0 + Math.max(6, wh - 10), y0 + A + 13, o.bas, { g: 1, t: 10 }) : "") + (o.T ? cote(x0, 126, x0 + 96, 126) + t(x0 + 48, 141, o.T, { a: "middle", g: 1, t: 10 }) : "")
-           : (o.max ? cote(x0 + 24, y0, x0 + 24, y0 - A) + t(x0 + 30, y0 - A - 5, o.max, { g: 1, t: 10.5 }) : "") + (o.dt ? cote(x0 + 24, 20, x0 + 48, 20, { c: "#8a5a00" }) + t(x0 + 54, 18, o.dt, { g: 1, t: 10.5, c: /\?/.test(o.dt) ? undefined : "#8a5a00" }) : "") + (o.T ? cote(x0 + 24, 112, x0 + 120, 112) + t(x0 + 72, 127, o.T, { a: "middle", g: 1, t: 10.5 }) : "")) +
+           : (o.max ? cote(x0 + 24, y0, x0 + 24, y0 - A) + t(x0 + 30, y0 - A - 5, o.max, { g: 1, t: 10.5 }) : "") + (o.dt ? cote(x0 + 24, 20, x0 + 48, 20, { c: AM }) + t(x0 + 54, 18, o.dt, { g: 1, t: 10.5, c: /\?/.test(o.dt) ? undefined : AM }) : "") + (o.T ? cote(x0 + 24, 112, x0 + 120, 112) + t(x0 + 72, 127, o.T, { a: "middle", g: 1, t: 10.5 }) : "")) +
       lignes(o.zero && o.moy ? 300 : 258, 44, o.L) + `</svg>`; };
   // Des récepteurs en parallèle sous la même tension : o.R = [[nom, ligne, ligne], …] (2 ou 3) ; o.U ; o.I : le courant total ; o.L : lignes dessous.
   D.paralleles = (o) => { const n = o.R.length, w = n > 2 ? 84 : 104, X = (i) => 124 + i * (w + 14), L = o.L || [];
@@ -294,9 +295,9 @@
   D.mcc = (o) => { const L = o.L || [];
     return svg(400, 112 + L.length * 17, `Le modèle électrique d'un moteur à courant continu : une résistance d'induit en série avec la force électromotrice. ${[o.U, o.I, o.R, o.E].concat(L).filter(Boolean).join(". ")}.`, 450) +
       che("M34 26 H104 M160 26 H250 V42 M250 82 V98 H34") + rond(34, 26, 3, { f: "currentColor" }) + rond(34, 98, 3, { f: "currentColor" }) + t(14, 30, "+", { g: 1, t: 12 }) + t(14, 102, "−", { g: 1, t: 12 }) +
-      bo(104, 18, 56, 16, { f: "#fff", r: 1 }) + (o.R ? t(132, 50, o.R, { a: "middle", g: 1 }) : t(132, 50, "R", { a: "middle", t: 10 })) + rond(250, 62, 20, { f: GRIS, fo: 0.6 }) + t(250, 67, "M", { a: "middle", g: 1, t: 14 }) + (o.E ? t(224, 66, o.E, { a: "end", g: 1 }) : "") +
+      bo(104, 18, 56, 16, { f: "var(--d-w, #fff)", r: 1 }) + (o.R ? t(132, 50, o.R, { a: "middle", g: 1 }) : t(132, 50, "R", { a: "middle", t: 10 })) + rond(250, 62, 20, { f: GRIS, fo: 0.6 }) + t(250, 67, "M", { a: "middle", g: 1, t: 14 }) + (o.E ? t(224, 66, o.E, { a: "end", g: 1 }) : "") +
       (o.U ? fl(52, 58, 52, 32, { c: B, w: 1.3 }) + fl(52, 68, 52, 92, { c: B, w: 1.3 }) + t(60, 67, o.U, { g: 1, c: /\?/.test(o.U) ? undefined : B }) : "") + (o.I ? fl(62, 26, 90, 26, { c: B, w: 2.2 }) + t(76, 15, o.I, { a: "middle", g: 1, c: /\?/.test(o.I) ? undefined : B }) : "") +
-      l(270, 62, 330, 62, { w: 4 }) + che("M306 46 A7 16 0 0 1 306 78", { c: "#8a5a00", w: 2 }) + `<polygon points="306,78 314,73 308,69" fill="#8a5a00"/>` + t(338, 66, "arbre", { t: 10 }) + lignes(34, 120, L) + `</svg>`; };
+      l(270, 62, 330, 62, { w: 4 }) + che("M306 46 A7 16 0 0 1 306 78", { c: AM, w: 2 }) + `<polygon points="306,78 314,73 308,69" fill=AM/>` + t(338, 66, "arbre", { t: 10 }) + lignes(34, 120, L) + `</svg>`; };
   // Le plan couple – vitesse et ses quatre quadrants (numérotés, sans leurs noms) ; o.C, o.W : les deux valeurs à placer.
   D.quadrants = (o) => svg(400, 132, `Le plan couple (axe horizontal) et vitesse (axe vertical), avec ses quatre quadrants numérotés. ${[o.C, o.W].filter(Boolean).join(". ")}.`, 450) +
     fl(20, 66, 206, 66, { w: 1.4 }) + fl(112, 124, 112, 8, { w: 1.4 }) + t(204, 82, "couple C", { a: "end", t: 10 }) + t(118, 16, "vitesse Ω", { t: 10 }) +
@@ -321,14 +322,14 @@
   // des cotes sous la barre (o.cotes : [{ a, b, t }]). x, a, b : la place le long de la barre, de 0 (à gauche) à 1 (à droite).
   D.levier = (o) => { const X = (k) => 40 + 230 * k, y = 62, A = o.axe || { x: 0 }, C = o.cotes || [], tri = (x) => che(`M${x} ${y + 5}l-10 16h20z`, { f: GRIS, fo: 0.9 }) + l(x - 16, y + 21, x + 16, y + 21, { w: 2 });
     let h = svg(400, 122 + 18 * C.length, `${o.nom || "Un levier"}, son axe et les forces qu'il reçoit. ${[A.t].concat((o.F || []).map((f) => f.t), C.map((c) => c.t), o.L || []).filter(Boolean).join(". ")}.`, 450) + bo(34, y - 5, 242, 10, { r: 3, f: GRIS, fo: 0.7 });
-    h += A.ecrou ? che(`M${X(A.x) - 9} ${y}l4.5 -8h9l4.5 8l-4.5 8h-9z`, { f: "#fff", w: 2 }) + t(X(A.x), y + 26, A.t || "", { a: "middle", g: 1 }) : tri(X(A.x)) + t(X(A.x), y + 35, A.t || "", { a: "middle", g: 1 });
+    h += A.ecrou ? che(`M${X(A.x) - 9} ${y}l4.5 -8h9l4.5 8l-4.5 8h-9z`, { f: "var(--d-w, #fff)", w: 2 }) + t(X(A.x), y + 26, A.t || "", { a: "middle", g: 1 }) : tri(X(A.x)) + t(X(A.x), y + 35, A.t || "", { a: "middle", g: 1 });
     if (o.appui) h += tri(X(o.appui.x)) + t(X(o.appui.x), y + 35, o.appui.t || "", { a: "middle", g: 1 });
     for (const f of o.F || []) { const x = X(f.x), haut = f.s === "haut", c = f.c || R, dr = f.x > 0.75; h += (haut ? fl(x, y + 46, x, y + 8, { c, w: 3, k: 10 }) : fl(x, y - 46, x, y - 8, { c, w: 3, k: 10 })) + t(dr ? x - 7 : x + 7, haut ? y + 46 : y - 38, f.t, { g: 1, c: rq(f.t, c), a: dr ? "end" : "start" }); }
     C.forEach((c, i) => { const yy = y + 54 + i * 18; h += cote(X(c.a), yy, X(c.b), yy) + t((X(c.a) + X(c.b)) / 2, yy + 13, c.t, { a: "middle", g: 1, t: 10.5 }); });
     return h + lignes(300, 30, o.L) + `</svg>`; };
   // Un mât planté dans le sol, poussé par une force horizontale : o.F, o.vers ("gauche" ou "droite"), o.h (la hauteur du support de la force), o.pied.
   D.mat = (o) => { const g = !/droite/.test(o.vers || "gauche"); return svg(400, 132, `Un mât planté dans le sol, poussé par une force horizontale. ${[o.F, o.h, o.pied].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + l(40, 116, 220, 116, { w: 2 }) + Array.from({ length: 12 }, (_, i) => l(48 + i * 14, 116, 40 + i * 14, 124, { w: 1, o: 0.5 })).join("")
-    + bo(126, 34, 8, 82, { r: 1, f: GRIS, fo: 0.8 }) + bo(104, 10, 52, 44, { r: 4, f: "#fff", w: 2 }) + (g ? fl(214, 32, 160, 32, { c: R, w: 3, k: 11 }) : fl(46, 32, 100, 32, { c: R, w: 3, k: 11 })) + (o.F ? t(g ? 166 : 48, 22, o.F, { g: 1, c: rq(o.F, R) }) : "")
+    + bo(126, 34, 8, 82, { r: 1, f: GRIS, fo: 0.8 }) + bo(104, 10, 52, 44, { r: 4, f: "var(--d-w, #fff)", w: 2 }) + (g ? fl(214, 32, 160, 32, { c: R, w: 3, k: 11 }) : fl(46, 32, 100, 32, { c: R, w: 3, k: 11 })) + (o.F ? t(g ? 166 : 48, 22, o.F, { g: 1, c: rq(o.F, R) }) : "")
     + cote(236, 32, 236, 116) + (o.h ? t(242, 78, o.h, { g: 1, t: 10.5 }) : "") + l(160, 32, 236, 32, { w: 1, d: "3 3" }) + rond(130, 116, 3.5, { f: "currentColor" }) + t(118, 112, o.pied || "", { g: 1, a: "end" }) + lignes(300, 36, o.L) + `</svg>`; };
   // Un repère (x vers la droite, y vers le haut, origine O) : un point (o.pt), une force qui en part (o.F ; o.vers : "gauche" si elle va vers la gauche),
   // son angle avec x (o.a), ses composantes en pointillés bleus (o.Fx, o.Fy).
@@ -354,7 +355,7 @@
   // o.F (un effort horizontal sur le solide) ; o.m (sa masse) ; o.mvt (une flèche de mouvement au-dessus) ; o.roues (deux roues : un robot) ; o.L (lignes à droite).
   D.contact = (o) => { const ax = 130, ay = 100, P = (r, k) => [+(ax + k * r * 0.407).toFixed(1), +(ay - r * 0.914).toFixed(1)], hA = P(78, -1), cg = P(82, -1), cd = P(82, 1), a1 = P(34, -1), c1 = P(62, -1), c2 = P(62, 1);
     let h = svg(400, 132, `${o.roues ? "Un robot sur sa piste" : "Un solide posé sur son support"}${o.N || o.T || o.A || o.cone ? ", et l'action de contact" : ""}. ${[o.m, o.N, o.T, o.A, o.phi, o.cone, o.F, o.mvt].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + hachures(20, 250, ay);
-    h += o.roues ? bo(66, 46, 128, 36, { f: GRIS, fo: 0.6 }) + rond(92, 88, 12, { f: "#fff", w: 2 }) + rond(168, 88, 12, { f: "#fff", w: 2 }) + rond(92, 88, 2.5, { f: "currentColor" }) + rond(168, 88, 2.5, { f: "currentColor" }) : bo(56, 46, 148, 54, { f: GRIS, fo: 0.6 });
+    h += o.roues ? bo(66, 46, 128, 36, { f: GRIS, fo: 0.6 }) + rond(92, 88, 12, { f: "var(--d-w, #fff)", w: 2 }) + rond(168, 88, 12, { f: "var(--d-w, #fff)", w: 2 }) + rond(92, 88, 2.5, { f: "currentColor" }) + rond(168, 88, 2.5, { f: "currentColor" }) : bo(56, 46, 148, 54, { f: GRIS, fo: 0.6 });
     if (o.m) h += o.roues ? t(130, 69, o.m, { a: "middle", g: 1 }) : t(198, 92, o.m, { a: "end", g: 1 });
     if (o.cone) h += l(ax, ay, ax, 16, { w: 1, d: "2 3" }) + l(ax, ay, cg[0], cg[1], { w: 1.3, d: "5 4" }) + l(ax, ay, cd[0], cd[1], { w: 1.3, d: "5 4" }) + che(`M${c1[0]} ${c1[1]} A62 62 0 0 1 ${c2[0]} ${c2[1]}`, { w: 1 }) + t(cd[0] + 6, cd[1] + 14, o.cone, { g: 1 });
     if (o.N) h += fl(ax, ay, ax, 22, { c: B, w: 3, k: 10 }) + t(ax + 7, 24, o.N, { g: 1, c: rq(o.N, B) });
@@ -379,28 +380,28 @@
     return h + lignes(262, 38, o.L) + `</svg>`; };
   // Un frein à disque, vu par la tranche : le disque, son axe, deux plaquettes qui le serrent. o.N (l'effort de chaque plaquette), o.r (le rayon moyen), o.L.
   D.frein = (o) => svg(400, 132, `Un frein à disque vu par la tranche : deux plaquettes serrent le disque. ${[o.N, o.r].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + bo(175, 14, 10, 98, { r: 2, f: GRIS, fo: 0.8 }) + l(120, 112, 250, 112, { w: 1, d: "9 3 2 3" })
-    + bo(157, 22, 16, 30, { r: 2, f: "#fff", w: 2 }) + bo(187, 22, 16, 30, { r: 2, f: "#fff", w: 2 }) + fl(110, 28, 155, 28, { c: R, w: 3, k: 10 }) + fl(250, 28, 205, 28, { c: R, w: 3, k: 10 }) + (o.N ? t(104, 32, o.N, { a: "end", g: 1, c: rq(o.N, R) }) + t(256, 32, "N", { g: 1, c: R }) : "")
+    + bo(157, 22, 16, 30, { r: 2, f: "var(--d-w, #fff)", w: 2 }) + bo(187, 22, 16, 30, { r: 2, f: "var(--d-w, #fff)", w: 2 }) + fl(110, 28, 155, 28, { c: R, w: 3, k: 10 }) + fl(250, 28, 205, 28, { c: R, w: 3, k: 10 }) + (o.N ? t(104, 32, o.N, { a: "end", g: 1, c: rq(o.N, R) }) + t(256, 32, "N", { g: 1, c: R }) : "")
     + l(203, 37, 232, 37, { w: 1, d: "3 3" }) + cote(228, 37, 228, 112) + (o.r ? t(234, 76, o.r, { g: 1 }) + t(234, 89, "rayon moyen", { t: 9.5 }) : "") + t(126, 107, "axe de la roue", { t: 9.5, a: "middle" }) + t(112, 66, "disque", { t: 9.5, a: "end" }) + l(116, 63, 173, 63, { w: 0.8 }) + lignes(300, 40, o.L) + `</svg>`;
   // Une roue sur le sol : o.N (la charge, la réaction du sol en bleu), o.T (l'effort du sol sur la roue, le long du sol), o.C (le couple sur la roue), o.d (son diamètre), o.L.
-  D.roue = (o) => svg(400, 140, `Une roue sur le sol. ${[o.d ? "Diamètre : " + o.d : "", o.N, o.T, o.C].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + hachures(20, 250, 112) + rond(130, 68, 44, { f: "#fff", w: 2.6 }) + rond(130, 68, 38, { w: 1 }) + rond(130, 68, 4, { f: "currentColor" })
+  D.roue = (o) => svg(400, 140, `Une roue sur le sol. ${[o.d ? "Diamètre : " + o.d : "", o.N, o.T, o.C].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + hachures(20, 250, 112) + rond(130, 68, 44, { f: "var(--d-w, #fff)", w: 2.6 }) + rond(130, 68, 38, { w: 1 }) + rond(130, 68, 4, { f: "currentColor" })
     + (o.N ? fl(130, 112, 130, 76, { c: B, w: 3, k: 10 }) + t(80, 104, o.N, { a: "end", g: 1, c: rq(o.N, B) }) : "") + (o.T ? fl(130, 112, 190, 112, { c: R, w: 3, k: 10 }) + t(162, 135, o.T, { a: "middle", g: 1, c: rq(o.T, R) }) : "")
     + (o.C ? che("M108 47 A30 30 0 0 1 152 47", { c: R, w: 2.6 }) + `<polygon points="154,50 143,47 150,39" fill="${R}"/>` + t(130, 15, o.C, { a: "middle", g: 1, c: rq(o.C, R) }) : "") + (o.d ? cote(204, 24, 204, 112) + t(210, 64, o.d, { g: 1 }) + t(210, 77, "diamètre", { t: 9.5 }) : "") + lignes(282, 40, o.L) + `</svg>`;
 
   /* ---------- Terminale, séquence 11 : dynamique (PFD, inertie, énergie cinétique) (1er décembre) ---------- */
-  const AC = "#6741d9";   // l'accélération : en violet, pour ne pas la confondre avec la vitesse (en bleu)
+  const AC = "var(--d-m, #6741d9)";   // l'accélération : en violet, pour ne pas la confondre avec la vitesse (en bleu)
   // Une rame de métro sur ses rails : o.m (écrit dans la caisse), o.v (la vitesse, flèche bleue), o.F (l'effort des moteurs ; o.frein : il la retient), o.L (lignes à droite).
   D.rame = (o) => svg(410, 112, `Une rame de métro sur ses rails. ${[o.m, o.v, o.F].concat(o.L || []).filter(Boolean).join(". ")}.`, 460) +
     l(10, 92, 262, 92, { w: 2.6 }) + Array.from({ length: 18 }, (_, i) => l(14 + i * 14, 97, 22 + i * 14, 97, { w: 3, o: 0.4 })).join("") +
     che("M50 80 V44 Q50 36 58 36 H200 Q211 36 214 48 L217 80 Z", { f: GRIS, fo: 0.6 }) +
-    [62, 86, 110, 134, 158, 182].map((x) => bo(x, 42, 16, 12, { f: "#fff", r: 2, w: 1.2 })).join("") + che("M200 42 H208 L211 54 H200 Z", { f: "#fff", w: 1.2 }) +
-    [70, 92, 170, 192].map((x) => rond(x, 85, 6.5, { f: "#fff", w: 2 })).join("") +
+    [62, 86, 110, 134, 158, 182].map((x) => bo(x, 42, 16, 12, { f: "var(--d-w, #fff)", r: 2, w: 1.2 })).join("") + che("M200 42 H208 L211 54 H200 Z", { f: "var(--d-w, #fff)", w: 1.2 }) +
+    [70, 92, 170, 192].map((x) => rond(x, 85, 6.5, { f: "var(--d-w, #fff)", w: 2 })).join("") +
     (o.m ? t(133, 72, o.m, { a: "middle", t: 10.5, g: 1 }) : "") + (o.v ? fl(104, 20, 158, 20, { c: B, w: 2.4 }) + t(164, 24, o.v, { g: 1, c: rq(o.v, B) }) : "") +
     (o.F ? (o.frein ? fl(48, 62, 8, 62, { c: R, w: 3, k: 11 }) + t(6, 108, o.F, { g: 1, c: rq(o.F, R) }) : fl(219, 62, 262, 62, { c: R, w: 3, k: 11 }) + t(222, 52, o.F, { g: 1, c: rq(o.F, R) })) : "") +
     lignes(o.F && !o.frein ? 294 : 274, 40, o.L) + `</svg>`;
   // Une cabine d'ascenseur pendue à son câble : o.m (dans la cabine), o.T (la tension du câble, vers le haut), o.P (le poids, vers le bas), en rouge ;
   // o.v ("haut" ou "bas" : la vitesse, flèche bleue à gauche), o.a (l'accélération, flèche violette à droite, son texte ; o.aBas : vers le bas), o.L (lignes à droite).
   D.cabine = (o) => svg(400, 150, `Une cabine d'ascenseur pendue à son câble. ${[o.m, o.T, o.P, o.v ? "elle va vers le " + o.v : "", o.a].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) +
-    bo(80, 0, 60, 6, { f: GRIS, fo: 0.85, r: 1, w: 1 }) + l(110, 6, 110, 46, { w: 2 }) + bo(76, 46, 68, 62, { f: "#fff3bf", fo: 0.9, w: 2 }) + t(110, 64, "cabine", { a: "middle", t: 10.5 }) + (o.m ? t(110, 86, o.m, { a: "middle", g: 1 }) : "") +
+    bo(80, 0, 60, 6, { f: GRIS, fo: 0.85, r: 1, w: 1 }) + l(110, 6, 110, 46, { w: 2 }) + bo(76, 46, 68, 62, { f: "var(--d-j, #fff3bf)", fo: 0.9, w: 2 }) + t(110, 64, "cabine", { a: "middle", t: 10.5 }) + (o.m ? t(110, 86, o.m, { a: "middle", g: 1 }) : "") +
     (o.T ? fl(110, 46, 110, 12, { c: R, w: 3, k: 10 }) + t(118, 26, o.T, { g: 1, c: rq(o.T, R) }) : "") + (o.P ? fl(110, 108, 110, 146, { c: R, w: 3, k: 10 }) + t(118, 136, o.P, { g: 1, c: rq(o.P, R) }) : "") +
     (o.v ? (o.v === "bas" ? fl(62, 56, 62, 98, { c: B, w: 2.4 }) : fl(62, 98, 62, 56, { c: B, w: 2.4 })) + t(54, 81, "v", { a: "end", g: 1, c: B, t: 12 }) : "") +
     (o.a ? (o.aBas ? fl(158, 56, 158, 98, { c: AC, w: 2.4 }) : fl(158, 98, 158, 56, { c: AC, w: 2.4 })) + t(166, 81, o.a, { g: 1, c: rq(o.a, AC) }) : "") + lignes(258, 44, o.L) + `</svg>`;
@@ -408,9 +409,9 @@
   // o.v (la vitesse, en bleu), o.a (l'accélération, en violet), sous la charge ; o.N (le moteur du chariot et sa vitesse) ; o.L (lignes à droite).
   D.pontRoulant = (o) => { const F = [o.v && [o.v, B], o.a && [o.a, AC]].filter(Boolean);
     return svg(410, 122 + F.length * 16, `Le chariot d'un pont roulant, sous sa poutre, et la charge pendue au câble. ${[o.m, o.F, o.Fr, o.v, o.a, o.N].concat(o.L || []).filter(Boolean).join(". ")}.`, 460) +
-      bo(10, 8, 250, 12, { f: GRIS, fo: 0.85, r: 1 }) + t(14, 34, "poutre", { t: 9.5 }) + rond(106, 25, 5, { f: "#fff", w: 1.8 }) + rond(154, 25, 5, { f: "#fff", w: 1.8 }) + bo(92, 30, 76, 26, { f: GRIS, fo: 0.6 }) +
-      (o.N ? t(118, 47, "chariot", { a: "middle", t: 10 }) + rond(152, 43, 9, { f: "#fff" }) + t(152, 47, "M", { a: "middle", g: 1, t: 10 }) + t(176, 47, o.N, { g: 1, c: rq(o.N, B) }) : t(130, 47, "chariot", { a: "middle", t: 10 })) +
-      l(130, 56, 130, 78, { w: 2 }) + bo(100, 78, 60, 32, { f: "#fff3bf", fo: 0.9, w: 2 }) + (o.m ? t(130, 98, o.m, { a: "middle", g: 1 }) : "") +
+      bo(10, 8, 250, 12, { f: GRIS, fo: 0.85, r: 1 }) + t(14, 34, "poutre", { t: 9.5 }) + rond(106, 25, 5, { f: "var(--d-w, #fff)", w: 1.8 }) + rond(154, 25, 5, { f: "var(--d-w, #fff)", w: 1.8 }) + bo(92, 30, 76, 26, { f: GRIS, fo: 0.6 }) +
+      (o.N ? t(118, 47, "chariot", { a: "middle", t: 10 }) + rond(152, 43, 9, { f: "var(--d-w, #fff)" }) + t(152, 47, "M", { a: "middle", g: 1, t: 10 }) + t(176, 47, o.N, { g: 1, c: rq(o.N, B) }) : t(130, 47, "chariot", { a: "middle", t: 10 })) +
+      l(130, 56, 130, 78, { w: 2 }) + bo(100, 78, 60, 32, { f: "var(--d-j, #fff3bf)", fo: 0.9, w: 2 }) + (o.m ? t(130, 98, o.m, { a: "middle", g: 1 }) : "") +
       (o.F ? fl(170, 43, 214, 43, { c: R, w: 3, k: 10 }) + t(218, 47, o.F, { g: 1, c: rq(o.F, R) }) : "") + (o.Fr ? fl(90, 43, 46, 43, { c: R, w: 3, k: 10 }) + t(12, 62, o.Fr, { g: 1, c: rq(o.Fr, R) }) : "") +
       F.map(([s, c], i) => fl(100, 126 + i * 16, 152, 126 + i * 16, { c, w: 2.4 }) + t(158, 130 + i * 16, s, { g: 1, c: rq(s, c) })).join("") + lignes(274, 40, o.L) + `</svg>`; };
   // Un solide qui tourne autour de son axe, pour son moment d'inertie. o.forme :
@@ -424,8 +425,8 @@
     if (f === "points") { const n = Math.max(1, Math.min(+o.n || 1, 12)), cx = 100, cy = 72, r = 54, pt = (i) => [cx + r * Math.cos(2 * Math.PI * i / n), cy - r * Math.sin(2 * Math.PI * i / n)];
       nom = n > 1 ? `${n} masses ponctuelles qui tournent autour d'un axe, vues de dessus` : "une masse ponctuelle qui tourne autour d'un axe";
       h = (n > 1 ? rond(cx, cy, r, { w: 1, d: "4 4" }) : "") +
-        Array.from({ length: n }, (_, i) => `<circle cx="${pt(i)[0].toFixed(1)}" cy="${pt(i)[1].toFixed(1)}" r="6.5" fill="${O}" stroke="#8a5a00" stroke-width="1.5"/>`).join("") +
-        rond(cx, cy, 5, { f: "#fff", w: 2 }) + rond(cx, cy, 1.5, { f: "currentColor" }) + t(cx - 9, cy + 20, "axe", { t: 9.5, a: "end" }) + cote(cx, cy + 0.01, cx + r - 7, cy) +
+        Array.from({ length: n }, (_, i) => `<circle cx="${pt(i)[0].toFixed(1)}" cy="${pt(i)[1].toFixed(1)}" r="6.5" fill="${O}" stroke="${AM}" stroke-width="1.5"/>`).join("") +
+        rond(cx, cy, 5, { f: "var(--d-w, #fff)", w: 2 }) + rond(cx, cy, 1.5, { f: "currentColor" }) + t(cx - 9, cy + 20, "axe", { t: 9.5, a: "end" }) + cote(cx, cy + 0.01, cx + r - 7, cy) +
         (o.d ? t(cx + r / 2, cy - 7, o.d, { a: "middle", g: 1 }) : "") + (o.m ? t(cx + r + 4, cy + 22, o.m, { g: 1 }) : ""); }
     else if (f === "cylindre") { const lg = o.e ? 26 : 84, x0 = 104 - lg / 2, x1 = x0 + lg;
       nom = o.e ? "un disque plein (un cylindre court)" : "un cylindre plein, couché, qui tourne autour de son axe";
@@ -460,7 +461,7 @@
     else if (f === "pleinCouronne") { nom = "un disque plein et une couronne de même masse et de même diamètre";
       h = rond(60, 70, 40, { f: GRIS, fo: 0.7, w: 1.6 }) + rond(60, 70, 3, { f: "currentColor" }) +
         `<path d="M130 70 a40 40 0 1 0 80 0 a40 40 0 1 0 -80 0 Z M142 70 a28 28 0 1 0 56 0 a28 28 0 1 0 -56 0 Z" fill="${GRIS}" fill-opacity="0.9" fill-rule="evenodd" stroke="currentColor" stroke-width="1.6"/>` +
-        che("M170 42 V98 M142 70 H198", { w: 2 }) + rond(170, 70, 7, { f: "#fff", w: 1.6 }) + t(60, 128, "disque plein", { a: "middle", g: 1 }) + t(170, 128, "couronne", { a: "middle", g: 1 });
+        che("M170 42 V98 M142 70 H198", { w: 2 }) + rond(170, 70, 7, { f: "var(--d-w, #fff)", w: 1.6 }) + t(60, 128, "disque plein", { a: "middle", g: 1 }) + t(170, 128, "couronne", { a: "middle", g: 1 });
       xL = 232; }
     return svg(400, Math.max(H, yL + (o.L || []).length * 17 + 4), `${nom}. ${[o.m, o.d, o.D, o.e, o.De, o.Di, o.A, o.B, o.J1, o.J2].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + h + lignes(xL, yL, o.L) + `</svg>`; };
 
@@ -476,23 +477,23 @@
       hpx = Math.min(46, Math.max(18, (parseFloat(String(o.hc || "").replace(/[^\d,]/g, "").replace(",", ".")) || 24) * 1.25)), yF = +(yS - hpx).toFixed(1), xLame = +(226 + 16 * (yF - 60) / 46).toFixed(1),
       N = o.Nr || o.Nb, H = N ? 152 : bal ? 150 : o.T ? 130 : 124;
     let h = svg(420, H, `${o.trott ? "Une trottinette vue de côté : la roue arrière motrice, la roue avant" : "Le robot sumo vu de côté : deux roues motrices à l'arrière, une bille folle à l'avant, la lame devant"}${o.dyna ? ", qui pousse un dynamomètre fixé à un support" : ""}${bal ? " ; les roues sont posées sur une balance, la bille sur une cale" : ""}. ${[o.e, o.d, o.hG, o.P, o.Nr, o.Nb, o.T, o.a, o.F, o.hc, o.dyna, o.balance].concat(o.L || []).filter(Boolean).join(". ")}.`, 470);
-    h += hachures(10, o.hc ? 320 : o.dyna ? 316 : 292, sol) + (bal ? bo(30, 112, 60, 14, { f: "#fff", r: 2 }) + t(60, 123, o.balance, { a: "middle", g: 1, t: 10, c: B }) + t(60, 146, "balance", { a: "middle", t: 9.5 }) + bo(198, 112, 24, 14, { f: GRIS, fo: 0.5, r: 1 }) + t(210, 146, "cale", { a: "middle", t: 9.5 }) : "");
-    h += (o.trott ? bo(46, 87, 180, 7, { f: GRIS, fo: 0.85, r: 2 }) + l(216, 88, 202, 28, { w: 3 }) + l(190, 28, 214, 28, { w: 3 }) + rond(xB, 94, 18, { f: "#fff", w: 2.4 }) + rond(xB, 94, 3, { f: "currentColor" })
-        : bo(36, 58, 190, 34, { f: GRIS, fo: 0.6 }) + che("M226 60 L242 106 H226 Z", { f: GRIS, fo: 0.9 }) + l(xB, 92, xB, 100, { w: 2 }) + rond(xB, 106, 6, { f: "#fff", w: 1.8 })) +
-      rond(xA, 94, 18, { f: "#fff", w: 2.4 }) + rond(xA, 94, 3, { f: "currentColor" }) + rond(xG, yG, 5, { f: "#fff", w: 1.6 }) + l(xG - 5, yG, xG + 5, yG, { w: 1 }) + l(xG, yG - 5, xG, yG + 5, { w: 1 }) + t(xG - 8, yG - 6, "G", { a: "end", g: 1, t: 10.5 });
-    if (o.bord) h += bo(256, yS - 5, 34, 5, { f: "#fff", r: 0, w: 1.2 }) + l(292, yS, 292, yS + 16, { w: 2 }) + t(273, yS - 10, "bordure", { a: "middle", t: 9.5 });
+    h += hachures(10, o.hc ? 320 : o.dyna ? 316 : 292, sol) + (bal ? bo(30, 112, 60, 14, { f: "var(--d-w, #fff)", r: 2 }) + t(60, 123, o.balance, { a: "middle", g: 1, t: 10, c: B }) + t(60, 146, "balance", { a: "middle", t: 9.5 }) + bo(198, 112, 24, 14, { f: GRIS, fo: 0.5, r: 1 }) + t(210, 146, "cale", { a: "middle", t: 9.5 }) : "");
+    h += (o.trott ? bo(46, 87, 180, 7, { f: GRIS, fo: 0.85, r: 2 }) + l(216, 88, 202, 28, { w: 3 }) + l(190, 28, 214, 28, { w: 3 }) + rond(xB, 94, 18, { f: "var(--d-w, #fff)", w: 2.4 }) + rond(xB, 94, 3, { f: "currentColor" })
+        : bo(36, 58, 190, 34, { f: GRIS, fo: 0.6 }) + che("M226 60 L242 106 H226 Z", { f: GRIS, fo: 0.9 }) + l(xB, 92, xB, 100, { w: 2 }) + rond(xB, 106, 6, { f: "var(--d-w, #fff)", w: 1.8 })) +
+      rond(xA, 94, 18, { f: "var(--d-w, #fff)", w: 2.4 }) + rond(xA, 94, 3, { f: "currentColor" }) + rond(xG, yG, 5, { f: "var(--d-w, #fff)", w: 1.6 }) + l(xG - 5, yG, xG + 5, yG, { w: 1 }) + l(xG, yG - 5, xG, yG + 5, { w: 1 }) + t(xG - 8, yG - 6, "G", { a: "end", g: 1, t: 10.5 });
+    if (o.bord) h += bo(256, yS - 5, 34, 5, { f: "var(--d-w, #fff)", r: 0, w: 1.2 }) + l(292, yS, 292, yS + 16, { w: 2 }) + t(273, yS - 10, "bordure", { a: "middle", t: 9.5 });
     if (o.AB) h += t(xA - 14, yS - 3, "A", { a: "end", g: 1, t: 10.5 }) + t(xB - 12, yS - 3, "B", { a: "end", g: 1, t: 10.5 });
     if (o.e) h += l(xA, 26, xA, 76, { w: 1, d: "3 3", o: 0.6 }) + l(xB, 26, xB, 99, { w: 1, d: "3 3", o: 0.6 }) + cote(xA, 30, xB, 30) + t((xA + xB) / 2, 24, o.e, { a: "middle", g: 1 });
     if (o.d) h += l(xA, 44, xA, 76, { w: 1, d: "3 3", o: 0.6 }) + l(xG, 44, xG, yG - 6, { w: 1, d: "3 3", o: 0.6 }) + cote(xA, 48, xG, 48) + (xG - xA < 64 ? t(xG + 6, 53, o.d, { g: 1 }) : t((xA + xG) / 2, 42, o.d, { a: "middle", g: 1 }));
     if (o.P) h += fl(xG, yG + 6, xG, 110, { c: R, w: 3, k: 10 }) + t(xG + 7, 106, o.P, { g: 1, c: rq(o.P, R) });
     if (o.Nr) h += fl(xA, sol + 34, xA, sol + 2, { c: B, w: 3, k: 10 }) + t(xA + 7, sol + 30, o.Nr, { g: 1, c: rq(o.Nr, B) });
     if (o.Nb) h += fl(xB, sol + 34, xB, sol + 2, { c: B, w: 3, k: 10 }) + t(xB + 7, sol + 30, o.Nb, { g: 1, c: rq(o.Nb, B) });
-    if (o.T) h += fl(xA, sol + 6, xA + 56, sol + 6, { c: R, w: 3, k: 10 }) + `<g stroke="#fff" stroke-width="3.5" style="paint-order:stroke">${t(xA + 62, sol + 10, o.T, { g: 1, c: rq(o.T, R) })}</g>`;   // un liseré blanc : le texte reste lisible sur les hachures
+    if (o.T) h += fl(xA, sol + 6, xA + 56, sol + 6, { c: R, w: 3, k: 10 }) + `<g stroke="var(--d-w, #fff)" stroke-width="3.5" style="paint-order:stroke">${t(xA + 62, sol + 10, o.T, { g: 1, c: rq(o.T, R) })}</g>`;   // un liseré blanc : le texte reste lisible sur les hachures
     if (o.F) h += fl(300, yF, xLame + 2, yF, { c: R, w: 3, k: 10 }) + t(250, yF - 7, o.F, { g: 1, c: rq(o.F, R) });
     if (o.hc) h += cote(312, yF, 312, yS) + t(318, (yF + yS) / 2 + 4, o.hc, { g: 1 });
     if (o.a) h += (o.aRecul ? fl(290, 46, 234, 46, { c: AC, w: 2.4 }) : fl(234, 46, 290, 46, { c: AC, w: 2.4 })) + t(234, 38, o.a, { g: 1, c: rq(o.a, AC) });
     if (o.hG) h += l(xG + 5, yG, xG + 16, yG, { w: 1, o: 0.6 }) + cote(xG + 12, yG, xG + 12, yS) + t(xG + 18, 100, o.hG, { g: 1 });
-    if (o.dyna) h += che("M243 84 H256 M296 84 H314", { w: 2 }) + bo(256, 74, 40, 20, { f: "#fff", r: 3 }) + `<path d="M261 84 l3 -6 l4 12 l4 -12 l4 12 l4 -12 l4 12 l3 -6" fill="none" stroke="currentColor" stroke-width="1.3"/>` +
+    if (o.dyna) h += che("M243 84 H256 M296 84 H314", { w: 2 }) + bo(256, 74, 40, 20, { f: "var(--d-w, #fff)", r: 3 }) + `<path d="M261 84 l3 -6 l4 12 l4 -12 l4 12 l4 -12 l4 12 l3 -6" fill="none" stroke="currentColor" stroke-width="1.3"/>` +
       l(314, 62, 314, sol, { w: 3 }) + Array.from({ length: 4 }, (_, i) => l(314, 70 + i * 12, 322, 64 + i * 12, { w: 1, o: 0.5 })).join("") + t(276, 68, o.dyna, { a: "middle", g: 1, c: B }) + t(276, 106, "dynamomètre", { a: "middle", t: 9.5 });
     return h + lignes(o.dyna ? 14 : 300, o.dyna ? 20 : o.a ? 62 : 24, o.L, { pas: o.dyna ? 15 : 17 }) + `</svg>`; };
   // Le robot vu de dessus, dans le carré que permet le règlement : o.dims (« 225 × 170 mm »), o.lim (le côté du carré, 200 par défaut), o.L (lignes à droite).
@@ -516,9 +517,9 @@
   // Le capteur à ultrasons du robot et l'adversaire : la salve part, l'écho revient. o.d (la distance), o.t (la durée de l'aller-retour), o.c (la vitesse du son), o.L (lignes dessous).
   D.ultrason = (o) => { const L = o.L || [];
     return svg(420, L.length ? 130 + L.length * 16 : 124, `Le capteur à ultrasons du robot envoie une salve vers l'adversaire et reçoit l'écho. ${[o.d, o.t, o.c].concat(L).filter(Boolean).join(". ")}.`, 470) +
-      bo(16, 46, 76, 44, { f: GRIS, fo: 0.6 }) + t(54, 72, "robot", { a: "middle", t: 10 }) + rond(98, 58, 6, { f: "#fff", w: 1.6 }) + rond(98, 78, 6, { f: "#fff", w: 1.6 }) +
-      bo(316, 36, 60, 54, { f: "#ffe3e3", fo: 0.9 }) + t(346, 67, "adversaire", { a: "middle", t: 9.5 }) +
-      fl(106, 58, 314, 58, { c: B, w: 2, d: "6 4" }) + t(210, 52, "salve", { a: "middle", t: 9.5, c: B }) + fl(314, 78, 106, 78, { c: O, w: 2, d: "6 4" }) + t(210, 92, "écho", { a: "middle", t: 9.5, c: "#8a5a00" }) +
+      bo(16, 46, 76, 44, { f: GRIS, fo: 0.6 }) + t(54, 72, "robot", { a: "middle", t: 10 }) + rond(98, 58, 6, { f: "var(--d-w, #fff)", w: 1.6 }) + rond(98, 78, 6, { f: "var(--d-w, #fff)", w: 1.6 }) +
+      bo(316, 36, 60, 54, { f: "var(--d-p, #ffe3e3)", fo: 0.9 }) + t(346, 67, "adversaire", { a: "middle", t: 9.5 }) +
+      fl(106, 58, 314, 58, { c: B, w: 2, d: "6 4" }) + t(210, 52, "salve", { a: "middle", t: 9.5, c: B }) + fl(314, 78, 106, 78, { c: O, w: 2, d: "6 4" }) + t(210, 92, "écho", { a: "middle", t: 9.5, c: AM }) +
       (o.t ? t(210, 30, o.t, { a: "middle", g: 1 }) : "") + (o.c ? t(16, 30, o.c, { g: 1, t: 10 }) : "") + l(104, 96, 104, 112, { w: 1, o: 0.6 }) + l(316, 92, 316, 112, { w: 1, o: 0.6 }) + cote(104, 106, 316, 106) +
       (o.d ? t(210, 120, o.d, { a: "middle", g: 1 }) : "") + L.map((s, i) => t(16, 140 + i * 16, s, { g: 1 })).join("") + `</svg>`; };
 
@@ -527,25 +528,25 @@
   // la base par R_B depuis la sortie d'une carte. Textes : o.VCC, o.Rc (la charge), o.Vcmd (la sortie de la carte), o.RB, o.IB, o.IC, o.IE, o.VCE, o.VBE, o.L (lignes à droite).
   D.transistor = (o) => { const ch = o.charge || "lampe", cx = 200, cy = 104;
     const charge = ch === "bobine" ? bo(cx - 14, 32, 28, 26, { f: GRIS, fo: 0.8, r: 1 }) + l(cx - 14, 58, cx + 14, 32, { w: 1 })
-      : ch === "R" ? bo(cx - 8, 30, 16, 30, { f: "#fff", r: 1 }) : rond(cx, 45, 12, { f: "#fff", w: 1.8 }) + l(cx - 8.5, 36.5, cx + 8.5, 53.5, { w: 1.4 }) + l(cx - 8.5, 53.5, cx + 8.5, 36.5, { w: 1.4 });
+      : ch === "R" ? bo(cx - 8, 30, 16, 30, { f: "var(--d-w, #fff)", r: 1 }) : rond(cx, 45, 12, { f: "var(--d-w, #fff)", w: 1.8 }) + l(cx - 8.5, 36.5, cx + 8.5, 53.5, { w: 1.4 }) + l(cx - 8.5, 53.5, cx + 8.5, 36.5, { w: 1.4 });
     return svg(420, 170, `Un transistor NPN en commutation : la charge (${ch}) entre V_CC et le collecteur, l'émetteur à la masse, la base commandée par une carte à travers R_B. ${[o.VCC, o.Rc, o.Vcmd, o.RB, o.IB, o.IC, o.IE, o.VCE, o.VBE].concat(o.L || []).filter(Boolean).join(". ")}.`, 470) +
       l(cx - 40, 14, cx + 40, 14, { w: 2.4 }) + (o.VCC ? t(cx + 46, 18, o.VCC, { g: 1 }) : t(cx + 46, 18, "V_CC", { g: 1 })) + l(cx, 14, cx, ch === "lampe" ? 33 : 30, { w: 1.6 }) + charge + l(cx, ch === "lampe" ? 57 : 58, cx, 84, { w: 1.6 }) +
-      (o.Rc ? t(cx - 20, 50, o.Rc, { a: "end", g: 1 }) : "") + rond(cx - 4, cy, 20, { f: "#fff", w: 1.6 }) + l(cx - 12, cy - 12, cx - 12, cy + 12, { w: 2.6 }) +
+      (o.Rc ? t(cx - 20, 50, o.Rc, { a: "end", g: 1 }) : "") + rond(cx - 4, cy, 20, { f: "var(--d-w, #fff)", w: 1.6 }) + l(cx - 12, cy - 12, cx - 12, cy + 12, { w: 2.6 }) +
       l(cx - 12, cy - 5, cx, 84, { w: 1.6 }) + l(cx - 12, cy + 5, cx, 124, { w: 1.6 }) + `<polygon points="${cx},124 ${cx - 8},121 ${cx - 4},115" fill="currentColor"/>` + l(cx, 124, cx, 144, { w: 1.6 }) +
       l(cx - 10, 144, cx + 10, 144, { w: 2 }) + l(cx - 6, 148, cx + 6, 148, { w: 1.5 }) + l(cx - 2.5, 152, cx + 2.5, 152, { w: 1.5 }) +
-      l(cx - 34, cy, cx - 12, cy, { w: 1.6 }) + bo(cx - 84, cy - 6, 34, 12, { f: "#fff", r: 1 }) + l(cx - 50, cy, cx - 34, cy, { w: 1.6 }) + l(cx - 124, cy, cx - 84, cy, { w: 1.6 }) +
+      l(cx - 34, cy, cx - 12, cy, { w: 1.6 }) + bo(cx - 84, cy - 6, 34, 12, { f: "var(--d-w, #fff)", r: 1 }) + l(cx - 50, cy, cx - 34, cy, { w: 1.6 }) + l(cx - 124, cy, cx - 84, cy, { w: 1.6 }) +
       bo(16, cy - 16, 62, 32, { f: GRIS, fo: 0.6 }) + t(47, cy + 4, "carte", { a: "middle", t: 10 }) + (o.Vcmd ? t(47, cy + 30, o.Vcmd, { a: "middle", g: 1 }) : "") +
       t(cx - 67, cy - 12, o.RB || "R_B", { a: "middle", g: 1 }) + (o.IB ? fl(cx - 46, cy + 8, cx - 22, cy + 8, { c: B, w: 2, k: 7 }) + t(cx - 60, cy + 24, o.IB, { a: "middle", g: 1, c: rq(o.IB, B) }) : "") +
       (o.IC ? fl(cx + 10, 62, cx + 10, 80, { c: B, w: 2, k: 7 }) + t(cx + 16, 75, o.IC, { g: 1, c: rq(o.IC, B) }) : "") + (o.IE ? fl(cx + 10, 126, cx + 10, 142, { c: B, w: 2, k: 7 }) + t(cx + 16, 140, o.IE, { g: 1, c: rq(o.IE, B) }) : "") +
       (o.VCE ? t(cx + 26, cy + 4, o.VCE, { g: 1 }) : "") + (o.VBE ? t(cx - 70, 156, o.VBE, { a: "middle", g: 1 }) : "") + lignes(316, 34, o.L) + `</svg>`; };
   // Un circuit série : la source o.E (à gauche) et des éléments sur le fil du haut, o.el = [[sorte, texte], …] (sorte : "R", "diode", "del", "bobine", "lampe") ; o.I : le courant ; o.L : lignes à droite.
   D.serie = (o) => { const E = o.el || [], n = E.length, X = (i) => (n === 1 ? 175 : 110 + i * (140 / (n - 1))), y = 30;
-    const sym = (k, x) => k === "R" ? bo(x - 18, y - 7, 36, 14, { f: "#fff", r: 1 }) : k === "bobine" ? bo(x - 16, y - 10, 32, 20, { f: GRIS, fo: 0.8, r: 1 }) + l(x - 16, y + 10, x + 16, y - 10, { w: 1 })
-      : k === "lampe" ? rond(x, y, 11, { f: "#fff", w: 1.8 }) + l(x - 7.8, y - 7.8, x + 7.8, y + 7.8, { w: 1.4 }) + l(x - 7.8, y + 7.8, x + 7.8, y - 7.8, { w: 1.4 })
-      : `<polygon points="${x - 9},${y - 10} ${x - 9},${y + 10} ${x + 8},${y}" fill="#fff" stroke="currentColor" stroke-width="1.6"/>` + l(x + 8, y - 10, x + 8, y + 10, { w: 2.4 }) +
+    const sym = (k, x) => k === "R" ? bo(x - 18, y - 7, 36, 14, { f: "var(--d-w, #fff)", r: 1 }) : k === "bobine" ? bo(x - 16, y - 10, 32, 20, { f: GRIS, fo: 0.8, r: 1 }) + l(x - 16, y + 10, x + 16, y - 10, { w: 1 })
+      : k === "lampe" ? rond(x, y, 11, { f: "var(--d-w, #fff)", w: 1.8 }) + l(x - 7.8, y - 7.8, x + 7.8, y + 7.8, { w: 1.4 }) + l(x - 7.8, y + 7.8, x + 7.8, y - 7.8, { w: 1.4 })
+      : `<polygon points="${x - 9},${y - 10} ${x - 9},${y + 10} ${x + 8},${y}" fill="var(--d-w, #fff)" stroke="currentColor" stroke-width="1.6"/>` + l(x + 8, y - 10, x + 8, y + 10, { w: 2.4 }) +
         (k === "del" ? fl(x + 2, y - 12, x + 12, y - 22, { w: 1.2, k: 5 }) + fl(x + 8, y - 10, x + 18, y - 20, { w: 1.2, k: 5 }) : "");
     return svg(420, 128, `Un circuit série : une source${o.E ? " (" + o.E + ")" : ""} et ${E.map((e) => e[0] === "R" ? "une résistance" : e[0] === "del" ? "une DEL" : e[0] === "bobine" ? "une bobine" : e[0] === "lampe" ? "une lampe" : "une diode").join(", ")}. ${E.map((e) => e[1]).concat([o.I]).concat(o.L || []).filter(Boolean).join(". ")}.`, 470) +
-      che(`M40 ${y + 22} V${y} H310 V104 H40 V${y + 54}`, { w: 1.6 }) + rond(40, y + 38, 16, { f: "#fff", w: 1.8 }) + t(40, y + 26, "+", { a: "middle", g: 1, t: 10 }) + t(40, y + 55, "−", { a: "middle", g: 1, t: 10 }) +
+      che(`M40 ${y + 22} V${y} H310 V104 H40 V${y + 54}`, { w: 1.6 }) + rond(40, y + 38, 16, { f: "var(--d-w, #fff)", w: 1.8 }) + t(40, y + 26, "+", { a: "middle", g: 1, t: 10 }) + t(40, y + 55, "−", { a: "middle", g: 1, t: 10 }) +
       (o.E ? t(64, y + 56, o.E, { g: 1 }) : "") + E.map((e, i) => `<rect x="${X(i) - 20}" y="${y - 3}" width="40" height="6" fill="var(--paper, #fff)" stroke="none"/>` + sym(e[0], X(i)) + (e[1] ? t(X(i), y + 30, e[1], { a: "middle", g: 1, c: rq(e[1]) }) : "")).join("") +
       (o.I ? fl(310, 52, 310, 82, { c: B, w: 2.2, k: 8 }) + t(318, 72, o.I, { g: 1, c: rq(o.I, B) }) : "") + lignes(330, 100, o.L) + `</svg>`; };
 
@@ -565,9 +566,9 @@
   // o.alim : ["+15 V", "−15 V"] ; o.L : lignes à droite, sous la sortie. Le nom du montage n'est jamais écrit : c'est parfois la question.
   D.ali = (o = {}) => { const m = o.m || "nu";
     const masse = (x, y) => l(x - 8, y, x + 8, y, { w: 2 }) + [0, 1, 2].map((i) => l(x - 4 + i * 6, y + 1, x - 8 + i * 6, y + 6, { w: 1 })).join("");
-    const Rh = (cx, y, s, dy) => bo(cx - 20, y - 7, 40, 14, { f: "#fff", r: 1 }) + (s ? t(cx, y + dy, s, { a: "middle", g: 1 }) : "");   // résistance couchée, son texte dessus (dy < 0) ou dessous
-    const Rv = (x, cy, s, d) => bo(x - 7, cy - 18, 14, 36, { f: "#fff", r: 1 }) + (s ? t(d ? x + 12 : x - 12, cy + 4, s, { a: d ? "start" : "end", g: 1 }) : "");   // debout, son texte à gauche (à droite si d)
-    const borne = (x, y) => rond(x, y, 3.5, { f: "#fff", w: 1.5 }), pt = (x, y) => rond(x, y, 2.6, { f: "currentColor", w: 0 });
+    const Rh = (cx, y, s, dy) => bo(cx - 20, y - 7, 40, 14, { f: "var(--d-w, #fff)", r: 1 }) + (s ? t(cx, y + dy, s, { a: "middle", g: 1 }) : "");   // résistance couchée, son texte dessus (dy < 0) ou dessous
+    const Rv = (x, cy, s, d) => bo(x - 7, cy - 18, 14, 36, { f: "var(--d-w, #fff)", r: 1 }) + (s ? t(d ? x + 12 : x - 12, cy + 4, s, { a: d ? "start" : "end", g: 1 }) : "");   // debout, son texte à gauche (à droite si d)
+    const borne = (x, y) => rond(x, y, 3.5, { f: "var(--d-w, #fff)", w: 1.5 }), pt = (x, y) => rond(x, y, 2.6, { f: "currentColor", w: 0 });
     const gauche = (y, s) => borne(80, y) + t(72, y + 4, s, { a: "end", g: 1 });   // une entrée à gauche, son texte devant
     const surPlus = (x) => borne(x, 110) + che(`M${x + 3.5} 110 H220`) + t(x, 131, o.Ve || "V_e", { a: "middle", g: 1 });   // V_e sur e+, son texte dessous
     const plusMasse = che("M220 110 H200 V140") + masse(200, 140);
@@ -594,7 +595,7 @@
       (o.eps ? fl(198, 75, 198, 105, { c: B, w: 1.8, k: 6 }) + t(191, 94, o.eps, { a: "end", g: 1, c: rq(o.eps, B) }) : "") +
       (o.Ie ? fl(186, 62, 206, 62, { c: B, w: 1.6, k: 5 }) + t(195, 54, o.Ie[0], { a: "middle", g: 1, c: rq(o.Ie[0], B) }) + fl(186, 118, 206, 118, { c: B, w: 1.6, k: 5 }) + t(195, 134, o.Ie[1], { a: "middle", g: 1, c: rq(o.Ie[1], B) }) : ""); h = 150; }
     if (o.L && o.L.length) h = Math.max(h, 130 + 17 * (o.L.length - 1));
-    const tri = che("M220 50 L290 90 L220 130 Z", { f: "#fff", w: 1.8 }) + t(225, 76, "−", { t: 15, g: 1, c: "#15202b" }) + t(225, 116, "+", { t: 14, g: 1, c: "#15202b" }) + t(253, 95, o.A || "∞", { a: "middle", t: o.A ? 9.5 : 14, c: rq(o.A, "#15202b") });
+    const tri = che("M220 50 L290 90 L220 130 Z", { f: "var(--d-w, #fff)", w: 1.8 }) + t(225, 76, "−", { t: 15, g: 1, c: "var(--d-i, #15202b)" }) + t(225, 116, "+", { t: 14, g: 1, c: "var(--d-i, #15202b)" }) + t(253, 95, o.A || "∞", { a: "middle", t: o.A ? 9.5 : 14, c: rq(o.A, "var(--d-i, #15202b)") });
     return svg(440, h, `Un montage à ALI : ${DESC[m] || DESC.nu}. ${[o.Ve, o.Ve1, o.Ve2, o.R1, o.R2, o.sat, o.em, o.ep, o.eps, o.i1, o.i2, o.Vs].concat(o.Ie || [], o.alim || [], o.L || []).filter(Boolean).join(". ")}.`, 500) +
       haut + c + tri + che("M290 90 H356.5") + borne(360, 90) + t(368, 94, o.Vs || "V_s", { g: 1 }) + (o.sat ? t(316, 16, o.sat, { g: 1 }) : "") +
       (o.alim ? l(245, 64, 245, 40) + t(251, 44, o.alim[0], { g: 1 }) + l(245, 116, 245, 140) + t(251, 144, o.alim[1], { g: 1 }) : "") + lignes(350, 122, o.L) + `</svg>`; };
@@ -611,7 +612,7 @@
   D.ampliSignal = (o = {}) => { const sin = (x0, y0, a) => { let d = `M${x0} ${y0}`; for (let i = 1; i <= 48; i++) d += ` L${(x0 + i * 2.5).toFixed(1)} ${(y0 - a * Math.sin(i / 24 * 2 * Math.PI)).toFixed(1)}`; return d; };
     return svg(420, 122, `Un amplificateur : un petit signal sinusoïdal entre, il ressort plus grand, avec la même fréquence. ${[o.e, o.s].filter(Boolean).join(". ")}.`, 470) +
       l(20, 60, 140, 60, { w: 0.8, c: GRIS }) + che(sin(20, 60, 10), { c: B, w: 2 }) + t(80, 98, o.e || "entrée", { a: "middle", g: 1 }) +
-      fl(146, 60, 170, 60, { w: 1.6, k: 7 }) + che("M176 30 L236 60 L176 90 Z", { f: "#fff", w: 1.8 }) + t(197, 64, "A", { a: "middle", g: 1, c: "#15202b" }) + fl(242, 60, 266, 60, { w: 1.6, k: 7 }) +
+      fl(146, 60, 170, 60, { w: 1.6, k: 7 }) + che("M176 30 L236 60 L176 90 Z", { f: "var(--d-w, #fff)", w: 1.8 }) + t(197, 64, "A", { a: "middle", g: 1, c: "var(--d-i, #15202b)" }) + fl(242, 60, 266, 60, { w: 1.6, k: 7 }) +
       l(272, 60, 392, 60, { w: 0.8, c: GRIS }) + che(sin(272, 60, 30), { c: O, w: 2 }) + t(332, 114, o.s || "sortie", { a: "middle", g: 1 }) + `</svg>`; };
 
   /* ---------- Terminale, séquence 10 : les systèmes asservis ---------- */
@@ -623,10 +624,10 @@
   D.boucle = (o = {}) => { const Bl = o.blocs || [["système"]], n = Bl.length, x0 = o.ouverte ? 40 : 108, w = (410 - x0 - (n - 1) * 14) / n, X = (i) => x0 + i * (w + 14);
     const L = o.L || [], hr = o.retour ? Math.max(30, 14 * ligBloc(o.retour).length + 10) : 30, h = (o.ouverte ? 92 : 108 + hr) + (L.length ? 6 + 17 * L.length : 0);
     const bloc = (x, y, bw, bh, b, ici) => { const Lb = ligBloc(b), k = Lb.length; return bo(x, y, bw, bh, { f: ici ? O : GRIS, fo: ici ? 0.55 : 0.45, w: ici ? 2.2 : 1.5 }) +
-      Lb.map((z, i) => t(x + bw / 2, y + bh / 2 + 4 + (i - (k - 1) / 2) * 14, z[0], { a: "middle", g: z[1], t: z[1] ? 10.5 : 10 })).join(""); };
+      Lb.map((z, i) => t(x + bw / 2, y + bh / 2 + 4 + (i - (k - 1) / 2) * 14, z[0], { a: "middle", g: z[1], t: z[1] ? 10.5 : 10, c: ici ? "currentColor" : undefined })).join(""); };
     const yb = 26, hb = 48, yc = 50, yr = 96;
     return svg(460, h, `Un schéma-bloc${o.ouverte ? " en boucle ouverte" : " en boucle fermée"} : ${o.E ? o.E + ", " : ""}${o.ouverte ? "" : "un comparateur, "}${Bl.map((b) => b.filter(Boolean).join(" ")).join(", ")}${o.S ? ", " + o.S : ""}${o.ouverte ? "" : `, et en retour ${o.retour ? o.retour.filter(Boolean).join(" ") : "un simple fil (retour unitaire)"}`}. ${[o.eps, o.M, o.pert].concat(L).filter(Boolean).join(". ")}.`, 520) +
-      (o.ouverte ? fl(8, yc, x0 - 2, yc, { w: 1.6, k: 7 }) : fl(8, yc, 52, yc, { w: 1.6, k: 7 }) + rond(64, yc, 11, { f: "#fff", w: 1.6 }) + l(56.2, yc - 7.8, 71.8, yc + 7.8, { w: 1.2 }) + l(56.2, yc + 7.8, 71.8, yc - 7.8, { w: 1.2 }) +
+      (o.ouverte ? fl(8, yc, x0 - 2, yc, { w: 1.6, k: 7 }) : fl(8, yc, 52, yc, { w: 1.6, k: 7 }) + rond(64, yc, 11, { f: "var(--d-w, #fff)", w: 1.6 }) + l(56.2, yc - 7.8, 71.8, yc + 7.8, { w: 1.2 }) + l(56.2, yc + 7.8, 71.8, yc - 7.8, { w: 1.2 }) +
         t(46, yc - 8, "+", { t: 12, g: 1 }) + t(50, yc + 26, "−", { t: 14, g: 1 }) + fl(76, yc, x0 - 2, yc, { w: 1.6, k: 7 }) + (o.eps ? t(92, yc - 10, o.eps, { a: "middle", g: 1, c: rq(o.eps, B) }) : "")) +
       (o.E ? t(8, o.ouverte ? 16 : yc - 24, o.E, { g: 1, c: rq(o.E, B) }) : "") +
       Bl.map((b, i) => bloc(X(i), yb, w, hb, b, o.ici === i) + (i < n - 1 ? fl(X(i) + w + 1, yc, X(i) + w + 13, yc, { w: 1.6, k: 6 }) : "")).join("") +
@@ -777,10 +778,10 @@
       lignes(o.Lx || 300, o.Ly || 18, L, { t: 10.5 }) + `</svg>`; };
   // Une cellule RC : o.type "bas" (R en série, C vers la masse) ou "haut" (C en série, R vers la masse) ; textes o.R, o.C, o.Ve, o.Vs ; o.L : lignes à droite.
   D.rc = (o) => { const bas = (o.type || "bas") === "bas", L = o.L || [], H = 150;
-    const Rh = (cx, y) => bo(cx - 22, y - 7, 44, 14, { f: "#fff", r: 1 }), Ch = (cx, y) => l(cx - 4, y - 11, cx - 4, y + 11, { w: 2.6 }) + l(cx + 4, y - 11, cx + 4, y + 11, { w: 2.6 });
-    const Rv = (x, cy) => bo(x - 7, cy - 20, 14, 40, { f: "#fff", r: 1 }), Cv = (x, cy) => l(x - 13, cy - 4, x + 13, cy - 4, { w: 2.6 }) + l(x - 13, cy + 4, x + 13, cy + 4, { w: 2.6 });
+    const Rh = (cx, y) => bo(cx - 22, y - 7, 44, 14, { f: "var(--d-w, #fff)", r: 1 }), Ch = (cx, y) => l(cx - 4, y - 11, cx - 4, y + 11, { w: 2.6 }) + l(cx + 4, y - 11, cx + 4, y + 11, { w: 2.6 });
+    const Rv = (x, cy) => bo(x - 7, cy - 20, 14, 40, { f: "var(--d-w, #fff)", r: 1 }), Cv = (x, cy) => l(x - 13, cy - 4, x + 13, cy - 4, { w: 2.6 }) + l(x - 13, cy + 4, x + 13, cy + 4, { w: 2.6 });
     return svg(460, H, `Une cellule RC ${bas ? "passe-bas : R en série, C entre la sortie et la masse" : "passe-haut : C en série, R entre la sortie et la masse"}. ${[o.R, o.C, o.Ve, o.Vs].concat(L).filter(Boolean).join(". ")}.`, 510) + `<g transform="translate(56 0)">` +
-      che("M40 40 H108 M152 40 H250 M250 40 V58 M250 98 V118 M40 118 H290 M250 40 H290", { w: 1.6 }) + rond(40, 40, 3.5, { f: "#fff" }) + rond(40, 118, 3.5, { f: "#fff" }) + rond(290, 40, 3.5, { f: "#fff" }) + rond(290, 118, 3.5, { f: "#fff" }) +
+      che("M40 40 H108 M152 40 H250 M250 40 V58 M250 98 V118 M40 118 H290 M250 40 H290", { w: 1.6 }) + rond(40, 40, 3.5, { f: "var(--d-w, #fff)" }) + rond(40, 118, 3.5, { f: "var(--d-w, #fff)" }) + rond(290, 40, 3.5, { f: "var(--d-w, #fff)" }) + rond(290, 118, 3.5, { f: "var(--d-w, #fff)" }) +
       rond(250, 40, 2.6, { f: "currentColor", w: 0 }) + rond(250, 118, 2.6, { f: "currentColor", w: 0 }) +
       (bas ? `<rect x="110" y="34" width="40" height="12" fill="var(--paper, #fff)" stroke="none"/>` + Rh(130, 40) + Cv(250, 78) : `<rect x="112" y="28" width="36" height="24" fill="var(--paper, #fff)" stroke="none"/>` + Ch(130, 40) + Rv(250, 78)) +
       t(130, 24, bas ? o.R || "R" : o.C || "C", { a: "middle", g: 1, t: 10.5 }) + t(229, 82, bas ? o.C || "C" : o.R || "R", { a: "end", g: 1, t: 10.5 }) +
@@ -803,18 +804,18 @@
       bas.map((s, i) => (s ? t(+(40 + (i + 0.5) * w).toFixed(1), y0 + 52, s, { a: "middle", g: 1, t: 10 }) : "")).join("") + lignes(14, 152, L, { t: 10.5 }) + `</svg>`; };
 
   /* ---------- Première SI, séquence 1 : les lois de l'électricité (schémas) ---------- */
-  const INK = "#15202b";   // un trait ou un texte posé sur un fond blanc reste sombre, même en mode sombre
+  const INK = "var(--d-i, #15202b)";   // un trait ou un texte posé sur un fond blanc reste sombre, même en mode sombre
   // Un symbole centré en (x, y) sur un fil horizontal (v : vertical). k : "R" résistance, "lampe", "moteur", "del", "C" condensateur, "boite" (un récepteur, en gris), "pile" (le générateur : + en haut).
   const symE = (k, x, y, v) => {
-    if (k === "lampe") return rond(x, y, 11, { f: "#fff", w: 1.8 }) + l(x - 7.8, y - 7.8, x + 7.8, y + 7.8, { w: 1.4, c: INK }) + l(x - 7.8, y + 7.8, x + 7.8, y - 7.8, { w: 1.4, c: INK });
-    if (k === "moteur") return rond(x, y, 13, { f: "#fff", w: 1.8 }) + `<text x="${x}" y="${y + 4.5}" font-size="12" font-weight="700" fill="${INK}" text-anchor="middle">M</text>`;
+    if (k === "lampe") return rond(x, y, 11, { f: "var(--d-w, #fff)", w: 1.8 }) + l(x - 7.8, y - 7.8, x + 7.8, y + 7.8, { w: 1.4, c: INK }) + l(x - 7.8, y + 7.8, x + 7.8, y - 7.8, { w: 1.4, c: INK });
+    if (k === "moteur") return rond(x, y, 13, { f: "var(--d-w, #fff)", w: 1.8 }) + `<text x="${x}" y="${y + 4.5}" font-size="12" font-weight="700" fill="${INK}" text-anchor="middle">M</text>`;
     if (k === "boite") return `<rect x="${v ? x - 11 : x - 20}" y="${v ? y - 20 : y - 11}" width="${v ? 22 : 40}" height="${v ? 40 : 22}" fill="var(--paper, #fff)"/>` + bo(v ? x - 11 : x - 20, v ? y - 20 : y - 11, v ? 22 : 40, v ? 40 : 22, { f: GRIS, fo: 0.6 });
     if (k === "C") return v ? `<rect x="${x - 13}" y="${y - 4}" width="26" height="8" fill="var(--paper, #fff)"/>` + l(x - 13, y - 4, x + 13, y - 4, { w: 2.6 }) + l(x - 13, y + 4, x + 13, y + 4, { w: 2.6 })
       : `<rect x="${x - 4}" y="${y - 13}" width="8" height="26" fill="var(--paper, #fff)"/>` + l(x - 4, y - 13, x - 4, y + 13, { w: 2.6 }) + l(x + 4, y - 13, x + 4, y + 13, { w: 2.6 });
-    if (k === "del") return v ? `<polygon points="${x - 10},${y - 9} ${x + 10},${y - 9} ${x},${y + 8}" fill="#fff" stroke="currentColor" stroke-width="1.6"/>` + l(x - 10, y + 8, x + 10, y + 8, { w: 2.4 }) + fl(x + 12, y - 2, x + 22, y - 10, { w: 1.2, k: 5 }) + fl(x + 12, y + 6, x + 22, y - 2, { w: 1.2, k: 5 })
-      : `<polygon points="${x - 9},${y - 10} ${x - 9},${y + 10} ${x + 8},${y}" fill="#fff" stroke="currentColor" stroke-width="1.6"/>` + l(x + 8, y - 10, x + 8, y + 10, { w: 2.4 }) + fl(x + 2, y - 12, x + 12, y - 22, { w: 1.2, k: 5 }) + fl(x + 8, y - 10, x + 18, y - 20, { w: 1.2, k: 5 });
-    if (k === "pile") return rond(x, y, 16, { f: "#fff", w: 1.8 }) + `<text x="${x}" y="${y - 3}" font-size="13" font-weight="700" fill="${INK}" text-anchor="middle">+</text><text x="${x}" y="${y + 12}" font-size="13" font-weight="700" fill="${INK}" text-anchor="middle">−</text>`;
-    return v ? bo(x - 7, y - 18, 14, 36, { f: "#fff", r: 1 }) : bo(x - 18, y - 7, 36, 14, { f: "#fff", r: 1 });
+    if (k === "del") return v ? `<polygon points="${x - 10},${y - 9} ${x + 10},${y - 9} ${x},${y + 8}" fill="var(--d-w, #fff)" stroke="currentColor" stroke-width="1.6"/>` + l(x - 10, y + 8, x + 10, y + 8, { w: 2.4 }) + fl(x + 12, y - 2, x + 22, y - 10, { w: 1.2, k: 5 }) + fl(x + 12, y + 6, x + 22, y - 2, { w: 1.2, k: 5 })
+      : `<polygon points="${x - 9},${y - 10} ${x - 9},${y + 10} ${x + 8},${y}" fill="var(--d-w, #fff)" stroke="currentColor" stroke-width="1.6"/>` + l(x + 8, y - 10, x + 8, y + 10, { w: 2.4 }) + fl(x + 2, y - 12, x + 12, y - 22, { w: 1.2, k: 5 }) + fl(x + 8, y - 10, x + 18, y - 20, { w: 1.2, k: 5 });
+    if (k === "pile") return rond(x, y, 16, { f: "var(--d-w, #fff)", w: 1.8 }) + `<text x="${x}" y="${y - 3}" font-size="13" font-weight="700" fill="${INK}" text-anchor="middle">+</text><text x="${x}" y="${y + 12}" font-size="13" font-weight="700" fill="${INK}" text-anchor="middle">−</text>`;
+    return v ? bo(x - 7, y - 18, 14, 36, { f: "var(--d-w, #fff)", r: 1 }) : bo(x - 18, y - 7, 36, 14, { f: "var(--d-w, #fff)", r: 1 });
   };
   const SORTES = { R: "une résistance", lampe: "une lampe", moteur: "un moteur", del: "une DEL", C: "un condensateur", boite: "un récepteur", pile: "un générateur" };
   // un texte de schéma : en gras s'il porte une valeur, dans la couleur c (sauf « ? », en rouge)
@@ -1058,7 +1059,7 @@
     return svg(440, H, `Les pièces 1 à ${n} d'un mécanisme.${o.ressort ? " La pièce " + o.ressort + " est un ressort." : ""}${(o.liens || []).length ? " Assemblées sans mouvement : " + o.liens.map((p) => p.join(" et ")).join(", ") + "." : ""} ${L.join(". ")}.`, 490) +
       (o.liens || []).map(([a, b]) => { const xa = X(Math.min(a, b)), xb = X(Math.max(a, b)); return che(`M${xa} 44 Q${(xa + xb) / 2} ${(44 - 14 - (xb - xa) * 0.12).toFixed(1)} ${xb} 44`, { c: O, w: 2.2 }); }).join("") +
       Array.from({ length: n }, (_, i) => { const k = i + 1, x = X(k), res = k === o.ressort, ici = k === o.ici;
-        return rond(x, 58, 13, { f: ici ? O : "#fff", fo: ici ? 0.35 : undefined, w: ici ? 2.4 : 1.5 }).replace("/>", res ? ' stroke-dasharray="3 3"/>' : "/>") + `<text x="${x}" y="62" font-size="11.5" font-weight="700" fill="${INK}" text-anchor="middle">${k}</text>` + (res ? t(x, 84, "ressort", { a: "middle", t: 9 }) : ""); }).join("") +
+        return rond(x, 58, 13, { f: ici ? O : "var(--d-w, #fff)", fo: ici ? 0.35 : undefined, w: ici ? 2.4 : 1.5 }).replace("/>", res ? ' stroke-dasharray="3 3"/>' : "/>") + `<text x="${x}" y="62" font-size="11.5" font-weight="700" fill="${INK}" text-anchor="middle">${k}</text>` + (res ? t(x, 84, "ressort", { a: "middle", t: 9 }) : ""); }).join("") +
       lignes(20, 104, L) + `</svg>`; };
   // Un graphe des liaisons : o.noeuds = les classes (2 à 4, sur un cercle), o.liens = [[i, j], …] ; o.ask = [i, j] : la liaison cherchée (« ? »). o.L : lignes dessous.
   D.graphe = (o) => { const N = o.noeuds || [], n = N.length, P = N.map((_, i) => [+(210 + 100 * Math.cos(-Math.PI / 2 + i * 2 * Math.PI / n)).toFixed(1), +(78 + 52 * Math.sin(-Math.PI / 2 + i * 2 * Math.PI / n)).toFixed(1)]), L = o.L || [], H = 150 + (L.length ? 6 + 17 * L.length : 0);
@@ -1204,5 +1205,5 @@
       t(x0 - 16, 70, M + " niveaux", { a: "middle", g: 1, t: 10 }).replace("<text ", `<text transform="rotate(-90 ${x0 - 16} 70)" `) + cote(x0, 130, x0 + w, 130, { c: O }) + t(x0 + w / 2, 145, "1 symbole", { a: "middle", t: 9.5 }) +
       lignes(x0 + 6 * w + 18, 40, L, { t: 10.5 }) + `</svg>`; };
 
-  SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS };
+  SIP.dessin._ = { svg, t, l, bo, rond, che, fl, cote, app, terre, horloge, B, R, V, O, GRIS, AM };
 })();
