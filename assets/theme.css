@@ -159,4 +159,5 @@ details.sequence[open] > summary > span:first-child::before { content: ""; trans
 /* ---------- pied de page ---------- */
 .pied { color: var(--ink-2); }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
-@media print { body { background: #fff; } .une, .ds-frise { display: none; } }
+/* une page A4 a la largeur d'un téléphone : sans ces remises à zéro, les marges et la barre du bas du téléphone s'imprimeraient */
+@media print { body, body.avec-nav { background: #fff; padding: 0; } main { max-width: none; padding: 0; } .une, .ds-frise { display: none; } }
