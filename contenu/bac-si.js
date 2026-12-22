@@ -147,7 +147,7 @@ SIP.BAC = {
 "ds": "DS 08",
 "ds_date": "2027-01-14",
 "echeance": "2027-01-14T06:00:00-10:00",
-"enLigne": false
+"enLigne": true
 },
 {
 "id": "info-codage",
@@ -171,7 +171,7 @@ SIP.BAC = {
 "ds": "DS 08",
 "ds_date": "2027-01-14",
 "echeance": "2027-01-14T06:00:00-10:00",
-"enLigne": false
+"enLigne": true
 },
 {
 "id": "ener-stockage",
