@@ -1446,3 +1446,9 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - `contenu/fiches-bac.js` : la 41e fiche, « Fluides : pression, débit et relation de Bernoulli » (`phy-fluides`), qui n'avait que sa série.
 - Repères fixes des dessins de lumière : `IR`, `BL`, `RO`, `VE`, `UV` en haut de la partie « optique » de `cours-s16a.js`, lisibles de jour comme de nuit.
 - Vérifié : tous les nombres recalculés ; les 41 cours en projection, réponses ouvertes, en 1366 × 768 et 1024 × 768 ; chaque cours sur téléphone, de jour et de nuit.
+
+**Terminale : « Vérifie que tu as compris » sur les 41 fiches (22 décembre 2026, soir)**
+
+- `contenu/verif-bac2.js` : huit questions pour chacune des 19 fiches qui n'en avaient pas (DS 08 à 14 et notions en autonomie), 152 questions dont 90 avec un dessin. Sans elles, l'étape « 1. Fiche » de ces notions ne pouvait jamais être marquée « ✓ Fiche comprise ». Même format que `contenu/verif-bac.js` ; les valeurs des calculs changent à chaque essai.
+- `assets/verif.js` : `entier: true` pour une réponse qu'on compte (« 7 panneaux », et non « 7,00 panneaux »).
+- Téléphone : le champ, l'unité et « Valider » tiennent sur une ligne ; l'icône « agrandir » passe sous le dessin, où elle ne cache plus une valeur.
