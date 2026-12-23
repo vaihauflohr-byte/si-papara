@@ -1056,6 +1056,7 @@ assets/               moteur (notation /20), données, styles, connecteur
                       + agrandir.js (un dessin touché prend tout l'écran) + typo.js (espaces insécables à l'affichage)
 contenu/illus-tsi.js  les dessins et les indices des « questions de cours » de Terminale (SIP.ILLUS), posés par moteur.js
 contenu/illus-1si.js  les mêmes pour la Première
+entrainements/2si-defis-papier.html  Seconde : trois défis sans ordinateur, à imprimer (defis-papier/ ; PDF dans telechargements/defis/, faits par outils/defis-papier/pdf.py)
 entrainements/banc-essai.html  Banc d'essai (épreuve pratique de Terminale) : banc/moteur.js, banc/treuil.js… ; contenu/bancs.js : la liste pour les tableaux de bord
 entrainements/robots.html  page Robots (MakeCode dans le site) + assets/robots.js + assets/makecode-embed.js (MIT, micro:bit Foundation)
 entrainements/telecommande.html  Télécommande des robots (assets/telecommande.js, code QR : assets/qrcode.js, MIT)
@@ -1377,3 +1378,12 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - `contenu/cours-ds06.js` : « Batteries : combien d'énergie, pour combien de temps » (14 écrans), « Le moteur : ce qu'il prend, ce qu'il donne » (15) et « Énergie mécanique : ce qui tombe, roule et freine » (15), avec 41 dessins. Même format que les cours des DS 01, 02, 04 et 05 : à projeter écran par écran, puis à relire sur le téléphone.
 - Fil rouge : le robot sumo des cours précédents. Son moteur a maintenant un modèle (R = 2,36 Ω, k = 5,89·10⁻³ V·s/rad) qui redonne les 4,84 W, 3,14 W et 6 000 tr/min du cours du DS 05 : garder ces valeurs ensemble.
 - Les dessins de ce cours prennent les couleurs du décor du site (`assets/decor.css`, classes `dc-…`) : ils suivent le mode sombre sans rien faire de plus.
+
+**Seconde : trois défis sans ordinateur, à imprimer (22 décembre 2026, après-midi)**
+
+- Idée prise sur NewEcLigne (« à faire sans PC »), pour les élèves qui n'ont pas de poste. `entrainements/2si-defis-papier.html` : « La tour anticyclone » (papier), « La passerelle de la vallée » (spaghettis), « Le colis du ciel » (chute lente). Une séance chacun, à deux, fiche recto verso.
+- Champ « matériaux et structures » du programme ; les deux défis sur écran couvrent l'énergie et l'information. Mêmes quatre temps et même barème partout : comprendre 6, cahier des charges 8, démarche 2, raconter 4.
+- Le texte est dans `entrainements/defis-papier/fiches.js`, les dessins dans `dessins.js` (au trait, avec des gris : ils restent lisibles à la photocopie), la mise en page dans `papier.css`. Une fiche fait deux pages A4, ni plus ni moins.
+- Les PDF de `telechargements/defis/` se refont après chaque changement : `python3 outils/defis-papier/pdf.py` (serveur local sur le port 8766). Le script refuse une page qui déborde. Avec `--tout fichier.pdf`, il ajoute les trois fiches et le mémo dans un seul fichier.
+- Le mémo du professeur (matériel, réponses, valeurs attendues, barème) : `2si-defis-papier.html#prof`, tuile « Sans ordinateur » de l'espace prof. Il n'est pas lié depuis la page des élèves.
+- Les limites viennent d'un calcul, rien n'a encore été essayé en classe. Pont : 30 spaghettis, car avec 40 un simple paquet scotché passerait déjà sans triangles. Balance : flambage d'Euler, spaghetti de 1,75 mm, module d'Young de 3,8 à 5 GPa. Colis : à 2 m, un parachute d'une feuille met 1,4 s et de deux feuilles 1,6 s, d'où les 1,5 s demandées. Tour : 100 g en haut et un petit ventilateur à 2 m demandent un pied d'environ 25 cm.

@@ -307,11 +307,11 @@
         <span class="discret">Ton robot a le programme Télécommande : touche son nom et conduis.</span><span class="suite">Prendre la télécommande</span></span></a></div>`;
   }
 
-  // Seconde : les deux défis d'une séance (entrainements/2si-defis.html, 22 décembre)
+  // Seconde : les deux défis d'une séance (entrainements/2si-defis.html, 22 décembre) et les trois défis sans ordinateur (2si-defis-papier.html), un par champ du programme
   function cartesDefis(hist) {
     const t = (id, img, nom, x) => { const n = hist.filter((h) => h.module === "2si-defi-" + id && h.score_max).reduce((b, h) => Math.max(b, sur20(h.score, h.score_max)), -1);
       return `<a class="image" href="entrainements/2si-defis.html#/${id}"><span class="image-d">${SIP.decor ? SIP.decor.scene(img) : ""}</span><span class="image-t"><b>${nom}</b><span class="discret">${x}${n >= 0 ? ` Meilleure note : ${SIP.nb(n, 3)}/20.` : ""}</span><span class="suite">${n >= 0 ? "Refaire le défi" : "Relever le défi"}</span></span></a>`; };
-    return `<h2>Deux défis <span class="discret">une séance chacun, à deux</span></h2><div class="images images-r">${t("vaa", "pirogue", "La pirogue solaire", "Quel moteur, quelle batterie, quels panneaux pour livrer des fruits au motu ?")}${t("riviere", "riviere", "La rivière qui prévient", "Régler une alerte micro:bit qui sonne à temps, et jamais pour rien.")}</div>`;
+    return `<h2>Les défis <span class="discret">une séance chacun, à deux</span></h2><div class="images images-r">${t("vaa", "pirogue", "La pirogue solaire", "Quel moteur, quelle batterie, quels panneaux pour livrer des fruits au motu ?")}${t("riviere", "riviere", "La rivière qui prévient", "Régler une alerte micro:bit qui sonne à temps, et jamais pour rien.")}<a class="image" href="entrainements/2si-defis-papier.html"><span class="image-d">${SIP.decor ? SIP.decor.scene("papier") : ""}</span><span class="image-t"><b>Trois défis sans ordinateur</b><span class="discret">Une tour en papier, un pont en spaghettis, un colis qui tombe lentement.</span><span class="suite">Voir les fiches</span></span></a></div>`;
   }
 
   // ---------- BTS : le tableau de bord rangé par année (27 nov. 2026) ----------

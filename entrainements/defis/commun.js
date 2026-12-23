@@ -44,6 +44,7 @@ function accueil() {
   app.innerHTML = `<h1>Deux défis</h1><p class="chapeau">Une séance chacun, à deux devant un écran ou un téléphone. Vous choisissez, vous essayez, vous corrigez, puis vous racontez votre solution en une minute.</p>
     <div class="df-choix">${D.L.map((x) => { const e = lire(CLE(x.id)); return `<a class="image" href="#/${x.id}"><span class="image-d">${SIP.decor.scene(x.decor)}</span><span class="image-t"><b>${esc(x.titre)}</b><span class="discret">${esc(x.sujet)}</span>
       <span class="df-bas"><span class="suite">${e && e.essais.length ? "Reprendre" : "Relever le défi"}</span>${B[x.id] == null ? "" : `<span class="df-note">${nf(B[x.id])} / 20</span>`}</span></span></a>`; }).join("")}</div>
+    <p class="df-suite"><a href="2si-defis-papier.html">Pas d'écran libre ? Trois autres défis se font avec du papier, des spaghettis et du fil.</a></p>
     <h2>Comment ça se passe</h2>
     <ol class="df-temps">${[["La mission", "Vous lisez le cahier des charges : quatre exigences, avec des chiffres."], ["Comprendre", "Trois exercices courts, pour savoir de quoi vous parlez. 6 points."], ["Concevoir", "Vous réglez, vous essayez, le carnet garde tout. 8 points pour le cahier des charges, 2 pour la démarche."], ["Raconter", "Vos chiffres deviennent une histoire d'une minute. 4 points."]].map(([t, x]) => `<li><b>${t}</b><span>${x}</span></li>`).join("")}</ol>`;
   window.scrollTo(0, 0);
