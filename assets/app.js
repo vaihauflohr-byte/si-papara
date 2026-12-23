@@ -1003,7 +1003,7 @@
       ${passes.length ? `<h2 class="fb-avant">Déjà tombés en DS</h2>${passes.map(groupe).join("")}` : ""}`;
   }
   function vueCours(id, mode) {
-    if (PROJ) { document.removeEventListener("keydown", PROJ); PROJ = null; }
+    if (PROJ) { document.removeEventListener("keydown", PROJ); PROJ = null; window.onresize = null; }
     document.body.classList.remove("projection");
     if (!id) return vueListeCours();
     const C = coursBac(id), connecte = !!SIP.session.get();
@@ -1022,15 +1022,30 @@
         <div class="proj-zone">${ecrans}</div></div>`;
       const S = [...$app.querySelectorAll(".cours-ecran")]; let k = 0;
       try { k = Math.min(S.length - 1, Math.max(0, Number(sessionStorage.getItem("sip-cours-" + id) || 0))); } catch (err) { /* rien */ }
+      // un écran du cours tient dans la hauteur du vidéoprojecteur, réponse comprise : on réduit un peu ce qui dépasse (jamais sous 72 %),
+      // ou on met la question à côté du cours quand le texte reste alors plus grand
+      const page = document.documentElement, trop = () => page.scrollHeight - window.innerHeight;
+      const tenir = (sec, large) => {
+        let z = 1; sec.classList.toggle("large", large); sec.style.zoom = sec.style.maxWidth = "";
+        while (trop() > 2 && z > 0.72) { z -= 0.03; sec.style.zoom = z.toFixed(2); sec.style.maxWidth = Math.round((large ? 1560 : 1200) / z) + "px"; }
+        return z - Math.max(0, trop()) / 2000;
+      };
+      const ajuster = () => {
+        const sec = S[k], rep = sec.querySelector(".cours-rep"), cachee = rep && rep.hidden;
+        if (window.innerWidth < 900) { sec.style.zoom = sec.style.maxWidth = ""; sec.classList.remove("large"); return; }
+        if (cachee) rep.hidden = false;
+        const seul = tenir(sec, false); if (seul < 0.93 && sec.querySelector(".cours-q") && tenir(sec, true) <= seul + 0.02) tenir(sec, false);
+        if (cachee) rep.hidden = true;
+      };
       const montrer = (j) => {
         k = Math.max(0, Math.min(S.length - 1, j));
         S.forEach((sec, i) => { sec.hidden = i !== k; });
         document.getElementById("proj-compte").textContent = `${k + 1} / ${S.length}`;
         document.getElementById("proj-prev").disabled = k === 0; document.getElementById("proj-next").disabled = k === S.length - 1;
         try { sessionStorage.setItem("sip-cours-" + id, String(k)); } catch (err) { /* rien */ }
-        window.scrollTo(0, 0);
+        ajuster(); window.scrollTo(0, 0);
       };
-      montrer(k);
+      montrer(k); window.onresize = ajuster; if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (PROJ) ajuster(); });
       document.getElementById("proj-prev").onclick = () => montrer(k - 1);
       document.getElementById("proj-next").onclick = () => montrer(k + 1);
       PROJ = (ev) => {
