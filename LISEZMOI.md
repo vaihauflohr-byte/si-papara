@@ -1491,3 +1491,11 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - « Mes DS » écrit le titre du DS blanc sous chaque DS qui en a un, avec la meilleure note ; la page d'un DS le montre avec son image. La page des DS blancs met d'abord les prochains DS, puis les passés ; l'espace prof suit le même ordre.
 - `assets/decor-ds.js` : le ciel, les montagnes et le sol des scènes débordent du dessin, pour remplir un cadre large ou étroit ; faire de même pour une nouvelle scène. Il est maintenant chargé avec la Terminale (`assets/charger.js`).
 - BTS, au téléphone : Schéma simu et Modèle multiphysique prennent moins de place en haut du tableau de bord, les épreuves arrivent plus vite.
+
+**Au téléphone : tableaux, programmes et pages longues (22 décembre 2026, nuit)**
+
+- Cours projetés, lus au téléphone : les tableaux tiennent dans l'écran (les mots passent à la ligne, la police baisse un peu au-delà de trois colonnes) ; dans un programme Python, le commentaire passe sous sa ligne de code au lieu de sortir de l'écran (`code()` dans `assets/cours-outils.js` : une ligne = un bloc `.cl`). Sur ordinateur et au tableau, rien ne change.
+- « Mes notes » et « Mes fiches », encore vides : une image, ce qui viendra là, et un bouton pour commencer (`pageVide()` dans `assets/app.js`, scènes `notes` et `fiches` de `assets/decor.js`).
+- E4, « Devoirs notés » : au téléphone, une carte par étude, image à gauche, sans la description (elle est sur la page de l'étude) ; les règles sont repliées, avec l'essentiel en une phrase au-dessus. La page est presque trois fois plus courte.
+- Télécommande : en-tête plus court au téléphone, le joystick arrive plus haut ; « Ouvrir sur mon téléphone » ne s'y affiche plus. Dossier sur table : les cinq onglets tiennent sur 340 px.
+- Contrôle : toutes les fiches, tous les cours et les pages principales des trois niveaux ont été ouverts à 360 px ; rien ne dépasse, à part un tableau à six colonnes et deux programmes, qui défilent.
