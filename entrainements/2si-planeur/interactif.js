@@ -253,12 +253,12 @@
       fiche.innerHTML = `<div><span>Cause probable</span><b>${v[4]}</b></div><div><span>${bon ? "Et maintenant" : "Modification à essayer"}</span><b>${v[5]}</b></div>
         <p><button type="button" class="btn sec" data-rejouer>↻ Revoir</button> ${v[6] ? `<button type="button" class="btn sec" data-ex-sim="${v[6]}">Voir ce cas dans le simulateur →</button>` : ""} <button type="button" class="btn sec" data-va="${v[7]}">Comprendre pourquoi →</button></p>`;
       const t0 = performance.now(), T = 2300;
-      if (v[3] === "face") { const a = fig.querySelector("#dg-aile"); const pas = (t) => { const k = calme ? 1 : Math.min(1, (t - t0) / 900), h = 70 * Math.sin(k * Math.PI / 2); a.setAttribute("d", `M150 ${150 - h} Q250 ${150 - h * 0.25} 320 150 Q390 ${150 - h * 0.25} 490 ${150 - h}`); if (k < 1) raf = requestAnimationFrame(pas); }; raf = requestAnimationFrame(pas); return; }
+      if (v[3] === "face") { const a = fig.querySelector("#dg-aile"); const pas = (t) => { const k = calme ? 1 : Math.min(1, Math.max(0, (t - t0) / 900)), h = 70 * Math.sin(k * Math.PI / 2); a.setAttribute("d", `M150 ${150 - h} Q250 ${150 - h * 0.25} 320 150 Q390 ${150 - h * 0.25} 490 ${150 - h}`); if (k < 1) raf = requestAnimationFrame(pas); }; raf = requestAnimationFrame(pas); return; }
       const p = fig.querySelector("#dg-p"), a = fig.querySelector("#dg-a"), Lg = p.getTotalLength();
       const pose = (k) => { const q = p.getPointAtLength(k * Lg), q2 = p.getPointAtLength(Math.min(Lg, k * Lg + 2)), q1 = p.getPointAtLength(Math.max(0, k * Lg - 2));
         a.setAttribute("transform", `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)}) rotate(${(Math.atan2(q2.y - q1.y, q2.x - q1.x) * 180 / Math.PI).toFixed(1)})`); };
       if (calme) { pose(0.55); return; }
-      const pas = (t) => { const k = Math.min(1, (t - t0) / T); pose(k); if (k < 1) raf = requestAnimationFrame(pas); }; raf = requestAnimationFrame(pas);
+      const pas = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / T)); pose(k); if (k < 1) raf = requestAnimationFrame(pas); }; raf = requestAnimationFrame(pas);
     }
     el.addEventListener("click", (ev) => { const b = ev.target.closest("[data-vol]"); if (b) return choisir(b.dataset.vol);
       if (ev.target.closest("[data-rejouer]")) return choisir(el.querySelector("[data-vol].on").dataset.vol);

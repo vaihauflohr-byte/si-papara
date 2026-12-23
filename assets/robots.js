@@ -87,7 +87,7 @@
         "Le mBot n'a pas d'écran : les blocs « afficher » ne montrent rien, ils attendent seulement le même temps que sur la micro:bit. Il te parle avec ses deux phares et son buzzer.",
         "Le bouton A est le petit bouton de la carte (pas le bouton « reset »). Il n'y a pas de bouton B.",
         "Le mBot n'a pas de capteur d'obstacle infrarouge : le bloc « obstacle à gauche / à droite » regarde avec l'ultrason, de tout près (moins de 8 cm).",
-        "Le mBot calcule en nombres entiers : 7 ÷ 2 donne 3. Les blocs de texte, de radio, de l'écran (LED) ne marchent pas : en cliquant sur Télécharger, la page te dit lequel enlever.",
+        "Le mBot calcule en nombres entiers : 7 / 2 donne 3. Les blocs de texte, de radio, de l'écran (LED) ne marchent pas : en cliquant sur Télécharger, la page te dit lequel enlever.",
         "Mets des piles chargées et l'interrupteur sur ON : avec le câble USB seul, les moteurs tournent mal. Pour l'arrêter : l'interrupteur sur OFF."
       ]
     },
@@ -106,7 +106,7 @@
         "Le Rover n'a <b>pas de bouton</b> : ton programme démarre tout de suite, juste après l'envoi et chaque fois qu'on l'allume. Envoie-le avec l'interrupteur sur OFF, débranche le câble, pose le Rover par terre, puis allume-le.",
         "Pour l'instant, il n'a pas de capteur : pas de tutoriel sumo. Ses blocs Robot : les déplacements, et la petite lumière « L » de sa carte.",
         "Pas d'écran ni de buzzer : les blocs « afficher » attendent seulement le même temps que sur la micro:bit, et les blocs Musique ne marchent pas.",
-        "Il calcule en nombres entiers : 7 ÷ 2 donne 3.",
+        "Il calcule en nombres entiers : 7 / 2 donne 3.",
         "Il tourne sur place quand il devrait avancer ? Un moteur est branché à l'envers : préviens ton professeur."
       ]
     }

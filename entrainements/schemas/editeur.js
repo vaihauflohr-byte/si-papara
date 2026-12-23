@@ -260,7 +260,7 @@
     $("sc-zoom").textContent = Math.round(vue.z * 100) + " %";
   }
   function zoomer(f, sx, sy) {
-    const z2 = clamp(vue.z * f, 0.25, 5);
+    const z2 = clamp(vue.z * f, Math.min(0.25, vue.z), 5);
     const wx = (sx - vue.x) / vue.z, wy = (sy - vue.y) / vue.z;
     vue.x = sx - wx * z2; vue.y = sy - wy * z2; vue.z = z2; appliquerVue();
   }
@@ -276,7 +276,7 @@
     const haut = mg.haut + (doc.type === "service" && window.innerWidth > 980 ? 64 : 0);   // mise en service : le haut du schéma (le réseau, où l'on mesure) reste sous la bulle des messages
     const bas = (window.innerWidth <= 980 ? 50 : 0) + mg.bas + an[1], W = r.width - mg.droite - an[0], H = r.height - bas - haut;   // en bas : le panneau du téléphone, la machine
     const x0 = b[0] * G - 60, y0 = b[1] * G - 40, w = (b[2] - b[0]) * G + 110, h = (b[3] - b[1]) * G + 80;
-    const z = vide ? (r.width < 600 ? 1.4 : 1.5) : clamp(Math.min(W / w, H / h), 0.3, 2);   // feuille vide : des symboles assez gros pour les viser, surtout au doigt
+    const z = vide ? (r.width < 600 ? 1.4 : 1.5) : clamp(Math.min(W / w, H / h), 0.12, 2);   // feuille vide : des symboles assez gros pour les viser, surtout au doigt
     vue.z = z; vue.x = (vide ? Math.max(8, (W - w * z) / 2) : (W - w * z) / 2) - x0 * z; vue.y = haut + Math.max(4, (H - h * z) / 2) - y0 * z;
     appliquerVue();
   }
@@ -921,6 +921,7 @@
     if (o === "panne" && (sim || !prep)) return;
     if (brouillon && !(o === "fil" && outil === "fil")) brouillon = null;
     outil = o; aPlacer = o === "placer" ? item : null;
+    if (sim) { const m = /^(volt|ohm|pince|watt|designer)$/.test(o); if (m || o === "fleche") MA.pourMesurer(m); }
     document.querySelectorAll("#sc-barre [data-o]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.o === o)));
     document.querySelectorAll(".pal-i").forEach((b) => b.setAttribute("aria-pressed", String(o === "placer" && item && b.dataset.k === item.k)));
     if (o === "placer") bulle(DOIGT ? `Touche la feuille pour poser : ${esc(M.TYPES[item.type].nom.toLowerCase())}. « Choisir » pour arrêter.` : `Clique sur la feuille pour poser : ${esc(M.TYPES[item.type].nom.toLowerCase())}. <span class="kbd">R</span> pour le tourner, <span class="kbd">Maj</span> + clic pour en poser plusieurs, <span class="kbd">Échap</span> pour arrêter.`, 0);
@@ -937,10 +938,15 @@
     const bp = $("pp-choisir"); if (bp) bp.setAttribute("aria-pressed", String(o === "panne"));
     majBoutons(); rendre(); majVoltmetre(); majOhmmetre();
     if (sim) { majPince(); majWatt(); }   // l'afficheur de la pince ou de l'analyseur, s'il n'était posé nulle part, se ferme tout de suite (la boucle ne le refait que si le schéma bouge)
-    const bv = $("dp-volt"); if (bv) bv.setAttribute("aria-pressed", String(o === "volt"));
-    const bo = $("dp-ohm"); if (bo) bo.setAttribute("aria-pressed", String(o === "ohm"));
-    const bd = $("dp-designer"); if (bd) bd.setAttribute("aria-pressed", String(o === "designer"));
+    majOutilsDep();
   }
+  // les trois outils du dépannage : celui qu'on tient est plein ; au départ, le voltmètre attire l'œil
+  function majOutilsDep() {
+    const L = { volt: $("dp-volt"), ohm: $("dp-ohm"), designer: $("dp-designer") }; if (!L.volt) return;
+    for (const [k, b] of Object.entries(L)) { b.setAttribute("aria-pressed", String(k === outil)); b.classList.toggle("sec", k !== (L[outil] ? outil : "volt")); }
+  }
+  // téléphone : un outil de mesure sert sur la feuille, le panneau du bas se ferme
+  function feuilleDAbord() { if (window.innerWidth <= 980 && pnOuvert && sim && /^(volt|ohm|pince|watt|designer)$/.test(outil)) ouvrirPanneau(false); }
 
   /* =====================================================================
      VOLTMÈTRE ET DÉPANNAGE
@@ -1466,7 +1472,7 @@
     }
     return h;
   }
-  function majCarteDep() { const z = $("dp-suivi"); if (!z || !depEtat) return; z.innerHTML = suiviDep(); brancherSuivi(); const bd = $("dp-designer"); if (bd) bd.disabled = depEtat.trouve || depEtat.repare; const ab = $("dp-abandon"); if (ab) ab.hidden = depEtat.trouve; }
+  function majCarteDep() { const z = $("dp-suivi"); if (!z || !depEtat) return; z.innerHTML = suiviDep(); brancherSuivi(); const pg = $("pn-poignee"); if (pg) pg.querySelector("span").textContent = titrePanneau(); const bd = $("dp-designer"); if (bd) bd.disabled = depEtat.trouve || depEtat.repare; const ab = $("dp-abandon"); if (ab) ab.hidden = depEtat.trouve; }
   const baremeDe = (D) => Object.assign({}, BAREME, (D && D.bareme) || {});
   function noteDep() {
     const D = depParId(doc.dep), b = baremeDe(D);
@@ -1537,7 +1543,7 @@
         const o = D.msOutil === "megohm" ? "ohm" : D.msOutil, veutMeg = D.msOutil === "megohm";
         if (o === "ohm") sondesO = ohmVide(); else if (o === "volt") sondes = { a: null, b: null, prochaine: "a" };   // une mesure neuve
         choisirOutil(o); megohm = veutMeg;
-        majOhmmetre(); majVoltmetre(); majCarteSv(); rendre(); return;
+        majOhmmetre(); majVoltmetre(); majCarteSv(); rendre(); feuilleDAbord(); return;
       }
       if (D.msV) { svJuger(D.msId, D.msV); return; }
       if (D.msCorr) { const r = SV.corriger(svEtat, D.msCorr, ctxSv()); if (!r) return; bulle(r.msg, 8000); if (r.ok) { garderSv(); relancerService(); } else flashConsig(); return; }
@@ -1912,7 +1918,7 @@
     fermerDialogues();
     if (history.replaceState) history.replaceState(null, "", "#lecture=" + id);
     demarrerSim();
-    if (!silencieux) ouvrirPanneau(true);
+    if (!silencieux) ouvrirPanneau(window.innerWidth > 980);   // petit écran : le schéma d'abord, la question est dans la bulle
   }
   function quitterLecture() {
     if (sim) arreterSim();
@@ -1986,7 +1992,20 @@
     const e = $("lc-encore"); if (e) e.onclick = () => { try { localStorage.removeItem(CLE.lec(doc.lecture)); } catch (x) { /* rien */ } ouvrirLecture(doc.lecture); };
     const q = $("lc-quitter"); if (q) q.onclick = quitterLecture;
   }
-  function majCarteLecture() { const z = $("lc-carte"); if (z) { z.innerHTML = carteLecture(); brancherLecture(); } }
+  function majCarteLecture() { const z = $("lc-carte"); if (z) { z.innerHTML = carteLecture(); brancherLecture(); } bulleLecture(); }
+  // téléphone, tablette en portrait : le panneau du bas cache le schéma ; la question, la réponse et la suite restent dans la bulle, au-dessus de la feuille
+  function bulleLecture() {
+    const L = lectureParId(doc.lecture), E = lecEtat; if (!sim || !L || !E || window.innerWidth > 980) return;
+    const pg = $("pn-poignee"); if (pg) pg.querySelector("span").textContent = titrePanneau();
+    if (E.fini) { bulle(""); if (E.attente == null && !pnOuvert) ouvrirPanneau(true); return; }
+    const Q = L.questions[E.k], q = DOIGT ? Q.q.replace(/Clique sur/g, "Touche").replace(/clique sur/g, "touche") : Q.q;
+    bulle(E.attente ? `<b class="${E.attente === "bon" ? "ok" : "ko"}">${E.attente === "montre" ? "Non : c'était l'appareil en vert." : E.essais ? "Oui, au deuxième essai." : "Oui !"}</b> ${esc(Q.expl)}<span class="ms-bv"><button class="btn" type="button" data-lc-suite>${E.k + 1 < E.n ? "Question suivante →" : "Voir ma note"}</button></span>`
+      : `${E.essais ? `<b class="ko">Non, pas celui-là. Encore un essai.</b><br>` : ""}<b>${E.k + 1} / ${E.n}</b> · ${esc(q)}${DOIGT && vue.z < 0.45 && !E.k && !E.essais ? ` <span class="discret">Écarte deux doigts pour agrandir le schéma.</span>` : ""}`);
+    if (!E.attente) return;   // la réponse, entourée en vert, ne reste pas cachée sous la bulle
+    const B = $("sc-bulle").firstElementChild.getBoundingClientRect(), S = svg.getBoundingClientRect();
+    const Y = marques.filter((m) => m.cls === "bon").map((m) => pieceParId(m.piece)).filter(Boolean).map((pc) => S.top + vue.y + pc.y * G * vue.z), y = Y.length ? Math.min(...Y) : 1e9;
+    if (y < B.bottom + 40) { vue.y += B.bottom + 40 - y; appliquerVue(); }
+  }
   /* ---------- préparer un schéma à compléter (professeur) ----------
      1. le corrigé (le schéma juste) : l'essai est fait dessus (MO.essaiAuto) ; 2. le départ (le corrigé, moins ce que
      l'élève doit faire) : il ne doit pas passer l'essai ; 3. titre, consigne, indice ; puis le lien ou le fichier. */
@@ -2165,10 +2184,11 @@
   }
   function brancherDep() {
     const v = $("dp-volt"); if (!v) return;
-    v.onclick = () => choisirOutil(outil === "volt" ? "fleche" : "volt");
-    $("dp-ohm").onclick = () => choisirOutil(outil === "ohm" ? "fleche" : "ohm");
+    majOutilsDep();
+    v.onclick = () => { choisirOutil(outil === "volt" ? "fleche" : "volt"); feuilleDAbord(); };
+    $("dp-ohm").onclick = () => { choisirOutil(outil === "ohm" ? "fleche" : "ohm"); feuilleDAbord(); };
     $("dp-consig").onclick = () => { const c = $("sm-consig"); if (c) { c.scrollIntoView({ block: "nearest", behavior: "smooth" }); c.classList.add("flash"); setTimeout(() => c.classList.remove("flash"), 900); } };
-    $("dp-designer").onclick = () => choisirOutil(outil === "designer" ? "volt" : "designer");
+    $("dp-designer").onclick = () => { choisirOutil(outil === "designer" ? "volt" : "designer"); feuilleDAbord(); };
     $("dp-quitter").onclick = quitterDepannage;
     const ab = $("dp-abandon");
     if (ab) ab.onclick = () => {   // en deux temps
@@ -2216,7 +2236,7 @@
     cancelAnimationFrame(rafId); rafId = requestAnimationFrame(boucle);
     const api = schema.pieces.find((pc) => pc.type === "automate" && pc.ref);
     majVoltmetre();
-    if (doc.type === "lecture") bulle("Lis la question à droite, puis clique sur l'appareil sur le schéma.", 4500);
+    if (doc.type === "lecture") { if (window.innerWidth > 980) bulle("Lis la question à droite, puis clique sur l'appareil sur le schéma.", 4500); else bulleLecture(); }
     else if (doc.type === "service") { const ou = window.innerWidth <= 980 ? "en bas" : "à droite"; bulle(svEtat && svEtat.fin ? `Mise en service terminée : la fiche est ${ou}.` : `Mise en service : suis la <b>fiche</b>, ${ou}, ligne par ligne. On commence hors tension : consigne l'installation.`, 6500); }
     else if (doc.type === "depannage") bulle(depEtat && depEtat.repare ? "Réparé : essaie le schéma, il marche de nouveau." : "Essaie le schéma : qu'est-ce qui ne marche pas ? Puis prends le <b>Voltmètre</b> pour trouver la panne.", 5500);
     else if (!schema.pieces.some((pc) => actionnable(pc))) bulle("Rien à actionner dans ce schéma : ajoute des boutons ou des interrupteurs.", 4000);
@@ -2456,7 +2476,7 @@
     $("sm-journal").innerHTML = J.length ? J.map((j) => `<li class="${j.niveau}"><small>t = ${nf(j.t / 1000)} s</small>${esc(j.texte)}</li>`).join("") : `<li class="info">Rien pour l'instant.</li>`;
     $("sm-courant").hidden = !simE.defaut;
     const nb = ms.filter((m) => m.niveau !== "info").length;
-    const pg = $("pn-poignee"); if (pg) pg.querySelector("span").textContent = "Simulation" + (nb ? ` · ${nb} message${nb > 1 ? "s" : ""}` : "");
+    const pg = $("pn-poignee"), t = titrePanneau(); if (pg) pg.querySelector("span").textContent = t + (nb && t === "Simulation" ? ` · ${nb} message${nb > 1 ? "s" : ""}` : "");
   }
   function moteursTxt() {
     const L = [];
@@ -2989,6 +3009,8 @@
   function brancherPoignee() { const p = $("pn-poignee"); if (p) p.onclick = () => ouvrirPanneau(); }
   function titrePanneau() {
     if (sim && doc.type === "service" && svEtat) { const l = SV.courante(svEtat); return l ? "Fiche : " + l.t : "Fiche de contrôles : terminée"; }
+    if (sim && doc.type === "lecture" && lecEtat) return lecEtat.fini ? "Lecture : ta note" : `Lecture : question ${lecEtat.k + 1} sur ${lecEtat.n}`;
+    if (sim && doc.type === "depannage") return depEtat && depEtat.trouve ? "Dépannage : le bilan" : "Dépannage : la consigne, tes mesures";
     if (sim) return "Simulation";
     const pc = pieceChoisieSeule(); if (pc) return (pc.ref ? pc.ref + " · " : "") + M.TYPES[pc.type].nom;
     if (filChoisiSeul()) return "Un fil";
@@ -3037,7 +3059,8 @@
     if (!pc || pc.type !== "automate") return;
     if (sim) arreterSim();
     fermerDialogues();
-    PR.ouvrir(pc, { commit, schema: () => schema, bulle, consigne: () => { const D = doc.type === "defi" ? defiParId(doc.defi) : null; return D && D.consigne ? { titre: D.titre, html: D.prof ? `<p>${esc(D.consigne)}</p>` : D.consigne } : null; } });
+    const debut = hpos;   // « Annuler » dans la fenêtre : seulement ce qu'on y a fait depuis son ouverture
+    PR.ouvrir(pc, { commit, schema: () => schema, bulle, annuler: () => { if (hpos > debut) annuler(); }, refaire, histo: () => [hpos > debut, hpos < histo.length - 1], consigne: () => { const D = doc.type === "defi" ? defiParId(doc.defi) : null; return D && D.consigne ? { titre: D.titre, html: D.prof ? `<p>${esc(D.consigne)}</p>` : D.consigne } : null; } });
   }
   // une liste de valeurs chiffrées (la valeur du symbole y est ajoutée si elle n'en fait pas partie)
   const choix = (L, cur, unite) => L.concat(L.indexOf(Number(cur)) < 0 ? [Number(cur)] : []).sort((a, b) => a - b).map((v) => `<option value="${v}"${Number(cur) === v ? " selected" : ""}>${nf(v)}${unite}</option>`).join("");
@@ -3459,7 +3482,7 @@
     return `<div class="pn-carte pn-defi pn-cplt"><div class="eyebrow">Schéma à compléter · du professeur${E.ok ? " · réussi ✓" : ""}</div>
       <h2>${esc(D.titre)}</h2>
       ${session && session.nom ? `<p class="dp-qui ok">Connecté(e) : <b>${esc(session.nom)}</b>. Ta note partira au professeur dès que ton schéma sera juste.</p>` : `<p class="dp-qui ko">Tu n'es pas connecté(e) au site : ta note ne partira pas au professeur. <a href="../index.html">Connecte-toi d'abord</a>, puis rouvre ce lien.</p>`}
-      ${D.consigne}
+      ${D.consigne}${boutonProgramme(D)}
       <p class="discret">« Vérifier » rejoue l'essai du professeur (${D.etapes.length} étapes${D.commandes.length ? " : " + esc(D.commandes.join(", ")) : ""}) et compare ton schéma au sien. Note sur 20 : −2 par vérification ratée${D.indice ? ", −3 si tu ouvres l'indice" : ""}, jamais moins de 10.</p>
       <div class="rang"><button class="btn" type="button" id="df-verif">Vérifier</button>${D.indice ? `<button class="btn sec" type="button" id="df-indice">Un indice</button>` : ""}</div>
       ${D.indice ? `<div id="df-indice-z"${indiceVu ? "" : " hidden"}><p>${esc(D.indice)}</p></div>` : ""}
@@ -3512,6 +3535,11 @@
     if (ne) garder(CLE.envois, partis);
     return n;
   }
+  // un défi d'automate s'ouvre d'ici : sans ce bouton, il fallait deviner qu'on touche l'automate sur la feuille
+  function boutonProgramme(D) {
+    const L = schema.pieces.filter((q) => q.type === "automate").slice(0, 3), pret = D.prof || /programme de [^.]{0,40}est prêt/i.test(D.consigne);
+    return L.length ? `<div class="rang">${L.map((q) => `<button class="btn${pret ? " sec" : ""}" type="button" data-df-prog="${esc(q.id)}">${pret ? "Le programme de" : "Programmer"} ${esc(q.ref || "l'automate")}</button>`).join("")}</div>` : "";
+  }
   function carteDefi() {
     const D = defiParId(doc.defi); if (!D) return "";
     if (D.prof) return carteCplt(D);
@@ -3525,7 +3553,7 @@
     }
     const G = parcoursDe(D);
     return `<div class="pn-carte pn-defi"><div class="eyebrow">Défi ${k + 1} sur ${X.DEFIS.length}${G ? " · " + esc(G.nom) : ""} · ${"●".repeat(D.niveau)}${"○".repeat(3 - D.niveau)}${fait ? ` · réussi ✓ · ${nf(noteReussie(D.id))}/20` : ""}</div>
-      <h2>${esc(D.titre)}</h2>${D.consigne}
+      <h2>${esc(D.titre)}</h2>${D.consigne}${boutonProgramme(D)}
       <p class="df-note" id="df-note">${texteNoteDefi(D)}</p>
       <div class="rang"><button class="btn" type="button" id="df-verif">Vérifier</button><button class="btn sec" type="button" id="df-indice">Un indice</button></div>
       <div id="df-indice-z"${indiceVu ? "" : " hidden"}><p>${esc(D.indice)}</p>${D.aide ? `<div style="background:var(--sc-feuille);border:1px solid var(--rule);border-radius:8px;padding:4px">${apercu(D.aide(), 150)}</div>` : ""}</div>
@@ -3535,6 +3563,7 @@
   function brancherDefi() {
     const v = $("df-verif"); if (!v) return;
     v.onclick = verifierDefi;
+    for (const b of pn.querySelectorAll("[data-df-prog]")) b.onclick = () => ouvrirProgramme(schema.pieces.find((q) => q.id === b.dataset.dfProg));
     const bi = $("df-indice");
     if (bi) bi.onclick = () => {
       indiceVu = !indiceVu; $("df-indice-z").hidden = !indiceVu;
@@ -4861,7 +4890,7 @@
     chrono: () => { if (sim) CH.basculer(); }, folio: () => { if (FO) basculerFolio(); } };
   { const b = document.querySelector('#sc-barre [data-a="folio"]'); if (b) { b.setAttribute("aria-pressed", String(folio)); if (!FO) b.hidden = true; } }
   for (const b of document.querySelectorAll("#sc-barre [data-a]")) b.addEventListener("click", () => ACTIONS[b.dataset.a]());
-  for (const b of document.querySelectorAll("#sc-barre [data-o]")) b.addEventListener("click", () => choisirOutil(b.dataset.o));
+  for (const b of document.querySelectorAll("#sc-barre [data-o]")) b.addEventListener("click", () => { choisirOutil(b.dataset.o); feuilleDAbord(); });
   function majBoutons() {
     const q = (a) => document.querySelector(`#sc-barre [data-a="${a}"]`);
     q("annuler").disabled = !!sim || hpos <= 0; q("refaire").disabled = !!sim || hpos >= histo.length - 1;
@@ -4874,10 +4903,10 @@
   }
   let tBulle = 0;
   function bulle(html, ms) {
-    const z = $("sc-bulle"); clearTimeout(tBulle);
+    const z = $("sc-bulle"); clearTimeout(tBulle); document.body.classList.toggle("bulle", !!html);
     if (!html) { z.innerHTML = ""; return; }
     z.innerHTML = `<div class="sc-bulle">${html}</div>`; z.dataset.passe = ms ? "1" : "";
-    if (ms) tBulle = setTimeout(() => { z.innerHTML = ""; }, ms);
+    if (ms) tBulle = setTimeout(() => bulle(""), ms);
   }
   $("sc-watt").addEventListener("toggle", (ev) => { if (watt && ev.target.matches && ev.target.matches("details.ha-cav")) watt.cav = ev.target.open; }, true);   // les cavaliers : le volet reste ouvert d'un affichage à l'autre
   $("sc-watt").addEventListener("click", (ev) => {   // garder une mesure en mémoire (le triangle en pointillés), pour comparer avant et après
@@ -4896,7 +4925,8 @@
     }
     wattMemo = b.dataset.wt === "garder" ? { piece: watt.piece, r: lireWatt(true) } : null; majWatt(true);
   });
-  $("sc-bulle").addEventListener("click", (ev) => { const b = ev.target.closest("button[data-ms-v]"); if (b && svEtat && doc.type === "service") svJuger(b.dataset.msId, b.dataset.msV);
+  $("sc-bulle").addEventListener("click", (ev) => { if (ev.target.closest("[data-lc-suite]")) { questionSuivante(); return; }
+    const b = ev.target.closest("button[data-ms-v]"); if (b && svEtat && doc.type === "service") svJuger(b.dataset.msId, b.dataset.msV);
     else if (!ev.target.closest("button, a") && $("sc-bulle").dataset.passe) bulle("");   // un message de passage se ferme d'un clic (il ne reste pas devant le schéma)
   });
   function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }

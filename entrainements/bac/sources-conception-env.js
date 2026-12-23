@@ -436,7 +436,7 @@ function fx_inn_tol(o){
 }
 /* pièce réelle et maquette : o.k (dimensions divisées par k), o.V, o.Vk : textes ; o.cap */
 function fx_inn_maquette(o){
-  const z=2.3, k=o.k||2; let s=obj("piece",92,70,z)+cote(46,142,132,"")+T(92,150,"L","v-lab s","middle")+T(92,170,o.V,"v-lab s a","middle")+L(172,70,250,70,"v-n","a")+T(211,56,o.k?`dimensions ÷ ${o.k}`:"dimensions ÷ 2","v-cap","middle")+(o.k?"":T(211,90,"ou ÷ 3","v-cap","middle"))+obj("piece",310,70+48-21*z/k,z/k)+cote(310-20*z/k,310+22*z/k,132,"")+T(312,150,o.k?`L ÷ ${o.k}`:"maquette","v-lab s","middle")+T(310,170,o.Vk,"v-lab s c","middle");
+  const z=2.3, k=o.k||2; let s=obj("piece",92,70,z)+cote(46,142,132,"")+T(92,150,"L","v-lab s","middle")+T(92,170,o.V,"v-lab s a","middle")+L(172,70,250,70,"v-n","a")+T(211,45,"dimensions","v-cap","middle")+T(211,59,o.k?`divisées par ${o.k}`:"divisées par 2","v-cap","middle")+(o.k?"":T(211,90,"ou par 3","v-cap","middle"))+obj("piece",310,70+48-21*z/k,z/k)+cote(310-20*z/k,310+22*z/k,132,"")+T(312,150,o.k?`L / ${o.k}`:"maquette","v-lab s","middle")+T(310,170,o.Vk,"v-lab s c","middle");
   if(o.cap) s+=T(200,194,o.cap,"v-lab s","middle"); return svg(o.cap?204:180,s,"Pièce réelle et maquette à échelle réduite");
 }
 /* deux droites qui se croisent : o.a (part de zéro ou de plus bas, pente forte), o.b (part de plus haut, pente faible) = {n, F} ; o.x, o.y : axes ; o.s : valeur cherchée au croisement */

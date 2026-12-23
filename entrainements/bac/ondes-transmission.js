@@ -1221,7 +1221,7 @@ const TRM3=[
   ()=>{ const want=Math.random()<0.5, o=draw(()=>{ const R=rnd([[640,480],[1280,720],[1920,1080]]), fps=rnd([10,15,25,30]), k=rnd([50,100,200]), Dl=rnd([2,4,8,16]), Mb=R[0]*R[1]*24/1e6; return {R,fps,k,Dl,Mb,Dn:Mb*fps/k}; },o=>far(o.Dn,o.Dl,0.1)&&o.Dn>0.3&&(o.Dn<=o.Dl)===want);
     const ok=o.Dn<=o.Dl;
     const ctx=`Une caméra de surveillance d'un quai filme en ${nf(o.R[0],0)} × ${nf(o.R[1],0)} pixels, à n = ${o.fps} images par seconde ; chaque pixel est codé sur 24 bits. Le codage vidéo divise le volume de données par k = ${o.k}. La liaison vers le poste de sécurité offre un débit utile de ${o.Dl} Mbit/s.`;
-    return [{fig:fx_trm_lien({a:["caméra",`${nf(o.R[0],0)} × ${nf(o.R[1],0)} pixels`,`${o.fps} images/s`],b:["poste de","sécurité"],t:`${o.Dl} Mbit/s`,u:`compression : ÷ ${o.k}`}),ctx,q:"Combien de mégabits une image non compressée contient-elle ?",type:"num",ans:o.Mb,tolR:0.02,unit:"Mbit",
+    return [{fig:fx_trm_lien({a:["caméra",`${nf(o.R[0],0)} × ${nf(o.R[1],0)} pixels`,`${o.fps} images/s`],b:["poste de","sécurité"],t:`${o.Dl} Mbit/s`,u:`compression : divisé par ${o.k}`}),ctx,q:"Combien de mégabits une image non compressée contient-elle ?",type:"num",ans:o.Mb,tolR:0.02,unit:"Mbit",
         expl:`${F("N = nombre de pixels × 24")} = ${nf(o.R[0],0)} × ${nf(o.R[1],0)} × 24 = ${nf(o.Mb*1e6,0)} bits, soit ${U(o.Mb,"Mbit")}.`},
       {q:"Quel débit le flux vidéo compressé demande-t-il, en Mbit/s ?",type:"num",ans:o.Dn,tolR:0.02,unit:"Mbit/s",
         expl:`${F(`D = ${FRAC("N·n","k")}`)} = ${FRAC(`${nf(o.Mb,3)} × ${o.fps}`,o.k)} = ${U(o.Dn,"Mbit/s")}.`},

@@ -313,11 +313,11 @@
       <rect x="2" y="2" width="276" height="128" rx="7" class="pl-fond"/>
       ${[[12, 12], [268, 12], [12, 120], [268, 120]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2" class="pl-vis"/>`).join("")}
       ${T(140, 22, "MOTEUR ASYNCHRONE 3 ~", "pl-t", "middle")}
-      <path d="M22 30H258M22 58H258M22 84H258M22 108H258M100 30V58M180 30V58M100 58V108M180 58V108" class="pl-l"/>
-      ${T(28, 41, "Puissance", "pl-e")}${T(28, 53, nf(kW, kW % 1 ? 1 : 0) + " kW")}${T(106, 41, "Fréquence", "pl-e")}${T(106, 53, "50 Hz")}${T(186, 41, "Vitesse", "pl-e")}${T(186, 53, mo.n + " tr/min")}
-      ${T(28, 76, "Δ", "pl-c")}${T(106, 76, "230 V")}${T(186, 76, nf(id, 1) + " A")}
-      ${T(28, 101, "Y", "pl-c")}${T(106, 101, "400 V")}${T(186, 101, nf(iy, 1) + " A")}
-      ${T(28, 122, "cos φ 0,80", "pl-e")}${T(106, 122, "rendement 82 %", "pl-e")}${T(186, 122, "IP 55 · classe F", "pl-e")}
+      <path d="M16 30H264M16 58H264M16 84H264M16 108H264M94 30V108M170 30V108" class="pl-l"/>
+      ${T(22, 41, "Puissance", "pl-e")}${T(22, 53, nf(kW, kW % 1 ? 1 : 0) + " kW")}${T(100, 41, "Fréquence", "pl-e")}${T(100, 53, "50 Hz")}${T(176, 41, "Vitesse", "pl-e")}${T(176, 53, nf(mo.n, 0) + " tr/min")}
+      ${T(22, 76, "Δ", "pl-c")}${T(100, 76, "230 V")}${T(176, 76, nf(id, 1) + " A")}
+      ${T(22, 101, "Y", "pl-c")}${T(100, 101, "400 V")}${T(176, 101, nf(iy, 1) + " A")}
+      ${T(22, 122, "cos φ 0,80", "pl-e")}${T(100, 122, "rendement 82 %", "pl-e")}${T(176, 122, "IP 55 · classe F", "pl-e")}
     </svg>`;
   }
   function molette(e) {

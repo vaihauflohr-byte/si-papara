@@ -14,6 +14,7 @@ import asyncio, os, sys
 from playwright.async_api import async_playwright
 
 CLASSE = sys.argv[1] if len(sys.argv) > 1 else "TSI"
+CLASSE = {"BTS1": "BTS1-STI", "BTS2": "BTS2-STI"}.get(CLASSE, CLASSE)          # le nom de la classe dans le site
 MODE = sys.argv[2] if len(sys.argv) > 2 else "jour"
 DOS = sys.argv[3] if len(sys.argv) > 3 else ""
 MOT = sys.argv[4] if len(sys.argv) > 4 else ""

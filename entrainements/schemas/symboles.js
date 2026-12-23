@@ -125,7 +125,7 @@
     }
     return h;
   }
-  const X_REF = { "": -13, th: -27, bp: -19, au: -28, rot: -24, man: -19, fdc: -14, prox: -31, "t+": -24, "t-": -24, p: -33, niv: -35, theta: -13, m3: -35 };
+  const X_REF = { "": -13, th: -27, bp: -20.5, au: -28, rot: -24, man: -19, fdc: -14, prox: -31, "t+": -24, "t-": -24, p: -33, niv: -35, theta: -13, m3: -35 };
   const ACT = { bp_no: "bp", bp_nf: "bp", arret_urgence: "au", selecteur: "rot", commutateur: "rot", interrupteur: "man", fdc_no: "fdc", fdc_nf: "fdc", capteur: "prox", contact_th_nf: "th", contact_th_no: "th",
     pressostat: "p", flotteur: "niv", thermostat: "theta", compteur: "m3" };
   const UNITE_G = { pressostat: "bar", flotteur: "%", thermostat: "°C" };
@@ -569,7 +569,8 @@
         break;
       }
       case "variateur": {
-        h += R(-30, -40, 100, 200, "corps-a" + (sim && E.grille ? " grille" : ""), ` rx="4"`) + R(40, 158, 30, 21, "corps-a" + (sim && E.grille ? " grille" : ""), ` rx="3"`);   // le bornier AI3 (4-20 mA)
+        // un seul contour, avec le bornier AI3 (4-20 mA) en bas à droite ; il laisse passer le fil PE du moteur (x = 40)
+        h += `<path class="corps-a${sim && E.grille ? " grille" : ""}" d="M-26 -40H66a4 4 0 0 1 4 4V176a3 3 0 0 1 -3 3H49a3 3 0 0 1 -3 -3V160H-26a4 4 0 0 1 -4 -4V-36a4 4 0 0 1 4 -4Z"/>`;
         if (p.ref === "pid") tx.push(T(10, 86, p.mode === "manu" ? "PID en manuel" : "régulation PID", "middle", "info"), T(10, 98, p.mode === "manu" ? `vitesse ${Math.round(Number(p.man) || 0)} %` : `consigne ${Math.round(Number(p.rpi) || 0)} %`, "middle", "info"), T(10, 110, `retour : AI3`, "middle", "info"));
         for (const b of M.bornesLocales(pc)) {
           const x = b.x * 10, y = b.y * 10;
@@ -943,7 +944,7 @@
         h += `<g data-cabine="${esc(pc.id)}" transform="${gc.t}">` + R(-26, 44, 52, 44, "corps-po" + (mv ? " roule" : ""), ` rx="2"`) + R(-6, 66, 18, 16, "caisse", ` rx="1.5"`)
           + (ferme ? P("M-26 46V86", null, "porte") : P("M-26 46V54", null, "porte") + P("M-26 56V86", null, "porte-o")) + R(-31, 44, 6, 6, "po-fdc" + (sim && E.cp ? " on" : ""), ` rx="1"`)
           + R(26, 84, 5, 4, "came") + `</g>`;
-        const capt = (y, r, on, nom, xn) => { if (!String(r || "").trim()) return; h += R(33, y - 4, 10, 8, "po-fdc" + (on ? " on" : ""), ` rx="2"`); tx.push(T(46, y, r, "start", "ref"), T(xn || 62, y, nom, "start", "info")); };
+        const capt = (y, r, on, nom, xn) => { if (!String(r || "").trim()) return; h += R(33, y - 4, 10, 8, "po-fdc" + (on ? " on" : ""), ` rx="2"`); tx.push(T(46, y, r, "start", "ref"), T(xn || 64.5, y, nom, "start", "info")); };
         const labo = !!(String(p.porte1 || "").trim() || String(p.porte2 || "").trim());
         if (labo) {   // le monte-charge du labo : les surcourses au-delà des étages, les deux portes palières, le contact S12, la machinerie
           capt(-28, p.surhaut, sim && !!E.csh, "surcourse", 70); capt(-8, p.haut, sim && !!E.ch, "étage 2", 70); capt(84, p.bas, sim && !!E.cb, "étage 1", 70); capt(96, p.surbas, sim && !!E.csb, "surcourse", 70);
@@ -1550,7 +1551,8 @@
       let n = 0;
       for (const o of autour(b)) {
         if (sauf.indexOf(o) >= 0) continue;
-        if (o.k === "txt") { if (croise(o.b, b, 0.6)) n += 12; }
+        // deux textes collés sur la même ligne se lisent comme un seul mot (« RDHSM1 »)
+        if (o.k === "txt") { if (croise(o.b, b, 0.6)) n += 12; else if (o.id !== id && croise(o.b, b, 3) && Math.min(o.b[3], b[3]) - Math.max(o.b[1], b[1]) > 3) n += 3; }
         else if (o.k === "plein") { if (o.id !== id && croise(o.b, b, 0.5)) n += 10; }
         else if (o.k === "fil") { if (coupe(o.g, b, 1.3)) n += 10; }
         else if (o.id === id ? !place0 && coupe(o.g, b, 1) : coupe(o.g, b, 1.2)) n += o.id === id ? 6 : 8;

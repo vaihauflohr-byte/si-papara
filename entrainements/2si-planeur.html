@@ -11,7 +11,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d3f7a'/%3E%3Cpath d='M7 9v6h6M13 15l5-4M18 9v14M7 23h18' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../assets/style.css">
 <style>
-.pl-nav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 20px;position:sticky;top:0;background:var(--ground);padding:8px 0;z-index:40;border-bottom:1px solid var(--rule)}
+.pl-nav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 20px;position:sticky;top:0;background:var(--ground);padding:8px 0;z-index:40;border-bottom:1px solid var(--rule);box-shadow:0 0 0 100vmax var(--ground);clip-path:inset(0 -100vmax)}   /* toute la largeur : collée en haut, elle recouvre le bandeau du site */
 @media (max-width:700px){.pl-nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:8px 0 12px;padding:6px 0}.pl-nav::-webkit-scrollbar{display:none}.pl-nav button{flex:0 0 auto;padding:7px 11px}}.pl-nav button{font:inherit;font-family:var(--f-disp);font-weight:600;padding:7px 13px;border:1px solid var(--rule);border-radius:var(--r);background:var(--paper);color:var(--ink);cursor:pointer}
 .pl-nav button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .pl-sec[hidden]{display:none}
@@ -157,7 +157,7 @@ table.pl th.pl-pg{background:var(--accent);color:var(--accent-ink);text-align:le
 @media (max-width:640px){.gd{grid-template-columns:1fr}.gd-b{justify-content:flex-start}.gd-n{text-align:left}}
 .cao{--cao-bord:#c3ccd8;--cao-fond:#f4f6f9;--cao-barre:#e9edf2;border:1px solid var(--cao-bord);border-radius:8px;overflow:hidden;margin:0 0 14px;background:var(--cao-fond);color:var(--ink)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cao{--cao-bord:#3a4658;--cao-fond:#161c25;--cao-barre:#1f2733}}
-.cao-titre{display:flex;gap:14px;align-items:baseline;background:#1b3f7a;color:#fff;padding:7px 14px;font-size:.95rem}.cao-titre b{font-family:var(--f-disp);font-size:1.05rem;letter-spacing:.03em}.cao-titre span{opacity:.85}
+.cao-titre{display:flex;gap:14px;align-items:baseline;background:#1b3f7a;color:#fff;padding:7px 14px;font-size:.95rem}.cao-titre b{font-family:var(--f-disp);font-size:1.05rem;letter-spacing:.03em}.cao-titre span{opacity:.85}.cao-titre button svg{color:#fff}
 .cao-outils{display:flex;flex-wrap:wrap;gap:4px;align-items:stretch;background:var(--cao-barre);border-bottom:1px solid var(--cao-bord);padding:5px 8px;min-height:58px}
 .cao-outils button,.cao-dial button{font:inherit;font-size:.74rem;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:62px;padding:5px 7px;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--ink);cursor:pointer}
 .cao-outils button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;color:inherit}
@@ -362,7 +362,8 @@ html.cao-fige,html.cao-fige body{overflow:hidden}
 #sim-schema .sim-masse.sim-act path{fill:#d1341f}
 #sim-schema .sim-masse.sim-act circle{stroke:#d1341f}
 @media (max-width:820px){.sim-duo{grid-template-columns:1fr}.sim-colle{position:static}.sim-haut{grid-template-columns:1fr}.sim-score{border-right:0;padding-right:0}}
-@media (max-width:640px){.pl-trio{grid-template-columns:1fr}html[data-onglet]:not([data-onglet=defi]) .pl-hero{display:none}.pl-hero{grid-template-columns:1fr}.pl-hero img{width:100%;max-width:363px;margin:0 auto}.pl-et-thumb{display:none}}
+html[data-onglet]:not([data-onglet=defi]) .pl-hero{display:none}   /* l'affiche du projet reste dans « Le défi » : ailleurs, l'atelier ou le simulateur est tout de suite sous les yeux */
+@media (max-width:640px){.pl-trio{grid-template-columns:1fr}.pl-hero{grid-template-columns:1fr}.pl-hero img{width:100%;max-width:363px;margin:0 auto}.pl-et-thumb{display:none}}
 table.pl{width:100%;border-collapse:collapse;font-size:.95rem;margin:8px 0}
 table.pl th,table.pl td{border:1px solid var(--rule);padding:7px 9px;text-align:left;vertical-align:top}
 table.pl th{background:var(--paper-2);font-family:var(--f-disp);font-weight:600}

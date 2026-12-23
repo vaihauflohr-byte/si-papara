@@ -129,7 +129,7 @@ function lancer() {
   const c = Object.assign({}, S.c), r = d.simuler(c, S.m), go = document.getElementById("df-go"), re = document.getElementById("df-re"); vue = d.scene(document.getElementById("df-sc"), document.getElementById("df-me"), c, S.m, r);
   go.textContent = "Aller au résultat"; re.classList.add("fige"); const debut = performance.now(), duree = calme() ? 1 : d.duree || 8000;
   const fin = () => { cancelAnimationFrame(anim.id); anim = null; if (vue) vue(1); S.essais.push({ n: S.essais.length + 1, c, r }); if (S.essais.length > 40) S.essais.splice(0, S.essais.length - 40); garde(); if (S.fini) envoyer(); go.textContent = "Lancer un autre essai"; re.classList.remove("fige"); exigences(); carnet(); barre(); };
-  const pas = (t) => { const x = Math.min(1, (t - debut) / duree); vue(x); if (x < 1) anim.id = requestAnimationFrame(pas); else fin(); };
+  const pas = (t) => { const x = Math.min(1, Math.max(0, (t - debut) / duree)); vue(x); if (x < 1) anim.id = requestAnimationFrame(pas); else fin(); };
   anim = { fin, id: requestAnimationFrame(pas) };
 }
 function arreter() { if (anim) { cancelAnimationFrame(anim.id); anim = null; } if (oral) { clearInterval(oral.h); oral = null; } vue = null; }

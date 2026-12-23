@@ -1,7 +1,7 @@
 /* =====================================================================
    SI Papara — pas de « : », de « ? » ou de « » » seul au début d'une ligne (22 décembre 2026)
    Les textes du site sont écrits avec des espaces ordinaires. À l'affichage, ce fichier met une espace insécable avant : ; ! ? » %,
-   après «, entre un nombre et son unité (2 h, 35 mm², 230 V), entre les milliers (1 023) et dans « DS 05 », « niveau 2 », « n° 7 ».
+   après «, entre un nombre et son unité (2 h, 35 mm², 230 V), entre les milliers (1 023), autour de la barre de « 20 / 20 » et dans « DS 05 », « niveau 2 », « n° 7 ».
    Il ne touche qu'aux textes affichés : jamais aux champs, aux programmes (code, pre), aux dessins (svg) ni aux
    animations des fiches (.anim : leurs missions retrouvent les boutons par leur texte), ni à l'atelier 3D du planeur (.cao). Les données et les notes ne changent pas.
    Les égalités aussi restent lisibles sur un écran étroit : « I = fraction » va à la ligne d'un bloc, et « = 20,8 A » ne se coupe pas
@@ -16,6 +16,7 @@
     [/[ \n]+(?=[»:;!?%](?![\w/]))/g, NB],
     [new RegExp("(\\d) (?=(?:" + UNITES + ")(?![\\wÀ-ÿ]))", "g"), "$1" + NB],
     [/(\d) (?=\d{3}(?!\d))/g, "$1" + NB],
+    [/(\d) \/ (?=\d)/g, "$1" + NB + "/" + NB],          // « 20 / 20 », « 7 / 2 »
     [/(^|[\s(«\u00a0])(DS|n°|N°|niveau|Niveau|étape|Étape|partie|Partie|semaine|BTS) (?=\d)/g, "$1$2" + NB],
     [/(^|[\s(«\u00a0])([A-Za-zΑ-Ωα-ωΔ]{1,3}) = (?=\S|$)/g, "$1$2" + NB + "=" + NB],          // « R = 1 500 Ω » d'un bloc
     [/ = (?=\S|$)/g, " =" + NB]          // un long calcul passe à la ligne avant le signe égal, jamais après

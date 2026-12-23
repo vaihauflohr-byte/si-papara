@@ -2315,7 +2315,7 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
 - Les voyants : vert = marche, orange = défaut (code de couleur IEC 60757 à côté du symbole : GN, RD, OG, YE, WH, BU).
 - Les sectionneurs et disjoncteurs sont dessinés ouverts (position de repos), mais la simulation démarre fermée,
   pour pouvoir essayer tout de suite.
-- Pas d'envoi des résultats au professeur : rien ne part du navigateur (le site n'est pas appelé).
+- Quand l'élève est connecté au site, ses notes (défis, lectures, dépannages, mises en service, exercices) partent dans le suivi du professeur et son schéma dans l'onglet « En direct » (point 18). Sans connexion, tout reste dans le navigateur.
 
 ## Relecture du 23 décembre 2026 : automates et dessins
 
@@ -2337,3 +2337,25 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
 
 **Exemples redessinés, mêmes liaisons** : arrêt d'urgence sur module de sécurité, station SPBE-C, Ciné 3S (chauffage, chaîne de sécurité), compensation, four, monte-charge du labo.
 
+**Le dessin d'un GRAFCET** (`programme.js`)
+
+- `grafcetRange(P)` range la structure : une séquence descend, un choix (OU) ou un départ simultané (ET) ouvre des colonnes, une reprise remonte à gauche. Une transition qui couperait un trait est « coupée » : elle finit par une flèche « vers X0 », et l'étape visée porte « de (4) ». `svgGrafcet(P, api)` dessine en deux passes, jusqu'à ce que les hauteurs ne bougent plus ; `recept2` coupe une réceptivité longue entre deux termes (trois lignes au plus).
+- Tout GRAFCET se dessine, même à moitié écrit : une étape inconnue est notée en rouge, une transition sans étape avant est listée en bas.
+- Pendant la simulation, `liveSuivre` amène l'étape qui vient de s'activer sous les yeux, sauf si l'élève a fait défiler lui-même il y a moins de six secondes.
+
+**Texte structuré** (`automate.js`) : `FR_ST`, `SIGNE_ST` (mots français, signes booléens), `sorteEx` et `condition` (un nombre pris pour un bit, et l'inverse), chaque faute dite une seule fois. `pourquoiPas(nom)` : la raison d'un mnémonique refusé. Un commentaire garde ses « < » et « > » : il doit toujours passer par `esc()` à l'affichage.
+
+**Messages de câblage** (`moteur.js`, `messages`) : borne COM en l'air, commun d'une sortie en l'air alors qu'elle est à 1, entrée reliée au 0 V. Aucun exemple complet ne les déclenche.
+
+**Petits écrans** (`editeur.js`)
+
+- `bulleLecture` : la question, la réponse et « Question suivante » dans la bulle, au-dessus de la feuille ; le panneau du bas ne s'ouvre qu'à la fin, pour la note.
+- `ajusterVue` descend jusqu'à 12 % : « Tout voir » montre tout, même le Ciné 3S sur un téléphone. Les cadres rouge et vert gardent leur épaisseur à toutes les échelles.
+- `SchemasMachine.pourMesurer(oui)` réduit la machine le temps d'une mesure ; `feuilleDAbord` ferme le panneau du bas quand on prend un appareil de mesure.
+
+**Contrôles** (dossier `outils/essais`, le site est servi par les scripts)
+
+- `node outils/essais/automate.js [graine] [nombre]` : des programmes au hasard (Ladder, logigramme, texte structuré) joués par l'automate du site et par un second interprète, instant par instant ; puis les fautes de texte structuré et leur explication.
+- `python3 outils/essais/schemas-dessins.py` : les étiquettes des 106 feuilles, 600 GRAFCET au hasard (rien ne se touche, et chaque transition relue en suivant les traits relie les bonnes étapes), 48 états forcés des machines en grand. `feuilles`, `grafcet` ou `machines` pour une seule partie.
+- `python3 outils/essais/singe.py programme exemple=tri-surveille 3 900` : un « singe » qui clique et tape au hasard, dans la fenêtre du programme ou sur n'importe quelle page du site ; il donne les derniers gestes avant une erreur.
+- Les solutions des défis d'automate ne sont pas dans ce dossier : il est public.

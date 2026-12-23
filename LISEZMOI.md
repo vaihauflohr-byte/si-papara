@@ -1583,4 +1583,11 @@ Tout l'atelier schémas a été rejoué comme un élève et tous ses dessins reg
 - Dessins : un repère, une valeur ou un numéro de borne qui tombait sur un fil ou sur l'appareil d'à côté (« KM2 » écrit sur la bobine de KM1) prend la place libre la plus proche, sur les exemples comme sur les schémas des élèves. Le repérage du folio fait pareil.
 - Dossier imprimé : aucun appareil n'est plus coupé entre deux folios ; la nomenclature dit la fonction de chaque appareil.
 - Symboles : la résistance chauffante et la sonde PT100 comme dans la norme ; virgule décimale partout ; une dizaine de machines dont les textes se chevauchaient.
+- Dessin des GRAFCET entièrement refait (`grafcetRange`, `svgGrafcet` dans `programme.js`) : séquences, choix, doubles traits, reprises, renvois « vers X0 / de (4) » ; une réceptivité longue passe à la ligne ; un GRAFCET à moitié écrit reste lisible.
+- Texte structuré : une trentaine de fautes d'élève reçoivent une explication (« OU » s'écrit OR, « 3s » s'écrit T#3S, « + » entre deux boutons…). Un mnémonique refusé dit pourquoi ; effacé, l'adresse reprend sa place.
+- Annuler et rétablir dans la fenêtre du programme (boutons, Ctrl + Z, Ctrl + Y).
+- Câblage de l'automate : le commun des sorties ou la borne COM oubliés, un bouton relié au 0 V : la simulation le dit.
+- Au téléphone : la question d'une lecture de schéma et la réponse restent au-dessus de la feuille ; « Tout voir » montre vraiment tout le schéma ; prendre un appareil de mesure réduit la machine et ferme le panneau du bas ; la légende ne couvre plus l'afficheur du voltmètre.
+- Machines en grand : une quinzaine d'étiquettes sur un poteau, un bord ou une autre étiquette ; porte du banc Harmotris retracée ; tuyaux de la chaudière raccordés au corps.
+- Projet planeur : le grand titre ne reste que sur « Le défi », l'icône du plein écran de l'atelier 3D se voit. Plus aucun « ÷ » dans les dessins, une note « 20 / 20 » ne se coupe plus en deux.
 - Le détail et les outils de contrôle : `entrainements/schemas/LISEZMOI.md`, dernière partie.

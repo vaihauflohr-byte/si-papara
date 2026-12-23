@@ -50,7 +50,7 @@ const POIDS = (qui) => ({ id: "P", nom: "P", quoi: `le poids ${qui}`, pt: "G", a
 FIG.push({
   id: "robot-arret", serie: "forces", niveau: 1, titre: "Le robot à l'arrêt", fiche: "meca-actions",
   tirer: (R) => ({ av: R.tire([0, 1]), m: R.tire([true, false]) }),
-  scene: (p) => ({ fond: Re(-20, -20, 680, 440, "dc-fond") + sol(330, "dc-tat") + Gr("translate(310 330)", robotCote("dc-lagonf")), points: { G: [p.av ? 356 : 268, 232, 16, -12], A: [226, 330, -26, 26], B: [406, 330, 14, 26], C: [490, 330, 14, 26], O: [226, 286, -20, 16] } }),
+  scene: (p) => ({ fond: Re(-20, -20, 680, 440, "dc-fond") + sol(330, "dc-tat") + Gr("translate(310 330)", robotCote("dc-lagonf")), points: { G: [p.av ? 356 : 268, 232, p.av ? -18 : 16, -12], A: [226, 330, -26, 26], B: [406, 330, 14, 26], C: [490, 330, 14, 26], O: [226, 286, -20, 16] } }),
   consigne: () => `On isole <b>le robot</b>, arrêté sur un sol horizontal. A : contact de la roue motrice. B : contact de la roue folle.`,
   bilan: { question: "Quelles actions extérieures s'exercent sur le robot ?", justes: ["le poids du robot", "l'action du sol en A", "l'action du sol en B"], pieges: [["la force des moteurs", "Les moteurs sont dans le robot : leur action est intérieure, on ne la compte pas."], ["l'action du robot sur le sol", "C'est l'action réciproque : elle s'exerce sur le sol, pas sur le robot."]] },
   vecteurs: (p) => [Object.assign(POIDS("du robot"), {}),

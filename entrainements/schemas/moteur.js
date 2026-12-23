@@ -319,6 +319,7 @@
       d.pieces.push(pc); devDe.set(pc.id, d);
     }
     // bornes et bouts de fils reliés à rien (le réseau peut garder N ou PE libres)
+    const borneLibre = new Set(netR.libres.map((l) => l.piece + ":" + l.borne));
     {
       const L = [];
       for (const l of netR.libres) {
@@ -2574,6 +2575,13 @@
         else if (!d.alim) L.push({ niveau: "alerte", texte: d.alimTxt === "inverse" ? `${d.ref} : son alimentation est inversée (le +24 V arrive sur la borne 0V).` : d.alimTxt === "nature" ? `${d.ref} s'alimente en 24 V continu : il ne marche pas en alternatif.` : `${d.ref} n'est pas alimenté : relie sa borne +24V au +24 V et sa borne 0V au 0 V.`, refs: [d.ref] });
         else if (!d.run) L.push({ niveau: "info", texte: `${d.ref} est en STOP : il n'exécute pas son programme et ses sorties restent ouvertes.`, refs: [d.ref] });
         if (nE) L.push({ niveau: "alerte", texte: `Le programme de ${d.ref} a ${nE > 1 ? nE + " erreurs" : "une erreur"} : ${d.api.erreurs[0].texte}`, refs: [d.ref] });
+        if (d.actif) {   // les oublis de câblage les plus fréquents : le commun des entrées, celui des sorties, une entrée reliée au 0 V
+          const pc = d.principal, libre = (b) => borneLibre.has(pc.id + ":" + b), nomB = (b) => (M.bornesLocales(pc).find((q) => q.id === b) || {}).n || b, ent = M.bornesLocales(pc).map((q) => q.id).filter((b) => /^I\d+$/.test(b) && !libre(b));
+          if (!zelioDe(d) && libre("COM") && ent.length) L.push({ niveau: "alerte", texte: `${d.ref} ne voit aucune entrée : sa borne COM n'est reliée à rien. Relie-la au 0 V.`, refs: [d.ref] });
+          else if (potDe(uf, m, nd(pc, zelioDe(d) ? "m0" : "COM")) === "0V") { const b = ent.find((x) => potDe(uf, m, nd(pc, x)) === "0V"); if (b) L.push({ niveau: "info", texte: `L'entrée ${nomB(b)} de ${d.ref} reçoit le 0 V : elle reste à 0. C'est le +24 V que le bouton ou le capteur doit lui amener.`, refs: [d.ref] }); }
+          const so = cond.find((c) => c.pc === pc && /^Q\d+$/.test(c.b2) && c.ferme() && !libre(c.b2) && libre(c.b1));
+          if (so) L.push({ niveau: "alerte", texte: `${d.ref} : la sortie ${nomB(so.b2)} est à 1, mais ${zelioDe(d) ? "son autre borne" : `son commun ${nomB(so.b1)}`} n'est relié${zelioDe(d) ? "e" : ""} à rien : rien n'en sort. Amène-lui l'alimentation de la bobine (la phase ou le +24 V).`, refs: [d.ref] });
+        }
         if (d.actif && d.instable) L.push({ niveau: "alerte", texte: `Le programme de ${d.ref} ne se stabilise pas : une sortie change à chaque cycle (une bobine se coupe elle-même ?).`, refs: [d.ref] });
         if (d.actif && d.fugaces) L.push({ niveau: "alerte", texte: `Le GRAFCET de ${d.ref} tourne en rond sans s'arrêter : des réceptivités toujours vraies forment une boucle.`, refs: [d.ref] });
         for (const k of d.ko) L.push({ niveau: "erreur", texte: `L'entrée %I0.${k} de ${d.ref} est détruite (« Tout remettre à zéro » après correction).`, refs: [d.ref] });

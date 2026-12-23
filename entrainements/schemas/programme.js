@@ -108,333 +108,308 @@
       default: return nm(ac.v) + (ac.si ? " si " + ac.si : "");
     }
   }
-  /* une réceptivité écrite comme dans les livres : a · b, a + b, barre au-dessus pour NON */
-  function receptiviteSvg(txt) { return recept2(txt).svg; }
+  /* une réceptivité écrite comme dans les livres : a · b, a + b, barre au-dessus pour NON.
+     Une longue réceptivité passe à la ligne après un « + » ou un « · » (30 caractères par ligne). */
   function recept2(txt) {
-    const brut = String(txt || "").trim();
-    if (!brut) return { svg: "?", n: 1 };
-    const coupe = () => { const c = court(brut, 28); return { svg: esc(c), n: c.length }; };
+    const brut = String(txt || "").trim(), une = (svg, n) => ({ lignes: [svg], n, t: brut });
+    if (!brut) return une("?", 1);
+    const coupe = () => { const c = court(brut, 28); return une(esc(c), c.length); };
     let T; try { T = SA.lexer(brut); } catch (e) { return coupe(); }
-    if (T.length === 1 && T[0].k === "nb") return { svg: "= " + esc(String(T[0].v)), n: 2 + String(T[0].v).length };
-    let out = "", n = 0;
+    if (T.length === 1 && T[0].k === "nb") return une("= " + esc(String(T[0].v)), 2 + String(T[0].v).length);
+    const L = [{ svg: "", n: 0 }]; let mot = { svg: "", n: 0 };
+    const met = (svg, n) => { mot.svg += svg; mot.n += n; };
+    const pose = () => { let l = L[L.length - 1]; if (l.n && l.n + mot.n > 30) L.push(l = { svg: "", n: 0 }); l.svg += mot.svg; l.n += mot.n; mot = { svg: "", n: 0 }; };
     for (let i = 0; i < T.length; i++) {
       const t = T[i];
-      if (t.k === "non") { const s = T[i + 1]; if (s && s.k === "mot" && !s.barre) { out += `<tspan class="barre">${esc(s.w)}</tspan>`; n += s.w.length; i++; continue; } out += "/"; n++; continue; }
-      if (t.k === "mot") { out += t.barre ? `<tspan class="barre">${esc(t.w)}</tspan>` : esc(t.w); n += t.w.length; continue; }
+      if (t.k === "non") { const s = T[i + 1]; if (s && s.k === "mot" && !s.barre) { met(`<tspan class="barre">${esc(s.w)}</tspan>`, s.w.length); i++; continue; } met("/", 1); continue; }
+      if (t.k === "mot") { met(t.barre ? `<tspan class="barre">${esc(t.w)}</tspan>` : esc(t.w), t.w.length); continue; }
       const x = t.k === "et" ? " · " : t.k === "ou" ? " + " : t.k === "fm" ? "↑" : t.k === "fd" ? "↓" : t.k === "tempo" ? `t/X${t.n}/${nf(t.d / 1000, 2)}s` : t.k === "nb" ? nf(t.v, 3) : t.k === "cmp" ? " " + ({ "<=": "≤", ">=": "≥", "<>": "≠" }[t.op] || t.op) + " " : t.k;
-      out += esc(x); n += x.length;
+      met(esc(x), x.length);
+      if (t.k === "et" || t.k === "ou") pose();
     }
-    return n > 30 ? coupe() : { svg: out, n };
+    pose();
+    return L.length > 3 ? coupe() : { lignes: L.map((l) => l.svg), n: Math.max(...L.map((l) => l.n)), t: brut };
   }
 
   /* ---------- GRAFCET rangé selon ses structures ----------
      On suit le graphe depuis l'étape initiale et on reconnaît : la séquence, la divergence et la convergence en ET
      (double trait), le choix en OU (trait simple) avec sa convergence, la reprise de séquence (trait qui remonte,
      avec une flèche) et les renvois (« vers X… » / « de (…) ») quand un trait croiserait le dessin.
-     Les morceaux pas encore reliés sont posés les uns sous les autres. Si le GRAFCET a une forme qu'on ne sait pas
-     ranger (transition incomplète, structure croisée…), null : on garde le dessin en colonne. */
+     Une transition qu'on ne sait pas relier (pas encore d'étape d'arrivée, une structure qui en croise une autre)
+     est « coupée » : elle devient un renvoi et on recommence. Tout GRAFCET a donc un dessin, même à moitié écrit.
+     Les étapes sont repérées par leur place dans la liste (deux étapes peuvent porter le même numéro, par erreur). */
   function grafcetRange(P) {
-    const G = P.grafcet, E = G.etapes, T = G.transitions;
-    if (!E.length) return null;
-    const idx = new Map(E.map((e, i) => [e.n, i]));
-    if (idx.size !== E.length) return null;
-    if (T.some((t) => !t.de.length || !t.vers.length || t.de.some((n) => !idx.has(n)) || t.vers.some((n) => !idx.has(n)) || new Set(t.de).size !== t.de.length || new Set(t.vers).size !== t.vers.length)) return null;
-    const sorties = new Map(E.map((e) => [e.n, []]));
-    T.forEach((t, k) => { for (const n of t.de) sorties.get(n).push(k); });
-    const placees = new Set(), prises = new Set(), chaineDe = new Map(), KO = new Error("forme");
-    let chaine = 0;
-    const atteignables = (n0) => {
-      const vu = new Set(), L = [], file = [n0];
-      while (file.length) { const n = file.shift(); if (vu.has(n) || placees.has(n)) continue; vu.add(n); L.push(n); for (const k of sorties.get(n)) for (const x of T[k].vers) file.push(x); }
-      return L;
-    };
-    const boucle = (k, x, ctx) => ({ k: "boucle", t: k, vers: x, retour: chaineDe.get(x) === ctx.ch });
-    function seq(n, ctx) {   // ctx : { joins : étapes où s'arrêter (convergence d'un OU), dansET, ch : la chaîne (l'axe vertical) }
-      const items = [];
-      for (;;) {
-        if (ctx.joins.has(n)) return { items, fin: { k: "join", n } };
-        if (placees.has(n)) throw KO;
-        placees.add(n); chaineDe.set(n, ctx.ch); items.push({ k: "etape", n });
-        const S = sorties.get(n).filter((k) => !prises.has(k));
-        if (!S.length) return { items, fin: { k: "fin" } };
-        if (S.some((k) => T[k].de.length > 1)) {   // convergence en ET : la branche s'arrête là
-          if (S.length > 1 || !ctx.dansET) throw KO;
-          return { items, fin: { k: "et", t: S[0] } };
-        }
-        let b;
-        if (S.length === 1) {
-          const k = S[0]; prises.add(k);
-          if (T[k].vers.length === 1) {
-            const x = T[k].vers[0];
-            if (placees.has(x)) { items.push(boucle(k, x, ctx)); return { items, fin: { k: "boucle" } }; }
-            items.push({ k: "trans", t: k }); n = x; continue;
-          }
-          b = blocET(k, ctx);
-        } else b = blocOU(S, ctx);
-        items.push(b.item);
-        if (b.suite == null) return { items, fin: b.fin };
-        n = b.suite;
+    const E = P.grafcet.etapes, num = new Map();
+    E.forEach((e, i) => { if (!num.has(e.n)) num.set(e.n, i); });
+    const places = (L) => [...new Set(L.filter((n) => num.has(n)).map((n) => num.get(n)))];
+    const T = P.grafcet.transitions.map((t) => ({ de: places(t.de), vers: places(t.vers), entier: t.vers.length > 0 && t.vers.every((n) => num.has(n)) }));
+    const sorties = E.map(() => []), orphelines = [], coupees = new Set();
+    T.forEach((t, k) => {
+      if (!t.de.length) { orphelines.push(k); return; }
+      t.de.forEach((i) => sorties[i].push(k));
+      if (!t.entier) coupees.add(k);
+    });
+    // une étape de départ : l'étape initiale, ou une étape où l'on n'arrive que de sa propre suite (tant que tout n'est pas relié)
+    const apres = E.map((e, i) => { const vu = new Set(), file = [i]; while (file.length) for (const k of sorties[file.pop()]) for (const x of T[k].vers) if (!vu.has(x)) { vu.add(x); file.push(x); } return vu; });
+    const depart = E.map((e, i) => !!e.init || apres.every((A, j) => !A.has(i) || apres[i].has(j)));
+    function ranger() {
+      const placees = new Set(), chaineDe = new Map(); let chaine = 0;
+      const coupe = (k) => { throw { coupe: k }; };
+      const simple = (k) => T[k].vers.length === 1;
+      const finie = (k) => coupees.has(k) || (simple(k) && placees.has(T[k].vers[0]));   // rien ne se dessine sous elle
+      const boucle = (k, ch) => ({ k: "boucle", t: k, retour: !coupees.has(k) && chaineDe.get(T[k].vers[0]) === ch });
+      const note = (k) => ({ k: "note", t: k });   // « vers (18) » : cette transition est dessinée sous une autre étape
+      const atteignables = (dep) => {
+        const vu = new Set(), L = [], file = dep.slice();
+        while (file.length) { const n = file.shift(); if (vu.has(n) || placees.has(n)) continue; vu.add(n); L.push(n); for (const k of sorties[n]) if (!coupees.has(k) && T[k].de.every((d) => vu.has(d))) file.push(...T[k].vers); }
+        return L;
+      };
+      // une étape et ce qui la suit ; ctx : { joins : étapes où s'arrêter (convergence d'un OU), dansET, ch : la chaîne (l'axe vertical) } ; par : la transition par où on arrive
+      function seq(i, ctx, par) {
+        if (ctx.joins.has(i)) return { items: [], fin: { k: "join", n: i, par } };
+        if (placees.has(i)) coupe(par);
+        placees.add(i); chaineDe.set(i, ctx.ch);
+        const ici = (k) => !coupees.has(k) || T[k].de[0] === i, etape = { k: "etape", n: i };
+        const S = sorties[i].filter(ici), N = sorties[i].filter((k) => !ici(k)), conv = S.filter((k) => !coupees.has(k) && T[k].de.length > 1);
+        if (conv.length > 1 || (conv.length && !ctx.dansET)) coupe(conv[conv.length - 1]);
+        if (!conv.length) { const r = chemin(S, N, ctx); return { items: [etape].concat(r.items), fin: r.fin }; }
+        // convergence en ET : la branche s'arrête là ; si l'étape a aussi d'autres suites, le trait de la convergence passe à leur droite
+        const kc = conv[0], autres = S.filter((k) => k !== kc), fin = { k: "et", t: kc };
+        if (!autres.length && !N.length) return { items: [etape], fin };
+        const r = chemin(autres, N, { joins: ctx.joins, dansET: false, ch: ctx.ch });
+        if (r.fin.k === "join") coupe(r.fin.par);
+        return { items: [etape, { k: "derive", items: r.items }], fin };
+      }
+      function chemin(S, N, ctx) {   // ce qui part sous une étape, jusqu'au bout de la branche
+        if (!S.length && !N.length) return { items: [], fin: { k: "fin" } };
+        const b = S.length + N.length > 1 ? blocOU(S, N, ctx) : N.length ? { items: [note(N[0])] } : finie(S[0]) ? { items: [boucle(S[0], ctx.ch)] }
+          : simple(S[0]) ? { items: [{ k: "trans", t: S[0] }], suite: T[S[0]].vers[0], par: S[0] } : blocET(S[0], ctx);
+        if (b.suite === undefined) return { items: b.items, fin: { k: "fin" } };
+        const r = seq(b.suite, ctx, b.par);
+        return { items: b.items.concat(r.items), fin: r.fin };
+      }
+      function blocET(k, ctx) {
+        const br = T[k].vers.map((x, j) => { if (placees.has(x)) coupe(k); const ch = j ? ++chaine : ctx.ch; return Object.assign(seq(x, { joins: new Set(), dansET: true, ch }, k), { ch }); });
+        const item = { k: "et", t1: k, br: br.map((b) => b.items), chs: br.map((b) => b.ch), t2: null, boucle: null }, fins = br.filter((b) => b.fin.k === "et");
+        if (!fins.length) return { items: [item] };   // branches pas encore refermées
+        const kc = fins[0].fin.t;
+        if (fins.length < br.length || T[kc].de.length !== br.length || fins.some((b) => b.fin.t !== kc) || !simple(kc)) coupe(kc);
+        item.t2 = kc;
+        if (placees.has(T[kc].vers[0])) { item.boucle = boucle(kc, ctx.ch); return { items: [item] }; }
+        return { items: [item], suite: T[kc].vers[0], par: kc };
+      }
+      function blocOU(S, N, ctx) {
+        const dessous = S.filter((k) => !finie(k)), retours = S.filter(finie);
+        if (dessous.length === 1 && simple(dessous[0])) return { items: [{ k: "choix", t: dessous[0], boucles: retours.map((k) => boucle(k, ctx.ch)).concat(N.map(note)) }], suite: T[dessous[0]].vers[0], par: dessous[0] };
+        const R = dessous.map((k) => atteignables(T[k].vers)), join = dessous.length > 1 ? R[0].find((x) => R.every((r) => r.includes(x))) : undefined;
+        const joins = new Set(ctx.joins); if (join !== undefined) joins.add(join);
+        const br = [], neuve = () => (br.length ? ++chaine : ctx.ch);
+        for (const k of dessous) { const ch = neuve(); br.push(Object.assign(chemin([k], [], { joins, dansET: ctx.dansET, ch }), { ch })); }
+        for (const b of br) { if (b.fin.k === "et") coupe(b.fin.t); if (b.fin.k === "join" && b.fin.n !== join) coupe(b.fin.par); }
+        for (const k of retours) { const ch = neuve(); br.push({ items: [boucle(k, ch)], fin: { k: "fin" }, ch }); }
+        for (const k of N) br.push({ items: [note(k)], fin: { k: "fin" }, ch: neuve() });
+        const item = { k: "ou", br, join: join !== undefined };
+        if (join === undefined) return { items: [item] };
+        if (!br.some((b) => b.fin.k === "join")) coupe(dessous[0]);
+        return { items: [item], suite: join, par: dessous[0] };
+      }
+      const morceaux = [], tous = E.map((e, i) => i), premiere = E.findIndex((e) => e.init);
+      for (const i of (premiere < 0 ? [] : [premiere]).concat(tous.filter((i) => depart[i]), tous)) if (!placees.has(i)) { const ch = ++chaine; morceaux.push({ ch, items: seq(i, { joins: new Set(), dansET: false, ch }).items }); }
+      return morceaux;
+    }
+    for (;;) {
+      try { return { T, orphelines, coupees, morceaux: ranger() }; }
+      catch (x) {
+        if (!x || x.coupe === undefined || coupees.size >= T.length) throw x;
+        if (coupees.has(x.coupe)) T.forEach((t, k) => coupees.add(k)); else coupees.add(x.coupe);
       }
     }
-    function blocET(k, ctx) {
-      const br = T[k].vers.map((x, i) => { if (placees.has(x)) throw KO; const ch = i ? ++chaine : ctx.ch; return Object.assign(seq(x, { joins: new Set(), dansET: true, ch }), { ch }); });
-      const item = { k: "et", t1: k, br: br.map((b) => b.items), chs: br.map((b) => b.ch), t2: null, boucle: null, retour: false };
-      if (br.every((b) => b.fin.k === "et")) {
-        const kc = br[0].fin.t, de = new Set(T[kc].de);
-        if (br.some((b) => b.fin.t !== kc) || de.size !== br.length || br.some((b) => { const q = b.items[b.items.length - 1]; return !q || q.k !== "etape" || !de.has(q.n); })) throw KO;
-        if (T[kc].vers.length !== 1) throw KO;
-        prises.add(kc); item.t2 = kc;
-        const x = T[kc].vers[0];
-        if (placees.has(x)) { item.boucle = x; item.retour = chaineDe.get(x) === ctx.ch; return { item, suite: null, fin: { k: "boucle" } }; }
-        return { item, suite: x };
-      }
-      if (br.every((b) => b.fin.k === "fin" || b.fin.k === "boucle")) return { item, suite: null, fin: { k: "fin" } };   // branches pas encore refermées
-      throw KO;
-    }
-    function blocOU(S, ctx) {
-      if (S.some((k) => T[k].vers.length !== 1)) throw KO;
-      S.forEach((k) => prises.add(k));
-      const retours = S.filter((k) => placees.has(T[k].vers[0])), suites = S.filter((k) => !placees.has(T[k].vers[0]));
-      if (!suites.length) throw KO;
-      if (suites.length === 1) return { item: { k: "choix", t: suites[0], boucles: retours.map((k) => boucle(k, T[k].vers[0], ctx)) }, suite: T[suites[0]].vers[0] };
-      const R = suites.map((k) => atteignables(T[k].vers[0])), communs = R[0].filter((x) => R.every((r) => r.includes(x)));
-      const join = communs.length ? communs[0] : null, joins = new Set(ctx.joins);
-      if (join != null) joins.add(join);
-      const br = suites.map((k, i) => {
-        const ch = i ? ++chaine : ctx.ch, r = seq(T[k].vers[0], { joins, dansET: ctx.dansET, ch });
-        return { items: [{ k: "trans", t: k }].concat(r.items), fin: r.fin, ch };
-      });
-      for (const k of retours) { const ch = ++chaine; br.push({ items: [boucle(k, T[k].vers[0], { ch })], fin: { k: "boucle" }, ch }); }
-      if (br.some((b) => b.fin.k === "et" || (b.fin.k === "join" && b.fin.n !== join))) throw KO;
-      const item = { k: "ou", br, join };
-      if (join != null) { if (!br.some((b) => b.fin.k === "join")) throw KO; return { item, suite: join }; }
-      return { item, suite: null, fin: { k: "fin" } };
-    }
-    const morceaux = [];
-    try {
-      for (const e of [E.find((q) => q.init) || E[0]].concat(E)) {
-        if (placees.has(e.n)) continue;
-        const ch = ++chaine;
-        morceaux.push({ items: seq(e.n, { joins: new Set(), dansET: false, ch }).items, ch });
-      }
-    } catch (e) { if (e === KO) return null; throw e; }
-    if (prises.size !== T.length || placees.size !== E.length) return null;
-    return morceaux;
   }
-  function svgGrafcetRange(P, api, morceaux) {
-    const G = P.grafcet, E = G.etapes, T = G.transitions, inv = SA.tableInverse(P.noms);
-    const idx = new Map(E.map((e, i) => [e.n, i]));
+  // la largeur d'un texte du dessin (police du site, 11 px), sans demander au navigateur
+  const LARG_C = (c) => (/[A-ZÀ-Ý%≥≤]/.test(c) ? 7.5 : /[mwœ@]/.test(c) ? 9.4 : /[ iljtf.,:;'’·()/|!]/.test(c) ? 3.7 : 6.5);
+  const larg11 = (t) => [...String(t)].reduce((a, c) => a + LARG_C(c), 0);
+  function svgGrafcet(P, api) {
+    const G = P.grafcet, E = G.etapes, inv = SA.tableInverse(P.noms), { T, orphelines, coupees, morceaux } = grafcetRange(P);
     const actifs = new Set(api ? api.X : []), valides = api ? api.franchissables || [] : [];
-    const diag = SA.analyser(P), errT = new Set(diag.erreurs.filter((e) => e.ou && e.ou.t != null).map((e) => e.ou.t));
+    const errT = new Set(SA.analyser(P).erreurs.filter((e) => e.ou && e.ou.t != null).map((e) => e.ou.t));
     const S = 34, LT = 42, ECART = 20;
-    const R = T.map((t, k) => (errT.has(k) ? { svg: esc(court(t.r || "?", 28)), n: Math.min(28, String(t.r || "?").length) } : recept2(t.r)));
+    const R = G.transitions.map((t) => recept2(t.r));
     const lR = (k) => 25 + 6.9 * R[k].n;
-    const etp = (n) => E[idx.get(n)];
-    const hE = (n) => Math.max(S, etp(n).actions.length * 15 + 7);
+    const hE = (i) => Math.max(S, E[i].actions.length * 15 + 7);
+    const versTxt = (k) => "vers " + (G.transitions[k].vers.map((n) => "X" + n).join(", ") || "?");
+    const lV = (b) => (b.k === "note" ? 34 : 6.2 * versTxt(b.t).length) / 2 + 3;   // la moitié de la largeur du renvoi écrit sous la flèche
+    const deTxt = (L) => `de (${L.map((k) => k + 1).join("), (")})`;
     // une action ; sa condition « si… » s'écrit comme une réceptivité (barre au-dessus pour NON)
     const actionSvg = (ac) => {
       const t = texteAction(P, inv, ac), si = String(ac.si || "").trim();
-      if (!si || (ac.t !== "n" && ac.t !== "ana")) { const c = court(t, 30); return { svg: esc(c), n: c.length }; }
-      const base = t.slice(0, Math.max(0, t.length - (" si " + ac.si).length)), r = recept2(si);
-      return { svg: esc(court(base, 16)) + " si " + r.svg, n: Math.min(16, base.length) + 4 + r.n };
+      if (!si || (ac.t !== "n" && ac.t !== "ana")) { const c = court(t, 34); return { svg: esc(c), l: larg11(c) }; }
+      const base = court(t.slice(0, Math.max(0, t.length - (" si " + ac.si).length)), 16), r = recept2(si);
+      if (r.lignes.length > 1) { const c = court(si, 34); return { svg: esc(base + " si " + c), l: larg11(base + " si " + c) }; }
+      return { svg: esc(base) + " si " + r.lignes[0], l: larg11(base + " si " + si) };
     };
-    const txtA = (e) => e.actions.map(actionSvg);
-    const lA = (e) => Math.round(Math.min(220, Math.max(64, 18 + 6.3 * Math.max(0, ...txtA(e).map((t) => t.n)))));
-    const wrE = (n) => { const e = etp(n); return e.actions.length ? S / 2 + 20 + lA(e) : e.com ? S / 2 + 12 + 5.9 * Math.min(32, e.com.length) : S / 2; };
-    // 1. les tailles : à gauche de l'axe (wl), à droite (wr), hauteur (h) ; nb : traits de reprise qui passent à gauche
-    const memo = new Map();
-    const mesSeq = (items) => { let wl = 0, wr = 0, h = 0, nb = 0; for (const it of items) { const m = mes(it); wl = Math.max(wl, m.wl); wr = Math.max(wr, m.wr); h += m.h; nb += m.nb || 0; } return { wl: wl + 14 * nb, wr, h }; };
-    function mes(it) {
-      if (memo.has(it)) return memo.get(it);
-      let m;
-      if (it.k === "etape") m = { wl: S / 2 + 2, wr: wrE(it.n), h: hE(it.n) };
-      else if (it.k === "trans") m = { wl: LT, wr: lR(it.t), h: 66 };
-      else if (it.k === "boucle") m = { wl: LT, wr: lR(it.t), h: 72, nb: it.retour ? 1 : 0 };
-      else if (it.k === "choix") {
-        let D = 0; it.dx = it.boucles.map((b) => (D += lR(b.t) + 38));   // la réceptivité de la reprise tient entre les deux traits
-        m = { wl: D + LT, wr: lR(it.t), h: 76, nb: it.boucles.filter((b) => b.retour).length };
-        if (it.boucles.some((b) => !b.retour)) m.h = 80;
-      } else {
-        const ms = (it.k === "ou" ? it.br.map((b) => b.items) : it.br).map(mesSeq), der = ms.length - 1;
-        it.dx = [0]; for (let i = 1; i < ms.length; i++) it.dx.push(it.dx[i - 1] + ms[i - 1].wr + ECART + ms[i].wl);
-        it.hm = Math.max(...ms.map((q) => q.h));
-        if (it.k === "ou") m = { wl: ms[0].wl, wr: it.dx[der] + ms[der].wr, h: 10 + it.hm + (it.join != null ? 12 : 0) };
-        else {
-          let h = 33 + 17 + 4 + 22 + it.hm;
-          if (it.t2 != null) h += 14 + 4 + 20 + (it.boucle == null ? 33 : 38);
-          m = { wl: Math.max(LT, ms[0].wl), wr: Math.max(lR(it.t1), it.dx[der] + Math.max(14, ms[der].wr), it.t2 != null ? lR(it.t2) : 0), h, nb: it.boucle != null && it.retour ? 1 : 0 };
+    const A = E.map((e) => e.actions.map(actionSvg));
+    const lA = (i) => Math.round(Math.max(64, 18 + Math.max(0, ...A[i].map((t) => t.l))));
+    const comTxt = (e) => court(e.com, 32);
+
+    // forces : les reprises devenues des renvois parce que leur trait en croisait un autre ; arr : étape → les renvois qui y arrivent
+    function dessiner(forces, arr) {
+      const enRenvoi = (b) => b.k === "note" || !b.retour || forces.has(b.t);
+      const synchro = (b) => b.k === "boucle" && coupees.has(b.t) && T[b.t].de.length > 1;   // une convergence en ET coupée : « avec X4, X8 »
+      const yBar = (b) => (synchro(b) ? 46 : 33), yVers = (b) => (b.k === "note" ? 0 : yBar(b) + (T[b.t].vers.length > 1 ? 10 : 0));
+      const hPied = (b) => yVers(b) + 39;
+      const wrE = (i) => { const e = E[i], a = arr.get(i); return Math.max(e.actions.length ? S / 2 + 20 + lA(i) : e.com ? S / 2 + 12 + larg11(comTxt(e)) : S / 2, a ? 9 + 6.2 * deTxt(a).length : 0); };
+      // 1. les tailles : à gauche de l'axe (wl), à droite (wr), hauteur (h) ; nb : traits de reprise qui passent à gauche
+      const memo = new Map();
+      const mesSeq = (items) => { let wl = 0, wr = 0, h = 0, nb = 0; for (const it of items) { const m = mes(it); wl = Math.max(wl, m.wl); wr = Math.max(wr, m.wr); h += m.h; nb += m.nb || 0; } return { wl: wl + 14 * nb, wr, h }; };
+      function mes(it) {
+        if (memo.has(it)) return memo.get(it);
+        let m;
+        if (it.k === "etape") { const hv = arr.has(it.n) ? 24 : 0; m = { wl: S / 2 + 2, wr: wrE(it.n), h: hv + hE(it.n), hv }; }
+        else if (it.k === "trans") m = { wl: LT, wr: lR(it.t), h: 66 };
+        else if (it.k === "note") m = { wl: lV(it), wr: lV(it), h: hPied(it) };
+        else if (it.k === "boucle") m = { wl: Math.max(LT, lV(it)), wr: Math.max(lR(it.t), lV(it), synchro(it) ? 90 : 0), h: hPied(it), nb: enRenvoi(it) ? 0 : 1 };
+        else if (it.k === "derive") { const q = mesSeq(it.items); m = { wl: q.wl, wr: q.wr + 22, h: q.h, dx: Math.round(q.wr + 18) }; }
+        else if (it.k === "choix") {
+          // les autres sorties de l'étape à gauche de l'axe : la réceptivité d'une reprise tient entre les deux traits
+          let D = 0, bas = 0;
+          const dx = it.boucles.map((b) => (D += b.k === "note" ? lV(b) + LT + 12 : Math.max(lR(b.t), lV(b), synchro(b) ? 90 : 0) + 43));
+          const yR = [];   // le trait d'une reprise passe sous ce qui est plus à gauche
+          for (let j = it.boucles.length - 1; j >= 0; j--) { const b = it.boucles[j]; if (enRenvoi(b)) bas = Math.max(bas, 5 + hPied(b)); else bas = yR[j] = Math.max(5 + yBar(b) + 18, bas + 8); }
+          m = { wl: D + LT, wr: lR(it.t), h: Math.max(76, bas + 18), nb: it.boucles.filter((b) => !enRenvoi(b)).length, dx, yR };
+        } else {
+          const ms = (it.k === "ou" ? it.br.map((b) => b.items) : it.br).map(mesSeq), der = ms.length - 1, dx = [0];
+          for (let i = 1; i < ms.length; i++) dx.push(dx[i - 1] + ms[i - 1].wr + ECART + ms[i].wl);
+          const hm = Math.max(...ms.map((q) => q.h));
+          if (it.k === "ou") m = { wl: ms[0].wl, wr: dx[der] + ms[der].wr, h: 10 + hm + (it.join ? 12 : 0) };
+          else {
+            let h = 33 + 17 + 4 + 22 + hm;
+            if (it.t2 != null) h += 14 + 4 + 20 + (it.boucle ? 39 : 33);
+            m = { wl: Math.max(LT, ms[0].wl), wr: Math.max(lR(it.t1), dx[der] + Math.max(14, ms[der].wr), it.t2 != null ? lR(it.t2) : 0), h, nb: it.boucle && !enRenvoi(it.boucle) ? 1 : 0 };
+          }
+          m.dx = dx; m.hm = hm;
+        }
+        memo.set(it, m); return m;
+      }
+      // 2. le dessin
+      let h = "";
+      const boites = [], pos = new Map(), reprises = [], renvois = [];
+      const occ = (x1, x2, y1, y2, ch) => boites.push({ x1, x2, y1, y2, ch });
+      const ligne = (x1, y1, x2, y2, ch) => { h += `<line class="gf-l" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; occ(Math.min(x1, x2) - 1, Math.max(x1, x2) + 1, Math.min(y1, y2), Math.max(y1, y2), ch); };
+      const barre = (x, y, k, ch) => {
+        const L = R[k].lignes, y0 = y - 6.5 * (L.length - 1);
+        h += `<line class="gf-bar${errT.has(k) ? " err" : ""}${valides[k] ? " val" : ""}" data-gt="${k}" x1="${x - 13}" y1="${y}" x2="${x + 13}" y2="${y}"/>`
+          + L.map((l, j) => `<text class="gf-rt${errT.has(k) ? " err" : ""}" x="${x + 19}" y="${y0 + 13 * j}">${l}</text>`).join("") + `<text class="gf-tn" x="${x - 17}" y="${y}">(${k + 1})</text>`;
+        occ(x - LT, x + lR(k), y - 1.5 - 6.5 * L.length, y + 1.5 + 6.5 * L.length, ch);
+      };
+      const double = (x1, x2, y, ch) => { ligne(x1, y, x2, y, ch); ligne(x1, y + 4, x2, y + 4, ch); };
+      const fleche = (x, y, b, ch) => {   // le renvoi : une flèche et ce qu'elle désigne ; y : le bas du trait déjà tracé
+        ligne(x, b.k === "note" ? y + 6 : y, x, y + 15, ch);
+        h += `<path class="gf-fl" d="M${x - 5} ${y + 12}L${x} ${y + 20}L${x + 5} ${y + 12}"/><text class="gf-renvoi" x="${x}" y="${y + 31}">${b.k === "note" ? `vers (${b.t + 1})` : esc(versTxt(b.t))}</text>`;
+        occ(x - lV(b), x + lV(b), y + 20, y + 38, ch);
+        if (b.k !== "note") for (const i of T[b.t].vers) renvois.push({ k: b.t, vers: i });
+      };
+      // la fin d'une branche, sous l'étape : la transition, puis la reprise (le trait remonte) ou le renvoi
+      const pied = (b, x, y, ch, yD, yR) => {   // yD : le haut du trait (y par défaut) ; yR : le bas de la reprise
+        if (yD === undefined) yD = y;
+        if (b.k === "note") { ligne(x, yD, x, y + 6, ch); fleche(x, y, b, ch); return; }
+        const yb = y + yBar(b);
+        ligne(x, yD, x, yb, ch);
+        if (synchro(b)) {
+          const t = "avec " + T[b.t].de.slice(1).map((i) => "X" + E[i].n).join(", ");
+          double(x - 13, x + 13, y + 14, ch); h += `<text class="gf-renvoi" style="text-anchor:start" x="${x + 19}" y="${y + 16.5}">${t}</text>`; occ(x, x + 19 + 6.2 * t.length, y + 10, y + 23, ch);
+        }
+        barre(x, yb, b.t, ch);
+        if (!enRenvoi(b)) { const yB = yR === undefined ? yb + 18 : yR; ligne(x, yb, x, yB, ch); reprises.push({ x, yB, k: b.t, vers: T[b.t].vers[0], ch }); return; }
+        if (T[b.t].vers.length > 1) { ligne(x, yb, x, yb + 10, ch); double(x - 13, x + 13, yb + 8, ch); }
+        fleche(x, y + yVers(b), b, ch);
+      };
+      const finDe = (items, x) => { const q = items[items.length - 1]; return x + (q && q.k === "derive" ? mes(q).dx : 0); };   // d'où part le trait qui referme la branche
+      function placerSeq(items, x, y, ch) { for (const it of items) { placer(it, x, y, ch); y += mes(it).h; } return y; }
+      function placer(it, x, y, ch) {
+        const m = mes(it);
+        if (it.k === "etape") {
+          const i = it.n, e = E[i], act = actifs.has(e.n), hh = hE(i), a = arr.get(i), y0 = y + m.hv;
+          if (a) {
+            ligne(x, y, x, y0, ch);
+            h += `<path class="gf-fl" d="M${x - 5} ${y0 - 9}L${x} ${y0 - 1}L${x + 5} ${y0 - 9}"/><text class="gf-renvoi" style="text-anchor:start" x="${x + 9}" y="${y + 9}">${deTxt(a)}</text>`;
+            occ(x, x + 9 + 6.2 * deTxt(a).length, y + 2, y + 16, ch);
+          }
+          pos.set(i, { x, y: y0 });
+          h += `<g class="gf-st${act ? " on" : ""}" data-ge="${i}"><rect x="${x - S / 2}" y="${y0}" width="${S}" height="${S}"/>${e.init ? `<rect class="int" x="${x - S / 2 + 4}" y="${y0 + 4}" width="${S - 8}" height="${S - 8}"/>` : ""}<text x="${x}" y="${y0 + S / 2 + 0.5}">${e.n}</text>${act ? `<circle class="jeton" cx="${x}" cy="${y0 + S - 6}" r="3.4"/>` : ""}${e.com ? `<title>${esc(e.com)}</title>` : ""}</g>`;
+          if (e.actions.length) {
+            const ax = x + S / 2 + 20;
+            h += `<line class="gf-l" x1="${x + S / 2}" y1="${y0 + S / 2}" x2="${ax}" y2="${y0 + S / 2}"/><rect class="gf-act${act ? " on" : ""}" x="${ax}" y="${y0}" width="${lA(i)}" height="${hh}"/>`;
+            A[i].forEach((t, k) => { h += `<text class="gf-at" x="${ax + 8}" y="${y0 + hh / 2 + 0.5 + 15 * (k - (e.actions.length - 1) / 2)}">${t.svg}</text>`; });
+          } else if (e.com) h += `<text class="gf-com" x="${x + S / 2 + 10}" y="${y0 + S / 2}">${esc(comTxt(e))}</text>`;
+          if (hh > S) ligne(x, y0 + S, x, y0 + hh, ch);
+          occ(x - S / 2 - 2, x + wrE(i), y0, y0 + hh, ch);
+        } else if (it.k === "trans") { ligne(x, y, x, y + 66, ch); barre(x, y + 33, it.t, ch); }
+        else if (it.k === "boucle" || it.k === "note") pied(it, x, y, ch);
+        else if (it.k === "derive") { ligne(x, y + 10, x + m.dx, y + 10, ch); placerSeq(it.items, x, y, ch); ligne(x + m.dx, y + 10, x + m.dx, y + m.h, ch); }
+        else if (it.k === "choix") {
+          const xs = m.dx.map((d) => x - d);
+          if (xs.length) ligne(xs[xs.length - 1], y + 10, x, y + 10, ch);
+          ligne(x, y, x, y + m.h, ch); barre(x, y + 38, it.t, ch);
+          it.boucles.forEach((b, j) => pied(b, xs[j], y + 5, ch, y + 10, y + m.yR[j]));
+        } else if (it.k === "ou") {
+          const xs = m.dx.map((d) => x + d), der = xs.length - 1, yJ = y + 10 + m.hm;
+          ligne(x, y, x, y + 10, ch); if (der > 0) ligne(x, y + 10, xs[der], y + 10, ch);
+          const xj = [];
+          it.br.forEach((b, i) => {
+            const chB = i ? ch.concat(b.ch) : ch, yf = placerSeq(b.items, xs[i], y + 10, chB);
+            if (it.join && b.fin.k === "join") { if (yf < yJ) ligne(xs[i], yf, xs[i], yJ, chB); xj.push(xs[i]); }
+          });
+          if (it.join) { const a = Math.min(x, ...xj), z = Math.max(x, ...xj); if (z > a) ligne(a, yJ, z, yJ, ch); ligne(x, yJ, x, yJ + 12, ch); }
+        } else {   // ET
+          const xs = m.dx.map((d) => x + d), der = xs.length - 1, yD1 = y + 50, yb0 = yD1 + 4 + 22;
+          ligne(x, y, x, yD1, ch); barre(x, y + 33, it.t1, ch);
+          double(x - 12, xs[der] + 12, yD1, ch);
+          const fins = it.br.map((b, i) => { const chB = i ? ch.concat(it.chs[i]) : ch; ligne(xs[i], yD1 + 4, xs[i], yb0, chB); return placerSeq(b, xs[i], yb0, chB); });
+          if (it.t2 != null) {
+            const yD2 = yb0 + m.hm + 14, yT = yD2 + 4 + 20, xf = it.br.map((b, i) => finDe(b, xs[i]));
+            fins.forEach((yf, i) => ligne(xf[i], yf, xf[i], yD2, i ? ch.concat(it.chs[i]) : ch));
+            double(x - 12, Math.max(...xf) + 12, yD2, ch);
+            if (it.boucle) pied(it.boucle, x, yT - 33, ch, yD2 + 4); else { ligne(x, yD2 + 4, x, yT + 33, ch); barre(x, yT, it.t2, ch); }
+          }
         }
       }
-      memo.set(it, m); return m;
-    }
-    // 2. le dessin
-    let h = "";
-    const boites = [], pos = new Map(), reprises = [], renvois = [];
-    const occ = (x1, x2, y1, y2, ch) => boites.push({ x1, x2, y1, y2, ch });
-    const ligne = (x1, y1, x2, y2, ch) => { h += `<line class="gf-l" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; occ(Math.min(x1, x2) - 1, Math.max(x1, x2) + 1, Math.min(y1, y2), Math.max(y1, y2), ch); };
-    const barre = (x, y, k, ch) => {
-      h += `<line class="gf-bar${errT.has(k) ? " err" : ""}${valides[k] ? " val" : ""}" data-gt="${k}" x1="${x - 13}" y1="${y}" x2="${x + 13}" y2="${y}"/>`
-        + `<text class="gf-rt${errT.has(k) ? " err" : ""}" x="${x + 19}" y="${y}">${R[k].svg}</text><text class="gf-tn" x="${x - 17}" y="${y}">(${k + 1})</text>`;
-      occ(x - LT, x + lR(k), y - 8, y + 8, ch);
-    };
-    const double = (x1, x2, y, ch) => { ligne(x1, y, x2, y, ch); ligne(x1, y + 4, x2, y + 4, ch); };
-    const renvoi = (x, y, k, vers, ch) => {   // y : la barre de la transition
-      ligne(x, y, x, y + 15, ch);
-      h += `<path class="gf-fl" d="M${x - 5} ${y + 12}L${x} ${y + 20}L${x + 5} ${y + 12}"/><text class="gf-renvoi" x="${x}" y="${y + 31}">vers X${vers}</text>`;
-      occ(x - 24, x + 24, y + 20, y + 38, ch); renvois.push({ k, vers });
-    };
-    const reprise = (x, y, k, b, ch) => { ligne(x, y, x, y + 18, ch); reprises.push({ x, y, yB: y + 18, k, vers: b, ch }); };
-    function placerSeq(items, x, y, ch) { for (const it of items) { placer(it, x, y, ch); y += mes(it).h; } return y; }
-    function placer(it, x, y, ch) {
-      mes(it);
-      if (it.k === "etape") {
-        const i = idx.get(it.n), e = E[i], act = actifs.has(e.n), hh = hE(it.n);
-        pos.set(it.n, { x, y, c: ch[ch.length - 1] });
-        h += `<g class="gf-st${act ? " on" : ""}" data-ge="${i}"><rect x="${x - S / 2}" y="${y}" width="${S}" height="${S}"/>${e.init ? `<rect class="int" x="${x - S / 2 + 4}" y="${y + 4}" width="${S - 8}" height="${S - 8}"/>` : ""}<text x="${x}" y="${y + S / 2 + 0.5}">${e.n}</text>${act ? `<circle class="jeton" cx="${x}" cy="${y + S - 6}" r="3.4"/>` : ""}${e.com ? `<title>${esc(e.com)}</title>` : ""}</g>`;
-        if (e.actions.length) {
-          const ax = x + S / 2 + 20;
-          h += `<line class="gf-l" x1="${x + S / 2}" y1="${y + S / 2}" x2="${ax}" y2="${y + S / 2}"/><rect class="gf-act${act ? " on" : ""}" x="${ax}" y="${y}" width="${lA(e)}" height="${hh}"/>`;
-          txtA(e).forEach((t, k) => { h += `<text class="gf-at" x="${ax + 8}" y="${y + hh / 2 + 0.5 + 15 * (k - (e.actions.length - 1) / 2)}">${t.svg}</text>`; });
-        } else if (e.com) h += `<text class="gf-com" x="${x + S / 2 + 10}" y="${y + S / 2}">${esc(court(e.com, 32))}</text>`;
-        if (hh > S) ligne(x, y + S, x, y + hh, ch);
-        occ(x - S / 2 - 2, x + wrE(it.n), y, y + hh, ch);
-      } else if (it.k === "trans") { ligne(x, y, x, y + 66, ch); barre(x, y + 33, it.t, ch); }
-      else if (it.k === "boucle") {
-        ligne(x, y, x, y + 33, ch); barre(x, y + 33, it.t, ch);
-        if (it.retour) reprise(x, y + 33, it.t, it.vers, ch); else renvoi(x, y + 33, it.t, it.vers, ch);
-      } else if (it.k === "choix") {
-        const xs = it.dx.map((d) => x - d);
-        ligne(x, y, x, y + 10, ch); if (xs.length) ligne(xs[xs.length - 1], y + 10, x, y + 10, ch);
-        ligne(x, y + 10, x, y + mes(it).h, ch); barre(x, y + 38, it.t, ch);
-        it.boucles.forEach((b, j) => { ligne(xs[j], y + 10, xs[j], y + 38, ch); barre(xs[j], y + 38, b.t, ch); if (b.retour) reprise(xs[j], y + 38, b.t, b.vers, ch); else renvoi(xs[j], y + 38, b.t, b.vers, ch); });
-      } else if (it.k === "ou") {
-        const xs = it.dx.map((d) => x + d), der = xs.length - 1, yJ = y + 10 + it.hm;
-        ligne(x, y, x, y + 10, ch); if (der > 0) ligne(x, y + 10, xs[der], y + 10, ch);
-        const xj = [];
-        it.br.forEach((b, i) => {
-          const chB = i ? ch.concat(b.ch) : ch, yf = placerSeq(b.items, xs[i], y + 10, chB);
-          if (it.join != null && b.fin.k === "join") { if (yf < yJ) ligne(xs[i], yf, xs[i], yJ, chB); xj.push(xs[i]); }
-        });
-        if (it.join != null) { const a = Math.min(x, ...xj), z = Math.max(x, ...xj); if (z > a) ligne(a, yJ, z, yJ, ch); ligne(x, yJ, x, yJ + 12, ch); }
-      } else {   // ET
-        const xs = it.dx.map((d) => x + d), der = xs.length - 1, yD1 = y + 50, yb0 = yD1 + 4 + 22;
-        ligne(x, y, x, yD1, ch); barre(x, y + 33, it.t1, ch);
-        double(x - 12, xs[der] + 12, yD1, ch);
-        const fins = it.br.map((b, i) => { const chB = i ? ch.concat(it.chs[i]) : ch; ligne(xs[i], yD1 + 4, xs[i], yb0, chB); return placerSeq(b, xs[i], yb0, chB); });
-        if (it.t2 != null) {
-          const yD2 = yb0 + it.hm + 14, yT = yD2 + 4 + 20;
-          fins.forEach((yf, i) => ligne(xs[i], yf, xs[i], yD2, i ? ch.concat(it.chs[i]) : ch));
-          double(x - 12, xs[der] + 12, yD2, ch);
-          ligne(x, yD2 + 4, x, yT, ch); barre(x, yT, it.t2, ch);
-          if (it.boucle == null) ligne(x, yT, x, yT + 33, ch);
-          else if (it.retour) reprise(x, yT, it.t2, it.boucle, ch); else renvoi(x, yT, it.t2, it.boucle, ch);
-        }
-      }
-    }
-    // les morceaux les uns sous les autres ; un trait pointillé avant un autre GRAFCET (qui a sa propre étape initiale)
-    let y = 0;
-    const seps = [];
-    morceaux.forEach((m, i) => {
-      if (i && m.items[0] && m.items[0].k === "etape" && etp(m.items[0].n).init) { seps.push(y - 4); y += 22; }
-      y = placerSeq(m.items, 0, y, [m.ch]) + 40;
-    });
-    // 3. les reprises de séquence : le trait remonte à gauche de ce qu'il longe (les plus courtes d'abord)
-    // si son trait en croisait un autre déjà tracé, elle devient un renvoi
-    reprises.sort((a, b) => (a.yB - pos.get(a.vers).y) - (b.yB - pos.get(b.vers).y));
-    const traits = [];
-    const entre = (v, a, b) => v > Math.min(a, b) + 0.5 && v < Math.max(a, b) - 0.5;
-    for (const r of reprises) {
-      const p = pos.get(r.vers), yH = p.y - 11, c = r.ch[r.ch.length - 1];
-      let xm = Math.min(r.x, p.x) - LT;
-      for (const q of boites) if (q.ch.includes(c) && q.y2 >= yH && q.y1 <= r.yB) xm = Math.min(xm, q.x1);
-      const xL = xm - 12, ym = (r.yB + yH) / 2;
-      const croise = traits.some((t) => (entre(t.xL, xL, p.x) && entre(yH, t.yH, t.yB)) || (entre(t.xL, xL, r.x) && entre(r.yB, t.yH, t.yB))
-        || (entre(xL, t.xL, t.px) && entre(t.yH, yH, r.yB)) || (entre(xL, t.xL, t.x) && entre(t.yB, yH, r.yB)));
-      if (croise) {
-        h += `<path class="gf-fl" d="M${r.x - 5} ${r.y + 12}L${r.x} ${r.y + 20}L${r.x + 5} ${r.y + 12}"/><text class="gf-renvoi" x="${r.x}" y="${r.y + 31}">vers X${r.vers}</text>`;
-        occ(r.x - 24, r.x + 24, r.y + 20, r.y + 38, r.ch); renvois.push({ k: r.k, vers: r.vers });
-        continue;
-      }
-      traits.push({ xL, yH, yB: r.yB, x: r.x, px: p.x });
-      h += `<path class="gf-l" d="M${r.x} ${r.yB}H${xL}V${yH}H${p.x}V${p.y}"/><path class="gf-fl" d="M${xL - 5} ${ym + 5}L${xL} ${ym - 3}L${xL + 5} ${ym + 5}"/>`;
-      occ(xL - 1, xL + 1, yH, r.yB, r.ch); occ(xL, Math.max(r.x, p.x), yH - 1, yH + 1, r.ch);
-    }
-    // 4. renvois : à l'arrivée, « de (k) »
-    const de = new Map(); for (const r of renvois) { const L = de.get(r.vers) || []; L.push(r.k); de.set(r.vers, L); }
-    for (const [n, L] of de) {
-      const p = pos.get(n);
-      h += `<line class="gf-l" x1="${p.x}" y1="${p.y - 30}" x2="${p.x}" y2="${p.y}"/><path class="gf-fl" d="M${p.x - 5} ${p.y - 9}L${p.x} ${p.y - 1}L${p.x + 5} ${p.y - 9}"/><text class="gf-renvoi" style="text-anchor:start" x="${p.x + 7}" y="${p.y - 16}">de (${L.map((k) => k + 1).join("), (")})</text>`;
-      occ(p.x, p.x + 7 + 6 * (5 + 5 * L.length), p.y - 32, p.y, [0]);
-    }
-    let x1 = Infinity, x2 = -Infinity, y1 = Infinity, y2 = -Infinity;
-    for (const q of boites) { x1 = Math.min(x1, q.x1); x2 = Math.max(x2, q.x2); y1 = Math.min(y1, q.y1); y2 = Math.max(y2, q.y2); }
-    for (const ys of seps) h += `<line class="gf-sep" x1="${Math.round(x1)}" y1="${ys}" x2="${Math.round(x2)}" y2="${ys}"/>`;
-    const dx = Math.round(10 - x1), dy = Math.round(12 - y1), L = Math.ceil(x2 - x1 + 24), H = Math.ceil(y2 - y1 + 26);
-    return `<svg class="gf${api ? " live" : ""}" viewBox="0 0 ${L} ${H}" width="${L}" height="${H}" preserveAspectRatio="xMinYMin meet" role="img" aria-label="GRAFCET"><g transform="translate(${dx} ${dy})">${h}</g></svg>`;
-  }
-  function svgGrafcet(P, api, o) {
-    const m = grafcetRange(P);
-    if (m) return svgGrafcetRange(P, api, m);
-    return svgGrafcetColonne(P, api, o);
-  }
-  function svgGrafcetColonne(P, api, o) {
-    o = o || {};
-    const G = P.grafcet, E = G.etapes, T = G.transitions, inv = SA.tableInverse(P.noms);
-    const X0 = 74, S = 34, ZONE = 66, AX = X0 + S / 2 + 20, AW = 200, BR = 150;
-    const idx = new Map(E.map((e, i) => [e.n, i]));
-    const actifs = new Set(api ? api.X : []), valides = api ? api.franchissables || [] : [];
-    const diag = SA.analyser(P), errT = new Set(diag.erreurs.filter((e) => e.ou && e.ou.t != null).map((e) => e.ou.t));
-    const hA = E.map((e) => Math.max(S, e.actions.length * 15 + 7));
-    const yS = []; let y = 26;
-    E.forEach((e, i) => { yS.push(y); y += hA[i] + ZONE; });
-    const sous = E.map(() => []), orphelines = [], entrees = new Map();
-    T.forEach((tr, k) => {
-      const i = tr.de.length ? idx.get(tr.de[0]) : undefined;
-      if (i === undefined) orphelines.push(k); else sous[i].push(k);
-      for (const n of tr.vers) { const L = entrees.get(n) || []; L.push(k); entrees.set(n, L); }
-    });
-    let h = "", larg = AX + AW + 20, nBoucle = 0;
-    const dessinees = new Set();   // transitions dessinées par un trait qui arrive sur l'étape
-    const bar = (x, yy, k) => `<line class="gf-bar${errT.has(k) ? " err" : ""}${valides[k] ? " val" : ""}" data-gt="${k}" x1="${x - 13}" y1="${yy}" x2="${x + 13}" y2="${yy}"/>`;
-    const recept = (x, yy, k) => `<text class="gf-rt${errT.has(k) ? " err" : ""}" x="${x + 19}" y="${yy}">${errT.has(k) ? esc(court(T[k].r || "?", 28)) : receptiviteSvg(T[k].r)}</text><text class="gf-tn" x="${x - 17}" y="${yy}">(${k + 1})</text>`;
-    E.forEach((e, i) => {
-      const yb = yS[i] + S, yT = yS[i] + hA[i] + ZONE / 2, yN = yS[i] + hA[i] + ZONE;
-      const K = sous[i];
-      const main = K.find((k) => T[k].de.length === 1 && T[k].vers.length === 1 && i + 1 < E.length && T[k].vers[0] === E[i + 1].n);
-      const boucle = main === undefined && K.length === 1 && T[K[0]].de.length === 1 && T[K[0]].vers.length === 1 && idx.has(T[K[0]].vers[0]) && idx.get(T[K[0]].vers[0]) <= i ? K[0] : undefined;
-      const autres = K.filter((k) => k !== main && k !== boucle);
-      const c0 = main !== undefined || boucle !== undefined ? 1 : 0, nCol = c0 + autres.length;
-      if (nCol > 1) { h += `<line class="gf-l" x1="${X0}" y1="${yb + 10}" x2="${X0 + (nCol - 1) * BR}" y2="${yb + 10}"/>`; larg = Math.max(larg, X0 + (nCol - 1) * BR + 190); }
-      if (main !== undefined) { h += `<line class="gf-l" x1="${X0}" y1="${yb}" x2="${X0}" y2="${yN}"/>` + bar(X0, yT, main) + recept(X0, yT, main); dessinees.add(main); }
-      if (boucle !== undefined) {
-        const j = idx.get(T[boucle].vers[0]), xL = X0 - 36 - 10 * nBoucle++, yB = yT + 18, yH = yS[j] - 13;
-        h += `<path class="gf-l" d="M${X0} ${yb}V${yB}H${xL}V${yH}H${X0}V${yS[j]}"/>` + bar(X0, yT, boucle) + recept(X0, yT, boucle);
-        const ym = (yB + yH) / 2;
-        h += `<path class="gf-fl" d="M${xL - 5} ${ym + 5}L${xL} ${ym - 3}L${xL + 5} ${ym + 5}"/>`;
-        dessinees.add(boucle);
-      }
-      autres.forEach((k, a) => {
-        const x = X0 + (c0 + a) * BR, ya = nCol > 1 ? yb + 10 : yb, tr = T[k];
-        h += `<line class="gf-l" x1="${x}" y1="${ya}" x2="${x}" y2="${yT + 15}"/>` + bar(x, yT, k) + recept(x, yT, k);
-        if (tr.de.length > 1) h += `<text class="gf-n2" x="${x + 6}" y="${ya + 13}">avec ${tr.de.slice(1).map((n) => "X" + n).join(", ")}</text>`;
-        h += `<path class="gf-fl" d="M${x - 5} ${yT + 12}L${x} ${yT + 20}L${x + 5} ${yT + 12}"/><text class="gf-renvoi" x="${x}" y="${yT + 30}">vers ${tr.vers.map((n) => "X" + n).join(", ") || "?"}</text>`;
+      // les morceaux les uns sous les autres ; un trait pointillé avant un autre GRAFCET (qui a sa propre étape initiale)
+      let y = 0;
+      const seps = [];
+      morceaux.forEach((m, i) => {
+        if (i && m.items[0] && m.items[0].k === "etape" && E[m.items[0].n].init) { seps.push(y - 4); y += 22; }
+        y = placerSeq(m.items, 0, y, [m.ch]) + 40;
       });
-      if (i === E.length - 1 && !K.length && E.length > 1) h += `<line class="gf-l" x1="${X0}" y1="${yb}" x2="${X0}" y2="${yb + 10}"/>`;
-    });
-    // étapes et actions, renvois d'arrivée
-    E.forEach((e, i) => {
-      const y0 = yS[i], act = actifs.has(e.n);
-      const arrivees = (entrees.get(e.n) || []).filter((k) => !dessinees.has(k));
-      if (arrivees.length) h += `<line class="gf-l" x1="${X0}" y1="${y0 - 18}" x2="${X0}" y2="${y0}"/><path class="gf-fl" d="M${X0 - 5} ${y0 - 9}L${X0} ${y0 - 1}L${X0 + 5} ${y0 - 9}"/><text class="gf-renvoi g" x="${X0 - 9}" y="${y0 - 15}">de (${arrivees.map((k) => k + 1).join("), (")})</text>`;
-      h += `<g class="gf-st${act ? " on" : ""}" data-ge="${i}"><rect x="${X0 - S / 2}" y="${y0}" width="${S}" height="${S}"/>${e.init ? `<rect class="int" x="${X0 - S / 2 + 4}" y="${y0 + 4}" width="${S - 8}" height="${S - 8}"/>` : ""}<text x="${X0}" y="${y0 + S / 2 + 0.5}">${e.n}</text>${act ? `<circle class="jeton" cx="${X0}" cy="${y0 + S - 6}" r="3.4"/>` : ""}${e.com ? `<title>${esc(e.com)}</title>` : ""}</g>`;
-      if (e.actions.length) {
-        h += `<line class="gf-l" x1="${X0 + S / 2}" y1="${y0 + S / 2}" x2="${AX}" y2="${y0 + S / 2}"/><rect class="gf-act${act ? " on" : ""}" x="${AX}" y="${y0}" width="${AW}" height="${hA[i]}"/>`;
-        e.actions.forEach((ac, k) => { h += `<text class="gf-at" x="${AX + 8}" y="${y0 + hA[i] / 2 + 0.5 + 15 * (k - (e.actions.length - 1) / 2)}">${esc(court(texteAction(P, inv, ac), 30))}</text>`; });
-      } else if (e.com) h += `<text class="gf-com" x="${X0 + S / 2 + 10}" y="${y0 + S / 2}">${esc(court(e.com, 32))}</text>`;
-    });
-    let hT = y + 10;
-    if (orphelines.length) { h += `<text class="gf-rt err" x="10" y="${hT}">Transitions sans étape d'avant : ${orphelines.map((k) => "(" + (k + 1) + ")").join(" ")}</text>`; hT += 16; }
-    return `<svg class="gf${api ? " live" : ""}" viewBox="0 0 ${larg} ${hT}" width="${larg}" height="${hT}" preserveAspectRatio="xMinYMin meet" role="img" aria-label="GRAFCET">${h}</svg>`;
+      // 3. les reprises de séquence : le trait remonte à gauche de ce qu'il longe (les plus courtes d'abord)
+      // si son trait en croisait un autre déjà tracé, elle devient un renvoi et on refait le dessin
+      reprises.sort((a, b) => (a.yB - pos.get(a.vers).y) - (b.yB - pos.get(b.vers).y));
+      const traits = [], neufs = new Set(forces);
+      const entre = (v, a, b) => v > Math.min(a, b) + 0.5 && v < Math.max(a, b) - 0.5;
+      for (const r of reprises) {
+        const p = pos.get(r.vers), yH = p.y - 11, c = r.ch[r.ch.length - 1];
+        let xm = Math.min(r.x, p.x) - LT;
+        for (const q of boites) if (q.ch.includes(c) && q.y2 >= yH && q.y1 <= r.yB) xm = Math.min(xm, q.x1);
+        const xL = xm - 12, ym = (r.yB + yH) / 2;
+        const croise = traits.some((t) => (entre(t.xL, xL, p.x) && entre(yH, t.yH, t.yB)) || (entre(t.xL, xL, r.x) && entre(r.yB, t.yH, t.yB))
+          || (entre(xL, t.xL, t.px) && entre(t.yH, yH, r.yB)) || (entre(xL, t.xL, t.x) && entre(t.yB, yH, r.yB)));
+        if (croise) { neufs.add(r.k); continue; }
+        traits.push({ xL, yH, yB: r.yB, x: r.x, px: p.x });
+        h += `<path class="gf-l" d="M${r.x} ${r.yB}H${xL}V${yH}H${p.x}V${p.y}"/><path class="gf-fl" d="M${xL - 5} ${ym + 5}L${xL} ${ym - 3}L${xL + 5} ${ym + 5}"/>`;
+        occ(xL - 1, xL + 1, yH, r.yB, r.ch); occ(xL, Math.max(r.x, p.x), yH - 1, yH + 1, r.ch);
+      }
+      // 4. à l'arrivée d'un renvoi, « de (k) » : l'étape descend un peu pour lui laisser sa place
+      const de = new Map(); for (const r of renvois) { const L = de.get(r.vers) || []; if (!L.includes(r.k)) L.push(r.k); de.set(r.vers, L.sort((a, b) => a - b)); }
+      return { h, boites, seps, forces: neufs, arr: de, bon: neufs.size === forces.size && String([...de].sort()) === String([...arr].sort()) };
+    }
+    let d = { forces: new Set(), arr: new Map() };
+    for (let tour = 0; tour < T.length + 3; tour++) { d = dessiner(d.forces, d.arr); if (d.bon) break; }
+    let x1 = Infinity, x2 = -Infinity, y1 = Infinity, y2 = -Infinity, h = d.h;
+    for (const q of d.boites) { x1 = Math.min(x1, q.x1); x2 = Math.max(x2, q.x2); y1 = Math.min(y1, q.y1); y2 = Math.max(y2, q.y2); }
+    if (x1 === Infinity) { x1 = y1 = 0; x2 = 60; y2 = 20; }
+    for (const ys of d.seps) h += `<line class="gf-sep" x1="${Math.round(x1)}" y1="${ys}" x2="${Math.round(x2)}" y2="${ys}"/>`;
+    if (orphelines.length) { const t = `Sans étape avant : ${orphelines.map((k) => `(${k + 1})`).join(" ")}`; h += `<text class="gf-rt err" x="${x1}" y="${y2 + 22}">${t}</text>`; y2 += 30; x2 = Math.max(x2, x1 + 6.9 * t.length); }
+    const dx = Math.round(10 - x1), dy = Math.round(12 - y1), L = Math.ceil(x2 - x1 + 24), H = Math.ceil(y2 - y1 + 26);
+    return `<svg class="gf${api ? " live" : ""}" viewBox="0 0 ${L} ${H}" width="${L}" height="${H}" style="min-width:${Math.round(L * 0.78)}px" preserveAspectRatio="xMinYMin meet" role="img" aria-label="GRAFCET"><g transform="translate(${dx} ${dy})">${h}</g></svg>`;
   }
 
   /* ---------- ce qui est câblé sur chaque borne de l'automate ---------- */
@@ -499,12 +474,16 @@
   };
   const borneZelio = (a) => { const k = SA.numAdr(a); return /^%I/.test(a) ? M.NOMS_ZELIO[k] : /^%Q0/.test(a) ? "Q" + (k + 1) : ""; };
   let tMsg = 0;
+  function refuser(html, ms) { rendre(); dire(html, ms); }   // la fenêtre se refait (l'ancienne valeur revient), puis le message : dans l'autre ordre, il s'effaçait aussitôt
   function dire(html, ms) {
     const z = $("pg-msg"); if (!z) return;
     clearTimeout(tMsg); z.innerHTML = html ? `<div>${html}</div>` : ""; z.hidden = !html;
     if (html && ms) tMsg = setTimeout(() => { z.hidden = true; z.innerHTML = ""; }, ms);
   }
-  function changer(rendu) { ctx.h.commit(); if (rendu !== false) rendre(); else { majDiag(); if (prog().lang === "grafcet") majDessinG(); } }
+  function changer(rendu) { ctx.h.commit(); if (rendu !== false) rendre(); else { majDiag(); majHisto(); if (prog().lang === "grafcet") majDessinG(); } }
+  // annuler, rétablir : un réseau ou une étape supprimés par erreur se récupèrent sans fermer la fenêtre
+  function majHisto() { const [a, b] = ctx && ctx.h.histo ? ctx.h.histo() : [false, false]; for (const [id, v] of [["pg-annuler", a], ["pg-refaire", b]]) { const z = $(id); if (z) z.disabled = !v; } }
+  function revenir(quoi) { if (!ctx || !ctx.h[quoi]) return; ctx.h[quoi](); sel = null; selF = null; surSuppr = null; rendre(); }
   function ouvrir(piece, h) {
     ctx = { id: piece.id, h }; sel = null; selF = null; surSuppr = null;
     if (!complet(piece.prog)) piece.prog = SA.validerProg(piece.prog);
@@ -542,7 +521,7 @@
       <div class="pg-noms" id="pg-noms"${nomsOuverts ? "" : " hidden"}>${tableNoms(P, cab, sansNom)}</div>
       <div class="pg-diag" id="pg-diag"></div>
       <div class="pg-zone" id="pg-zone">${P.lang === "ladder" ? htmlLadder(P) : P.lang === "fbd" ? htmlFbd(P) : P.lang === "st" ? htmlSt(P) : htmlGrafcet(P)}</div>`;
-    majDiag();
+    majDiag(); majHisto();
     const st = $("st-txt"); if (st) st.addEventListener("scroll", () => { const g = $("st-num"); if (g) g.scrollTop = st.scrollTop; });
     if (selF && selF.focus) { const i = $("fb-v") || $("fb-adr"); if (i) i.focus(); selF.focus = false; }
     if (sel && sel.focus) { const i = $("ld-v"); if (i) i.focus(); sel.focus = false; }
@@ -581,11 +560,11 @@
   }
   function changerNom(a, v) {
     const P = prog(), n = String(v || "").trim(), ancien = P.noms[a] || "";
-    if (!n) { delete P.noms[a]; changer(); return; }
-    const ok = SA.nomValide(n);
-    if (!ok) { dire(SA.canon(n) ? `« ${esc(n)} » ressemble à une adresse : choisis un autre nom.` : `« ${esc(n)} » : lettres, chiffres et _ seulement, sans espace, 16 signes au plus.`, 3500); rendre(); return; }
+    if (!n) { renommerDansReceptivites(P, ancien, a); delete P.noms[a]; changer(); return; }   // le nom effacé : l'adresse reprend sa place dans les textes
+    const ok = SA.nomValide(n, true);
+    if (!ok) { refuser(`« ${esc(n)} » ${SA.pourquoiPas(n)}`, 5000); return; }
     const autre = Object.keys(P.noms).find((k) => k !== a && P.noms[k].toLowerCase() === ok.toLowerCase());
-    if (autre) { dire(`« ${esc(ok)} » est déjà le nom de ${autre}.`, 3000); rendre(); return; }
+    if (autre) { refuser(`« ${esc(ok)} » est déjà le nom de ${autre}.`, 5000); return; }
     P.noms[a] = ok;
     if (ancien && ancien !== ok) renommerDansReceptivites(P, ancien, ok);
     changer();
@@ -714,9 +693,9 @@
 
   /* ---------- GRAFCET : le dessin et les formulaires ---------- */
   function htmlGrafcet(P) {
-    return `<div class="gf-zone"><div class="gf-dessin" id="gf-dessin">${svgGrafcet(P, null, { edit: true })}</div><div class="gf-forms">${formsGrafcet(P)}</div></div>`;
+    return `<div class="gf-zone"><div class="gf-dessin" id="gf-dessin">${svgGrafcet(P, null)}</div><div class="gf-forms">${formsGrafcet(P)}</div></div>`;
   }
-  function majDessinG() { const z = $("gf-dessin"); if (z) z.innerHTML = svgGrafcet(prog(), null, { edit: true }); }
+  function majDessinG() { const z = $("gf-dessin"); if (z) z.innerHTML = svgGrafcet(prog(), null); }
   const TYPES_ACTION = [["n", "action continue"], ["s", "mise à 1 (S) à l'activation"], ["r", "mise à 0 (R) à l'activation"], ["inc", "compter +1 à l'activation"], ["ana", "consigne 0-10 V (AQ0)"]];
   function formsGrafcet(P) {
     const G = P.grafcet, entreesNom = Object.keys(P.noms).filter((a) => /^%I/.test(a)).map((a) => P.noms[a]);
@@ -726,7 +705,7 @@
       e.actions.forEach((a, k) => {
         h += `<div class="gf-a"><select class="gf-at" data-e="${i}" data-k="${k}" aria-label="Sorte d'action">${TYPES_ACTION.map(([t, n]) => `<option value="${t}"${a.t === t ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>`;
         h += a.t === "ana" ? `<label class="gf-v">tension <input type="number" class="gf-ax" data-e="${i}" data-k="${k}" min="0" max="10" step="0.1" value="${a.x}" inputmode="decimal"> V</label>` : `<input type="text" class="gf-av" data-e="${i}" data-k="${k}" list="pg-dl" value="${esc(affV(P, a.v))}" placeholder="${a.t === "inc" ? "%C0" : "KM1, %Q0.0"}" spellcheck="false" autocomplete="off" aria-label="Variable de l'action">`;
-        if (a.t === "n" || a.t === "ana") h += `<input type="text" class="gf-asi" data-e="${i}" data-k="${k}" value="${esc(a.si || "")}" placeholder="si… (facultatif)" spellcheck="false" aria-label="Condition">`;
+        if (a.t === "n" || a.t === "ana") h += `<input type="text" class="gf-asi" data-e="${i}" data-k="${k}" value="${esc(a.si || "")}" placeholder="si…" title="Condition (facultative) : l'action n'agit que si elle vaut 1" spellcheck="false" aria-label="Condition">`;
         h += `<button class="gf-x" type="button" data-x-a="${i},${k}" title="Supprimer l'action" aria-label="Supprimer l'action">✕</button></div>`;
       });
       h += `<button class="gf-plus" type="button" data-a-e="${i}">+ action</button></div>`;
@@ -781,11 +760,11 @@
     const xb = (c) => FB.X0 + FB.LW + 16 + (c - 1) * FB.CW, xo = (n) => (n.col === 0 ? FB.X0 + FB.LW : xb(n.col) + FB.BW);
     const vaut = (p) => (vals ? !!vals[cleF(ri, p)] : false);
     const xs = xo(T) + 26, W = xs + 112, H = Math.max(ctx.l * FB.RH, FB.RH) + 8;
-    const errs = o.errs || new Set(), sel = o.sel;
+    const errs = o.errs || new Set(), avs = o.avs || new Set(), sel = o.sel;
     let h = "";
     const hit = (p, x, y, w, hh, titre) => o.edit ? `<rect class="ld-hit${sel === p ? " sel" : ""}" data-fp="${p}" x="${x}" y="${y}" width="${w}" height="${hh}" rx="5"><title>${esc(titre)}</title></rect>` : "";
     function dessiner(n) {
-      const b = n.b, err = errs.has(ri + ":" + n.p);
+      const b = n.b, err = errs.has(ri + ":" + n.p), av = !err && avs.has(ri + ":" + n.p) ? " av" : "";
       if (!b) {   // une entrée vide
         h += `<rect class="fb-vide${err ? " err" : ""}" x="${FB.X0}" y="${n.y - 13}" width="${FB.LW}" height="26" rx="5"/><text class="fb-plus" x="${FB.X0 + FB.LW / 2}" y="${n.y}">+</text>`;
         h += hit(n.p, FB.X0, n.y - 15, FB.LW, 30, "Entrée vide : touche-la pour y mettre une variable ou un bloc");
@@ -796,8 +775,8 @@
         let nom, adr;
         if (b.t === "var") { const e = libelle(P, inv, b.v); nom = e.nom || e.adr; adr = e.nom ? e.adr : ""; if (!e.ok) { nom = b.v || "?"; adr = ""; } }
         else { const e = libelle(P, inv, b.v); nom = `${e.nom || (e.ok ? e.adr : b.v || "?")} ${({ ">=": "≥", "<=": "≤", "<>": "≠" })[b.op] || b.op} ${nf(b.x, 2)}`; adr = e.nom ? e.adr : ""; }
-        h += `<rect class="fb-var${b.t === "cmp" ? " cmp" : ""}${on ? " on" : ""}${err ? " err" : ""}" x="${FB.X0}" y="${n.y - 14}" width="${FB.LW}" height="28" rx="6"/>`;
-        h += `<text class="ld-nom${err ? " err" : ""}" x="${FB.X0 + FB.LW / 2}" y="${n.y - (adr ? 4 : 0)}">${esc(court(nom, b.t === "cmp" ? 14 : 11))}</text>${adr ? `<text class="ld-adr" x="${FB.X0 + FB.LW / 2}" y="${n.y + 8}">${esc(adr)}</text>` : ""}`;
+        h += `<rect class="fb-var${b.t === "cmp" ? " cmp" : ""}${on ? " on" : ""}${err ? " err" : av}" x="${FB.X0}" y="${n.y - 14}" width="${FB.LW}" height="28" rx="6"/>`;
+        h += `<text class="ld-nom${err ? " err" : ""}" x="${FB.X0 + FB.LW / 2}" y="${n.y - (adr ? 5.2 : 0)}">${esc(court(nom, b.t === "cmp" ? 14 : 11))}</text>${adr ? `<text class="ld-adr" x="${FB.X0 + FB.LW / 2}" y="${n.y + 6.8}">${esc(adr)}</text>` : ""}`;
         h += hit(n.p, FB.X0 - 2, n.y - 16, FB.LW + 4, 32, b.t === "var" ? `Variable ${nom}` : "Comparaison");
         return;
       }
@@ -810,7 +789,7 @@
         const lab = (ENTREES_BLOC[b.t] || [])[i];
         if (lab) h += `<text class="fb-port" x="${x + 9}" y="${k.y}">${lab}</text>`;
       });
-      h += `<rect class="ld-bloc fb-bloc${on ? " on" : ""}${err ? " err" : ""}" x="${x}" y="${y1}" width="${FB.BW}" height="${y2 - y1}" rx="3"/>`;
+      h += `<rect class="ld-bloc fb-bloc${on ? " on" : ""}${err ? " err" : av}" x="${x}" y="${y1}" width="${FB.BW}" height="${y2 - y1}" rx="3"/>`;
       h += `<text class="fb-signe${err ? " err" : ""}" x="${x + FB.BW / 2 + (ENTREES_BLOC[b.t] ? 5 : 0)}" y="${(y1 + y2) / 2}">${esc(SIGNE_BLOC[b.t])}</text>`;
       if (b.t === "non") h += `<circle class="fb-neg${on ? " on" : ""}" cx="${x + FB.BW + 4}" cy="${n.y}" r="4"/>`;
       if (b.t === "ton" || b.t === "tof" || b.t === "ctu") {
@@ -825,8 +804,8 @@
     const neg = T.b && T.b.t === "non" ? 8 : 0;
     h += `<line class="ld-fil${on ? " on" : ""}" x1="${xo(T) + neg}" y1="${T.y}" x2="${xs}" y2="${T.y}"/>`;
     const tag = { bob: "", s: "S", r: "R", ana: nf(s.x, 2) + " V" }[s.t];
-    h += `<rect class="fb-sortie${on ? " on" : ""}${errS ? " err" : ""}" x="${xs}" y="${T.y - 16}" width="100" height="32" rx="4"/>`;
-    h += `<text class="ld-nom${errS || !e.ok ? " err" : ""}" x="${xs + 50 - (tag ? 12 : 0)}" y="${T.y - (e.nom ? 4 : 0)}">${esc(court(e.nom || (e.ok ? e.adr : s.v || "sortie ?"), 10))}</text>${e.nom ? `<text class="ld-adr" x="${xs + 50 - (tag ? 12 : 0)}" y="${T.y + 9}">${esc(e.adr)}</text>` : ""}`;
+    h += `<rect class="fb-sortie${on ? " on" : ""}${errS ? " err" : avs.has(ri + ":s") ? " av" : ""}" x="${xs}" y="${T.y - 16}" width="100" height="32" rx="4"/>`;
+    h += `<text class="ld-nom${errS || !e.ok ? " err" : ""}" x="${xs + 50 - (tag ? 12 : 0)}" y="${T.y - (e.nom ? 5.2 : 0)}">${esc(court(e.nom || (e.ok ? e.adr : s.v || "sortie ?"), 10))}</text>${e.nom ? `<text class="ld-adr" x="${xs + 50 - (tag ? 12 : 0)}" y="${T.y + 7.4}">${esc(e.adr)}</text>` : ""}`;
     if (tag) h += `<text class="fb-tag" x="${xs + 86}" y="${T.y}">${esc(tag)}</text>`;
     h += hit("s", xs - 3, T.y - 19, 106, 38, "La sortie du réseau");
     return `<svg class="ld fb" viewBox="0 0 ${W} ${H}" style="width:${Math.round(W * 1.2)}px;max-width:100%;min-width:0" role="img" aria-label="Réseau ${ri + 1} en logigramme">${h}</svg>`;
@@ -840,13 +819,13 @@
     return pref + "0";
   }
   function htmlFbd(P) {
-    const d = SA.analyser(P, ...tailleDe(pc())), errs = new Set(d.erreurs.concat(d.alertes).filter((e) => e.ou && e.ou.r != null && e.ou.p != null).map((e) => e.ou.r + ":" + e.ou.p));
+    const d = SA.analyser(P, ...tailleDe(pc())), lieux = (L) => new Set(L.filter((e) => e.ou && e.ou.r != null && e.ou.p != null).map((e) => e.ou.r + ":" + e.ou.p)), errs = lieux(d.erreurs), avs = lieux(d.alertes);
     let h = "";
     P.fbd.forEach((R, ri) => {
       const sur = surSuppr === ri;
       h += `<section class="ld-res" data-r="${ri}"><div class="ld-tete"><b>Réseau ${ri + 1}</b><input type="text" class="ld-com fb-com" data-r="${ri}" value="${esc(R.com)}" maxlength="60" placeholder="À quoi sert ce réseau ? (facultatif)">
         <span class="ld-bts"><button type="button" data-fr="haut" data-r="${ri}" title="Monter le réseau"${ri ? "" : " disabled"}>↑</button><button type="button" data-fr="bas" data-r="${ri}" title="Descendre le réseau"${ri < P.fbd.length - 1 ? "" : " disabled"}>↓</button><button type="button" data-fr="suppr" data-r="${ri}" class="${sur ? "ko" : ""}" title="Supprimer le réseau">${sur ? "Supprimer ?" : "✕"}</button></span></div>
-        <div class="ld-svg">${svgFbd(P, R, ri, null, { edit: true, sel: selF && selF.r === ri ? selF.p : null, errs })}</div>
+        <div class="ld-svg">${svgFbd(P, R, ri, null, { edit: true, sel: selF && selF.r === ri ? selF.p : null, errs, avs })}</div>
         ${selF && selF.r === ri ? panneauF(P, R, ri) : `<p class="ld-aide fb-indic">Touche un bloc, une entrée <b>+</b> ou la sortie pour la changer.</p>`}</section>`;
     });
     return h + `<div class="rang"><button class="btn" type="button" data-pg="reseauF+">+ Ajouter un réseau</button></div>`;
@@ -950,8 +929,9 @@
     const P = prog(); P.st = SA.validerProg({ lang: "st", st: el.value }).st;
     clearTimeout(tST);
     const ex = document.querySelector(".st-ex"); if (ex) ex.hidden = !!el.value.trim();
-    const fin = () => { majDiag(); const g = $("st-num"); if (g) { g.innerHTML = numerosST(Math.max(1, P.st.split("\n").length), P); g.scrollTop = el.scrollTop; } };
-    if (commit) { ctx.h.commit(); fin(); } else tST = setTimeout(fin, 350);
+    const fin = () => { majDiag(); if (el.scrollLeft < 16) el.scrollLeft = 0;   // après une longue ligne, le début du texte restait collé au bord
+      const g = $("st-num"); if (g) { g.innerHTML = numerosST(Math.max(1, P.st.split("\n").length), P); g.scrollTop = el.scrollTop; } };
+    if (commit) { ctx.h.commit(); majHisto(); fin(); } else tST = setTimeout(fin, 350);
   }
   function insererST(v) {
     const el = $("st-txt"); if (!el) return;
@@ -1097,7 +1077,7 @@
       const i = +el.dataset.e, k = +el.dataset.k, t = +el.dataset.t;
       if (el.classList.contains("gf-n")) {
         const n = Math.round(Number(el.value)), anc = G.etapes[i].n;
-        if (!(n >= 0 && n < 100) || G.etapes.some((x, j) => j !== i && x.n === n)) { dire(G.etapes.some((x, j) => j !== i && x.n === n) ? `Il y a déjà une étape ${n}.` : "Un numéro d'étape va de 0 à 99.", 3000); rendre(); return; }
+        if (!(n >= 0 && n < 100) || G.etapes.some((x, j) => j !== i && x.n === n)) { refuser(G.etapes.some((x, j) => j !== i && x.n === n) ? `Il y a déjà une étape ${n}.` : "Un numéro d'étape va de 0 à 99.", 5000); return; }
         G.etapes[i].n = n; renumeroter(P, anc, n); changer(); return;
       }
       if (el.classList.contains("gf-init")) { G.etapes[i].init = el.checked; changer(false); return; }
@@ -1114,6 +1094,12 @@
     C.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches && e.target.matches("input[type=text], input[type=number]")) { e.preventDefault(); e.target.blur(); } });
   }
   brancher();
+  for (const [id, quoi] of [["pg-annuler", "annuler"], ["pg-refaire", "refaire"]]) { const b = $(id); if (b) b.addEventListener("click", () => revenir(quoi)); }
+  document.addEventListener("keydown", (e) => {   // sur le document : quand un bouton se désactive, le clavier n'est plus dans la fenêtre
+    const k = String(e.key).toLowerCase(), t = e.target; if (!ctx || !$("d-prog").open || !(e.ctrlKey || e.metaKey) || (k !== "z" && k !== "y")) return;
+    if (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && t.type !== "checkbox" && t.value !== t.defaultValue)) return;   // en train d'écrire : c'est le champ qui annule
+    e.preventDefault(); revenir(k === "y" || e.shiftKey ? "refaire" : "annuler");
+  });
   function inserer(v) {
     const el = dernierChamp && dernierChamp.isConnected ? dernierChamp : $("d-prog-c").querySelector("input.gf-r");
     if (!el) return;
@@ -1143,9 +1129,26 @@
   /* =====================================================================
      LA VUE EN DIRECT (pendant la simulation), dans un cadre au-dessus de la feuille
      ===================================================================== */
-  let livePc = null, liveReduit = false;
-  function liveOuvrir(piece, E) { livePc = piece; const z = $("sc-live"); if (!z) return; z.hidden = false; liveMaj(E); }
+  let livePc = null, liveReduit = false, liveE = null, liveX = "", liveMain = 0;   // liveX : les étapes actives déjà montrées ; liveMain : le dernier défilement fait à la main
+  function liveOuvrir(piece, E) { const z = $("sc-live"); if (!z) return; livePc = piece; liveX = ""; liveMain = 0; z.hidden = false; z.innerHTML = ""; liveMaj(E); }
   function liveFermer() { livePc = null; const z = $("sc-live"); if (z) { z.hidden = true; z.innerHTML = ""; } }
+  // le cadre ne se construit qu'une fois : ses boutons et son défilement restent en place quand le programme change d'état
+  function liveCadre(z) {
+    z.innerHTML = `<div class="lv-tete"><b></b><span class="lv-etat"></span><span class="lv-l"></span><button class="d-x lv-r" type="button" data-lv="r"></button><button class="d-x" type="button" data-lv="x" aria-label="Fermer la vue du programme">×</button></div><div class="lv-corps"></div>`;
+    z.querySelector('[data-lv="x"]').onclick = liveFermer;
+    z.querySelector('[data-lv="r"]').onclick = () => { liveReduit = !liveReduit; liveMaj(liveE); };
+    for (const ev of ["wheel", "touchmove", "pointerdown"]) z.querySelector(".lv-corps").addEventListener(ev, () => { liveMain = Date.now(); }, { passive: true });
+  }
+  // un grand GRAFCET dépasse du cadre : on suit l'étape qui vient de s'activer, sauf si l'élève vient de faire défiler le dessin
+  function liveSuivre(c, etapes, X) {
+    const cle = X.join(","); if (cle === liveX) return;
+    const avant = new Set(liveX.split(",")); liveX = cle;
+    if (Date.now() - liveMain < 6000) return;
+    const b = c.getBoundingClientRect(), L = [...c.querySelectorAll(".gf-st.on")].filter((g) => !avant.has(String((etapes[+g.dataset.ge] || {}).n))).map((g) => g.getBoundingClientRect());
+    if (!L.length || L.some((q) => q.top >= b.top && q.bottom <= b.bottom && q.left >= b.left && q.right <= b.right)) return;
+    const q = L[0], calme = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    c.scrollTo({ top: c.scrollTop + (q.top + q.bottom - b.top - b.bottom) / 2, left: c.scrollLeft + (q.left + q.right - b.left - b.right) / 2, behavior: calme ? "auto" : "smooth" });
+  }
   function liveMaj(E) {
     const z = $("sc-live"); if (!livePc || !z || z.hidden) return;
     const A = E && E.appareils[livePc.ref], api = A && A.api, P = SA.validerProg(livePc.prog);
@@ -1155,17 +1158,21 @@
     if (P.lang === "ladder") corps = P.ladder.map((R, ri) => `<div class="lv-res"><div class="lv-t">Réseau ${ri + 1}${R.com ? ` · ${esc(R.com)}` : ""}</div>${svgReseau(P, R, ri, actif && api && api.flux && api.flux[ri] ? api.flux[ri] : null, { api: actif ? api : null })}</div>`).join("");
     else if (P.lang === "fbd") corps = P.fbd.map((R, ri) => `<div class="lv-res"><div class="lv-t">Réseau ${ri + 1}${R.com ? ` · ${esc(R.com)}` : ""}</div>${svgFbd(P, R, ri, actif && api && api.flux && api.flux[ri] ? api.flux[ri] : null, {})}</div>`).join("");
     else if (P.lang === "st") { const L = new Set(actif && api && Array.isArray(api.flux) ? api.flux : []); corps = `<pre class="lv-st">${P.st.split("\n").map((l, k) => `<span class="${L.has(k + 1) ? "on" : ""}"><i>${k + 1}</i>${esc(l) || " "}</span>`).join("")}</pre><p class="lv-x">En vert : les lignes exécutées à ce cycle.</p>`; }
-    else corps = svgGrafcet(P, actif ? api : null, {}) + (actif && api ? `<p class="lv-x">Étapes actives : ${api.X.map((n) => "X" + n).join(", ") || "aucune"}</p>` : "");
+    else corps = svgGrafcet(P, actif ? api : null);
     // la table d'animation : les mots du programme et l'entrée analogique, leur valeur en ce moment
     if (actif && api && (api.MW || api.IW)) {
       const L = Object.entries(api.IW || {}).concat((api.MW || []).map(([n, v]) => ["%MW" + n, v]));
       corps = `<table class="lv-mots"><caption>Table d'animation</caption><tbody>${L.map(([a, v]) => `<tr><td><code>${esc(a)}</code></td><td>${esc(P.noms[a] || "")}</td><td>${esc(String(v))}</td></tr>`).join("")}</tbody></table>` + corps;
     }
-    const ancien = z.querySelector(".lv-corps"), haut = ancien ? ancien.scrollTop : 0;
-    z.innerHTML = `<div class="lv-tete"><b>${esc(livePc.ref)}</b><span class="lv-etat ${etat === "RUN" ? "ok" : "ko"}">${etat}</span><span class="lv-l">${({ ladder: "Ladder", fbd: "Logigramme", st: "Texte structuré" })[P.lang] || "GRAFCET"} · en direct</span><button class="d-x lv-r" type="button" data-lv="r" aria-label="${liveReduit ? "Agrandir" : "Réduire"} la vue du programme" title="${liveReduit ? "Agrandir" : "Réduire"}">${liveReduit ? "▴" : "▾"}</button><button class="d-x" type="button" data-lv="x" aria-label="Fermer la vue du programme">×</button></div><div class="lv-corps"${liveReduit ? " hidden" : ""}>${corps}</div>`;
-    const c = z.querySelector(".lv-corps"); if (c) c.scrollTop = haut;
-    z.querySelector('[data-lv="x"]').onclick = liveFermer;
-    z.querySelector('[data-lv="r"]').onclick = () => { liveReduit = !liveReduit; liveMaj(E); };
+    liveE = E;
+    if (!z.querySelector(".lv-corps")) liveCadre(z);
+    const texte = (sel, t) => { const el = z.querySelector(sel); if (el.textContent !== t) el.textContent = t; };
+    const X = P.lang === "grafcet" && actif && api ? api.X : null, br = z.querySelector('[data-lv="r"]'), et = z.querySelector(".lv-etat"), c = z.querySelector(".lv-corps");
+    texte(".lv-tete b", livePc.ref); texte(".lv-etat", etat); et.className = "lv-etat " + (etat === "RUN" ? "ok" : "ko");
+    texte(".lv-l", (({ ladder: "Ladder", fbd: "Logigramme", st: "Texte structuré" })[P.lang] || "GRAFCET") + " · " + (X ? "étapes actives : " + (X.map((n) => "X" + n).join(", ") || "aucune") : "en direct"));
+    texte('[data-lv="r"]', liveReduit ? "▴" : "▾"); br.title = liveReduit ? "Agrandir" : "Réduire"; br.setAttribute("aria-label", br.title + " la vue du programme"); c.hidden = liveReduit;
+    if (c.dataset.vu !== "1" || c._html !== corps) { const h = c.scrollTop, g = c.scrollLeft; c.innerHTML = corps; c._html = corps; c.dataset.vu = "1"; if (c.scrollTop !== h) c.scrollTop = h; if (c.scrollLeft !== g) c.scrollLeft = g; }
+    if (X && !liveReduit) liveSuivre(c, P.grafcet.etapes, X);
   }
 
   window.SchemasProgramme = { ouvrir, fermer, resume, cablage, propositions, svgReseau, svgGrafcet, svgFbd,
