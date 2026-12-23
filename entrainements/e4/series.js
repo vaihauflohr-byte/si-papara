@@ -679,9 +679,9 @@
         : e.suiv ? (e.annale ? `${e.suiv.faites ? "Reprendre" : e.rendus ? "Continuer" : "Commencer"} : ${moitie(e.suiv)}`
           : e.suiv.faites ? `Reprendre le niveau ${e.suiv.niveau}` : e.rendus ? `Continuer : niveau ${e.suiv.niveau}` : "Commencer : niveau 1") : voir;
       const manque = e.annale ? 0 : 4 - e.niveaux.length;
-      return `<div class="carte im">${IM().etude(e)}<div class="eyebrow">Étude ${e.num} · ${e.annale ? "2 devoirs de 2 h" : `${e.niveaux.length} niveau${e.niveaux.length > 1 ? "x" : ""}`}${manque > 0 ? " pour l'instant" : ""}</div>
-          <h3 style="margin-top:4px">${esc(e.titre)}</h3><p class="discret">${esc(e.desc)}</p>
-          ${e.notions.length ? `<p class="discret" style="font-size:.85rem;margin:6px 0 0"><b>Notions :</b> ${esc(nomsNotions(e.notions))}</p>` : ""}
+      return `<div class="carte im et-c">${IM().etude(e)}<div class="et-tt"><div class="eyebrow">Étude ${e.num} · ${e.annale ? "2 devoirs de 2 h" : `${e.niveaux.length} niveau${e.niveaux.length > 1 ? "x" : ""}`}${manque > 0 ? " pour l'instant" : ""}</div>
+          <h3 style="margin-top:4px">${esc(e.titre.replace(/ en deux devoirs de 2.h$/, ""))}</h3></div><p class="discret et-d">${esc(e.desc)}</p>
+          ${e.notions.length ? `<p class="discret et-d" style="font-size:.85rem;margin:6px 0 0"><b>Notions :</b> ${esc(nomsNotions(e.notions))}</p>` : ""}
           <div class="actions" style="align-items:center">${e.niveaux.map(puceNiv).join("")}${manque > 0 ? `<span class="chip">N${e.niveaux.length + 1}${manque > 1 ? " à N4" : ""} · bientôt</span>` : ""}<a class="btn${suiv === e ? " plein" : ""}" href="#/devoirs/${e.id}">${lib}</a></div></div>`;
     };
     const dessiner = (S) => {
@@ -703,7 +703,8 @@
         app.innerHTML = `
         <p><a href="#/">← Accueil E4</a></p>
         <h1>Devoirs notés</h1>
-        <details class="carte regles"${EE.some((x) => x.rendus || x.enCours) ? "" : " open"}><summary><b>Règles du devoir</b></summary>${REGLES(ET)}</details>
+        <p class="chapeau">Tu pars de 20, chaque erreur retire 2 points. Dans une étude, un niveau s'ouvre quand le précédent est rendu.</p>
+        <details class="carte regles"${EE.some((x) => x.rendus || x.enCours) || window.matchMedia("(max-width: 640px)").matches ? "" : " open"}><summary><b>Règles du devoir</b></summary>${REGLES(ET)}</details>
         ${connecte() ? "" : CONNEXION}
         <div class="grille2" style="margin-top:14px">${EE.map((e) => carteEtude(e, suiv)).join("")}</div>
         <p class="pied">Devoirs par niveaux écrits pour le site dans la forme de l'épreuve E4 (dossier technique, dossier ressources, questions liées) : leurs installations sont inventées. Les devoirs « Annales » reprennent les sujets officiels, avec tes valeurs.</p>`;
