@@ -765,14 +765,14 @@ details.sequence.anim-pli > .anim { border: 0; margin: 0; }
 .cours-corps figure { margin: 10px auto; max-width: 520px; text-align: center; } .cours-corps figure svg { width: 100%; height: auto; display: block; }
 .cours-corps figure.des, .cours-q figure.des { max-width: 480px; } figure.des svg { max-width: 100% !important; margin: 0 auto !important; }
 .cours-corps figcaption { font-size: .85rem; color: var(--ink-3); margin-top: 4px; }
-.cours-corps pre.code { font-family: var(--f-mono); font-size: .9rem; line-height: 1.45; background: var(--paper-2); border: 1px solid var(--rule); border-radius: 5px; padding: 8px 12px; overflow-x: auto; white-space: pre; margin: 6px 0; }
+:is(.cours-corps, .cours-q) pre.code { font-family: var(--f-mono); font-size: .9rem; line-height: 1.45; background: var(--paper-2); border: 1px solid var(--rule); border-radius: 5px; padding: 8px 12px; overflow-x: auto; white-space: pre; margin: 6px 0; }
 .cours-corps code { font-family: var(--f-mono); font-size: .92em; background: var(--paper-2); border-radius: 3px; padding: 0 4px; }
 .cours-corps .kw { color: var(--accent); font-weight: 600; } .cours-corps .cm { color: var(--ink-3); }
 .cours-corps table { border-collapse: collapse; margin: 8px auto; font-size: .95em; } .cours-corps th, .cours-corps td { border: 1px solid var(--rule); padding: 4px 10px; text-align: center; }
 .cours-corps th { background: var(--paper-2); font-family: var(--f-disp); font-size:.881rem; }
 .cours-corps td.g { text-align: left; }
 .cours-corps td code { white-space: nowrap; }
-@media (max-width: 480px) { .cours-corps pre.code { font-size: .8rem; padding: 8px 9px; } .cours-corps th, .cours-corps td { padding: 4px 7px; } .cours-corps table:has(th:nth-child(4)) { font-size: .88em; } .cours-corps table:has(th:nth-child(4)) :is(th, td) { padding: 4px 5px; } }
+@media (max-width: 480px) { :is(.cours-corps, .cours-q) pre.code { font-size: .8rem; padding: 8px 9px; } .cours-corps th, .cours-corps td { padding: 4px 7px; } .cours-corps table:has(th:nth-child(4)) { font-size: .88em; } .cours-corps table:has(th:nth-child(4)) :is(th, td) { padding: 4px 5px; } }
 .cours-corps .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; } @media (max-width: 640px) { .cours-corps .deux { grid-template-columns: 1fr; } }
 .cours-corps .piege { background: var(--warn-soft); padding: 6px 10px; border-radius:10px; margin: 6px 0; }
 .cours-corps .retenir { background: var(--good-soft); padding: 8px 12px; border-radius:10px; margin: 8px 0; font-weight: 600; }
@@ -799,7 +799,7 @@ body.projection main, body.projection #app { max-width: none; padding: 0; margin
 .proj-zone .cours-ecran h2 { font-size: clamp(1.6rem, 3.6vw, 3rem); margin-bottom: 18px; padding-right: 0; }
 .proj-zone .cours-num { display: none; }
 .proj-zone .cours-corps figure { max-width: min(760px, 60vw); } .proj-zone .cours-corps .deux figure { max-width: 100%; }
-.proj-zone .cours-corps pre.code { font-size: .85em; } .proj-zone .cours-q figure { max-width: min(640px, 50vw); }
+.proj-zone :is(.cours-corps, .cours-q) pre.code { font-size: .85em; } .proj-zone .cours-q figure { max-width: min(640px, 50vw); }
 .proj-zone .cours-ecran.large { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 0 30px; align-items: start; } .proj-zone .cours-ecran.large h2 { grid-column: 1 / -1; } .proj-zone .cours-ecran.large .cours-q { margin-top: 8px; } .proj-zone .cours-ecran.large figure { max-width: 100%; }
 .proj-zone .cours-corps figure svg { max-height: 46vh; } .proj-zone .cours-q figure svg { max-height: 36vh; }
 .proj-zone .cours-q { margin-top: 24px; padding: 16px 22px; }

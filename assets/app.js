@@ -1013,14 +1013,15 @@
   function vueListeCoursBTS(an) {
     const s = SIP.session.get(), deux = an === 2, N = s && /^BTS/.test(s.niveau) ? [s.niveau] : [`BTS${an}-STI`, `BTS${an}-ADM`];
     const des = (niveaux) => niveaux.flatMap((n) => SIP.modulesDu(n)).filter((m, i, L) => coursBTS(m.id) && L.findIndex((x) => x.id === m.id) === i);
-    const carte = (m) => { const C = coursBTS(m.id); return `<a class="nv-c" href="#/cours/${m.id}">${vue(m.id)}<span class="nv-t"><span><b>${esc(C.titre)}</b><span class="discret">${esc(C.sous || m.titre)}</span></span><span class="suite">${C.n || C.ecrans.length} écrans</span></span></a>`; };
-    const bloc = (titre, sous, L) => (L.length ? `<h2>${titre} <span class="discret">${sous}</span></h2><div class="nv cours">${L.map(carte).join("")}</div>` : "");
+    const rang = (m) => UNITES_BTS.findIndex((U) => U.id === uniteModule(m));          // une seule grille, dans l'ordre des épreuves : pas de rangée à moitié vide
+    const carte = (m) => { const C = coursBTS(m.id), U = UNITES_BTS[rang(m)]; return `<a class="nv-c" href="#/cours/${m.id}">${vue(m.id)}<span class="nv-t"><span><b>${esc(C.titre)}</b><span class="discret">${esc(C.sous || m.titre)}</span></span><span class="suite nv-pied"><span>${C.n || C.ecrans.length} écrans</span>${U ? `<span class="nv-u" title="${esc(U.nom)}">${U.id}</span>` : ""}</span></span></a>`; };
+    const grille = (L) => `<div class="nv cours">${[...L].sort((x, y) => rang(x) - rang(y)).map(carte).join("")}</div>`;
     const M = des(N), avant = deux ? des(N.map((n) => n.replace("BTS2", "BTS1"))).filter((m) => !M.some((x) => x.id === m.id)) : [];
     $app.innerHTML = `<p class="no-print"><a href="${s ? "#/tableau" : "#/"}">← ${s ? "Tableau de bord" : "Accueil"}</a></p>
       <h1>Les cours de BTS ${an}</h1>
       <p class="discret">Les cours présentés en classe, écran par écran. Lis le cours, puis fais les questions : ce sont les mêmes images.</p>
-      ${UNITES_BTS.map((U) => bloc(U.code || U.id, U.nom, M.filter((m) => uniteModule(m) === U.id))).join("")}
-      ${bloc("Revoir la première année", "les bases qui retombent en BTS 2", avant)}`;
+      ${grille(M)}
+      ${avant.length ? `<h2>Revoir la première année <span class="discret">les bases qui retombent en BTS 2</span></h2>${grille(avant)}` : ""}`;
   }
   function vueCours(id, mode) {
     if (PROJ) { document.removeEventListener("keydown", PROJ); PROJ = null; window.onresize = null; }
