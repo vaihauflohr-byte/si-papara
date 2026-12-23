@@ -25,7 +25,7 @@ MP.courbes = function () {
   zg.innerHTML = G.length ? G.map((g, i) => `<figure class="co" style="width:${larg}px"><figcaption>${g.S.map((s, k) => `<span class="co-l"><i class="s${k}"></i><span>${esc(g.S.length > 1 || nG < 3 ? s.nom : s.court)}</span><button type="button" data-ote="${esc(s.k)}" aria-label="Enlever cette courbe">×</button></span>`).join("")}</figcaption><svg class="co-s" data-i="${i}" width="${larg}" height="${haut}" viewBox="0 0 ${larg} ${haut}" role="img" aria-label="${esc(g.S.map((s) => s.nom).join(", "))}"></svg></figure>`).join("") : `<p class="co-vide">Touche un lien ou un composant, puis une ligne de mesure, pour tracer sa courbe.</p>`;
   zg.querySelectorAll("[data-ote]").forEach((b) => (b.onclick = () => { E.traces = E.traces.filter((t) => t.k !== b.dataset.ote); MP.garder(); MP.courbes(); MP.panneau(); }));
   zg.querySelectorAll(".co-s").forEach((s) => { tracer(s, G[+s.dataset.i], larg, haut); s.addEventListener("pointerdown", (e) => { s.setPointerCapture(e.pointerId); pointer(e, s, larg); }); s.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" || e.buttons) pointer(e, s, larg); }); });
-  $("#co-av").hidden = !E.avant; curseur();
+  $("#co-av").hidden = !E.avant; $("#co-ga").hidden = !!E.avant; curseur();
 };
 function pointer(e, s, larg) { const r = s.getBoundingClientRect(), x = ((e.clientX - r.left) * larg) / r.width, k = (x - M.g) / (larg - M.g - M.d); if (k < -0.03 || k > 1.03) return; aller(Math.round(Math.max(0, Math.min(1, k)) * (E.R.n - 1))); }
 let prevu = 0;
@@ -39,13 +39,15 @@ function chemin(t, y, X, Y, larg) {                                             
   const n = y.length, pas = Math.max(1, Math.floor(n / (larg * 1.2))); let d = "";
   for (let i = 0; i < n; i += pas) { let a = i, b = i; for (let j = i; j < Math.min(n, i + pas); j++) { if (y[j] < y[a]) a = j; if (y[j] > y[b]) b = j; } const [u, v] = a < b ? [a, b] : [b, a]; d += `${d ? "L" : "M"}${n1(X(t[u]))} ${n1(Y(y[u]))}`; if (v !== u) d += `L${n1(X(t[v]))} ${n1(Y(y[v]))}`; } return d + `L${n1(X(t[n - 1]))} ${n1(Y(y[n - 1]))}`;
 }
+// une courbe gardée peut durer plus longtemps que la nouvelle : on la coupe au bord du graphe
+function coupe(v, D) { const N = v.t.length, n = v.t[N - 1] > D * 1.000001 ? v.t.findIndex((u) => u > D) : 0; if (!n) return v; const k = (D - v.t[n - 1]) / (v.t[n] - v.t[n - 1]); return { t: v.t.slice(0, n).concat(D), y: v.y.slice(0, n).concat(v.y[n - 1] + k * (v.y[n] - v.y[n - 1])) }; }
 function tracer(s, g, L, H) {
   const R = E.R, D = R.t[R.n - 1] || 1, [ut, kt] = uniteT(D), [a, b] = domaineY(g), ey = echelle(a, b, H > 190 ? 5 : 4), et = echelle(0, D / kt, L > 420 ? 6 : 4), W = L - M.g - M.d, h = H - M.h - M.b, X = (t) => M.g + (t / D) * W, Y = (v) => M.h + h - ((v - ey.lo) / (ey.hi - ey.lo)) * h;
   let t = ey.T.map((v) => `<path d="M${M.g} ${n1(Y(v))}H${L - M.d}" class="${Math.abs(v) < ey.pas * 1e-6 ? "co-0" : "co-gr"}"/><text x="${M.g - 7}" y="${n1(Y(v) + 4)}" text-anchor="end" class="co-t">${grad(v, ey.pas)}</text>`).join("") + et.T.filter((v) => v * kt <= D * 1.0001).map((v) => `<path d="M${n1(X(v * kt))} ${M.h + h}v4" class="co-0"/><text x="${n1(X(v * kt))}" y="${H - 14}" text-anchor="middle" class="co-t">${grad(v, et.pas)}</text>`).join("");
   t += `<text x="${L - M.d}" y="${H - 2}" text-anchor="end" class="co-u">temps (${ut})</text><text transform="translate(12 ${M.h + h / 2}) rotate(-90)" text-anchor="middle" class="co-u">${esc(g.u ? g.u : "sans unité")}</text>`;
   // une seule courbe : la valeur finale et le temps de réponse à 5 %
   if (g.S.length === 1) { const q = MP.lire(R.t, g.S[0].y); if (q.stable && q.t5 != null && q.t5 < D * 0.97) { const yf = Y(q.fin), d = Math.abs(q.fin - q.deb) * 0.05; t += `<rect x="${M.g}" y="${n1(Math.min(Y(q.fin + d), Y(q.fin - d)))}" width="${W}" height="${n1(Math.abs(Y(q.fin + d) - Y(q.fin - d)))}" class="co-5"/><path d="M${n1(X(q.t5))} ${M.h + h}V${n1(Math.max(M.h, yf - 4))}" class="co-r"/><text x="${n1(Math.min(X(q.t5) + 5, L - M.d - 78))}" y="${n1(M.h + h - 7)}" class="co-n">t5 % = ${MP.temps(q.t5, D)}</text>`; } }
-  if (E.avant) g.S.forEach((x) => { const v = E.avant.C[x.k]; if (v) t += `<path d="${chemin(v.t, v.y, (u) => X(Math.min(u, D)), Y, W)}" class="co-c av"/>`; });
+  if (E.avant) g.S.forEach((x) => { const v = E.avant.C[x.k]; if (!v) return; const q = coupe(v, D); t += `<path d="${chemin(q.t, q.y, X, Y, W)}" class="co-c av"/>`; });
   t += g.S.map((x, k) => `<path d="${chemin(R.t, x.y, X, Y, W)}" class="co-c s${k}"/>`).join("");
   g.S.forEach((x) => (MP.essais[x.k] || []).forEach((p) => { if (p[0] <= D) t += `<circle cx="${n1(X(p[0]))}" cy="${n1(Y(p[1]))}" r="4.500" class="co-e"/>`; }));
   s.innerHTML = t + `<g class="co-cur"></g>`; s.__X = X; s.__Y = Y; s.__h = h;
@@ -61,7 +63,7 @@ MP.instant = (t) => { if (E.R) poserInstant(Math.round((t / E.R.t[E.R.n - 1]) * 
 let film = 0;
 function arreterLecture() { if (film) cancelAnimationFrame(film); film = 0; const b = $("#co-j"); if (b) b.classList.remove("on"); }
 function jouer() { if (film) return arreterLecture(); if (!E.R) return; const n = E.R.n - 1, t0 = performance.now(), j0 = E.j == null ? 0 : E.j; $("#co-j").classList.add("on"); const pas = (t) => { const j = j0 + ((t - t0) / 4500) * n; if (j >= n || !E.R) { arreterLecture(); poserInstant(n); return; } poserInstant(Math.round(j)); film = requestAnimationFrame(pas); }; film = requestAnimationFrame(pas); }
-MP.garderCourbes = function () { if (!E.R) return; const C = {}; E.traces.forEach((t) => { const c = MP.courbe(t.k); if (c) C[t.k] = { y: Array.from(c.y), t: Array.from(E.R.t) }; }); E.avant = { C }; MP.courbes(); MP.dire("Courbes gardées en gris. Change une valeur : tu verras la différence.", "ok"); };
+MP.garderCourbes = function () { if (!E.R) return; const C = {}; E.traces.forEach((t) => { const c = MP.courbe(t.k); if (c) C[t.k] = { y: Array.from(c.y), t: Array.from(E.R.t) }; }); E.avant = { C, D: E.R.t[E.R.n - 1] }; MP.courbes(); MP.dire("Courbes gardées en gris. Change une valeur : tu verras la différence.", "ok"); };
 function csv() {
   const S = E.traces.map((t) => MP.courbe(t.k)).filter(Boolean); if (!S.length) return; const R = E.R, k = Math.max(1, Math.floor(R.n / 600)), f = (v) => String(Number(v.toPrecision(6))).replace(".", ","); let t = "\ufeff" + ["Temps (s)", ...S.map((s) => `${s.nom}${s.u ? ` (${s.u})` : ""}`)].map((x) => `"${x.replace(/"/g, "'")}"`).join(";") + "\r\n"; for (let j = 0; j < R.n; j += k) t += [f(R.t[j]), ...S.map((s) => f(s.y[j]))].join(";") + "\r\n";
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type: "text/csv" })); a.download = "courbes.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);

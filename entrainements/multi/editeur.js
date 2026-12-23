@@ -243,7 +243,8 @@ function tracesParDefaut() {
 const cleLien = (i, q) => `${q}:${E.M.liens[i][0]}>${E.M.liens[i][1]}`; MP.cleLien = cleLien;
 MP.lancer = function (o) {
   o = o || {}; const pb = MP.diagnostic(); if (!E.M.comps.length) { if (!o.doux) MP.dire(pb[0], "att"); E.R = null; if (MP.courbes) MP.courbes(); return; }
-  E.D = E.M.duree || MP.dureeAuto(E.M); let R; try { R = MP.simuler(E.M, { duree: E.D }); } catch (e) { R = { ok: false, n: 0, vide: true, x: [], err: e.message }; }
+  E.D = E.M.duree || MP.dureeAuto(E.M); if (!E.M.duree && E.avant && E.avant.D > E.D && E.avant.D < 20 * E.D) E.D = E.avant.D;          // on compare deux réglages sur la même durée
+  let R; try { R = MP.simuler(E.M, { duree: E.D }); } catch (e) { R = { ok: false, n: 0, vide: true, x: [], err: e.message }; }
   const jx = E.j; E.R = R.n > 1 ? R : null; E.j = jx != null && E.R && jx < R.n - 1 ? jx : null; E.pb = pb;
   if (!E.R) { if (!o.doux) MP.dire(pb[0] || "Le calcul n'aboutit pas : vérifie les liens et les valeurs.", "ko"); } else {
     if (!E.traces.some((t) => MP.courbe(t.k))) E.traces = tracesParDefaut(); if (!o.doux) { const enorme = R.x.some((y, i) => Math.abs(y[y.length - 1]) > 1e7 && R.S.dom[i] !== "hy"), dt = MP.doutes(); if (!R.ok) MP.dire(`Le calcul s'arrête à ${MP.nb(R.arret, 3)} s : une valeur devient trop grande. Vérifie les réglages.`, "ko"); else if (enorme) MP.dire("Une grandeur s'emballe : rien ne la freine. Ajoute une masse, une inertie ou une charge.", "att"); else if (dt.length) MP.dire(dt[0].t, "att"); else if (pb.length) MP.dire(pb[0], "att"); else MP.dire(""); }
