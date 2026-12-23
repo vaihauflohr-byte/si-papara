@@ -13,7 +13,7 @@ function ouvrir() {
   const h = decodeURIComponent(location.hash.slice(1)), [k, v] = h.split("="), m = k === "modele" && MP.MODELES.find((x) => x.id === v);
   if (m) { if (MP.quitterMission) MP.quitterMission(1); MP.poserModele(Object.assign({ titre: m.titre }, m.M), { traces: (m.traces || []).map((q) => ({ k: q })) }); MP.lancer(); return; }
   if (k === "mission" && MP.ouvrirMission && MP.ouvrirMission(v)) return;
-  const d = MP.memoire(); if (d.cours && d.cours.M && d.cours.M.comps.every((c) => MP.lib[c.type])) MP.poserModele(d.cours.M, { traces: d.cours.traces }); else MP.poserModele({}); if (k === "missions" && MP.fenMissions) MP.fenMissions();
+  const d = MP.memoire(); MP.poserModele(d.cours && d.cours.M ? d.cours.M : {}, { traces: d.cours && d.cours.traces }); if (k === "missions" && MP.fenMissions) MP.fenMissions();
 }
 window.addEventListener("hashchange", ouvrir); ouvrir();
 })(window.SIP);

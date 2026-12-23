@@ -12,6 +12,12 @@ JS1 = """(N) => { const MP = SIP.MP, E = MP.E, BE = SIP.BE, R = []; for (const m
       if (q.k === 'nombre') { const y = q.rep(P, V); if (!isFinite(y)) note('réponse ' + q.id); else if (g === 1) ex += ' ' + q.id + '=' + MP.nb(y) + q.u; } if (q.k === 'choix') { const L = typeof q.L === 'function' ? q.L(P, V) : q.L; if (new Set(L).size !== L.length || L.length < 2) note('choix ' + q.id); }
       if (q.k === 'modele') { E.M = Object.assign({ titre: '' }, JSON.parse(JSON.stringify(m.modele(P, k + 1, V)))); let L; try { L = q.verif(P, V); } catch (x) { L = ['plante ' + x.message]; } if (L.length) note('modèle juste refusé ' + q.id + ' : ' + L[0].slice(0, 90)); E.M = Object.assign({ titre: '' }, JSON.parse(JSON.stringify(m.modele(P, k, V)))); try { L = q.verif(P, V); } catch (x) { L = ['plante']; } if (!L.length) note('modèle de départ accepté ' + q.id); } }); }); }
   R.push([m.id, err, ex]); } return R; }"""
+# l'élève imaginaire : tout est joué d'un trait dans la page, avec un nouveau tirage à chaque fois
+JS2 = """([id, mode, N]) => { const MP = SIP.MP, out = []; for (let k = 0; k < N; k++) { MP.ouvrirMission(id, true); let n = 0; const tr = []; while (n < 60 && !document.querySelector('[data-refaire]')) { n++; const { m, S, P, V } = MP.E.mission, e = m.etapes[S.e], q = e.q.find((x) => !(S.r[x.id] && S.r[x.id].fin)); if (!q) { document.querySelector('[data-suite]').click(); continue; } const c = (S.r[q.id] || {}).n || 0, bien = mode === 'juste' || (mode === 'moitie' && c === 1); tr.push(q.id + c);
+    if (q.k === 'nombre') { const I = document.querySelector('#mi-' + q.id), y = q.rep(P, V); I.value = bien ? MP.nb(y, 4) : String(y * 1.7 + 3).replace('.', ','); I.closest('form').requestSubmit(); }
+    if (q.k === 'choix') { const L = [...document.querySelectorAll(`[data-id="${q.id}"][data-ch]:not(:disabled)`)]; (bien ? L.find((x) => x.dataset.ch === '0') : L.find((x) => x.dataset.ch !== '0')).click(); }
+    if (q.k === 'modele') { MP.poserModele(Object.assign({ titre: 'x' }, bien ? m.modele(P, S.e + 1, V) : { comps: [], liens: [] }), { calque: 1 }); document.querySelector(`[data-verif="${q.id}"]`).click(); } }
+  const { S } = MP.E.mission, x = S.note; if (x == null || (mode === 'juste' && x !== 20) || (mode === 'faux' && x !== 0) || (mode === 'moitie' && (x < 8 || x > 12))) out.push([S.g, x, tr.slice(-6).join(' '), JSON.stringify(S.r).slice(-160)]); } return out; }"""
 async def main():
     ko = 0
     async with async_playwright() as pw:
@@ -19,13 +25,8 @@ async def main():
         g = await c.new_page(); err = []; g.on("pageerror", lambda e: err.append(str(e)[:200])); await g.goto("http://127.0.0.1:8766/entrainements/multiphysique.html"); await g.wait_for_selector("#mp-vide")
         for i, e, x in await g.evaluate(JS1, N): print(("ok  " if not e else "NON ") + i.ljust(9), e or x); ko += len(e)
         for id in await g.evaluate("SIP.MP.MISSIONS.map((m) => m.id)"):
-            for mode, attendu in (("juste", 20), ("moitie", None), ("faux", 0)):
-                await g.evaluate("(id) => SIP.MP.ouvrirMission(id, true)", id); n = 0
-                while n < 40 and not await g.query_selector("[data-refaire]"):
-                    n += 1; await g.evaluate("""(mode) => { const MP = SIP.MP, { m, S, P, V } = MP.E.mission, e = m.etapes[S.e], q = e.q.find((x) => !(S.r[x.id] && S.r[x.id].fin)); if (!q) { document.querySelector('[data-suite]').click(); return; } const n = (S.r[q.id] || {}).n || 0, bien = mode === 'juste' || (mode === 'moitie' && n === 1);
-                      if (q.k === 'nombre') { const I = document.querySelector('#mi-' + q.id), y = q.rep(P, V); I.value = bien ? MP.nb(y, 4) : String(y * 1.7 + 3).replace('.', ','); I.closest('form').requestSubmit(); } if (q.k === 'choix') { const L = [...document.querySelectorAll(`[data-id="${q.id}"][data-ch]:not(:disabled)`)]; (bien ? L.find((x) => x.dataset.ch === '0') : L.find((x) => x.dataset.ch !== '0')).click(); }
-                      if (q.k === 'modele') { MP.poserModele(Object.assign({ titre: 'x' }, bien ? m.modele(P, S.e + 1, V) : { comps: [], liens: [] }), { calque: 1 }); document.querySelector(`[data-verif="${q.id}"]`).click(); } }""", mode); await g.wait_for_timeout(15)
-                r = await g.evaluate("[SIP.MP.E.mission && SIP.MP.E.mission.S.note, (document.querySelector('#mp-mis .discret') || {}).textContent]"); bon = r[0] == attendu if attendu is not None else 8 <= (r[0] or 0) <= 12; ko += 0 if bon else 1; print(("ok  " if bon else "NON ") + id.ljust(9), mode, r, n, "gestes")
+            for mode in ("juste", "moitie", "faux"):
+                L = await g.evaluate(JS2, [id, mode, max(8, N // 2)]); print(("ok  " if not L else "NON ") + id.ljust(9), mode, L[:2] if L else ""); ko += len(L)
         if err: print("erreurs", err[:5]); ko += 1
         await b.close()
     print("tout est juste" if not ko else f"{ko} problème(s)"); raise SystemExit(1 if ko else 0)

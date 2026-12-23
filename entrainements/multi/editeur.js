@@ -20,10 +20,14 @@ const neufId = () => { let n = 1; while (E.M.comps.some((c) => c.id === "c" + n)
 const relies = (port) => E.M.liens.filter((l) => l[0] === port || l[1] === port);
 const portDe = (cle) => { const [id, k] = cle.split("."), c = comp(id); return c ? LIB[c.type].ports[k] : null; };
 const coteDe = (c, k) => { const p = LIB[c.type].ports[k]; return c.r && (p.c === "g" || p.c === "d") ? Object.assign({}, p, { c: p.c === "g" ? "d" : "g" }) : p; };      // c.r : le bloc est retourné
-function endroit(cle) {                                                             // le point d'un port sur la feuille, et vers où il regarde
-  const [id, k] = cle.split("."), c = comp(id), p = coteDe(c, k);
-  return p.c === "g" ? { x: c.x - W / 2, y: c.y + YP, u: -1, v: 0 } : p.c === "d" ? { x: c.x + W / 2, y: c.y + YP, u: 1, v: 0 } : p.c === "b" ? { x: c.x, y: c.y + H / 2, u: 0, v: 1 } : { x: c.x, y: c.y - H / 2, u: 0, v: -1 };
+// le point d'un port sur la feuille, et vers où il regarde ; un port « deux » (une masse, une cuve…) sert des deux côtés du bloc : le lien part du côté de l'autre composant (vers)
+function endroit(cle, vers) {
+  const [id, k] = cle.split("."), c = comp(id), p = coteDe(c, k); let q = p.c; if (vers && p.deux && (q === "g" ? vers.x > c.x + W / 2 + 8 : vers.x < c.x - W / 2 - 8)) q = q === "g" ? "d" : "g";
+  return q === "g" ? { x: c.x - W / 2, y: c.y + YP, u: -1, v: 0 } : q === "d" ? { x: c.x + W / 2, y: c.y + YP, u: 1, v: 0 } : q === "b" ? { x: c.x, y: c.y + H / 2, u: 0, v: 1 } : { x: c.x, y: c.y - H / 2, u: 0, v: -1 };
 }
+// les points où un port est dessiné : le sien, ou les côtés qui servent ; et celui où l'on peut encore brancher sans se gêner
+const pointsDe = (cle) => { if (!portDe(cle).deux) return [endroit(cle)]; const P = relies(cle).map((l) => endroit(cle, comp((l[0] === cle ? l[1] : l[0]).split(".")[0]))), g = P.find((e) => e.u < 0), d = P.find((e) => e.u > 0); return g || d ? [g, d].filter(Boolean) : [endroit(cle)]; };
+const placeDe = (cle) => { if (!relies(cle).length) return endroit(cle); if (!portDe(cle).deux) return null; const P = pointsDe(cle); if (P.length > 1) return null; return endroit(cle, { x: P[0].u < 0 ? 1e6 : -1e6 }); };
 const portsDe = (c) => Object.keys(LIB[c.type].ports).map((k) => c.id + "." + k);
 
 /* ---------- annuler, garder ---------- */
@@ -32,7 +36,7 @@ MP.noter = noter;
 function reprendre(de, vers) { if (!de.length) return; vers.push(JSON.stringify(E.M)); E.M = JSON.parse(de.pop()); if (E.sel && (E.sel.t === "c" ? !comp(E.sel.id) : !E.M.liens[E.sel.i])) E.sel = null; change(); }
 MP.annuler = () => reprendre(E.hist, E.fut); MP.refaire = () => reprendre(E.fut, E.hist);
 const CLE = () => { const s = SIP.session && SIP.session.get ? SIP.session.get() : null; return "sip-multi:" + (sessionStorage.getItem("sip_prof") ? "prof" : s ? s.eleve_id || s.nom || "eleve" : "appareil"); };
-MP.memoire = () => { try { return JSON.parse(localStorage.getItem(CLE()) || "null") || {}; } catch (e) { return {}; } };
+MP.memoire = () => { try { const d = JSON.parse(localStorage.getItem(CLE()) || "null"); return d && typeof d === "object" && !Array.isArray(d) ? d : {}; } catch (e) { return {}; } };
 MP.memoriser = (d) => { try { localStorage.setItem(CLE(), JSON.stringify(d)); return true; } catch (e) { return false; } };
 const garder = () => { if (E.mission) { if (MP.garderMission) MP.garderMission(); return; } const d = MP.memoire(); d.cours = { M: E.M, traces: E.traces }; MP.memoriser(d); };
 MP.garder = garder;
@@ -40,8 +44,20 @@ MP.garder = garder;
 /* ---------- le modèle a changé : redessiner, recalculer si on regardait déjà des courbes ---------- */
 function change(o) { o = o || {}; if (!o.calque) garder(); if (E.R && !o.sansCalcul) MP.lancer({ doux: 1 }); dessiner(); if (!o.sansPanneau && MP.panneau) MP.panneau(); if (MP.barre) MP.barre(); if (MP.suiviMission) MP.suiviMission(); }
 MP.change = change;
+// Un modèle peut venir d'un fichier ou d'une ancienne version : on ne garde que ce que l'atelier connaît, pour ne jamais bloquer la page.
+const a = (o, k) => Object.prototype.hasOwnProperty.call(o, k), nombre = (v) => typeof v === "number" && isFinite(v);
+MP.propre = function (M) {
+  const R = {}, T = {}, N = {}; M = M || {}; if (M.titre) R.titre = String(M.titre).slice(0, 70); if (nombre(M.duree) && M.duree > 0) R.duree = Math.min(M.duree, 1e8);
+  R.comps = (Array.isArray(M.comps) ? M.comps : []).filter((c) => c && a(LIB, c.type) && nombre(c.x) && nombre(c.y) && Math.abs(c.x) < 1e5 && Math.abs(c.y) < 1e5).slice(0, 200).map((c, i) => {
+    let id = String(c.id).replace(/\W/g, "") || "c" + (i + 1); while (a(T, id)) id += "x"; T[id] = c.type; if (!a(N, c.id)) N[c.id] = id; const p = {};
+    (LIB[c.type].par || []).forEach((q) => { const v = c.p && a(c.p, q.id) ? c.p[q.id] : undefined; if (q.choix ? q.choix.some((x) => x[0] === v) : nombre(v)) p[q.id] = v; });
+    const k = { id, type: c.type, x: c.x, y: c.y, p }; if (c.r) k.r = 1; if (c.nom) k.nom = String(c.nom).slice(0, 40); return k; });
+  const port = (k) => { const [i, q] = String(k).split("."), id = a(N, i) ? N[i] : ""; return id && a(LIB[T[id]].ports, q) ? { k: id + "." + q, d: LIB[T[id]].ports[q].d } : null; }, vus = {};
+  R.liens = (Array.isArray(M.liens) ? M.liens : []).map((l) => { const x = Array.isArray(l) && l.length === 2 && port(l[0]), y = x && port(l[1]); if (!y || x.d !== y.d || x.k === y.k) return null; const c = [x.k, y.k].sort().join(">"); if (a(vus, c)) return null; vus[c] = 1; return [x.k, y.k]; }).filter(Boolean);
+  return R;
+};
 MP.poserModele = function (M, o) {
-  o = o || {}; E.M = Object.assign(vide(), copie(M)); E.sel = null; E.R = null; E.j = null; E.avant = null; E.traces = o.traces ? copie(o.traces) : M.traces ? copie(M.traces) : []; delete E.M.traces; E.hist = []; E.fut = []; E.rempli = 0;
+  o = o || {}; const T = o.traces || (M && M.traces) || []; E.M = Object.assign(vide(), MP.propre(M)); E.sel = null; E.R = null; E.j = null; E.avant = null; E.traces = (Array.isArray(T) ? T : []).filter((t) => t && /^(?:[efps]:\w+\.\w+>\w+\.\w+|niv:\w+\.\w+|mes:\w+:\d+)$/.test(t.k)).map((t) => copie(t)); E.hist = []; E.fut = []; E.rempli = 0;
   if (MP.courbes) MP.courbes(); change({ sansCalcul: 1, calque: o.calque }); cadrer();
 };
 
@@ -53,16 +69,18 @@ const compatibles = (a, b) => { const p = portDe(a), q = portDe(b); return p && 
 // une entrée de signal n'accepte qu'un lien ; les autres ports, autant qu'on veut
 const libre = (cle) => { const p = portDe(cle); return p.d === "si" && p.sens === "in" ? !relies(cle).length : true; };
 MP.portsPour = (type, cle) => { const p = portDe(cle); return Object.entries(LIB[type].ports).filter(([, q]) => q.d === p.d && (p.d !== "si" || q.sens !== p.sens)).map(([k]) => k); };
+// un lien se lit de la source vers la charge, quel que soit le sens du geste : une sortie, puis ce qui se relie des deux côtés, puis une entrée
+const rang = (cle) => { const p = portDe(cle); return p.c !== "g" ? 0 : p.deux ? 1 : 2; };
 function relier(a, b) {
   if (!compatibles(a, b)) return false; if (E.M.liens.some((l) => (l[0] === a && l[1] === b) || (l[0] === b && l[1] === a))) return true;
-  const p = portDe(a), [src, dst] = p.d === "si" && p.sens === "in" ? [b, a] : [a, b]; if (p.d === "si") E.M.liens = E.M.liens.filter((l) => l[1] !== dst); E.M.liens.push([src, dst]); return true;
+  const p = portDe(a), [src, dst] = (p.d === "si" ? p.sens === "in" : rang(b) < rang(a)) ? [b, a] : [a, b]; if (p.d === "si") E.M.liens = E.M.liens.filter((l) => l[1] !== dst); E.M.liens.push([src, dst]); return true;
 }
 MP.ajouter = function (type, o) {
-  o = o || {}; noter(); let x, y; const k0 = o.port ? MP.portsPour(type, o.port)[0] : null;
-  if (o.port && relies(o.port).length) { const c = comp(o.port.split(".")[0]); x = c.x + 40; y = c.y + H + 48; }                  // le port sert déjà : le nouveau se met en dessous
-  else if (o.port) { const e = endroit(o.port), q = LIB[type].ports[k0].c, d = 78; if (e.u) { x = e.x + e.u * (d + W / 2); y = q === "g" || q === "d" ? e.y - YP : e.y + (q === "b" ? -1 : 1) * (H / 2 + 60); } else { y = e.y + e.v * (64 + H / 2); x = q === "g" ? e.x + W / 2 + 40 : q === "d" ? e.x - W / 2 - 40 : e.x; if (q === "g" || q === "d") y -= YP; } }
-  else if (o.x != null) { x = o.x; y = o.y; } else { const r = svg.getBoundingClientRect(); x = (r.width / 2 - E.vue.x) / E.vue.z; y = (r.height / 2 - E.vue.y) / E.vue.z; }
-  [x, y] = placeLibre(grille(x), grille(y)); const c = { id: neufId(), type, x, y, p: {} }; E.M.comps.push(c); if (o.port) relier(o.port, c.id + "." + k0);
+  o = o || {}; noter(); let x, y, r; const e = o.port ? placeDe(o.port) : null, K = o.port ? MP.portsPour(type, o.port) : [], P = LIB[type].ports, face = e && e.u ? (e.u > 0 ? "g" : "d") : "", k0 = K.find((k) => P[k].c === face) || K[0];
+  if (o.port && !e) { const c = comp(o.port.split(".")[0]); x = c.x + 40; y = c.y + H + 48; }                  // le port sert déjà : le nouveau se met en dessous
+  else if (o.port) { let q = P[k0].c; const d = 78; if (e.u && (q === "g" || q === "d") && q !== face) { r = 1; q = face; } if (e.u) { x = e.x + e.u * (d + W / 2); y = q === "g" || q === "d" ? e.y - YP : e.y + (q === "b" ? -1 : 1) * (H / 2 + 60); } else { y = e.y + e.v * (64 + H / 2); x = q === "g" ? e.x + W / 2 + 40 : q === "d" ? e.x - W / 2 - 40 : e.x; if (q === "g" || q === "d") y -= YP; } }
+  else if (o.x != null) { x = o.x; y = o.y; } else { const b = svg.getBoundingClientRect(); x = (b.width / 2 - E.vue.x) / E.vue.z; y = (b.height / 2 - E.vue.y) / E.vue.z; }
+  [x, y] = placeLibre(grille(x), grille(y)); const c = { id: neufId(), type, x, y, p: {} }; if (r) c.r = 1; E.M.comps.push(c); if (o.port) relier(o.port, c.id + "." + k0);
   E.sel = { t: "c", id: c.id }; E.rempli = 1; change(); montrer(c); return c;
 };
 function montrer(c) { const r = svg.getBoundingClientRect(), v = E.vue, m = (W / 2 + 46) * v.z, n = (H / 2 + 44) * v.z, X = c.x * v.z + v.x, Y = c.y * v.z + v.y, bas = MP.basCache ? MP.basCache() : 0; if (X < m) v.x += m - X; if (X > r.width - m) v.x -= X - (r.width - m); if (Y < n) v.y += n - Y; if (Y > r.height - bas - n) v.y -= Y - (r.height - bas - n); dessiner(); }
@@ -94,7 +112,7 @@ function trajet(a, b, dom) {
   const L = [[a.x, a.y], ...P, [b.x, b.y]], Q = []; let d = `M${n1(a.x)} ${n1(a.y)}`; for (let i = 1; i < L.length; i++) { const [p, q, s2] = [L[i - 1], L[i], L[i + 1]], n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 9)); for (let k = 0; k <= n; k++) Q.push([p[0] + ((q[0] - p[0]) * k) / n, p[1] + ((q[1] - p[1]) * k) / n]); if (!s2) { d += `L${n1(q[0])} ${n1(q[1])}`; break; } const l1 = Math.hypot(q[0] - p[0], q[1] - p[1]), l2 = Math.hypot(s2[0] - q[0], s2[1] - q[1]), r = Math.min(10, l1 / 2, l2 / 2), u = [q[0] - ((q[0] - p[0]) * r) / (l1 || 1), q[1] - ((q[1] - p[1]) * r) / (l1 || 1)], v = [q[0] + ((s2[0] - q[0]) * r) / (l2 || 1), q[1] + ((s2[1] - q[1]) * r) / (l2 || 1)]; d += `L${n1(u[0])} ${n1(u[1])}Q${n1(q[0])} ${n1(q[1])} ${n1(v[0])} ${n1(v[1])}`; }
   return { d, Q, vert: false };
 }
-const trajetLien = (l) => trajet(endroit(l[0]), endroit(l[1]), portDe(l[0]).d);
+const trajetLien = (l) => trajet(endroit(l[0], comp(l[1].split(".")[0])), endroit(l[1], comp(l[0].split(".")[0])), portDe(l[0]).d);
 MP.traitLien = (d, D) => ({ el: `<path d="${D}" class="ml el"/><path d="${D}" class="ml-i"/>`, ro: `<path d="${D}" class="ml ro"/><path d="${D}" class="ml-t"/>`, tr: `<path d="${D}" class="ml tr"/>`, th: `<path d="${D}" class="ml th"/>`, hy: `<path d="${D}" class="ml hy"/><path d="${D}" class="ml-e"/>`, si: `<path d="${D}" class="ml si"/>` }[d]);
 // les deux valeurs d'un lien à l'instant montré
 const crete = (R, k, y) => { const m = (R.mx = R.mx || {}); if (m[k] == null) { let v = 0; for (let j = 0; j < y.length; j++) { const a = Math.abs(y[j]); if (a > v) v = a; } m[k] = v; } return m[k]; }, net = (v, m) => (Math.abs(v) < 1.5e-3 * m && Math.abs(v) < 0.02 || Math.abs(v) < 1e-5 * m ? 0 : v);
@@ -107,12 +125,14 @@ function valeurs(i) {
 MP.valeursLien = valeurs;
 const zero = (v, ref) => (Math.abs(v) < 1e-9 * (ref || 1) || Math.abs(v) < 1e-7 ? 0 : v);
 // l'étiquette d'un lien : au-dessus, en dessous, à droite ou à gauche de son milieu, là où elle ne cache pas un bloc
-function etiquette(T, w, h) {
+// l'étiquette d'un lien : près de lui, sans couvrir un bloc, ni une autre étiquette, ni un autre lien
+let etiq = [], chemins = [];                                                         // les étiquettes déjà posées { x, y, w, h } et les chemins, dans l'ordre des liens
+function etiquette(T, w, h, i0) {
   const n = T.Q.length - 1; let best = null;
-  [0.5, 0.35, 0.65, 0.2, 0.8].forEach((t, r) => { const i = Math.round(n * t), m = T.Q[i], g = T.Q[Math.max(0, i - 1)], k0 = T.Q[Math.min(n, i + 1)], vert = Math.abs(k0[1] - g[1]) > Math.abs(k0[0] - g[0]) * 0.8, L = vert ? [[w / 2 + 9, 0], [-w / 2 - 9, 0], [0, -h / 2 - 9]] : [[0, -h / 2 - 9], [0, h / 2 + 10], [w / 2 + 9, 0]]; L.forEach(([dx, dy], k) => { const x = m[0] + dx, y = m[1] + dy; let c = r * 8 + k * 6; E.M.comps.forEach((b) => { const ox = (W + w) / 2 - Math.abs(b.x - x), oy = (H + h) / 2 - Math.abs(b.y - y); if (ox > 0 && oy > 0) c += ox * oy * 0.12; }); if (!best || c < best.c) best = { c, x, y }; }); }); return [best.x, best.y];
+  [0.5, 0.35, 0.65, 0.2, 0.8].forEach((t, r) => { const i = Math.round(n * t), m = T.Q[i], g = T.Q[Math.max(0, i - 1)], k0 = T.Q[Math.min(n, i + 1)], vert = Math.abs(k0[1] - g[1]) > Math.abs(k0[0] - g[0]) * 0.8, L = vert ? [[w / 2 + 9, 0], [-w / 2 - 9, 0], [0, -h / 2 - 9]] : [[0, -h / 2 - 9], [0, h / 2 + 10], [w / 2 + 9, 0]]; L.forEach(([dx, dy], k) => { const x = m[0] + dx, y = m[1] + dy; let c = r * 8 + k * 6; E.M.comps.forEach((b) => { const ox = (W + w) / 2 - Math.abs(b.x - x), oy = (H + h) / 2 - Math.abs(b.y - y); if (ox > 0 && oy > 0) c += ox * oy * 0.12; }); etiq.forEach((b) => { if (b && Math.abs(b.x - x) < (b.w + w) / 2 + 3 && Math.abs(b.y - y) < (b.h + h) / 2 + 3) c += 60; }); chemins.forEach((q, j) => { if (j === i0 || !q) return; let m2 = 0; for (const z of q.Q) if (Math.abs(z[0] - x) < w / 2 + 3 && Math.abs(z[1] - y) < h / 2 + 3) m2++; c += Math.min(26, m2 * 5); }); if (!best || c < best.c) best = { c, x, y }; }); }); return [best.x, best.y];
 }
 function lienSVG(l, i, pMax) {
-  const p = portDe(l[0]); if (!p || !portDe(l[1])) return ""; const C = trajetLien(l), D = C.d, v = E.R ? valeurs(i) : null, on = E.sel && E.sel.t === "l" && E.sel.i === i;
+  const p = portDe(l[0]); if (!p || !portDe(l[1])) return ""; const C = chemins[i], D = C.d, v = E.R ? valeurs(i) : null, on = E.sel && E.sel.t === "l" && E.sel.i === i;
   let s = (on ? `<path d="${D}" class="ml-sel"/>` : "");
   if (v && E.puiss && v.P != null && pMax > 0) s += `<path d="${D}" class="ml-p ${p.d}" style="stroke-width:${n1(4 + 22 * Math.sqrt(Math.abs(v.P) / pMax))}px"/>`;
   s += MP.traitLien(p.d, D); if (p.d === "si") { const e = endroit(l[1]); s += `<path d="M0 0L-11 -5.500V5.500Z" transform="translate(${e.x + e.u * 7} ${e.y + e.v * 7}) rotate(${e.u ? (e.u < 0 ? 0 : 180) : e.v > 0 ? -90 : 90})" class="ml-f"/>`; }
@@ -120,7 +140,7 @@ function lienSVG(l, i, pMax) {
   let t = "";
   if (v) {
     const L2 = v.d === "si" ? [MP.nb(zero(v.s), 3)] : E.puiss ? [v.P == null ? "" : MP.nb(Math.abs(zero(v.P, pMax)), 3) + " W"] : v.d === "th" ? [MP.nb(v.e, 3) + " °C", v.f == null ? "" : MP.nb(Math.abs(zero(v.f)), 3) + " W"] : [MP.nb(zero(v.d === "tr" || v.d === "ro" ? v.f : v.e), 3) + " " + (v.d === "tr" || v.d === "ro" ? DOM[v.d].uf : DOM[v.d].ue), v.e == null || v.f == null ? "" : MP.nb(Math.abs(zero(v.d === "tr" || v.d === "ro" ? v.e : v.f)), 3) + " " + (v.d === "tr" || v.d === "ro" ? DOM[v.d].ue : DOM[v.d].uf)];
-    const T = L2.filter(Boolean), w = Math.max(...T.map((x) => x.length)) * 6.7 + 12, h = T.length * 15 + 5, [x, y] = etiquette(C, w, h);
+    const T = L2.filter(Boolean), w = Math.max(...T.map((x) => x.length)) * 6.7 + 12, h = T.length * 15 + 5, [x, y] = etiquette(C, w, h, i); etiq[i] = { x, y, w, h };
     if (T.length) t = `<g class="ml-v ${v.d}"><rect x="${n1(x - w / 2)}" y="${n1(y - h / 2)}" width="${n1(w)}" height="${h}" rx="5"/>${T.map((x2, k) => `<text x="${n1(x)}" y="${n1(y - h / 2 + 15 + k * 15)}" text-anchor="middle">${x2}</text>`).join("")}</g>`;
   }
   return { s, t };
@@ -128,22 +148,22 @@ function lienSVG(l, i, pMax) {
 function blocSVG(c) {
   const d = LIB[c.type], on = E.sel && E.sel.t === "c" && E.sel.id === c.id, p = MP.valeurs(c), douteux = !MP.tait() && (d.par || []).some((q) => q.doute && q.doute(p[q.id], p)), nom = nomDe(c);
   let s = `<g transform="translate(${c.x} ${c.y})" class="mb c-${d.cat}${on ? " on" : ""}${E.vise && E.vise.split(".")[0] === c.id ? " vise" : ""}"><rect x="${-W / 2}" y="${-H / 2}" width="${W}" height="${H}" rx="11" class="mb-f"/><g transform="translate(0 ${YP})${c.r && !/<text/.test(d.img) ? " scale(-1 1)" : ""}" class="mi">${d.img}</g><text y="22" text-anchor="middle" class="mb-n"${nom.length > 17 ? ` textLength="106" lengthAdjust="spacingAndGlyphs"` : ""}>${esc(nom)}</text><text y="38" text-anchor="middle" class="mb-v">${esc(d.dit(p))}</text>${douteux ? `<g transform="translate(${W / 2 - 13} ${H / 2 - 13})" class="mb-d"><circle r="9"/><text y="5" text-anchor="middle">?</text></g>` : ""}`;
-  Object.entries(d.ports).forEach(([k, q]) => { const cle = c.id + "." + k, e = endroit(cle), br = relies(cle).length > 0; s += `<path d="${FORME[q.d]}" transform="translate(${e.x - c.x} ${e.y - c.y})${q.d === "si" ? ` rotate(${q.sens === "in" ? { g: 0, d: 180, b: -90, h: 90 }[coteDe(c, k).c] : { g: 180, d: 0, b: 90, h: -90 }[coteDe(c, k).c]})` : ""}" class="mp ${q.d}${br ? " br" : ""}${E.vise === cle ? " vise" : ""}${E.depuis && E.depuis !== cle ? (compatibles(E.depuis, cle) ? " oui" : " non") : ""}"/>`; });
+  Object.entries(d.ports).forEach(([k, q]) => { const cle = c.id + "." + k, br = relies(cle).length > 0; pointsDe(cle).forEach((e) => { s += `<path d="${FORME[q.d]}" transform="translate(${e.x - c.x} ${e.y - c.y})${q.d === "si" ? ` rotate(${q.sens === "in" ? { g: 0, d: 180, b: -90, h: 90 }[coteDe(c, k).c] : { g: 180, d: 0, b: 90, h: -90 }[coteDe(c, k).c]})` : ""}" class="mp ${q.d}${br ? " br" : ""}${E.vise === cle ? " vise" : ""}${E.depuis && E.depuis !== cle ? (compatibles(E.depuis, cle) ? " oui" : " non") : ""}"/>`; }); });
   return s + "</g>";
 }
 // les « + » du composant choisi : un par port où l'on peut encore brancher quelque chose
-const plus = () => { if (!E.sel || E.sel.t !== "c" || E.depuis) return []; const c = comp(E.sel.id); if (!c) return []; return portsDe(c).filter((k) => !relies(k).length || (portDe(k).d !== "si" && !E.R)).filter((k) => libre(k) && !relies(k).length).map((k) => { const e = endroit(k); return { k, x: e.x + e.u * 26, y: e.y + e.v * 26 }; }); };
+const plus = () => { if (!E.sel || E.sel.t !== "c" || E.depuis) return []; const c = comp(E.sel.id); if (!c) return []; return portsDe(c).filter(libre).map((k) => { const e = placeDe(k); return e && { k, x: e.x + e.u * 26, y: e.y + e.v * 26 }; }).filter(Boolean); };
 function dessiner() {
   if (!svg) return; const v = E.vue; feuille.setAttribute("transform", `translate(${n1(v.x)} ${n1(v.y)}) scale(${v.z})`); $("#mp-pts").setAttribute("patternTransform", `translate(${n1(v.x)} ${n1(v.y)}) scale(${v.z})`);
   let pMax = 0; if (E.R && E.R.n) E.M.liens.forEach((l, i) => { const q = valeurs(i); if (q && q.P != null) pMax = Math.max(pMax, Math.abs(q.P)); });
-  const Li = E.M.liens.map((l, i) => lienSVG(l, i, pMax)); let tmp = ""; if (E.depuis && E.doigt) { const a = endroit(E.depuis), b = E.vise ? endroit(E.vise) : { x: E.doigt[0], y: E.doigt[1], u: -a.u, v: -a.v }; tmp = `<g class="ml-neuf">${MP.traitLien(portDe(E.depuis).d, trajet(a, b, E.vise ? portDe(E.depuis).d : "").d)}</g>`; }
+  etiq = []; chemins = E.M.liens.map((l) => (portDe(l[0]) && portDe(l[1]) ? trajetLien(l) : null)); const Li = E.M.liens.map((l, i) => lienSVG(l, i, pMax)); let tmp = ""; if (E.depuis && E.doigt) { const v2 = E.vise && comp(E.vise.split(".")[0]), a = endroit(E.depuis, v2 || { x: E.doigt[0] }), b = E.vise ? endroit(E.vise, comp(E.depuis.split(".")[0])) : { x: E.doigt[0], y: E.doigt[1], u: -a.u, v: -a.v }; tmp = `<g class="ml-neuf">${MP.traitLien(portDe(E.depuis).d, trajet(a, b, E.vise ? portDe(E.depuis).d : "").d)}</g>`; }
   feuille.innerHTML = `<g class="g-l">${Li.map((x) => (x ? x.s : "")).join("")}${tmp}</g><g class="g-b">${E.M.comps.map(blocSVG).join("")}</g><g class="g-v">${Li.map((x) => (x ? x.t : "")).join("")}</g><g>${plus().map((q) => `<g transform="translate(${n1(q.x)} ${n1(q.y)})" class="mp-plus"><circle r="13"/><path d="M-6 0H6M0 -6V6"/></g>`).join("")}</g>`;
   const z = $("#mp-zoom"); if (z) z.textContent = Math.round(v.z * 100) + " %"; const vd = $("#mp-vide"); if (vd) vd.hidden = E.M.comps.length > 0; svg.classList.toggle("simu", !!E.R);
 }
 MP.dessiner = dessiner;
 function toutVoir() {
   const r = svg.getBoundingClientRect(), C = E.M.comps, bas = MP.basCache ? MP.basCache() : 0; if (!C.length || !r.width) { E.vue = { x: r.width / 2, y: r.height / 2, z: r.width < 620 ? 0.8 : 1 }; return dessiner(); }
-  const x0 = Math.min(...C.map((c) => c.x)) - W / 2 - 26, x1 = Math.max(...C.map((c) => c.x)) + W / 2 + 26, y0 = Math.min(...C.map((c) => c.y)) - H / 2 - 30, y1 = Math.max(...C.map((c) => c.y)) + H / 2 + 26, h = Math.max(120, r.height - bas), z = Math.max(0.3, Math.min(r.width < 620 ? 0.8 : 1.25, r.width / (x1 - x0), h / (y1 - y0)));
+  const x0 = Math.min(...C.map((c) => c.x)) - W / 2 - 42, x1 = Math.max(...C.map((c) => c.x)) + W / 2 + 42, y0 = Math.min(...C.map((c) => c.y)) - H / 2 - 30, y1 = Math.max(...C.map((c) => c.y)) + H / 2 + 26, h = Math.max(120, r.height - bas), z = Math.max(0.3, Math.min(r.width < 620 ? 0.8 : 1.25, r.width / (x1 - x0), h / (y1 - y0)));
   E.vue = { z, x: r.width / 2 - ((x0 + x1) / 2) * z, y: h / 2 - ((y0 + y1) / 2) * z }; dessiner();
 }
 MP.toutVoir = toutVoir;
@@ -157,9 +177,9 @@ const ici = (e) => { const r = svg.getBoundingClientRect(); return [e.clientX - 
 function viser(p, tactile) {
   const [x, y] = monde(p), z = E.vue.z, r = (tactile ? 22 : 13) / Math.min(1.2, z);
   const pl = plus().find((q) => Math.hypot(q.x - x, q.y - y) < Math.max(14, r)); if (pl) return { t: "plus", k: pl.k };
-  let best = null; E.M.comps.forEach((c) => portsDe(c).forEach((k) => { const e = endroit(k), d = Math.hypot(e.x + e.u * 4 - x, e.y + e.v * 4 - y); if (d < r && (!best || d < best.d)) best = { t: "port", k, d }; })); if (best) return best;
+  let best = null; E.M.comps.forEach((c) => portsDe(c).forEach((k) => pointsDe(k).forEach((e) => { const d = Math.hypot(e.x + e.u * 4 - x, e.y + e.v * 4 - y); if (d < r && (!best || d < best.d)) best = { t: "port", k, d }; }))); if (best) return best;
   for (let i = E.M.comps.length - 1; i >= 0; i--) { const c = E.M.comps[i]; if (Math.abs(c.x - x) < W / 2 && Math.abs(c.y - y) < H / 2) return { t: "c", id: c.id }; }
-  let lien = null; E.M.liens.forEach((l, i) => { if (!portDe(l[0]) || !portDe(l[1])) return; const C = trajetLien(l); for (const q of C.Q) { const d = Math.hypot(q[0] - x, q[1] - y); if (d < (tactile ? 18 : 11) / Math.min(1, z) && (!lien || d < lien.d)) lien = { t: "l", i, d }; } if (E.R && !lien) { const q = etiquette(C, 72, 35); if (Math.abs(q[0] - x) < 36 && Math.abs(q[1] - y) < 18) lien = { t: "l", i, d: 9 }; } });
+  let lien = null; E.M.liens.forEach((l, i) => { if (!portDe(l[0]) || !portDe(l[1])) return; const C = trajetLien(l); for (const q of C.Q) { const d = Math.hypot(q[0] - x, q[1] - y); if (d < (tactile ? 18 : 11) / Math.min(1, z) && (!lien || d < lien.d)) lien = { t: "l", i, d }; } const q = etiq[i]; if (E.R && !lien && q && Math.abs(q.x - x) < q.w / 2 && Math.abs(q.y - y) < q.h / 2) lien = { t: "l", i, d: 9 }; });
   return lien || { t: "fond" };
 }
 MP.choisir = (s) => { E.sel = s; dessiner(); if (MP.panneau) MP.panneau(); if (MP.barre) MP.barre(); };
@@ -197,7 +217,7 @@ function leve(e) {
 function finir(a, b) { noter(); if (relier(a, b)) { E.sel = { t: "l", i: E.M.liens.findIndex((l) => l.includes(a) && l.includes(b)) }; change(); } else { E.hist.pop(); MP.dire(refus(a, b), "att"); dessiner(); } }
 const clavier = (e) => {
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return; const k = e.key;
-  if ((k === "Delete" || k === "Backspace") && E.sel) { e.preventDefault(); MP.supprimer(); } else if ((e.ctrlKey || e.metaKey) && /^z$/i.test(k)) { e.preventDefault(); e.shiftKey ? MP.refaire() : MP.annuler(); } else if ((e.ctrlKey || e.metaKey) && /^y$/i.test(k)) { e.preventDefault(); MP.refaire(); } else if (k === "Escape") { if (MP.fermerMenus) MP.fermerMenus(); MP.choisir(null); }
+  if ((k === "Delete" || k === "Backspace") && E.sel) { e.preventDefault(); MP.supprimer(); } else if ((e.ctrlKey || e.metaKey) && /^z$/i.test(k)) { e.preventDefault(); e.shiftKey ? MP.refaire() : MP.annuler(); } else if ((e.ctrlKey || e.metaKey) && /^y$/i.test(k)) { e.preventDefault(); MP.refaire(); } else if (k === "Escape") { if (document.body.classList.contains("grand-co") && !E.sel) { MP.agrandir(); return; } if (MP.fermerMenus) MP.fermerMenus(); MP.choisir(null); }
   else if (E.sel && E.sel.t === "c" && /^Arrow/.test(k) && document.activeElement === svg) { e.preventDefault(); const c = comp(E.sel.id); noter(); c.x += k === "ArrowLeft" ? -PAS : k === "ArrowRight" ? PAS : 0; c.y += k === "ArrowUp" ? -PAS : k === "ArrowDown" ? PAS : 0; change({ sansCalcul: 1, sansPanneau: 1 }); }
 };
 
@@ -252,5 +272,5 @@ MP.brancherFeuille = function () {
   svg.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false }); document.addEventListener("keydown", clavier);
   let l0 = 0; new ResizeObserver(() => { const r = svg.getBoundingClientRect(); if (Math.abs(r.width - l0) > 60) { l0 = r.width; cadrer(); } }).observe(svg);
 };
-Object.assign(MP, { endroit, relies, portDe, compatibles, relier, vide, W, H });
+Object.assign(MP, { endroit, placeDe, relies, portDe, compatibles, relier, vide, W, H });
 })(window.SIP);

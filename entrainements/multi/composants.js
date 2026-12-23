@@ -2,7 +2,7 @@
    SI Papara — modèle multiphysique : la bibliothèque de composants (22 décembre 2026)
    Une entrée par composant :
      nom, court, cat (rayon de la palette), dit(p) : la valeur écrite sous l'image, loi : ses équations, quoi : une phrase
-     ports : { nom: { d: domaine, c: "g" | "d" | "h" | "b" (côté), n: son nom, libre: 1 (peut rester en l'air), sens/z: pour un signal } }
+     ports : { nom: { d: domaine, c: "g" | "d" | "h" | "b" (côté), n: son nom, libre: 1 (peut rester en l'air), deux: 1 (se relie à gauche et à droite), sens/z: pour un signal } }
      par : [{ id, nom, u, v, aide, choix, doute(v, p) → phrase si la valeur est peu plausible }]   (valeurs dans l'unité affichée)
      z : le domaine de chaque inconnue interne ; f(C) : les équations (voir calcul.js) ; init, debut, apres, instants, cumul
      mes : ce que le bloc sait dire en plus de ses liens : [{ nom, u, y(R, K) → une courbe }]
@@ -77,7 +77,7 @@ L.bobine = {
   par: [{ id: "L", nom: "Inductance", u: "mH", v: 100 }], z: ["el"], f(C) { const i = C.z[0]; C.q[0] = i; C.q[1] = -i; C.r[0] = C.a[0] - C.a[1] - C.p.L * 1e-3 * C.dz[0]; }, img: P("M-34 4H-20A6.600 8 0 0 1 -6.800 4A6.600 8 0 0 1 6.600 4A6.600 8 0 0 1 20 4H34", "ic")
 };
 L.condensateur = {
-  nom: "Condensateur", cat: "mod", ports: { e: El("g", "bornes") }, dit: (p) => `${MP.court(p.C)} µF`, quoi: "Placé entre les deux fils : il se charge et empêche la tension de varier brusquement.", loi: "I = C·dU/dt",
+  nom: "Condensateur", cat: "mod", ports: { e: El("g", "bornes", { deux: 1 }) }, dit: (p) => `${MP.court(p.C)} µF`, quoi: "Placé entre les deux fils : il se charge et empêche la tension de varier brusquement.", loi: "I = C·dU/dt",
   par: [{ id: "C", nom: "Capacité", u: "µF", v: 1000 }], z: [], f(C) { C.q[0] = C.p.C * 1e-6 * C.da[0]; }, img: P("M-34 0H-5M5 0H20M-5 -15V15M5 -15V15", "ic")
 };
 
@@ -140,7 +140,7 @@ L.helice = {
   f(C) { const p = C.p, w = C.a[0], k = p.pas / (2 * Math.PI), v0 = k * w, F = 0.5 * 1025 * ((Math.PI * p.D * p.D) / 4) * (Math.abs(v0) + 0.02) * (v0 - C.a[1]); C.q[1] = -F; C.q[0] = (F * k) / borne(p.eta, 0.05, 1) + 2e-3 * C.da[0] + 2e-6 * w * Math.abs(w); }, rend: ["ro", "tr"], img: P("M-34 0H-2", "ig") + P("M0 -2C-9 -20 6 -26 4 -4ZM2 1C22 2 22 16 3 5ZM-2 1C-14 18 -26 10 -4 -2Z", "i4") + O(0, 0, 4.500, "i2") + P("M18 -14Q23 -17 28 -14M20 -7Q25 -10 30 -7", "ih")
 };
 L.inertie = {
-  nom: "Inertie", cat: "trans", ports: { ro: Ro("g", "axe") }, dit: (p) => `${MP.court(p.J)} kg·m²`, quoi: "Un volant, un tambour, une hélice : plus l'inertie est grande, plus la mise en vitesse est longue.", loi: "C = J·dω/dt",
+  nom: "Inertie", cat: "trans", ports: { ro: Ro("g", "axe", { deux: 1 }) }, dit: (p) => `${MP.court(p.J)} kg·m²`, quoi: "Un volant, un tambour, une hélice : plus l'inertie est grande, plus la mise en vitesse est longue.", loi: "C = J·dω/dt",
   par: [{ id: "J", nom: "Moment d'inertie J", u: "kg·m²", v: 0.001 }], z: [], f(C) { C.q[0] = C.p.J * C.da[0]; }, mes: [{ nom: "Énergie cinétique", u: "J", y: (R, K) => carte(R.n, (j) => 0.5 * K.p.J * niv(R, K, 0)[j] ** 2) }], img: O(2, 0, 20, "i4") + O(2, 0, 11, "i3") + O(2, 0, 3, "i2") + P("M-34 0H-1", "ig")
 };
 L.frotrot = {
@@ -154,7 +154,7 @@ L.couple = {
 
 /* =================================================================== AGIR */
 L.masse = {
-  nom: "Masse", cat: "agir", ports: { tr: Tr("g", "point d'attache") }, dit: (p) => (p.a ? `${MP.court(p.m)} kg · ${MP.court(p.a)}°` : `${MP.court(p.m)} kg`), quoi: "Ce qui se déplace : le robot, la pirogue, la charge. Sur une pente, son poids tire vers le bas.", loi: "F = m·dv/dt + m·g·sin(pente)",
+  nom: "Masse", cat: "agir", ports: { tr: Tr("g", "point d'attache", { deux: 1 }) }, dit: (p) => (p.a ? `${MP.court(p.m)} kg · ${MP.court(p.a)}°` : `${MP.court(p.m)} kg`), quoi: "Ce qui se déplace : le robot, la pirogue, la charge. Sur une pente, son poids tire vers le bas.", loi: "F = m·dv/dt + m·g·sin(pente)",
   par: [{ id: "m", nom: "Masse", u: "kg", v: 1, doute: (v) => (v > 1e5 ? "Plus de 100 tonnes ? Vérifie l'unité : la masse se donne en kilogrammes." : "") }, { id: "a", nom: "Pente", u: "°", v: 0, aide: "0 : sol horizontal. 90 : la charge est levée à la verticale." }],
   z: ["tr"], cumul: [0], f(C) { const p = C.p; C.q[0] = p.m * C.da[0] + p.m * G * Math.sin((p.a * Math.PI) / 180); C.r[0] = C.dz[0] - C.a[0]; },
   mes: [{ nom: "Distance parcourue", u: "m", y: (R, K) => X(R, K, 0) }, { nom: "Énergie cinétique", u: "J", y: (R, K) => carte(R.n, (j) => 0.5 * K.p.m * niv(R, K, 0)[j] ** 2) }],
@@ -184,7 +184,7 @@ L.ressort = {
 
 /* =================================================================== CHAUFFER */
 L.corps = {
-  nom: "Corps à chauffer", court: "Cuve, corps", cat: "chal", ports: { th: Th("g", "surface") }, dit: (p) => `${MP.court(p.m)} kg`, quoi: "De l'eau, de l'huile, une pièce : plus il y en a, plus c'est long à chauffer.", loi: "Φ = m·c·dT/dt",
+  nom: "Corps à chauffer", court: "Cuve, corps", cat: "chal", ports: { th: Th("g", "surface", { deux: 1 }) }, dit: (p) => `${MP.court(p.m)} kg`, quoi: "De l'eau, de l'huile, une pièce : plus il y en a, plus c'est long à chauffer.", loi: "Φ = m·c·dT/dt",
   par: [{ id: "m", nom: "Masse", u: "kg", v: 50 }, { id: "c", nom: "Capacité thermique c", u: "J/(kg·K)", v: 4186, aide: "Eau 4186, huile de coco 2000, aluminium 900, acier 460." }, { id: "T0", nom: "Température au départ", u: "°C", v: 25 }], z: [], init: (p) => ({ a: [p.T0] }), f(C) { C.q[0] = C.p.m * C.p.c * C.da[0]; },
   img: P("M-20 -16V12A5 5 0 0 0 -15 17H15A5 5 0 0 0 20 12V-16", "i3") + P("M-20 -5Q-10 -10 0 -5T20 -5V12A5 5 0 0 1 15 17H-15A5 5 0 0 1 -20 12Z", "i4") + D(5, -21, 5, 26, "i3", 2.5) + O(7.500, 7, 4.600, "i2")
 };
@@ -203,7 +203,7 @@ L.conduite = {
   par: [{ id: "h", nom: "Pertes de charge", u: "m", v: 8, aide: "La hauteur perdue pour le débit écrit en dessous." }, { id: "Q", nom: "pour un débit de", u: "m³/h", v: 12 }], z: ["q"], f(C) { const Q = C.p.Q / 3600, K = (RHO * G * C.p.h) / (Q * Q), q = C.z[0]; C.q[0] = q; C.q[1] = -q; C.r[0] = (C.a[0] - C.a[1] - K * q * Math.abs(q) - K * Q * 0.002 * q) * 1e-4; }, img: P("M-34 -7H34V7H-34Z", "i4") + D(-22, -10, 6, 20, "i3", 1) + D(14, -10, 6, 20, "i3", 1) + P("M-8 0H8M3 -4L9 0L3 4", "iw")
 };
 L.reservoir = {
-  nom: "Réservoir en hauteur", court: "Réservoir", cat: "eau", ports: { hy: Hy("g", "pied") }, dit: (p) => `à ${MP.court(p.z)} m`, quoi: "Le château d'eau : plus il est haut, plus il faut de pression pour le remplir.", loi: "p = ρ·g·(z + niveau)",
+  nom: "Réservoir en hauteur", court: "Réservoir", cat: "eau", ports: { hy: Hy("g", "pied", { deux: 1 }) }, dit: (p) => `à ${MP.court(p.z)} m`, quoi: "Le château d'eau : plus il est haut, plus il faut de pression pour le remplir.", loi: "p = ρ·g·(z + niveau)",
   par: [{ id: "z", nom: "Hauteur du fond", u: "m", v: 25 }, { id: "S", nom: "Surface", u: "m²", v: 10 }, { id: "h0", nom: "Niveau au départ", u: "m", v: 1 }], z: ["q", "tr"], cumul: [1], init: (p) => ({ a: [RHO * G * (p.z + p.h0)], z: [0, p.h0] }), f(C) { const p = C.p; C.q[0] = C.z[0]; C.r[0] = (C.a[0] - RHO * G * (p.z + C.z[1]) - 1e5 * C.z[0]) * 1e-4; C.r[1] = C.dz[1] - C.z[0] / Math.max(1e-6, p.S); },
   mes: [{ nom: "Niveau d'eau", u: "m", y: (R, K) => X(R, K, 1) }], img: P("M-17 -20V2H17V-20", "i3") + P("M-17 -12Q-8 -16 0 -12T17 -12V2H-17Z", "i4") + P("M-13 2L-17 20M13 2L17 20M-15 11H15M0 2V20", "ig")
 };
@@ -261,7 +261,7 @@ MP.rapport = (r) => { const n = 1 / r; return Math.abs(r) < 1 && Math.abs(n - Ma
 // ce que l'élève tape : « 0,75 », « 1/30 », « 3,4·10⁻⁷ », « 3.4e-7 »
 MP.lireNb = (t) => {
   let s = String(t == null ? "" : t).replace(/[\s\u202f\u00a0]/g, "").replace(/−/g, "-").replace(/,/g, "."); if (!s) return NaN;
-  s = s.replace(/(?:[·×x*.]10\^?|e)([⁻⁺⁰¹²³⁴⁵⁶⁷⁸⁹+-]?[⁰¹²³⁴⁵⁶⁷⁸⁹\d]*)$/i, (m, e) => "e" + e.replace(/[⁻⁺⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => ({ "⁻": "-", "⁺": "+" })[c] || "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c)));
+  s = s.replace(/(?:[·×x*.]10(?:\^|(?=[⁻⁺⁰¹²³⁴⁵⁶⁷⁸⁹+-]))|e)([⁻⁺+-]?[⁰¹²³⁴⁵⁶⁷⁸⁹\d]+)$/i, (m, e) => "e" + e.replace(/[⁻⁺⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => ({ "⁻": "-", "⁺": "+" })[c] || "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c)));
   const n = "[-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:e[-+]?\\d+)?"; if (new RegExp(`^${n}$`, "i").test(s)) return Number(s); const f = new RegExp(`^(${n})\\/(${n})$`, "i").exec(s); return f && Number(f[2]) !== 0 ? Number(f[1]) / Number(f[2]) : NaN;
 };
 })(typeof window !== "undefined" ? (window.SIP = window.SIP || {}) : (globalThis.SIP = globalThis.SIP || {}));

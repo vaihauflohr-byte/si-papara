@@ -29,7 +29,7 @@ def lire(chemin, binaire=False):
 
 def sources():
     """Les fichiers du site copiés tels quels (chemins relatifs à la racine)."""
-    L = ["assets/style.css", "assets/theme.css", "assets/theme.js", "assets/menu.js", "assets/logo-papara.svg", "entrainements/schemas.html", "entrainements/2si-planeur.html", "entrainements/multiphysique.html", "entrainements/banc/outils.js",
+    L = ["assets/style.css", "assets/theme.css", "assets/theme.js", "assets/typo.js", "assets/menu.js", "assets/logo-papara.svg", "entrainements/schemas.html", "entrainements/2si-planeur.html", "entrainements/multiphysique.html", "entrainements/banc/outils.js",
          "entrainements/2si-planeur/manifold/LICENSE"]
     for d, ext in (("assets/fonts", (".woff2",)), ("entrainements/schemas", (".js",)), ("entrainements/multi", (".js", ".css")), ("entrainements/2si-planeur", (".js", ".stl", ".png")),
                    ("entrainements/2si-planeur/img", (".webp", ".png", ".jpg", ".svg"))):
