@@ -922,9 +922,9 @@
     const M = SIP.METHODE; if (!M) { location.hash = "#/tableau"; return; }
     $app.innerHTML = `<p class="no-print"><a href="#/tableau">← Retour</a></p>
       <div class="print-tete"><img src="assets/logo-papara.svg" alt="" width="54" height="43"><div><div class="eyebrow">Lycée Tuianu Le Gayic · Papara · Terminale SI</div><b>${esc(M.titre)}</b></div></div>
-      <h1>${esc(M.titre)}</h1><p class="discret">${esc(M.intro)}</p>
+      <div class="me-tete"><h1>${esc(M.titre)}</h1><p class="discret">${esc(M.intro)}</p></div>
       <nav class="sommaire no-print" aria-label="Fiches">${M.fiches.map((f, i) => `<button class="btn sec" type="button" data-go="${f.id}">${i + 1}. ${esc(f.titre)}</button>`).join("")}</nav>
-      ${M.fiches.map((f, i) => `<section class="fiche methode" id="m-${f.id}"><div class="fiche-tete"><div class="fiche-titre">${i + 1}. ${esc(f.titre)}</div></div>${f.img ? `<figure class="me-img">${f.img}</figure>` : ""}${f.html}</section>`).join("")}
+      <div class="methodes">${M.fiches.map((f, i) => `<section class="fiche methode" id="m-${f.id}"><div class="fiche-tete"><div class="fiche-titre">${i + 1}. ${esc(f.titre)}</div></div>${f.img ? `<figure class="me-img">${f.img}</figure>` : ""}${f.html}</section>`).join("")}</div>
       <p class="pied no-print"><a href="#/tableau">← Tableau de bord</a> · <button class="btn-lien" type="button" id="imp">Imprimer les fiches</button></p>`;
     $app.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => document.getElementById("m-" + b.dataset.go).scrollIntoView({ behavior: "smooth", block: "start" })));
     document.getElementById("imp").onclick = () => window.print();
@@ -1113,13 +1113,14 @@
         <div class="print-tete"><img src="assets/logo-papara.svg" alt="" width="54" height="43"><div><div class="eyebrow">Lycée Tuianu Le Gayic · Papara · ${bts ? `BTS Électrotechnique, année ${bts}` : sec ? "Seconde SI" : "Terminale SI"} · cours${ds}</div><b>${esc(C.titre)}</b></div></div>
         <div class="fiche-bac-tete${vue(id) ? " a-img" : ""} no-print">
           <div><h1>${esc(C.titre)}</h1><p class="fiche-pour">${pour}</p>${C.sous ? `<p class="discret">${esc(C.sous)}</p>` : ""}</div>${vue(id)}
-          <div class="fiche-bac-actions"><a class="btn" href="#/cours/${id}/projeter">Projeter</a>${liens}<button class="btn sec" type="button" id="imp">Imprimer</button></div>
+          <div class="fiche-bac-actions"><a class="btn" href="#/cours/${id}/projeter">Projeter</a>${liens}<button class="btn sec" type="button" id="imp">Imprimer</button>${ses && ses.apercu ? `<button class="btn sec" type="button" id="imp-sans" title="Une feuille à compléter : la place des réponses reste vide">Imprimer sans les réponses</button>` : ""}</div>
         </div>
         ${C.objectifs ? `<div class="carte cours-obj"><h2>Ce que tu dois savoir faire${mod ? "" : " au DS"}</h2><ul>${C.objectifs.map((o) => `<li>${o}</li>`).join("")}</ul></div>` : ""}
         <article class="cours">${ecrans}</article>
         <div class="carte cours-fin"><b>Et maintenant ?</b> ${mod ? (connecte ? `Fais <a href="#/module/${id}">les questions de ce cours</a> : les valeurs changent à chaque essai.` : `Connecte-toi, puis fais les questions de ce cours.`) : (F ? `Relis <a href="#/fiche/${id}">la fiche</a> (une page, à garder), puis ` : "Puis ") + (n && n.enLigne ? `<a href="${PAGE_BAC}#n=${id}">entraîne-toi</a> : les valeurs changent à chaque essai.` : "entraîne-toi.")}${mod ? "" : (SIP.ACTIVITES || []).filter((x) => x.notions.includes(id)).map((x) => ` À faire aussi : <a href="${x.page}">${esc(x.titre)}</a>.`).join("")}</div>
         <p class="pied no-print">${connecte ? `<a href="#/tableau">← Tableau de bord</a> · ` : `<a href="#/">← Accueil</a> · `}<a href="#/cours${connecte ? "" : bts ? "/bts" + bts : sec ? "/2si" : ""}">Tous les cours</a></p>`;
       document.getElementById("imp").onclick = () => window.print();
+      const sans = document.getElementById("imp-sans"); if (sans) sans.onclick = () => { const b = document.body, fin = () => { b.classList.remove("impr-sans"); window.removeEventListener("afterprint", fin); }; b.classList.add("impr-sans"); window.addEventListener("afterprint", fin); window.print(); };
     }
     $app.querySelectorAll("[data-rep]").forEach((b) => (b.onclick = () => { b.hidden = true; b.nextElementSibling.hidden = false; }));
   }

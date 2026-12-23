@@ -166,7 +166,7 @@
     if (niveau === "TSI") {
       const b = p && (SIP.DS_BLANCS || []).find((x) => x.ds === p.ds);
       return (p ? p.notions.map((n) => [n.id, court(n.lab), "projeter le cours", `index.html#/cours/${n.id}/projeter`, n.lab]) : []).concat([flash],
-        b ? [["dsb-" + b.id, `${b.ds} blanc`, "le faire moi-même", lienDSB(b), `${b.titre} · aperçu professeur : rien n'est transmis`]] : [],
+        b ? [["dsb-" + b.id, `${b.ds} blanc`, "le faire moi-même", lienDSB(b), `${b.titre} · aperçu professeur : rien n'est transmis`], ["ds-papier", `${b.ds} sur papier`, "sujet et corrigé, ou en Word", lienDSB(b) + "/papier", `${b.titre} · le sujet et son corrigé, à imprimer ou à modifier dans Word, avec d'autres valeurs à chaque tirage`]] : [],
         [["banc", "Banc d'essai", "le banc seul, à montrer", "entrainements/banc-essai.html#treuil/libre", "L'épreuve pratique : changer la charge, lancer la montée, lire la tension et le courant, sans question"], ["tracer", "À toi de tracer", "forces et vitesses, au tableau", "entrainements/tracer.html", "Seize dessins où tracer les forces, les vitesses, les accélérations ; le site vérifie chaque flèche, puis montre le corrigé"], T.multi, ["sujet-blanc", "Évaluation en classe", "sur papier, un sujet par élève", "entrainements/evaluation.html", "Les mêmes questions que le site, avec d'autres valeurs ; corrigé et comparaison avec les notes en ligne"]]);
     }
     if (niveau === "2SI") return [flash, ["cours", "Projeter un cours", "écran par écran, au tableau", "index.html#/cours/2si", "Cinq cours : voler, dessiner et imprimer, essayer, les deux chaînes, puissance et énergie. Choisir, puis « Projeter »"], ["planeur", "Projet planeur", "les ateliers d'idées et 3D", "entrainements/2si-planeur.html"], ["pl-dessin", "Notes et STL", "le planeur de chaque élève", "entrainements/2si-planeur-notes.html"], ["defis", "Deux défis", "une séance, à deux", "entrainements/2si-defis.html", "La pirogue solaire (énergie) et la rivière qui prévient (information, micro:bit) : cahier des charges, essais, oral d'une minute"], ["defis-papier", "Sans ordinateur", "trois défis à imprimer", "entrainements/2si-defis-papier.html#prof", "Matériaux et structures : la tour de papier, le pont en spaghettis, le colis au parachute ; le mémo a le matériel, les réponses et le barème"], T.robots, T.tel, T.site];
@@ -179,7 +179,7 @@
     const p = niveau === "TSI" ? prochainDS() : null, T = tuilesClasse(p), j = p ? SIP.joursEntre(SIP.aujourdhui(), p.date) : 0;
     const avant = niveau === "TSI" ? listeDSB().filter((b) => !p || b.ds !== p.ds) : [];
     return `<section class="pf no-print" aria-label="En classe"><div class="pf-h"><h2>${p ? `${esc(p.ds)} · ${jourLongFl(p.date)}` : "En classe"}</h2>${p ? `<span class="pf-j">${j <= 0 ? "aujourd'hui" : j === 1 ? "demain" : `dans ${j} jours`}</span>` : ""}
-        ${niveau === "TSI" ? `<span class="pf-liens"><a href="index.html#/cours" target="_blank" rel="noopener">Tous les cours</a>${avant.map((b) => ` · <a href="${lienDSB(b)}" target="_blank" rel="noopener" title="${esc(b.titre)}">${esc(b.ds)} blanc</a>`).join("")}</span>` : ""}</div>
+        ${niveau === "TSI" ? `<span class="pf-liens"><a href="index.html#/cours" target="_blank" rel="noopener">Tous les cours</a>${avant.length ? ` · DS blancs : ${avant.map((b) => `<a href="${lienDSB(b)}" target="_blank" rel="noopener" title="${esc(b.titre)}" aria-label="${esc(b.ds)} blanc">${esc(b.ds.replace(/^DS\s*/, ""))}</a>`).join(" · ")}` : ""}</span>` : ""}</div>
       <div class="pf-g">${T.map(tuilePf).join("")}</div></section>`;
   }
   const elevesFiltres = () => D.eleves.filter((e) => !niveau || e.niveau === niveau).sort((a, b) => a.niveau.localeCompare(b.niveau) || a.nom.localeCompare(b.nom));
@@ -917,7 +917,10 @@
     if (!L.length) return "";
     return `<section class="pf"><div class="pf-h"><h2>Faire un DS blanc moi-même</h2></div>
       <p class="discret">Le DS blanc s'ouvre comme pour un élève de Terminale SI, en aperçu professeur : question par question, en conditions de DS (chrono) ou à ton rythme, avec la correction, le barème et la vérification par l'IA des réponses rédigées. <b>Rien n'est transmis</b> : tes essais restent dans ce navigateur et n'apparaissent pas dans le suivi des élèves.</p>
-      <div class="pf-g">${L.map((b) => tuilePf(["dsb-" + b.id, b.titre, `${b.ds} blanc · ${b.duree_min} min`, lienDSB(b)])).join("")}</div></section>`;
+      <div class="pf-g">${L.map((b) => tuilePf(["dsb-" + b.id, b.titre, `${b.ds} blanc · ${b.duree_min} min`, lienDSB(b)])).join("")}</div></section>
+      <section class="pf"><div class="pf-h"><h2>Distribuer un DS blanc sur papier</h2></div>
+      <p class="discret">Le sujet et son corrigé sur quatre pages, à imprimer ou à télécharger en Word pour les modifier. Chaque tirage a d'autres valeurs et un numéro : le même numéro redonne le même sujet et son corrigé.</p>
+      <p class="pf-puces">${L.map((b) => `<a class="btn sec" href="${lienDSB(b)}/papier" target="_blank" rel="noopener" title="${esc(b.titre)}">${esc(b.ds)}</a>`).join("")}</p></section>`;
   }
 
   // ---------------- Aperçu élève : le site tel que le voit chaque filière, sans compte élève ----------------

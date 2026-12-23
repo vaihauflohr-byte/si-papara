@@ -467,8 +467,9 @@ details.rapides .rapides-in details.sequence { box-shadow: none; }
 .fig-fiche svg { display: block; width: 100%; height: auto; color: var(--ink); font-family: var(--f-body); }
 .fig-fiche figcaption { font-size: .82rem; color: var(--ink-3); text-align: center; margin-top: 4px; }
 @media print {
-  .fiche.fiche-bac { border: 0; padding: 0; font-size: 9.6pt; line-height: 1.32; }
+  .fiche.fiche-bac { border: 0; padding: 0; font-size: 9.6pt; line-height: 1.29; }
   .fiche-bac h3 { margin: 7px 0 2px; font-size: 10.5pt; color: #000; }
+  .fiche-bac .frac { font-size: .9em; line-height: 1.04; }
   .fiche-bac ul, .fiche-bac ol { margin: .15em 0; }
   .fiche-bac li { margin: .08em 0; }
   .fiche-bac p { margin: .2em 0; }
