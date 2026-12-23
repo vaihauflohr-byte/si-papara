@@ -1410,3 +1410,14 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Les 14 DS de l'année ont maintenant, pour chaque notion, un cours, une fiche et une série. Restent sans cours les notions hors DS (optique, logique, convertisseurs, RDM, thermique, électricité, fluides de spécialité, conception, développement durable).
 - Les symboles des liaisons du cours sont ceux des séries (`entrainements/bac/liaisons-fluides.js`) : même perspective, pièce 1 en noir, pièce 2 en couleur. Changer les deux ensemble.
 - **Projection (`#/cours/<notion>/projeter`)** : chaque écran tient dans la hauteur du vidéoprojecteur, réponse comprise. Ce qui dépasse est réduit un peu (jamais sous 72 %), ou la question « Cherche avec moi » passe à droite du cours quand le texte reste alors plus grand (`ajuster` dans `assets/app.js`, classe `large` dans `assets/style.css`). Vérifié sur les 32 cours en 1366 × 768 et en 1024 × 768 : plus rien à faire défiler, sauf « Translation ou rotation ? » (cinématique).
+
+**BTS : de vrais cours illustrés, première année (22 décembre 2026, soir)**
+
+- `contenu/cours-bts1.js` : dix cours au format de ceux de Terminale (147 écrans), un par module de questions : puissances en monophasé, schémas de liaison à la terre, transformateur, protection d'un départ, Grafcet, capteurs, habilitation, éclairage, dimensionnement (option STI), maintenance (option ADM). L'identifiant du cours est celui du module : `bts1-mono` ouvre `#/cours/bts1-mono` et `#/module/bts1-mono`. `contenu/cours-bts2.js` attend ceux de deuxième année.
+- Les images des cours sont celles des questions (`SIP.des`, dans `assets/dessins.js` et `assets/dessins-bts.js`) : l'étudiant retrouve dans la série ce qu'il a vu en cours. Un dessin corrigé l'est donc aux deux endroits.
+- Où les trouver : tableau de bord, « Cours » et « Questions » sous chaque module ; « Tous les cours » à côté de « Tes épreuves » ; entrée « Cours » du menu en première année. Les étudiants de deuxième année ont aussi ceux de première. Espace prof, « En classe » : tuile « Projeter un cours ». Sans se connecter : `#/cours/bts1` et `#/cours/bts2`.
+- Les outils d'écriture des cours (formules, flèches, bandeau des cinq pas, personnages) sont maintenant dans `assets/cours-outils.js`, communs à la Terminale et au BTS. Les cours de BTS ne se chargent qu'à l'ouverture d'un cours (paquet « cours BTS » de `assets/charger.js`).
+- **Après un nouveau cours : `node outils/index-bac.js`** ; il écrit aussi `contenu/index-bts.js`.
+- Projection, pour tous les cours : quand un écran laisse de la place, il est agrandi (jusqu'à 124 %) pour qu'on le lise du fond de la classe. Les 42 cours vérifiés, réponses ouvertes, en 1024 × 768, 1366 × 768 et 1920 × 1080.
+- Cinématique : l'écran « Translation ou rotation ? » était trop plein, il est coupé en deux.
+- Les modules de BTS n'ont pas tous dix questions : le tableau de bord affiche maintenant le bon nombre.
