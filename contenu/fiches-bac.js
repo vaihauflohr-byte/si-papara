@@ -106,8 +106,12 @@ window.SIP = window.SIP || {};
   <text x="153" y="139" font-size="11" fill="currentColor">A</text>
 </svg><figcaption>À l'intérieur du cône : adhérence. Sur le cône : limite d'adhérence ou glissement.</figcaption></figure>`;
 
-  const typo = (h) => h.split(/(<svg[\s\S]*?<\/svg>)/).map((x, i) => (i % 2 ? x
-    : x.replace(/ ([:;?!»])/g, "\u00a0$1").replace(/« /g, "«\u00a0"))).join("");
+  // espaces insécables, comme assets/typo.js (qui ne passe pas dans les animations) : avant « : ; ? ! », dans les guillemets, entre les milliers (3 000)
+  // et autour du signe égal (« R = 10 » d'un bloc) ; les dessins et les balises ne sont pas touchés
+  const typo = (h) => h.split(/(<svg[\s\S]*?<\/svg>|<[^>]*>)/).map((x, i, T) => { if (i % 2) return x;
+    const t = x.replace(/ ([:;?!»])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u202f")
+      .replace(/(^|[\s(«\u00a0])([A-Za-zΑ-Ωα-ωΔ]{1,3}) = (?=\S|$)/g, "$1$2\u00a0=\u00a0").replace(/ = (?=\S|$)/g, " =\u00a0");
+    return i && /^<\/su[bp]>$/i.test(T[i - 1]) ? t.replace(/^ =/, "\u00a0=") : t; }).join("");
   SIP.FICHE_OUTILS = { fr, v, typo };
   SIP.FICHES_BAC = SIP.FICHES_BAC || {};
 

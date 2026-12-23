@@ -36,7 +36,7 @@ window.SIP = window.SIP || {};
     const e = document.createElement(tag);
     for (const k in attrs || {}) {
       if (k === "text") e.textContent = attrs[k];
-      else if (k === "html") e.innerHTML = attrs[k];
+      else if (k === "html") e.innerHTML = SIP.FICHE_OUTILS ? SIP.FICHE_OUTILS.typo(String(attrs[k])) : attrs[k];          // « 3 000 » et « : » ne se coupent pas en fin de ligne
       else if (attrs[k] !== false && attrs[k] != null) e.setAttribute(k, attrs[k] === true ? "" : attrs[k]);
     }
     if (parent) parent.appendChild(e);
@@ -61,6 +61,22 @@ window.SIP = window.SIP || {};
     const f = () => { r.attente = false; if (r.ecoute) r.ecoute(); };
     if (window.requestAnimationFrame) window.requestAnimationFrame(f); else setTimeout(f, 16);
   };
+
+  // curseur fin (plus de 40 crans) : deux boutons − et + pour avancer cran par cran ; tenu, le bouton répète
+  function pasAPas(w, inp, nom) {
+    w.classList.add("an-fin");
+    const b = el("span", { class: "an-pas" }, w);
+    [[-1, "−", "Diminuer"], [1, "+", "Augmenter"]].forEach(([sens, signe, mot]) => {
+      const x = el("button", { type: "button", text: signe, "aria-label": `${mot} : ${nom}` }, b);
+      let attente = 0, rythme = 0, repete = false;
+      const cran = () => { if (inp.disabled) return; const a = inp.value; if (sens > 0) inp.stepUp(); else inp.stepDown(); if (inp.value !== a) inp.dispatchEvent(new Event("input", { bubbles: true })); };
+      const fin = () => { clearTimeout(attente); clearInterval(rythme); if (repete) inp.dispatchEvent(new Event("change", { bubbles: true })); };
+      x.addEventListener("pointerdown", () => { fin(); repete = false; attente = setTimeout(() => { repete = true; rythme = setInterval(cran, 55); }, 380); });
+      ["pointerup", "pointerleave", "pointercancel"].forEach((e) => x.addEventListener(e, fin));
+      x.addEventListener("click", (e) => { e.preventDefault(); if (repete) { repete = false; return; } cran(); inp.dispatchEvent(new Event("change", { bubbles: true })); });
+      x.addEventListener("contextmenu", (e) => e.preventDefault());          // appui long sur un téléphone
+    });
+  }
 
   const A = {
     nf, nf3, nf3z, el, s,
@@ -136,6 +152,7 @@ window.SIP = window.SIP || {};
       const fmt = o.fmt || ((v) => nf(v, 3) + (o.unit ? " " + o.unit : ""));
       const maj = (silencieux) => { out.textContent = fmt(+inp.value); if (!silencieux && change) change(+inp.value); };
       inp.addEventListener("input", () => { maj(); signaler(); });
+      if ((o.max - o.min) / (o.step || 1) > 40) pasAPas(w, inp, texteNu(o.label));
       maj(true);
       const c = { input: inp, get: () => +inp.value, set(v, silencieux) { inp.value = v; maj(silencieux); } };
       if (REG) REG.curseurs.push({ nom: texteNu(o.label), o, input: inp, el: w, get: c.get, set: (v) => { inp.value = v; maj(); signaler(); return +inp.value; } });
@@ -4911,7 +4928,7 @@ window.SIP = window.SIP || {};
     consigne: tp("Règle la durée du démarrage, la masse du robot et le rapport de réduction r, puis lance le robot. En bas, le couple d'un moteur fait une marche pendant le démarrage : c'est le couple d'accélération. La barre montre ce que chaque moteur doit lancer : son propre rotor, et sa moitié du robot ramenée sur l'arbre moteur. La courbe précédente reste en pointillés."),
     monter(zone, A) {
       const { fig, pan } = A.cadre(zone);
-      const W = 400, H = 318;
+      const W = 400, H = 326;
       const svg = A.svg(fig, W, H, "Robot sumo qui démarre sur le ring ; barre de l'inertie ramenée sur l'arbre d'un moteur, partagée entre le rotor et le robot ; graphes de la vitesse du robot et du couple d'un moteur en fonction du temps, avec la marche du couple d'accélération");
       const gS = A.groupe(svg), gD = A.groupe(svg); // gS : redessiné à chaque réglage ; gD : à chaque image du lancement
       // robot : 2 roues motrices de rayon R, chacune entraînée par un motoréducteur (r, η) ; rotor J_M ; vitesse visée V
@@ -4969,7 +4986,7 @@ window.SIP = window.SIP || {};
         A.trait(gp, cx, cy, cx + 10 * Math.cos(phi), cy + 10 * Math.sin(phi), "an-ink");
         A.cercle(gp, cx, cy, 2.2, "an-fill-ink");
         A.cercle(gp, xf - 18, YS - 4, 4, "an-wheel");
-        A.texte(gp, xf - 35, YS - 18.5, nf(cfg.m, 2) + " kg", "an-cap", "middle");
+        A.texte(gp, xf - 25, YS - 18.5, nf(cfg.m, 2) + " kg", "an-cap", "middle");
         if (enAccel) {
           const L = 12 + 7 * c.ar;
           A.fleche(gp, xf - 40, YS - 42, xf - 40 + L, YS - 42, "good", 2.4);
@@ -6440,7 +6457,7 @@ window.SIP = window.SIP || {};
         texteM(gC, xN - 12, 64, ["D", ["RL"]], "an-lab s", "end");
         A.fleche(gC, xN, 97, xN, 75, "good", 2.2); texteM(gC, xN - 10, 92, ["i", ["D"]], "an-lab s g", "end");
         A.fleche(gC, 178, 94, 178, 30, "accent", 2); A.texte(gC, 184, 66, "u", "an-lab s a");
-        A.chemin(gC, `M196 ${yT} a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0`, "an-ink"); A.texte(gC, 220, 8, "L", "an-lab s", "middle");
+        A.chemin(gC, `M196 ${yT} a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0`, "an-ink"); A.texte(gC, 220, 11, "L", "an-lab s", "middle");
         A.fleche(gC, 250, yT, 278, yT, "ink", 2.2); A.texte(gC, 264, yT - 8, "i", "an-lab s", "middle");
         A.cercle(gC, xM, yMo, 17, "an-wheel");
       }
