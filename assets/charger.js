@@ -23,7 +23,7 @@ window.SIP = window.SIP || {};
       "contenu/tsi-s7-s11.js", "contenu/tsi-s8.js", "contenu/tsi-s9-s10.js", "contenu/tsi-s12-s13.js", "contenu/tsi-robot.js", "@flash"],
     BTS1: BTS, BTS2: BTS,
     "serie 1SI": ["@1SI", "contenu/illus-1si.js"], "serie TSI": ["@TSI", "contenu/illus-tsi.js"],          // les dessins ajoutés aux questions des séries
-    cours: ["@TSI", "contenu/cours-bac.js", "contenu/cours-ds02.js", "contenu/cours-ds01.js", "contenu/cours-ds04.js", "contenu/cours-ds05.js", "contenu/cours-ds06.js", "contenu/cours-ds07.js", "contenu/cours-ds08.js"],
+    cours: ["@TSI", "contenu/cours-bac.js", "contenu/cours-ds02.js", "contenu/cours-ds01.js", "contenu/cours-ds04.js", "contenu/cours-ds05.js", "contenu/cours-ds06.js", "contenu/cours-ds07.js", "contenu/cours-ds08.js", "contenu/cours-ds09.js", "contenu/cours-ds10.js"],
     fiche: ["@TSI", "contenu/fiches-bac.js", "contenu/anim-bac.js", "assets/missions.js", "contenu/missions-bac.js", "assets/verif.js", "contenu/verif-bac.js", "assets/observe.js", "contenu/observe-bac.js"],
     flash: ["contenu/flashs.js", "contenu/flashs-banque.js", "assets/flash.js"]
   };

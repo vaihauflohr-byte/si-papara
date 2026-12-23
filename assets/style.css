@@ -761,7 +761,7 @@ details.sequence.anim-pli > .anim { border: 0; margin: 0; }
 .cours-num { position: absolute; top: 10px; right: 14px; font-family: var(--f-mono); font-size: .8rem; color: var(--ink-3); }
 .cours-corps p { margin: .4em 0; } .cours-corps ul, .cours-corps ol { margin: .3em 0; padding-left: 1.2em; } .cours-corps li { margin: .25em 0; }
 .cours-corps .gros { font-size: 1.25em; font-weight: 600; } .cours-corps .accent { color: var(--accent); }
-.cours-corps .formule { font-size: 1.1em; }
+.cours-corps .formule { font-size: 1.1em; } .formule .fx2 { display: inline-block; margin: 0 .8em; }
 .cours-corps figure { margin: 10px auto; max-width: 520px; text-align: center; } .cours-corps figure svg { width: 100%; height: auto; display: block; }
 .cours-corps figcaption { font-size: .85rem; color: var(--ink-3); margin-top: 4px; }
 .cours-corps pre.code { font-family: var(--f-mono); font-size: .9rem; line-height: 1.45; background: var(--paper-2); border: 1px solid var(--rule); border-radius: 5px; padding: 8px 12px; overflow-x: auto; white-space: pre; margin: 6px 0; }
@@ -770,6 +770,7 @@ details.sequence.anim-pli > .anim { border: 0; margin: 0; }
 .cours-corps table { border-collapse: collapse; margin: 8px auto; font-size: .95em; } .cours-corps th, .cours-corps td { border: 1px solid var(--rule); padding: 4px 10px; text-align: center; }
 .cours-corps th { background: var(--paper-2); font-family: var(--f-disp); font-size:.881rem; }
 .cours-corps td.g { text-align: left; }
+@media (max-width: 480px) { .cours-corps th, .cours-corps td { padding: 4px 7px; } .cours-corps table:has(th:nth-child(4)) { font-size: .88em; } .cours-corps table:has(th:nth-child(4)) :is(th, td) { padding: 4px 5px; } }
 .cours-corps .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; } @media (max-width: 640px) { .cours-corps .deux { grid-template-columns: 1fr; } }
 .cours-corps .piege { background: var(--warn-soft); padding: 6px 10px; border-radius:10px; margin: 6px 0; }
 .cours-corps .retenir { background: var(--good-soft); padding: 8px 12px; border-radius:10px; margin: 8px 0; font-weight: 600; }

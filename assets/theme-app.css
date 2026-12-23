@@ -76,6 +76,10 @@
 .duo { display: inline-flex; align-items: stretch; border: 1px solid var(--rule); border-radius: 9px; overflow: hidden; background: var(--paper); font-size: .92rem; line-height: 1.25; }
 .duo > * { padding: 9px 11px; } .duo b { font-weight: 600; padding-right: 4px; } .duo a { font-weight: 600; } .duo a + a { border-left: 1px solid var(--rule); } .duo a:hover { background: var(--accent-soft); }
 .duo.fait { border-color: var(--good); } .duo.fait a { color: var(--good); }
+/* le DS d'avant, dans la petite colonne : une notion par ligne */
+aside .carte.ds-passe { padding: 18px 20px; } aside .ds-passe .bac-titre { font-size: 1.3rem; } aside .ds-passe-liens .btn, aside .ds-avant .ds-btns .btn { flex: 1 1 100%; } aside .ds-passe .a-lire > .discret { flex-basis: 100%; }
+aside .ds-passe .duo { width: 100%; } aside .ds-passe .duo b { flex: 1; min-width: 0; align-self: center; } aside .ds-passe .duo a { display: grid; align-items: center; padding: 9px 10px; }
+@media (min-width: 941px) { aside .ds-passe .duo { font-size: .88rem; } aside .ds-passe .duo .vg-mini { width: 46px; } aside .ds-passe .duo b { padding: 9px 2px 9px 9px; hyphens: auto; } aside .ds-passe .duo a { padding: 9px 8px; } }
 .ds-lot li { border-radius: 12px; }
 /* la liste de tous les DS */
 .ds-ligne { border-radius: 12px; padding: 14px 18px; } .ds-l-txt { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 2px 14px; align-items: baseline; } .ds-l-t { font-size: 1.4rem; } .ds-l-d { font-weight: 600; } .ds-l-txt > .discret, .ds-l-txt > .ds-puce-defi { grid-column: 2; }

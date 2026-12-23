@@ -167,15 +167,15 @@
     const hist = ETAT.historique || [];
     const modules = SIP.modulesDu(s.niveau);
 
-    const suivi = `<aside>${carteNotes(hist)}${carteRevisions(fs, aLire, actives, ancrees, sr, modules, hist)}</aside>`;
+    const suivi = `<aside>${carteNotes(hist)}${carteRevisions(fs, aLire, actives, ancrees, sr, modules, hist)}${s.niveau === "TSI" ? dsPasses(hist) : ""}</aside>`;
     const debut = `${ETAT.horsLigne ? `<p class="erreur">Hors ligne : affichage partiel.</p>` : ""}<div id="appli-bandeau"></div><div id="sig-nouvelles"></div>${SIP.flash ? SIP.flash.tuile(s.niveau, hist) : ""}`;
     const pied = `<p class="pied">${boutonDeco()}</p>`;
 
     if (s.niveau === "TSI" && SIP.BAC) {
-      // Terminale : une seule chose à voir, le prochain DS et sa préparation ; à côté, ses notes et ses révisions ; tout le reste est replié
+      // Terminale : une seule chose à voir, le prochain DS et sa préparation ; à côté, ses notes, ses révisions et le DS d'avant ; tout le reste est replié
       $app.innerHTML = `${uneTSI(s, hist)}${debut}
       ${friseDS(hist)}
-      <div class="deux"><div>${prochainDS(hist)}${dsPasses(hist)}</div>${suivi}</div>
+      <div class="deux"><div>${prochainDS(hist)}</div>${suivi}</div>
       ${cartesRobots(hist)}
       <details class="sequence plus"><summary><span>Aller plus loin</span><span class="discret">révision du jour, parcours, sujet blanc, toutes les notions</span></summary>
         <div class="plus-in">
@@ -992,12 +992,15 @@
     const notions = B ? B.notions.filter((n) => ids.includes(n.id)).sort((a, b) => (a.ds_date || "9").localeCompare(b.ds_date || "9") || a.rang - b.rang) : [];
     const groupes = [];
     notions.forEach((n) => { const g = groupes.find((x) => x.ds === n.ds); g ? g.l.push(n) : groupes.push({ ds: n.ds, date: n.ds_date, l: [n] }); });
+    const groupe = (g) => `<h2>${esc(g.ds || "Hors DS")} <span class="discret">${g.date ? jourLong(g.date) : ""}</span></h2>
+        <div class="nv cours">${g.l.map((n) => { const C = coursBac(n.id); return `<a class="nv-c" href="#/cours/${n.id}">${vue(n.id)}<span class="nv-t"><span><b>${esc(C.titre)}</b>
+          <span class="discret">${esc(C.sous || n.lab)}</span></span><span class="suite">${C.n || C.ecrans.length} écrans</span></span></a>`; }).join("")}</div>`;
+    const auj = SIP.aujourdhui(), passes = groupes.filter((g) => g.date && g.date < auj).reverse();
     $app.innerHTML = `<p class="no-print"><a href="${connecte ? "#/tableau" : "#/"}">← ${connecte ? "Tableau de bord" : "Accueil"}</a></p>
       <h1>Les cours</h1>
       <p class="discret">Les cours présentés en classe, écran par écran : relis-les avant la fiche et la série. Chaque cours commence par « pourquoi », avance une idée à la fois, et finit par les pièges qui coûtent des points au DS.</p>
-      ${groupes.map((g) => `<h2>${esc(g.ds || "Hors DS")} <span class="discret">${g.date ? jourLong(g.date) : ""}</span></h2>
-        <div class="nv cours">${g.l.map((n) => { const C = coursBac(n.id); return `<a class="nv-c" href="#/cours/${n.id}">${vue(n.id)}<span class="nv-t"><span><b>${esc(C.titre)}</b>
-          <span class="discret">${esc(C.sous || n.lab)}</span></span><span class="suite">${C.n || C.ecrans.length} écrans</span></span></a>`; }).join("")}</div>`).join("")}`;
+      ${groupes.filter((g) => !g.date || g.date >= auj).map(groupe).join("")}
+      ${passes.length ? `<h2 class="fb-avant">Déjà tombés en DS</h2>${passes.map(groupe).join("")}` : ""}`;
   }
   function vueCours(id, mode) {
     if (PROJ) { document.removeEventListener("keydown", PROJ); PROJ = null; }
