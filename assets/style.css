@@ -764,7 +764,7 @@ details.sequence.anim-pli > .anim { border: 0; margin: 0; }
 .ds-avant .ds-btns{display:flex;flex-wrap:wrap;gap:6px}
 
 /* ---------- le cours d'une notion (#/cours/<id>) : écrans courts ; mode projection en classe ---------- */
-.cours-obj ul { margin: .3em 0 0; padding-left: 1.2em; } .cours-obj li { margin: .2em 0; }
+.cours-obj { margin: 0 0 16px; } .cours-obj ul { margin: .3em 0 0; padding-left: 1.2em; } .cours-obj li { margin: .2em 0; }
 .cours-ecran { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r); padding: 14px 18px 16px; margin: 0 0 12px; position: relative; }
 .cours-ecran h2 { margin: 0 0 8px; padding-right: 60px; font-family: var(--f-disp); font-size: 1.25rem; line-height: 1.1; }
 .cours-num { position: absolute; top: 10px; right: 14px; font-family: var(--f-mono); font-size: .8rem; color: var(--ink-3); }

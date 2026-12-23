@@ -1194,8 +1194,11 @@
   const LIB_TYPE = { entrainement: "Questions de cours", revision_hebdo: "Révision de la semaine", externe: "Exercice", revision_jour: "Révision du jour" };
   const libelle = (x) => (/^fiche-/.test(x.module) ? "Fiche" : /^flash-/.test(x.module) ? "Flash" : /^e4-devoir-/.test(x.module) ? "Devoir noté" : /^(dsb?-|ds-?blanc)/.test(x.module) ? "DS blanc" : LIB_TYPE[x.type] || "Exercice");
   const quand = (iso) => new Date(iso).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "Pacific/Tahiti" });
+  // une page encore vide : une image, ce qui viendra ici, et par où commencer
+  const pageVide = (scene, titre, texte) => `<div class="images"><div class="image large"><span class="image-d">${SIP.decor ? SIP.decor.scene(scene) : ""}</span><span class="image-t"><b>${titre}</b><span>${texte}</span>
+      <span class="rang"><a class="btn" href="#/tableau">Choisir un entraînement</a></span></span></div></div>`;
   function tableHistorique(h) {
-    if (!h.length) return `<p class="vide">Tes notes s'afficheront ici après ton premier entraînement.</p>`;
+    if (!h.length) return pageVide("notes", "Pas encore de note", "Ta première note s'affichera ici, avec la courbe de tes progrès. Chaque série se refait autant que tu veux, avec d'autres valeurs : c'est la meilleure note qui compte.");
     return `<div class="table-defil"><table class="notes-t"><thead><tr><th>Entraînement</th><th>Date</th><th class="num">Note</th></tr></thead><tbody>${h.map((x) =>
       `<tr><td><b>${esc(x.titre || (SIP.module(x.module) || {}).titre || x.module)}</b><span class="discret">${libelle(x)}</span></td><td>${quand(x.fait_le)}</td>
       <td class="num">${SIP.flash && !SIP.flash.noteVisible(x.module) ? `<span class="etiquette" title="La note s'affichera à la fin du chrono">rendu ✓</span>` : etiquetteNote(x.score, x.score_max)}</td></tr>`).join("")}</tbody></table></div>`;
@@ -1355,7 +1358,7 @@
     const cal = Array.from({ length: 60 }, (_, k) => { const d = SIP.ajouterJours(SIP.aujourdhui(), k - 59); return `<i class="${jours.has(d) ? "lu" : ""} ${k === 59 ? "auj" : ""}" title="${d}"></i>`; }).join("");
     const enCours = fs.filter((f) => f.active), anc = fs.filter((f) => f.ancree), sr = serie();
     $app.innerHTML = `<h1>Mes fiches</h1>
-      ${fs.length ? "" : `<p class="chapeau">Aucune fiche pour l'instant. À la fin d'un entraînement, le site te propose les fiches des questions ratées : ajoute-les, puis relis-les deux minutes par jour pendant ${SIP.CYCLE} jours.</p><p><a class="btn" href="#/tableau">Choisir un entraînement</a></p>`}
+      ${fs.length ? "" : pageVide("fiches", "Aucune fiche pour l'instant", `À la fin d'un entraînement, le site te propose les fiches des questions ratées. Ajoute-les, puis relis-les deux minutes par jour pendant ${SIP.CYCLE} jours : c'est comme ça qu'on retient.`)}
       ${fs.length ? `<div class="carte cal-c"><div><h2>Mes 60 derniers jours</h2><p class="discret">${sr ? `${pluriel(sr, "jour")} de suite : continue.` : "Un carré plein, un jour où tu as relu tes fiches."}</p></div><div class="cal">${cal}</div></div>` : ""}
       ${enCours.length ? `<h2>En cours <span class="discret">${pluriel(enCours.length, "fiche")}</span></h2>${enCours.map((f) => carteFiche(f.contenu, true, f)).join("")}` : ""}
       ${anc.length ? `<h2>Ancrées <span class="discret">relues pendant ${SIP.CYCLE} jours</span></h2>${anc.map((f) => carteFiche(f.contenu, true, f)).join("")}` : ""}`;

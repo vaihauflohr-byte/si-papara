@@ -8,11 +8,14 @@ window.SIP = window.SIP || {};
 (function (SIP) {
   const fr = (n, d) => `<span class="frac"><span class="nu">${n}</span><span class="sr"> sur </span><span class="de">${d}</span></span>`;
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  // bloc Python coloré (mots-clés, commentaires), numéroté si first est donné
+  // bloc Python coloré (mots-clés, commentaires), numéroté si first est donné ; une ligne = un bloc (.cl) :
+  // au téléphone, le commentaire passe sous sa ligne de code (assets/theme-app.css) au lieu de sortir de l'écran
   function code(src, first) {
-    let h = esc(src).replace(/(#[^\n]*)/g, '<span class="cm">$1</span>')
-      .replace(/\b(def|return|if|elif|else|for|while|in|range|and|or|not|print|True|False|len|append)\b/g, '<span class="kw">$1</span>');
-    if (first != null) h = h.split("\n").map((l, i) => `<span class="cm">${String(first + i).padStart(2, " ")}</span>  ${l}`).join("\n");
+    const mots = (s) => s.replace(/\b(def|return|if|elif|else|for|while|in|range|and|or|not|print|True|False|len|append)\b/g, '<span class="kw">$1</span>');
+    const h = esc(src).split("\n").map((l, i) => {
+      const k = l.indexOf("#"), ins = k < 0 ? l : l.slice(0, k), com = k < 0 ? "" : `<span class="cm${ins.trim() ? "" : " seul"}">${l.slice(k)}</span>`;
+      return `<span class="cl" style="--i:${l.search(/\S|$/)}">${first != null ? `<span class="cm no">${String(first + i).padStart(2, " ")}</span>  ` : ""}${mots(ins)}${com}${l || first != null ? "" : "\n"}</span>`;
+    }).join("");
     return `<pre class="code">${h}</pre>`;
   }
   const c = (s) => `<code>${esc(s)}</code>`;
