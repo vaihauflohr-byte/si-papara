@@ -35,8 +35,10 @@ async def main():
         nav = await pw.chromium.launch(); g = await commun.page(nav, L=L, H=H, mobile=mob, niveau="BTS1-STI" if prog else A[1] if len(A) > 1 else "TSI"); J, vus = [], set(); g.on("dialog", lambda d: asyncio.ensure_future(d.dismiss()))
         async def ouvre():
             for _ in range(3):
-                try: await g.goto(commun.URL + "robots.txt", timeout=8000); await g.goto(url, timeout=12000); break
-                except Exception: await g.wait_for_timeout(400)
+                try: await g.goto(commun.URL + "robots.txt", timeout=8000); rep = await g.goto(url, timeout=12000)
+                except Exception: await g.wait_for_timeout(400); continue
+                if rep and rep.status >= 400: raise SystemExit(f"page introuvable : {A[0]}")          # sinon il cliquerait dans le vide, sans une erreur
+                break
             await g.wait_for_timeout(900)
         async def fenetre():          # rouvrir la fenêtre du programme : un double-clic sur l'automate
             v = await g.evaluate("() => { const A = window.SchemasAtelier, pc = A.schema().pieces.find((p) => p.prog); return pc ? A.versEcran(pc.x, pc.y) : null; }")

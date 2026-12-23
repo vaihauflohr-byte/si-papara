@@ -313,8 +313,11 @@
     else if (doc.type === "depannage") { depEtat = null; marques = []; depProf = null; doc = { type: "libre" }; }
     else if (doc.type === "lecture") { lecEtat = null; marques = []; doc = { type: "libre" }; }
     else if (doc.type === "service") { svEtat = null; marques = []; megohm = false; doc = { type: "libre" }; }
-    else copieAuto();
+    else { copieAuto(); delete doc.exemple; }
   }
+  // un exemple ouvert : ce qu'il fait et quoi actionner restent sous les yeux (avant, il fallait rouvrir la fenêtre des exemples)
+  const exempleOuvert = () => (doc.type === "libre" && doc.exemple && schema.pieces.length ? X.EXEMPLES.find((e) => e.id === doc.exemple) || null : null);
+  const carteExemple = () => { const e = exempleOuvert(); return e ? `<div class="pn-carte pn-ex"><h3>Ce que fait ce schéma</h3><p>${esc(e.resume)}</p></div>` : ""; };
 
   /* ---------- nouvelle pièce : repère, numéros, tension par défaut ---------- */
   function tensionParDefaut() {
@@ -2222,6 +2225,7 @@
     sel.clear(); geste = null; survolPiece = null; solDit = false;
     const enService = doc.type === "service" && svEtat && SV;
     sim = MO.simulation(M.cloner(schema), avecPanne() ? { panne: depEtat.panne } : enService ? SV.options(svEtat, schema) : {}); if (enService) SV.apres(svEtat, sim);
+    { const agir = sim.action, neuf = sim.rearmer; sim.action = (r, q, ...v) => { if (q === "rearmer") alerteVue = "-"; return agir(r, q, ...v); }; sim.rearmer = (r) => { alerteVue = "-"; return neuf(r); }; }   // fusible remplacé, relais réarmé : un message qu'on avait masqué revient si le défaut est toujours là
     simE = masquer(sim.etat()); simSig = ""; angles = {}; tPrec = 0;
     sondesO = ohmVide(); consig = { cadenas: false, vat: false, fautes: 0 };
     CH.demarrer(schema, simE);
@@ -2253,7 +2257,7 @@
     if (outil === "volt" || outil === "designer" || outil === "pince" || outil === "ohm" || outil === "watt") { outil = "fleche"; document.querySelectorAll("#sc-barre [data-o]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.o === "fleche"))); }
     document.body.classList.remove("simu", "depannage"); majVoltmetre();
     const b = $("sc-simuler"); b.querySelector("span").textContent = "Simuler"; b.querySelector("svg").innerHTML = '<path d="M7 4.5v15l12-7.5z"/>';
-    bulle(""); majBoutons(); dessiner(); majPanneau(); directMarquer();
+    majAlerte([]); bulle(""); majBoutons(); dessiner(); majPanneau(); directMarquer();
   }
   function signature(E) {
     const P = {};
@@ -2358,7 +2362,7 @@
   function construirePanneauSim() {
     let h = poignee();
     if (doc.type === "lecture") { pn.innerHTML = h + `<div id="lc-carte">${carteLecture()}</div>`; brancherPoignee(); brancherLecture(); return; }
-    if (doc.type === "defi") h += carteDefi();
+    if (doc.type === "defi") h += carteDefi(); else h += carteExemple();
     if (doc.type === "depannage") h += carteDepannage();
     if (doc.type === "service") h += carteService();
     h += `<h2>Simulation</h2><p class="discret">${doc.type === "depannage" || doc.type === "service" ? "Les fils ne montrent pas la tension : mesure-la avec le voltmètre. Les bobines collées sont en jaune." : "Les fils sous tension sont en couleur, les bobines alimentées en jaune."} Clique sur les organes de commande du schéma, ou ici :</p>
@@ -2475,9 +2479,27 @@
     const J = simE.journal.slice(-8).reverse();
     $("sm-journal").innerHTML = J.length ? J.map((j) => `<li class="${j.niveau}"><small>t = ${nf(j.t / 1000)} s</small>${esc(j.texte)}</li>`).join("") : `<li class="info">Rien pour l'instant.</li>`;
     $("sm-courant").hidden = !simE.defaut;
+    majAlerte(doc.type === "depannage" || doc.type === "service" ? [] : ms);   // en dépannage et en mise en service, on cherche en mesurant
     const nb = ms.filter((m) => m.niveau !== "info").length;
-    const pg = $("pn-poignee"), t = titrePanneau(); if (pg) pg.querySelector("span").textContent = t + (nb && t === "Simulation" ? ` · ${nb} message${nb > 1 ? "s" : ""}` : "");
+    const pg = $("pn-poignee"), t = titrePanneau(); if (pg) pg.querySelector("span").textContent = nb && /^Simulation/.test(t) ? `Simulation · ${nb} message${nb > 1 ? "s" : ""}` : t;
   }
+  // le message le plus grave, sur la feuille ; un message qui ne dure pas un tiers de seconde ne s'affiche pas
+  let tAlerte = 0, alerteVue = "";
+  function majAlerte(ms) {
+    const G = ms.filter((m) => m.niveau !== "info"), m = G.find((x) => x.niveau === "erreur") || G[0], cle = m ? `${m.niveau}|${m.texte}|${G.length}` : "";
+    if (cle === alerteVue) return;
+    alerteVue = cle; clearTimeout(tAlerte);
+    tAlerte = setTimeout(() => {
+      const z = $("sc-alerte"); if (!z) return;
+      z.hidden = !m; z.className = "sc-alerte" + (m && m.niveau === "erreur" ? " erreur" : ""); document.body.classList.toggle("alerte", !!m);
+      z.innerHTML = m ? `<button type="button" title="Voir tous les messages"><i aria-hidden="true">!</i><span>${esc(m.texte)}${G.length > 1 ? ` <small>et ${G.length - 1} autre${G.length > 2 ? "s" : ""}</small>` : ""}</span></button><button type="button" data-a="fermer" title="Masquer ce message" aria-label="Masquer ce message">×</button>` : "";
+    }, m ? 330 : 120);
+  }
+  $("sc-alerte").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.a === "fermer") { $("sc-alerte").hidden = true; document.body.classList.remove("alerte"); return; }   // il revient si le message change
+    ouvrirPanneau(true); const z = $("sm-msgs"); if (z) z.scrollIntoView({ block: "center", behavior: "smooth" });
+  });
   function moteursTxt() {
     const L = [];
     for (const [ref, A] of Object.entries(simE.appareils)) if (A.sorte === "moteur" && (A.etatM === "marche" || A.etatM === "surtension")) {
@@ -3011,7 +3033,7 @@
     if (sim && doc.type === "service" && svEtat) { const l = SV.courante(svEtat); return l ? "Fiche : " + l.t : "Fiche de contrôles : terminée"; }
     if (sim && doc.type === "lecture" && lecEtat) return lecEtat.fini ? "Lecture : ta note" : `Lecture : question ${lecEtat.k + 1} sur ${lecEtat.n}`;
     if (sim && doc.type === "depannage") return depEtat && depEtat.trouve ? "Dépannage : le bilan" : "Dépannage : la consigne, tes mesures";
-    if (sim) return "Simulation";
+    if (sim) return exempleOuvert() ? "Simulation : quoi actionner" : "Simulation";
     const pc = pieceChoisieSeule(); if (pc) return (pc.ref ? pc.ref + " · " : "") + M.TYPES[pc.type].nom;
     if (filChoisiSeul()) return "Un fil";
     if (sel.size > 1) return `${sel.size} éléments choisis`;
@@ -3044,7 +3066,7 @@
   function panneauSchema() {
     const net = netEdit || (netEdit = M.netlist(schema));
     const nL = net.libres.filter((l) => !estReseau(schema, l.piece) && !libreOkL(schema, l)).length + net.bouts.length;
-    return `<h2>${doc.type === "defi" ? "Ton schéma" : "Mon schéma"}</h2>
+    return `${carteExemple()}<h2>${doc.type === "defi" ? "Ton schéma" : "Mon schéma"}</h2>
       ${doc.type === "defi" ? "" : `<label class="ch" for="pn-titre">Titre</label><input type="text" id="pn-titre" value="${esc(schema.titre)}" maxlength="80">`}
       <p class="discret">${schema.pieces.length} symbole${schema.pieces.length > 1 ? "s" : ""} · ${schema.fils.length} fil${schema.fils.length > 1 ? "s" : ""}${nL ? ` · <b style="color:var(--sc-libre)">${nL} borne${nL > 1 ? "s" : ""} ou bout${nL > 1 ? "s" : ""} de fil libre${nL > 1 ? "s" : ""}</b> (ronds orange ou rouges)` : ""}</p>
       <h3>Pour dessiner</h3>
@@ -3656,7 +3678,7 @@
   function ouvrirExemple(id) {
     const E = X.EXEMPLES.find((e) => e.id === id); if (!E) return;
     if (sim) arreterSim();
-    quitterDoc();
+    quitterDoc(); doc.exemple = id;
     chargerSchema(E.construire()); fermerDialogues();
     if (history.replaceState) history.replaceState(null, "", location.pathname + location.search);
     bulle(E.ouvert ? esc(E.ouvert) : `Exemple « ${esc(E.titre)} » ouvert. Appuie sur <b>Simuler</b> pour l'essayer.`, E.ouvert ? 8000 : 4500);
@@ -4967,7 +4989,7 @@
     if (m && m[1] === "depannage" && depParId(m[2])) { ouvrirDepannage(m[2], true); return; }
     if (m && m[1] === "service" && SV && SV.casDe(m[2])) { ouvrirService(m[2], true); return; }
     if (m && m[1] === "lecture" && lectureParId(m[2])) { ouvrirLecture(m[2], true); return; }
-    if (m && m[1] === "exemple" && X.EXEMPLES.some((e) => e.id === m[2])) { const ex = X.EXEMPLES.find((e) => e.id === m[2]); doc = { type: "libre" }; chargerSchema(ex.construire()); if (ex.ouvert) setTimeout(() => bulle(esc(ex.ouvert), 8000), 300); return; }
+    if (m && m[1] === "exemple" && X.EXEMPLES.some((e) => e.id === m[2])) { const ex = X.EXEMPLES.find((e) => e.id === m[2]); doc = { type: "libre", exemple: m[2] }; chargerSchema(ex.construire()); if (ex.ouvert) setTimeout(() => bulle(esc(ex.ouvert), 8000), 300); return; }
     const d = lire(CLE.dernier);
     if (d && d.type === "defi" && defiParId(d.defi)) { ouvrirDefi(d.defi, true); return; }
     if (d && d.type === "depannage" && depParId(d.dep)) { ouvrirDepannage(d.dep, true); return; }
@@ -4978,8 +5000,9 @@
     departSans();
   }
   function departSans() {
-    let s = null; const sv = lire(CLE.libre); if (sv) { try { s = M.valider(sv); } catch (e) { s = null; } }
-    doc = { type: "libre" }; chargerSchema(s || M.nouveau());
+    let s = null; const sv = lire(CLE.libre), av = lire(CLE.dernier); if (sv) { try { s = M.valider(sv); } catch (e) { s = null; } }
+    doc = { type: "libre" }; if (s && av && av.type === "libre" && av.exemple) doc.exemple = String(av.exemple);
+    chargerSchema(s || M.nouveau());
   }
   window.addEventListener("hashchange", () => { if (location.hash === "#courbes" && CBK) { if (!$("d-courbes").open) ouvrirCourbes(); return; } const ms = /^#solaire(?:=([\w-]+))?$/.exec(location.hash); if (ms) { if (!$("d-solaire").open) ouvrirSolaire(ms[1]); return; } const mi = /^#icc(?:=([\w-]+))?$/.exec(location.hash); if (mi) { if (!$("d-icc").open) ouvrirIcc(mi[1]); return; } const mk = /^#cables(?:=([\w-]+))?$/.exec(location.hash); if (mk) { ouvrirDimLien(mk[1]); return; } const mp = /^#panne=([\w-]+)$/.exec(location.hash); if (mp) { if (!depProf || depProf.code !== mp[1]) ouvrirCodeProf(mp[1]); return; } const mc = /^#complet=([\w-]+)$/.exec(location.hash); if (mc) { if (!cpltProf || cpltProf.code !== mc[1]) ouvrirCodeCplt(mc[1]); return; } const m = /^#(defi|exemple|depannage|lecture|service)=([\w-]+)$/.exec(location.hash); if (m) { if (m[1] === "defi") ouvrirDefi(m[2]); else if (m[1] === "service") { if (doc.type !== "service" || doc.service !== m[2]) ouvrirService(m[2]); } else if (m[1] === "depannage") ouvrirDepannage(m[2]); else if (m[1] === "lecture") { if (doc.type !== "lecture" || doc.lecture !== m[2]) ouvrirLecture(m[2]); } else ouvrirExemple(m[2]); } });
   window.addEventListener("beforeunload", () => { if (!sim) sauver(); });

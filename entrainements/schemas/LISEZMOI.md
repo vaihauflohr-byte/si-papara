@@ -2347,6 +2347,8 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
 
 **Messages de câblage** (`moteur.js`, `messages`) : borne COM en l'air, commun d'une sortie en l'air alors qu'elle est à 1, entrée reliée au 0 V. Aucun exemple complet ne les déclenche.
 
+**Le message sur la feuille** (`majAlerte` dans `editeur.js`, `#sc-alerte`) : l'erreur la plus grave de `etat().messages` (à défaut, l'alerte), affichée si elle dure plus de 330 ms. Masquée par sa croix, elle revient si le message change, ou si on remplace un fusible ou réarme un relais et que le défaut est toujours là. Toujours vide en dépannage et en mise en service : le message dirait la réponse. `carteExemple` : l'explication d'un exemple, tant que `doc.exemple` est là.
+
 **Petits écrans** (`editeur.js`)
 
 - `bulleLecture` : la question, la réponse et « Question suivante » dans la bulle, au-dessus de la feuille ; le panneau du bas ne s'ouvre qu'à la fin, pour la note.
