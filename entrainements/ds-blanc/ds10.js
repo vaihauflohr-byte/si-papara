@@ -103,8 +103,8 @@
   }
   /* Figure 7 : le programme du correcteur */
   const programme = (P) => `<figure><pre class="code" style="margin:0 auto;max-width:118mm;font-size:9pt;line-height:1.5">Te = 0.01             # durée entre deux calculs, en s
-Kp = ${P.Kp}             # V / (tr/min)
-Ki = ${P.Ki}             # V / (tr/min × s)
+Kp = ${String(P.Kp).padEnd(16)} # V / (tr/min)
+Ki = ${String(P.Ki).padEnd(16)} # V / (tr/min × s)
 
 def commande(consigne, mesure, S):
     e = consigne - mesure      # écart, en tr/min
