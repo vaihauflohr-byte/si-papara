@@ -1566,3 +1566,9 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Projets BTS 2, au téléphone : la banque de projets sur deux colonnes, les outils de l'oral en lignes, les sous-titres sous leur titre.
 - Bac SI (`bac-si.html`) : au téléphone, une notion tient sur une ligne (image, barre, bouton à droite) et la page est un quart plus courte ; les 41 boutons de la liste sont en contour, le bouton plein reste à ce qui compte aujourd'hui ; « Épreuve pratique » et « À toi de tracer » côte à côte sur ordinateur.
 - Épreuve E4 (`bts-e4.html`), au téléphone : un sujet par ligne avec son image, la description d'une notion sur une seule ligne ; un tiers de moins à faire défiler.
+
+**La progression suit l'élève d'un appareil à l'autre (22 décembre 2026, nuit)**
+
+- Bac SI (`bac-si.html`) et épreuve E4 (`bts-e4.html`) : un élève connecté retrouve ses meilleures notes, ses étapes, ses DS blancs, ses devoirs rendus et le niveau suivant ouvert sur n'importe quel appareil. Une seule lecture de son compte par visite (les 200 derniers résultats, sans le détail des questions). Une notion jamais travaillée sur l'appareil a une maîtrise estimée d'après sa dernière note. Rien à changer dans la base.
+- PC de la salle : la progression du bac SI est maintenant rangée par élève ; quand un autre se connecte, il voit la sienne, et celle du premier revient à sa connexion. « Effacer ma progression » efface aussi ce que le compte ramènerait.
+- Code : `window.BACSI_COMPTE` et le petit script « appareil partagé » dans `bac-si.html`, appelés par `assets/pont-bac.js` ; `E4.synchroniser` dans `entrainements/e4/series.js`.
