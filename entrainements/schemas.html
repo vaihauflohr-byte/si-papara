@@ -43,7 +43,9 @@ body.sc-app{display:flex;flex-direction:column;height:100vh;height:100dvh;overfl
 .sc-b.simuler:hover{filter:brightness(1.08)}
 /* « Simuler » reste toujours visible : sur une tablette ou un téléphone, la barre est plus large que l'écran et il partait à droite, hors de vue */
 .sc-b.simuler{position:sticky;right:4px;z-index:3;box-shadow:-12px 0 8px -2px var(--paper),14px 0 0 0 var(--paper)}
-@media (max-width:1260px){.sc-lien{order:9}}
+/* écran moyen (ou un PC dont le navigateur grossit la page) : des boutons un peu plus serrés, pour que toute la barre tienne ; le lien « Multiphysique » reste sur la feuille vide */
+@media (min-width:981px) and (max-width:1260px){.sc-lien{display:none}.sc-barre{gap:1px;padding:5px 3px}.sc-b{min-width:43px;padding:3px 4px;font-size:.7rem}.sc-b .lib-long{display:none}.sc-zoom{min-width:40px;font-size:.72rem}.sc-sep{margin:6px 2px}.sc-b.simuler{min-width:88px;padding:0 11px;margin:0 2px;font-size:.9rem}}
+@media (max-width:980px){.sc-lien{order:9}}
 @media (max-width:420px){.sc-b.simuler{min-width:0;padding:0 11px;gap:5px;font-size:.9rem}}
 body.simu .sc-b.simuler{background:var(--bad);border-color:var(--bad)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sc-b.simuler{color:#0d1318}}
@@ -56,7 +58,7 @@ body.simu .sc-b.simuler{background:var(--bad);border-color:var(--bad)}
 @media (max-width:720px){.sc-b{min-width:44px;font-size:.66rem}.sc-b .lib-long{display:none}.sc-b.simuler{min-width:0;padding:0 12px}.sc-zoom{display:none}}
 /* corps : palette | feuille | panneau */
 .sc-corps{flex:1;min-height:0;display:grid;grid-template-columns:236px minmax(0,1fr) 304px;position:relative}
-.sc-palette,.sc-panneau{background:var(--paper);overflow:auto;min-height:0;overscroll-behavior:contain}
+.sc-palette,.sc-panneau{background:var(--paper);overflow:hidden auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin}
 .sc-palette{border-right:1px solid var(--rule);padding:8px 8px 40px}
 .sc-panneau{border-left:1px solid var(--rule);padding:10px 12px 40px}
 .sc-vue{position:relative;overflow:hidden;background:var(--sc-feuille);touch-action:none;min-width:0}
@@ -65,7 +67,7 @@ body.simu .sc-b.simuler{background:var(--bad);border-color:var(--bad)}
 /* palette */
 .pal-cat{margin:4px 0 10px}
 .pal-cat h3{font-size:.8rem;letter-spacing:.08em;color:var(--ink-3);margin:6px 4px 6px}
-.pal-g{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.pal-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}   /* minmax(0) : la barre de défilement de Windows prend sa place sans en faire naître une deuxième, en bas */
 .pal-i{appearance:none;font:inherit;font-size:.66rem;line-height:1.15;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px 4px;border:1px solid var(--rule-2);border-radius:6px;background:var(--paper-2);color:var(--ink);cursor:grab;text-align:center;min-height:74px;touch-action:none}
 .pal-i:hover{border-color:var(--accent)}
 .pal-i[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent-soft)}
@@ -1750,7 +1752,7 @@ text.ma-alerte{fill:var(--bad)}
   body.machine .sc-volt{bottom:calc(62px + var(--ma-h,0px))}
   /* l'armoire seule en bas : le schéma remonte au-dessus d'elle ; les bulles (consignes des outils…) se posent sur le haut
      de l'armoire (son titre) au lieu de cacher le haut du schéma, là où l'élève va toucher */
-  body.ma-seule:not(.ma-replie) .sc-bulle{top:calc(100% - 52px - var(--ma-h,0px) + 6px);z-index:7}
+  body.ma-seule:not(.ma-replie) .sc-bulle{top:calc(100% - 52px - var(--ma-h,0px) + 5px);z-index:7;box-sizing:border-box;min-height:70px;align-content:center}   /* tout le titre et l'état dessous, pas la moitié d'une ligne */
   /* l'analyseur de réseau est grand : pendant qu'il est ouvert, l'armoire seule s'efface (elle revient quand on le ferme) */
   body.ma-seule.watt .sc-machine{display:none}
   body.ma-seule.watt .sc-volt{bottom:58px}

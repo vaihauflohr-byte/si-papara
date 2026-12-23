@@ -34,10 +34,10 @@ def servir():
     return s
 
 
-async def page(nav, L=1366, H=768, niveau="TSI", mobile=False, sombre=False, dpr=1):
+async def page(nav, L=1366, H=768, niveau="TSI", mobile=False, sombre=False, dpr=1):          # niveau="" : pas connecté
     c = await nav.new_context(viewport={"width": L, "height": H}, service_workers="block", color_scheme="dark" if sombre else "light", has_touch=mobile, is_mobile=mobile, device_scale_factor=dpr)
     await c.route("**/config.js*", lambda r: r.fulfill(status=200, content_type="application/javascript", body=CONF))
-    await c.add_init_script("try { if (!localStorage.getItem('sip_session')) localStorage.setItem('sip_session', JSON.stringify({ ok: true, jeton: 'demo-%s', eleve_id: 'demo-%s', nom: 'demo', niveau: '%s' })); } catch (e) { }" % (niveau, niveau, niveau))
+    if niveau: await c.add_init_script("try { if (!localStorage.getItem('sip_session')) localStorage.setItem('sip_session', JSON.stringify({ ok: true, jeton: 'demo-%s', eleve_id: 'demo-%s', nom: 'demo', niveau: '%s' })); } catch (e) { }" % (niveau, niveau, niveau))
     g = await c.new_page(); g.err = []
     g.on("pageerror", lambda e: g.err.append(str(e)[:300]))
     g.on("console", lambda m: g.err.append("console : " + m.text[:240]) if m.type == "error" and "ERR_" not in m.text and "Failed to load" not in m.text else None)

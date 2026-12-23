@@ -135,6 +135,7 @@ div.qc-l, div.mod-l { position: relative; } div.mod-l.a-img { grid-template-colu
 @media (max-width: 560px) { .outils, .outils:has(> :nth-child(4):last-child), .outils:has(> :nth-child(2):last-child) { grid-template-columns: minmax(0, 1fr); } .outil { padding: 13px 14px; } .outil b { font-size: 1.2rem; } .outil .discret { font-size: .89rem; } }
 
 /* ---------- l'accueil ---------- */
+:root:has(.accueil-une) { overflow-x: clip; }   /* 50vw compte la barre de défilement de Windows : sans cela, une deuxième barre naît en bas de la page */
 .accueil-une { position: relative; margin: -24px calc(50% - 50vw) 0; height: clamp(330px, 40vw, 540px); overflow: hidden; background: var(--dc-large); }
 .accueil-une .dc { position: absolute; inset: 0 0 58px; height: calc(100% - 58px); }
 .accueil-titre { max-width: 1160px; margin: -58px auto 0; position: relative; padding: 24px 28px 6px; background: var(--ground); border-radius: 20px 20px 0 0; }

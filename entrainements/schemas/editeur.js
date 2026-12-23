@@ -1998,7 +1998,7 @@
     const L = lectureParId(doc.lecture), E = lecEtat; if (!sim || !L || !E || window.innerWidth > 980) return;
     const pg = $("pn-poignee"); if (pg) pg.querySelector("span").textContent = titrePanneau();
     if (E.fini) { bulle(""); if (E.attente == null && !pnOuvert) ouvrirPanneau(true); return; }
-    const Q = L.questions[E.k], q = DOIGT ? Q.q.replace(/Clique sur/g, "Touche").replace(/clique sur/g, "touche") : Q.q;
+    const Q = L.questions[E.k], q = Q.q;
     bulle(E.attente ? `<b class="${E.attente === "bon" ? "ok" : "ko"}">${E.attente === "montre" ? "Non : c'était l'appareil en vert." : E.essais ? "Oui, au deuxième essai." : "Oui !"}</b> ${esc(Q.expl)}<span class="ms-bv"><button class="btn" type="button" data-lc-suite>${E.k + 1 < E.n ? "Question suivante →" : "Voir ma note"}</button></span>`
       : `${E.essais ? `<b class="ko">Non, pas celui-là. Encore un essai.</b><br>` : ""}<b>${E.k + 1} / ${E.n}</b> · ${esc(q)}${DOIGT && vue.z < 0.45 && !E.k && !E.essais ? ` <span class="discret">Écarte deux doigts pour agrandir le schéma.</span>` : ""}`);
     if (!E.attente) return;   // la réponse, entourée en vert, ne reste pas cachée sous la bulle
@@ -2241,7 +2241,7 @@
     else if (doc.type === "depannage") bulle(depEtat && depEtat.repare ? "Réparé : essaie le schéma, il marche de nouveau." : "Essaie le schéma : qu'est-ce qui ne marche pas ? Puis prends le <b>Voltmètre</b> pour trouver la panne.", 5500);
     else if (!schema.pieces.some((pc) => actionnable(pc))) bulle("Rien à actionner dans ce schéma : ajoute des boutons ou des interrupteurs.", 4000);
     else if ((machine === "tableau" || machine === "armoire") && MA.aide) bulle(MA.aide(api ? api.ref : null), 5000);   // l'armoire (ou le tableau) seule : une phrase courte
-    else if (machine) bulle("La machine et son armoire sont dessinées en grand, à côté du schéma : clique sur les boutons de l'armoire et regarde la machine travailler.", 5000);
+    else if (machine) bulle("Clique sur les boutons de l'armoire et regarde la machine travailler.", 5000);
     else if (api) bulle(`Clique sur les boutons du schéma. Clique sur <b>${esc(api.ref)}</b> pour voir son programme en direct.`, 5000);
     else bulle("Clique sur les boutons du schéma (ou dans la liste « Commandes »). Double-clic : le bouton reste appuyé.", 4500);
     directMarquer();
@@ -4848,11 +4848,12 @@
       { type: "batterie", nom: "Batterie" }, { type: "irve", nom: "Borne de recharge" }] }
   ];
   const ITEMS = {};
+  const couper = (t) => t.replace(/(Télé|Potentio|Conden|Transfor)(?=[a-zà-ÿ]{5})/g, "$1&shy;");   // un nom trop long pour sa case se coupe entre deux syllabes, avec un trait d'union
   function construirePalette() {
     let h = `<p class="pal-astuce">${DOIGT ? "Touche un symbole, puis touche la feuille à l'endroit où le poser." : "Choisis un symbole, puis clique sur la feuille. Tu peux aussi le glisser."}</p>`;
     PALETTE.forEach((c, ci) => {
       const cat = M.CATS.find((x) => x.id === c.cat);
-      h += `<div class="pal-cat"><h3>${esc(cat.nom)}</h3><div class="pal-g">${c.items.map((it, i) => { const k = ci + "-" + i; ITEMS[k] = Object.assign({ k }, it); return `<button class="pal-i" type="button" data-k="${k}" title="${esc(M.TYPES[it.type].nom)}" aria-pressed="false">${SY.icone(it.type, it.p)}<span>${esc(it.nom)}</span></button>`; }).join("")}</div></div>`;
+      h += `<div class="pal-cat"><h3>${esc(cat.nom)}</h3><div class="pal-g">${c.items.map((it, i) => { const k = ci + "-" + i; ITEMS[k] = Object.assign({ k }, it); return `<button class="pal-i" type="button" data-k="${k}" title="${esc(M.TYPES[it.type].nom)}" aria-pressed="false">${SY.icone(it.type, it.p)}<span>${couper(esc(it.nom))}</span></button>`; }).join("")}</div></div>`;
     });
     $("sc-palette").innerHTML = h;
     for (const b of document.querySelectorAll(".pal-i")) {
@@ -4905,6 +4906,7 @@
   function bulle(html, ms) {
     const z = $("sc-bulle"); clearTimeout(tBulle); document.body.classList.toggle("bulle", !!html);
     if (!html) { z.innerHTML = ""; return; }
+    if (DOIGT) html = html.replace(/Clique (sur|pour)/g, (m, x) => (x === "sur" ? "Touche" : "Touche pour")).replace(/clique sur/g, "touche").replace(/ ou sur (?=ce|le|la)/g, " ou ").replace(/Double-clic :/g, "Deux touches rapides :");
     z.innerHTML = `<div class="sc-bulle">${html}</div>`; z.dataset.passe = ms ? "1" : "";
     if (ms) tBulle = setTimeout(() => bulle(""), ms);
   }

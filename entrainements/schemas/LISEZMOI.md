@@ -2358,4 +2358,5 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
 - `node outils/essais/automate.js [graine] [nombre]` : des programmes au hasard (Ladder, logigramme, texte structuré) joués par l'automate du site et par un second interprète, instant par instant ; puis les fautes de texte structuré et leur explication.
 - `python3 outils/essais/schemas-dessins.py` : les étiquettes des 106 feuilles, 600 GRAFCET au hasard (rien ne se touche, et chaque transition relue en suivant les traits relie les bonnes étapes), 48 états forcés des machines en grand. `feuilles`, `grafcet` ou `machines` pour une seule partie.
 - `python3 outils/essais/singe.py programme exemple=tri-surveille 3 900` : un « singe » qui clique et tape au hasard, dans la fenêtre du programme ou sur n'importe quelle page du site ; il donne les derniers gestes avant une erreur.
+- `python3 outils/essais/barres.py` : les barres de défilement de Windows, que les navigateurs des essais cachent d'habitude (elles prennent 15 pixels) ; il dit où une barre horizontale naît pour rien.
 - Les solutions des défis d'automate ne sont pas dans ce dossier : il est public.

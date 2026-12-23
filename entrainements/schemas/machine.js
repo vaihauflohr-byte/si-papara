@@ -1377,7 +1377,7 @@
     if (!S || S.L.length) return "";
     const P = S.schema.pieces, mur = P.some((x) => RE_BOUTON.test(x.type)), ir = P.some((x) => x.type === "irve");
     if (tableau()) return mur ? "Clique sur les interrupteurs des pièces, sous le tableau, ou sur ceux du schéma." : ir ? "Clique sur la borne pour brancher la voiture, ou sur le levier d'un disjoncteur du tableau." : "Clique sur le levier d'un disjoncteur du tableau pour l'ouvrir ou le fermer.";
-    if (refApi) return `Clique sur les boutons de l'armoire ou du schéma ; sur <b>${esc(refApi)}</b> pour voir son programme en direct.`;
+    if (refApi) return `Clique sur les boutons de l'armoire ou du schéma ; clique sur <b>${esc(refApi)}</b> pour voir son programme en direct.`;
     return P.some((x) => RE_BOUTON.test(x.type)) ? "Clique sur les boutons de l'armoire (sa poignée, ses disjoncteurs…) ou sur ceux du schéma." : "Clique sur la poignée ou sur le levier des disjoncteurs de l'armoire, ou sur le schéma.";
   }
   // écrire un nom sur une étiquette : Entrée (ou un clic ailleurs) le garde, Échap l'annule
