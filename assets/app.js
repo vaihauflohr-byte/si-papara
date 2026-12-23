@@ -1004,7 +1004,7 @@
     const notions = B ? B.notions.filter((n) => ids.includes(n.id)).sort((a, b) => (a.ds_date || "9").localeCompare(b.ds_date || "9") || a.rang - b.rang) : [];
     const groupes = [];
     notions.forEach((n) => { const g = groupes.find((x) => x.ds === n.ds); g ? g.l.push(n) : groupes.push({ ds: n.ds, date: n.ds_date, l: [n] }); });
-    const groupe = (g) => `<h2>${esc(g.ds || "Hors DS")} <span class="discret">${g.date ? jourLong(g.date) : ""}</span></h2>
+    const groupe = (g) => `<h2>${esc(g.ds || "En autonomie")} <span class="discret">${g.date ? jourLong(g.date) : "sans DS : des notions plus rares à l'écrit, à lire seul"}</span></h2>
         <div class="nv cours">${g.l.map((n) => { const C = coursBac(n.id); return `<a class="nv-c" href="#/cours/${n.id}">${vue(n.id)}<span class="nv-t"><span><b>${esc(C.titre)}</b>
           <span class="discret">${esc(C.sous || n.lab)}</span></span><span class="suite">${C.n || C.ecrans.length} écrans</span></span></a>`; }).join("")}</div>`;
     const auj = SIP.aujourdhui(), passes = groupes.filter((g) => g.date && g.date < auj).reverse();
