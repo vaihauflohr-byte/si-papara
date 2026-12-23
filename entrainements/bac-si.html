@@ -1781,7 +1781,7 @@ function planning(){
 }
 function home(){
   st=null; rv=null; stopBlanc(); document.body.classList.remove("playing");
-  let h=`${uneBac()}${prepCard()}<div class="dash">${parcoursCard()}${blancCard()}</div>${revCard()}${weekCard()}`;
+  let h=`${uneBac()}${prepCard()}<div class="dash">${parcoursCard()}${blancCard()}</div>${revCard()}${bancCard()}${weekCard()}`;
   h+=`<div class="choix"><span class="lbl">Je révise</span><div class="seg" role="radiogroup" aria-label="Partie révisée">
     <label><input type="radio" name="phy" id="phy-on" value="1"${withPhy?" checked":""}><span>SI + sciences physiques</span></label>
     <label><input type="radio" name="phy" id="phy-off" value="0"${withPhy?"":" checked"}><span>SI seulement</span></label></div>
@@ -2212,6 +2212,12 @@ function blancCard(){
     <p>${BL_N} questions en ${BL_MIN} minutes sur ${vues?`les ${ids.length} notions déjà vues`:`${ids.length} notions`}, tirées selon leur fréquence au bac. Aucune correction avant la fin, tu peux revenir en arrière : comme le jour de l'écrit.</p>`)}</div>
     <div class="bl-side">${last?`<p class="rev-stats">Dernier : <b>${nf(last.note,1)}/20</b> le ${fDay(last.t)}${B.length>1?` · meilleur : <b>${nf(top,1)}/20</b>`:""}</p>`:""}
     <div class="card-act"><button class="btn primary big" type="button" id="bl-go">Commencer le sujet blanc</button></div></div></div></section>`;
+}
+/* l'épreuve pratique : le banc d'essai (entrainements/banc-essai.html) */
+function bancCard(){
+  return `<section class="card blanc" aria-labelledby="bc-t"><div class="bl-in"><div>${carteTete("banc",`<h2 id="bc-t">Épreuve pratique</h2>
+    <p>Un quart de ta note de SI. Sur un banc dessiné, tu prépares tes essais, tu mesures, tu compares à la simulation et tu conclus.</p>`)}</div>
+    <div class="bl-side"><div class="card-act"><a class="btn primary big" href="banc-essai.html">Ouvrir le banc d'essai</a></div></div></div></section>`;
 }
 function stopBlanc(){ if(bl&&bl.timer) clearInterval(bl.timer); bl=null; }
 function startBlanc(lot){

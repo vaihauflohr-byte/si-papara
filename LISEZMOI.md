@@ -1056,6 +1056,7 @@ assets/               moteur (notation /20), données, styles, connecteur
                       + agrandir.js (un dessin touché prend tout l'écran) + typo.js (espaces insécables à l'affichage)
 contenu/illus-tsi.js  les dessins et les indices des « questions de cours » de Terminale (SIP.ILLUS), posés par moteur.js
 contenu/illus-1si.js  les mêmes pour la Première
+entrainements/banc-essai.html  Banc d'essai (épreuve pratique de Terminale) : banc/moteur.js, banc/treuil.js… ; contenu/bancs.js : la liste pour les tableaux de bord
 entrainements/robots.html  page Robots (MakeCode dans le site) + assets/robots.js + assets/makecode-embed.js (MIT, micro:bit Foundation)
 entrainements/telecommande.html  Télécommande des robots (assets/telecommande.js, code QR : assets/qrcode.js, MIT)
 entrainements/relais.html  Relais des télécommandes, pour l'ordinateur de la salle (assets/relais.js, assets/telecommande-protocole.js, assets/relais-microbit.hex)
@@ -1343,3 +1344,15 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Styles des deux pages : `assets/atelier-bts.css`. Leurs images : `entrainements/u52/images.js`.
 - Tableaux de bord : ces outils sont sous U51 et U52, en BTS 1 comme en BTS 2 ; ils sont aussi dans l'espace professeur, rubrique « En classe ».
 - Questions de cours plus anciennes (Ciné 3S, maintenance, terre, monophasé, diagnostic, levage) : les 28 qui n'avaient pas d'image en ont une, et les bonnes réponses ne se devinent plus à leur longueur.
+
+**Banc d'essai : s'entraîner à l'épreuve pratique, et « Mes compétences » qui dit quoi refaire (22 décembre 2026, après-midi)**
+
+- Idée prise sur NewEcLigne (classe inversée : cours, exercice, pratique, projet ; évaluation par compétences avec ses remèdes). Le site n'entraînait ni à proposer un protocole ni à valider un modèle, alors que l'épreuve pratique compte pour un quart de la note de SI.
+- `entrainements/banc-essai.html` : l'élève valide deux performances d'un treuil en huit étapes (comprendre, prévoir, préparer, mesurer, exploiter, simuler, expliquer l'écart, conclure). Le banc est animé : il choisit la charge, déclenche lui-même le chronomètre, relève la tension et le courant ; ses essais se dispersent pour de vrai. Valeurs, exigences et cause de l'écart changent à chaque essai.
+- Deux façons de travailler : « M'entraîner » (correction à chaque étape ; après un coup de pouce, la moitié des points) et « Épreuve blanche » (une heure, chaque étape rendue ne se modifie plus, correction à la fin). Une erreur ne compte qu'une fois : les calculs suivants sont acceptés s'ils sont cohérents avec elle.
+- La conclusion rédigée est lue par l'IA (fonction `corriger`, comme les DS blancs) ; sans connexion, l'élève coche le barème lui-même. La note part au professeur (module `banc-treuil`), avec le détail des huit étapes.
+- Trois impressions ou usages en classe : le compte rendu de l'élève (une page), une feuille réponse vierge recto verso pour un vrai système (`#feuille`), et le banc seul, sans question, à projeter (`#treuil/libre`, tuile « Banc d'essai » de l'espace prof).
+- Ajouter un banc : un fichier `entrainements/banc/<id>.js` sur le modèle de `treuil.js` (modèle, tirage, dessins, étapes), à charger dans `banc-essai.html`, et une ligne dans `contenu/bancs.js`. Ne pas y reprendre telles quelles les situations de la banque nationale : la note de service du 21 septembre 2026 l'interdit pendant la formation.
+- Contrôle : `python3 outils/essais/banc-essai.py 500` rejoue 500 sujets avec un élève imaginaire (barème, tolérances, décisions, cause lisible dans les mesures).
+- « Mes compétences » : chaque compétence s'ouvre sur ce qui la travaille, le plus fragile d'abord, avec les boutons Fiche, Série ou Refaire ; en haut, trois activités « par quoi commencer ». En Terminale, les séries du bac, les fiches et le banc d'essai comptent enfin (avant, seulement les questions de cours) : `SIP.COMP_NOTIONS` dans `contenu/competences.js`.
+- La règle est la même pour l'élève et pour la grille de l'espace prof (`SIP.bilanComp`) : chaque activité compte une fois, avec sa meilleure note. Refaire une série ne peut que faire monter.

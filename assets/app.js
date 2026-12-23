@@ -176,7 +176,7 @@
       $app.innerHTML = `${uneTSI(s, hist)}${debut}
       ${friseDS(hist)}
       <div class="deux"><div>${prochainDS(hist)}${dsPasses(hist)}</div>${suivi}</div>
-      ${cartesRobots()}
+      ${cartesRobots(hist)}
       <details class="sequence plus"><summary><span>Aller plus loin</span><span class="discret">révision du jour, parcours, sujet blanc, toutes les notions</span></summary>
         <div class="plus-in">
           ${outilsBac(hist)}
@@ -251,7 +251,7 @@
       ${L("#/fiches", "Fiches du jour", actives ? (sr > 1 ? `${sr} jours de suite` : "deux minutes, de tête") : "elles arrivent après un entraînement", actives ? (aLire ? `${aLire} à lire` : "lues") : "", aLire ? "alerte" : "ok")}
       ${L("#/hebdo", "Révision de la semaine", "un mélange de toutes tes fiches", ETAT.hebdo_fait ? "faite" : fs.length ? "à faire" : "", ETAT.hebdo_fait ? "ok" : "alerte")}
       ${L("#/mes-fiches", "Mes fiches", `${actives} en cours, ${ancrees} ancrée${ancrees > 1 ? "s" : ""}`, String(actives + ancrees))}
-      ${modules.some((m) => m.competences.length) ? L("#/competences", "Mes compétences", "mon niveau dans chaque compétence", moyenneGenerale(hist).replace("—", "")) : ""}
+      ${modules.some((m) => m.competences.length) ? ((n) => L("#/competences", "Mes compétences", "où j'en suis, et quoi refaire", n ? `${n} fragile${n > 1 ? "s" : ""}` : "", "alerte"))(Object.values(SIP.bilanComp(SIP.session.get().niveau, hist)).filter((c) => c.moy !== null && c.moy < 12).length) : ""}
     </ul></div>`;
   }
 
@@ -287,11 +287,21 @@
     const b = document.querySelector("#tuile-planeur .btn"); if (b) b.textContent = "Continuer ma mission";
   }
 
+  // Bancs d'essai (contenu/bancs.js) : la meilleure note, et celui qui prépare un DS, sous les notions de ce DS
+  const meilleurBanc = (hist, b) => { const E = hist.filter((h) => h.type === "externe" && (b ? h.module === b.module : /^banc-/.test(h.module || ""))); return E.length ? Math.max(...E.map((h) => sur20(h.score, h.score_max))) : null; };
+  function ligneBanc(ds, hist) {
+    const b = (SIP.BANCS_ESSAI || []).find((x) => x.ds === ds); if (!b) return "";
+    const m = meilleurBanc(hist, b);
+    return `<a class="par-essai" href="${b.page}">${SIP.vignette ? SIP.vignette.tete("banc") : ""}<span class="pe-t"><b>Par l'expérience : ${esc(b.titre.replace(/^L/, "l"))}</b><span class="discret">${esc(b.quoi)}</span></span><span class="btn sec${m !== null ? " fait" : ""}">${m !== null ? `✓ Refaire <small>${SIP.nb(m, 3)}/20</small>` : "Ouvrir le banc"}</span></a>`;
+  }
   // Lycée SI (Terminale, Première, Seconde) : la page Robots (entrainements/robots.html), pour programmer le robot
   // Keyestudio, la Maqueen, le Mecanum, le mBot ou le Rover avec MakeCode sans quitter le site (blocs Robot en français, tutoriel sumo)
-  function cartesRobots() {
-    const d = (n) => (SIP.decor ? SIP.decor.scene(n) : "");
-    return `<div class="images images-r"><a class="image" href="entrainements/robots.html"><span class="image-d">${d("robots")}</span><span class="image-t"><b>Programmer ton robot</b>
+  // En Terminale (hist donné), le banc d'essai de l'épreuve pratique vient en premier.
+  function cartesRobots(hist) {
+    const d = (n) => (SIP.decor ? SIP.decor.scene(n) : ""), m = hist ? meilleurBanc(hist) : null;
+    const banc = hist && (SIP.BANCS_ESSAI || []).length ? `<a class="image" href="entrainements/banc-essai.html"><span class="image-d">${d("banc")}</span><span class="image-t"><b>Épreuve pratique</b>
+        <span class="discret">Un quart de ta note de SI : mesure sur un banc, compare à la simulation, conclus.${m !== null ? ` Meilleure note : ${SIP.nb(m, 3)}/20.` : ""}</span><span class="suite">Ouvrir le banc d'essai</span></span></a>` : "";
+    return `<div class="images images-r">${banc}<a class="image" href="entrainements/robots.html"><span class="image-d">${d("robots")}</span><span class="image-t"><b>Programmer ton robot</b>
         <span class="discret">Les blocs en français pour ton robot, le tutoriel sumo en cinq missions, le simulateur.</span><span class="suite">Ouvrir l'atelier robots</span></span></a>
       <a class="image" href="entrainements/telecommande.html"><span class="image-d">${d("telecommande")}</span><span class="image-t"><b>Piloter avec ton téléphone</b>
         <span class="discret">Ton robot a le programme Télécommande : touche son nom et conduis.</span><span class="suite">Prendre la télécommande</span></span></a></div>`;
@@ -630,7 +640,7 @@
         <div class="ds-tete"><div><div class="eyebrow">Prochain DS</div><div class="bac-titre">Préparer le ${esc(lot[0].ds || "DS")}</div><div class="discret">${esc(jour(lot[0].ds_date).replace(/^./, (c) => c.toUpperCase()))} : ${esc(lot.map((n) => n.lab.toLowerCase()).join(" ; "))}</div></div>
           <div class="ds-compte"><div class="grand">${faites}<small> / ${E.length}</small></div><div class="discret">étape${faites > 1 ? "s" : ""} validée${faites > 1 ? "s" : ""}</div></div></div>
         ${E[0].defi && !E[0].ok && !E[0].libre ? `<p class="prep-cle"><b>Pour ouvrir la préparation du ${esc(lot[0].ds || "DS")}, fais d'abord le défi.</b> L'étape 1 s'ouvre dès que tu l'as rendu, quelle que soit ta note.</p>` : ""}
-        ${aLire(lot, hist, "À lire d'abord", true)}
+        ${aLire(lot, hist, "À lire d'abord", true)}${ligneBanc(lot[0].ds, hist)}
         ${listeEtapes(E)}
         ${progres(E)}
         <p class="bac-regle">${E[0].defi ? (E[0].libre ? "Le défi est facultatif : le DS blanc question par question, pour voir le niveau du DS ; après chaque question ratée, le site te dit quelle étape la travaille. Les étapes, dans l'ordre : chacune" : "Commence par le défi, obligatoire pour ouvrir les étapes : le DS blanc question par question, pour voir le niveau du DS ; après chaque question ratée, le site te dit quelle étape la travaille. Puis les étapes dans l'ordre : chacune") : "Dans l'ordre : chaque étape"} validée à ${PREP_SEUIL}/20 ouvre la suivante (on part de 20, −2 par erreur ; les valeurs changent à chaque essai)${E[0].defi ? ". Enfin la revanche, en conditions de DS" : ""}. Essais illimités, avant 6 h le jour du DS.</p>
@@ -778,7 +788,7 @@
         <p class="ds-page-d">${esc(jourLong(x.date).replace(/^./, (c) => c.toUpperCase()))}${x.passe ? "" : `, ${quandDS(x)}`}. ${pluriel(x.notions.length, "notion")} au programme.</p></div>${nav}</div>
       <h2>Ce qui tombe <span class="discret">le cours, la fiche et la série de chaque notion</span></h2>
       <ul class="nv page">${x.notions.map((n) => carteNotion(n, hist, true)).join("")}</ul>
-      ${prep}`;
+      ${x.prochain ? "" : ligneBanc(x.ds, hist)}${prep}`;
   }
 
   // DS blancs de Terminale SI (entrainements/ds-blanc.html, liste dans contenu/ds-blancs.js)
@@ -1073,10 +1083,6 @@
     return `<div class="etoiles-bilan"><svg class="mq-etoile plein" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.85 6.03 6.62.78-4.9 4.53 1.3 6.54L12 17.2l-5.87 3.28 1.3-6.54-4.9-4.53 6.62-.78z"/></svg>
       <b>${t.gagnees}<small> / ${t.possibles}</small></b><span class="discret">étoiles gagnées dans les missions des animations</span><span class="nb-t" aria-hidden="true"><i style="width:${pc}%"></i></span></div>`;
   }
-  function moyenneGenerale(hist) {
-    const t = hist.filter((h) => h.type === "entrainement");
-    return t.length ? SIP.nb(t.reduce((a, h) => a + sur20(h.score, h.score_max), 0) / t.length, 3) + "/20" : "—";
-  }
   function ligneModule(m, hist) {
     const essais = hist.filter((h) => h.module === m.id), n = essais.length;
     const best = essais.reduce((b, h) => Math.max(b, sur20(h.score, h.score_max)), -1);
@@ -1272,22 +1278,39 @@
       ${anc.length ? `<h2>Ancrées <span class="discret">relues pendant ${SIP.CYCLE} jours</span></h2>${anc.map((f) => carteFiche(f.contenu, true, f)).join("")}` : ""}`;
   }
 
-  // ---------- Mes compétences (auto-évaluation) ----------
+  // ---------- Mes compétences : où j'en suis, et quoi refaire ----------
+  // Le calcul est dans contenu/competences.js (SIP.bilanComp) : la meilleure note de chaque activité, puis la moyenne.
+  // Toucher une compétence ouvre ce qui la travaille, le plus fragile d'abord. En Terminale, une notion n'est proposée
+  // qu'une fois vue en classe (ou si elle est au prochain DS).
   async function vueCompetences() {
     await chargerEtat();
-    const s = SIP.session.get(); const hist = (ETAT.historique || []).filter((h) => h.type === "entrainement");
-    const parC = {};
-    hist.forEach((h) => { const m = SIP.module(h.module); if (!m) return; m.competences.forEach((c) => { (parC[c] = parC[c] || []).push(sur20(h.score, h.score_max)); }); });
-    const codes = [...new Set(SIP.modulesDu(s.niveau).flatMap((m) => m.competences))].filter((c) => SIP.COMPETENCES[c]);
-    const doms = {}; codes.forEach((c) => (doms[SIP.COMPETENCES[c].dom] = doms[SIP.COMPETENCES[c].dom] || []).push(c));
+    const s = SIP.session.get(), C = SIP.bilanComp(s.niveau, ETAT.historique || []), L = Object.values(C), tsi = s.niveau === "TSI" && SIP.BAC;
+    const auj = SIP.aujourdhui(), pro = tsi ? listeDS().find((x) => x.prochain) : null, auProchain = (x) => !!pro && pro.notions.some((n) => n.id === x.cle);
+    const ouverte = (x) => x.genre !== "notion" || (x.notion.enLigne && ((x.notion.cours && x.notion.cours <= auj) || auProchain(x)));
+    const tag = (n) => { const r = SIP.appreciation(n); return `<span class="etiquette ${r.cls}">${SIP.nb(n, 3)}/20</span>`; };
+    // l'ordre des remèdes : ce qui est raté, puis ce qui n'est pas encore fait (le prochain DS d'abord), puis ce qui est réussi
+    const rang = (x) => (x.note !== null ? (x.note < 16 ? x.note : 100 + x.note) : 30 + (auProchain(x) ? 0 : x.genre === "notion" ? 1 : x.genre === "banc" ? 2 : 3));
+    const remedes = (c) => c.act.filter((x) => x.note !== null || ouverte(x)).sort((x, y) => rang(x) - rang(y));
+    const boutons = (x) => (x.genre === "notion" ? `${ficheBac(x.cle) ? `<a class="btn sec" href="#/fiche/${x.cle}">Fiche</a>` : ""}<a class="btn sec" href="${PAGE_BAC}#n=${x.cle}">Série</a>` : `<a class="btn sec" href="${x.genre === "banc" ? x.page : "#/module/" + x.cle}">${x.note === null ? (x.genre === "banc" ? "Ouvrir" : "Commencer") : "Refaire"}</a>`);
+    const ligne = (x) => `<li><span class="cr-n">${esc(x.nom)}</span>${x.note !== null ? tag(x.note) : `<span class="discret">pas encore fait</span>`}<span class="cr-b">${boutons(x)}</span></li>`;
+    const doms = {}; L.forEach((c) => (doms[SIP.COMPETENCES[c.code].dom] = doms[SIP.COMPETENCES[c.code].dom] || []).push(c));
+    Object.values(doms).forEach((x) => x.sort((u, v) => u.code.localeCompare(v.code, "fr", { numeric: true })));
+    // par quoi commencer : trois activités, celles des compétences les plus fragiles ; sans aucune note, celles du prochain DS
+    const fragiles = L.filter((c) => c.moy !== null && c.moy < 16).sort((x, y) => x.moy - y.moy), notees = L.filter((c) => c.moy !== null).length, debut = [];
+    const poser = (c, x) => { if (x && debut.length < 3 && !debut.some((d) => d.x === x)) debut.push({ c, x }); };
+    fragiles.forEach((c) => poser(c, remedes(c)[0]));
+    if (!notees && pro) L.forEach((c) => c.act.filter((x) => auProchain(x) || (x.genre === "banc" && (SIP.BANCS_ESSAI || []).some((y) => y.module === x.cle && y.ds === pro.ds))).forEach((x) => poser(c, x)));
+    else if (!notees) L.forEach((c) => poser(c, remedes(c)[0]));
     $app.innerHTML = `<h1>Mes compétences</h1>
-      <p class="chapeau">La moyenne de tes notes dans les entraînements qui travaillent chaque compétence du programme de SI.</p>
+      <p class="chapeau">Ce que tu sais faire, d'après la meilleure note de chaque activité. Touche une compétence pour voir quoi refaire.</p>
+      ${debut.length ? `<section class="carte comp-debut"><h2>Par quoi commencer${!notees && pro ? ` : le ${esc(pro.ds)}` : ""}</h2><ol>${debut.map(({ c, x }) => `<li><div><b>${esc(x.nom)}</b><span class="discret">${esc(SIP.COMPETENCES[c.code].txt)}</span></div>${x.note !== null ? tag(x.note) : ""}<span class="cr-b">${boutons(x)}</span></li>`).join("")}</ol></section>` : notees ? `<section class="carte comp-debut"><h2>Rien de fragile</h2><p>Toutes les compétences que tu as travaillées sont à 16 ou plus. Attaque celles qui n'ont pas encore de note.</p></section>` : ""}
       <p class="legende"><span class="etiquette ok">maîtrisé, 16 et plus</span> <span class="etiquette accent">en cours, 12 à 16</span> <span class="etiquette alerte">fragile, 8 à 12</span> <span class="etiquette ko">à retravailler, moins de 8</span></p>
-      ${Object.entries(doms).map(([d, cs]) => `<h2>${esc(d)}</h2><div class="carte">${cs.map((c) => {
-        const v = parC[c]; const moy = v ? v.reduce((a, b) => a + b, 0) / v.length : null; const a = moy !== null ? SIP.appreciation(moy) : null;
-        return `<div class="comp-ligne"><div><b>${c}</b> ${esc(SIP.COMPETENCES[c].txt)}<div class="discret">${v ? pluriel(v.length, "entraînement") : "pas encore travaillée"}</div></div>
-          <div class="comp-jauge"><span class="${a ? a.cls : ""}" style="width:${moy !== null ? (100 * moy) / 20 : 0}%"></span></div>
-          <div class="num">${moy !== null ? `<span class="etiquette ${a.cls}">${SIP.nb(moy, 3)}/20</span>` : "—"}</div></div>`;
+      ${["Analyser", "Modéliser", "Expérimenter", "Communiquer", "Innover"].filter((d) => doms[d]).map((d) => [d, doms[d]]).map(([d, cs]) => `<h2>${esc(d)}</h2><div class="carte comp-carte">${cs.map((c) => {
+        const r = c.moy !== null ? SIP.appreciation(c.moy) : null, faits = c.act.filter((x) => x.note !== null).length, R = remedes(c);
+        return `<details class="comp-x"><summary class="comp-ligne"><div><b>${c.code}</b> ${esc(SIP.COMPETENCES[c.code].txt)}<div class="discret">${faits ? `${pluriel(faits, "activité")} sur ${c.act.length}` : "pas encore travaillée"}</div></div>
+          <div class="comp-jauge"><span class="${r ? r.cls : ""}" style="width:${c.moy !== null ? 5 * c.moy : 0}%"></span></div>
+          <div class="num">${c.moy !== null ? tag(c.moy) : "—"}</div></summary>
+          ${R.length ? `<ul class="comp-r">${R.slice(0, 5).map(ligne).join("")}</ul>` : `<p class="comp-r discret">Ce sera pour plus tard dans l'année : la notion n'a pas encore été vue en classe.</p>`}</details>`;
       }).join("")}</div>`).join("")}`;
   }
 

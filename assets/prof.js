@@ -29,11 +29,9 @@
   const note20 = (sc, m) => (m ? (SIP.NOTE_MAX * sc) / m : 0);
   const tagNote = (n) => { const a = SIP.appreciation(n); return `<span class="etiquette ${a.cls}" title="${a.txt}">${SIP.nb(n, 3)}/20</span>`; };
   const nbErreurs = (d) => (d.erreurs !== undefined ? d.erreurs : d.pts < 1 ? 1 : 0);
-  // moyenne /20 par compétence pour une liste d'entraînements
-  function parCompetence(E) {
-    const r = {};
-    E.filter((t) => !HORS_MOYENNE.has(t.type)).forEach((t) => { const m = SIP.module(t.module); if (!m) return; m.competences.forEach((c) => { (r[c] = r[c] || []).push(note20(t.score, t.score_max)); }); });
-    Object.keys(r).forEach((c) => { const v = r[c]; r[c] = { moy: v.reduce((a, b) => a + b, 0) / v.length, n: v.length }; });
+  // note /20 par compétence : la même règle que la page « Mes compétences » de l'élève (contenu/competences.js, SIP.bilanComp)
+  function parCompetence(E, niv) {
+    const r = {}; Object.values(SIP.bilanComp(niv, E)).forEach((x) => { if (x.moy !== null) r[x.code] = { moy: x.moy, n: x.n }; });
     return r;
   }
   const tagPct = (p) => `<span class="etiquette ${p >= 75 ? "ok" : p >= 50 ? "alerte" : "ko"}">${p} %</span>`;
@@ -168,7 +166,7 @@
       const b = p && (SIP.DS_BLANCS || []).find((x) => x.ds === p.ds);
       return (p ? p.notions.map((n) => [n.id, court(n.lab), "projeter le cours", `index.html#/cours/${n.id}/projeter`, n.lab]) : []).concat([flash],
         b ? [["dsb-" + b.id, `${b.ds} blanc`, "le faire moi-même", lienDSB(b), `${b.titre} · aperçu professeur : rien n'est transmis`]] : [],
-        [["sujet-blanc", "Évaluation en classe", "sur papier, un sujet par élève", "entrainements/evaluation.html", "Les mêmes questions que le site, avec d'autres valeurs ; corrigé et comparaison avec les notes en ligne"]]);
+        [["banc", "Banc d'essai", "le banc seul, à montrer", "entrainements/banc-essai.html#treuil/libre", "L'épreuve pratique : changer la charge, lancer la montée, lire la tension et le courant, sans question"], ["sujet-blanc", "Évaluation en classe", "sur papier, un sujet par élève", "entrainements/evaluation.html", "Les mêmes questions que le site, avec d'autres valeurs ; corrigé et comparaison avec les notes en ligne"]]);
     }
     if (niveau === "2SI") return [flash, ["planeur", "Projet planeur", "les ateliers d'idées et 3D", "entrainements/2si-planeur.html"], ["pl-dessin", "Notes et STL", "le planeur de chaque élève", "entrainements/2si-planeur-notes.html"], T.robots, T.tel, T.site];
     if (niveau === "1SI") return [T.robots, T.tel, T.schema, T.site];
@@ -926,13 +924,13 @@
   // ---------------- Grille de compétences de la classe ----------------
   function vueCompetences() {
     if (!niveau) return cadre(`<div class="carte"><p>Choisis une classe pour afficher sa grille de compétences.</p></div>`);
-    const codes = [...new Set(SIP.modulesDu(niveau).flatMap((m) => m.competences))].filter((c) => SIP.COMPETENCES[c]).sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
+    const codes = Object.keys(SIP.bilanComp(niveau, [])).sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
     if (!codes.length) return cadre(`<div class="carte"><p>Les modules de cette classe ne sont pas encore rattachés aux compétences du programme de SI.</p></div>`);
     const liste = elevesFiltres().filter((e) => e.actif !== false);
-    const pcs = liste.map((e) => parCompetence(D.parEleve[e.id].E));
+    const pcs = liste.map((e) => parCompetence(D.parEleve[e.id].E, e.niveau));
     const cell = (v) => v ? `<td class="num">${tagNote(v.moy)}<div class="discret">${v.n}×</div></td>` : `<td class="num discret">—</td>`;
     const classe = codes.map((c) => { const v = pcs.map((p) => p[c]).filter(Boolean); return v.length ? { moy: v.reduce((a, b) => a + b.moy, 0) / v.length, n: v.length } : null; });
-    cadre(`<p class="discret">Moyenne des notes /20 de chaque élève dans les entraînements rattachés à chaque compétence (sous la note : nombre d'entraînements). Survole un code pour son intitulé.</p>
+    cadre(`<p class="discret">Pour chaque compétence, la moyenne des activités faites par l'élève, chacune comptée une fois avec sa meilleure note${niveau === "TSI" ? " : questions de cours, séries du bac, fiches et banc d'essai" : ""} (dessous : le nombre d'essais). Survole un code pour son intitulé.</p>
       <div class="table-defil figee"><table class="fige"><thead><tr><th>Élève</th>${codes.map((c) => `<th class="num" title="${esc(SIP.COMPETENCES[c].dom + " — " + SIP.COMPETENCES[c].txt)}">${c}</th>`).join("")}</tr></thead><tbody>
       ${liste.map((e, i) => `<tr class="cliquable" data-id="${e.id}" title="${esc(e.nom)}"><td><b>${esc(e.nom)}</b></td>${codes.map((c) => cell(pcs[i][c])).join("")}</tr>`).join("")}
       <tr><td><b>Classe</b></td>${classe.map((v) => v ? `<td class="num">${tagNote(v.moy)}<div class="discret">${v.n} él.</div></td>` : `<td class="num discret">—</td>`).join("")}</tr>
@@ -1104,7 +1102,7 @@
     }).join("");
     const seances = x.E.map((t) => {
       const det = Array.isArray(t.details) ? t.details : [];
-      return `<details class="seance"><summary><b>${SIP.fmtDate(t.fait_le, true)}</b> ${esc(t.titre || t.module)} <span class="etiquette">${/^fiche-/.test(t.module) ? "Vérification de fiche" : /^flash-/.test(t.module) ? "Flash" : /^schemas-prof-/.test(t.module) ? "Dépannage (Schéma simu)" : /^schemas-cplt-/.test(t.module) ? "Schéma à compléter (Schéma simu)" : /^schemas-defi-/.test(t.module) ? "Défi (Schéma simu)" : /^schemas-dep-/.test(t.module) ? "Dépannage d'entraînement" : /^schemas-lecture-/.test(t.module) ? "Lecture de schéma" : /^schemas-dim-/.test(t.module) ? "Calcul des câbles (Schéma simu)" : /^dsb-/.test(t.module) ? "DS blanc" : /^prep-/.test(t.module) ? "Préparation du DS" : /^bac-/.test(t.module) ? "Bac SI" : LIB[t.type] || t.type}</span>
+      return `<details class="seance"><summary><b>${SIP.fmtDate(t.fait_le, true)}</b> ${esc(t.titre || t.module)} <span class="etiquette">${/^fiche-/.test(t.module) ? "Vérification de fiche" : /^flash-/.test(t.module) ? "Flash" : /^schemas-prof-/.test(t.module) ? "Dépannage (Schéma simu)" : /^schemas-cplt-/.test(t.module) ? "Schéma à compléter (Schéma simu)" : /^schemas-defi-/.test(t.module) ? "Défi (Schéma simu)" : /^schemas-dep-/.test(t.module) ? "Dépannage d'entraînement" : /^schemas-lecture-/.test(t.module) ? "Lecture de schéma" : /^schemas-dim-/.test(t.module) ? "Calcul des câbles (Schéma simu)" : /^dsb-/.test(t.module) ? "DS blanc" : /^banc-/.test(t.module) ? "Banc d'essai" : /^prep-/.test(t.module) ? "Préparation du DS" : /^bac-/.test(t.module) ? "Bac SI" : LIB[t.type] || t.type}</span>
         ${tagNote(note20(t.score, t.score_max))} ${det.length ? `<span class="discret">${det.reduce((a, d) => a + nbErreurs(d), 0)} erreur(s)</span>` : ""} ${t.duree_s ? `<span class="discret">${Math.round(t.duree_s / 60)} min</span>` : ""}</summary>
         ${det.length ? `<div class="table-defil"><table><thead><tr><th>#</th><th>Question</th><th>Réponse élève</th><th>Attendu</th><th class="num">Points</th></tr></thead><tbody>${det.map((d, k) =>
           `<tr><td>${k + 1}</td><td>${esc(d.q)}</td><td>${esc(d.rep)}${d.essais > 1 ? ` <span class="discret">(${d.essais} essais)</span>` : ""}</td><td>${esc(d.attendu)}</td><td class="num">${d.bareme != null ? `${nbErreurs(d) ? "" : "✓ "}${SIP.nb(d.pts, 3)} / ${SIP.nb(d.bareme, 3)}` : nbErreurs(d) ? `✗ −${SIP.PENALITE * nbErreurs(d)}` : "✓"}</td></tr>`).join("")}</tbody></table></div>` : `<p class="discret">Pas de détail.</p>`}
@@ -1127,7 +1125,7 @@
         <div class="carte"><h3>Lecture des fiches — 60 derniers jours</h3><div class="cal">${cal}</div></div>
         <div class="carte"><h3>Points faibles (erreurs par fiche)</h3>${top.length ? `<ul>${top.map(([f, n]) => `<li>${esc((SIP.FICHES[f] || { titre: f }).titre)} — <b>${n}</b> erreur${n > 1 ? "s" : ""}</li>`).join("")}</ul>` : `<p class="discret">Rien de notable.</p>`}</div>
       </div>
-      ${(() => { const pc = parCompetence(x.E); const cs = Object.keys(pc).sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
+      ${(() => { const pc = parCompetence(x.E, x.e.niveau); const cs = Object.keys(pc).sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
         return cs.length ? `<h2>Compétences</h2><div class="table-defil"><table><thead><tr><th>Compétence</th><th class="num">Entraînements</th><th class="num">Moyenne</th></tr></thead><tbody>${cs.map((c) =>
           `<tr><td><b>${c}</b> ${esc((SIP.COMPETENCES[c] || {}).txt || "")}</td><td class="num">${pc[c].n}</td><td class="num">${tagNote(pc[c].moy)}</td></tr>`).join("")}</tbody></table></div>` : ""; })()}
       <h2>Fiches (${x.F.length})</h2>

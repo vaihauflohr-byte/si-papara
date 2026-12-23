@@ -22,7 +22,7 @@ window.SIP = window.SIP || {};
       <li><b>sciences de l'ingénieur</b>, 2 h 30 environ : elle compte pour <b>la moitié</b> de ta note ;</li>
       <li><b>sciences physiques</b>, 1 h environ : deux exercices indépendants, <b>un quart</b> de ta note.</li>
     </ul></li>
-  <li><b>Épreuve pratique : 1 h</b>, notée sur 20, <b>un quart</b> de ta note : tu valides une performance d'un système par des expériences et des simulations.</li>
+  <li><b>Épreuve pratique : 1 h</b>, notée sur 20, <b>un quart</b> de ta note : tu valides une performance d'un système par des expériences et des simulations. <a href="entrainements/banc-essai.html">T'y entraîner sur le banc d'essai</a>.</li>
   <li>Le sujet de SI s'appuie sur <b>un produit innovant</b> (mobilité, territoire intelligent, santé, conception responsable…). Il évalue deux choses : <b>analyser</b> le produit pour comprendre sa complexité, et <b>modéliser</b> pour prévoir ses performances.</li>
   <li><b>Calculatrice autorisée</b> en mode examen.</li>
 </ul>
