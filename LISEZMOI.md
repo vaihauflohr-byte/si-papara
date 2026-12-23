@@ -1058,6 +1058,7 @@ contenu/illus-tsi.js  les dessins et les indices des « questions de cours » de
 contenu/illus-1si.js  les mêmes pour la Première
 entrainements/2si-defis-papier.html  Seconde : trois défis sans ordinateur, à imprimer (defis-papier/ ; PDF dans telechargements/defis/, faits par outils/defis-papier/pdf.py)
 entrainements/banc-essai.html  Banc d'essai (épreuve pratique de Terminale) : banc/moteur.js, banc/treuil.js… ; contenu/bancs.js : la liste pour les tableaux de bord
+entrainements/tracer.html  À toi de tracer (Terminale) : forces, vitesses et accélérations à tracer sur un dessin ; tracer/figures.js (les dessins), tracer/moteur.js (la vérification)
 entrainements/robots.html  page Robots (MakeCode dans le site) + assets/robots.js + assets/makecode-embed.js (MIT, micro:bit Foundation)
 entrainements/telecommande.html  Télécommande des robots (assets/telecommande.js, code QR : assets/qrcode.js, MIT)
 entrainements/relais.html  Relais des télécommandes, pour l'ordinateur de la salle (assets/relais.js, assets/telecommande-protocole.js, assets/relais-microbit.hex)
@@ -1429,3 +1430,11 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Page « Les cours » des BTS : une seule grille, dans l'ordre des épreuves, avec l'épreuve écrite en bas de chaque carte.
 - `assets/typo.js`, sur tout le site : « I = fraction » passe à la ligne d'un bloc, et un long calcul se coupe avant le signe égal, jamais après. Sur les 92 cours et fiches affichés à 360 px, 56 signes égal finissent encore une ligne (presque tous dans les animations), contre 493 avant.
 - Cours : les programmes placés dans une question « Cherche avec moi » ont le même cadre que dans le texte, et ne débordent plus de l'écran.
+
+**Terminale : « À toi de tracer » (22 décembre 2026, soir)**
+
+- `entrainements/tracer.html` : l'élève trace au doigt ou à la souris les forces, les vitesses et les accélérations d'un dessin, comme sur un document réponse du bac. Le site vérifie, dans cet ordre, le point, la direction (à 7° près), le sens, puis la longueur quand elle compte, et dit laquelle est à revoir.
+- Deux séries de cinq dessins notées sur 20 (`tracer-forces`, `tracer-vitesses`) et seize dessins à faire un par un, sans note : robot à l'arrêt et qui pousse, chariot sur la cale, pirogue suspendue, vérin et barrière, caisse sur une rampe, planeur, potence ; roue qui roule, pale d'éolienne, engrenage, pirogue dans le courant, virage, ballon, bielle et manivelle. Chaque dessin change à chaque tirage (pente, sens, longueurs, gauche ou droite).
+- Barème d'un dessin, sur 4 : forces, 1 point pour le bilan des actions et 3 pour les flèches ; vitesses, 4 points pour les flèches. Juste au deuxième essai : la moitié ; seule la longueur est fausse : un quart. Puis le corrigé, ce qu'il faut retenir et, pour les forces, le polygone fermé (les normes du corrigé sont calculées, la somme est vraiment nulle).
+- Ajouter un dessin : un bloc `FIG.push({…})` dans `entrainements/tracer/figures.js` ; le mode d'emploi est en tête du fichier. Contrôle : `python3 outils/essais/tracer.py` (300 tirages de chaque dessin).
+- Où le trouver : tableau de bord de Terminale, page « S'entraîner », DS 02 et DS 04, bouton « Trace les forces » ou « Trace les vitesses » des fiches de mécanique, espace prof (« En classe »). La liste est dans `contenu/bancs.js` (`SIP.ACTIVITES`) ; les notes comptent dans « Mes compétences » (M7, M12, M13).

@@ -2217,7 +2217,10 @@ function blancCard(){
 function bancCard(){
   return `<section class="card blanc" aria-labelledby="bc-t"><div class="bl-in"><div>${carteTete("banc",`<h2 id="bc-t">Épreuve pratique</h2>
     <p>Un quart de ta note de SI. Sur un banc dessiné, tu prépares tes essais, tu mesures, tu compares à la simulation et tu conclus.</p>`)}</div>
-    <div class="bl-side"><div class="card-act"><a class="btn primary big" href="banc-essai.html">Ouvrir le banc d'essai</a></div></div></div></section>`;
+    <div class="bl-side"><div class="card-act"><a class="btn primary big" href="banc-essai.html">Ouvrir le banc d'essai</a></div></div></div></section>
+  <section class="card blanc" aria-labelledby="tr-t"><div class="bl-in"><div>${carteTete("tracer",`<h2 id="tr-t">À toi de tracer</h2>
+    <p>Forces, vitesses, accélérations : les flèches que le bac te demande de tracer sur le document réponse. Tu traces au doigt, le site vérifie.</p>`)}</div>
+    <div class="bl-side"><div class="card-act"><a class="btn primary big" href="tracer.html">Tracer</a></div></div></div></section>`;
 }
 function stopBlanc(){ if(bl&&bl.timer) clearInterval(bl.timer); bl=null; }
 function startBlanc(lot){

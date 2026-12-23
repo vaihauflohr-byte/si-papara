@@ -143,6 +143,7 @@ details.sequence[open] > summary > span:first-child::before { content: ""; trans
 @media (min-width: 640px) { .image.large { flex-direction: row; } .image.large .image-d { flex: 0 0 40%; height: auto; min-height: 164px; position: relative; } .image.large .image-d .dc { position: absolute; inset: 0; } .image.large .image-t { padding: 20px 24px; justify-content: center; } .image.large .suite { margin-top: 4px; } }
 
 .images-r .image-t { gap: 3px; }
+@media (min-width: 640px) { .images-r:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 639px) { .images-r { gap: 10px; } .images-r .image { flex-direction: row; } .images-r .image-d { flex: 0 0 118px; height: auto; min-height: 112px; position: relative; } .images-r .image-d .dc { position: absolute; inset: 0; } .images-r .image-t { padding: 12px 14px; justify-content: center; } .images-r .image-t b { font-size: 1.25rem; } .images-r .suite { display: none; } }
 
 /* le film d'une série : une case par question */

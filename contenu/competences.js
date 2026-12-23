@@ -75,11 +75,12 @@ SIP.bilanComp = function (niveau, E) {
   if (niveau === "TSI" && SIP.BAC) {
     SIP.BAC.notions.forEach((n) => { if (SIP.COMP_NOTIONS[n.id]) A.push({ genre: "notion", cle: n.id, nom: n.lab, comp: SIP.COMP_NOTIONS[n.id], notion: n }); });
     (SIP.BANCS_ESSAI || []).forEach((b) => A.push({ genre: "banc", cle: b.module, nom: "Banc d'essai : " + b.titre, comp: b.comp, page: b.page }));
+    (SIP.ACTIVITES || []).forEach((b) => A.push({ genre: "banc", cle: b.module, nom: b.titre, comp: b.comp, page: b.page }));
   }
   const par = {}; A.forEach((a) => { a.note = null; a.fois = 0; par[a.genre + ":" + a.cle] = a; });
   (E || []).forEach((t) => {
     if (!t.score_max) return; const m = t.module || "", x = t.type === "externe" && /^(?:bac|fiche|observe)-(.+?)(?:-s\d+)?$/.exec(m);
-    const a = par[t.type === "entrainement" ? "module:" + m : /^banc-/.test(m) && t.type === "externe" ? "banc:" + m : x ? "notion:" + x[1] : ""]; if (!a) return;
+    const a = par[t.type === "entrainement" ? "module:" + m : /^(?:banc|tracer|multi)-/.test(m) && t.type === "externe" ? "banc:" + m : x ? "notion:" + x[1] : ""]; if (!a) return;
     a.fois++; a.note = Math.max(a.note === null ? 0 : a.note, (20 * t.score) / t.score_max);
   });
   const C = {};

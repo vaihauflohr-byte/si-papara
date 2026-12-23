@@ -292,9 +292,10 @@
   // Bancs d'essai (contenu/bancs.js) : la meilleure note, et celui qui prépare un DS, sous les notions de ce DS
   const meilleurBanc = (hist, b) => { const E = hist.filter((h) => h.type === "externe" && (b ? h.module === b.module : /^banc-/.test(h.module || ""))); return E.length ? Math.max(...E.map((h) => sur20(h.score, h.score_max))) : null; };
   function ligneBanc(ds, hist) {
-    const b = (SIP.BANCS_ESSAI || []).find((x) => x.ds === ds); if (!b) return "";
-    const m = meilleurBanc(hist, b);
-    return `<a class="par-essai" href="${b.page}">${SIP.vignette ? SIP.vignette.tete("banc") : ""}<span class="pe-t"><b>Par l'expérience : ${esc(b.titre.replace(/^L/, "l"))}</b><span class="discret">${esc(b.quoi)}</span></span><span class="btn sec${m !== null ? " fait" : ""}">${m !== null ? `✓ Refaire <small>${SIP.nb(m, 3)}/20</small>` : "Ouvrir le banc"}</span></a>`;
+    return (SIP.BANCS_ESSAI || []).concat(SIP.ACTIVITES || []).filter((x) => x.ds === ds).map((b) => {
+      const m = meilleurBanc(hist, b), banc = /^banc-/.test(b.module);
+      return `<a class="par-essai" href="${b.page}">${SIP.vignette ? SIP.vignette.tete(banc ? "banc" : b.image) : ""}<span class="pe-t"><b>${banc ? "Par l'expérience : " + esc(b.titre.replace(/^L/, "l")) : esc(b.titre)}</b><span class="discret">${esc(b.quoi)}</span></span><span class="btn sec${m !== null ? " fait" : ""}">${m !== null ? `✓ Refaire <small>${SIP.nb(m, 3)}/20</small>` : banc ? "Ouvrir le banc" : "Commencer"}</span></a>`;
+    }).join("");
   }
   // Lycée SI (Terminale, Première, Seconde) : la page Robots (entrainements/robots.html), pour programmer le robot
   // Keyestudio, la Maqueen, le Mecanum, le mBot ou le Rover avec MakeCode sans quitter le site (blocs Robot en français, tutoriel sumo)
@@ -303,7 +304,11 @@
     const d = (n) => (SIP.decor ? SIP.decor.scene(n) : ""), m = hist ? meilleurBanc(hist) : null;
     const banc = hist && (SIP.BANCS_ESSAI || []).length ? `<a class="image" href="entrainements/banc-essai.html"><span class="image-d">${d("banc")}</span><span class="image-t"><b>Épreuve pratique</b>
         <span class="discret">Un quart de ta note de SI : mesure sur un banc, compare à la simulation, conclus.${m !== null ? ` Meilleure note : ${SIP.nb(m, 3)}/20.` : ""}</span><span class="suite">Ouvrir le banc d'essai</span></span></a>` : "";
-    return `<div class="images images-r">${banc}<a class="image" href="entrainements/robots.html"><span class="image-d">${d("robots")}</span><span class="image-t"><b>Programmer ton robot</b>
+    // Terminale : « À toi de tracer » (entrainements/tracer.html), les flèches des documents réponses du bac
+    const T = hist ? (SIP.ACTIVITES || []).filter((x) => /^tracer-/.test(x.module)).map((x) => [x.bouton.replace(/^Trace les /, ""), meilleurBanc(hist, x)]).filter((x) => x[1] !== null) : [];
+    const tracer = hist ? `<a class="image" href="entrainements/tracer.html"><span class="image-d">${d("tracer-forces")}</span><span class="image-t"><b>À toi de tracer</b>
+        <span class="discret">Forces, vitesses, accélérations : trace-les au doigt, le site vérifie chaque flèche.${T.length ? ` Meilleure note : ${T.map((x) => `${x[0]} ${SIP.nb(x[1], 3)}/20`).join(", ")}.` : ""}</span><span class="suite">Tracer</span></span></a>` : "";
+    return `<div class="images images-r">${banc}${tracer}<a class="image" href="entrainements/robots.html"><span class="image-d">${d("robots")}</span><span class="image-t"><b>Programmer ton robot</b>
         <span class="discret">Les blocs en français pour ton robot, le tutoriel sumo en cinq missions, le simulateur.</span><span class="suite">Ouvrir l'atelier robots</span></span></a>
       <a class="image" href="entrainements/telecommande.html"><span class="image-d">${d("telecommande")}</span><span class="image-t"><b>Piloter avec ton téléphone</b>
         <span class="discret">Ton robot a le programme Télécommande : touche son nom et conduis.</span><span class="suite">Prendre la télécommande</span></span></a></div>`;
@@ -927,7 +932,7 @@
       <div class="print-tete"><img src="assets/logo-papara.svg" alt="" width="54" height="43"><div><div class="eyebrow">Lycée Tuianu Le Gayic · Papara · Terminale SI · fiche de révision${ds}</div><b>${esc(F.titre)}</b></div></div>
       <div class="fiche-bac-tete${vue(id) ? " a-img" : ""} no-print">
         <div><h1>${esc(F.titre)}</h1><p class="fiche-pour">${pour}</p>${F.sous ? `<p class="discret">${esc(F.sous)}</p>` : ""}</div>${vue(id)}
-        <div class="fiche-bac-actions">${coursBac(id) ? `<a class="btn sec" href="#/cours/${id}">Le cours</a>` : ""}${n && n.enLigne ? `<a class="btn" href="${PAGE_BAC}#n=${id}">S'entraîner sur cette notion</a>` : ""}${anim && SIP.OBSERVE && SIP.OBSERVE.nb(id) ? `<button class="btn sec" type="button" id="go-obs">Observe et réponds <span class="discret">${SIP.OBSERVE.nb(id)} questions</span></button>` : anim ? `<button class="btn sec" type="button" id="go-obs">Comprendre en manipulant</button>` : ""}<button class="btn sec" type="button" id="imp">Imprimer</button></div>
+        <div class="fiche-bac-actions">${coursBac(id) ? `<a class="btn sec" href="#/cours/${id}">Le cours</a>` : ""}${n && n.enLigne ? `<a class="btn" href="${PAGE_BAC}#n=${id}">S'entraîner sur cette notion</a>` : ""}${anim && SIP.OBSERVE && SIP.OBSERVE.nb(id) ? `<button class="btn sec" type="button" id="go-obs">Observe et réponds <span class="discret">${SIP.OBSERVE.nb(id)} questions</span></button>` : anim ? `<button class="btn sec" type="button" id="go-obs">Comprendre en manipulant</button>` : ""}${(SIP.ACTIVITES || []).filter((x) => x.notions.includes(id)).map((x) => `<a class="btn sec" href="${x.page}">${esc(x.bouton)}</a>`).join("")}<button class="btn sec" type="button" id="imp">Imprimer</button></div>
       </div>
       <article class="fiche fiche-bac">${F.html}</article>
       ${anim ? `<details class="sequence anim-pli no-print" id="anim-pli"><summary><span>Comprendre en manipulant</span><span class="discret">${esc(anim.titre)}${SIP.OBSERVE && SIP.OBSERVE.nb(id) ? ` · observe et réponds (${SIP.OBSERVE.nb(id)} questions)` : ""}${SIP.MISSIONS && SIP.MISSIONS.nb(id) ? " · animation et missions à étoiles" : " · animation"}</span></summary>
