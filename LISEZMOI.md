@@ -1058,6 +1058,7 @@ contenu/illus-tsi.js  les dessins et les indices des « questions de cours » de
 contenu/illus-1si.js  les mêmes pour la Première
 entrainements/2si-defis-papier.html  Seconde : trois défis sans ordinateur, à imprimer (defis-papier/ ; PDF dans telechargements/defis/, faits par outils/defis-papier/pdf.py)
 entrainements/banc-essai.html  Banc d'essai (épreuve pratique de Terminale) : banc/moteur.js, banc/treuil.js… ; contenu/bancs.js : la liste pour les tableaux de bord
+entrainements/multiphysique.html  Modèle multiphysique : relier des blocs, simuler, lire les courbes ; multi/calcul.js (le calcul), composants.js (la bibliothèque), editeur.js, panneau.js, courbes.js, modeles.js, missions.js
 entrainements/tracer.html  À toi de tracer (Terminale) : forces, vitesses et accélérations à tracer sur un dessin ; tracer/figures.js (les dessins), tracer/moteur.js (la vérification)
 entrainements/robots.html  page Robots (MakeCode dans le site) + assets/robots.js + assets/makecode-embed.js (MIT, micro:bit Foundation)
 entrainements/telecommande.html  Télécommande des robots (assets/telecommande.js, code QR : assets/qrcode.js, MIT)
@@ -1461,3 +1462,15 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Paquet « cours 2SI » de `assets/charger.js`, chargé à l'ouverture d'un cours ; sommaire `contenu/index-2si.js`, écrit par `node outils/index-bac.js` comme les deux autres.
 - Dans `assets/app.js`, `coursModule(id)` remplace `coursBTS(id)` : un cours lié à un module de questions, BTS ou Seconde.
 - Téléphone et tablette : sur tous les dessins des cours et des fiches, l'icône « agrandir » est maintenant sous le dessin ; elle cachait parfois une valeur en haut à droite.
+
+**Modèle multiphysique, à côté de Schéma simu (22 décembre 2026, soir)**
+
+- `entrainements/multiphysique.html` : l'élève relie une batterie, un hacheur, un moteur, un réducteur, une roue, une masse… puis simule. Quarante-six composants dans neuf rayons (alimenter, moduler, convertir, transmettre, agir, chauffer, pomper, commander, mesurer). On passe d'un atelier à l'autre par la barre d'outils.
+- **Un lien = une puissance** : un effort et un flux (U et I, C et ω, F et v, T et Φ, p et Q). Les deux valeurs s'écrivent sur le lien ; « Puissances » montre où passe la puissance, le panneau de droite dit où elle se perd. Un lien en pointillé porte une information (capteur, consigne, correcteur). Deux domaines ne se relient pas directement : le site dit quel convertisseur il faut.
+- Courbes : un graphe par unité, valeur finale, temps de réponse à 5 %, curseur commun, film, « Garder » pour comparer deux réglages, tableau `.csv`, impression d'un compte rendu (modèle, valeurs, courbes).
+- Quatorze modèles tout prêts (`multi/modeles.js`), dont le robot du cours du DS 07 : le calcul redonne 0,628 m/s, 0,849 A et 0,36 s. Neuf missions notées sur 20 (`multi/missions.js`, modules `multi-<id>`) : premier modèle, robot du cours, erreurs d'unité à trouver, modèle à recaler sur des mesures, cuve et thermostat, boucle de vitesse, autonomie du va'a, pompage au variateur, panneau solaire. Les valeurs changent à chaque tirage ; les réponses attendues sont calculées par le même simulateur.
+- Le calcul (`multi/calcul.js`) : tout le système est résolu ensemble à chaque pas (Newton, différences rétrogrades d'ordre 2). Une simulation prend une dizaine de millisecondes : les courbes suivent le curseur en direct.
+- **Limites, dites aux élèves dans l'aide** : pas de jeu, pas de roue qui glisse, pas de hachage visible (tension moyenne), secteur traité comme une tension constante, rendements constants. Ajouter un composant : une entrée dans `multi/composants.js`, le mode d'emploi est en tête du fichier.
+- Contrôles : `node outils/essais/multi.js` (52 comparaisons à des solutions exactes, et toutes les paires de composants) ; `python3 outils/essais/multi-missions.py` (tirages, barème, un élève imaginaire qui joue chaque mission juste, puis avec des erreurs).
+- Où le trouver : tableaux de bord de Première, Terminale et BTS, DS 06, 07, 10 et 14, boutons des fiches, espace prof (« En classe »), dossier hors ligne. Liens directs : `#modele=robot`, `#mission=robot`, `#missions`.
+- Tableau de bord de Terminale : six tuiles, sur deux rangs ; Schéma simu y est maintenant aussi.

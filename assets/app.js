@@ -308,10 +308,15 @@
     const T = hist ? (SIP.ACTIVITES || []).filter((x) => /^tracer-/.test(x.module)).map((x) => [x.bouton.replace(/^Trace les /, ""), meilleurBanc(hist, x)]).filter((x) => x[1] !== null) : [];
     const tracer = hist ? `<a class="image" href="entrainements/tracer.html"><span class="image-d">${d("tracer-forces")}</span><span class="image-t"><b>À toi de tracer</b>
         <span class="discret">Forces, vitesses, accélérations : trace-les au doigt, le site vérifie chaque flèche.${T.length ? ` Meilleure note : ${T.map((x) => `${x[0]} ${SIP.nb(x[1], 3)}/20`).join(", ")}.` : ""}</span><span class="suite">Tracer</span></span></a>` : "";
-    return `<div class="images images-r">${banc}${tracer}<a class="image" href="entrainements/robots.html"><span class="image-d">${d("robots")}</span><span class="image-t"><b>Programmer ton robot</b>
+    // le modèle multiphysique (entrainements/multiphysique.html) : Première et Terminale ; Schéma simu à côté, en Terminale
+    const niv = (SIP.session.get() || {}).niveau, multi = niv === "2SI" ? "" : `<a class="image" href="entrainements/multiphysique.html"><span class="image-d">${d("multi")}</span><span class="image-t"><b>Modèle multiphysique</b>
+        <span class="discret">Batterie, moteur, réducteur, roue : relie les blocs, simule, lis les courbes.${hist ? " Neuf missions notées." : ""}</span><span class="suite">Ouvrir l'atelier</span></span></a>`;
+    const schema = hist ? `<a class="image" href="entrainements/schemas.html"><span class="image-d">${d("schema")}</span><span class="image-t"><b>Schéma simu</b>
+        <span class="discret">Dessine un circuit avec les symboles normalisés, puis mets-le sous tension.</span><span class="suite">Ouvrir l'atelier</span></span></a>` : "";
+    return `<div class="images images-r">${banc}${tracer}${multi}<a class="image" href="entrainements/robots.html"><span class="image-d">${d("robots")}</span><span class="image-t"><b>Programmer ton robot</b>
         <span class="discret">Les blocs en français pour ton robot, le tutoriel sumo en cinq missions, le simulateur.</span><span class="suite">Ouvrir l'atelier robots</span></span></a>
       <a class="image" href="entrainements/telecommande.html"><span class="image-d">${d("telecommande")}</span><span class="image-t"><b>Piloter avec ton téléphone</b>
-        <span class="discret">Ton robot a le programme Télécommande : touche son nom et conduis.</span><span class="suite">Prendre la télécommande</span></span></a></div>`;
+        <span class="discret">Ton robot a le programme Télécommande : touche son nom et conduis.</span><span class="suite">Prendre la télécommande</span></span></a>${schema}</div>`;
   }
 
   // Seconde : les deux défis d'une séance (entrainements/2si-defis.html, 22 décembre) et les trois défis sans ordinateur (2si-defis-papier.html), un par champ du programme
@@ -375,7 +380,10 @@
     const n = defisSchemas(s, hist), tot = +localStorage.getItem("schemas:nbdefis") || 48;
     h += `<div class="images"><a class="image large" href="entrainements/schemas.html"><span class="image-d">${SIP.decor ? SIP.decor.scene("schema") : ""}</span><span class="image-t"><b>Schéma simu</b>
         <span class="discret">Dessine un schéma de commande ou de puissance, câble l'automate, puis appuie sur Simuler. Il sert pour toutes tes épreuves : exemples, défis notés et dépannages.</span>
-        <span class="suite">${n ? `${n} défi${n > 1 ? "s" : ""} réussi${n > 1 ? "s" : ""} sur ${tot} : continuer` : "Ouvrir l'atelier"}</span></span></a></div>
+        <span class="suite">${n ? `${n} défi${n > 1 ? "s" : ""} réussi${n > 1 ? "s" : ""} sur ${tot} : continuer` : "Ouvrir l'atelier"}</span></span></a>
+        <a class="image large" href="entrainements/multiphysique.html"><span class="image-d">${SIP.decor ? SIP.decor.scene("multi") : ""}</span><span class="image-t"><b>Modèle multiphysique</b>
+        <span class="discret">Du réseau à la pompe, du panneau à la batterie, du moteur à la charge : relie les blocs, simule, lis les puissances et les courbes. Des missions notées.</span>
+        <span class="suite">Ouvrir l'atelier</span></span></a></div>
       <div class="h2-lien"><h2>Tes épreuves <span class="discret">${bts2 ? "BTS 2" : "BTS 1"}, option ${opt}</span></h2>${idsCoursBTS().length ? `<a href="#/cours">Tous les cours</a>` : ""}</div>`;
     const reussies = (ms) => ms.filter((m) => hist.some((x) => x.module === m.id && sur20(x.score, x.score_max) >= 16)).length;
     let regle = true;                                      // la règle des séries se dit une fois, au premier bloc
@@ -1107,7 +1115,7 @@
         </div>
         ${C.objectifs ? `<div class="carte cours-obj"><h2>Ce que tu dois savoir faire${mod ? "" : " au DS"}</h2><ul>${C.objectifs.map((o) => `<li>${o}</li>`).join("")}</ul></div>` : ""}
         <article class="cours">${ecrans}</article>
-        <div class="carte cours-fin"><b>Et maintenant ?</b> ${mod ? (connecte ? `Fais <a href="#/module/${id}">les questions de ce cours</a> : les valeurs changent à chaque essai.` : `Connecte-toi, puis fais les questions de ce cours.`) : (F ? `Relis <a href="#/fiche/${id}">la fiche</a> (une page, à garder), puis ` : "Puis ") + (n && n.enLigne ? `<a href="${PAGE_BAC}#n=${id}">entraîne-toi</a> : les valeurs changent à chaque essai.` : "entraîne-toi.")}</div>
+        <div class="carte cours-fin"><b>Et maintenant ?</b> ${mod ? (connecte ? `Fais <a href="#/module/${id}">les questions de ce cours</a> : les valeurs changent à chaque essai.` : `Connecte-toi, puis fais les questions de ce cours.`) : (F ? `Relis <a href="#/fiche/${id}">la fiche</a> (une page, à garder), puis ` : "Puis ") + (n && n.enLigne ? `<a href="${PAGE_BAC}#n=${id}">entraîne-toi</a> : les valeurs changent à chaque essai.` : "entraîne-toi.")}${mod ? "" : (SIP.ACTIVITES || []).filter((x) => x.notions.includes(id)).map((x) => ` À faire aussi : <a href="${x.page}">${esc(x.titre)}</a>.`).join("")}</div>
         <p class="pied no-print">${connecte ? `<a href="#/tableau">← Tableau de bord</a> · ` : `<a href="#/">← Accueil</a> · `}<a href="#/cours${connecte ? "" : bts ? "/bts" + bts : sec ? "/2si" : ""}">Tous les cours</a></p>`;
       document.getElementById("imp").onclick = () => window.print();
     }

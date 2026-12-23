@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script src="../assets/theme.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Modèle multiphysique · construire et simuler une chaîne de puissance</title>
+<meta name="description" content="Construire un modèle multiphysique avec des composants d'une bibliothèque (batterie, moteur, réducteur, roue, masse, chauffage, pompe, capteurs, correcteur), le régler, le simuler et lire ses courbes. Modèles tout prêts et missions notées.">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../assets/icones/apple-touch-icon.png">
+<meta name="theme-color" content="#1d3f7a">
+<link rel="icon" href="../assets/logo-papara.svg">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<link rel="stylesheet" href="multi/multi.css">
+</head>
+<body class="mp-app">
+<header class="haut"><div class="haut-in">
+  <a class="logo" href="../index.html#/tableau"><img class="logo-img" src="../assets/logo-papara.svg" alt="Lycée Tuianu Le Gayic, Papara" width="60" height="48"><span class="logo-txt"><span class="logo-ey">Lycée Tuianu Le Gayic · Papara</span><span class="logo-nom">Modèle <em>multiphysique</em></span></span></a>
+  <div class="qui" data-garde><span class="q-long discret" id="mp-qui"></span><a href="../index.html#/tableau">Mon espace</a></div>
+</div></header>
+<script src="../assets/menu.js" data-bas="non"></script>
+
+<nav class="mp-barre" aria-label="Outils">
+  <div class="mp-seg" role="group" aria-label="Atelier"><a href="schemas.html">Schéma<span> électrique</span></a><a href="multiphysique.html" aria-current="page">Multiphysique</a></div>
+  <span class="mp-sep"></span>
+  <button class="mp-b" type="button" data-o="fichier" title="Nouveau, enregistrer, ouvrir, imprimer"><svg viewBox="0 0 24 24"><path d="M4 6.5h6l2 2.5h8v9.5H4z"/></svg><span>Fichier</span></button>
+  <button class="mp-b" type="button" data-o="modeles" title="Ouvrir un modèle tout prêt"><svg viewBox="0 0 24 24"><path d="M5 4.5h10l4 4v11H5z"/><path d="M8.5 12h7M8.5 15.5h7M8.5 8.5h4"/></svg><span>Modèles</span></button>
+  <button class="mp-b" type="button" data-o="missions" title="Des missions guidées et notées"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r=".9" fill="currentColor"/></svg><span>Missions</span></button>
+  <span class="mp-sep"></span>
+  <button class="mp-b" type="button" data-o="suppr" title="Supprimer (Suppr)"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/></svg><span>Supprimer</span></button>
+  <button class="mp-b" type="button" data-o="annuler" title="Annuler (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4.5 9.5 9 5"/><path d="M5 9.5h9a5.5 5.5 0 010 11h-3"/></svg><span>Annuler</span></button>
+  <button class="mp-b" type="button" data-o="refaire" title="Rétablir (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="M15 14l4.5-4.5L15 5"/><path d="M19 9.5h-9a5.5 5.5 0 000 11h3"/></svg><span>Rétablir</span></button>
+  <span class="mp-sep ordi"></span>
+  <button class="mp-b ordi" type="button" data-o="moins" title="Dézoomer"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20M7.5 10.5h6"/></svg><span>Dézoomer</span></button>
+  <span class="mp-zoom ordi" id="mp-zoom">100 %</span>
+  <button class="mp-b ordi" type="button" data-o="plus" title="Zoomer"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20M7.5 10.5h6M10.5 7.5v6"/></svg><span>Zoomer</span></button>
+  <button class="mp-b" type="button" data-o="tout" title="Voir tout le modèle"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Tout voir</span></button>
+  <button class="mp-b" type="button" data-o="puiss" aria-pressed="false" title="Montrer la puissance qui passe dans chaque lien"><svg viewBox="0 0 24 24"><path d="M3 8c6 0 8 1 18 1M3 16c6 0 8-1 18-1"/><path d="M3 12h13m-4-3.500l4 3.500-4 3.500"/></svg><span>Puissances</span></button>
+  <span class="mp-esp"></span>
+  <button class="mp-b simuler" type="button" id="mp-simu" title="Lancer ou arrêter la simulation"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg><span>Simuler</span></button>
+  <button class="mp-b" type="button" data-o="aide" title="Comment ça marche"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 114.2 1.8c-.9.8-1.8 1.3-1.8 2.6"/><circle cx="12" cy="17" r=".8" fill="currentColor"/></svg><span>Aide</span></button>
+</nav>
+
+<div class="mp-corps">
+  <aside class="mp-gauche" aria-label="Composants et mission">
+    <div class="mp-ongs" role="tablist" hidden><button type="button" role="tab" data-ong="mission" aria-selected="false">Mission</button><button type="button" role="tab" data-ong="pal" aria-selected="true">Composants</button></div>
+    <div id="mp-mis"></div>
+    <div id="mp-pal"></div>
+  </aside>
+  <main class="mp-vue">
+    <svg id="mp-svg" tabindex="0" role="application" aria-label="La feuille du modèle"><defs><pattern id="mp-pts" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1.200" cy="1.200" r="1.200" class="pts"/></pattern></defs><rect width="100%" height="100%" fill="url(#mp-pts)"/><g id="mp-feuille"></g></svg>
+    <div id="mp-vide" class="mp-vide"><b>La feuille est vide.</b><p>Pose une batterie, puis touche le <b>+</b> à côté d'elle. Ou pars d'un modèle tout prêt :</p><p class="rang"><button type="button" class="btn" data-o="modeles">Modèles</button> <button type="button" class="btn" data-o="missions">Missions</button> <button type="button" class="btn sec" data-o="aide">Comment ça marche</button></p></div>
+    <div id="mp-dit" class="mp-dit" hidden role="status"></div>
+  </main>
+  <aside class="mp-droite" id="mp-pan" aria-label="Réglages et mesures"></aside>
+  <section class="mp-courbes" id="mp-courbes" hidden aria-label="Les courbes">
+    <div class="co-b"><button type="button" id="co-j" class="co-j" aria-label="Voir le film"><svg viewBox="0 0 24 24"><path class="lec" d="M7 4.500v15l12-7.500z"/><path class="pau" d="M7 5h4v14H7zM14 5h4v14h-4z"/></svg></button><input type="range" id="co-t" min="0" max="100" value="100" aria-label="Instant montré"><output id="co-ti"></output><button type="button" class="co-o" id="co-ga" title="Laisser ces courbes en gris pour comparer">Garder</button><button type="button" class="co-o" id="co-av" hidden>Enlever les grises</button><button type="button" class="co-o" id="co-csv" title="Les valeurs, pour un tableur">Tableau (.csv)</button><button type="button" class="co-o" id="co-gr" title="Agrandir ou réduire les courbes">Agrandir</button></div>
+    <div class="co-g" id="co-g"></div>
+  </section>
+</div>
+<nav class="mp-tel" aria-label="Sur téléphone"><button type="button" data-tel="mission">Mission</button><button type="button" data-tel="pal">Composants</button><button type="button" data-tel="pan">Réglages</button><button type="button" class="tel-simu" id="mp-simu2"><svg viewBox="0 0 24 24"><path d="M7 4.500v15l12-7.500z"/></svg><span>Simuler</span></button></nav>
+<dialog id="mp-fen"></dialog>
+<div id="mp-print"></div>
+<noscript><p style="padding:20px">L'atelier a besoin de JavaScript.</p></noscript>
+
+<script src="../config.js" onerror="void 0"></script>
+<script>
+  if (window.SIP_CONFIG && SIP_CONFIG.supabaseUrl && SIP_CONFIG.supabaseAnonKey)
+    document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');
+</script>
+<script src="../assets/backend.js" onerror="void 0"></script>
+<script src="../assets/appli.js" onerror="void 0"></script>
+<script src="banc/outils.js"></script>
+<script src="multi/calcul.js"></script>
+<script src="multi/composants.js"></script>
+<script src="multi/editeur.js"></script>
+<script src="multi/panneau.js"></script>
+<script src="multi/courbes.js"></script>
+<script src="multi/modeles.js"></script>
+<script src="multi/missions.js"></script>
+<script src="multi/depart.js"></script>
+</body>
+</html>

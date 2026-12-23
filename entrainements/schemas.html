@@ -32,6 +32,7 @@ body.sc-app{display:flex;flex-direction:column;height:100vh;height:100dvh;overfl
 /* barre d'outils */
 .sc-barre{flex:none;display:flex;align-items:center;gap:3px;padding:5px 8px;background:var(--paper);border-bottom:1px solid var(--rule);overflow-x:auto;scrollbar-width:thin}
 .sc-b{appearance:none;font:inherit;font-size:.74rem;line-height:1.1;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:50px;height:46px;padding:3px 6px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap;flex:none}
+.sc-lien{text-decoration:none}
 .sc-b svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .sc-b:hover{background:var(--paper-2);border-color:var(--rule)}
 .sc-b[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
@@ -1755,6 +1756,7 @@ text.ma-alerte{fill:var(--bad)}
   <button class="sc-b" type="button" data-a="fichier" title="Nouveau, ouvrir, enregistrer, exporter, imprimer"><svg viewBox="0 0 24 24"><path d="M4 6.5h6l2 2.5h8v9.5H4z"/></svg><span>Fichier</span></button>
   <button class="sc-b" type="button" data-a="exemples" title="Ouvrir un schéma tout fait"><svg viewBox="0 0 24 24"><path d="M5 4.5h10l4 4v11H5z"/><path d="M8.5 12h7M8.5 15.5h7M8.5 8.5h4"/></svg><span>Exemples</span></button>
   <button class="sc-b" type="button" data-a="defis" title="Exercices vérifiés automatiquement"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r=".9" fill="currentColor"/></svg><span>Défis</span></button>
+  <a class="sc-b sc-lien" href="multiphysique.html" title="L'autre atelier : relier une batterie, un moteur, un réducteur, une roue, puis simuler"><svg viewBox="0 0 24 24"><rect x="2.500" y="7" width="6.500" height="6" rx="1.300"/><rect x="15" y="7" width="6.500" height="6" rx="1.300"/><path d="M9 10h6"/><path d="M4 20c4-3.500 7-4 16-4"/></svg><span>Multiphysique</span></a>
   <span class="sc-sep"></span>
   <button class="sc-b" type="button" data-o="fleche" aria-pressed="true" title="Choisir et déplacer (V)"><svg viewBox="0 0 24 24"><path d="M6 3.5l12 8.2-5.4 1.2 3.2 6.2-2.4 1.2-3.2-6.2L6 18z"/></svg><span>Choisir</span></button>
   <button class="sc-b" type="button" data-o="fil" aria-pressed="false" title="Tracer des fils (F)"><svg viewBox="0 0 24 24"><path d="M4 18h6V6h10"/><circle cx="4" cy="18" r="1.8" fill="currentColor"/><circle cx="20" cy="6" r="1.8" fill="currentColor"/></svg><span>Fil</span></button>

@@ -12,7 +12,7 @@
   .hl-tete img{height:64px;width:auto}
   .hl h1{font-family:"Barlow Condensed","IBM Plex Sans",sans-serif;font-weight:700;font-size:2.1rem;line-height:1.1;margin:0;color:#1d3f7a}
   .hl-sous{margin:2px 0 0;font-size:1.02rem}
-  .hl-tuiles{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0}
+  .hl-tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;margin:22px 0}
   .hl-tuile{display:block;background:#fff;border:2px solid #c9d6e8;border-top:6px solid #1d3f7a;border-radius:12px;padding:18px 18px 16px;text-decoration:none;color:inherit;transition:transform .12s,box-shadow .12s}
   .hl-tuile:hover,.hl-tuile:focus-visible{transform:translateY(-2px);box-shadow:0 8px 22px rgba(29,63,122,.18);outline:none}
   .hl-tuile svg{width:100%;height:auto;max-height:150px;display:block;margin-bottom:10px}
@@ -42,7 +42,7 @@
       <p class="hl-sous">Ce dossier marche tout seul sur l'ordinateur : pas de réseau, rien à installer.</p>
     </div>
   </div>
-  <p class="hl-avis" id="hl-avis" hidden><b>Cette partie du site a besoin d'internet</b> : ton compte, les séries, le tableau de bord. Va sur <b>si.ka-ilei.com</b> quand tu as du réseau. Ici, tu as les deux ateliers.</p>
+  <p class="hl-avis" id="hl-avis" hidden><b>Cette partie du site a besoin d'internet</b> : ton compte, les séries, le tableau de bord. Va sur <b>si.ka-ilei.com</b> quand tu as du réseau. Ici, tu as les trois ateliers.</p>
 
   <div class="hl-tuiles">
     <a class="hl-tuile" id="hl-3d" href="entrainements/2si-planeur.html#cao">
@@ -81,6 +81,20 @@
       <p class="hl-comme">Comme Schemaplic et CADe SIMU.</p>
       <span class="hl-ouvrir">Ouvrir Schéma simu</span>
     </a>
+    <a class="hl-tuile" id="hl-multi" href="entrainements/multiphysique.html">
+      <svg viewBox="0 0 320 150" role="img" aria-label="Une batterie, un moteur et une roue reliés, et une courbe de vitesse">
+        <path d="M84 40H122" stroke="#c58200" stroke-width="7"/><path d="M84 40H122" stroke="#fff" stroke-width="2.400"/><path d="M198 40H236" stroke="#5b3fc4" stroke-width="6"/>
+        <g fill="#fff" stroke="#15202b" stroke-width="2"><rect x="16" y="14" width="68" height="52" rx="8"/><rect x="126" y="14" width="68" height="52" rx="8"/><rect x="236" y="14" width="68" height="52" rx="8"/></g>
+        <rect x="30" y="29" width="36" height="22" rx="3" fill="#f6c453" stroke="#15202b" stroke-width="2"/><rect x="66" y="35" width="5" height="10" fill="#15202b"/><path d="M36 40h9M40.500 35.500v9M52 40h8" stroke="#15202b" stroke-width="2.400"/>
+        <rect x="140" y="28" width="30" height="24" rx="5" fill="#2fa3b0" stroke="#15202b" stroke-width="2"/><path d="M148 28v24M155 28v24M162 28v24" stroke="#15202b"/><rect x="170" y="36" width="12" height="8" fill="#c9d5de" stroke="#15202b" stroke-width="2"/>
+        <circle cx="270" cy="40" r="17" fill="#15202b"/><circle cx="270" cy="40" r="11" fill="#ef9a3c"/><path d="M270 29v22M260.500 34.500l19 11M260.500 45.500l19 -11" stroke="#15202b" stroke-width="1.600"/>
+        <path d="M30 80V138H300" fill="none" stroke="#15202b" stroke-width="2"/><path d="M30 138C62 100 104 92 160 92H296" fill="none" stroke="#257de0" stroke-width="3.500"/>
+      </svg>
+      <h2>Modèle multiphysique</h2>
+      <p>Relier une batterie, un moteur, un réducteur, une roue, puis simuler.</p>
+      <p class="hl-comme">Comme Simscape.</p>
+      <span class="hl-ouvrir">Ouvrir le modèle</span>
+    </a>
   </div>
 
   <section class="hl-bloc">
@@ -104,8 +118,8 @@
   // index.html est une copie de cette page : on y arrive par les liens des ateliers vers le site (« Me connecter », « Aller à la série »)
   if (/(^|\/)index\.html$/.test(location.pathname)) document.getElementById("hl-avis").hidden = false;
   function dire(t, non) { etat.textContent = t; etat.className = "hl-etat" + (non ? " non" : ""); }
-  // le travail des deux ateliers : les clés « sip_ » (atelier 3D) et « schemas » (atelier schémas) de ce navigateur, sauf la connexion au site
-  function mienne(k) { return /^(sip_|schemas[-:])/.test(k) && k !== "sip_session"; }
+  // le travail des trois ateliers : les clés « sip_ » (atelier 3D), « schemas » (atelier schémas) et « sip-multi » (modèle multiphysique) de ce navigateur, sauf la connexion au site
+  function mienne(k) { return /^(sip_|sip-multi:|schemas[-:])/.test(k) && k !== "sip_session"; }
   function cles() { var L = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (mienne(k)) L.push(k); } return L.sort(); }
   document.getElementById("hl-garder").onclick = function () {
     var K; try { K = cles(); } catch (e) { return dire("Ce navigateur ne garde rien en mémoire ici : impossible d'enregistrer.", true); }

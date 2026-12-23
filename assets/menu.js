@@ -31,7 +31,7 @@ window.SIP = window.SIP || {};
     BTS2: [ACCUEIL, [E + "bts-e4.html#/", "e4", "Épreuve E4"], SIMU, [E + "bts-projets.html#/", "projet", "Mon projet"], NOTES]
   };
   // la page où l'on est → l'entrée allumée
-  const PAGES = { "bac-si": E + "bac-si.html", "ds-blanc": "index.html#/ds", "banc-essai": E + "bac-si.html", tracer: E + "bac-si.html", robots: E + "robots.html", relais: E + "robots.html", telecommande: E + "robots.html", "2si-planeur": E + "2si-planeur.html#continuer", "bts-e4": E + "bts-e4.html#/", "bts-u4-atelier": E + "bts-e4.html#/", "bts-projets": E + "bts-projets.html#/", schemas: E + "schemas.html" };
+  const PAGES = { "bac-si": E + "bac-si.html", "ds-blanc": "index.html#/ds", "banc-essai": E + "bac-si.html", tracer: E + "bac-si.html", robots: E + "robots.html", relais: E + "robots.html", telecommande: E + "robots.html", "2si-planeur": E + "2si-planeur.html#continuer", "bts-e4": E + "bts-e4.html#/", "bts-u4-atelier": E + "bts-e4.html#/", "bts-projets": E + "bts-projets.html#/", schemas: E + "schemas.html", multiphysique: E + "schemas.html" };
   const fichier = (location.pathname.split("/").pop() || "index.html").replace(/\.html$/, ""), INDEX = fichier === "index";
   const classe = (n) => (/^BTS1/.test(n || "") ? "BTS1" : /^BTS2/.test(n || "") ? "BTS2" : n || "");
   const html = (niveau, ici) => (MENU[classe(niveau)] || []).map(([h, ic, nom]) => `<a href="${INDEX && h.indexOf("index.html") === 0 ? h.slice(10) : RACINE + h}"${h === ici ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[ic]}</svg><span>${nom}</span></a>`).join("");

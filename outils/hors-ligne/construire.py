@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SI Papara — fabrique le dossier « ateliers hors ligne » : l'atelier 3D et l'atelier schémas, utilisables sur un
+"""SI Papara — fabrique le dossier « ateliers hors ligne » : l'atelier 3D, l'atelier schémas et le modèle multiphysique, utilisables sur un
 ordinateur sans internet, en ouvrant OUVRIR-ICI.html (double-clic, adresse file://), sans rien installer.
 
     python3 outils/hors-ligne/construire.py            → telechargements/si-papara-ateliers-hors-ligne.zip
@@ -29,9 +29,9 @@ def lire(chemin, binaire=False):
 
 def sources():
     """Les fichiers du site copiés tels quels (chemins relatifs à la racine)."""
-    L = ["assets/style.css", "assets/theme.css", "assets/theme.js", "assets/menu.js", "assets/logo-papara.svg", "entrainements/schemas.html", "entrainements/2si-planeur.html",
+    L = ["assets/style.css", "assets/theme.css", "assets/theme.js", "assets/menu.js", "assets/logo-papara.svg", "entrainements/schemas.html", "entrainements/2si-planeur.html", "entrainements/multiphysique.html", "entrainements/banc/outils.js",
          "entrainements/2si-planeur/manifold/LICENSE"]
-    for d, ext in (("assets/fonts", (".woff2",)), ("entrainements/schemas", (".js",)), ("entrainements/2si-planeur", (".js", ".stl", ".png")),
+    for d, ext in (("assets/fonts", (".woff2",)), ("entrainements/schemas", (".js",)), ("entrainements/multi", (".js", ".css")), ("entrainements/2si-planeur", (".js", ".stl", ".png")),
                    ("entrainements/2si-planeur/img", (".webp", ".png", ".jpg", ".svg"))):
         for n in sorted(os.listdir(os.path.join(RACINE, d))):
             if n.endswith(ext) and os.path.isfile(os.path.join(RACINE, d, n)):
@@ -72,6 +72,7 @@ def fichiers():
         F[c] = lire(c, True)
     F["entrainements/schemas.html"] = page("entrainements/schemas.html", ["../assets/hors-ligne.js", "../assets/logo-papara.js"]).encode()
     F["entrainements/2si-planeur.html"] = page("entrainements/2si-planeur.html", ["../assets/hors-ligne.js"]).encode()
+    F["entrainements/multiphysique.html"] = page("entrainements/multiphysique.html", ["../assets/hors-ligne.js"]).encode()
     F["entrainements/2si-planeur/manifold/manifold-local.js"] = manifold_local().encode()
     logo = lire("assets/logo-papara.svg", True)
     F["assets/logo-papara.js"] = ('/* le logo du lycée, en texte (pas de fetch possible sur file://) */\nwindow.SIP_LOGO_PAPARA = "data:image/svg+xml;base64,%s";\n' % base64.b64encode(logo).decode()).encode()
@@ -87,7 +88,7 @@ def fichiers():
     F["index.html"] = accueil.encode()
     F["LISEZMOI.txt"] = ("SI Papara - les ateliers, sans internet\r\n=======================================\r\n\r\n"
                          "1. Garde tous les fichiers de ce dossier ensemble.\r\n2. Double-clique sur OUVRIR-ICI.html (Chrome ou Edge).\r\n"
-                         "3. Choisis l'atelier 3D (comme Onshape) ou l'atelier schemas (comme Schemaplic et CADe SIMU).\r\n\r\n"
+                         "3. Choisis l'atelier 3D (comme Onshape), l'atelier schemas (comme Schemaplic et CADe SIMU)\r\n   ou le modele multiphysique (comme Simscape).\r\n\r\n"
                          "Le travail reste sur cet ordinateur. Il n'est pas envoye au professeur.\r\n"
                          "Pour le garder ou le donner : page d'accueil, bouton << Enregistrer mon travail dans un fichier >>.\r\n\r\n"
                          "Le site complet (compte, notes, series) : https://si.ka-ilei.com\r\nVersion du %s (empreinte %s).\r\n" % (DATE, empreinte)).encode("utf-8")
