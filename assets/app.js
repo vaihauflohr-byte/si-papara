@@ -253,7 +253,7 @@
       ${L("#/fiches", "Fiches du jour", actives ? (sr > 1 ? `${sr} jours de suite` : "deux minutes, de tête") : "elles arrivent après un entraînement", actives ? (aLire ? `${aLire} à lire` : "lues") : "", aLire ? "alerte" : "ok")}
       ${L("#/hebdo", "Révision de la semaine", "un mélange de toutes tes fiches", ETAT.hebdo_fait ? "faite" : fs.length ? "à faire" : "", ETAT.hebdo_fait ? "ok" : "alerte")}
       ${L("#/mes-fiches", "Mes fiches", `${actives} en cours, ${ancrees} ancrée${ancrees > 1 ? "s" : ""}`, String(actives + ancrees))}
-      ${modules.some((m) => m.competences.length) ? ((n) => L("#/competences", "Mes compétences", "où j'en suis, et quoi refaire", n ? `${n} fragile${n > 1 ? "s" : ""}` : "", "alerte"))(Object.values(SIP.bilanComp(SIP.session.get().niveau, hist)).filter((c) => c.moy !== null && c.moy < 12).length) : ""}
+      ${aComp(SIP.session.get().niveau) ? ((n) => L("#/competences", "Mes compétences", "où j'en suis, et quoi refaire", n ? `${n} fragile${n > 1 ? "s" : ""}` : "", "alerte"))(Object.values(SIP.bilanComp(SIP.session.get().niveau, hist)).filter((c) => c.moy !== null && c.moy < 12).length) : ""}
     </ul></div>`;
   }
 
@@ -384,7 +384,7 @@
         <a class="image large" href="entrainements/multiphysique.html"><span class="image-d">${SIP.decor ? SIP.decor.scene("multi") : ""}</span><span class="image-t"><b>Modèle multiphysique</b>
         <span class="discret">Du réseau à la pompe, du moteur à la charge : relie les blocs, simule, lis les courbes. Missions notées.</span>
         <span class="suite">Ouvrir l'atelier</span></span></a></div>
-      <div class="h2-lien"><h2>Tes épreuves <span class="discret">${bts2 ? "BTS 2" : "BTS 1"}, option ${opt}</span></h2>${idsCoursBTS().length ? `<a href="#/cours">Tous les cours</a>` : ""}</div>`;
+      <div class="h2-lien"><h2>Tes épreuves <span class="discret">${bts2 ? "BTS 2" : "BTS 1"}, option ${opt}</span></h2><span class="h2-liens"><a href="#/competences">Mes compétences</a>${idsCoursBTS().length ? `<a href="#/cours">Tous les cours</a>` : ""}</span></div>`;
     const reussies = (ms) => ms.filter((m) => hist.some((x) => x.module === m.id && sur20(x.score, x.score_max) >= 16)).length;
     let regle = true;                                      // la règle des séries se dit une fois, au premier bloc
     UNITES_BTS.forEach((U) => {
@@ -924,7 +924,7 @@
       <div class="print-tete"><img src="assets/logo-papara.svg" alt="" width="54" height="43"><div><div class="eyebrow">Lycée Tuianu Le Gayic · Papara · Terminale SI</div><b>${esc(M.titre)}</b></div></div>
       <h1>${esc(M.titre)}</h1><p class="discret">${esc(M.intro)}</p>
       <nav class="sommaire no-print" aria-label="Fiches">${M.fiches.map((f, i) => `<button class="btn sec" type="button" data-go="${f.id}">${i + 1}. ${esc(f.titre)}</button>`).join("")}</nav>
-      ${M.fiches.map((f, i) => `<section class="fiche methode" id="m-${f.id}"><div class="fiche-tete"><div class="fiche-titre">${i + 1}. ${esc(f.titre)}</div></div>${f.html}</section>`).join("")}
+      ${M.fiches.map((f, i) => `<section class="fiche methode" id="m-${f.id}"><div class="fiche-tete"><div class="fiche-titre">${i + 1}. ${esc(f.titre)}</div></div>${f.img ? `<figure class="me-img">${f.img}</figure>` : ""}${f.html}</section>`).join("")}
       <p class="pied no-print"><a href="#/tableau">← Tableau de bord</a> · <button class="btn-lien" type="button" id="imp">Imprimer les fiches</button></p>`;
     $app.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => document.getElementById("m-" + b.dataset.go).scrollIntoView({ behavior: "smooth", block: "start" })));
     document.getElementById("imp").onclick = () => window.print();
@@ -1368,36 +1368,45 @@
   // Le calcul est dans contenu/competences.js (SIP.bilanComp) : la meilleure note de chaque activité, puis la moyenne.
   // Toucher une compétence ouvre ce qui la travaille, le plus fragile d'abord. En Terminale, une notion n'est proposée
   // qu'une fois vue en classe (ou si elle est au prochain DS).
+  // les deux gardes servent quelques minutes, juste après une mise en ligne : le navigateur peut avoir gardé l'ancien contenu/competences.js
+  const aComp = (n) => (SIP.aCompetences ? SIP.aCompetences(n) : SIP.modulesDu(n).some((m) => (m.competences || []).length));
   async function vueCompetences() {
     await chargerEtat();
-    const s = SIP.session.get(), C = SIP.bilanComp(s.niveau, ETAT.historique || []), L = Object.values(C), tsi = s.niveau === "TSI" && SIP.BAC;
+    const s = SIP.session.get(), bts = /^BTS/.test(s.niveau); if (!aComp(s.niveau) || (bts && !SIP.dicoComp)) { location.replace("#/tableau"); return; }
+    const dico = SIP.dicoComp ? SIP.dicoComp(s.niveau) : SIP.COMPETENCES, C = SIP.bilanComp(s.niveau, ETAT.historique || []), L = Object.values(C), tsi = s.niveau === "TSI" && SIP.BAC;
     const auj = SIP.aujourdhui(), pro = tsi ? listeDS().find((x) => x.prochain) : null, auProchain = (x) => !!pro && pro.notions.some((n) => n.id === x.cle);
     const ouverte = (x) => x.genre !== "notion" || (x.notion.enLigne && ((x.notion.cours && x.notion.cours <= auj) || auProchain(x)));
     const tag = (n) => { const r = SIP.appreciation(n); return `<span class="etiquette ${r.cls}">${SIP.nb(n, 3)}/20</span>`; };
-    // l'ordre des remèdes : ce qui est raté, puis ce qui n'est pas encore fait (le prochain DS d'abord), puis ce qui est réussi
-    const rang = (x) => (x.note !== null ? (x.note < 16 ? x.note : 100 + x.note) : 30 + (auProchain(x) ? 0 : x.genre === "notion" ? 1 : x.genre === "banc" ? 2 : 3));
+    // l'ordre des remèdes : ce qui est raté, puis ce qui n'est pas encore fait (le prochain DS d'abord), puis ce qui est réussi, enfin les activités sans note
+    const rang = (x) => (x.sans ? 200 : x.note !== null ? (x.note < 16 ? x.note : 100 + x.note) : 30 + (auProchain(x) ? 0 : x.genre === "notion" ? 1 : x.genre === "banc" ? 2 : 3));
     const remedes = (c) => c.act.filter((x) => x.note !== null || ouverte(x)).sort((x, y) => rang(x) - rang(y));
-    const boutons = (x) => (x.genre === "notion" ? `${ficheBac(x.cle) ? `<a class="btn sec" href="#/fiche/${x.cle}">Fiche</a>` : ""}<a class="btn sec" href="${PAGE_BAC}#n=${x.cle}">Série</a>` : `<a class="btn sec" href="${x.genre === "banc" ? x.page : "#/module/" + x.cle}">${x.note === null ? (x.genre === "banc" ? "Ouvrir" : "Commencer") : "Refaire"}</a>`);
-    const ligne = (x) => `<li><span class="cr-n">${esc(x.nom)}</span>${x.note !== null ? tag(x.note) : `<span class="discret">pas encore fait</span>`}<span class="cr-b">${boutons(x)}</span></li>`;
-    const doms = {}; L.forEach((c) => (doms[SIP.COMPETENCES[c.code].dom] = doms[SIP.COMPETENCES[c.code].dom] || []).push(c));
-    Object.values(doms).forEach((x) => x.sort((u, v) => u.code.localeCompare(v.code, "fr", { numeric: true })));
-    // par quoi commencer : trois activités, celles des compétences les plus fragiles ; sans aucune note, celles du prochain DS
+    const lien = (h, t) => `<a class="btn sec" href="${h}">${t}</a>`, vgDe = (x) => x.vg || (x.genre === "banc" ? (/^multi/.test(x.cle) ? "multi" : /^tracer/.test(x.cle) ? "tracer" : "banc") : x.cle), img = (id) => (SIP.vignette && SIP.vignette.a(id) ? SIP.vignette.ligne(id) : "");
+    const boutons = (x) => (x.genre === "notion" ? `${ficheBac(x.cle) ? lien("#/fiche/" + x.cle, "Fiche") : ""}${lien(PAGE_BAC + "#n=" + x.cle, "Série")}`
+      : x.page ? lien(x.page, x.note === null ? "Ouvrir" : "Refaire") : `${bts && coursModule(x.cle) ? lien("#/cours/" + x.cle, "Cours") : ""}${lien("#/module/" + x.cle, bts ? "Questions" : x.note === null ? "Commencer" : "Refaire")}`);
+    const ligne = (x) => `<li><span class="cp-im">${img(vgDe(x))}</span><span class="cr-n">${esc(x.nom)}</span>${x.note !== null ? tag(x.note) : `<span class="discret">${x.sans ? "sans note" : "pas encore fait"}</span>`}<span class="cr-b">${boutons(x)}</span></li>`;
+    // les groupes : les cinq unités de l'examen en BTS, les cinq domaines du programme en SI
+    const G = (bts ? SIP.UNITES_COMP_BTS : ["Analyser", "Modéliser", "Expérimenter", "Communiquer", "Innover"].map((d) => ({ id: d, nom: d }))).map((g) => ({ g, codes: Object.keys(dico).filter((c) => dico[c].dom === g.id && (C[c] || dico[c].ailleurs)) })).filter((x) => x.codes.length);
+    if (!bts) G.forEach((x) => x.codes.sort((u, v) => u.localeCompare(v, "fr", { numeric: true })));
+    // une image par compétence : la sienne (BTS), sinon celle d'une activité qui la travaille, sans reprendre deux fois la même
+    const prises = {}, imgDe = (c) => { const L2 = [dico[c].vg].concat(((C[c] || {}).act || []).map(vgDe)).filter((v) => v && img(v)), v = L2.find((y) => !prises[y]) || L2[0]; if (v) prises[v] = 1; return v ? img(v) : ""; };
+    // par quoi commencer : trois activités, celles des compétences les plus fragiles ; sans aucune note, celles du prochain DS (SI) ou une par épreuve (BTS)
     const fragiles = L.filter((c) => c.moy !== null && c.moy < 16).sort((x, y) => x.moy - y.moy), notees = L.filter((c) => c.moy !== null).length, debut = [];
-    const poser = (c, x) => { if (x && debut.length < 3 && !debut.some((d) => d.x === x)) debut.push({ c, x }); };
+    const poser = (c, x) => { if (x && !x.sans && debut.length < 3 && !debut.some((d) => d.x === x)) debut.push({ c, x }); };
     fragiles.forEach((c) => poser(c, remedes(c)[0]));
     if (!notees && pro) L.forEach((c) => c.act.filter((x) => auProchain(x) || (x.genre === "banc" && (SIP.BANCS_ESSAI || []).some((y) => y.module === x.cle && y.ds === pro.ds))).forEach((x) => poser(c, x)));
-    else if (!notees) L.forEach((c) => poser(c, remedes(c)[0]));
+    else if (!notees) (bts ? ["C6", "C2", "C3"].map((c) => C[c]).filter(Boolean) : L).forEach((c) => poser(c, remedes(c)[0]));
+    const etat = (c) => (C[c] && C[c].moy !== null ? SIP.appreciation(C[c].moy).cls : ""), nom = (g) => (bts ? `<b>${esc(g.id)}</b> ${esc(g.nom)}` : `<b>${esc(g.nom)}</b>`), nC = G.reduce((a, x) => a + x.codes.length, 0);
     $app.innerHTML = `<h1>Mes compétences</h1>
-      <p class="chapeau">Ce que tu sais faire, d'après la meilleure note de chaque activité. Touche une compétence pour voir quoi refaire.</p>
-      ${debut.length ? `<section class="carte comp-debut"><h2>Par quoi commencer${!notees && pro ? ` : le ${esc(pro.ds)}` : ""}</h2><ol>${debut.map(({ c, x }) => `<li><div><b>${esc(x.nom)}</b><span class="discret">${esc(SIP.COMPETENCES[c.code].txt)}</span></div>${x.note !== null ? tag(x.note) : ""}<span class="cr-b">${boutons(x)}</span></li>`).join("")}</ol></section>` : notees ? `<section class="carte comp-debut"><h2>Rien de fragile</h2><p>Toutes les compétences que tu as travaillées sont à 16 ou plus. Attaque celles qui n'ont pas encore de note.</p></section>` : ""}
-      <p class="legende"><span class="etiquette ok">maîtrisé, 16 et plus</span> <span class="etiquette accent">en cours, 12 à 16</span> <span class="etiquette alerte">fragile, 8 à 12</span> <span class="etiquette ko">à retravailler, moins de 8</span></p>
-      ${["Analyser", "Modéliser", "Expérimenter", "Communiquer", "Innover"].filter((d) => doms[d]).map((d) => [d, doms[d]]).map(([d, cs]) => `<h2>${esc(d)}</h2><div class="carte comp-carte">${cs.map((c) => {
-        const r = c.moy !== null ? SIP.appreciation(c.moy) : null, faits = c.act.filter((x) => x.note !== null).length, R = remedes(c);
-        return `<details class="comp-x"><summary class="comp-ligne"><div><b>${c.code}</b> ${esc(SIP.COMPETENCES[c.code].txt)}<div class="discret">${faits ? `${pluriel(faits, "activité")} sur ${c.act.length}` : "pas encore travaillée"}</div></div>
-          <div class="comp-jauge"><span class="${r ? r.cls : ""}" style="width:${c.moy !== null ? 5 * c.moy : 0}%"></span></div>
-          <div class="num">${c.moy !== null ? tag(c.moy) : "—"}</div></summary>
-          ${R.length ? `<ul class="comp-r">${R.slice(0, 5).map(ligne).join("")}</ul>` : `<p class="comp-r discret">Ce sera pour plus tard dans l'année : la notion n'a pas encore été vue en classe.</p>`}</details>`;
+      <p class="chapeau">${bts ? `Les ${nC} compétences du BTS Électrotechnique, rangées par épreuve. Touche une case pour voir ce qui la travaille. C'est un repère pour t'entraîner, pas ta note de CCF.` : "Ce que tu sais faire, d'après la meilleure note de chaque activité. Touche une compétence pour voir quoi refaire."}</p>
+      <section class="carte cp-carte"><div class="cp-lignes">${G.map(({ g, codes }) => `<div class="cp-l"><span class="cp-g">${nom(g)}</span><span class="cp-cases">${codes.map((c) => `<button type="button" class="cp-case ${etat(c)}" data-cp="${c}" title="${esc(dico[c].txt)}" aria-label="${c} : ${esc(dico[c].txt)}">${c}</button>`).join("")}</span></div>`).join("")}</div>
+        <p class="legende"><span class="etiquette ok">maîtrisé, 16 et plus</span> <span class="etiquette accent">en cours, 12 à 16</span> <span class="etiquette alerte">fragile, 8 à 12</span> <span class="etiquette ko">à retravailler, moins de 8</span> <span class="etiquette">pas encore travaillée</span></p></section>
+      ${debut.length ? `<section class="carte comp-debut"><h2>Par quoi commencer${!notees && pro ? ` : le ${esc(pro.ds)}` : ""}</h2><ol>${debut.map(({ c, x }) => `<li><span class="cp-im">${img(vgDe(x))}</span><div><b>${esc(x.nom)}</b><span class="discret">${esc(dico[c.code].txt)}</span></div>${x.note !== null ? tag(x.note) : ""}<span class="cr-b">${boutons(x)}</span></li>`).join("")}</ol></section>` : notees ? `<section class="carte comp-debut"><h2>Rien de fragile pour l'instant</h2><p class="discret">Continue avec les activités pas encore faites, plus bas.</p></section>` : ""}
+      ${G.map(({ g, codes }) => `<h2 class="cp-t">${bts ? `<span class="unite-code">${esc(g.id)}</span> ` : ""}${esc(g.nom)}${g.sous ? ` <span class="discret">${esc(g.sous)}</span>` : ""}</h2><div class="cp-grille">${codes.map((c) => {
+        const x = C[c] || { act: [], moy: null }, faits = x.act.filter((a) => a.note !== null).length, R = C[c] ? remedes(x) : [];
+        return `<details class="cp" id="cp-${c}"><summary><span class="cp-im">${imgDe(c)}</span><span class="cp-txt"><b>${esc(dico[c].txt)}</b><span class="discret">${c} · ${faits ? `${pluriel(faits, "activité")} sur ${x.act.length}` : dico[c].ailleurs || "pas encore travaillée"}</span><span class="comp-jauge"><span class="${etat(c)}" style="width:${x.moy !== null ? 5 * x.moy : 0}%"></span></span></span>${x.moy !== null ? tag(x.moy) : ""}</summary>
+          ${dico[c].ailleurs && !R.length ? `<p class="discret cp-labo">Elle se travaille ${esc(dico[c].ailleurs)} : ton professeur l'observe là.</p>` : ""}${R.length ? `<ul class="cp-r">${R.slice(0, 6).map(ligne).join("")}</ul>${R.length > 6 ? `<p class="discret cp-plus">et ${pluriel(R.length - 6, "autre activité", "autres activités")}</p>` : ""}` : C[c] ? `<p class="discret cp-labo">Ce sera pour plus tard dans l'année : la notion n'a pas encore été vue en classe.</p>` : ""}</details>`;
       }).join("")}</div>`).join("")}`;
+    $app.querySelectorAll("[data-cp]").forEach((k) => (k.onclick = () => { const d = document.getElementById("cp-" + k.dataset.cp); if (!d) return; d.open = true; d.scrollIntoView({ behavior: "smooth", block: "center" }); d.querySelector("summary").focus({ preventScroll: true }); }));
   }
 
   // ---------- Révision hebdomadaire ----------

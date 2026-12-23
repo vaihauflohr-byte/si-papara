@@ -11,8 +11,8 @@
   // passage : Lycée SI, Terminale SI, Bac SI (la page qu'on regarde chaque semaine).
   const ESPACES = [
     { id: "lycee", nom: "Lycée SI", classes: ["TSI", "1SI", "2SI"], pages: ["bac", "suivi", "competences", "flashs", "depannages", "atelier", "direct", "signalements", "eleves", "apercu"] },
-    { id: "bts1", nom: "BTS 1", classes: ["BTS1-ADM", "BTS1-STI"], pages: ["suivi", "depannages", "atelier", "direct", "flashs", "signalements", "eleves", "apercu"] },
-    { id: "bts2", nom: "BTS 2", classes: ["BTS2-ADM", "BTS2-STI"], pages: ["devoirs", "projets", "suivi", "depannages", "atelier", "direct", "flashs", "signalements", "eleves", "apercu"] }
+    { id: "bts1", nom: "BTS 1", classes: ["BTS1-ADM", "BTS1-STI"], pages: ["suivi", "competences", "depannages", "atelier", "direct", "flashs", "signalements", "eleves", "apercu"] },
+    { id: "bts2", nom: "BTS 2", classes: ["BTS2-ADM", "BTS2-STI"], pages: ["devoirs", "projets", "suivi", "competences", "depannages", "atelier", "direct", "flashs", "signalements", "eleves", "apercu"] }
   ];
   const PAGES = { bac: "Bac SI", suivi: "Suivi", competences: "Compétences", flashs: "Flashs", depannages: "Dépannages et schémas", atelier: "Schéma simu", direct: "En direct", devoirs: "Devoirs E4", projets: "Projets",
     signalements: "Signalements", eleves: "Élèves et codes", apercu: "Aperçu élève" };
@@ -30,6 +30,7 @@
   const tagNote = (n) => { const a = SIP.appreciation(n); return `<span class="etiquette ${a.cls}" title="${a.txt}">${SIP.nb(n, 3)}/20</span>`; };
   const nbErreurs = (d) => (d.erreurs !== undefined ? d.erreurs : d.pts < 1 ? 1 : 0);
   // note /20 par compétence : la même règle que la page « Mes compétences » de l'élève (contenu/competences.js, SIP.bilanComp)
+  const dicoComp = (n) => (SIP.dicoComp ? SIP.dicoComp(n) : SIP.COMPETENCES);
   function parCompetence(E, niv) {
     const r = {}; Object.values(SIP.bilanComp(niv, E)).forEach((x) => { if (x.moy !== null) r[x.code] = { moy: x.moy, n: x.n }; });
     return r;
@@ -930,18 +931,18 @@
   // ---------------- Grille de compétences de la classe ----------------
   function vueCompetences() {
     if (!niveau) return cadre(`<div class="carte"><p>Choisis une classe pour afficher sa grille de compétences.</p></div>`);
-    const codes = Object.keys(SIP.bilanComp(niveau, [])).sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
+    const dico = dicoComp(niveau), bts = /^BTS/.test(niveau), bilan = SIP.bilanComp(niveau, []), codes = bts ? Object.keys(dico).filter((c) => bilan[c]) : Object.keys(bilan).sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));   // BTS : dans l'ordre des épreuves (U4, U51, U52, U61, U62)
     if (!codes.length) return cadre(`<div class="carte"><p>Les modules de cette classe ne sont pas encore rattachés aux compétences du programme de SI.</p></div>`);
     const liste = elevesFiltres().filter((e) => e.actif !== false);
     const pcs = liste.map((e) => parCompetence(D.parEleve[e.id].E, e.niveau));
     const cell = (v) => v ? `<td class="num">${tagNote(v.moy)}<div class="discret">${v.n}×</div></td>` : `<td class="num discret">—</td>`;
     const classe = codes.map((c) => { const v = pcs.map((p) => p[c]).filter(Boolean); return v.length ? { moy: v.reduce((a, b) => a + b.moy, 0) / v.length, n: v.length } : null; });
-    cadre(`<p class="discret">Pour chaque compétence, la moyenne des activités faites par l'élève, chacune comptée une fois avec sa meilleure note${niveau === "TSI" ? " : questions de cours, séries du bac, fiches et banc d'essai" : ""} (dessous : le nombre d'essais). Survole un code pour son intitulé.</p>
-      <div class="table-defil figee"><table class="fige"><thead><tr><th>Élève</th>${codes.map((c) => `<th class="num" title="${esc(SIP.COMPETENCES[c].dom + " — " + SIP.COMPETENCES[c].txt)}">${c}</th>`).join("")}</tr></thead><tbody>
+    cadre(`<p class="discret">Pour chaque compétence, la moyenne des activités faites par l'élève, chacune comptée une fois avec sa meilleure note${niveau === "TSI" ? " : questions de cours, séries du bac, fiches et banc d'essai" : bts ? " : questions de cours, séries et devoirs E4, dossiers sur table, dépannages, chantiers, simulations" : ""} (dessous : le nombre d'essais). Survole un code pour son intitulé.</p>
+      <div class="table-defil figee"><table class="fige"><thead><tr><th>Élève</th>${codes.map((c) => `<th class="num" title="${esc(dico[c].dom + " — " + dico[c].txt)}">${bts ? `<span class="discret">${dico[c].dom}</span><br>` : ""}${c}</th>`).join("")}</tr></thead><tbody>
       ${liste.map((e, i) => `<tr class="cliquable" data-id="${e.id}" title="${esc(e.nom)}"><td><b>${esc(e.nom)}</b></td>${codes.map((c) => cell(pcs[i][c])).join("")}</tr>`).join("")}
       <tr><td><b>Classe</b></td>${classe.map((v) => v ? `<td class="num">${tagNote(v.moy)}<div class="discret">${v.n} él.</div></td>` : `<td class="num discret">—</td>`).join("")}</tr>
       </tbody></table></div>
-      <h2>Légende</h2><div class="carte"><ul>${codes.map((c) => `<li><b>${c}</b> (${esc(SIP.COMPETENCES[c].dom)}, ${esc(SIP.COMPETENCES[c].classe)}) — ${esc(SIP.COMPETENCES[c].txt)}</li>`).join("")}</ul></div>`);
+      <h2>Légende</h2><div class="carte"><ul>${codes.map((c) => `<li><b>${c}</b> (${esc(dico[c].dom)}${dico[c].classe ? `, ${esc(dico[c].classe)}` : ""}) : ${esc(dico[c].txt)}</li>`).join("")}</ul></div>`);
     document.querySelectorAll("tr[data-id]").forEach((tr) => (tr.onclick = () => vueDetail(tr.dataset.id)));
   }
 
@@ -1133,7 +1134,7 @@
       </div>
       ${(() => { const pc = parCompetence(x.E, x.e.niveau); const cs = Object.keys(pc).sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
         return cs.length ? `<h2>Compétences</h2><div class="table-defil"><table><thead><tr><th>Compétence</th><th class="num">Entraînements</th><th class="num">Moyenne</th></tr></thead><tbody>${cs.map((c) =>
-          `<tr><td><b>${c}</b> ${esc((SIP.COMPETENCES[c] || {}).txt || "")}</td><td class="num">${pc[c].n}</td><td class="num">${tagNote(pc[c].moy)}</td></tr>`).join("")}</tbody></table></div>` : ""; })()}
+          `<tr><td><b>${c}</b> ${esc((dicoComp(x.e.niveau)[c] || {}).txt || "")}</td><td class="num">${pc[c].n}</td><td class="num">${tagNote(pc[c].moy)}</td></tr>`).join("")}</tbody></table></div>` : ""; })()}
       <h2>Fiches (${x.F.length})</h2>
       ${x.F.length ? `<div class="table-defil"><table><thead><tr><th>Fiche</th><th>Adoptée le</th><th>Cycle</th><th class="num">Lectures / assiduité</th><th>Dernière lecture</th></tr></thead><tbody>${fiches}</tbody></table></div>` : `<p class="discret">Aucune fiche adoptée.</p>`}
       <h2>Tous les entraînements (${x.E.length})</h2>
