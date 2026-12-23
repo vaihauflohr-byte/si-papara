@@ -89,6 +89,10 @@
   }
 
   bandeau();
+  // les notes de son compte rejoignent la progression de la page (faites sur un autre appareil, ou ce navigateur effacé)
+  const moi = SIP.session.get();
+  if (moi && !moi.apercu && typeof window.BACSI_COMPTE === "function" && SIP.api && SIP.api.etat)
+    SIP.api.etat().then((e) => window.BACSI_COMPTE((e && e.historique) || [])).catch(() => {});
   // résultats restés en attente (hors ligne) : on les envoie dès l'ouverture
   if (SIP.session.get() && SIP.viderFile)
     SIP.viderFile().then((n) => { if (n) toast(`${n} résultat${n > 1 ? "s" : ""} en attente transmis ✓`); }).catch(() => {});
