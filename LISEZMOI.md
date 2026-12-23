@@ -1421,3 +1421,11 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Projection, pour tous les cours : quand un écran laisse de la place, il est agrandi (jusqu'à 124 %) pour qu'on le lise du fond de la classe. Les 42 cours vérifiés, réponses ouvertes, en 1024 × 768, 1366 × 768 et 1920 × 1080.
 - Cinématique : l'écran « Translation ou rotation ? » était trop plein, il est coupé en deux.
 - Les modules de BTS n'ont pas tous dix questions : le tableau de bord affiche maintenant le bon nombre.
+
+**BTS : les cours illustrés de deuxième année, et des calculs lisibles au téléphone (22 décembre 2026, soir)**
+
+- `contenu/cours-bts2.js` : dix cours (149 écrans) : triphasé, moteur asynchrone, démarrage et variateur, harmoniques, pompes, réseaux et télégestion, solaire et recharge, conduite de chantier, monte-charge (option STI), diagnostic d'un départ moteur (option ADM). Chaque module de questions de BTS a maintenant son cours, sauf « Le Ciné 3S du labo ».
+- Dans ce fichier, `ACC` est le bleu des dessins et non la couleur de la classe : la brique de BTS 2 se confondrait avec l'ambre et le rouge.
+- Page « Les cours » des BTS : une seule grille, dans l'ordre des épreuves, avec l'épreuve écrite en bas de chaque carte.
+- `assets/typo.js`, sur tout le site : « I = fraction » passe à la ligne d'un bloc, et un long calcul se coupe avant le signe égal, jamais après. Sur les 92 cours et fiches affichés à 360 px, 56 signes égal finissent encore une ligne (presque tous dans les animations), contre 493 avant.
+- Cours : les programmes placés dans une question « Cherche avec moi » ont le même cadre que dans le texte, et ne débordent plus de l'écran.
