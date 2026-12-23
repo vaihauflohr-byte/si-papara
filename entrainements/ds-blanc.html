@@ -251,6 +251,22 @@ ol.plan{margin:6px 0 4px;padding-left:1.3em}ol.plan li{margin:.35em 0}
 .recommencer{margin:-6px 0 10px;font-size:.88rem}
 .recommencer .lien{font:inherit;font-weight:600;color:var(--accent);background:none;border:0;padding:4px 0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 @media print{.recommencer,.barre,.barre-bas,.haut,#sip-etat,.fin-copie,.fin-corr,.sig-place,.pas-nav,.pas-act,.rq-l{display:none!important}body{background:#fff}.feuille{border:0}}
+/* version papier (22 décembre 2026) : une feuille A4 à l'écran, à l'impression et pour Word (ds-blanc/papier.js) */
+.pp{max-width:210mm;margin:0 auto 26px;padding:13mm 14mm 14mm;font-size:10.6pt;line-height:1.42;border-radius:3px;box-shadow:0 2px 14px rgba(20,40,58,.13);color:var(--ink)}
+.pp .cart{margin:0 0 3mm}.pp .cart h1{font-size:19pt;margin:1px 0 2px}.pp .cart h1 small{font-size:12.5pt}.pp .cart .eyebrow,.pp .cart dt{font-size:9pt}.pp .cart .logo img{width:62px}
+.pp-nom{display:grid;grid-template-columns:1.4fr 1.4fr 1fr;gap:6mm;margin:4mm 0 3mm}.pp-nom span{border-bottom:1px dotted var(--ink-3);padding-bottom:1px;font-size:9.5pt;color:var(--ink-2)}
+.pp .consignes{border:0;padding:0;font-style:italic;font-size:10pt;margin:0 0 3mm}.pp h2.part{font-size:14pt;margin:4.4mm 0 1.2mm;break-after:avoid}.pp h2.part span{font:500 9.5pt var(--f-body)}.pp .obj{margin:0 0 1.5mm;break-after:avoid}
+.pp p{orphans:2;widows:2}.pp sub,.pp sup{line-height:0}.pp .pres p,.pp .part-intro p{margin:0 0 1.6mm}.pp figure{margin:1.8mm 0 2.4mm;break-inside:avoid}.pp figcaption{font-size:8.8pt;line-height:1.3;color:var(--ink-2);margin-top:.6mm}.pp figure .table-defil{margin:0}.pp table.t{font-size:9.4pt;line-height:1.32;margin:1.2mm auto}.pp table.t th,.pp table.t td{padding:1.5px 6px;border-color:#a9b4c0}.pp tr{break-inside:avoid}
+.pp-q{margin:0 0 2.6mm;break-inside:avoid}.pp-t{display:flex;align-items:baseline;gap:8px;margin:0 0 .3mm}.pp-t b{font-weight:600}.pp-t i{font-size:9.4pt;color:var(--ink-2)}.pp-t span{margin-left:auto;font-size:9.4pt;color:var(--ink-2)}.pp .q-txt p{margin:0 0 1mm}.pp .q-txt .tag{display:none}
+.pp-b{width:100%;border-collapse:collapse;margin:1.6mm 0 1mm;font-size:9pt;color:var(--ink-2)}.pp-b td{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:1.5px 4px}.pp-b td:last-child{width:12mm;text-align:right;font-weight:600}.pp-err{font-size:9pt;color:var(--ink-2);margin:0 0 1mm}
+.pp.corr .pp-q{border-bottom:0;margin-bottom:4.5mm;break-inside:auto}.pp.corr .pp-q p{margin:0 0 1.2mm}.pp.corr .pp-t{break-after:avoid}.pp-dr{break-before:page}
+.pp-hors{position:absolute;left:-9999px;top:0;width:180mm;background:#fff}
+.pp-barre{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--ground);padding:10px 0;margin:0 0 12px;border-bottom:1px solid var(--rule)}.pp-barre .btn{min-height:42px;padding:7px 15px}
+.pp-ong{display:inline-flex;border:1px solid var(--accent);border-radius:var(--r);overflow:hidden}.pp-ong a{padding:8px 15px;font-weight:600;text-decoration:none;color:var(--accent);background:var(--paper)}.pp-ong a[aria-current]{background:var(--accent);color:var(--accent-ink)}
+.pp-num{display:inline-flex;align-items:center;gap:7px;font-size:.94rem;color:var(--ink-2)}.pp-num input{width:4.8em;font:600 16px var(--f-body);padding:7px 9px;border:1px solid var(--rule);border-radius:var(--r);background:var(--paper);color:var(--ink);text-align:center}.pp-droite{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
+.carte.papier{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.carte.papier>div{flex:1 1 300px}.carte.papier h2{margin:0 0 4px}.carte.papier p{margin:0}.pp-seul{display:none}
+@media (max-width:820px){.pp-barre{position:static}.pp{padding:7mm 5mm;font-size:10.6pt}.pp-droite{margin-left:0}.pp-nom{gap:4mm}}
+@media print{@page{size:A4;margin:12mm 14mm 14mm}.pp{max-width:none;margin:0;padding:0;border:0;box-shadow:none;font-size:10.6pt}.pp-barre,.pp-aide{display:none!important}main:has(.pp){padding:0;max-width:none}body.impr-papier>*:not(#pp-seul):not(svg){display:none!important}body.impr-papier>#pp-seul{display:block}}
 /* figures : mêmes classes que les DS papier et l'entraînement */
 .v-ink{stroke:var(--ink);stroke-width:1.6;fill:none}
 .v-thin{stroke:var(--ink);stroke-width:1.1;fill:none}
@@ -2776,6 +2792,7 @@ ${avecDR(S) ? `          <li>Le <b>document réponse</b> se remplit à l'écran.
           ${mode("libre", "À mon rythme", "Toute la copie, sans chrono ; la correction à la fin.")}
         </div>
       </div>
+      ${apercu() ? `<div class="carte papier"><div><h2>Sur papier, ou dans Word</h2><p class="discret">Le même sujet et son corrigé, avec d'autres valeurs à chaque tirage : à imprimer, ou à modifier dans Word. Seul le professeur voit cette carte.</p></div><a class="btn sec" href="#${S.id}/papier">Préparer le sujet papier</a></div>` : ""}
       ${faits.length ? `<h2>Mes essais</h2><p class="discret">Essais faits sur cet appareil (numérotés sur cet appareil).${sess && !sess.apercu ? ` Les notes partent sur le compte de <b>${esc(sess.nom)}</b>.` : ""}</p><div class="table-defil"><table class="essais"><thead><tr><th>Essai</th><th>Rendu le</th><th>Mode</th><th class="num">Note</th><th>Professeur</th><th></th></tr></thead><tbody>
         ${faits.map((e) => `<tr><td>n° ${e.n}</td><td>${fmtDate(e.fin)}</td><td>${nomMode(e.mode)}</td><td class="num"><b>${note20(e.note || 0)}</b> / 20</td>
           <td data-statut="${e.n}">${statutHTML(S, e, file)}</td><td><a href="#${S.id}/correction/${e.n}">${e.envoye ? "Voir la correction" : "Terminer la correction"}</a></td></tr>`).join("")}
@@ -2874,7 +2891,7 @@ ${avecDR(S) ? `          <li>Le <b>document réponse</b> se remplit à l'écran.
         <span class="avance" id="avance"></span>
         <button class="btn" id="rendre" type="button">Rendre<span class="long"> ma copie</span></button></div>
       <div id="sip-etat">${etat()}</div>
-      ${boutonRecommencer()}
+      ${boutonRecommencer(true)}
       <article class="feuille">
         <div class="cart"><div class="logo"><img src="${RACINE}assets/logo-papara.svg" alt="Lycée Tuianu Le Gayic, Papara" width="76" height="76"></div>
           <div class="left"><div class="eyebrow">${esc(D.eyebrow || "")}</div><h1>${esc(D.libelle || "")}<small>${esc(D.titre)}</small></h1><div class="eyebrow">${esc(D.theme || "")}</div></div>
@@ -2909,13 +2926,13 @@ ${avecDR(S) ? `          <li>Le <b>document réponse</b> se remplit à l'écran.
       boite(`<h2>Rendre ta copie ?</h2><p>${vides.length ? `Sans réponse : <b>${vides.join(", ")}</b>.` : "Tu as répondu à toutes les questions."} Une fois rendue, ta copie ne se modifie plus.</p>`,
         [["Rendre ma copie", () => rendre(S, essai, false)], ["Continuer", null]]);
     };
-    document.getElementById("rendre").onclick = demander; document.getElementById("rendre2").onclick = demander;
+    document.getElementById("rendre").onclick = demander; document.getElementById("rendre2").onclick = demander; document.getElementById("imprimer").onclick = () => imprimerCopie(S, essai);
     document.getElementById("recommencer").onclick = () => recommencer(S, essai);
   }
 
   /* « Recommencer à zéro » : la copie en cours est abandonnée (gardée sur l'appareil, jamais envoyée), puis on
      revient au choix du mode ; le nouvel essai a de nouvelles valeurs (son numéro suit celui de la copie abandonnée). */
-  const boutonRecommencer = () => `<p class="recommencer"><button type="button" class="lien" id="recommencer">↺ Recommencer à zéro</button> <span class="discret">nouvelles valeurs ; cette copie est effacée</span></p>`;
+  const boutonRecommencer = (imp) => `<p class="recommencer"><button type="button" class="lien" id="recommencer">↺ Recommencer à zéro</button> <span class="discret">nouvelles valeurs ; cette copie est effacée</span>${imp ? ` · <button type="button" class="lien" id="imprimer">Imprimer le sujet</button>` : ""}</p>`;
   function recommencer(S, essai) {
     const faites = essai.mode === "pas" ? Object.keys(essai.verif || {}).length : 0;
     boite(`<h2>Recommencer à zéro ?</h2><p>Ta copie en cours est effacée${essai.mode === "ds" ? " et le chrono repart à 0" : ""} : rien n'est envoyé à ton professeur${faites ? (faites > 1 ? ` (même les ${faites} questions déjà vérifiées)` : " (même la question déjà vérifiée)") : ""}. Tu choisis ensuite comment le refaire, avec de nouvelles valeurs.</p>`,
@@ -3320,16 +3337,63 @@ ${avecDR(S) ? `          <li>Le <b>document réponse</b> se remplit à l'écran.
     f.querySelector("button").focus();
   }
 
+  /* ---------- version papier : le sujet et le corrigé d'un tirage, à imprimer ou en Word (ds-blanc/papier.js, chargé à la demande) ----------
+     #ds09/papier/4821 : le sujet n° 4821 ; #ds09/papier/4821/corrige : son corrigé (professeur seulement).
+     Le numéro est la graine du tirage : le même numéro redonne toujours les mêmes valeurs. */
+  let papier = null;
+  const chargerPapier = () => papier || (papier = new Promise((ok, ko) => { if (window.DSB_PAPIER) return ok(window.DSB_PAPIER); const s = document.createElement("script"); s.src = "ds-blanc/papier.js"; s.onload = () => ok(window.DSB_PAPIER); s.onerror = () => { papier = null; s.remove(); ko(new Error("réseau")); }; document.head.append(s); }));
+  const valeurs = (S, num) => S.tirage(alea(num));
+  const auHasard = () => 1000 + Math.floor(Math.random() * 9000);
+  const pied = (t) => `<style>@media print{@page{@bottom-left{content:${JSON.stringify(t)};font:8pt "IBM Plex Sans",sans-serif;color:#5b6875}@bottom-right{content:counter(page) " / " counter(pages);font:8pt "IBM Plex Sans",sans-serif;color:#5b6875}}}</style>`;
+  async function vuePapier(S, num, corrige) {
+    const ici = location.hash, parti = () => location.hash !== ici;
+    if (!apercu()) { const st = session() ? "non" : await statutProf(); if (parti()) return; if (st === "oui") SIP.apercu.demarrer("TSI"); else return vueSujet(S); }          /* le corrigé n'est pas pour les élèves : ils ont leur correction après l'essai */
+    num = Math.round(Number(num)); if (!(num >= 1 && num <= 999999)) { location.replace(`#${S.id}/papier/${auHasard()}`); return; }
+    $app.innerHTML = `<p class="discret">Mise en page du sujet…</p>`;
+    let D; try { D = await chargerPapier(); } catch (e) { $app.innerHTML = `<p>La mise en page n'a pas pu se charger (réseau ?). <button class="btn sec petit" type="button" onclick="location.reload()">Réessayer</button></p>`; return; }
+    if (parti()) return;
+    const P = valeurs(S, num), quoi = corrige ? "corrige" : "sujet", nom = `${S.ds} blanc, ${D.nomDoc({ num }, quoi).toLowerCase()}`;
+    document.documentElement.setAttribute("data-theme", "light");          /* une feuille reste blanche, même en mode nuit */
+    $app.innerHTML = `<p class="fil pp-aide"><a href="#${S.id}">← ${esc(S.ds)} blanc</a> · <a href="${RACINE}prof.html">Espace professeur</a></p>
+      <div class="pp-barre" role="region" aria-label="Version papier"><span class="pp-ong"><a href="#${S.id}/papier/${num}"${corrige ? "" : ' aria-current="page"'}>Sujet</a><a href="#${S.id}/papier/${num}/corrige"${corrige ? ' aria-current="page"' : ""}>Corrigé</a></span>
+        <label class="pp-num">n° <input id="pp-n" inputmode="numeric" maxlength="6" value="${num}" aria-label="Numéro du sujet"></label><button class="btn sec" type="button" id="pp-autre">Autres valeurs</button>
+        <span class="pp-droite"><button class="btn sec" type="button" id="pp-imp">Imprimer</button><button class="btn" type="button" id="pp-word">Télécharger en Word</button></span></div>
+      <p class="discret pp-aide">${corrige ? "Le corrigé va avec le sujet du même numéro." : "Note le numéro du sujet : il redonne les mêmes valeurs, et son corrigé. Pour deux sujets différents dans la classe, change les valeurs entre les deux impressions."}</p>
+      ${D[quoi](S, P, { num })}${pied(nom)}`;
+    const aller2 = (n) => aller(`#${S.id}/papier/${n}${corrige ? "/corrige" : ""}`), champ = document.getElementById("pp-n");
+    document.getElementById("pp-autre").onclick = () => aller2(auHasard());
+    champ.onchange = () => { const n = Math.round(Number(champ.value.replace(/\D/g, ""))); if (n >= 1) aller2(n); else champ.value = num; }; champ.onkeydown = (e) => { if (e.key === "Enter") champ.blur(); };
+    document.getElementById("pp-imp").onclick = () => window.print();
+    const w = document.getElementById("pp-word");
+    w.onclick = async () => {
+      w.disabled = true; const t = w.textContent; w.textContent = "Je prépare le document…";
+      try {
+        const f = await D.word(S, P, { num }, quoi), a = document.createElement("a"), u = URL.createObjectURL(f);
+        a.href = u; a.download = `${S.ds} blanc - ${corrige ? "corrige" : "sujet"} ${num}.docx`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); w.textContent = "Télécharger en Word";
+      } catch (e) { console.error(e); w.textContent = t; boite(`<h2>Le document Word n'a pas pu être préparé</h2><p>Réessaie ; sinon, « Imprimer » puis « Enregistrer en PDF » donne la même feuille.</p>`, [["D'accord", null]]); }
+      w.disabled = false;
+    };
+  }
+  /* l'élève imprime le sujet de son essai, avec ses valeurs, pour travailler sur papier : ses résultats se tapent ensuite sur le site */
+  async function imprimerCopie(S, essai) {
+    let D; try { D = await chargerPapier(); } catch (e) { return boite(`<h2>Impression impossible</h2><p>Pas de réseau ? Réessaie dans un instant.</p>`, [["D'accord", null]]); }
+    let z = document.getElementById("pp-seul"); if (!z) { z = document.createElement("div"); z.id = "pp-seul"; z.className = "pp-seul"; document.body.append(z); }
+    z.innerHTML = D.sujet(S, essai.P, { essai: essai.n }) + pied(`${S.ds} blanc, essai n° ${essai.n}`);
+    document.body.classList.add("impr-papier"); const fin = () => { document.body.classList.remove("impr-papier"); z.innerHTML = ""; window.removeEventListener("afterprint", fin); }; window.addEventListener("afterprint", fin); window.print();
+  }
+
   /* ---------- routeur ---------- */
   let ecouteurs = [];
   function on(type, fn) { $app.addEventListener(type, fn); ecouteurs.push([type, fn]); }
   function nettoyer() { ecouteurs.forEach(([t, f]) => $app.removeEventListener(t, f)); ecouteurs = []; }
   function afficher() {
     vider(); stopMinuteur(); nettoyer(); vueIA = null; majEnvoiCourant = null;
-    const h = decodeURIComponent(location.hash.replace(/^#/, "")), [id, vue, n] = h.split("/");
+    const h = decodeURIComponent(location.hash.replace(/^#/, "")), [id, vue, n, reste] = h.split("/");
+    if (vue !== "papier") document.documentElement.removeAttribute("data-theme");
     const S = id && sujet(id);
     if (!S) vueListe();
     else if (vue === "correction" && n) vueCorrection(S, Number(n));
+    else if (vue === "papier") vuePapier(S, n, reste === "corrige");
     else vueSujet(S, vue === "q" ? n : null, vue === "defi" ? "pas" : vue === "revanche" ? "ds" : null);
     proposerProf();
   }
