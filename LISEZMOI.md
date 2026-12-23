@@ -1536,3 +1536,12 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - `contenu/methode-bac.js` : un dessin par fiche (le poids de chaque partie, les 150 minutes, la réponse en quatre lignes, la valeur face à l'exigence, une exigence et une courbe à lire, la copie corrigée, la mesure et son incertitude, deux semaines de révision). Au téléphone, le sommaire tient sur une ligne qui défile.
 - `contenu/seconde-si.js` : les deux dernières questions sans dessin ont le leur (l'épaisseur en couches de 0,2 mm, les deux ailes de même surface). Toutes les questions de Seconde, de Terminale et de BTS ont maintenant une image.
 - Projets BTS 2 : les cas d'entraînement à deux parties ne laissent plus un grand blanc sous leurs vignettes.
+
+**Le DS blanc sur papier ou dans Word, et des impressions sans gaspillage (22 décembre 2026, nuit)**
+
+- Les quatorze DS blancs ont une version papier : le sujet (cartouche avec le logo, nom, barème, figures, document réponse du DS 02) et son corrigé (réponses, barème, erreurs fréquentes), sur quatre pages chacun. Boutons « Imprimer » et « Télécharger en Word » : le document Word est modifiable, avec de vraies équations. Tout se fait dans le navigateur, rien ne part sur un serveur.
+- Chaque tirage a un numéro et ses valeurs : le même numéro redonne le même sujet et son corrigé (« Autres valeurs » pour un deuxième sujet dans la classe). Adresse : `entrainements/ds-blanc.html?prof#ds05/papier/4821`, corrigé : `…/4821/corrige`.
+- Où : espace prof, Terminale SI, tuile « DS … sur papier », et onglet « Aperçu élève », « Distribuer un DS blanc sur papier » ; ou la carte « Sur papier, ou dans Word » de la page d'un DS blanc en aperçu professeur. Les élèves n'y ont pas accès ; sur leur copie, « Imprimer le sujet » imprime le sujet de leur essai, avec leurs valeurs, sans corrigé.
+- Code : `entrainements/ds-blanc/papier.js` (feuille HTML, images PNG des dessins, fichier .docx) ; vue `vuePapier` dans `ds-blanc.html`. Un nouveau DS blanc a sa version papier sans rien ajouter.
+- À l'impression, une fiche de révision tient de nouveau sur une page (13 débordaient sur une deuxième) ; un cours passe sur deux colonnes et prend 3 pages au lieu de 10, « Réussir l'écrit » 2 pages au lieu de 8, « Mes compétences » 2 pages. Règles : dernier bloc de `assets/theme-app.css`.
+- Cours, en aperçu professeur : « Imprimer sans les réponses » donne une feuille à compléter, avec la place des réponses vide.
