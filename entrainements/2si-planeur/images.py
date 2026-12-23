@@ -1,4 +1,5 @@
-"""Toutes les images de la page du projet planeur, calculées à partir des vraies pièces."""
+"""Toutes les images de la page du projet planeur, calculées à partir des vraies pièces.
+Les images légendées de la page sont les v_*.webp : sans texte, leurs étiquettes sont du HTML posé dessus (classe v3 dans 2si-planeur.html)."""
 import os, math, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from rendu import rendu2, arr, etiquettes, FB, FN, barre
@@ -18,6 +19,7 @@ def planeur(fus=None, aile_=None, stab_=None, dz=0):
     return [P(debout(fus).translate((0, 0, dz)), NAVY), P((aile_ or aile()).translate((0, 0, dz)), ORANGE), P((stab_ or stab()).translate((0, 0, dz)), ORANGE)]
 def sauve(im, nom, items=None, pr=None, taille=28):
     if items:
+        im.save(f'img_site/v_{nom}.webp', quality=90, method=6)          # la vue sans texte, pour la page
         im.resize((im.width // 3, im.height // 3), Image.LANCZOS).save(f'img_site/{nom}_nu.png', optimize=True)
         etiquettes(im, pr, items, None, taille)
     im.save(f'img_site/{nom}.png', optimize=True); print(nom, im.size, os.path.getsize(f'img_site/{nom}.png') // 1024, 'ko')
@@ -35,6 +37,8 @@ sauve(im, 'pieces', [("AILE\nelle porte le planeur", (110, -60, 52), (60, 60)), 
 # 3. le cahier des charges en image : vue de dessus avec les deux cotes
 cadre = [P(Manifold.cube((0.2, 0.2, 0.2)).translate(p), NAVY) for p in ((-45, -150, 0), (225, -150, 0), (-45, 120, 0), (225, 120, 0))]
 im, pr = rendu2(planeur() + cadre, az=250, el=62, echelle=3.6, taille=(1500, 1000), incl=0)
+nu = np.array(im.convert('RGBA')); H, W = nu.shape[:2]; m = np.zeros((H, W), bool); m[int(.085 * H):int(.77 * H), int(.27 * W):int(.80 * W)] = True; nu[~m] = 0          # sans les points du cadre
+Image.fromarray(nu).save('img_site/v_cotes_max.webp', quality=90, method=6)
 d = ImageDraw.Draw(im); f = ImageFont.truetype(FB, 34); RC = (180, 40, 30)
 def cote(p, q, txt, cote_txt):
     a, b = pr(np.array([p]))[0], pr(np.array([q]))[0]
@@ -74,7 +78,7 @@ for nom, o in (('m7a', v1), ('m7b', v2), ('m7c', v3)):
 # mission 8 : les trois pièces à plat sur le plateau
 plateau = Manifold.cube((235, 235, 3)).translate((-12, -118, -3.2))
 objs = [P(plateau, PLATEAU), P(D.fus().translate((0, 60, 0)), NAVY), P(Manifold.cube((D.CA, D.BA, D.EA)).rotate((0, 0, 90)).translate((205, -20, 0)), ORANGE), P(Manifold.cube((D.CSt, D.BSt, D.ESt)).rotate((0, 0, 90)).translate((90, -80, 0)), ORANGE)]
-im, pr = rendu2(objs, az=238, el=38, echelle=4.4, taille=(1500, 820), incl=0)
+im, pr = rendu2(objs, az=238, el=38, echelle=3.75, taille=(1500, 780), incl=0)
 sauve(im, 'm8', [("Chaque pièce est posée à plat :\nrien dans le vide, pas de support", (100, -8, 1), (60, 40))], pr, 30)
 
 # le geste du lancer
