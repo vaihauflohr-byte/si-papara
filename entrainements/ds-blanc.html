@@ -295,7 +295,7 @@ ol.plan{margin:6px 0 4px;padding-left:1.3em}ol.plan li{margin:.35em 0}
 .image.dsb-carte{margin:0 0 16px;align-items:stretch;flex-wrap:nowrap}.image.dsb-carte .image-d{min-height:176px}.dsb-n{font:600 1rem var(--f-body)!important;color:var(--accent)}#sip-etat:empty{display:none}.sip{border-radius:10px;padding:8px 14px}
 main{max-width:900px;padding:18px 20px 110px}@media (max-width:560px){main{padding:14px 14px 110px}}
 body:has(#app > .barre) > .haut,body:has(#app > .barre) .nav{display:none}
-.feuille h2{margin:22px 0 4px}.feuille .btn{min-height:40px}.cart .logo{display:flex;color:inherit;gap:0}.cart .eyebrow{font-size:.84rem}
+.feuille h2{margin:22px 0 4px}.dsb-groupe{margin:26px 0 10px;font-size:1.3rem}.feuille .btn{min-height:40px}.cart .logo{display:flex;color:inherit;gap:0}.cart .eyebrow{font-size:.84rem}
 </style>
 </head>
 <body>
@@ -2405,8 +2405,15 @@ if (typeof window !== "undefined"){
     figure: (P, c, q) => (/^A/.test(q.n) ? ds05b_pt(P) : /^B/.test(q.n) ? ds05b_chaine(P) : q.n === "C.3" ? ds05b_paroi(P) : ds05b_theta(P)) });
 }
 
+/* outils de ce script pour les DS blancs suivants, chacun dans son fichier (dossier ds-blanc/) */
+window.DSB_OUTILS = { esc, F, FRAC, L, T, multi, ground, wall, cote, wrapTxt, svg: ds04b_svg, fig: ds04b_fig, n: ds04b_n, ent: ds04b_i, dec: ds04b_d, val: ds04b_v, ordre: ds04b_ordre, sub: ds05b_sub };
+
 })();
 </script>
+<script src="ds-blanc/outils.js"></script>
+<script src="ds-blanc/ds01.js"></script>
+<script src="ds-blanc/ds06.js"></script>
+<script src="ds-blanc/ds07.js"></script>
 <script>window.DSB_FICHES = ["meca-actions", "meca-statique", "meca-frottement", "info-programmation", "info-codage", "meca-cinematique", "meca-transmission", "phy-newton", "ener-puissance", "ener-rendement", "phy-thermo", "ana-exigences", "ana-structure", "ener-stockage", "ener-moteur", "phy-energie-meca", "simu-modele", "ana-ecarts", "phy-mesure", "info-numerisation", "meca-rdm", "ener-thermique", "meca-liaisons", "phy-ondes", "info-transmission", "meca-dynamique", "phy-gravitation", "auto-schema-bloc", "auto-performances", "auto-correcteur", "ener-circuits", "ana-comportement", "meca-fluides", "ener-sources", "innov-conception", "dd-environnement", "ener-convertisseur", "phy-electricite", "phy-optique", "info-logique"];</script>
 <script>
 /* =====================================================================
@@ -2701,7 +2708,11 @@ if (typeof window !== "undefined"){
   function aller(h) { if (location.hash === h) afficher(); else location.hash = h; }
 
   function vueListe() {
-    const cartes = SUJETS.slice().reverse().map((S) => {                /* le plus récent (le prochain DS) en premier */
+    /* le prochain DS en premier, puis les suivants ; ensuite les DS passés, le plus récent d'abord */
+    const jourDS = (S) => { const B = window.SIP && SIP.BAC, x = B && B.notions && B.notions.find((y) => y.ds === S.ds && y.ds_date); return x ? x.ds_date : ""; };
+    const auj = new Date().toLocaleDateString("sv-SE", { timeZone: "Pacific/Tahiti" }), tri = SUJETS.slice().sort((a, b) => (jourDS(a) < jourDS(b) ? -1 : 1));
+    const venir = tri.filter((S) => jourDS(S) >= auj), passes = tri.filter((S) => jourDS(S) < auj).reverse();
+    const carte = (S) => {
       const d = dossier(S.id), faits = d.essais.filter((e) => e.rendu), c = enCours(d), j = dateDS(S);
       const meilleur = faits.length ? Math.max(...faits.map((e) => e.note || 0)) : null;
       return `<a class="image large dsb-carte" href="#${S.id}"><span class="image-d">${window.SIP && SIP.decor ? SIP.decor.scene(S.id) : ""}</span>
@@ -2709,7 +2720,8 @@ if (typeof window !== "undefined"){
           <span class="discret">${j ? `Pour le ${esc(S.ds)} du ${esc(j)}. ` : ""}${S.notions.map((n) => esc(nomNotion(n))).join(" ; ")}. ${S.duree_min} minutes.</span>
           ${meilleur != null ? `<span>Meilleure note : <b class="dsb-n">${note20(meilleur)}/20</b>, ${faits.length} essai${faits.length > 1 ? "s" : ""}</span>` : ""}
           <span class="suite">${c ? "Reprendre ma copie" : meilleur != null ? "Refaire, avec d'autres valeurs" : "Commencer"}</span></span></a>`;
-    }).join("");
+    };
+    const cartes = (venir.length ? `<h2 class="dsb-groupe">${venir.length > 1 ? "Les prochains DS" : "Le prochain DS"}</h2>${venir.map(carte).join("")}` : "") + (passes.length ? `<h2 class="dsb-groupe">Les DS passés, pour réviser</h2>${passes.map(carte).join("")}` : "");
     $app.innerHTML = `<h1>DS blancs</h1>
       <p class="chapeau">Un sujet du même type que ton prochain DS : mêmes notions, même durée, un autre système. Fais-le d'abord question par question, avec la correction, puis en conditions de DS.</p>
       <div id="sip-etat">${etat()}</div>
