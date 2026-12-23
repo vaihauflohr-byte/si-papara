@@ -55,6 +55,13 @@ sup { font-size: .62em; line-height: 0; }
 @media (min-width: 761px) { body.lecture main { max-width: 940px; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .chargement { padding: 34px 0; text-align: center; font-size: 1rem; }
+/* pendant qu'une page charge : sa forme, en gris clair, qui respire doucement ; rien pendant les deux premiers dixièmes de seconde */
+.squelette { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); padding-top: 10px; opacity: 0; animation: sq-vient .25s .2s ease-out forwards; }
+.squelette i { display: block; height: 150px; border-radius: var(--r, 12px); background: var(--ink); opacity: .07; }
+.squelette .sq-t, .squelette .sq-l, .squelette .sq-g { grid-column: 1 / -1; } .squelette .sq-t { height: 34px; width: min(60%, 340px); border-radius: 8px; opacity: .1; } .squelette .sq-l { height: 14px; width: min(85%, 520px); border-radius: 7px; margin-top: -4px; } .squelette .sq-g { height: 190px; }
+.squelette .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@keyframes sq-vient { to { opacity: 1; } } @keyframes sq-respire { 50% { opacity: .035; } }
+@media (prefers-reduced-motion: no-preference) { .squelette i { animation: sq-respire 1.6s ease-in-out infinite; } }
 
 /* ---------- l'en-tête et le menu ---------- */
 .haut { position: sticky; top: 0; z-index: 20; background: var(--paper); border-bottom: 1px solid var(--rule); }

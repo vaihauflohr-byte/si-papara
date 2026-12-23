@@ -33,15 +33,28 @@ window.SIP = window.SIP || {};
   const nom = (n) => (/^BTS1/.test(n || "") ? "BTS1" : /^BTS2/.test(n || "") ? "BTS2" : n);
   const liste = (p) => (PAQUETS[nom(p)] || []).flatMap((f) => (f[0] === "@" ? liste(f.slice(1)) : [f]));
   const FAITS = new Set(), COURS = {};          // fichiers exécutés ; fichiers en route
+  /* Tous les fichiers se téléchargent en même temps (preload), mais s'exécutent un par un, dans l'ordre de la liste. Un fichier raté
+     (réseau qui saute) est redemandé trois fois, et les suivants l'attendent : avant, un seul raté faisait tomber tout le tableau de bord. */
+  const ENCORE = [400, 1200, 3000];          // l'attente avant chaque nouvel essai, en millisecondes
+  let file = Promise.resolve();
+  const poser = (f, essai) => new Promise((ok, ko) => {
+    const s = document.createElement("script"); s.src = RACINE + f; s.async = false;
+    s.onload = () => ok();
+    s.onerror = () => {
+      s.remove();
+      if (essai < ENCORE.length && navigator.onLine !== false) return setTimeout(() => poser(f, essai + 1).then(ok, ko), ENCORE[essai]);
+      const e = new Error("le contenu de ta classe n'a pas pu être chargé"); e.reseau = true; ko(e);          // e.reseau : app.js affiche « le réseau ne répond pas » et réessaie tout seul
+    };
+    document.head.appendChild(s);
+  });
   function fichier(f) {
     if (FAITS.has(f)) return Promise.resolve();
     if (COURS[f]) return COURS[f];
-    return (COURS[f] = new Promise((ok, ko) => {
-      const s = document.createElement("script"); s.src = RACINE + f; s.async = false;          // async = false : exécutés dans l'ordre de la liste
-      s.onload = () => { FAITS.add(f); delete COURS[f]; ok(); };
-      s.onerror = () => { delete COURS[f]; s.remove(); ko(new Error("le contenu de ta classe n'a pas pu être chargé (pas de réseau ?)")); };
-      document.head.appendChild(s);
-    }));
+    const l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = RACINE + f; document.head.appendChild(l);
+    const fini = () => { delete COURS[f]; l.remove(); };
+    const p = file.then(() => poser(f, 0)).then(() => { FAITS.add(f); fini(); }, (e) => { fini(); throw e; });
+    file = p.catch(() => {});          // un échec ne bloque pas les fichiers d'une autre demande
+    return (COURS[f] = p);
   }
   let recale = false;
   function charger(p) {

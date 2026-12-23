@@ -1465,14 +1465,14 @@
     document.body.classList.toggle("lecture", /^#\/(module|hebdo|fiche|fiches|mes-fiches|methode|historique|competences|cours\/[^/]+$)(\/|$)/.test(location.hash));
     const h = location.hash.replace(/^#\/?/, "").split("/");
     const s = SIP.session.get();
-    window.scrollTo(0, 0);
+    window.scrollTo(0, 0); let paquet = null;
     try {
       if (CADRE && s && (h[0] === "tableau" || h[0] === "")) { auProjet("quitter"); $app.innerHTML = `<p class="discret">Retour au projet…</p>`; return; }
       if (h[0] === "apercu") return await vueApercu(h[1]);
       // le contenu de la classe (assets/charger.js) : chargé une fois, avant la première vue qui en a besoin
-      const paquet = estProjFlash(h) ? "TSI" : h[0] === "fiche" ? "fiche" : h[0] === "cours" ? (/^bts[12]$/.test(h[1] || "") ? h[1].toUpperCase() : /^bts/.test(h[1] || "") ? "cours BTS" : h[1] === "2si" ? "2SI" : /^2si/.test(h[1] || "") ? "cours 2SI" : h[1] ? "cours" : s && /^(BTS|2SI)/.test(s.niveau) ? s.niveau : "TSI") : s ? (/^(module|hebdo)$/.test(h[0]) && SIP.charger.serie ? SIP.charger.serie(s.niveau) : s.niveau) : null;
+      paquet = estProjFlash(h) ? "TSI" : h[0] === "fiche" ? "fiche" : h[0] === "cours" ? (/^bts[12]$/.test(h[1] || "") ? h[1].toUpperCase() : /^bts/.test(h[1] || "") ? "cours BTS" : h[1] === "2si" ? "2SI" : /^2si/.test(h[1] || "") ? "cours 2SI" : h[1] ? "cours" : s && /^(BTS|2SI)/.test(s.niveau) ? s.niveau : "TSI") : s ? (/^(module|hebdo)$/.test(h[0]) && SIP.charger.serie ? SIP.charger.serie(s.niveau) : s.niveau) : null;
       if (paquet && !SIP.charger.pret(paquet)) {
-        $app.innerHTML = `<p class="discret chargement" role="status">Chargement…</p>`;
+        $app.innerHTML = ATTENTE;
         const ici = location.hash; await SIP.charger(paquet); if (location.hash !== ici) return;          // l'élève est déjà parti ailleurs : l'autre appel s'en occupe
       }
       if (estProjFlash(h) && SIP.flash) return SIP.flash.projeter($app, h[1] === "projeter" ? (h[2] || null) : h[1]);
@@ -1494,9 +1494,23 @@
         default: location.hash = "#/tableau";
       }
     } catch (e) {
-      if (e.message !== "SESSION_EXPIREE") { console.error(e); $app.innerHTML = `<p class="erreur">Erreur : ${esc(e.message)}</p><p><a href="#/tableau">Recharger</a></p>`; }
+      if (e.message === "SESSION_EXPIREE") return;
+      console.error(e); if (e.reseau) return sansReseau(paquet);
+      $app.innerHTML = `<p class="erreur">Erreur : ${esc(e.message)}</p><p><a href="#/tableau">Recharger</a></p>`;
     }
   }
+  // pendant le chargement : la forme de la page qui arrive (invisible les deux premiers dixièmes de seconde)
+  const ATTENTE = `<div class="squelette" role="status"><span class="sr">Chargement…</span><i class="sq-t"></i><i class="sq-l"></i><i class="sq-g"></i><i></i><i></i><i></i><i></i></div>`;
+  // le contenu n'arrive pas (réseau coupé, ou qui rame) : une image, une phrase, et le site réessaie tout seul
+  function sansReseau(p) {
+    const ici = location.hash, la = () => location.hash === ici && document.getElementById("sans-reseau");
+    $app.innerHTML = `<div class="images" id="sans-reseau"><div class="image large"><span class="image-d">${SIP.decor ? SIP.decor.scene("reseau") : ""}</span><span class="image-t"><b>Le réseau ne répond pas</b><span>Le contenu de ta classe n'est pas encore arrivé. Le site réessaie tout seul, tu peux laisser cette page ouverte.</span>
+      <span class="rang"><button class="btn" type="button" id="reessayer">Réessayer maintenant</button></span></span></div></div>`;
+    document.getElementById("reessayer").onclick = router;
+    const encore = () => { if (la()) SIP.charger(p).then(() => { if (la()) router(); }, () => setTimeout(encore, 8000)); };
+    setTimeout(encore, 5000);
+  }
+  window.addEventListener("online", () => { if (document.getElementById("sans-reseau")) router(); });
   window.addEventListener("hashchange", router);
   window.addEventListener("beforeunload", (e) => { if (serieEnCours && !CADRE) { e.preventDefault(); e.returnValue = ""; } });          // dans le projet, c'est la page du projet qui demande « Sûr ? »
   window.addEventListener("online", () => SIP.viderFile().then(banniere));
