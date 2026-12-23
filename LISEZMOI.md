@@ -1055,6 +1055,7 @@ assets/               moteur (notation /20), données, styles, connecteur
                       + vignettes.js (la banque d'images : une par notion, série, étude, outil ; SIP.vignette)
                       + agrandir.js (un dessin touché prend tout l'écran) + typo.js (espaces insécables à l'affichage)
 contenu/illus-tsi.js  les dessins et les indices des « questions de cours » de Terminale (SIP.ILLUS), posés par moteur.js
+contenu/illus-tsi-cours.js  les dessins des 203 questions de cours de Terminale qui n'avaient qu'un indice (à charger après illus-tsi.js)
 contenu/illus-1si.js  les mêmes pour la Première
 entrainements/2si-defis-papier.html  Seconde : trois défis sans ordinateur, à imprimer (defis-papier/ ; PDF dans telechargements/defis/, faits par outils/defis-papier/pdf.py)
 entrainements/banc-essai.html  Banc d'essai (épreuve pratique de Terminale) : banc/moteur.js, banc/treuil.js… ; contenu/bancs.js : la liste pour les tableaux de bord
@@ -1499,3 +1500,11 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - E4, « Devoirs notés » : au téléphone, une carte par étude, image à gauche, sans la description (elle est sur la page de l'étude) ; les règles sont repliées, avec l'essentiel en une phrase au-dessus. La page est presque trois fois plus courte.
 - Télécommande : en-tête plus court au téléphone, le joystick arrive plus haut ; « Ouvrir sur mon téléphone » ne s'y affiche plus. Dossier sur table : les cinq onglets tiennent sur 340 px.
 - Contrôle : toutes les fiches, tous les cours et les pages principales des trois niveaux ont été ouverts à 360 px ; rien ne dépasse, à part un tableau à six colonnes et deux programmes, qui défilent.
+
+**Un dessin sur chaque question de cours, Terminale et Seconde (22 décembre 2026, nuit)**
+
+- `contenu/illus-tsi-cours.js` : un dessin pour les 203 questions de cours de Terminale qui n'avaient que leur texte (cinématique, statique, énergie, moteurs, hacheur, asservissement, états, algorithmes, filtrage, modulation, robot sumo…). Le dessin montre la situation et écrit « ? » à la place de ce qui est cherché ; quand une question a des variantes, il change avec elles. Il se charge juste après `contenu/illus-tsi.js`, dont il garde les indices : séries, espace prof, évaluation sur papier.
+- Pour en changer un : chercher le bout d'énoncé dans ce fichier. Une clé qui ne correspond à aucune entrée de `illus-tsi.js` se retrouve dans `SIP.ILLUS_SANS`.
+- Seconde, projet planeur : dix questions de plus ont leur dessin, dans `contenu/seconde-si.js` (lâcher, couleur de l'esquisse, contour, fichier de l'imprimante, deux versions avec ce qui a changé en orange, boucle d'amélioration, carnet d'essais, vols de travers, penché, en vagues ou en cloche).
+- `assets/dessins.js` : sur le moteur à courant continu et le tournant, un texte et la flèche de l'arbre ne s'affichaient pas ; corrigé.
+- Contrôle : `python3 outils/essais/images-cours.py TSI jour` (ou `nuit`, ou `2SI`, `1SI`, `BTS1`, `BTS2`) affiche toutes les questions d'une classe avec leurs variantes, et dit lesquelles n'ont pas de dessin, quels textes sortent du cadre ou se superposent. Reste sans dessin : 251 questions de Première.
