@@ -91,7 +91,9 @@ body.tc-edition .tc-zone{outline:2px dashed var(--accent);outline-offset:3px}
 .tc-pas li{margin:0;font-size:.95rem;line-height:1.45}.tc-pas .n{margin-right:3px;color:var(--accent)}.tc-pas .vg-tete{border-radius:11px;margin:0 0 8px}
 @media (max-width:600px){.tc-pas{grid-template-columns:minmax(0,1fr);gap:11px}.tc-pas .vg-tete{float:left;width:118px;margin:3px 12px 2px 0}.tc-pas li{overflow:hidden}}
 .tc-bloc{display:inline-block;padding:1px 7px;border-radius:5px;background:#1e6fd9;color:#fff;font-size:.86rem;font-weight:600}
-@media (max-width:600px){ .haut .logo-txt{display:none} .tc-tete h1{font-size:1.45rem} }
+@media (max-width:600px){ .tc-tete .eyebrow{display:none} .tc-tete h1{font-size:1.7rem} .tc-barre{flex-wrap:nowrap} .tc-barre #tc-connecter{flex:1 1 auto} .tc-barre .droite{flex-wrap:nowrap} }
+/* sur le téléphone lui-même, « Ouvrir sur mon téléphone » ne sert à rien */
+@media (max-width:600px){ #tc-partager{display:none} }
 </style>
 <link rel="stylesheet" href="../assets/theme.css">
 </head>

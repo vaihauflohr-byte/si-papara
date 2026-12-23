@@ -323,6 +323,7 @@ h2 .discret{font-family:var(--f-body);font-weight:400;font-size:.92rem}
 .e4-chances li.im{grid-template-columns:72px minmax(0,1.25fr) minmax(0,1fr) 44px}.e4-chances{gap:8px}.e4-chances .vg-mini{border-radius:7px}
 .entree{overflow:hidden}.entree>.vg-tete{margin:-16px -18px 10px}
 .carte.im{overflow:hidden}.carte.im>.vg-tete,.carte.im>.image-d{display:block;margin:-18px -20px 14px}.carte.im>.image-d{height:150px}
+.et-c{display:flex;flex-direction:column}.et-c>.actions{margin-top:auto;padding-top:12px}
 .grille2.deux{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}.grille2.deux>.carte.im>.vg-tete .vg{height:128px}
 td.n-im{position:relative;padding-left:114px}td.n-im>.vg-mini{position:absolute;left:8px;top:10px;width:92px;border-radius:8px}.t-proba td.act,.grille2.deux td.num{white-space:nowrap}th.num{font-family:inherit}
 .s-tete{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:8px 26px;align-items:center;margin:0 0 16px;overflow:hidden;background:var(--paper);border:1px solid var(--rule);border-radius:16px}
@@ -333,6 +334,9 @@ td.n-im{position:relative;padding-left:114px}td.n-im>.vg-mini{position:absolute;
 .e4-entrees{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.entree{padding:13px 13px 14px}.entree>.vg-tete{margin:-13px -13px 9px}.entree b{font-size:1.18rem}.entree span:not(.vg-tete){font-size:.87rem}
 .carte.im>.vg-tete .vg{height:128px}.s-tete{grid-template-columns:minmax(0,1fr)}.s-tete>.vg-tete .vg{height:130px}.s-tete>.image-d{height:150px;min-height:0}.s-tete>div{padding:4px 16px 16px}
 td.n-im{padding-left:78px}td.n-im>.vg-mini{left:2px;width:66px}.h2-im .discret{display:block}
+/* les devoirs : au téléphone, l'image à gauche, le titre et les niveaux à droite ; le reste se lit sur la page de l'étude */
+.carte.im.et-c{display:grid;grid-template-columns:104px minmax(0,1fr);column-gap:14px;grid-template-rows:auto 1fr;padding:0;min-height:128px}.carte.im.et-c>.vg-tete,.carte.im.et-c>.image-d{grid-column:1;grid-row:1/3;margin:0;height:auto;position:relative}
+.carte.im.et-c>.vg-tete{display:flex;align-items:center}.carte.im.et-c>.vg-tete .vg{height:auto}.carte.im.et-c>.image-d .dc{position:absolute;inset:0}.et-c>.et-tt{padding:13px 14px 0 0}.et-c>.et-d{display:none}.et-c>.actions{grid-column:2;margin:8px 0 13px;padding-right:12px;gap:6px;align-self:end}
 /* les notions en tableau : au téléphone, une fiche par notion au lieu d'une ligne */
 .t-series thead{display:none}.t-series tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;padding:11px 0;border-bottom:1px solid var(--rule)}.t-series tr:last-child{border-bottom:0}.t-series td,.t-series td.n-im{display:block;width:auto;border:0;padding:0}.t-series td:nth-child(3){display:none}
 .t-series td.n-im{padding-left:78px}.t-series td.n-im>.vg-mini{top:3px}.t-series td:nth-child(2){grid-column:1/-1;grid-row:2;width:auto;padding-left:78px}.t-series td:nth-child(2) .discret{display:block;font-size:.86rem;margin-top:3px}.t-series td:nth-child(4){grid-column:2;grid-row:1}
@@ -571,7 +575,7 @@ td.n-im{padding-left:78px}td.n-im>.vg-mini{left:2px;width:66px}.h2-im .discret{d
       ${PR ? `<section class="carte"><h2>Ce qui peut tomber</h2><p class="discret">Les chances de chaque notion au prochain E4, d'après ${PR.sujets} sujets de 2022 à 2026 (les plus récents comptent double).</p>
         <ul class="e4-chances">${TOP.map((x) => `<li${vgM(x.id) ? ' class="im"' : ""}>${vgM(x.id)}<a href="#/serie/${x.id}">${esc(x.nom)}</a><span class="barre"><span style="width:${Math.round(100 * x.proba)}%"></span></span><b>${Math.round(100 * x.proba)} %</b></li>`).join("")}</ul>
         <div class="actions"><a class="btn plein" href="#/cible">M'entraîner sur ces notions</a><a class="btn" href="#/pronostic">Toutes les notions</a></div></section>` : ""}
-      ${EE.length ? `<section class="carte"><h2>Devoirs notés</h2><p class="discret">${EE.length} études en quatre niveaux, du plus guidé à l'épreuve. Tes valeurs ne sont pas celles du voisin.${nR ? ` <b>${nR} niveau${nR > 1 ? "x" : ""} rendu${nR > 1 ? "s" : ""} sur ${nT}.</b>` : ""}</p>
+      ${EE.length ? `<section class="carte"><h2>Devoirs notés</h2><p class="discret">${((nA) => `${EE.length - nA} études en quatre niveaux, du plus guidé à l'épreuve${nA ? `, et ${nA > 1 ? nA + " sujets" : "un sujet"} d'annales en deux moitiés` : ""}`)(EE.filter((e) => e.annale).length)}. Tes valeurs ne sont pas celles du voisin.${nR ? ` <b>${nR} niveau${nR > 1 ? "x" : ""} rendu${nR > 1 ? "s" : ""} sur ${nT}.</b>` : ""}</p>
         <ul class="e4-etudes">${EE.map((e) => `<li><a href="#/devoirs/${e.id}"><span>${esc(e.titre.replace(/^Annales · /, "").replace(/ en deux devoirs de 2 h$/, ""))}${e.annale ? ` <span class="discret">2 × 2 h</span>` : ""}</span><span class="film" title="${e.rendus} niveau${e.rendus > 1 ? "x" : ""} rendu${e.rendus > 1 ? "s" : ""} sur ${e.niveaux.length}">${e.niveaux.map((_, k) => `<i class="${k < e.rendus ? "ok" : k === e.rendus && e.enCours ? "cur" : ""}"></i>`).join("")}</span></a></li>`).join("")}</ul></section>` : ""}
       </div>
       ${E4.BANQUE ? `<h2>S'entraîner</h2><div class="e4-entrees">
