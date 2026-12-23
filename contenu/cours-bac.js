@@ -4,42 +4,14 @@
    à la fois, flèches du clavier), puis que l'élève relit sur son téléphone. Chaque écran : un titre,
    une idée, souvent un dessin ; « Cherche avec moi » = une question posée à la classe, réponse masquée.
    Écrits d'après les compétences du programme de SI (lire, compléter et traduire un programme ; coder
-   l'information). Les autres DS : contenu/cours-dsXX.js, avec les outils SIP.COURS_OUTILS d'ici.
+   l'information). Les autres DS : contenu/cours-dsXX.js. Les outils de dessin : assets/cours-outils.js.
    Conventions : virgule décimale, fractions écrites en entier (jamais ÷), moments avec leur signe
    (sens trigonométrique positif), résultats à 3 chiffres significatifs.
    Pour ajouter un cours : une entrée de plus dans SIP.COURS_BAC, avec l'id de la notion (contenu/bac-si.js).
    ===================================================================== */
 window.SIP = window.SIP || {};
 (function (SIP) {
-  const fr = (n, d) => `<span class="frac"><span class="nu">${n}</span><span class="sr"> sur </span><span class="de">${d}</span></span>`;
-  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  // bloc Python coloré (mots-clés, commentaires), numéroté si first est donné
-  function code(src, first) {
-    let h = esc(src).replace(/(#[^\n]*)/g, '<span class="cm">$1</span>')
-      .replace(/\b(def|return|if|elif|else|for|while|in|range|and|or|not|print|True|False|len|append)\b/g, '<span class="kw">$1</span>');
-    if (first != null) h = h.split("\n").map((l, i) => `<span class="cm">${String(first + i).padStart(2, " ")}</span>  ${l}`).join("\n");
-    return `<pre class="code">${h}</pre>`;
-  }
-  const c = (s) => `<code>${esc(s)}</code>`;
-  // plusieurs formules dans le même cadre : chacune reste entière, l'une sous l'autre quand l'écran est étroit
-  const F = (s) => { const m = String(s).split(/(?:&nbsp;)+·(?:&nbsp;)+/); return `<div class="formule">${m.length > 1 ? m.map((x) => `<span class="fx2">${x.trim()}</span>`).join(" ") : s}</div>`; };
-  const svg = (w, h, body, label) => `<figure><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}" font-family="system-ui,sans-serif" font-size="13" fill="currentColor">${body}</svg></figure>`;
-  const T = (x, y, t, o) => `<text x="${x}" y="${y}"${o || ""}>${t}</text>`;
-  const L = (x1, y1, x2, y2, o) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="currentColor"${o || ' stroke-width="1.4"'}/>`;
-  const AR = (x1, y1, x2, y2, col, w) => { // flèche
-    const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, s = 10;
-    const bx = x2 - ux * s, by = y2 - uy * s;
-    return `<g stroke="${col || "var(--accent)"}" fill="${col || "var(--accent)"}"><line x1="${x1}" y1="${y1}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke-width="${w || 2.6}"/><polygon points="${x2},${y2} ${(bx - uy * 5).toFixed(1)},${(by + ux * 5).toFixed(1)} ${(bx + uy * 5).toFixed(1)},${(by - ux * 5).toFixed(1)}" stroke-width="1"/></g>`;
-  };
-  const ARC = (cx, cy, r, a0, a1, col) => { // arc fléché de a0 à a1 (degrés, 0 = droite, sens trigonométrique si a1 > a0)
-    const p = (a) => [cx + r * Math.cos(a * Math.PI / 180), cy - r * Math.sin(a * Math.PI / 180)];
-    const [x0, y0] = p(a0), [x1, y1] = p(a1), gr = Math.abs(a1 - a0) > 180 ? 1 : 0, sw = a1 > a0 ? 0 : 1;
-    const tg = a1 > a0 ? a1 + 90 : a1 - 90, tx = Math.cos(tg * Math.PI / 180), ty = -Math.sin(tg * Math.PI / 180);   /* tangente au bout */
-    const bx = x1 - tx * 11, by = y1 - ty * 11;
-    return `<g stroke="${col || "var(--accent)"}" fill="none" stroke-width="2.2"><path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${gr} ${sw} ${x1.toFixed(1)} ${y1.toFixed(1)}"/>
-      <polygon points="${x1.toFixed(1)},${y1.toFixed(1)} ${(bx - ty * 5.5).toFixed(1)},${(by + tx * 5.5).toFixed(1)} ${(bx + ty * 5.5).toFixed(1)},${(by - tx * 5.5).toFixed(1)}" fill="${col || "var(--accent)"}" stroke="none"/></g>`;
-  };
-  const sol = (x1, x2, y) => { let s = L(x1, y, x2, y, ' stroke-width="2"'); for (let x = x1 + 10; x < x2; x += 12) s += L(x, y, x - 8, y + 8, ' stroke-width="1"'); return s; };
+  const { fr, esc, code, c, F, svg, T, L, AR, ARC, sol } = SIP.COURS_OUTILS;          // assets/cours-outils.js
 
   // ------------------------------------------------------------ figures Python / algorigramme
   const figAlgo = svg(420, 250, `
@@ -258,6 +230,4 @@ window.SIP = window.SIP || {};
   // meca-actions (le moment, repris en DS 03) : cours complet dans contenu/cours-ds02.js
 
   SIP.COURS_BAC = Object.assign(SIP.COURS_BAC || {}, C);
-  // outils partagés avec les autres fichiers de cours (contenu/cours-dsXX.js)
-  SIP.COURS_OUTILS = { fr, esc, code, c, F, svg, T, L, AR, ARC, sol };
 })(window.SIP);

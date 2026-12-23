@@ -9,33 +9,7 @@ window.SIP = window.SIP || {};
 (function (SIP) {
   const { fr, F, svg, T, L, AR, ARC, sol } = SIP.COURS_OUTILS;
   const C = {};
-  const M = ' text-anchor="middle"', E = ' text-anchor="end"', G3 = ' font-size="11" fill="var(--ink-3)"', B = ' font-weight="600"', DASH = ' stroke-width="1" stroke-dasharray="4 3"';
-  const ACC = "var(--accent)", W = "var(--warn)", G = "var(--good)", R = "var(--bad)";
-  const TC = (x, y, t, col, z, o) => T(x, y, t, (o === undefined ? M : o) + ` font-size="${z || 13}" font-weight="700" fill="${col}"`);
-  const LC = (x1, y1, x2, y2, col, w, d) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w || 2}" stroke-linecap="round"${d ? ' stroke-dasharray="6 4"' : ""}/>`;
-  const bt = (x, y, w, h, t, t2, o) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${(o && o.f) || "var(--paper,#fff)"}" stroke="${(o && o.s) || "currentColor"}" stroke-width="1.5"/>${T(x + w / 2, y + h / 2 + (t2 ? -3 : 5), t, M + B + ' font-size="13"')}${t2 ? T(x + w / 2, y + h / 2 + 13, t2, M + ' font-size="11"') : ""}`;
-  const forme = (d, col, op, w) => `<path d="${d}" fill="${col}" opacity="${op}"/><path d="${d}" fill="none" stroke="currentColor" stroke-width="${w || 1.7}" stroke-linejoin="round"/>`;
-  const axes = (ox, oy, lx, ly, a, b) => `${AR(ox, oy, ox + lx, oy, "currentColor", 1.4)}${AR(ox, oy, ox, oy - ly, "currentColor", 1.4)}${T(ox + lx - 2, oy + 35, a, E + ' font-size="12"')}${T(ox + 8, oy - ly + 6, b, ' font-size="12"')}`;
-  const cellule = (x, y, w, h, t) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${ACC}" opacity=".18"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="${x + w}" y="${y + h / 2 - 5}" width="4" height="10" rx="1" fill="currentColor"/>${T(x + w / 2, y + h / 2 + 5, t || "3,6 V", M + ' font-size="12"')}`;
-  const moteur = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s || 1})"><rect x="0" y="0" width="84" height="52" rx="8" fill="currentColor" opacity=".12"/><rect x="0" y="0" width="84" height="52" rx="8" fill="none" stroke="currentColor" stroke-width="1.7"/>${[14, 27, 40, 53, 66].map((a) => L(a, 6, a, 46)).join("")}${L(84, 26, 108, 26, ' stroke-width="5"')}</g>`;
-  const roue = (x, y, q) => `<circle cx="${x}" cy="${y}" r="${q}" fill="currentColor"/><circle cx="${x}" cy="${y}" r="${(q * 0.56).toFixed(1)}" fill="var(--paper,#fff)"/><circle cx="${x}" cy="${y}" r="${(q * 0.17).toFixed(1)}" fill="currentColor"/>`;
-  const perso = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s || 1})"><circle cx="0" cy="-52" r="8" fill="#b97f52"/><path d="M-9 -54a9 9 0 0 1 18 0Z" fill="#21160f"/><path d="M-9 -42h18l2 24h-22Z" fill="${ACC}"/><path d="M-6 -18L-8 0M6 -18L8 0" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M-9 -40L-18 -24M9 -40L18 -26" stroke="#b97f52" stroke-width="5" stroke-linecap="round"/></g>`;
-
-  // ---- décors et personnages : couleurs du décor du site (assets/decor.css), donc lisibles de jour comme de nuit
-  const scene = (id, w, h, dedans) => `<clipPath id="c6${id}"><rect width="${w}" height="${h}" rx="12"/></clipPath><g clip-path="url(#c6${id})"><rect width="${w}" height="${h}" class="dc-ciel"/>${dedans}</g>`;
-  const P = (d, cl, st) => `<path d="${d}"${cl ? ` class="${cl}"` : ""}${st ? ` ${st}` : ""}/>`;
-  const monts = (w, b) => P(`M0 ${b}V${b - 34}L60 ${b - 66}L112 ${b - 40}L168 ${b - 78}L236 ${b - 34}L300 ${b - 58}L352 ${b - 30}L${w} ${b - 52}V${b + 60}H0Z`, "dc-mont1");
-  const TR = 'stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none"';
-  const velo = (x, y, s, a) => `<g transform="translate(${x} ${y}) rotate(${a || 0}) scale(${s || 1})"><circle cx="-28" cy="-14" r="14" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="-14" r="14" fill="none" stroke="currentColor" stroke-width="3"/>
-    <path d="M-28 -14L0 -12L22 -42L-10 -40ZM0 -12L-12 -46M22 -42L32 -14M22 -42L20 -52L28 -54M-18 -47H-6" ${TR} stroke-width="3"/><path d="M4 -20L18 -39" stroke="${G}" stroke-width="7" stroke-linecap="round"/>
-    <path d="M-11 -48L7 -38L1 -14" ${TR} stroke-width="6"/><path d="M-11 -50L6 -72" stroke="${ACC}" stroke-width="11" stroke-linecap="round"/><path d="M6 -70L14 -58L27 -55" stroke="#b97f52" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="12" cy="-84" r="8" fill="#b97f52"/><path d="M3 -85a9 9 0 0 1 18 -1Z" fill="${W}"/></g>`;
-  const trott = (x, y, s, a, o) => `<g transform="translate(${x} ${y}) rotate(${a || 0}) scale(${s || 1})"${o ? ` opacity="${o}"` : ""}>${roue(-26, -11, 11)}${roue(34, -11, 11)}<path d="M-26 -11L34 -11L26 -64M16 -64h20" ${TR} stroke-width="4"/>${o ? "" : perso(0, -13, 0.95)}</g>`;
-  const chaine = (L5) => { const n = L5.length, w = (460 - (n - 1) * 20) / n; return svg(460, 74, L5.map(([a, b, col], i) => { const x = i * (w + 20); return `<rect x="${(x + 1).toFixed(1)}" y="12" width="${(w - 2).toFixed(1)}" height="50" rx="8" fill="${col || ACC}" opacity=".16"/><rect x="${(x + 1).toFixed(1)}" y="12" width="${(w - 2).toFixed(1)}" height="50" rx="8" fill="none" stroke="${col || ACC}" stroke-width="1.6"/>${T((x + w / 2).toFixed(1), 34, a, M + B + ' font-size="13.500"')}${T((x + w / 2).toFixed(1), 52, b, M + ` font-size="${b.length > 11 ? 11 : 12}"`)}${i < n - 1 ? AR((x + w + 1).toFixed(1) * 1, 37, (x + w + 19).toFixed(1) * 1, 37, "currentColor", 1.8) : ""}`; }).join(""), L5.map((z) => z[0] + " : " + z[1]).join(", puis ")); };
-
-  // pour les cours suivants (DS 07, DS 08…) : mêmes dessins, mêmes personnages
-  const rob = (x, y, e, c, m) => (SIP.decor && SIP.decor.outils ? SIP.decor.outils.robot(x, y, e, c || "dc-lagonf", m) : "");
-  const tapis = (x, y, r) => (SIP.decor && SIP.decor.outils ? SIP.decor.outils.tatami(x, y, r) : "");
-  SIP.COURS_DESSINS = { M, E, B, DASH, ACC, W, G, R, TC, LC, bt, axes, moteur, roue, perso, scene, P, monts, TR, velo, trott, chaine, rob, tapis };
+  const { M, E, B, DASH, ACC, W, G, R, TC, LC, bt, axes, moteur, roue, perso, scene, P, monts, TR, velo, trott, chaine, rob, tapis, G3, forme, cellule } = SIP.COURS_DESSINS;          // assets/cours-outils.js
 
   // ============================================================ figures : stockage
   const batt = (x, y, w, t1, t2, col) => `<rect x="${x}" y="${y}" width="${w}" height="58" rx="8" fill="${col}" opacity=".20"/><rect x="${x}" y="${y}" width="${w}" height="58" rx="8" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="${x + w}" y="${y + 19}" width="7" height="20" rx="2" fill="currentColor"/>${T(x + w / 2, y + 26, t1, M + B + ' font-size="15"')}${T(x + w / 2, y + 45, t2, M + ' font-size="13"')}`;
