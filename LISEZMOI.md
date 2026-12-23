@@ -1564,3 +1564,5 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Au téléphone, les tableaux du projet planeur deviennent de petits blocs (`.pl-pile`), le grand titre ne reste que sur « Le défi », les formes qui volent déjà sont sur deux colonnes.
 - `assets/typo.js` (espaces insécables) sert aussi sur la page du planeur et sur « Évaluation en classe » ; il ne touche pas à l'atelier 3D (`.cao`).
 - Projets BTS 2, au téléphone : la banque de projets sur deux colonnes, les outils de l'oral en lignes, les sous-titres sous leur titre.
+- Bac SI (`bac-si.html`) : au téléphone, une notion tient sur une ligne (image, barre, bouton à droite) et la page est un quart plus courte ; les 41 boutons de la liste sont en contour, le bouton plein reste à ce qui compte aujourd'hui ; « Épreuve pratique » et « À toi de tracer » côte à côte sur ordinateur.
+- Épreuve E4 (`bts-e4.html`), au téléphone : un sujet par ligne avec son image, la description d'une notion sur une seule ligne ; un tiers de moins à faire défiler.
