@@ -41,7 +41,8 @@ window.SIP = window.SIP || {};
   };
 
   /* ---------- une courbe ----------
-     o = { L, H, alt, x: { min, max, pas, nom, d }, y: { … }, series: [{ nom, c: "mes" | "sim" | "sim0", type: "ligne" | "points", pts: [[x, y]…] }], refs: [{ y | x, t }] }
+     o = { L, H, alt, x: { min, max, pas, nom, d }, y: { … }, series: [{ nom, c: "mes" | "sim" | "sim0", type: "ligne" | "points", pts: [[x, y]…] }], refs: [{ y | x, t, droite, sous }] }
+     legende: false quand deux courbes côte à côte partagent la même (BE.legende sous la paire).
      Les couleurs ne disent jamais seules de quoi il s'agit : le nom est écrit en légende, sous la courbe. */
   const taille = (o) => { if (!o.L) { const p = window.innerWidth < 640; o.L = p ? 372 : 560; o.H = p ? 262 : o.H0 || 310; } const g = { g: 50, d: 16, h: 16, b: 48 }; return { L: o.L, H: o.H, g, W: o.L - g.g - g.d, h: o.H - g.h - g.b }; };
   BE.graphe = (o) => {
@@ -52,18 +53,21 @@ window.SIP = window.SIP || {};
     pas(o.y).forEach((v) => { s += `<path d="M${g.g} ${Y(v)}H${g.g + W}" class="${v === o.y.min ? "bg-axe" : "bg-gr"}"/><text x="${g.g - 9}" y="${n1(Y(v) + 4.5)}" class="bg-t" text-anchor="end">${BE.dec(v, o.y.d || 0)}</text>`; });
     pas(o.x).forEach((v) => { s += `${o.x.grille && v > o.x.min ? `<path d="M${X(v)} ${g.h}V${g.h + h}" class="bg-gr"/>` : ""}<path d="M${X(v)} ${g.h + h}v5" class="bg-axe"/><text x="${X(v)}" y="${g.h + h + 20}" class="bg-t" text-anchor="middle">${BE.dec(v, o.x.d || 0)}</text>`; });
     s += `<text x="${g.g + W / 2}" y="${H - 6}" class="bg-n" text-anchor="middle">${o.x.nom}</text><text transform="translate(13 ${g.h + h / 2}) rotate(-90)" class="bg-n" text-anchor="middle">${o.y.nom}</text>`;
+    let noms = "";                                   // les noms des repères passent par-dessus les courbes, avec un liseré
     (o.refs || []).forEach((r) => {
-      if (r.y != null) s += `<path d="M${g.g} ${Y(r.y)}H${g.g + W}" class="bg-ref"/><text x="${g.g + 5}" y="${n1(Y(r.y) - 7)}" class="bg-tr">${r.t}</text>`;
+      if (r.y != null) { s += `<path d="M${g.g} ${Y(r.y)}H${g.g + W}" class="bg-ref"/>`; noms += `<text x="${r.droite ? g.g + W - 5 : g.g + 5}" y="${n1(Y(r.y) + (r.sous ? 17 : -7))}" class="bg-tr"${r.droite ? ' text-anchor="end"' : ""}>${r.t}</text>`; }
       else s += `<path d="M${X(r.x)} ${g.h}V${g.h + h}" class="bg-ref"/><text x="${n1(X(r.x) + (r.gauche ? -7 : 7))}" y="${g.h + 12}" class="bg-tr"${r.gauche ? ' text-anchor="end"' : ""}>${r.t}</text>`;
     });
     (o.series || []).forEach((S) => {
       if (S.type === "points") s += S.pts.map((p) => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="6" class="bg-p ${S.c}"/>`).join("");
       else s += `<path d="${S.pts.map((p, i) => (i ? "L" : "M") + X(p[0]) + " " + Y(p[1])).join("")}" class="bg-l ${S.c}"/>`;
     });
-    const leg = (o.series || []).filter((S) => S.nom);
+    s += noms;
+    const leg = o.legende === false ? [] : (o.series || []).filter((S) => S.nom);
     return `<div class="bg"${o.id ? ` id="${o.id}"` : ""}><svg viewBox="0 0 ${L} ${H}" role="img" aria-label="${BE.esc(o.alt || "")}">${s}<g class="bg-cur" hidden><path class="bg-cx" d=""/><circle class="bg-cp" r="6"/></g><rect class="bg-zone" x="${g.g}" y="${g.h}" width="${W}" height="${h}" fill="transparent"/></svg>
-      <div class="bg-bulle" hidden></div>${leg.length > 1 || (leg.length === 1 && o.legende) ? `<p class="bg-leg">${leg.map((S) => `<span><i class="${S.type === "points" ? "pt" : "li"} ${S.c}"></i>${S.nom}</span>`).join("")}</p>` : ""}</div>`;
+      <div class="bg-bulle" hidden></div>${leg.length > 1 || (leg.length === 1 && o.legende) ? BE.legende(leg) : ""}</div>`;
   };
+  BE.legende = (series) => `<p class="bg-leg">${series.map((S) => `<span><i class="${S.type === "points" ? "pt" : "li"} ${S.c}"></i>${S.nom}</span>`).join("")}</p>`;
   /* lire une courbe : on suit la souris, le doigt ou les flèches du clavier.
      lire(x) → { x, y, html } : le point montré et le texte de la bulle (null : rien à montrer) */
   BE.curseur = (zone, o, lire) => {

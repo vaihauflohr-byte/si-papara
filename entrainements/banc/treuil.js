@@ -55,7 +55,7 @@
       x.dT = disp(M.map((e) => e.t)); x.dE = disp(M.map((e) => (P.M * g * AB) / e.t / (e.U * e.I)));
       x.dU = disp(M.map((e) => e.U)); x.dI = disp(M.map((e) => e.I));
     }
-    x.charges = CHARGES.map((m) => { const l = L.filter((e) => e.m === m); if (!l.length) return null; const v = AB / moy(l.map((e) => e.t)); return { m, v, n: l.length, eta: (100 * m * g * v) / (moy(l.map((e) => e.U)) * moy(l.map((e) => e.I))) }; }).filter(Boolean);
+    x.charges = CHARGES.map((m) => { const l = L.filter((e) => e.m === m); if (!l.length) return null; const v = AB / moy(l.map((e) => e.t)); return { m, v, T: P.H / v, n: l.length, eta: (100 * m * g * v) / (moy(l.map((e) => e.U)) * moy(l.map((e) => e.I))) }; }).filter(Boolean);
     return x;
   }
   const ecart = (mes, sim) => (Math.abs(mes - sim) / mes) * 100;      // la référence est la mesure
@@ -210,14 +210,30 @@
     const o = { id: "be-gz", alt: "Hauteur simulée de la charge en fonction du temps", x: { min: 0, max: c.tm, pas: c.tm > 40 ? 10 : c.tm >= 20 ? 5 : c.tm > 10 ? 2 : 1, nom: "Temps (s)", grille: true }, y: { min: 0, max: hm, pas: 0.5, nom: "Hauteur (m)", d: 1 }, series: [{ nom: "Hauteur simulée", c: "sim", type: "ligne", pts: c.L }] };
     return { html: BE.graphe(o), o, lire: (t) => { const u = Math.abs(t - c.x.T) < c.tm * 0.006 ? c.x.T : t; return { x: u, y: c.z(u), html: `<b>${dec(u, 1)} s</b> · ${dec(c.z(u), 2)} m` }; } };
   }
-  function graphEta(P, c, o) {
-    o = o || {}; const M = mesures(c), pts = M.charges.map((x) => [x.m, x.eta]), series = [];
-    const L = (s) => { const a = []; for (let m = 2; m <= 26; m += 0.5) a.push([m, simule(P, { m, H: P.H, U: s.U, ep: s.ep }).eta]); return a; };
-    if (o.sim0) series.push({ nom: o.sim ? "Modèle de départ" : "Simulation", c: o.sim ? "sim0" : "sim", type: "ligne", pts: L({ U: 12, ep: 1 }) });
+  // les deux performances en fonction de la charge : tes mesures, le modèle de départ et le modèle recalé
+  const DEPART = { U: 12, ep: 1 };
+  function axeDuree(P) {      // un cadre fixe, qui contient tout ce que les réglages peuvent donner : les points ne bougent pas quand on déplace un curseur
+    const T = (m, U, ep) => simule(P, { m, H: P.H, U, ep }).T, a = Math.min(T(2, 12.6, 1), P.Tmax) * 0.985, b = Math.max(T(26, 10, 0.6), P.Tmax) * 1.01, pas = [1, 2, 5, 10, 20].find((p) => (b - a) / p <= 7) || 50;
+    return { min: Math.floor(a / pas) * pas, max: Math.ceil(b / pas) * pas, pas };
+  }
+  const PERF = {
+    T: { id: "be-gt", alt: "Durée de levage en fonction de la charge levée", nom: "Durée de levage (s)", unite: "s", lire: (x) => x.T, axe: axeDuree, ref: (P, M) => ({ y: P.Tmax, t: `exigé : ${P.Tmax} s au plus`, droite: true, sous: M.T > P.Tmax }) },
+    eta: { id: "be-ge", alt: "Rendement du treuil en fonction de la charge levée", nom: "Rendement (%)", unite: "%", lire: (x) => x.eta, axe: () => ({ min: 0, max: 60, pas: 10 }), ref: (P) => ({ y: P.etaMin, t: `exigé : ${P.etaMin} %` }) }
+  };
+  function graphPerf(q, P, c, o) {
+    o = o || {}; const K = PERF[q], M = mesures(c), pts = M.charges.map((x) => [x.m, K.lire(x)]), series = [], sim = (m, s) => K.lire(simule(P, { m, H: P.H, U: s.U, ep: s.ep }));
+    const L = (s) => { const a = []; for (let m = 2; m <= 26; m += 0.5) a.push([m, sim(m, s)]); return a; };
+    if (o.sim0) series.push({ nom: o.sim ? "Modèle de départ" : "Simulation", c: o.sim ? "sim0" : "sim", type: "ligne", pts: L(DEPART) });
     if (o.sim) series.push({ nom: "Modèle recalé", c: "sim", type: "ligne", pts: L(o.sim) });
     series.push({ nom: "Tes mesures", c: "mes", type: "points", pts });
-    const g0 = { id: "be-ge", alt: "Rendement du treuil en fonction de la charge levée", x: { min: 0, max: 28, pas: 4, nom: "Charge levée (kg)" }, y: { min: 0, max: 60, pas: 10, nom: "Rendement (%)" }, series, refs: [{ y: P.etaMin, t: `exigé : ${P.etaMin} %` }] };
-    return { html: BE.graphe(g0), o: g0, lire: (x) => { const p = pts.slice().sort((a, b) => Math.abs(a[0] - x) - Math.abs(b[0] - x))[0]; if (!p) return null; const ligne = (nom, s) => `<br>${nom} : ${dec(simule(P, { m: p[0], H: P.H, U: s.U, ep: s.ep }).eta, 1)} %`; return { x: p[0], y: p[1], html: `<b>${p[0]} kg</b><br>mesure : ${dec(p[1], 1)} %${o.sim0 ? ligne(o.sim ? "modèle de départ" : "simulation", { U: 12, ep: 1 }) : ""}${o.sim ? ligne("modèle recalé", o.sim) : ""}` }; } };
+    const g0 = Object.assign({ id: K.id, alt: K.alt, x: { min: 0, max: 28, pas: 4, nom: "Charge levée (kg)" }, y: Object.assign({ nom: K.nom }, K.axe(P)), series, refs: [K.ref(P, M)] }, o.cadre || {});
+    return { html: BE.graphe(g0), o: g0, lire: (x) => { const p = pts.slice().sort((a, b) => Math.abs(a[0] - x) - Math.abs(b[0] - x))[0]; if (!p) return null; const ligne = (nom, s) => `<br>${nom} : ${dec(sim(p[0], s), 1)} ${K.unite}`; return { x: p[0], y: p[1], html: `<b>${p[0]} kg</b><br>mesure : ${dec(p[1], 1)} ${K.unite}${o.sim0 ? ligne(o.sim ? "modèle de départ" : "simulation", DEPART) : ""}${o.sim ? ligne("modèle recalé", o.sim) : ""}` }; } };
+  }
+  const graphEta = (P, c, o) => graphPerf("eta", P, c, o);
+  // la durée et le rendement côte à côte (l'un sous l'autre sur un téléphone), une seule légende
+  function deuxPerfs(P, c, sim) {
+    const cadre = Object.assign({ legende: false }, window.innerWidth >= 900 ? { L: 480, H: 300 } : window.innerWidth >= 700 ? { L: 372, H: 262 } : {}), G = ["T", "eta"].map((q) => graphPerf(q, P, c, { sim0: true, sim, cadre }));
+    return { html: `<div class="be-deux">${G.map((x) => x.html).join("")}</div>${BE.legende(G[0].o.series)}`, brancher: (z) => z.querySelectorAll(".bg").forEach((b, i) => G[i] && BE.curseur(b, G[i].o, G[i].lire)) };
   }
 
   /* ---------- le sujet : huit étapes ---------- */
@@ -332,7 +348,8 @@
           rempli: (c) => !!recDe(c).touche, manque: () => "Déplace un des deux réglages.", juger: (c) => { const r = recale(c), q = recDe(c); return r.ok ? 1 : (c.P.cas === "batterie" ? q.U < 11.95 && q.ep > 0.97 : q.ep < 0.98 && q.U > 11.8) ? 0.5 : 0; },
           remarque: (c) => { const q = recDe(c); return c.P.cas === "batterie" && q.ep < 0.98 ? "La poulie n'est pas en cause : remets son rendement à 1,00." : c.P.cas === "poulie" && q.U < 11.8 ? "La tension mesurée est proche de 12 V : ce n'est pas elle qu'il faut changer." : "Continue de déplacer le bon réglage : les deux écarts doivent devenir petits en même temps."; },
           aide: "Change une seule hypothèse, celle que tu viens de trouver. Tu peux t'aider de la tension ou du courant mesuré.", texte: (c) => { const q = recDe(c), r = recale(c); return `U = ${dec(q.U, 2)} V, rendement de la poulie ${dec(q.ep, 2)} : écarts ${dec(r.eT, 1)} % et ${dec(r.eE, 1)} %`; },
-          sol: (c) => { const M = mesures(c), b = c.P.cas === "batterie"; return b ? `En mettant dans le modèle la tension mesurée, <b>${dec(M.U, 1)} V</b>, la durée simulée rejoint la durée mesurée et le rendement ne bouge pas : le modèle recalé est validé pour cette charge.` : `Avec un rendement de poulie d'environ <b>${dec(c.P.ep, 2)}</b>, le courant et le rendement simulés rejoignent les mesures : le modèle recalé est validé pour cette charge.`; } }
+          sol: (c) => { const M = mesures(c), P = c.P, q = bonReglage(c), m0 = CHARGES[0], l = M.charges.find((x) => x.m === m0), loin = l && ecart(l.T, simule(P, { m: m0, H: P.H, U: q.U, ep: q.ep }).T) > 3;
+            return P.cas === "batterie" ? `En mettant dans le modèle la tension mesurée, <b>${dec(M.U, 1)} V</b>, la durée simulée rejoint la durée mesurée et le rendement ne bouge pas : le modèle recalé est validé à ${P.M} kg.${loin ? ` Mais regarde ton point à ${m0} kg : il n'est pas sur la courbe bleue. Avec une petite charge, la batterie débite moins et sa tension baisse moins. Un modèle recalé ne vaut qu'autour de la charge essayée.` : ""}` : `Avec un rendement de poulie d'environ <b>${dec(P.ep, 2)}</b>, le courant et le rendement simulés rejoignent les mesures : le modèle recalé est validé à ${P.M} kg. Vérifie sur le graphe s'il passe aussi par tes points aux autres charges.`; } }
       ] },
     { id: "conclure", mes: true, court: "Conclure", titre: "Conclure pour le club", comp: "C2 · rendre compte de résultats",
       intro: (c) => { const M = mesures(c); return `<p>Rédige ta conclusion en cinq à huit lignes. Cite chaque exigence avec ta mesure et son unité, donne ta décision, chiffre l'écart avec la simulation et sa cause, puis propose une amélioration.</p><p class="be-rappel">Durée : ${nb(M.T)} s mesurées, ${c.P.Tmax} s exigées · Rendement : ${nb(M.eta)} % mesurés, ${c.P.etaMin} % exigés</p>`; },
@@ -365,23 +382,24 @@
     if (!el.querySelector("[data-lancer]")) { const s = { m: c.P.M, H: c.P.H, U: 12, ep: 1 }; poserCurseur(s); return; }
     el.querySelectorAll("[data-s]").forEach((i) => (i.onchange = () => maj(false))); el.querySelector("[data-lancer]").onclick = () => maj(true); if (simDe(c).lance) poserCurseur(simDe(c));
   }
-  const etatRec = (c) => { const r = recale(c); return `<p class="be-ecarts ${r.ok ? "ok" : ""}">Écart avec tes mesures : durée <b>${dec(r.eT, 1)} %</b>, rendement <b>${dec(r.eE, 1)} %</b>${r.ok ? " : le modèle rejoint tes mesures." : ""}</p>`; };
+  const etatRec = (c) => { const r = recale(c); return `<p class="be-ecarts ${r.ok ? "ok" : ""}">À ${c.P.M} kg, écart avec tes mesures : durée <b>${dec(r.eT, 1)} %</b>, rendement <b>${dec(r.eE, 1)} %</b>${r.ok ? " : le modèle rejoint tes mesures." : ""}</p>`; };
+  const bonReglage = (c) => ({ U: c.P.cas === "batterie" ? Math.round(mesures(c).U * 20) / 20 : 12, ep: c.P.cas === "poulie" ? c.P.ep : 1 }), regle = (q) => (q.U !== 12 || q.ep !== 1 ? q : null);
   function recalerHTML(c, v) {
-    const q = v === 2 && !recale(c).ok ? { U: c.P.cas === "batterie" ? Math.round(mesures(c).U * 20) / 20 : 12, ep: c.P.cas === "poulie" ? c.P.ep : 1 } : recDe(c), P = c.P;
-    return `<div class="be-modele rec"><div class="be-chaine-z">${chaine(P, { m: P.M, H: P.H, U: q.U, ep: q.ep }, 1)}</div>${v ? "" : `<div class="be-curs"><label><span>Tension de la batterie <b data-o="U">${dec(q.U, 2)} V</b></span><input type="range" data-r="U" min="10" max="12.6" step="0.05" value="${q.U}"></label><label><span>Rendement de la poulie <b data-o="ep">${dec(q.ep, 2)}</b></span><input type="range" data-r="ep" min="0.6" max="1" step="0.01" value="${q.ep}"></label></div><div class="be-ecarts-z" aria-live="polite">${etatRec(c)}</div>`}<div class="be-sortie">${graphEta(P, c, { sim0: true, sim: q.U !== 12 || q.ep !== 1 ? q : null }).html}</div></div>`;
+    const q = v === 2 && !recale(c).ok ? bonReglage(c) : recDe(c), P = c.P;
+    return `<div class="be-modele rec"><div class="be-chaine-z">${chaine(P, { m: P.M, H: P.H, U: q.U, ep: q.ep }, 1)}</div>${v ? "" : `<div class="be-curs"><label><span>Tension de la batterie <b data-o="U">${dec(q.U, 2)} V</b></span><input type="range" data-r="U" min="10" max="12.6" step="0.05" value="${q.U}"></label><label><span>Rendement de la poulie <b data-o="ep">${dec(q.ep, 2)}</b></span><input type="range" data-r="ep" min="0.6" max="1" step="0.01" value="${q.ep}"></label></div><div class="be-ecarts-z" aria-live="polite">${etatRec(c)}</div>`}<div class="be-sortie">${deuxPerfs(P, c, regle(q)).html}</div></div>`;
   }
   function brancherRecaler(el, c, api) {
-    const courbe = () => { const q = recDe(c), G = graphEta(c.P, c, { sim0: true, sim: q.U !== 12 || q.ep !== 1 ? q : null }), z = el.querySelector(".be-sortie"); z.innerHTML = G.html; BE.curseur(z.querySelector(".bg"), G.o, G.lire); };
-    el.querySelectorAll("[data-r]").forEach((i) => (i.oninput = () => { const q = recDe(c); q[i.dataset.r] = Number(i.value); q.touche = 1; c.E.rec = q; api.garder(); el.querySelector(`[data-o="${i.dataset.r}"]`).textContent = i.dataset.r === "U" ? dec(q.U, 2) + " V" : dec(q.ep, 2); el.querySelector(".be-chaine-z").innerHTML = chaine(c.P, { m: c.P.M, H: c.P.H, U: q.U, ep: q.ep }, 1); el.querySelector(".be-ecarts-z").innerHTML = etatRec(c); courbe(); }));
-    if (el.querySelector("[data-r]")) courbe(); else { const b = el.querySelector(".bg"); if (b) { const G = graphEta(c.P, c, { sim0: true, sim: recale(c).ok ? recDe(c) : { U: c.P.cas === "batterie" ? Math.round(mesures(c).U * 20) / 20 : 12, ep: c.P.cas === "poulie" ? c.P.ep : 1 } }); BE.curseur(b, G.o, G.lire); } }
+    const z = el.querySelector(".be-sortie"), courbes = (q) => { const G = deuxPerfs(c.P, c, regle(q)); z.innerHTML = G.html; G.brancher(z); };
+    el.querySelectorAll("[data-r]").forEach((i) => (i.oninput = () => { const q = recDe(c); q[i.dataset.r] = Number(i.value); q.touche = 1; c.E.rec = q; api.garder(); el.querySelector(`[data-o="${i.dataset.r}"]`).textContent = i.dataset.r === "U" ? dec(q.U, 2) + " V" : dec(q.ep, 2); el.querySelector(".be-chaine-z").innerHTML = chaine(c.P, { m: c.P.M, H: c.P.H, U: q.U, ep: q.ep }, 1); el.querySelector(".be-ecarts-z").innerHTML = etatRec(c); courbes(q); }));
+    courbes(el.querySelector("[data-r]") || recale(c).ok || api.verrou() === 1 ? recDe(c) : bonReglage(c));
   }
 
   SIP.BANCS.treuil = {
     id: "treuil", module: "banc-treuil", titre: "Le treuil du hangar à va'a", notions: "Puissance, énergie, rendement, écarts", ds: "DS 05",
     accroche: "Un treuil lève les pirogues d'un club. Monte-t-il assez vite ? Gaspille-t-il trop d'énergie ?",
-    image: hangar, tirer, etapes: ETAPES, banc, tableau: tableauMes, comparer: compare, courbe: (c) => graphEta(c.P, c, { sim0: true, sim: recDe(c).touche ? recDe(c) : null }).html, exigences,
+    image: hangar, tirer, etapes: ETAPES, banc, tableau: tableauMes, comparer: compare, courbe: (c) => graphPerf(c.P.cas === "batterie" ? "T" : "eta", c.P, c, { sim0: true, sim: recDe(c).touche ? regle(recDe(c)) : null }).html, exigences,
     fiches: { besoin: ["ana-ecarts", "Écarts attendu / mesuré / simulé"], prevoir: ["ener-puissance", "Puissance, énergie"], protocole: ["phy-mesure", "Mesure, incertitudes"], mesurer: ["phy-mesure", "Mesure, incertitudes"], exploiter: ["ener-rendement", "Rendement, pertes"], simuler: ["simu-modele", "Modèle multiphysique"], expliquer: ["ana-ecarts", "Écarts attendu / mesuré / simulé"], conclure: ["ana-ecarts", "Écarts attendu / mesuré / simulé"] },
     // pour les tests automatiques (outils/essais/banc-essai.py)
-    test: { regime, reel, simule, mesures, ecart, depasse, recale, CHARGES, AB, TAU }
+    test: { regime, reel, simule, mesures, ecart, depasse, recale, axeDuree, CHARGES, AB, TAU }
   };
 })(window.SIP);

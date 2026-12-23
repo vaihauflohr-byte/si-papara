@@ -29,6 +29,7 @@ JS = r"""(N) => {
     if ((x.T <= P.Tmax) !== (m.T <= P.Tmax) || (x.eta >= P.etaMin) !== (m.eta >= P.etaMin)) S.sauve++;       // la simulation et la mesure ne disent pas la même chose
     if ((m.T <= P.Tmax) !== (P.H / v.v <= P.Tmax) || (m.eta >= P.etaMin) !== (v.eta >= P.etaMin)) note("décision changée par le bruit", g);
     if (P.cas === "batterie" ? !(Math.abs(m.U - 12) / 12 > .03 && Math.abs(m.I - x.I) / x.I < .03) : !(Math.abs(m.U - 12) / 12 < .01 && m.I > x.I * 1.08)) note("cause illisible", g);
+    const ax = T.axeDuree(P), nT = (ax.max - ax.min) / ax.pas; for (const [q, U, ep] of [[2, 12.6, 1], [2, 12, 1], [26, 12, 1], [26, 10, .6]]) { const t = T.simule(P, { m: q, H: P.H, U, ep }).T; if (t < ax.min || t > ax.max) note("durée hors du cadre", g + " " + t); } if (P.Tmax < ax.min || P.Tmax > ax.max || m.charges.some((k) => k.T < ax.min || k.T > ax.max) || nT < 3 || nT > 9) note("cadre de la durée", g + " " + JSON.stringify(ax));
     let total = 0; const L = c.etapes.flatMap((e) => e.liste);
     L.forEach((ch) => { total += ch.pts; });
     if (Math.abs(total - 20) > 1e-9) note("barème", total);
