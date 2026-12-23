@@ -260,7 +260,6 @@ ol.plan{margin:6px 0 4px;padding-left:1.3em}ol.plan li{margin:.35em 0}
 .pp-q{margin:0 0 2.6mm;break-inside:avoid}.pp-t{display:flex;align-items:baseline;gap:8px;margin:0 0 .3mm}.pp-t b{font-weight:600}.pp-t i{font-size:9.4pt;color:var(--ink-2)}.pp-t span{margin-left:auto;font-size:9.4pt;color:var(--ink-2)}.pp .q-txt p{margin:0 0 1mm}.pp .q-txt .tag{display:none}
 .pp-b{width:100%;border-collapse:collapse;margin:1.6mm 0 1mm;font-size:9pt;color:var(--ink-2)}.pp-b td{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:1.5px 4px}.pp-b td:last-child{width:12mm;text-align:right;font-weight:600}.pp-err{font-size:9pt;color:var(--ink-2);margin:0 0 1mm}
 .pp.corr .pp-q{border-bottom:0;margin-bottom:4.5mm;break-inside:auto}.pp.corr .pp-q p{margin:0 0 1.2mm}.pp.corr .pp-t{break-after:avoid}.pp-dr{break-before:page}
-.pp-hors{position:absolute;left:-9999px;top:0;width:180mm;background:#fff}
 .pp-barre{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--ground);padding:10px 0;margin:0 0 12px;border-bottom:1px solid var(--rule)}.pp-barre .btn{min-height:42px;padding:7px 15px}
 .pp-ong{display:inline-flex;border:1px solid var(--accent);border-radius:var(--r);overflow:hidden}.pp-ong a{padding:8px 15px;font-weight:600;text-decoration:none;color:var(--accent);background:var(--paper)}.pp-ong a[aria-current]{background:var(--accent);color:var(--accent-ink)}
 .pp-num{display:inline-flex;align-items:center;gap:7px;font-size:.94rem;color:var(--ink-2)}.pp-num input{width:4.8em;font:600 16px var(--f-body);padding:7px 9px;border:1px solid var(--rule);border-radius:var(--r);background:var(--paper);color:var(--ink);text-align:center}.pp-droite{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
@@ -3403,6 +3402,7 @@ ${avecDR(S) ? `          <li>Le <b>document réponse</b> se remplit à l'écran.
     vider(); stopMinuteur(); nettoyer(); vueIA = null; majEnvoiCourant = null;
     const h = decodeURIComponent(location.hash.replace(/^#/, "")), [id, vue, n, reste] = h.split("/");
     if (vue !== "papier") document.documentElement.removeAttribute("data-theme");
+    if (window.SIP_THEME) SIP_THEME.poser("TSI");          /* un DS blanc est un sujet de Terminale : ses couleurs, même si le professeur vient d'un aperçu de BTS */
     const S = id && sujet(id);
     if (!S) vueListe();
     else if (vue === "correction" && n) vueCorrection(S, Number(n));
