@@ -1452,3 +1452,12 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - `contenu/verif-bac2.js` : huit questions pour chacune des 19 fiches qui n'en avaient pas (DS 08 à 14 et notions en autonomie), 152 questions dont 90 avec un dessin. Sans elles, l'étape « 1. Fiche » de ces notions ne pouvait jamais être marquée « ✓ Fiche comprise ». Même format que `contenu/verif-bac.js` ; les valeurs des calculs changent à chaque essai.
 - `assets/verif.js` : `entier: true` pour une réponse qu'on compte (« 7 panneaux », et non « 7,00 panneaux »).
 - Téléphone : le champ, l'unité et « Valider » tiennent sur une ligne ; l'icône « agrandir » passe sous le dessin, où elle ne cache plus une valeur.
+
+**Seconde : cinq cours illustrés (22 décembre 2026, soir)**
+
+- `contenu/cours-2si-planeur.js` : « Pourquoi ton planeur vole », « De l'esquisse à la pièce imprimée », « Essayer, mesurer, améliorer ». `contenu/cours-2si.js` : « Dans chaque machine, deux chaînes », « Puissance, énergie, rendement ». 69 écrans, un cours par module de `contenu/seconde-si.js`, avec le même identifiant (`2si-pl-vol` ouvre `#/cours/2si-pl-vol` et `#/module/2si-pl-vol`).
+- Les nombres sont ceux du projet : planeur de départ 200 × 45 mm, 23 g sans lest, G à 107 mm du nez, puis à 100 mm avec 1,7 g ; PLA 1,24 g/cm³ ; couches de 0,2 mm. Le planeur dessiné de côté reprend le contour de `entrainements/2si-planeur/interactif.js`. Si le planeur de départ change, corriger aussi ces cours.
+- Où les trouver : tableau de bord de Seconde, « Cours » et « Questions » sous chaque entraînement ; entrée « Cours » du menu ; onglets « Comprendre » et du programme dans la page du projet. Espace prof, « En classe » : tuile « Projeter un cours ». Sans se connecter : `#/cours/2si`.
+- Paquet « cours 2SI » de `assets/charger.js`, chargé à l'ouverture d'un cours ; sommaire `contenu/index-2si.js`, écrit par `node outils/index-bac.js` comme les deux autres.
+- Dans `assets/app.js`, `coursModule(id)` remplace `coursBTS(id)` : un cours lié à un module de questions, BTS ou Seconde.
+- Téléphone et tablette : sur tous les dessins des cours et des fiches, l'icône « agrandir » est maintenant sous le dessin ; elle cachait parfois une valeur en haut à droite.
