@@ -3,13 +3,13 @@
    Les textes du site sont écrits avec des espaces ordinaires. À l'affichage, ce fichier met une espace insécable avant : ; ! ? » %,
    après «, entre un nombre et son unité (2 h, 35 mm², 230 V), entre les milliers (1 023) et dans « DS 05 », « niveau 2 », « n° 7 ».
    Il ne touche qu'aux textes affichés : jamais aux champs, aux programmes (code, pre), aux dessins (svg) ni aux
-   animations des fiches (.anim : leurs missions retrouvent les boutons par leur texte). Les données et les notes ne changent pas.
+   animations des fiches (.anim : leurs missions retrouvent les boutons par leur texte), ni à l'atelier 3D du planeur (.cao). Les données et les notes ne changent pas.
    Les égalités aussi restent lisibles sur un écran étroit : « I = fraction » va à la ligne d'un bloc, et « = 20,8 A » ne se coupe pas
    après son signe (souder : un span qui ne se coupe pas, sans rien changer au texte).
    ===================================================================== */
 (function () {
   "use strict";
-  var NB = "\u00a0", SAUF = "svg,script,style,textarea,select,code,pre,kbd,samp,canvas,.anim,[contenteditable]";
+  var NB = "\u00a0", SAUF = "svg,script,style,textarea,select,code,pre,kbd,samp,canvas,.anim,.cao,[contenteditable]";
   var UNITES = "h|min|s|ms|mN·m|mH|mΩ|µF|mm²|mm³|mm|cm²|cm³|cm|m²|m³|m\\/s|km\\/h|km|m|mg|kg|g|t|kWh|kW|kVA|kV|kHz|kJ|MJ|kN|kΩ|Wh|W|VA|V|mAh|mA|Ah|A|K\\/W|K|L|Hz|N·m|N|J|Pa|bars?|Ω|rad\\/s|tr\\/min|°C|°|€|F|pts?|q\\.";
   var REGLES = [
     [/« /g, "«" + NB],
