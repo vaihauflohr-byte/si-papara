@@ -84,8 +84,8 @@
         </g>
         <path d="M${px} ${oy + 9} l-13 46 q0 14 13 14 q13 0 13 -14 z" fill="var(--lab-doigt)" stroke="currentColor" stroke-width="1.5"/>
         <text x="${px}" y="${oy + 90}" font-size="13" text-anchor="middle" fill="currentColor">ton doigt : ${fr(v.d, 1)} mm</text>
-        <text x="${ox}" y="24" font-size="13" fill="currentColor">nez</text><text x="${ox + 210 * E}" y="24" font-size="13" text-anchor="end" fill="currentColor">queue</text>
-        <text x="320" y="24" font-size="13" text-anchor="middle" fill="var(--good)" font-weight="600">barre verte sous l'aile : la bonne zone pour G</text>
+        <text x="${ox}" y="240" font-size="13" fill="currentColor">nez</text><text x="${ox + 210 * E}" y="240" font-size="13" text-anchor="end" fill="currentColor">queue</text>
+        <text x="${ox}" y="22" font-size="13" fill="var(--good)" font-weight="600">barre verte sous l'aile : la bonne zone pour G</text>
       </svg>`;
       const zone = pct < 25 ? ["moyen", "trop en avant : en vol, il <b>piquera</b>. Enlève du lest."] : pct > 40 ? ["moyen", "trop en arrière : en vol, il <b>lèvera le nez puis tombera</b>. Ajoute du lest dans le nez."] : ["ok", "dans la barre verte : il volera <b>à plat</b>. C'est le bon réglage."];
       return { svg, t: [["Masse totale", fr(m, 1) + " g"], ["Point d'équilibre G", eq ? `${fr(xg, 0)} mm du nez` : "à trouver"], ["G sur la corde de l'aile", eq ? fr(pct, 0) + " %" : "à trouver"]],
@@ -195,15 +195,16 @@
     derive: ["La dérive", "La partie verticale à l'arrière. Elle fait partie du fuselage, en plus fin (1 mm).", "Elle garde le planeur dans l'axe : il ne part ni à gauche ni à droite.", "Sa hauteur et sa forme.", "n5", "Notion 5 : la stabilité"]
   };
   function pieces(el) {
-    const E = 1.55, ox = 20, yc = 175, F = 1.6, fx = 372, fy = 215, X = (x) => ox + x * E;
+    const etroit = matchMedia("(max-width:600px)").matches;          // au téléphone : les deux vues l'une sous l'autre, assez grandes pour le doigt
+    const [E, ox, yc, F, fx, fy] = etroit ? [1.45, 38, 172, 1.7, 12, 416] : [1.55, 20, 175, 1.6, 372, 215], X = (x) => ox + x * E;
     const zone = (k, forme, pastille) => `<g class="pc" data-p="${k}" tabindex="0" role="button" aria-label="${PIECES[k][0]}">${forme}<circle class="pc-pt" cx="${pastille[0]}" cy="${pastille[1]}" r="11"/><text class="pc-n" x="${pastille[0]}" y="${pastille[1] + 4.5}" text-anchor="middle">${pastille[2]}</text></g>`;
     const P = (p) => (fx + p[0] * F).toFixed(1) + " " + (fy - p[1] * F).toFixed(1), poly = (L) => "M" + L.map(P).join(" L") + " Z";
     const nezC = [[0, 0], [0, 10], [6, 14], [40, 14], [52, 10], [52, 0]], corpsC = [[52, 0], [52, 10], [140, 10], [150, 5], [180, 5], [180, 8], [210, 8], [210, 0]];
     const ln = (a, b, w) => `<line class="pc-f pc-o" x1="${fx + a[0] * F}" y1="${fy - a[1] * F}" x2="${fx + b[0] * F}" y2="${fy - b[1] * F}" stroke-width="${w}"/>`;
     el.classList.add("lab");
     el.innerHTML = `<div class="lab-tete"><span>À toi de jouer</span>Touche une pièce pour savoir à quoi elle sert</div>
-      <div class="lab-fig"><svg viewBox="0 0 720 350" role="group" aria-label="Le planeur de départ vu de dessus et vu de côté, avec six zones à toucher">
-        <text class="pc-t" x="${ox}" y="18">VU DE DESSUS</text><text class="pc-t" x="${fx}" y="118">VU DE CÔTÉ</text>
+      <div class="lab-fig"><svg viewBox="${etroit ? "0 0 380 484" : "0 0 720 350"}" role="group" aria-label="Le planeur de départ vu de dessus et vu de côté, avec six zones à toucher">
+        <text class="pc-t" x="${etroit ? 12 : ox}" y="18">Vu de dessus</text><text class="pc-t" x="${fx}" y="${etroit ? 352 : 118}">Vu de côté</text>
         ${zone("fuselage", `<rect class="pc-f pc-b" x="${X(52)}" y="${yc - 4}" width="${158 * E}" height="8"/><path class="pc-f pc-b" d="${poly(corpsC)}"/>`, [fx + 165 * F, fy + 22, 2])}
         ${zone("nez", `<rect class="pc-f pc-b" x="${X(0)}" y="${yc - 4}" width="${52 * E}" height="8"/><path class="pc-f pc-b" d="${poly(nezC)}"/><circle cx="${fx + 12 * F}" cy="${fy - 8 * F}" r="${2.1 * F}" fill="var(--paper)"/>`, [fx + 22 * F, fy + 22, 1])}
         ${zone("aile", `<rect class="pc-f pc-o" x="${X(88)}" y="${yc - 100 * E}" width="${45 * E}" height="${200 * E}"/>${ln([88, 8.4], [133.6, 6], 5)}`, [X(110), yc - 60 * E, 3])}

@@ -99,7 +99,7 @@
     return `<svg viewBox="0 0 ${etroit ? "380 640" : "720 390"}" role="img" aria-label="Ton planeur vu de dessus et vu de côté : envergure ${d.b} millimètres, aile de ${fr(c.S, 0)} centimètres carrés">
       <defs><pattern id="at-car" width="${10 * E}" height="${10 * E}" patternUnits="userSpaceOnUse" x="${ox}" y="${yc}"><path d="M${10 * E} 0 H0 V${10 * E}" fill="none" stroke="var(--at-grille)" stroke-width="1"/></pattern></defs>
       <rect x="${ox - 15}" y="${yc - 165}" width="${225 * E + 8}" height="330" fill="url(#at-car)"/>
-      <text class="at-t" x="${ox - 15}" y="32">VU DE DESSUS · 1 carreau = 1 cm</text><text class="at-t" x="${fx}" y="${fy - 78}">VU DE CÔTÉ</text>
+      <text class="at-t" x="${ox - 15}" y="32">Vu de dessus. 1 carreau = 1 cm</text><text class="at-t" x="${fx}" y="${fy - 78}">Vu de côté</text>
       ${dessus(d, E, ox, yc)}${cote(d, F, fx, fy)}
       <text class="at-nom" x="${xn}" y="${etroit ? fy + 54 : 92}" text-anchor="middle">${esc(d.nom) || "Planeur sans nom"}</text>
       <text class="at-dev" x="${xn}" y="${etroit ? fy + 80 : 118}" text-anchor="middle">${esc(d.devise)}</text>
