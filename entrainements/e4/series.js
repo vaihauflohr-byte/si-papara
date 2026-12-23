@@ -574,9 +574,11 @@
   /* ce que la base sait des devoirs de l'élève : première note rendue, nombre de départs */
   async function devoirsServeur() {
     if (!connecte() || enApercu() || !SIP.api || !SIP.api.etat) return null;
-    try {
-      const e = await SIP.api.etat(), o = {};
-      ((e && e.historique) || []).forEach((h) => {
+    try { const e = await SIP.api.etat(); return devoirsDe((e && e.historique) || []); } catch (e) { return null; }
+  }
+  function devoirsDe(H) {
+      const o = {};
+      H.forEach((h) => {
         const m = /^e4-devoir-(.+?)(-entr)?$/.exec(h.module || ""); if (!m) return;
         const x = o[m[1]] || (o[m[1]] = { rendu: null, debuts: 0, dernier: null });
         if (h.type === "devoir_debut") { if (!m[2]) x.debuts++; return; }
@@ -584,7 +586,6 @@
         if (!x.dernier || String(h.fait_le) > String(x.dernier.fait_le)) x.dernier = h;   // note retenue : le dernier essai, devoir noté ou refait
       });
       return o;
-    } catch (e) { return null; }
   }
   const noteServeur = (h) => Math.round(20 * Number(h.score) / (Number(h.score_max) || 20) * 2) / 2;
   function rapprocher(did, S) {   // devoir rendu (ou refait) depuis un autre appareil : on le note ici aussi
@@ -592,6 +593,24 @@
     if (x && x.rendu && !(loc && loc.fini)) { ecrireDev(did, Object.assign(loc || { v: 1 }, { fini: true, note: noteServeur(x.rendu), rendu: x.rendu.fait_le, transmis: true, ailleurs: true })); loc = lireDev(did); }
     if (x && x.dernier && loc && loc.fini && x.dernier !== x.rendu && (!loc.dernier || String(x.dernier.fait_le) > String(loc.dernier.le))) majDevoir(did, { dernier: { note: noteServeur(x.dernier), le: x.dernier.fait_le } });
   }
+  /* la progression suit l'élève d'un appareil à l'autre (22 décembre) : ce que son compte sait (meilleures notes des séries, devoirs rendus) rejoint ce que
+     garde l'appareil. Une lecture du compte par visite ; renvoie vrai si quelque chose a changé : la page de choix se redessine (bts-e4.html) */
+  const idDuModule = (m) => { const x = /^e4-(serie|morceau|annales|express|cible)(?:-(.+))?$/.exec(m || ""); if (!x) return null;
+    return x[1] === "express" || x[1] === "cible" ? (x[2] ? null : x[1]) : x[2] ? { serie: "", morceau: "m:", annales: "a:" }[x[1]] + x[2] : null; };
+  let compteLu = null;
+  E4.synchroniser = () => compteLu || (compteLu = (async () => {
+    if (!connecte() || enApercu() || !SIP.api || !SIP.api.etat) return false;
+    let H; try { H = (await SIP.api.etat()).historique || []; } catch (e) { compteLu = null; return false; }
+    const photo = () => JSON.stringify([lireMeilleurs(), E4.etatDevoirs()]), avant = photo(), M = lireMeilleurs(), C = {};
+    H.forEach((h) => { const id = idDuModule(h.module); if (!id || h.type === "devoir_debut" || h.score == null) return;
+      const n = Math.round(200 * Number(h.score) / (Number(h.score_max) || 20)) / 10, x = C[id] || (C[id] = { note: -1, n: 0, der: null, le: "" });
+      x.n++; x.note = Math.max(x.note, n); if (String(h.fait_le) > x.le) { x.le = String(h.fait_le); x.der = n; } });
+    Object.keys(C).forEach((id) => { const a = M[id] || { note: -1, n: 0 }, x = C[id], t = Date.parse(x.le) || 0;
+      M[id] = { note: Math.max(a.note, x.note), n: Math.max(a.n || 0, x.n), der: a.der != null && (a.date || 0) >= t ? a.der : x.der, date: Math.max(a.date || 0, t) }; });
+    try { localStorage.setItem(cleMeilleur(), JSON.stringify(M)); } catch (e) { /* stockage indisponible */ }
+    const S = devoirsDe(H); (E4.DEVOIRS || []).forEach((d) => rapprocher(d.id, S));
+    return photo() !== avant;
+  })());
   /* note retenue d'un devoir rendu : celle du dernier essai (le devoir noté, ou le dernier devoir refait) */
   const noteRetenue = (loc) => (loc && loc.dernier && (!loc.rendu || String(loc.dernier.le) > String(loc.rendu)) ? loc.dernier.note : loc ? loc.note : null);
   /* progression : un niveau s'ouvre quand le précédent (d.apres) est rendu ; l'aperçu du professeur ouvre tout */
