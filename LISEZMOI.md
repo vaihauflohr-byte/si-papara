@@ -1363,3 +1363,11 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - 200 questions de cours de Première, Terminale et Seconde réécrites, plus une quarantaine dans « Observe et réponds » et « Vérifie que tu as compris » : la bonne réponse était souvent la plus longue, avec sa justification. Les quatre choix ont maintenant à peu près la même longueur, les réponses fausses correspondent à de vraies erreurs d'élèves, et la justification est passée dans la correction.
 - Pour écrire une nouvelle question : jamais de « car… » ni de parenthèse dans la seule bonne réponse. Mettre l'explication dans `explication`.
 - Seconde : « C'est à cause de le stabilisateur » corrigé ; Terminale : une correction parlait de « la deuxième proposition » alors que les choix sont mélangés.
+
+**Seconde : deux défis d'une séance, et le projet planeur redessiné (22 décembre 2026, après-midi)**
+
+- `entrainements/2si-defis.html` : « La pirogue solaire » (énergie : moteur, batterie, panneaux, poignée des gaz) et « La rivière qui prévient » (information : seuil, fréquence des mesures, confirmation, radio de deux cartes micro:bit). Quatre temps : la mission, comprendre (3 exercices), concevoir (essais animés, carnet), raconter (quatre phrases chiffrées, une minute d'oral au chrono, une fiche à imprimer). À faire à deux, sur un ordinateur ou un téléphone.
+- Note sur 20 : comprendre 6, cahier des charges 8, démarche 2 (trois essais, dont un où une seule chose a changé), raconter 4. Modules `2si-defi-vaa` et `2si-defi-riviere`. Les prénoms et le carnet restent dans le navigateur.
+- Moteur commun `entrainements/defis/commun.js` ; un défi = un fichier (`vaa.js`, `riviere.js`). Les missions sont tirées au sort, et chaque tirage a au moins une solution : revérifier si on change un prix, une masse ou un seuil. Prix et masses inventés, consommation de la carte simplifiée.
+- Tuiles : tableau de bord de Seconde (`cartesDefis` dans `assets/app.js`) et espace prof, « En classe ».
+- Projet planeur : les images de la page n'ont plus de texte dedans (`2si-planeur/img/v_*.webp`, faites par `images.py`). Les étiquettes sont du HTML (classe `v3`) : nettes, lisibles la nuit ; au téléphone, des numéros sur l'image et la légende dessous.
