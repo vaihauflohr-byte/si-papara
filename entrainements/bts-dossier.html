@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script src="../assets/theme.js"></script>
+<script src="../assets/typo.js" defer></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BTS Électrotechnique · U51 · Dossier sur table</title>
+<meta name="description" content="U51 du BTS Électrotechnique : lire la demande du client, la plaque, la notice, le schéma et le carnet avant d'intervenir.">
+<link rel="stylesheet" href="../assets/atelier-bts.css">
+<link rel="stylesheet" href="../assets/theme.css">
+</head>
+<body>
+<header class="haut"><div class="haut-in">
+  <a class="logo" href="../index.html#/tableau"><img class="logo-img" src="../assets/logo-papara.svg" alt="Lycée Tuianu Le Gayic, Papara" width="60" height="48"><span class="logo-txt"><span class="logo-ey">Lycée Tuianu Le Gayic · Papara</span><span class="logo-nom">SI <em>Papara</em></span></span></a>
+  <div class="haut-droite"><span id="sip-etat" class="discret"></span></div>
+</div></header>
+<script src="../assets/menu.js"></script>
+<main id="app"></main>
+
+<script src="../assets/vignettes.js"></script>
+<script src="../contenu/dossiers-u51.js"></script>
+<script src="u52/images.js"></script>
+<!-- site SI Papara : connexion de l'étudiant et envoi des notes au professeur (ignoré si la page est ouverte seule) -->
+<script src="../config.js" onerror="void 0"></script>
+<script>
+  if (window.SIP_CONFIG && SIP_CONFIG.supabaseUrl && SIP_CONFIG.supabaseAnonKey)
+    document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');
+</script>
+<script src="../assets/backend.js" onerror="void 0"></script>
+<script src="u51/dossier.js"></script>
+</body>
+</html>
