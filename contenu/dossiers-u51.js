@@ -1,0 +1,70 @@
+/* =====================================================================
+   SI Papara — BTS, U51 : le dossier sur table (22 décembre 2026)
+   Lu par entrainements/bts-dossier.html. Avant de toucher à un système, on lit : la demande du client, la plaque, la notice,
+   le schéma, le carnet de maintenance. Sept questions, 20 points, une heure conseillée.
+   Systèmes, clients, valeurs et pannes inventés : aucun n'est au labo, aucun ne vient d'un sujet de CCF.
+   Repères : grille U51 du BTS Électrotechnique (C2 extraire les informations, C17 diagnostic, C18 maintenance), NF C 18-510.
+
+   Un dossier :
+     docs.message, .plaque (nom, L = [[grandeur, valeur]…]), .notice (phrases), .schema, .carnet ([date, travail, remarque])
+     demande  : [phrase juste, fausse, fausse]                                       1 point
+     valeurs  : [{ q, r (réponses acceptées), u, d (le document) }] × 4              4 points (½ la valeur, ½ le document)
+     regles   : [rangs dans la notice, à partir de 0] ; pourquoi                     2 points
+     contraintes : [[texte, vraie ?]…] : trois vraies                                3 points
+     risques  : [[risque, protection]…] × 4                                          4 points
+     titres   : [[opération, titre, pourquoi]…] × 2                                  2 points
+     pistes   : [[hypothèse, mesure]…] × 3 ; leurre : une mesure inutile ; premier : [rang, pourquoi]    4 points
+   ===================================================================== */
+window.DOSSIERS_U51 = [
+  { id: "cantine", titre: "La chambre froide de la cantine", scene: "cantine", sujet: "Elle monte à 9 °C chaque nuit.",
+    docs: {
+      message: { de: "La gestionnaire de la cantine, mardi 15 décembre", texte: "Bonjour,\n\nDepuis lundi, la chambre froide est à 9 °C quand nous arrivons à 5 h. Le compresseur tourne pourtant toute la nuit. Hier, nous avons jeté tous les yaourts.\n\nNous servons 320 repas par jour, la cuisine travaille de 5 h à 13 h 30. Les produits frais arrivent jeudi à 6 h : la chambre doit être froide avant.\n\nPouvez-vous trouver d'où cela vient, sans arrêter le service ?" },
+      plaque: { nom: "Groupe frigorifique GF-22", L: [["Tension", "3 × 400 V, 60 Hz"], ["Puissance", "2,2 kW"], ["Courant", "5,2 A"], ["cos φ", "0,78"], ["Fluide", "R449A, 4,5 kg"], ["Pression max", "25 bar"], ["Protection", "IP 55"], ["Année", "2021"]] },
+      notice: ["Consigne : 3 °C. Le compresseur repart à 5 °C.", "Dégivrage : quatre cycles de 20 minutes par jour. Trois résistances de 600 W, sous 230 V.", "Attendre cinq minutes entre deux démarrages du compresseur.", "Nettoyer le condenseur tous les trois mois, groupe consigné.", "Seul un frigoriste habilité peut ouvrir le circuit de fluide.", "Repeindre le capot tous les cinq ans, avec une peinture pour l'extérieur."],
+      schema: { B: [["Q1", "KM1", "F1", "M1 compresseur"], ["Q2", "KM2", "R1 R2 R3 dégivrage"], ["Q3", "KM3", "M2 ventilateur"]], C: ["B1 sonde de température", "S3 contact de porte", "P1 horloge de dégivrage"] },
+      carnet: [["12 mars", "Condenseur nettoyé", "très encrassé, près des hottes"], ["8 juin", "Joint de porte remplacé", "bon état"], ["2 octobre", "Fixation du ventilateur resserrée", "bruit disparu"]]
+    },
+    demande: ["Trouver pourquoi la chambre monte à 9 °C la nuit, et la remettre à 3 °C sans arrêter le service", "Remplacer le compresseur, trop petit pour une cantine qui sert 320 repas par jour", "Baisser la consigne de la chambre, pour que les yaourts restent assez froids le matin"],
+    valeurs: [{ q: "Température de la chambre à 5 h", r: ["9"], u: "°C", d: "message" }, { q: "Température de consigne", r: ["3"], u: "°C", d: "notice" }, { q: "Courant du groupe à pleine charge", r: ["5,2"], u: "A", d: "plaque" }, { q: "Dernier nettoyage du condenseur", r: ["12 mars", "12/03", "12/3", "12 03"], u: "(jour et mois)", d: "carnet" }],
+    regles: [3, 4], pourquoiR: "Le condenseur aurait dû être nettoyé trois fois depuis mars, et groupe consigné. Le circuit de fluide n'est pas pour toi : si la panne est là, tu passes la main à un frigoriste.",
+    contraintes: [["La cuisine travaille de 5 h à 13 h 30 : pas d'arrêt pendant le service", 1], ["La chambre doit être à 3 °C avant jeudi 6 h", 1], ["Personne d'autre qu'un frigoriste n'ouvre le circuit de fluide", 1], ["Le compresseur ne doit jamais être arrêté, même la nuit", 0], ["La cantine doit être vidée pendant toute l'intervention", 0], ["Le capot doit être repeint avant la remise en service", 0]],
+    risques: [["Choc électrique dans le coffret", "Consigner, vérifier l'absence de tension"], ["Brûlure sur un tuyau très chaud", "Porter des gants, laisser refroidir"], ["Enfermement dans la chambre", "Essayer l'ouverture de l'intérieur, prévenir quelqu'un"], ["Glissade sur le sol gelé", "Racler le sol, porter des chaussures antidérapantes"]],
+    titres: [["Mesurer à la pince le courant des résistances, coffret ouvert et sous tension", "BR", "Une mesure sous tension, dans le cadre d'un dépannage : c'est le chargé d'intervention générale."], ["Brosser le condenseur, le groupe étant consigné par un autre", "B0", "Le travail n'est pas électrique, et l'installation est hors tension : un exécutant B0 suffit."]],
+    pistes: [["Le condenseur est encrassé", "Regarder les ailettes, sentir si l'air chaud s'évacue"], ["Le dégivrage ne se fait plus", "Mesurer le courant des résistances pendant un cycle : 2,6 A chacune"], ["La porte ferme mal", "Pincer une feuille dans le joint, regarder le contact S3"]], leurre: "Mesurer la prise de terre du bâtiment",
+    premier: [0, "Neuf mois sans nettoyage au lieu de trois, près des hottes : c'est le plus probable, et ça se voit sans rien démonter."]
+  },
+  { id: "aerodrome", titre: "Le tapis à bagages de l'aérodrome", scene: "aerodrome", sujet: "Il s'arrête tout seul au bout de dix minutes.",
+    docs: {
+      message: { de: "Le chef d'escale, mardi matin", texte: "Bonjour,\n\nDepuis vendredi, le tapis à bagages s'arrête tout seul après une dizaine de minutes. Si on attend un quart d'heure, il repart comme si de rien n'était.\n\nAujourd'hui, un vol se pose à 10 h 40 et le suivant à 16 h 15. Entre les deux, la salle est fermée au public. Ce matin, on a porté 60 valises à la main.\n\nTrouvez la cause. Le tapis doit être sûr et prêt pour le vol de l'après-midi." },
+      plaque: { nom: "Motoréducteur MR-15", L: [["Tension", "3 × 400 V, 60 Hz"], ["Puissance", "1,5 kW"], ["Courant", "3,4 A"], ["cos φ", "0,80"], ["Vitesse", "1 720 tr/min"], ["Réduction", "35"], ["Protection", "IP 55"], ["Masse", "32 kg"]] },
+      notice: ["Relais thermique : le régler au courant de la plaque du moteur.", "Tension de la bande : elle descend de 15 mm au milieu quand on appuie avec 5 kg.", "Arrêts d'urgence : essayer les trois boutons chaque mois.", "Ne jamais faire tourner le tapis sans les protections des rouleaux.", "Huile du réducteur : tous les 5 000 heures, moteur froid.", "Ranger les chariots à bagages à 2 m au moins du tapis."],
+      schema: { B: [["Q1", "KM1", "F1 relais thermique", "M1 tapis"]], C: ["AU1 AU2 AU3 arrêts d'urgence", "S1 S2 arrêt, marche", "B1 cellule fin de tapis"] },
+      carnet: [["17 juin", "Bande retendue", "15 mm, conforme"], ["2 septembre", "Trois arrêts d'urgence essayés", "tous bons"], ["jeudi dernier", "Relais thermique F1 remplacé", "modèle réglable de 2,5 à 4 A"]]
+    },
+    demande: ["Trouver pourquoi le tapis s'arrête après dix minutes, et le rendre sûr avant le vol de 16 h 15", "Remplacer le moteur du tapis, trop faible pour 60 valises, avant le vol de 16 h 15", "Apprendre aux agents à attendre un quart d'heure avant de relancer le tapis"],
+    valeurs: [{ q: "Courant nominal du moteur", r: ["3,4"], u: "A", d: "plaque" }, { q: "Descente de la bande quand on appuie avec 5 kg", r: ["15"], u: "mm", d: "notice" }, { q: "Heure du prochain vol, après celui de 10 h 40", r: ["16 h 15", "16h15", "16:15", "16 h 15 min"], u: "(heure)", d: "message" }, { q: "Plage de réglage du nouveau relais : valeur haute", r: ["4"], u: "A", d: "carnet" }],
+    regles: [0, 3], pourquoiR: "Le relais vient d'être changé : son réglage est la première chose à comparer à la plaque. Et l'essai se fait avec les protections en place, sinon quelqu'un y laisse la main.",
+    contraintes: [["Le tapis doit être prêt avant 16 h 15", 1], ["Les protections des rouleaux sont remises avant tout essai", 1], ["La salle est fermée au public entre les deux vols : on intervient à ce moment-là", 1], ["Le tapis doit tourner sans arrêt pendant les mesures", 0], ["L'huile du réducteur se change avant chaque vol", 0], ["Un relais thermique remplacé doit être changé chaque semaine", 0]],
+    risques: [["Main happée par un rouleau", "Consigner, remettre les protections avant l'essai"], ["Quelqu'un relance le tapis", "Poser un cadenas et une étiquette, garder la clé"], ["Choc électrique dans le coffret", "Vérifier l'absence de tension avant de toucher"], ["Mal de dos en portant le moteur (32 kg)", "Le porter à deux, ou avec un chariot"]],
+    titres: [["Régler le relais et mesurer le courant du moteur, coffret sous tension", "BR", "Réglage et mesure pour un dépannage : c'est le rôle du chargé d'intervention générale."], ["Consigner le départ du tapis pour une autre équipe", "BC", "Consigner pour d'autres, et leur remettre une attestation, c'est le rôle du chargé de consignation."]],
+    pistes: [["Le relais thermique est réglé trop bas", "Lire son réglage et le comparer aux 3,4 A de la plaque"], ["Un rouleau bloqué fait forcer le moteur", "Hors tension, faire tourner chaque rouleau à la main"], ["Une phase n'arrive plus au moteur", "Mesurer les trois courants : ils doivent être égaux"]], leurre: "Mesurer l'éclairement de la salle d'arrivée",
+    premier: [0, "Le relais a été changé jeudi, la panne a commencé vendredi : on commence par ce qui a changé, et le réglage se lit en une minute."]
+  },
+  { id: "crevettes", titre: "L'aérateur de la ferme à crevettes", scene: "crevettes", sujet: "Il fait sauter le différentiel après la pluie.",
+    docs: {
+      message: { de: "L'éleveur, jeudi 26 novembre", texte: "Bonjour,\n\nL'aérateur du bassin 3 fait sauter le différentiel, surtout après la pluie. Il y a 40 000 crevettes dedans. Sans brassage, l'eau manque d'oxygène, et au bout de 2 heures on les perd.\n\nLe pire moment, c'est la fin de la nuit, entre 4 h et 7 h : l'oxygène est au plus bas. J'ai un aérateur de secours, mais il faut une heure pour l'installer.\n\nTrouvez pourquoi il disjoncte, et proposez-moi quelque chose qui dure." },
+      plaque: { nom: "Aérateur à palettes AP-75", L: [["Tension", "3 × 400 V, 60 Hz"], ["Puissance", "0,75 kW"], ["Courant", "2,0 A"], ["cos φ", "0,76"], ["Vitesse", "1 700 tr/min"], ["Palettes", "4 roues, 100 tr/min"], ["Protection", "IP 68"], ["Câble", "25 m"]] },
+      notice: ["Isolement du moteur : plus de 100 MΩ à neuf. En dessous de 1 MΩ, ne pas remettre en service.", "Rincer à l'eau douce une fois par semaine.", "Départ protégé par un différentiel de 30 mA, pour lui seul.", "Personne dans l'eau tant que l'aérateur n'est pas consigné.", "Presse-étoupe du câble : le contrôler tous les six mois.", "Ranger les palettes de rechange à l'abri du soleil."],
+      schema: { B: [["Q3 différentiel 30 mA", "KM3", "F3", "M3 aérateur, bassin 3"]], C: ["P1 horloge jour et nuit", "B1 sonde d'oxygène", "H1 alarme de l'éleveur"] },
+      carnet: [["10 janvier", "Isolement mesuré : 85 MΩ", "rien à signaler"], ["14 juin", "Isolement mesuré : 12 MΩ", "corrosion sur les vis"], ["3 novembre", "Isolement mesuré : 2,4 MΩ", "presse-étoupe sec et fendu"]]
+    },
+    demande: ["Trouver pourquoi le différentiel déclenche après la pluie, et proposer une réparation qui dure", "Remplacer le différentiel de 30 mA par un modèle de 300 mA, qui ne déclenchera plus", "Installer l'aérateur de secours pour toujours, et laisser l'autre au fond du hangar"],
+    valeurs: [{ q: "Durée au bout de laquelle on perd les crevettes", r: ["2"], u: "h", d: "message" }, { q: "Isolement en dessous duquel on ne remet pas en service", r: ["1"], u: "MΩ", d: "notice" }, { q: "Courant nominal de l'aérateur", r: ["2", "2,0"], u: "A", d: "plaque" }, { q: "Dernier isolement mesuré", r: ["2,4"], u: "MΩ", d: "carnet" }],
+    regles: [0, 3], pourquoiR: "La première te donne la valeur qui décide : on ne remet pas en service sous 1 MΩ. La deuxième te protège : l'eau et l'électricité, c'est consigné ou rien.",
+    contraintes: [["L'aérateur ne reste pas arrêté plus de deux heures sans secours", 1], ["On évite la fin de la nuit, quand l'oxygène est au plus bas", 1], ["Personne n'entre dans l'eau avant la consignation", 1], ["Le bassin doit être vidé avant de commencer", 0], ["Les aérateurs de tous les bassins s'arrêtent en même temps", 0], ["Il faut attendre la prochaine pluie pour intervenir", 0]],
+    risques: [["Choc électrique, les pieds dans l'eau", "Consigner, vérifier l'absence de tension, rester au sec"], ["Noyade", "Porter un gilet, ne jamais être seul au bord"], ["Coupure par une palette", "Bloquer les palettes, porter des gants"], ["Coup de chaleur au bord du bassin", "Commencer tôt, prévoir de l'eau et de l'ombre"]],
+    titres: [["Consigner pour toi-même, puis mesurer l'isolement du moteur", "BR", "Le chargé d'intervention générale peut consigner pour son propre compte et faire ses mesures."], ["Diriger deux électriciens qui remplacent le câble, hors tension", "B2", "Diriger des travaux et surveiller les exécutants : c'est le chargé de travaux."]],
+    pistes: [["L'eau entre dans le moteur par le presse-étoupe", "Mesurer l'isolement du moteur, câble débranché : 1 MΩ au moins"], ["Le câble est abîmé", "Mesurer l'isolement du câble seul, débranché aux deux bouts"], ["Le différentiel est usé et déclenche trop tôt", "L'essayer : il doit déclencher entre 15 et 30 mA"]], leurre: "Mesurer la vitesse des palettes au tachymètre",
+    premier: [0, "85, 12, puis 2,4 MΩ : l'isolement s'effondre depuis janvier, et le presse-étoupe est fendu. Le carnet a presque donné la réponse."]
+  }
+];
