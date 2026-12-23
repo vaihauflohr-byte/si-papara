@@ -378,11 +378,11 @@
     // l'atelier schémas tout en haut, au même niveau que les épreuves (3 décembre, demande d'Olivier) : il sert à toutes, en BTS 1
     // comme en BTS 2 ; c'est dans les épreuves qu'on voit la différence (U51 : les systèmes du labo et les dépannages ; U61 et U62 : les défis projets)
     const n = defisSchemas(s, hist), tot = +localStorage.getItem("schemas:nbdefis") || 48;
-    h += `<div class="images"><a class="image large" href="entrainements/schemas.html"><span class="image-d">${SIP.decor ? SIP.decor.scene("schema") : ""}</span><span class="image-t"><b>Schéma simu</b>
-        <span class="discret">Dessine un schéma de commande ou de puissance, câble l'automate, puis appuie sur Simuler. Il sert pour toutes tes épreuves : exemples, défis notés et dépannages.</span>
-        <span class="suite">${n ? `${n} défi${n > 1 ? "s" : ""} réussi${n > 1 ? "s" : ""} sur ${tot} : continuer` : "Ouvrir l'atelier"}</span></span></a>
+    h += `<div class="images images-r"><a class="image large" href="entrainements/schemas.html"><span class="image-d">${SIP.decor ? SIP.decor.scene("schema") : ""}</span><span class="image-t"><b>Schéma simu</b>
+        <span class="discret">Dessine un schéma, câble l'automate, puis simule. Pour toutes tes épreuves : exemples, défis notés, dépannages.</span>
+        <span class="suite${n ? " vu" : ""}">${n ? `${n} défi${n > 1 ? "s" : ""} réussi${n > 1 ? "s" : ""} sur ${tot} : continuer` : "Ouvrir l'atelier"}</span></span></a>
         <a class="image large" href="entrainements/multiphysique.html"><span class="image-d">${SIP.decor ? SIP.decor.scene("multi") : ""}</span><span class="image-t"><b>Modèle multiphysique</b>
-        <span class="discret">Du réseau à la pompe, du panneau à la batterie, du moteur à la charge : relie les blocs, simule, lis les puissances et les courbes. Des missions notées.</span>
+        <span class="discret">Du réseau à la pompe, du moteur à la charge : relie les blocs, simule, lis les courbes. Missions notées.</span>
         <span class="suite">Ouvrir l'atelier</span></span></a></div>
       <div class="h2-lien"><h2>Tes épreuves <span class="discret">${bts2 ? "BTS 2" : "BTS 1"}, option ${opt}</span></h2>${idsCoursBTS().length ? `<a href="#/cours">Tous les cours</a>` : ""}</div>`;
     const reussies = (ms) => ms.filter((m) => hist.some((x) => x.module === m.id && sur20(x.score, x.score_max) >= 16)).length;
@@ -785,7 +785,7 @@
     if (x) return pageDS(x, L, hist);
     const ligne = (d) => `<li><a class="ds-ligne${d.prochain ? " prochain" : ""}" href="#/ds/${d.id}">
         <span class="ds-l-txt"><span class="ds-l-t">${esc(d.ds)}</span><span class="ds-l-d">${esc(jourLong(d.date))}</span>
-          <span class="discret">${esc(d.notions.map((n) => n.lab).join(" ; "))}</span>${defiAFaire(d, hist) ? `<span class="ds-puce-defi">Fais d'abord le défi : il ouvre la préparation</span>` : ""}</span>
+          <span class="discret">${esc(d.notions.map((n) => n.lab).join(" ; "))}</span>${d.b ? `<span class="ds-l-blanc">DS blanc : ${esc(minuscule(d.b.titre))}${meilleurDSB(d.b, hist) !== null ? ` · ${SIP.nb(meilleurDSB(d.b, hist), 3)}/20` : ""}</span>` : ""}${defiAFaire(d, hist) ? `<span class="ds-puce-defi">Fais d'abord le défi : il ouvre la préparation</span>` : ""}</span>
         <span class="ds-l-im">${d.notions.slice(0, 3).map((n) => vueMini(n.id)).join("")}</span><span class="etiquette">${quandDS(d)}</span></a></li>`;
     const avenir = L.filter((d) => !d.passe), passes = L.filter((d) => d.passe).reverse();
     $app.innerHTML = `<p class="no-print"><a href="#/tableau">← Tableau de bord</a></p>
@@ -800,15 +800,15 @@
     let prep = "";
     if (x.prochain) prep = `<h2>Préparer le DS</h2><div class="ds-page-prep">${prochainDS(hist)}</div>`;   // la carte du tableau de bord : le défi, les étapes, la revanche
     else {
-      const E = x.b ? essaisDSB(hist, x.b) : [], best = E.length ? Math.max(...E.map((h) => sur20(h.score, h.score_max))) : null;
-      const liens = [
-        x.b ? `<a class="btn" href="${x.b.page}">DS blanc : ${esc(x.b.titre)}${best !== null ? ` <small>meilleur ${SIP.nb(best, 3)}/20</small>` : ""}</a>` : "",
-      ].join("");
+      const best = x.b ? meilleurDSB(x.b, hist) : null;
+      const liens = x.b ? `<a class="image large" href="${x.b.page}"><span class="image-d">${SIP.decor ? SIP.decor.scene(x.b.id) : ""}</span><span class="image-t"><b>${esc(x.b.ds)} blanc</b>
+          <span class="discret">${esc(x.b.titre)}. Un sujet du même type que le DS, en ${x.b.duree_min} min, corrigé et noté.</span>
+          <span class="suite vu">${best !== null ? `Meilleure note : ${SIP.nb(best, 3)}/20. Refaire` : "Commencer"}</span></span></a>` : "";
       const ET = x.prep ? etapesDS(x.ds, x.notions, hist).filter((e) => !e.blanc) : [];
       if (liens || ET.length) prep = `<h2>${x.passe ? "Revoir le DS" : "Prendre de l'avance"}</h2><section class="carte ds-passe"><p class="discret">${x.passe
         ? `${x.b ? "Refais le DS blanc question par question : la correction s'affiche après chaque réponse. " : ""}La préparation reste ouverte ; elle ne compte plus pour la validation.`
         : "Ce n'est pas encore le prochain DS, mais tu peux déjà t'entraîner : les étapes de la préparation sont ouvertes dans l'ordre."}</p>
-        ${liens ? `<div class="rang ds-passe-liens">${liens}</div>` : ""}${ET.length ? listeEtapes(ET) : ""}</section>`;
+        ${liens ? `<div class="images ds-passe-blanc">${liens}</div>` : ""}${ET.length ? listeEtapes(ET) : ""}</section>`;
     }
     $app.innerHTML = `<p class="no-print"><a href="#/ds">← Mes DS</a> · <a href="#/tableau">Tableau de bord</a></p>
       <div class="ds-page-tete"><div><h1>${esc(x.ds)}</h1>
@@ -821,6 +821,8 @@
   // DS blancs de Terminale SI (entrainements/ds-blanc.html, liste dans contenu/ds-blancs.js)
   const dsBlanc = (ds) => (SIP.DS_BLANCS || []).find((b) => b.ds === ds) || null;
   const essaisDSB = (hist, b) => hist.filter((h) => h.type === "externe" && h.module === b.module);
+  const meilleurDSB = (b, hist) => { const E = essaisDSB(hist, b); return E.length ? Math.max(...E.map((h) => sur20(h.score, h.score_max))) : null; };
+  const minuscule = (t) => t.charAt(0).toLowerCase() + t.slice(1);
   function ligneDSBlanc(ds, hist) {
     const b = dsBlanc(ds); if (!b) return "";
     const E = essaisDSB(hist, b), best = E.length ? Math.max(...E.map((h) => sur20(h.score, h.score_max))) : null;

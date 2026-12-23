@@ -176,7 +176,7 @@
   }
   function bandeClasse() {
     const p = niveau === "TSI" ? prochainDS() : null, T = tuilesClasse(p), j = p ? SIP.joursEntre(SIP.aujourdhui(), p.date) : 0;
-    const avant = niveau === "TSI" ? (SIP.DS_BLANCS || []).filter((b) => !p || b.ds !== p.ds).reverse() : [];
+    const avant = niveau === "TSI" ? listeDSB().filter((b) => !p || b.ds !== p.ds) : [];
     return `<section class="pf no-print" aria-label="En classe"><div class="pf-h"><h2>${p ? `${esc(p.ds)} · ${jourLongFl(p.date)}` : "En classe"}</h2>${p ? `<span class="pf-j">${j <= 0 ? "aujourd'hui" : j === 1 ? "demain" : `dans ${j} jours`}</span>` : ""}
         ${niveau === "TSI" ? `<span class="pf-liens"><a href="index.html#/cours" target="_blank" rel="noopener">Tous les cours</a>${avant.map((b) => ` · <a href="${lienDSB(b)}" target="_blank" rel="noopener" title="${esc(b.titre)}">${esc(b.ds)} blanc</a>`).join("")}</span>` : ""}</div>
       <div class="pf-g">${T.map(tuilePf).join("")}</div></section>`;
@@ -905,9 +905,14 @@
   // ---------------- DS blancs : le prof les fait lui-même, en aperçu professeur (rien n'est transmis) ----------------
   // Lien entrainements/ds-blanc.html?prof#dsXX : la page vérifie l'accès prof, passe en aperçu Terminale SI,
   // et l'IA vérifie les rédactions avec la session prof de ce navigateur.
+  // les DS blancs dans l'ordre où l'on en a besoin : le prochain DS et les suivants, puis les passés (le plus récent d'abord)
+  function listeDSB() {
+    const auj = SIP.aujourdhui(), jour = (b) => (BAC.notions.find((n) => n.ds === b.ds && n.ds_date) || {}).ds_date || "", L = (SIP.DS_BLANCS || []).slice().sort((a, b) => jour(a).localeCompare(jour(b)));
+    return L.filter((b) => jour(b) >= auj).concat(L.filter((b) => jour(b) < auj).reverse());
+  }
   const lienDSB = (b) => `entrainements/ds-blanc.html?prof#${encodeURIComponent(b.id)}`;
   function blocDSBlancs() {
-    const L = (SIP.DS_BLANCS || []).slice().reverse();   // le plus récent (le prochain DS) en premier
+    const L = listeDSB();
     if (!L.length) return "";
     return `<section class="pf"><div class="pf-h"><h2>Faire un DS blanc moi-même</h2></div>
       <p class="discret">Le DS blanc s'ouvre comme pour un élève de Terminale SI, en aperçu professeur : question par question, en conditions de DS (chrono) ou à ton rythme, avec la correction, le barème et la vérification par l'IA des réponses rédigées. <b>Rien n'est transmis</b> : tes essais restent dans ce navigateur et n'apparaissent pas dans le suivi des élèves.</p>

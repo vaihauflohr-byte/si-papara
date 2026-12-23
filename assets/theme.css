@@ -144,7 +144,7 @@ details.sequence[open] > summary > span:first-child::before { content: ""; trans
 
 .images-r .image-t { gap: 3px; }
 @media (min-width: 640px) { .images-r:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 639px) { .images-r { gap: 10px; } .images-r .image { flex-direction: row; } .images-r .image-d { flex: 0 0 118px; height: auto; min-height: 112px; position: relative; } .images-r .image-d .dc { position: absolute; inset: 0; } .images-r .image-t { padding: 12px 14px; justify-content: center; } .images-r .image-t b { font-size: 1.25rem; } .images-r .suite { display: none; } }
+@media (max-width: 639px) { .images-r { gap: 10px; } .images-r .image { flex-direction: row; } .images-r .image-d { flex: 0 0 118px; height: auto; min-height: 112px; position: relative; } .images-r .image-d .dc { position: absolute; inset: 0; } .images-r .image-t { padding: 12px 14px; justify-content: center; } .images-r .image-t b { font-size: 1.25rem; } .images-r .suite { display: none; } .images-r .suite.vu { display: block; margin: 0; padding: 2px 0 0; } }
 
 /* le film d'une série : une case par question */
 .film { display: flex; gap: 5px; margin: 0 0 16px; } .film i { flex: 1 1 0; height: 8px; border-radius: 4px; background: var(--rule); }

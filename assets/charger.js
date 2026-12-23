@@ -19,7 +19,7 @@ window.SIP = window.SIP || {};
   const PAQUETS = {
     "2SI": ["assets/vignettes.js", "assets/dessins.js", "contenu/seconde-si.js", "contenu/index-2si.js", "@flash"],
     "1SI": ["assets/vignettes.js", "assets/dessins.js", "contenu/1si-s1a.js", "contenu/1si-s1b.js", "contenu/1si-s2-s6.js", "contenu/1si-s3.js", "contenu/1si-s4-s5.js"],
-    TSI: ["assets/vignettes.js", "assets/dessins.js", "contenu/bac-si.js", "contenu/ds-blancs.js", "contenu/bancs.js", "contenu/prep-ds.js", "contenu/calendrier.js", "assets/calendrier.js", "contenu/methode-bac.js",
+    TSI: ["assets/vignettes.js", "assets/dessins.js", "contenu/bac-si.js", "contenu/ds-blancs.js", "assets/decor-ds.js", "contenu/bancs.js", "contenu/prep-ds.js", "contenu/calendrier.js", "assets/calendrier.js", "contenu/methode-bac.js",
       "contenu/index-bac.js",          // les titres des fiches et des cours (outils/index-bac.js) ; les textes entiers arrivent avec « fiche » et « cours »
       "contenu/tsi-s7-s11.js", "contenu/tsi-s8.js", "contenu/tsi-s9-s10.js", "contenu/tsi-s12-s13.js", "contenu/tsi-robot.js", "@flash"],
     BTS1: BTS, BTS2: BTS,

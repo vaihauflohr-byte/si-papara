@@ -84,6 +84,7 @@ aside .ds-passe .duo { width: 100%; } aside .ds-passe .duo b { flex: 1; min-widt
 /* la liste de tous les DS */
 .ds-ligne { border-radius: 12px; padding: 14px 18px; } .ds-l-txt { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 2px 14px; align-items: baseline; } .ds-l-t { font-size: 1.4rem; } .ds-l-d { font-weight: 600; } .ds-l-txt > .discret, .ds-l-txt > .ds-puce-defi { grid-column: 2; }
 .ds-page-tete { align-items: flex-end; } .ds-page-tete h1 { margin-bottom: 2px; } .ds-page-d { margin: 0; font-size: 1.05rem; color: var(--ink-2); }
+.ds-l-txt > .ds-l-blanc { grid-column: 2; font-size: .93rem; font-weight: 600; color: var(--accent); }
 .ds-ligne.prochain { border: 2px solid var(--accent); background: var(--accent-soft); } .ds-ligne.prochain .etiquette { background: var(--accent); color: var(--accent-ink); }
 
 /* ---------- les entraînements : une ligne par série, la meilleure note dans le rond ---------- */
