@@ -10,11 +10,13 @@
   const O = window.DSB_OUTILS; if (!O) return;
   const { esc, L, T, multi, wrapTxt, svg } = O;
 
+  const lie = (t) => t.replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0");          // « 1 800 N » ne se coupe pas en fin de ligne
+
   /* diagramme des exigences (SysML) : mere = { nom: ["Ligne 1", "Ligne 2"], id: "1", txt }, liste = [[nom, id, txt]…] ; liens facultatifs : [[id, "«satisfy»", "Batterie"]…] */
   O.exigences = function (mere, liste, label) {
     const box = (x, y, w, nom, id, txt, wrap) => {
       const noms = Array.isArray(nom) ? nom : [nom], dy = 13 * (noms.length - 1);
-      const lignes = wrapTxt(`Text = "${txt}"`, wrap).map((l) => l.replace(/\u00a0/g, " ")), h = 50 + dy + 11.5 * lignes.length;
+      const lignes = wrapTxt(`Text = "${lie(txt)}"`, wrap).map((l) => l.replace(/\u00a0/g, " ")), h = 50 + dy + 11.5 * lignes.length;
       const s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" class="v-box"/>` + T(x + w / 2, y + 11, "«requirement»", "v-ster", "middle")
         + multi(x + w / 2, y + 24, noms.map(String), "v-smb", "middle", 13) + L(x, y + 29 + dy, x + w, y + 29 + dy, "v-thin")
         + T(x + 6, y + 41 + dy, `Id = "${id}"`, "v-sm") + multi(x + 6, y + 53 + dy, lignes, "v-sm", "start", 11.5);
@@ -58,7 +60,7 @@
   /* diagramme des exigences avec ses relations : mere en haut, liste = [[nom, id, txt, sorte, bloc]…] ; sorte = "satisfy" | "verify", bloc = ["Ligne 1", "Ligne 2"] */
   O.exigencesLiees = function (mere, liste, label) {
     const boite = (x, y, w, nom, id, txt, wrap) => {
-      const l = wrapTxt(`Text = "${txt}"`, wrap).map((z) => z.replace(/\u00a0/g, " ")), h = 50 + 11.5 * l.length;
+      const l = wrapTxt(`Text = "${lie(txt)}"`, wrap).map((z) => z.replace(/\u00a0/g, " ")), h = 50 + 11.5 * l.length;
       return { h, s: `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" class="v-box"/>` + T(x + w / 2, y + 11, "«requirement»", "v-ster", "middle") + T(x + w / 2, y + 24, nom, "v-smb", "middle") + L(x, y + 29, x + w, y + 29, "v-thin") + T(x + 6, y + 41, `Id = "${id}"`, "v-sm") + multi(x + 6, y + 53, l, "v-sm", "start", 11.5) };
     };
     const m = boite(4, 4, 250, mere.nom, mere.id || "1", mere.txt, 46); let s = m.s, y = 4 + m.h + 26, dernier = y;
@@ -77,7 +79,7 @@
   O.ch = (id, lab, o) => ({ id, type: "choix", lab, options: o.options, bonne: o.bonne });
   O.unite = (x, u) => `${O.n(x)}&nbsp;${u}`;
   /* barème : « Q_1 » écrit avec un indice */
-  O.finir = (Q) => { Q.forEach((q) => { q.ind.forEach((i) => { if (!i.h) i.h = esc(i.t).replace(/([A-Za-zωΩΔηΦε])_([0-9A-Za-zé]+)/g, "$1<sub>$2</sub>"); }); q.bareme = q.ind.map((i) => [i.h, i.p]); }); return Q; };
+  O.finir = (Q) => { Q.forEach((q) => { q.ind.forEach((i) => { if (!i.h) i.h = esc(i.t).replace(/([A-Za-zΔΩΦαβδεηθλτφω])_([0-9A-Za-zéθ]+)/g, "$1<sub>$2</sub>"); }); q.bareme = q.ind.map((i) => [i.h, i.p]); }); return Q; };
   const loin = (x, ref, e) => Math.abs(x - ref) / Math.abs(ref) >= e;
   O.loin = loin;
 })();
