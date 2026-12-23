@@ -42,7 +42,8 @@ SIP.INDEX_BAC = {
     "ener-convertisseur": {"titre":"Convertisseurs : hacheur, onduleur, MLI"},
     "phy-electricite": {"titre":"Condensateur et circuit RC"},
     "phy-optique": {"titre":"Optique : le photon"},
-    "info-logique": {"titre":"Logique booléenne"}
+    "info-logique": {"titre":"Logique booléenne"},
+    "phy-fluides": {"titre":"Fluides : pression, débit et relation de Bernoulli"}
   },
   cours: {
     "info-programmation": {"titre":"Python et algorigramme","sous":"Lire un programme, le faire tourner à la main, compléter un trou, passer de l'algorigramme au Python.","n":13},
@@ -76,6 +77,15 @@ SIP.INDEX_BAC = {
     "meca-fluides": {"titre":"Fluides : appuyer, porter, freiner","sous":"L'eau et l'air poussent sur tout ce qu'ils touchent. Trois forces à savoir calculer, avec les bonnes unités.","n":17},
     "ener-circuits": {"titre":"Circuits : le courant se partage, la tension se répartit","sous":"Deux lois et une formule suffisent pour lire un schéma. Puis on protège l'entrée d'une carte.","n":17},
     "ana-comportement": {"titre":"Diagrammes d'états : une seule case allumée","sous":"Le même bouton ne fait pas toujours la même chose. On suit le portail de la maison, état par état.","n":16},
-    "ener-sources": {"titre":"Soleil, vent, hydrogène : produire sur place","sous":"Un motu sans ligne électrique. On compte ce qu'on consomme, ce qu'on produit, et ce qu'on perd en route.","n":16}
+    "ener-sources": {"titre":"Soleil, vent, hydrogène : produire sur place","sous":"Un motu sans ligne électrique. On compte ce qu'on consomme, ce qu'on produit, et ce qu'on perd en route.","n":16},
+    "info-logique": {"titre":"Logique : décider avec des 0 et des 1","sous":"Une pompe doit-elle tourner ? Une table, une équation, un schéma et une ligne de Python disent la même chose.","n":16},
+    "ener-convertisseur": {"titre":"Le hacheur : ralentir sans gaspiller","sous":"Un transistor s'ouvre et se ferme vingt mille fois par seconde, et le moteur tourne à la vitesse qu'on veut.","n":17},
+    "phy-electricite": {"titre":"Le condensateur : une réserve qui se vide d'un coup","sous":"Le flash, l'écran tactile, la carte qui survit à une coupure : une formule de temps et une formule d'énergie.","n":16},
+    "phy-optique": {"titre":"Le photon : la lumière arrive par grains","sous":"Capteur de ligne, panneau solaire, détecteur de flamme : tout dépend de l'énergie d'un seul grain de lumière.","n":16},
+    "meca-rdm": {"titre":"Est-ce que ça casse ? Est-ce que ça plie ?","sous":"Un plongeoir, un câble, le bras du robot : deux questions, deux nombres à comparer, et une carte en couleurs à savoir lire.","n":16},
+    "phy-fluides": {"titre":"L'eau de la vallée : pression, débit, Bernoulli","sous":"Du réservoir sur la colline jusqu'au robinet : ce que l'eau gagne en descendant, et ce qu'elle échange en coulant.","n":14},
+    "ener-thermique": {"titre":"Freiner la chaleur, ou la chasser","sous":"Une classe climatisée, un transistor, une glacière : la même loi, avec des résistances en série.","n":15},
+    "innov-conception": {"titre":"Concevoir : du besoin à l'objet qui marche","sous":"Une gourde qui roule au fond d'une pirogue. Trois idées, une matrice, une pièce imprimée, et des essais.","n":15},
+    "dd-environnement": {"titre":"Le poids en CO₂ d'un objet, de la mine à la poubelle","sous":"Un climatiseur, un téléphone, un panneau : on additionne toute leur vie, puis on agit là où ça pèse.","n":15}
   }
 };

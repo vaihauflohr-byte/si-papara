@@ -3454,3 +3454,72 @@ ${figPompe}
   Object.values(F).forEach((f) => { f.titre = typo(f.titre); f.sous = typo(insec(f.sous || "")); f.html = typo(insec(f.html)); });
   Object.assign(SIP.FICHES_BAC, F);
 })(window.SIP);
+
+
+/* ===================================================================== phy-fluides (22 décembre 2026) */
+/* La 41e fiche : pression dans un liquide, débit, relation de Bernoulli. Elle complète « meca-fluides » (force de pression, Archimède, traînée).
+   Aucun document du professeur ; programme de Terminale (physique-chimie), carte de révision de la série (entrainements/bac/liaisons-fluides.js),
+   mêmes notations que le cours contenu/cours-s16b.js. Valeurs de l'exemple recalculées en Python. */
+(function (SIP) {
+  const { fr, typo } = SIP.FICHE_OUTILS;
+  const insec = (h) => h.split(/(<svg[\s\S]*?<\/svg>)/).map((x, i) => (i % 2 ? x
+    : x.replace(/(\d) (?=\d{3}(?!\d))/g, "$1 ").replace(/(\d) (?=(?:kg\/m³|kPa|Pa|bar|mm|cm|m\/s|m²|m³\/s|m³|m|L\/min|L\/s|L|%)(?![\wÀ-ÿ²³/]))/g, "$1 ").replace(/ = (?=<span class="frac">)/g, " = "))).join("");
+  const fl = (x1, y1, x2, y2) => { const a = Math.atan2(y2 - y1, x2 - x1), p = (k) => `${(x2 - 8 * Math.cos(a + k)).toFixed(1)} ${(y2 - 8 * Math.sin(a + k)).toFixed(1)}`; return `<path d="M${x1} ${y1}L${x2} ${y2}" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M${x2} ${y2}L${p(0.42)}L${p(-0.42)}Z" fill="currentColor"/>`; };
+  const figBuse = `<figure class="fig-fiche"><svg viewBox="0 0 330 128" role="img" aria-label="Une conduite horizontale passe de 100 millimètres de diamètre, au point A, à 50 millimètres au point B : la vitesse passe de 0,80 à 3,20 mètres par seconde, et la pression baisse de 4 800 pascals ; l'eau monte moins haut dans le tube placé en B.">
+  <g style="color:var(--accent)"><path d="M10 74H128C152 74 156 87 178 87H320V111H178C156 111 152 124 128 124H10Z" fill="currentColor" fill-opacity=".16"/><path d="M64 28H74V74H64ZM246 58H256V87H246Z" fill="currentColor" fill-opacity=".28"/>${fl(22, 99, 48, 99)}${fl(196, 99, 238, 99)}</g>
+  <path d="M10 74H63V14M75 14V74H128C152 74 156 87 178 87H245V14M257 14V87H320M10 124H128C152 124 156 111 178 111H320" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  <path d="M75 28H292M257 58H292" stroke="currentColor" stroke-width=".8" stroke-dasharray="4 3"/>${fl(284, 43, 284, 29)}${fl(284, 43, 284, 57)}
+  <circle cx="92" cy="99" r="2.6" fill="currentColor"/><text x="98" y="103" font-size="11" font-weight="700" fill="currentColor">A</text><circle cx="264" cy="99" r="2.6" fill="currentColor"/><text x="270" y="103" font-size="11" font-weight="700" fill="currentColor">B</text>
+  <text x="288" y="47" font-size="10" font-weight="700" fill="currentColor">48,9 cm</text><text x="84" y="68" font-size="10" fill="currentColor">Ø 100 mm</text><text x="186" y="81" font-size="10" fill="currentColor">Ø 50 mm</text>
+</svg><figcaption>Section plus petite, vitesse plus grande, pression plus basse.</figcaption></figure>`;
+  const F = {
+    "phy-fluides": {
+      titre: "Fluides : pression, débit et relation de Bernoulli",
+      sous: "Calculer une pression à une profondeur, suivre un débit dans un tuyau qui se resserre, appliquer Bernoulli entre deux points.",
+      liens: ["meca-fluides", "phy-energie-meca", "ener-puissance"],
+      html: `
+<h3>L'essentiel</h3>
+<ul>
+  <li><b>Fluide au repos</b> : la pression augmente avec la <b>profondeur</b> h sous la surface, pas avec la quantité d'eau ni la forme du récipient. Environ 1 bar de plus tous les 10 m.</li>
+  <li><b>Pression absolue</b> : avec celle de l'air (p<sub>0</sub> ≈ 1,01 × 10⁵ Pa). <b>Pression relative</b>, celle d'un manomètre : seulement ce qui est en plus de l'air.</li>
+  <li><b>Poussée d'Archimède</b> : Π = ρ<sub>fluide</sub>·V<sub>immergé</sub>·g, vers le haut. Un objet qui flotte est en équilibre : Π = P, donc V<sub>immergé</sub> = ${fr("m", "ρ<sub>fluide</sub>")}.</li>
+  <li><b>Débit</b> : un liquide ne se comprime pas, le débit volumique Q est le même partout dans la conduite. Section divisée par 2 : vitesse multipliée par 2.</li>
+  <li><b>Relation de Bernoulli</b> (écoulement permanent, fluide parfait et incompressible) : le long du courant, pression, vitesse et hauteur s'échangent, leur somme ne change pas. À la même hauteur, là où l'eau va <b>plus vite</b>, la pression est <b>plus basse</b> : c'est l'effet <b>Venturi</b>.</li>
+  <li>Dans un vrai tuyau, l'eau frotte : les <b>pertes de charge</b> font baisser la pression. Bernoulli donne donc un maximum.</li>
+</ul>
+<h3>Formules</h3>
+<div class="formule">p = p<sub>0</sub> + ρ·g·h <span class="fx">h : profondeur, en m</span> &nbsp;·&nbsp; entre deux points : p<sub>B</sub> − p<sub>A</sub> = ρ·g·(z<sub>A</sub> − z<sub>B</sub>)</div>
+<div class="formule">Q = S·v <span class="fx">m³/s</span> &nbsp;·&nbsp; S<sub>1</sub>·v<sub>1</sub> = S<sub>2</sub>·v<sub>2</sub> &nbsp;·&nbsp; diamètre d : S = ${fr("π·d²", "4")}</div>
+<div class="formule">p + ½·ρ·v² + ρ·g·z = constante <span class="fx">chaque terme en Pa</span></div>
+<div class="formule">Vidange d'un réservoir : v = √(2·g·h) <span class="fx">h : hauteur d'eau au-dessus du trou</span></div>
+<h3>Méthode : appliquer Bernoulli</h3>
+<ol>
+  <li>Choisis deux points A et B sur le même courant : un où tu connais tout, un où tu cherches.</li>
+  <li>Convertis : bar → Pa (× 10⁵), mm → m, L/min → m³/s (sur 60 000).</li>
+  <li>Si la section change, trouve d'abord la vitesse avec S<sub>1</sub>·v<sub>1</sub> = S<sub>2</sub>·v<sub>2</sub>.</li>
+  <li>Écris la relation entre A et B, barre ce qui est égal (même hauteur) ou nul (surface d'un grand réservoir : v ≈ 0 ; air libre : même pression).</li>
+  <li>Calcule, puis compare à l'exigence en citant les deux valeurs.</li>
+</ol>
+<h3>Exemple corrigé : une conduite qui se resserre</h3>
+${figBuse}
+<p>De l'eau (ρ = 1 000 kg/m³) circule à 0,80 m/s dans une conduite horizontale de 100 mm de diamètre, qui se resserre à 50 mm.</p>
+<ul>
+  <li>Débit : S<sub>A</sub> = ${fr("π × 0,100²", "4")} = 7,85 × 10⁻³ m² ; Q = 7,85 × 10⁻³ × 0,80 = 6,28 × 10⁻³ m³/s, soit <b>6,28 L/s</b>.</li>
+  <li>Diamètre divisé par 2, section divisée par 4 : v<sub>B</sub> = 4 × 0,80 = <b>3,20 m/s</b>.</li>
+  <li>Même hauteur : p<sub>A</sub> − p<sub>B</sub> = ½·ρ·(v<sub>B</sub>² − v<sub>A</sub>²) = ½ × 1 000 × (3,20² − 0,80²) = <b>4 800 Pa</b>.</li>
+  <li>Dans les tubes, cela fait h = ${fr("4 800", "1 000 × 9,81")} = 0,489 m = <b>48,9 cm</b> de différence.</li>
+</ul>
+<p>« Dans le passage étroit, l'eau va quatre fois plus vite et la pression baisse de 4 800 Pa : en mesurant cette différence, on retrouve le débit. »</p>
+<h3>Pièges</h3>
+<ul>
+  <li>Laisser des bars, des mm ou des L/min : tout en Pa, m et m³/s.</li>
+  <li>Diviser la vitesse quand le tuyau se resserre : elle <b>augmente</b>.</li>
+  <li>Oublier le carré du diamètre : d divisé par 2, section divisée par 4.</li>
+  <li>Prendre h depuis le fond : c'est depuis la <b>surface</b> libre.</li>
+  <li>Mélanger pression absolue et pression relative dans la même équation.</li>
+</ul>`
+    }
+  };
+  Object.values(F).forEach((f) => { f.titre = typo(f.titre); f.sous = typo(f.sous || ""); f.html = typo(insec(f.html)); });
+  Object.assign(SIP.FICHES_BAC, F);
+})(window.SIP);
