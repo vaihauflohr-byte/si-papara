@@ -23,7 +23,8 @@
        bravo: "…" | (m) => "…",            // ce qu'il faut retenir, affiché à la réussite
      };
    m (contexte de la mission) : m.curseur(nom), m.choix(nom), m.mes(cle, i), m.mesTexte(cle), m.etat(),
-     m.regler(nom, v), m.fixer(nom, v), m.masquer(cle…), m.cacher(/motif/), m.tirer(liste), m.entre(a, b, pas),
+     m.regler(nom, v), m.fixer(nom, v), m.masquer(cle…), m.cacher(/motif/ ou (texte) => vrai), m.cacherEtat() (la phrase d'état, quand elle donne la réponse),
+     m.cliquer(nom) (un bouton de l'animation), m.figer() (tous ses boutons), m.tirer(liste), m.entre(a, b, pas),
      m.var (mémoire de la mission), m.zone, m.nf3, m.nf, m.fr.
      nom = un morceau du libellé du contrôle (sans accents ni majuscules) ; cle = la clé de A.mesures().set(cle, …).
    ===================================================================== */
@@ -89,12 +90,17 @@ window.SIP = window.SIP || {};
         const fig = R.zone.querySelector(".an-fig"); if (!fig) return;
         const appliquer = () => fig.querySelectorAll("text").forEach((t) => {
           if (t.dataset.mqCache) return;
-          if (motif.test(t.textContent)) { t.dataset.mqCache = "1"; t.style.visibility = "hidden"; }
+          if (typeof motif === "function" ? motif(t) : motif.test(t.textContent)) { t.dataset.mqCache = "1"; t.style.visibility = "hidden"; }
         });
         appliquer();
         const obs = new MutationObserver(appliquer); obs.observe(fig, { childList: true, subtree: true, characterData: true });
         nettoyages.push(() => { obs.disconnect(); fig.querySelectorAll("text[data-mq-cache]").forEach((t) => { t.style.visibility = ""; delete t.dataset.mqCache; }); });
       },
+      // cache la phrase d'état sous les réglages
+      cacherEtat() { R.zone.classList.add("mq-sans-etat"); nettoyages.push(() => R.zone.classList.remove("mq-sans-etat")); },
+      // les boutons de l'animation : en presser un, ou les bloquer tous le temps de la mission
+      cliquer: (nom) => trouver(R.boutons, nom, "bouton").el.click(),
+      figer() { const l = vivants(R.boutons).filter((b) => !b.el.disabled); l.forEach((b) => (b.el.disabled = true)); nettoyages.push(() => l.forEach((b) => (b.el.disabled = false))); },
       tirer: (l) => l[Math.floor(Math.random() * l.length)],
       entre: (a, b, pas = 1) => { const n = Math.floor((b - a) / pas + 1e-9); return +(a + pas * Math.floor(Math.random() * (n + 1))).toFixed(10); },
     };
@@ -115,7 +121,7 @@ window.SIP = window.SIP || {};
 
     function liberer() { while (T.nettoyages.length) { try { T.nettoyages.pop()(); } catch (e) { console.error(e); } } }
     function demarrer(k) {
-      liberer();
+      liberer(); clearTimeout(tenue); tenue = 0;
       Object.assign(T, { k, mi: L[k], gagnee: false, essais: 0, attendu: NaN, solutionVue: false, indice: false });
       T.m = contexte(R, T.nettoyages);
       T.prep = true;
@@ -133,11 +139,13 @@ window.SIP = window.SIP || {};
     }
     const apres = (f) => requestAnimationFrame(() => requestAnimationFrame(f));
     function attendu() { try { T.attendu = +T.mi.reponse(T.m); } catch (e) { console.error("mission", id, T.k + 1, e); T.attendu = NaN; } return T.attendu; }
+    // un but compte quand il est TENU (TENUE ms) : passer dessus en faisant glisser le curseur ne suffit pas
+    let tenue = 0;
+    const atteint = () => { try { return !!T.mi.reussi(T.m); } catch (e) { console.error("mission", id, T.k + 1, e); return false; } };
     function verifier() {
-      if (T.prep || !T.mi || T.gagnee || (T.mi.type || "but") === "calcul") return;
-      let ok = false;
-      try { ok = !!T.mi.reussi(T.m); } catch (e) { console.error("mission", id, T.k + 1, e); }
-      if (ok) reussir();
+      if (T.prep || !T.mi || T.gagnee || (T.mi.type || "but") === "calcul" || !atteint() || tenue) return;
+      const mi = T.mi, k = T.k;
+      tenue = setTimeout(() => { tenue = 0; if (T.mi === mi && T.k === k && !T.gagnee && carte.isConnected && atteint()) reussir(); }, SIP.MISSIONS.TENUE);
     }
     R.ecoute = verifier;
 
@@ -220,7 +228,7 @@ window.SIP = window.SIP || {};
 
     demarrer(premiere());
     const ctl = {
-      arreter() { R.ecoute = null; liberer(); carte.remove(); if (toast) toast.remove(); if (COURANT === ctl) COURANT = null; },
+      arreter() { R.ecoute = null; clearTimeout(tenue); liberer(); carte.remove(); if (toast) toast.remove(); if (COURANT === ctl) COURANT = null; },
       // pour les tests automatiques (outils_site/missions_test.py)
       _t: { id, nb: L.length, etat: () => ({ k: T.k, gagnee: T.gagnee, attendu: (T.mi.type || "but") === "calcul" ? attendu() : null, type: T.mi.type || "but", etoiles: etoilesDe(id) }),
         demarrer: (k) => demarrer(k), reussiMaintenant: () => { try { return !!T.mi.reussi(T.m); } catch (e) { return "erreur : " + e.message; } },
@@ -234,7 +242,7 @@ window.SIP = window.SIP || {};
   }
 
   SIP.MISSIONS = {
-    monter, contexte,
+    monter, contexte, TENUE: 400,
     etoiles: etoilesDe,
     total() { const L = SIP.MISSIONS_BAC || {}; let g = 0, p = 0; for (const id in L) { p += L[id].length; g += etoilesDe(id).slice(0, L[id].length).filter(Boolean).length; } return { gagnees: g, possibles: p }; },
     nb: (id) => (SIP.MISSIONS_BAC && SIP.MISSIONS_BAC[id] ? SIP.MISSIONS_BAC[id].length : 0),
