@@ -74,7 +74,6 @@ s'affiche comme avant.
 
 ## Pour généraliser
 
-Reste `entrainements/evaluation.html` (sujets papier pour la classe) : elle embarque encore les anciennes questions des
-trois notions ; il faut lui donner les mêmes réservoirs et lui apprendre à imprimer une phrase à compléter et une
-conclusion à rédiger. Pour une autre notion : écrire `<notion>.js`, l'ajouter à la liste de `build_essai.py`, et décrire
+`entrainements/evaluation.html` (sujets papier pour la classe) tire dans les mêmes réservoirs depuis le 22 décembre 2026, avec les
+outils recopiés par `outils/evaluation/construire.js`. Pour une autre notion : écrire `<notion>.js`, l'ajouter à la liste de `build_essai.py`, et décrire
 son DS dans `contenu/prep-ds.js` (une mini-étude compte pour quatre questions).
