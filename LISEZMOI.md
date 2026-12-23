@@ -1554,3 +1554,13 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Sous « Évaluations préparées » : sujets, Word, corrigé en tableau, corrigé détaillé, « Notes et écarts ». Imprimer le corrigé en même temps que les sujets : un même code ne redonne les mêmes sujets que tant que les questions du site n'ont pas changé. Les évaluations d'avant cette nuit sont dans ce cas : leur corrigé ne correspond plus.
 - Code : `assets/word.js` (fabrication des documents Word, partagée avec les DS blancs) ; `entrainements/bac-outils.js` est **fabriqué**, ne pas le modifier : après un changement dans les outils de `bac-si.html`, lancer `node outils/evaluation/construire.js` (`--verifier` dit s'il est à jour).
 - DS blancs : les pages gardent les couleurs de la Terminale, même quand l'aperçu est réglé sur une autre classe.
+
+**Projet planeur et projets BTS : plus d'images, des pages deux fois plus courtes au téléphone (22 décembre 2026, nuit)**
+
+- « Le défi » : la règle du jeu est en sept cartes dessinées (équipe, 3 lancers, lancer libre, catapulte, distance, deux versions, 200 points = 20 / 20). Garder leur ordre : les questions de `lectures.js` renvoient à la carte par son rang (`#regle li:nth-child(n)`).
+- « Comprendre » : les figures fixes (trois forces, trajectoires, zone du centre de gravité, charge alaire, aile en V, forme de l'aile) sont redessinées, avec leurs textes en HTML, lisibles au téléphone (`.pl-cartes`, `.v3-f`).
+- Cadres « À toi de jouer » : sur ordinateur, le dessin à gauche, les curseurs et le résultat à droite ; au téléphone, le planeur à toucher est dessiné en grand, ses deux vues l'une sous l'autre.
+- « Mes points » : une ligne par défi, le détail et « Y aller » s'ouvrent en touchant la ligne ; « Comment ta note se calcule » et « Ce que tu apprends » sont repliés. La page passe de 12 500 à 4 800 pixels au téléphone.
+- Au téléphone, les tableaux du projet planeur deviennent de petits blocs (`.pl-pile`), le grand titre ne reste que sur « Le défi », les formes qui volent déjà sont sur deux colonnes.
+- `assets/typo.js` (espaces insécables) sert aussi sur la page du planeur et sur « Évaluation en classe » ; il ne touche pas à l'atelier 3D (`.cao`).
+- Projets BTS 2, au téléphone : la banque de projets sur deux colonnes, les outils de l'oral en lignes, les sous-titres sous leur titre.
