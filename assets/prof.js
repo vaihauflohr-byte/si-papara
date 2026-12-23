@@ -160,6 +160,7 @@
   }
   function tuilesClasse(p) {
     const T = { schema: ["schema-simu", "Schéma simu", "dessiner, câbler, simuler", "entrainements/schemas.html"], docs: ["docs", "Atelier documents", "lire le DRES, remplir le DREP", "entrainements/bts-u4-atelier.html"],
+      dossier: ["dossier-table", "Dossier sur table", "U51 : préparer un diagnostic", "entrainements/bts-dossier.html"], chantier: ["chantier-simu", "Conduire un chantier", "U52 : planning, imprévus, documents", "entrainements/bts-chantier.html"],
       robots: ["robots", "Robots", "les blocs, le simulateur, le tatami", "entrainements/robots.html"], tel: ["telecommande", "Télécommande", "piloter un robot au téléphone", "entrainements/telecommande.html"],
       site: [niveau, "Le site des élèves", "en aperçu : rien n'est transmis", `index.html#/apercu/${niveau}`] };
     const flash = ["flash", "Flash du jour", "le projeter et le lancer", `index.html#/flash/projeter/classe-${niveau}`, "Questions, code à taper par les élèves, chrono, correction"];
@@ -171,8 +172,8 @@
     }
     if (niveau === "2SI") return [flash, ["planeur", "Projet planeur", "les ateliers d'idées et 3D", "entrainements/2si-planeur.html"], ["pl-dessin", "Notes et STL", "le planeur de chaque élève", "entrainements/2si-planeur-notes.html"], T.robots, T.tel, T.site];
     if (niveau === "1SI") return [T.robots, T.tel, T.schema, T.site];
-    if (/^BTS1/.test(niveau)) return [T.schema, T.docs, T.tel, T.site];
-    return [["e4", "Entraînement E4", "les sujets d'annales", "entrainements/bts-e4.html"], ["devoirs", "Devoirs notés", "la page des étudiants", "entrainements/bts-e4.html#/devoirs"], ["projet", "Projets", "la page des étudiants", "entrainements/bts-projets.html"], T.docs, T.schema, T.site];
+    if (/^BTS1/.test(niveau)) return [T.schema, T.docs, T.dossier, T.chantier, T.tel, T.site];
+    return [["e4", "Entraînement E4", "les sujets d'annales", "entrainements/bts-e4.html"], ["devoirs", "Devoirs notés", "la page des étudiants", "entrainements/bts-e4.html#/devoirs"], ["projet", "Projets", "la page des étudiants", "entrainements/bts-projets.html"], T.docs, T.dossier, T.chantier, T.schema, T.site];
   }
   function bandeClasse() {
     const p = niveau === "TSI" ? prochainDS() : null, T = tuilesClasse(p), j = p ? SIP.joursEntre(SIP.aujourdhui(), p.date) : 0;

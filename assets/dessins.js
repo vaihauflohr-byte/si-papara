@@ -172,7 +172,7 @@
       N.map((x, i) => t(78, (o.L ? 96 : 84) + i * 16, x, { g: 1 })).join("") + `</svg>`; };
   // Un monte-charge : moteur, réducteur, tambour, câble, cabine. Chaque texte est facultatif ; o.descente : la flèche de vitesse pointe vers le bas.
   D.monteCharge = (o) => { const N = o.notes || [];
-    return svg(410, 192, `Un monte-charge : un moteur${o.moteur ? " (" + o.moteur + ")" : ""}, un réducteur${o.red ? " (" + o.red + ")" : ""}, un tambour${o.tambour ? " " + o.tambour : ""}${o.nt ? " (" + o.nt + ")" : ""} sur lequel s'enroule le câble, et la cabine avec sa charge. ${[o.m, o.v, o.h].concat(N).filter(Boolean).join(". ")}.`, 460) +
+    return svg(o.v && !o.v.includes(" = ") ? 424 : 410, 192, `Un monte-charge : un moteur${o.moteur ? " (" + o.moteur + ")" : ""}, un réducteur${o.red ? " (" + o.red + ")" : ""}, un tambour${o.tambour ? " " + o.tambour : ""}${o.nt ? " (" + o.nt + ")" : ""} sur lequel s'enroule le câble, et la cabine avec sa charge. ${[o.m, o.v, o.h].concat(N).filter(Boolean).join(". ")}.`, 460) +
       l(78, 38, 100, 38, { w: 3 }) + l(176, 38, 264, 38, { w: 3 }) + bo(8, 22, 70, 32, { f: GRIS, fo: 0.45 }) + t(43, 42, "moteur", { a: "middle" }) + (o.moteur ? t(43, 69, o.moteur, { a: "middle", g: 1 }) : "") +
       bo(100, 22, 76, 32, { f: GRIS, fo: 0.45 }) + t(138, 42, "réducteur", { a: "middle" }) + (o.red ? t(138, 69, o.red, { a: "middle", g: 1 }) : "") +
       rond(286, 38, 22, { f: GRIS, fo: 0.6, w: 2 }) + rond(286, 38, 3, { f: "currentColor" }) + t(286, 11, "tambour" + (o.tambour ? " " + o.tambour : ""), { a: "middle", g: !!o.tambour }) + (o.nt ? t(220, 54, o.nt, { a: "middle", g: 1 }) : "") +

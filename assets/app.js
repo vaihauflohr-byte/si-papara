@@ -340,9 +340,9 @@
   const uniteModule = (m) => m.unite || (/option adm|systèmes du labo/i.test(m.sequence || "") ? "U51" : "U4");          // m.unite : l'épreuve écrite dans le module
   function tableauBTS(s, hist, modules) {
     const bts2 = /^BTS2/.test(s.niveau), opt = optionDe(s.niveau);
-    const T = { U4: [], U51: [outilStation, outilSalle, outilHarmotris, outilMonteCharge, outilDepannages].map((f) => f(s, hist)), U52: [], U6: [] }, Q = { U4: [], U51: [], U52: [], U6: [] };
-    if (bts2) { T.U4.push(outilPronostic(), outilE4(hist), outilDevoirs(hist), outilDocsU4()); T.U52.push(outilPlanning()); T.U6.push(outilProjet()); }
-    else T.U4.push(outilBasesE4(hist), outilDocsU4());
+    const T = { U4: [], U51: [outilStation, outilSalle, outilHarmotris, outilMonteCharge, outilDepannages, outilDossier].map((f) => f(s, hist)), U52: [], U6: [] }, Q = { U4: [], U51: [], U52: [], U6: [] };
+    if (bts2) { T.U4.push(outilPronostic(), outilE4(hist), outilDevoirs(hist), outilDocsU4()); T.U52.push(outilChantier(hist), outilDocsChantier(), outilPlanning()); T.U6.push(outilProjet()); }
+    else { T.U4.push(outilBasesE4(hist), outilDocsU4()); T.U52.push(outilChantier(hist), outilDocsChantier()); }
     if (bts2) T.U6.push(...outilsOral(), outilSchemas(s, true, hist));   // le carnet, l'oral et l'anglais du projet, puis les défis des projets, sous U61 et U62
     modules.forEach((m) => Q[uniteModule(m)].push(m));
     let h = "";
@@ -430,6 +430,22 @@
     return tuileOutil({ href: "entrainements/schemas.html#depannage=p9-mc-labo", vg: "monte-charge", ic: "monte", t: "t-elec", sur: "Schéma simu · système du labo", titre: "Monte-charge",
       sous: "Automate Twido et variateur : fais-le monter, descendre, puis trouve la panne.", info: ok ? "Panne trouvée" : "", etat: ok ? "fait" : "" });
   }
+  // U51 : le dossier sur table (demande, plaque, notice, schéma, carnet : sept questions), sur des systèmes qui ne sont pas au labo
+  function outilDossier(s, hist) {
+    const M = {}; hist.forEach((h) => { const m = h.type === "externe" && /^u51-dossier-([a-z-]+)$/.exec(h.module || ""); if (m) M[m[1]] = Math.max(M[m[1]] || 0, sur20(h.score, h.score_max)); });
+    const L = Object.values(M);
+    return tuileOutil({ href: "entrainements/bts-dossier.html", vg: "dossier-table", ic: "panne", sur: "analyse", titre: "Dossier sur table",
+      sous: "La demande du client, la plaque, la notice : sept questions avant de toucher au système.", info: L.length ? `${L.length} / 3 dossier${L.length > 1 ? "s" : ""}, meilleure note ${SIP.nb(Math.max(...L), 3)}` : "", etat: L.length >= 3 && L.every((x) => x >= 16) ? "fait" : "" });
+  }
+  // U52 : diriger un chantier simulé (planning, imprévus, réception) et les documents à remplir (entrainements/bts-chantier.html)
+  function outilChantier(hist) {
+    const M = {}; hist.forEach((h) => { const m = h.type === "externe" && /^u52-chantier-([a-z-]+)$/.exec(h.module || ""); if (m) M[m[1]] = Math.max(M[m[1]] || 0, sur20(h.score, h.score_max)); });
+    const L = Object.values(M);
+    return tuileOutil({ href: "entrainements/bts-chantier.html", vg: "chantier-simu", ic: "planning", sur: "simulation", titre: "Dirige un chantier",
+      sous: "Une équipe, un planning, quatre imprévus : trois chantiers notés sur 20.", info: L.length ? `${L.length} / 3 chantier${L.length > 1 ? "s" : ""}, meilleure note ${SIP.nb(Math.max(...L), 3)}` : "", etat: L.length >= 3 && L.every((x) => x >= 16) ? "fait" : "" });
+  }
+  const outilDocsChantier = () => tuileOutil({ href: "entrainements/bts-chantier.html#/documents", vg: "chantier-docs", ic: "planning", sur: "modèles", titre: "Documents de chantier",
+    sous: "Fiche de travail, risques, consignation, réception : neuf modèles à remplir." });
   // U52 : la conduite de son projet (planning, commandes et délais, risques, revues) — l'onglet Planning de son projet
   function outilPlanning() {
     return tuileOutil({ href: "entrainements/bts-projets.html#/planning", vg: "planning", ic: "planning", sur: "conduite de projet", titre: "Planning et risques",
