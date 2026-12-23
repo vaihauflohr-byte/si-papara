@@ -1515,3 +1515,11 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Si rien n'arrive : une page avec une image, « Le réseau ne répond pas », un bouton « Réessayer maintenant » ; le site réessaie aussi tout seul, toutes les 8 secondes et dès que le réseau revient (`sansReseau()` dans `assets/app.js`, scène `reseau` de `assets/decor.js`).
 - Pendant le chargement, la page montre sa forme en gris clair au lieu du mot « Chargement… » (`.squelette` dans `assets/theme.css`).
 - `sw.js` : une requête ratée, sans copie sur le téléphone, est redemandée une fois avant de répondre « Hors ligne ». Retouche à la main : à reporter dans `si_papara_appli.py` avant de le régénérer, comme les autres (voir l'en-tête du fichier).
+
+**DS 08 à DS 14 blancs (22 décembre 2026, nuit)**
+
+- Sept sujets de plus dans `entrainements/ds-blanc.html` : chaque DS de l'année a maintenant son DS blanc. DS 08 « Bouée d'écoute des baleines de Rurutu » (ondes, numérisation, transmission), DS 09 « Antenne qui suit un nanosatellite » (gravitation, dynamique), DS 10 « Râpe à coco à vitesse régulée » (performances, schéma-bloc, correcteurs), DS 11 « Drone sous-marin qui surveille le corail » (liaisons, fluides), DS 12 « Éclairage d'un ponton de bungalows » (circuits), DS 13 « Portique qui rince les pirogues » (états, séquence, programme), DS 14 « Dispensaire d'un atoll sans réseau » (photovoltaïque, éolienne, hydrogène). Mêmes règles que les autres : douze questions, 20 points, trois parties indépendantes, conclusions rédigées, nouvelles valeurs à chaque essai.
+- Les systèmes et les valeurs sont inventés, à partir des notions du planning (`contenu/bac-si.js`), et choisis hors des exemples des cours. À comparer avec les vrais DS quand ils seront écrits : pour changer une question, voir `entrainements/ds-blanc/dsXX.js`, puis relancer le contrôle.
+- Dans un corrigé, une figure ne donne plus la réponse de la question suivante : les valeurs s'ajoutent question après question (DS 08, 10, 12, 13).
+- Page de correction : une phrase rappelle que les résultats écrits sont arrondis, mais que les calculs continuent avec la valeur gardée par la calculatrice.
+- Contrôle : `python3 outils/essais/ds-blanc.py tous 300` vérifie les quatorze sujets ; chacun a aussi été fait en entier, sur ordinateur et au téléphone.
