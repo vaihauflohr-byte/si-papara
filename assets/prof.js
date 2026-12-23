@@ -170,8 +170,9 @@
     }
     if (niveau === "2SI") return [flash, ["planeur", "Projet planeur", "les ateliers d'idées et 3D", "entrainements/2si-planeur.html"], ["pl-dessin", "Notes et STL", "le planeur de chaque élève", "entrainements/2si-planeur-notes.html"], ["defis", "Deux défis", "une séance, à deux", "entrainements/2si-defis.html", "La pirogue solaire (énergie) et la rivière qui prévient (information, micro:bit) : cahier des charges, essais, oral d'une minute"], ["defis-papier", "Sans ordinateur", "trois défis à imprimer", "entrainements/2si-defis-papier.html#prof", "Matériaux et structures : la tour de papier, le pont en spaghettis, le colis au parachute ; le mémo a le matériel, les réponses et le barème"], T.robots, T.tel, T.site];
     if (niveau === "1SI") return [T.robots, T.tel, T.schema, T.site];
-    if (/^BTS1/.test(niveau)) return [T.schema, T.docs, T.dossier, T.chantier, T.tel, T.site];
-    return [["e4", "Entraînement E4", "les sujets d'annales", "entrainements/bts-e4.html"], ["devoirs", "Devoirs notés", "la page des étudiants", "entrainements/bts-e4.html#/devoirs"], ["projet", "Projets", "la page des étudiants", "entrainements/bts-projets.html"], T.docs, T.dossier, T.chantier, T.schema, T.site];
+    const cours = ["cours", "Projeter un cours", "écran par écran, au tableau", `index.html#/cours/${/^BTS1/.test(niveau) ? "bts1" : "bts2"}`, "Choisir un cours, puis « Projeter » : un écran à la fois, avec les flèches du clavier"];
+    if (/^BTS1/.test(niveau)) return [cours, T.schema, T.docs, T.dossier, T.chantier, T.tel, T.site];
+    return [cours, ["e4", "Entraînement E4", "les sujets d'annales", "entrainements/bts-e4.html"], ["devoirs", "Devoirs notés", "la page des étudiants", "entrainements/bts-e4.html#/devoirs"], ["projet", "Projets", "la page des étudiants", "entrainements/bts-projets.html"], T.docs, T.dossier, T.chantier, T.schema, T.site];
   }
   function bandeClasse() {
     const p = niveau === "TSI" ? prochainDS() : null, T = tuilesClasse(p), j = p ? SIP.joursEntre(SIP.aujourdhui(), p.date) : 0;

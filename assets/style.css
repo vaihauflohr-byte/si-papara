@@ -763,6 +763,7 @@ details.sequence.anim-pli > .anim { border: 0; margin: 0; }
 .cours-corps .gros { font-size: 1.25em; font-weight: 600; } .cours-corps .accent { color: var(--accent); }
 .cours-corps .formule { font-size: 1.1em; } .formule .fx2 { display: inline-block; margin: 0 .8em; }
 .cours-corps figure { margin: 10px auto; max-width: 520px; text-align: center; } .cours-corps figure svg { width: 100%; height: auto; display: block; }
+.cours-corps figure.des, .cours-q figure.des { max-width: 480px; } figure.des svg { max-width: 100% !important; margin: 0 auto !important; }
 .cours-corps figcaption { font-size: .85rem; color: var(--ink-3); margin-top: 4px; }
 .cours-corps pre.code { font-family: var(--f-mono); font-size: .9rem; line-height: 1.45; background: var(--paper-2); border: 1px solid var(--rule); border-radius: 5px; padding: 8px 12px; overflow-x: auto; white-space: pre; margin: 6px 0; }
 .cours-corps code { font-family: var(--f-mono); font-size: .92em; background: var(--paper-2); border-radius: 3px; padding: 0 4px; }

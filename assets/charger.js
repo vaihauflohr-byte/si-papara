@@ -5,16 +5,17 @@
      SIP.charger("TSI")          → promesse, tenue quand tout le paquet est là
      SIP.charger("fiche")        → les fiches de Terminale, leurs animations, missions et questions (chargées derrière le tableau de bord)
      SIP.charger("cours")        → les cours de Terminale, écran par écran (chargés après les fiches)
+     SIP.charger("cours BTS")    → les cours de BTS, écran par écran (à l'ouverture d'un cours)
      SIP.charger.serie("TSI")    → le nom du paquet à charger avant une série de questions : la classe, plus les dessins de ses questions
      SIP.charger("flash")        → les flashs (le professeur en a besoin sur l'accueil, sans classe)
      SIP.charger.pret(niveau)    → vrai si le paquet est déjà là
    Un nouveau fichier de contenu s'ajoute ICI, dans la liste de sa classe (et dans prof.html), plus dans index.html.
-   Une nouvelle fiche ou un nouveau cours de Terminale : relancer aussi « node outils/index-bac.js » (le sommaire du tableau de bord).
+   Une nouvelle fiche ou un nouveau cours (Terminale ou BTS) : relancer aussi « node outils/index-bac.js » (le sommaire du tableau de bord).
    ===================================================================== */
 window.SIP = window.SIP || {};
 (function (SIP) {
   const RACINE = new URL("../", (document.currentScript && document.currentScript.src) || location.href).href;
-  const BTS = ["assets/vignettes.js", "assets/dessins.js", "assets/dessins-bts.js", "contenu/bts1.js", "contenu/bts1-cours.js", "contenu/bts2.js", "contenu/bts2-cours.js", "contenu/bts-sti.js", "contenu/bts-adm.js"];
+  const BTS = ["assets/vignettes.js", "assets/dessins.js", "assets/dessins-bts.js", "contenu/bts1.js", "contenu/bts1-cours.js", "contenu/bts2.js", "contenu/bts2-cours.js", "contenu/bts-sti.js", "contenu/bts-adm.js", "contenu/index-bts.js"];
   const PAQUETS = {
     "2SI": ["assets/vignettes.js", "assets/dessins.js", "contenu/seconde-si.js", "@flash"],
     "1SI": ["assets/vignettes.js", "assets/dessins.js", "contenu/1si-s1a.js", "contenu/1si-s1b.js", "contenu/1si-s2-s6.js", "contenu/1si-s3.js", "contenu/1si-s4-s5.js"],
@@ -23,7 +24,8 @@ window.SIP = window.SIP || {};
       "contenu/tsi-s7-s11.js", "contenu/tsi-s8.js", "contenu/tsi-s9-s10.js", "contenu/tsi-s12-s13.js", "contenu/tsi-robot.js", "@flash"],
     BTS1: BTS, BTS2: BTS,
     "serie 1SI": ["@1SI", "contenu/illus-1si.js"], "serie TSI": ["@TSI", "contenu/illus-tsi.js"],          // les dessins ajoutés aux questions des séries
-    cours: ["@TSI", "contenu/cours-bac.js", "contenu/cours-ds02.js", "contenu/cours-ds01.js", "contenu/cours-ds04.js", "contenu/cours-ds05.js", "contenu/cours-ds06.js", "contenu/cours-ds07.js", "contenu/cours-ds08.js", "contenu/cours-ds09.js", "contenu/cours-ds10.js", "contenu/cours-ds11.js", "contenu/cours-ds12.js", "contenu/cours-ds13.js", "contenu/cours-ds14.js"],
+    cours: ["@TSI", "assets/cours-outils.js", "contenu/cours-bac.js", "contenu/cours-ds02.js", "contenu/cours-ds01.js", "contenu/cours-ds04.js", "contenu/cours-ds05.js", "contenu/cours-ds06.js", "contenu/cours-ds07.js", "contenu/cours-ds08.js", "contenu/cours-ds09.js", "contenu/cours-ds10.js", "contenu/cours-ds11.js", "contenu/cours-ds12.js", "contenu/cours-ds13.js", "contenu/cours-ds14.js"],
+    "cours BTS": ["assets/vignettes.js", "assets/dessins.js", "assets/dessins-bts.js", "contenu/index-bts.js", "assets/cours-outils.js", "contenu/cours-bts1.js", "contenu/cours-bts2.js"],          // les deux années : on révise la première en deuxième
     fiche: ["@TSI", "contenu/fiches-bac.js", "contenu/anim-bac.js", "assets/missions.js", "contenu/missions-bac.js", "assets/verif.js", "contenu/verif-bac.js", "assets/observe.js", "contenu/observe-bac.js"],
     flash: ["contenu/flashs.js", "contenu/flashs-banque.js", "assets/flash.js"]
   };

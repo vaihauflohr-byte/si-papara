@@ -98,6 +98,10 @@ aside .ds-passe .duo { width: 100%; } aside .ds-passe .duo b { flex: 1; min-widt
 .qc-l { grid-template-columns: 42px minmax(0, 1fr); padding: 10px 14px; margin-top: -1px; } .qc-l:nth-child(odd):not(:last-child) { border-right: 1px solid var(--rule-2); }
 .qc-t { min-width: 0; } .qc-t b { display: block; font-weight: 600; line-height: 1.3; font-size: .98rem; } .qc-t .discret { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: .85rem; line-height: 1.35; margin-top: 2px; }
 .qc:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+/* une série qui a son cours : toute la case mène aux questions, « Cours » mène au cours */
+div.qc-l { position: relative; } .qc-a { color: inherit; text-decoration: none; } .qc-a::after { content: ""; position: absolute; inset: 0; } .qc-a:focus-visible { outline: none; } .qc-a:focus-visible::after { outline: 3px solid var(--accent); outline-offset: -3px; }
+.qc-b { display: flex; gap: 18px; margin-top: 3px; } .qc-b a { position: relative; z-index: 1; padding: 5px 0; font-weight: 600; font-size: .92rem; color: var(--accent); text-decoration: none; } .qc-b a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.h2-lien { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 18px; } .h2-lien > a { font-weight: 600; }
 @media (max-width: 700px) { .qc { grid-template-columns: minmax(0, 1fr); } .qc-l:nth-child(odd):not(:last-child) { border-right: 0; } }
 /* les révisions : des liens en liste, l'état à droite */
 .rev-l { list-style: none; margin: 0; padding: 0; } .rev-l li + li { border-top: 1px solid var(--rule-2); }

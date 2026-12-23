@@ -51,7 +51,8 @@
     const s = SIP.session.get(), q = document.getElementById("qui");
     if (window.SIP_THEME) SIP_THEME.poser(s ? s.niveau : /^#\/connexion\//.test(location.hash) ? decodeURIComponent(location.hash.split("/")[2] || "") : "");
     q.innerHTML = s ? `<b>${s.apercu ? "Aperçu prof" : esc(s.nom)}</b><br>${esc(SIP.niveau(s.niveau).nom)}` : `<a href="prof.html">Espace professeur</a>`;
-    if (SIP.menu) SIP.menu.poser(s && !CADRE ? s.niveau : "", ICI[location.hash.replace(/^#\/?/, "").split("/")[0]] || "");
+    const page = location.hash.replace(/^#\/?/, "").split("/")[0];
+    if (SIP.menu) SIP.menu.poser(s && !CADRE ? s.niveau : "", page === "cours" && s && /^BTS/.test(s.niveau) ? "index.html#/cours" : ICI[page] || "");
   }
 
   // État des fiches adoptées, enrichi du contenu
@@ -231,7 +232,7 @@
   function uneCours(s, hist, modules) {
     const x = moduleConseille(modules, hist);
     if (!x) return une(s, `<p class="une-quoi">Tu as fait tous les entraînements de ta classe. Refais ceux où ta note est la plus basse : les valeurs changent à chaque essai.</p>`, `<a class="btn" href="#/historique">Voir mes notes</a>`, hist);
-    return une(s, `<p class="une-quoi">${x.n ? `À reprendre : <b>${esc(x.m.titre)}</b>. Ta meilleure note est ${SIP.nb(x.best, 3)}/20.` : `À faire : <b>${esc(x.m.titre)}</b>, dix questions corrigées.`}</p>`, `<a class="btn" href="#/module/${x.m.id}">${x.n ? "Reprendre l'entraînement" : "Commencer l'entraînement"}</a>`, hist);
+    return une(s, `<p class="une-quoi">${x.n ? `À reprendre : <b>${esc(x.m.titre)}</b>. Ta meilleure note est ${SIP.nb(x.best, 3)}/20.` : `À faire : <b>${esc(x.m.titre)}</b>, ${nbQ([x.m])} questions corrigées.`}</p>`, `<a class="btn" href="#/module/${x.m.id}">${x.n ? "Reprendre l'entraînement" : "Commencer l'entraînement"}</a>`, hist);
   }
   function uneBTS(s, hist, modules) {
     const d = /^BTS2/.test(s.niveau) ? devoirSuivant(hist) : null;
@@ -370,7 +371,7 @@
     h += `<div class="images"><a class="image large" href="entrainements/schemas.html"><span class="image-d">${SIP.decor ? SIP.decor.scene("schema") : ""}</span><span class="image-t"><b>Schéma simu</b>
         <span class="discret">Dessine un schéma de commande ou de puissance, câble l'automate, puis appuie sur Simuler. Il sert pour toutes tes épreuves : exemples, défis notés et dépannages.</span>
         <span class="suite">${n ? `${n} défi${n > 1 ? "s" : ""} réussi${n > 1 ? "s" : ""} sur ${tot} : continuer` : "Ouvrir l'atelier"}</span></span></a></div>
-      <h2>Tes épreuves <span class="discret">${bts2 ? "BTS 2" : "BTS 1"}, option ${opt}</span></h2>`;
+      <div class="h2-lien"><h2>Tes épreuves <span class="discret">${bts2 ? "BTS 2" : "BTS 1"}, option ${opt}</span></h2>${idsCoursBTS().length ? `<a href="#/cours">Tous les cours</a>` : ""}</div>`;
     const reussies = (ms) => ms.filter((m) => hist.some((x) => x.module === m.id && sur20(x.score, x.score_max) >= 16)).length;
     let regle = true;                                      // la règle des séries se dit une fois, au premier bloc
     UNITES_BTS.forEach((U) => {
@@ -378,7 +379,7 @@
       if (!t.length && !q.length) return;
       h += `<section class="unite-bts"><div class="unite-tete"><h3 class="unite-titre"><span class="unite-code">${U.code || U.id}</span> ${U.nom} <span class="discret">${U.sous}</span></h3></div><div>
         ${t.length ? `<div class="outils">${t.join("")}</div>` : ""}
-        ${q.length ? `<h4 class="outils-titre">Questions de cours${regle ? ` <span class="discret">dix questions, −${SIP.PENALITE} points par erreur</span>` : ""}${nr ? `<span class="outils-n">${nr} sur ${q.length} à 16 ou plus</span>` : ""}</h4>${lignesCours(q, hist)}` : ""}</div></section>`;
+        ${q.length ? `<h4 class="outils-titre">${q.some((m) => coursBTS(m.id)) ? "Cours et questions" : "Questions de cours"}${regle ? ` <span class="discret">${nbQ(q)} questions, −${SIP.PENALITE} points par erreur</span>` : ""}${nr ? `<span class="outils-n">${nr} sur ${q.length} à 16 ou plus</span>` : ""}</h4>${lignesCours(q, hist)}` : ""}</div></section>`;
       if (q.length) regle = false;
     });
     const rev = modulesRevision(s.niveau);
@@ -386,10 +387,15 @@
       <details class="revoir"${rev.some((m) => hist.some((x) => x.module === m.id)) ? " open" : ""}><summary><b>${rev.length} séries de questions</b><span class="discret">${rev.map((m) => (m.court || m.titre).split(" : ")[0]).slice(0, 4).join(", ")}…</span></summary>${lignesCours(rev, hist)}</details></section>`;
     return h;
   }
+  // le nombre de questions d'une série, en lettres ; « huit ou dix » quand les cours de la liste n'en ont pas tous autant
+  const nbQ = (M) => [...new Set(M.map((m) => m.nbQuestions || 10))].sort((x, y) => x - y).map((n) => ({ 5: "cinq", 6: "six", 8: "huit", 10: "dix", 12: "douze" })[n] || n).join(" ou ");
   function lignesCours(ms, hist) {
     return `<div class="qc">${ms.map((m) => {
       const essais = hist.filter((x) => x.module === m.id), best = essais.reduce((b, x) => Math.max(b, sur20(x.score, x.score_max)), -1);
       const v = vueMini(m.id), rond = `<span class="mod-n ${essais.length ? SIP.appreciation(best).cls : ""}">${essais.length ? SIP.nb(best, 2) : ""}</span>`;          // l'image à gauche, le rond de la note à droite
+      // avec un cours (contenu/cours-bts*.js) : deux liens sous le titre ; toute la case mène aux questions
+      if (coursBTS(m.id)) return `<div class="qc-l${v ? " a-img" : ""}">${v || rond}<span class="qc-t"><b><a class="qc-a" href="#/module/${m.id}">${esc(m.titre)}</a></b><span class="discret">${esc(m.description || "")}</span>
+        <span class="qc-b"><a href="#/cours/${m.id}" aria-label="Cours : ${esc(m.titre)}">Cours</a><a href="#/module/${m.id}" aria-hidden="true" tabindex="-1">Questions</a></span></span>${v ? rond : ""}</div>`;
       return `<a class="qc-l${v ? " a-img" : ""}" href="#/module/${m.id}" title="${esc(m.description || "")}">${v || rond}<span class="qc-t"><b>${esc(m.titre)}</b><span class="discret">${esc(m.description || "")}</span></span>${v ? rond : ""}</a>`;
     }).join("")}</div>`;
   }
@@ -977,6 +983,7 @@
   // Le cours d'une notion (contenu/cours-bac.js) : des écrans courts, à projeter en classe par le professeur
   // (#/cours/<id>/projeter : un écran à la fois, en grand, flèches du clavier), puis à relire sur le téléphone.
   const coursBac = (id) => (SIP.COURS_BAC && SIP.COURS_BAC[id]) || INDEX("cours")[id] || null;
+  const coursBTS = (id) => (SIP.COURS_BTS && SIP.COURS_BTS[id]) || (SIP.INDEX_BTS && SIP.INDEX_BTS[id]) || null, idsCoursBTS = () => Object.keys(SIP.INDEX_BTS || {});          // un cours par module de questions
   let PROJ = null;                                 // écouteur clavier du mode projection, retiré en quittant
   function ecranHTML(C, e, i, proj) {
     const rep = e.r ? `<div class="cours-cherche"><button class="btn sec" type="button" data-rep="${i}">Voir la réponse</button><div class="cours-rep" hidden>${e.r}</div></div>` : "";
@@ -1002,17 +1009,32 @@
       ${groupes.filter((g) => !g.date || g.date >= auj).map(groupe).join("")}
       ${passes.length ? `<h2 class="fb-avant">Déjà tombés en DS</h2>${passes.map(groupe).join("")}` : ""}`;
   }
+  // les cours de BTS, rangés par épreuve comme le tableau de bord ; en deuxième année, ceux de la première à la fin
+  function vueListeCoursBTS(an) {
+    const s = SIP.session.get(), deux = an === 2, N = s && /^BTS/.test(s.niveau) ? [s.niveau] : [`BTS${an}-STI`, `BTS${an}-ADM`];
+    const des = (niveaux) => niveaux.flatMap((n) => SIP.modulesDu(n)).filter((m, i, L) => coursBTS(m.id) && L.findIndex((x) => x.id === m.id) === i);
+    const carte = (m) => { const C = coursBTS(m.id); return `<a class="nv-c" href="#/cours/${m.id}">${vue(m.id)}<span class="nv-t"><span><b>${esc(C.titre)}</b><span class="discret">${esc(C.sous || m.titre)}</span></span><span class="suite">${C.n || C.ecrans.length} écrans</span></span></a>`; };
+    const bloc = (titre, sous, L) => (L.length ? `<h2>${titre} <span class="discret">${sous}</span></h2><div class="nv cours">${L.map(carte).join("")}</div>` : "");
+    const M = des(N), avant = deux ? des(N.map((n) => n.replace("BTS2", "BTS1"))).filter((m) => !M.some((x) => x.id === m.id)) : [];
+    $app.innerHTML = `<p class="no-print"><a href="${s ? "#/tableau" : "#/"}">← ${s ? "Tableau de bord" : "Accueil"}</a></p>
+      <h1>Les cours de BTS ${an}</h1>
+      <p class="discret">Les cours présentés en classe, écran par écran. Lis le cours, puis fais les questions : ce sont les mêmes images.</p>
+      ${UNITES_BTS.map((U) => bloc(U.code || U.id, U.nom, M.filter((m) => uniteModule(m) === U.id))).join("")}
+      ${bloc("Revoir la première année", "les bases qui retombent en BTS 2", avant)}`;
+  }
   function vueCours(id, mode) {
     if (PROJ) { document.removeEventListener("keydown", PROJ); PROJ = null; window.onresize = null; }
     document.body.classList.remove("projection");
+    const ses = SIP.session.get(), bts = /^bts[12]?/.test(id || "") ? (/^bts2/.test(id) ? 2 : 1) : 0;
+    if (id === "bts1" || id === "bts2" || (!id && ses && /^BTS/.test(ses.niveau))) return vueListeCoursBTS(bts || (/^BTS2/.test(ses.niveau) ? 2 : 1));
     if (!id) return vueListeCours();
-    const C = coursBac(id), connecte = !!SIP.session.get();
-    if (!C) { location.hash = ficheBac(id) ? "#/fiche/" + id : connecte ? "#/tableau" : "#/"; return; }
+    const C = bts ? coursBTS(id) : coursBac(id), connecte = !!ses;
+    if (!C || !C.ecrans) { location.hash = ficheBac(id) ? "#/fiche/" + id : connecte ? "#/tableau" : "#/"; return; }
     const n = SIP.BAC ? SIP.BAC.notions.find((x) => x.id === id) : null, F = ficheBac(id);
     const ds = n && n.ds ? ` · ${esc(n.ds)} le ${jourLong(n.ds_date)}` : "", pour = n ? `${DOM_BAC[n.dom] || ""}${n.ds ? `, pour le ${esc(n.ds)} du ${jourLong(n.ds_date)}` : ""}` : "";
     const proj = mode === "projeter";
     const ecrans = C.ecrans.map((e, i) => ecranHTML(C, e, i, proj)).join("");
-    const liens = `${F ? `<a class="btn sec" href="#/fiche/${id}">La fiche</a>` : ""}${n && n.enLigne ? `<a class="btn" href="${PAGE_BAC}#n=${id}">S'entraîner</a>` : ""}`;
+    const liens = `${F ? `<a class="btn sec" href="#/fiche/${id}">La fiche</a>` : ""}${n && n.enLigne ? `<a class="btn" href="${PAGE_BAC}#n=${id}">S'entraîner</a>` : ""}${bts && connecte ? `<a class="btn" href="#/module/${id}">Les questions</a>` : ""}`;
     if (proj) {
       document.body.classList.add("projection");
       $app.innerHTML = `<div class="proj">
@@ -1022,12 +1044,14 @@
         <div class="proj-zone">${ecrans}</div></div>`;
       const S = [...$app.querySelectorAll(".cours-ecran")]; let k = 0;
       try { k = Math.min(S.length - 1, Math.max(0, Number(sessionStorage.getItem("sip-cours-" + id) || 0))); } catch (err) { /* rien */ }
-      // un écran du cours tient dans la hauteur du vidéoprojecteur, réponse comprise : on réduit un peu ce qui dépasse (jamais sous 72 %),
-      // ou on met la question à côté du cours quand le texte reste alors plus grand
-      const page = document.documentElement, trop = () => page.scrollHeight - window.innerHeight;
+      // un écran du cours remplit la hauteur du vidéoprojecteur, réponse comprise : on réduit ce qui dépasse (jamais sous 72 %), on agrandit
+      // ce qui laisse de la place (jusqu'à 124 %, pour le fond de la classe), ou on met la question à côté du cours quand le texte reste alors plus grand
+      const page = document.documentElement, trop = () => Math.max(page.scrollHeight - window.innerHeight, page.scrollWidth - window.innerWidth);
       const tenir = (sec, large) => {
-        let z = 1; sec.classList.toggle("large", large); sec.style.zoom = sec.style.maxWidth = "";
-        while (trop() > 2 && z > 0.72) { z -= 0.03; sec.style.zoom = z.toFixed(2); sec.style.maxWidth = Math.round((large ? 1560 : 1200) / z) + "px"; }
+        let z = 1; const regler = (v) => { z = v; sec.style.zoom = v === 1 ? "" : v.toFixed(2); sec.style.maxWidth = v === 1 ? "" : Math.round((large ? 1560 : 1200) / v) + "px"; };
+        sec.classList.toggle("large", large); regler(1);
+        if (trop() > 2) while (trop() > 2 && z > 0.72) regler(z - 0.03);
+        else { while (z < 1.22 && trop() <= 2) regler(z + 0.04); if (trop() > 2) regler(z - 0.04); }
         return z - Math.max(0, trop()) / 2000;
       };
       const ajuster = () => {
@@ -1058,15 +1082,15 @@
       document.addEventListener("keydown", PROJ);
     } else {
       $app.innerHTML = `<p class="no-print"><a href="${connecte ? "#/tableau" : "#/"}">← ${connecte ? "Tableau de bord" : "Accueil"}</a></p>
-        <div class="print-tete"><img src="assets/logo-papara.svg" alt="" width="54" height="43"><div><div class="eyebrow">Lycée Tuianu Le Gayic · Papara · Terminale SI · cours${ds}</div><b>${esc(C.titre)}</b></div></div>
+        <div class="print-tete"><img src="assets/logo-papara.svg" alt="" width="54" height="43"><div><div class="eyebrow">Lycée Tuianu Le Gayic · Papara · ${bts ? `BTS Électrotechnique, année ${bts}` : "Terminale SI"} · cours${ds}</div><b>${esc(C.titre)}</b></div></div>
         <div class="fiche-bac-tete${vue(id) ? " a-img" : ""} no-print">
           <div><h1>${esc(C.titre)}</h1><p class="fiche-pour">${pour}</p>${C.sous ? `<p class="discret">${esc(C.sous)}</p>` : ""}</div>${vue(id)}
           <div class="fiche-bac-actions"><a class="btn" href="#/cours/${id}/projeter">Projeter</a>${liens}<button class="btn sec" type="button" id="imp">Imprimer</button></div>
         </div>
-        ${C.objectifs ? `<div class="carte cours-obj"><h2>Ce que tu dois savoir faire au DS</h2><ul>${C.objectifs.map((o) => `<li>${o}</li>`).join("")}</ul></div>` : ""}
+        ${C.objectifs ? `<div class="carte cours-obj"><h2>Ce que tu dois savoir faire${bts ? "" : " au DS"}</h2><ul>${C.objectifs.map((o) => `<li>${o}</li>`).join("")}</ul></div>` : ""}
         <article class="cours">${ecrans}</article>
-        <div class="carte cours-fin"><b>Et maintenant ?</b> ${F ? `Relis <a href="#/fiche/${id}">la fiche</a> (une page, à garder), puis ` : "Puis "}${n && n.enLigne ? `<a href="${PAGE_BAC}#n=${id}">entraîne-toi</a> : les valeurs changent à chaque essai.` : "entraîne-toi."}</div>
-        <p class="pied no-print">${connecte ? `<a href="#/tableau">← Tableau de bord</a> · ` : `<a href="#/">← Accueil</a> · `}<a href="#/cours">Tous les cours</a></p>`;
+        <div class="carte cours-fin"><b>Et maintenant ?</b> ${bts ? (connecte ? `Fais <a href="#/module/${id}">les questions de ce cours</a> : les valeurs changent à chaque essai.` : `Connecte-toi, puis fais les questions de ce cours.`) : (F ? `Relis <a href="#/fiche/${id}">la fiche</a> (une page, à garder), puis ` : "Puis ") + (n && n.enLigne ? `<a href="${PAGE_BAC}#n=${id}">entraîne-toi</a> : les valeurs changent à chaque essai.` : "entraîne-toi.")}</div>
+        <p class="pied no-print">${connecte ? `<a href="#/tableau">← Tableau de bord</a> · ` : `<a href="#/">← Accueil</a> · `}<a href="#/cours${bts && !connecte ? "/bts" + bts : ""}">Tous les cours</a></p>`;
       document.getElementById("imp").onclick = () => window.print();
     }
     $app.querySelectorAll("[data-rep]").forEach((b) => (b.onclick = () => { b.hidden = true; b.nextElementSibling.hidden = false; }));
@@ -1126,7 +1150,7 @@
     const rang = (nom) => { if (/^projet/i.test(nom)) return -1; const m = /^S(\d+)/.exec(nom); return m ? +m[1] : 1000; };
     seqs.sort((a, b) => rang(a.nom) - rang(b.nom));
     const conseil = moduleConseille(modules, hist);
-    return (sansTitre ? `<p class="discret">10 questions par module, tu pars de 20 points, −${SIP.PENALITE} par erreur.</p>` : `<h2>Entraînements <span class="discret">dix questions, ${SIP.PENALITE} points de moins par erreur</span></h2>`) + seqs.map((g) => {
+    return (sansTitre ? `<p class="discret">${nbQ(modules).replace(/^./, (c) => c.toUpperCase())} questions par module, tu pars de 20 points, −${SIP.PENALITE} par erreur.</p>` : `<h2>Entraînements <span class="discret">${nbQ(modules)} questions, ${SIP.PENALITE} points de moins par erreur</span></h2>`) + seqs.map((g) => {
       const h = hist.filter((x) => g.ms.some((m) => m.id === x.module));
       const moy = h.length ? h.reduce((a, x) => a + sur20(x.score, x.score_max), 0) / h.length : null;
       const faits = g.ms.filter((m) => hist.some((x) => x.module === m.id)).length;
@@ -1401,7 +1425,7 @@
     VERIF_EN_COURS = null;
     if (ANIM_EN_COURS && ANIM_EN_COURS.arreter) { try { ANIM_EN_COURS.arreter(); } catch (e) { /* rien */ } }
     ANIM_EN_COURS = null;
-    if (PROJ) { document.removeEventListener("keydown", PROJ); PROJ = null; }
+    if (PROJ) { document.removeEventListener("keydown", PROJ); PROJ = null; window.onresize = null; }
     if (SIP.flash) SIP.flash.arreter();
     document.body.classList.remove("projection");
     entete(); banniere(); document.body.classList.toggle("en-serie", /^#\/(module|flash\/\d|hebdo)\b/.test(location.hash));
@@ -1413,7 +1437,7 @@
       if (CADRE && s && (h[0] === "tableau" || h[0] === "")) { auProjet("quitter"); $app.innerHTML = `<p class="discret">Retour au projet…</p>`; return; }
       if (h[0] === "apercu") return await vueApercu(h[1]);
       // le contenu de la classe (assets/charger.js) : chargé une fois, avant la première vue qui en a besoin
-      const paquet = estProjFlash(h) ? "TSI" : h[0] === "fiche" ? "fiche" : h[0] === "cours" ? (h[1] ? "cours" : "TSI") : s ? (/^(module|hebdo)$/.test(h[0]) && SIP.charger.serie ? SIP.charger.serie(s.niveau) : s.niveau) : null;
+      const paquet = estProjFlash(h) ? "TSI" : h[0] === "fiche" ? "fiche" : h[0] === "cours" ? (/^bts[12]$/.test(h[1] || "") ? h[1].toUpperCase() : /^bts/.test(h[1] || "") ? "cours BTS" : h[1] ? "cours" : s && /^BTS/.test(s.niveau) ? s.niveau : "TSI") : s ? (/^(module|hebdo)$/.test(h[0]) && SIP.charger.serie ? SIP.charger.serie(s.niveau) : s.niveau) : null;
       if (paquet && !SIP.charger.pret(paquet)) {
         $app.innerHTML = `<p class="discret chargement" role="status">Chargement…</p>`;
         const ici = location.hash; await SIP.charger(paquet); if (location.hash !== ici) return;          // l'élève est déjà parti ailleurs : l'autre appel s'en occupe

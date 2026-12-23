@@ -19,6 +19,7 @@ window.SIP = window.SIP || {};
     schema: '<path d="M12 2.200v5M12 12.400L7.200 7.600M12 12.400v1.300"/><rect x="6.500" y="13.700" width="11" height="5" rx=".7"/><path d="M12 18.700v3.100"/>',
     e4: '<circle cx="12" cy="13.500" r="7.500"/><path d="M12 13.500V9.500M10 2.500h4M12 2.500V6M18.300 6.700l1.600-1.600"/>',
     projet: '<path d="M3 7.500a2 2 0 0 1 2-2h4l2 2.500h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 11h18"/>',
+    cours: '<path d="M12 6.300C9.800 4.900 7 4.300 3.500 4.300v13.200c3.500 0 6.300.6 8.500 2 2.200-1.400 5-2 8.500-2V4.300c-3.500 0-6.300.6-8.500 2z"/><path d="M12 6.300v13.200"/>',
     notes: '<path d="M4 20h16"/><rect x="5.500" y="12" width="3" height="8" rx=".8"/><rect x="10.500" y="7" width="3" height="13" rx=".8"/><rect x="15.500" y="9.500" width="3" height="10.500" rx=".8"/>'
   };
   const E = "entrainements/", ACCUEIL = ["index.html#/tableau", "accueil", "Accueil"], ROBOTS = [E + "robots.html", "robot", "Robots"], NOTES = ["index.html#/historique", "notes", "Mes notes"], SIMU = [E + "schemas.html", "schema", "Schémas"], FICHES = ["index.html#/mes-fiches", "fiches", "Mes fiches"];
@@ -26,7 +27,7 @@ window.SIP = window.SIP || {};
     TSI: [ACCUEIL, ["index.html#/ds", "ds", "Mes DS"], ["index.html#/fiches-bac", "fiches", "Fiches"], [E + "bac-si.html", "cible", "S'entraîner"], ROBOTS],
     "2SI": [ACCUEIL, [E + "2si-planeur.html#continuer", "planeur", "Mon planeur"], ROBOTS, NOTES],
     "1SI": [ACCUEIL, FICHES, ROBOTS, NOTES],
-    BTS1: [ACCUEIL, SIMU, FICHES, NOTES],
+    BTS1: [ACCUEIL, ["index.html#/cours", "cours", "Cours"], SIMU, FICHES, NOTES],
     BTS2: [ACCUEIL, [E + "bts-e4.html#/", "e4", "Épreuve E4"], SIMU, [E + "bts-projets.html#/", "projet", "Mon projet"], NOTES]
   };
   // la page où l'on est → l'entrée allumée
