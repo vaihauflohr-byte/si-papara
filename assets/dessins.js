@@ -140,7 +140,7 @@
   // Le champ tournant et le rotor : deux vitesses.
   D.tournant = (o) => svg(390, 128, `Un moteur asynchrone vu de face : le champ tournant du stator${o.ns ? ", " + o.ns : ""}, et le rotor${o.n ? ", " + o.n : ""}.${o.g ? " " + o.g + "." : ""}`, 440) +
     che("M66 12 A52 52 0 1 1 20.9 38", { c: B, w: 3, d: "7 4" }) + `<polygon points="20.9,38 22,52 32,42" fill="${B}" transform="rotate(-18 20.9 38)"/>` +
-    rond(66, 64, 30, { f: O, fo: 0.35, w: 2 }) + che("M66 44 A20 20 0 1 1 48.7 54", { c: AM, w: 2.4 }) + `<polygon points="48.7,54 50,64 57,56" fill=AM transform="rotate(-18 48.7 54)"/>` +
+    rond(66, 64, 30, { f: O, fo: 0.35, w: 2 }) + che("M66 44 A20 20 0 1 1 48.7 54", { c: AM, w: 2.4 }) + `<polygon points="48.7,54 50,64 57,56" fill="${AM}" transform="rotate(-18 48.7 54)"/>` +
     l(140, 36, 166, 36, { c: B, w: 3, d: "7 4" }) + t(172, 34, "champ tournant du stator", {}) + (o.ns ? t(172, 50, o.ns, { g: 1, t: 12 }) : "") +
     bo(140, 68, 26, 12, { f: O, fo: 0.35 }) + t(172, 76, "rotor", {}) + (o.n ? t(172, 92, o.n, { g: 1, t: 12 }) : "") + (o.g ? t(140, 116, o.g, { g: 1, t: 12 }) : "") + `</svg>`;
   // L'arbre des puissances du moteur asynchrone : ce qui entre, ce qui passe au rotor, ce qui sort, et les pertes en chemin.
@@ -297,7 +297,7 @@
       che("M34 26 H104 M160 26 H250 V42 M250 82 V98 H34") + rond(34, 26, 3, { f: "currentColor" }) + rond(34, 98, 3, { f: "currentColor" }) + t(14, 30, "+", { g: 1, t: 12 }) + t(14, 102, "−", { g: 1, t: 12 }) +
       bo(104, 18, 56, 16, { f: "var(--d-w, #fff)", r: 1 }) + (o.R ? t(132, 50, o.R, { a: "middle", g: 1 }) : t(132, 50, "R", { a: "middle", t: 10 })) + rond(250, 62, 20, { f: GRIS, fo: 0.6 }) + t(250, 67, "M", { a: "middle", g: 1, t: 14 }) + (o.E ? t(224, 66, o.E, { a: "end", g: 1 }) : "") +
       (o.U ? fl(52, 58, 52, 32, { c: B, w: 1.3 }) + fl(52, 68, 52, 92, { c: B, w: 1.3 }) + t(60, 67, o.U, { g: 1, c: /\?/.test(o.U) ? undefined : B }) : "") + (o.I ? fl(62, 26, 90, 26, { c: B, w: 2.2 }) + t(76, 15, o.I, { a: "middle", g: 1, c: /\?/.test(o.I) ? undefined : B }) : "") +
-      l(270, 62, 330, 62, { w: 4 }) + che("M306 46 A7 16 0 0 1 306 78", { c: AM, w: 2 }) + `<polygon points="306,78 314,73 308,69" fill=AM/>` + t(338, 66, "arbre", { t: 10 }) + lignes(34, 120, L) + `</svg>`; };
+      l(270, 62, 330, 62, { w: 4 }) + che("M306 46 A7 16 0 0 1 306 78", { c: AM, w: 2 }) + `<polygon points="306,78 314,73 308,69" fill="${AM}"/>` + t(338, 66, "arbre", { t: 10 }) + lignes(34, 120, L) + `</svg>`; };
   // Le plan couple – vitesse et ses quatre quadrants (numérotés, sans leurs noms) ; o.C, o.W : les deux valeurs à placer.
   D.quadrants = (o) => svg(400, 132, `Le plan couple (axe horizontal) et vitesse (axe vertical), avec ses quatre quadrants numérotés. ${[o.C, o.W].filter(Boolean).join(". ")}.`, 450) +
     fl(20, 66, 206, 66, { w: 1.4 }) + fl(112, 124, 112, 8, { w: 1.4 }) + t(204, 82, "couple C", { a: "end", t: 10 }) + t(118, 16, "vitesse Ω", { t: 10 }) +

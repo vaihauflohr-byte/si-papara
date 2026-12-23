@@ -23,7 +23,7 @@ window.SIP = window.SIP || {};
       "contenu/index-bac.js",          // les titres des fiches et des cours (outils/index-bac.js) ; les textes entiers arrivent avec « fiche » et « cours »
       "contenu/tsi-s7-s11.js", "contenu/tsi-s8.js", "contenu/tsi-s9-s10.js", "contenu/tsi-s12-s13.js", "contenu/tsi-robot.js", "@flash"],
     BTS1: BTS, BTS2: BTS,
-    "serie 1SI": ["@1SI", "contenu/illus-1si.js"], "serie TSI": ["@TSI", "contenu/illus-tsi.js"],          // les dessins ajoutés aux questions des séries
+    "serie 1SI": ["@1SI", "contenu/illus-1si.js"], "serie TSI": ["@TSI", "contenu/illus-tsi.js", "contenu/illus-tsi-cours.js"],          // les dessins ajoutés aux questions des séries
     cours: ["@TSI", "assets/cours-outils.js", "contenu/cours-bac.js", "contenu/cours-ds02.js", "contenu/cours-ds01.js", "contenu/cours-ds04.js", "contenu/cours-ds05.js", "contenu/cours-ds06.js", "contenu/cours-ds07.js", "contenu/cours-ds08.js", "contenu/cours-ds09.js", "contenu/cours-ds10.js", "contenu/cours-ds11.js", "contenu/cours-ds12.js", "contenu/cours-ds13.js", "contenu/cours-ds14.js", "contenu/cours-s16a.js", "contenu/cours-s16b.js"],
     "cours BTS": ["assets/vignettes.js", "assets/dessins.js", "assets/dessins-bts.js", "contenu/index-bts.js", "assets/cours-outils.js", "contenu/cours-bts1.js", "contenu/cours-bts2.js"],          // les deux années : on révise la première en deuxième
     "cours 2SI": ["assets/vignettes.js", "assets/dessins.js", "contenu/index-2si.js", "assets/cours-outils.js", "contenu/cours-2si-planeur.js", "contenu/cours-2si.js"],
