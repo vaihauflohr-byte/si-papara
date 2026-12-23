@@ -79,15 +79,15 @@ SIP.VERIF_BAC = SIP.VERIF_BAC || {};
       expl: "Pour une pivot, un résultat négatif indique seulement un sens réel opposé. Mais un appui ne peut que pousser : N<sub>F</sub> &lt; 0 est impossible, donc l'équilibre supposé n'existe pas, le robot bascule." },
     { apres: "pieges", type: "qcm",
       q: "Une barre articulée au bâti par une pivot en A est soumise à trois forces. L'action de la pivot en A est-elle dirigée selon la barre ?",
-      choix: ["Pas forcément : la pivot transmet X et Y, sa direction est inconnue", "Oui, toujours", "Oui, car la liaison est parfaite", "Non, elle est toujours verticale"], bonne: 0,
-      expl: "Imposer une direction à l'action d'une pivot est un piège classique. Elle n'est portée par la barre que si la barre n'est soumise qu'à <b>deux</b> forces." },
+      choix: ["Pas toujours : sa direction est inconnue", "Oui : une pivot agit toujours selon la barre", "Oui : la liaison est supposée parfaite", "Non : elle est toujours verticale"], bonne: 0,
+      expl: "Une pivot transmet deux composantes, X et Y. Lui imposer une direction est un piège classique. Elle n'est portée par la barre que si la barre n'est soumise qu'à <b>deux</b> forces." },
   ];
 
   /* ------------------------------------------------ Adhérence et frottement */
   V["meca-frottement"] = [
     { apres: "essentiel", type: "qcm",
       q: "Un robot sumo pousse son adversaire. Qui exerce sur le robot la force horizontale qui le fait avancer ?",
-      choix: ["Le sol, par l'adhérence des roues motrices", "Le moteur", "La roue folle", "L'adversaire"], bonne: 0,
+      choix: ["Le sol, sur les roues motrices", "Le moteur, par son couple", "La roue folle, à l'avant", "L'adversaire, en réaction"], bonne: 0,
       expl: "Le moteur fait tourner les roues ; c'est le <b>sol</b> qui pousse le robot, grâce à l'adhérence. La poussée est limitée à f·N, où N est le poids porté par les roues motrices." },
     { apres: "essentiel", type: "vf",
       q: "Le coefficient de frottement f dépend de la masse du solide et de l'aire de contact.",
@@ -114,11 +114,11 @@ SIP.VERIF_BAC = SIP.VERIF_BAC || {};
           expl: `F<sub>max</sub> = f·N = ${nf(f, 1)} × ${nf(N, 1)} = ${nf3(f * N)} N. Si le moteur pouvait pousser plus fort, les roues patineraient : pour gagner en poussée, on charge les roues motrices.` }; } },
     { apres: "pieges", type: "qcm",
       q: "Un bloc est <b>immobile</b> sur un plan incliné ; N = 40 N et f = 0,5. Un élève écrit : « T = f·N = 20 N ». Pourquoi est-ce faux ?",
-      choix: ["Le bloc adhère : on sait seulement que T ≤ f·N ; T se calcule avec le PFS", "Il fallait écrire T = N / f", "Il fallait prendre le poids au lieu de N", "f a une unité, il faut la convertir"], bonne: 0,
-      expl: "T = f·N n'est vrai qu'à la limite du glissement. Tant que le bloc adhère, T est l'effort tangentiel <b>nécessaire</b> à l'équilibre (ici P·sin α), qui reste inférieur à f·N." },
+      choix: ["T = f·N n'est vrai que si le bloc glisse", "Il fallait écrire T = N / f, pas f·N", "Il fallait prendre le poids au lieu de N", "f a une unité, il faut la convertir"], bonne: 0,
+      expl: "T = f·N n'est vrai qu'à la limite du glissement ou pendant le glissement. Tant que le bloc adhère, on sait seulement que T ≤ f·N : T est l'effort tangentiel <b>nécessaire</b> à l'équilibre (ici P·sin α), qui reste inférieur à f·N." },
     { apres: "pieges", type: "qcm",
       q: "Sur une pente de 20°, un bloc adhère ; f = 0,6. Quel angle fait l'action du plan sur le bloc avec la normale au plan ?",
-      choix: ["20° : elle compense le poids, elle est verticale", `arctan 0,6 = 31,0°`, "0° : elle est normale au plan", "70°"], bonne: 0,
+      choix: ["20°", "31,0°", "0°", "70°"], bonne: 0,
       expl: "À l'équilibre, l'action du plan est opposée au poids, donc verticale : elle fait avec la normale l'angle de la pente, 20°. Elle ne vaut φ = arctan f = 31,0° qu'à la limite du glissement." },
   ];
 })(window.SIP);
@@ -207,7 +207,7 @@ SIP.VERIF_BAC = SIP.VERIF_BAC || {};
           expl: `Les tests sont vrais pour d = ${et(vus)} : après ${n} passages, d = ${d} et le ${n + 1}<sup>e</sup> test (${d} &gt; ${s}) est faux. Le robot s'arrête à ${nf3(d)} cm du mur, sous le seuil de ${s} cm : la distance n'est testée qu'avant chaque avance de ${p} cm.` }; } },
     { apres: "pieges", type: "qcm",
       q: `<p>Pour donner l'état de l'eau selon la température T (en °C), un élève écrit ce programme. Pour T = −5, il obtient « liquide ». Quelle est son erreur ?</p>${prog("if T < 100:", '    etat = "liquide"', "elif T < 0:", '    etat = "glace"', "else:", '    etat = "vapeur"')}`,
-      choix: ["T &lt; 100 est testé d'abord : la branche « glace » est inaccessible", `Il faut un ${c("if")} à la place du ${c("elif")}`, `Il fallait écrire ${c("T <= 0")} au lieu de ${c("T < 0")}`], bonne: 0,
+      choix: ["T &lt; 100 est testé avant T &lt; 0", `Il faut un ${c("if")} à la place du ${c("elif")}`, `Il fallait écrire ${c("T <= 0")} au lieu de ${c("T < 0")}`], bonne: 0,
       expl: `Avec if / elif, seul le <b>premier test vrai</b> s'exécute : pour T = −5, T &lt; 100 est déjà vrai, d'où « liquide ». Il faut tester le seuil le plus bas d'abord : ${c("if T < 0:")} … ${c("elif T < 100:")} … ${c("else:")}. Remplacer elif par if ne suffit pas : T = 50 donnerait alors « vapeur ».` },
     { apres: "pieges", type: "qcm",
       q: `<p>Le capteur d'un tapis roulant renvoie 1 à chaque colis détecté. Pour compter les colis, un élève écrit ce programme, qui affiche 1 au lieu de 4. Quelle est son erreur ?</p>${prog("mesures = [1, 0, 1, 1, 0, 1]", "for m in mesures:", "    n = 0", "    if m == 1:", "        n = n + 1", "print(n)")}`,
@@ -403,7 +403,7 @@ SIP.VERIF_BAC = SIP.VERIF_BAC || {};
       expl: `Vitesse constante en ligne droite : l'accélération est nulle, donc Σ ${v("F")}<sub>ext</sub> = ${v("0")} et, selon l'axe du mouvement, F − f = 0 : F = f = 1,5 N, quelle que soit la masse. Avec F &gt; f, le robot accélérerait ; sans F, les frottements l'arrêteraient.` },
     { apres: "pieges", type: "qcm",
       q: `Une trottinette et son conducteur (m = 80 kg) passent de 0 à 18 km/h en 4,0 s. Un élève écrit : « a = ${fr("18", "4,0")} = 4,5 m/s², donc ΣF = 80 × 4,5 = 360 N ». Quelle est son erreur ?`,
-      choix: ["Il a gardé la vitesse en km/h", "Il a oublié le poids dans la somme des forces", "Il fallait diviser par la masse, pas multiplier"], bonne: 0,
+      choix: ["Il a gardé la vitesse en km/h au lieu de m/s", "Il a oublié le poids dans la somme des forces", "Il fallait diviser par la masse, pas multiplier"], bonne: 0,
       expl: `18 km/h = ${fr("18", "3,6")} = 5,0 m/s, donc a = ${fr("5,0", "4,0")} = 1,25 m/s² et ΣF = m·a = 80 × 1,25 = 100 N : il trouve 3,6 fois trop. Le poids est vertical et compensé par l'action du sol : il n'intervient pas selon l'axe horizontal du mouvement.` },
   ];
 })(window.SIP);
@@ -873,7 +873,7 @@ SIP.VERIF_BAC = SIP.VERIF_BAC || {};
       expl: `W(${v("P")}) = m·g·(z<sub>A</sub> − z<sub>B</sub>) = 90 × 9,81 × 0,50 = 441 J, positif car le poids est moteur en descente. Seule la différence d'altitude compte, pas la longueur de la rampe ; et le poids travaille bien, puisque l'altitude change.` },
     { apres: "pieges", type: "qcm",
       q: "Une trottinette et son conducteur (m = 80 kg) roulent à 18 km/h. Un élève écrit : « E<sub>c</sub> = ½ × 80 × 18² = 12 960 J ». Quelle est son erreur ?",
-      choix: ["v doit être en m/s : E<sub>c</sub> = 1,00 kJ", "Il fallait diviser le résultat par 3,6 : 3 600 J", "Il fallait ajouter m·g·z, l'énergie potentielle"], bonne: 0,
+      choix: ["Il fallait mettre la vitesse en m/s : 1,00 kJ", "Il fallait diviser le résultat par 3,6 : 3 600 J", "Il fallait ajouter m·g·z, l'énergie potentielle"], bonne: 0,
       expl: `v = ${fr("18", "3,6")} = 5,0 m/s, donc E<sub>c</sub> = ½ × 80 × 5,0² = 1 000 J = 1,00 kJ. Comme v est au carré, convertir le résultat ne suffit pas : il faudrait diviser par 3,6² = 12,96, pas par 3,6.` },
   ].map(prep);
 })(window.SIP);
