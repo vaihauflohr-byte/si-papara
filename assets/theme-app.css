@@ -6,7 +6,7 @@
 .deux { display: grid; grid-template-columns: minmax(0, 1fr) 316px; gap: 20px; align-items: start; }
 .deux > * { min-width: 0; } .deux > div > .carte, .deux > aside > .carte { margin: 0 0 16px; }
 .deux aside h2 { font-size: 1.3rem; margin: 0 0 10px; }
-@media (min-width: 941px) { .deux > div > h2:first-child { margin-top: 8px; } }
+@media (min-width: 941px) { .deux > div > h2:first-child, .deux > div > .h2-lien:first-child > h2 { margin-top: 8px; } }
 @media (max-width: 940px) { .deux { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 /* les notes récentes : une barre par essai */
 .notes-g { display: flex; align-items: flex-end; gap: 4px; height: 78px; margin: 4px 0 6px; border-bottom: 1.5px solid var(--rule); position: relative; }
@@ -99,9 +99,9 @@ aside .ds-passe .duo { width: 100%; } aside .ds-passe .duo b { flex: 1; min-widt
 .qc-t { min-width: 0; } .qc-t b { display: block; font-weight: 600; line-height: 1.3; font-size: .98rem; } .qc-t .discret { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: .85rem; line-height: 1.35; margin-top: 2px; }
 .qc:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
 /* une série qui a son cours : toute la case mène aux questions, « Cours » mène au cours */
-div.qc-l { position: relative; } .qc-a { color: inherit; text-decoration: none; } .qc-a::after { content: ""; position: absolute; inset: 0; } .qc-a:focus-visible { outline: none; } .qc-a:focus-visible::after { outline: 3px solid var(--accent); outline-offset: -3px; }
+div.qc-l, div.mod-l { position: relative; } div.mod-l.a-img { grid-template-columns: 104px minmax(0, 1fr) 42px; } .qc-a { color: inherit; text-decoration: none; } .qc-a::after { content: ""; position: absolute; inset: 0; } .qc-a:focus-visible { outline: none; } .qc-a:focus-visible::after { outline: 3px solid var(--accent); outline-offset: -3px; }
 .qc-b { display: flex; gap: 18px; margin-top: 3px; } .qc-b a { position: relative; z-index: 1; padding: 5px 0; font-weight: 600; font-size: .92rem; color: var(--accent); text-decoration: none; } .qc-b a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.h2-lien { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 18px; } .h2-lien > a { font-weight: 600; }
+.h2-lien { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 18px; } .h2-lien > a { font-weight: 600; } @media (max-width: 640px) { .h2-lien > a { margin: 0 0 10px; } }
 @media (max-width: 700px) { .qc { grid-template-columns: minmax(0, 1fr); } .qc-l:nth-child(odd):not(:last-child) { border-right: 0; } }
 /* les révisions : des liens en liste, l'état à droite */
 .rev-l { list-style: none; margin: 0; padding: 0; } .rev-l li + li { border-top: 1px solid var(--rule-2); }
@@ -288,7 +288,7 @@ main.large select { max-width: 100%; }
 @media (max-width: 640px) { .fiche-bac-tete.a-img { grid-template-columns: minmax(0, 1fr) 124px; gap: 12px; } .fiche-bac-tete.a-img > .vg-tete { grid-row: 1; align-self: start; margin-top: 8px; } .fiche-bac-tete.a-img > .fiche-bac-actions { grid-column: 1 / -1; } }
 /* les séries et les questions de cours : l'image à gauche, le rond de la note à droite */
 .mod-l.a-img { grid-template-columns: 104px minmax(0, 1fr) 42px auto; } .qc-l.a-img { grid-template-columns: 88px minmax(0, 1fr) 42px; } .mod-l .vg-mini, .qc-l .vg-mini { border-radius: 9px; }
-@media (max-width: 480px) { .mod-l.a-img { grid-template-columns: 84px minmax(0, 1fr) 42px; } .qc-l.a-img { grid-template-columns: 76px minmax(0, 1fr) 42px; } }
+@media (max-width: 480px) { .mod-l.a-img, div.mod-l.a-img { grid-template-columns: 84px minmax(0, 1fr) 42px; } .qc-l.a-img { grid-template-columns: 76px minmax(0, 1fr) 42px; } }
 /* les outils du BTS : l'image en tête ; à gauche quand la tuile est large (une ou deux par rangée) et sur le téléphone */
 .outil.a-img { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 0 0 15px; overflow: hidden; border-radius: 14px; }
 .outil.a-img > .vg-tete { margin-bottom: 9px; } .outil.a-img > :not(.vg-tete) { margin-left: 16px; margin-right: 16px; }

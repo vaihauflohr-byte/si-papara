@@ -25,7 +25,7 @@ window.SIP = window.SIP || {};
   const E = "entrainements/", ACCUEIL = ["index.html#/tableau", "accueil", "Accueil"], ROBOTS = [E + "robots.html", "robot", "Robots"], NOTES = ["index.html#/historique", "notes", "Mes notes"], SIMU = [E + "schemas.html", "schema", "Schémas"], FICHES = ["index.html#/mes-fiches", "fiches", "Mes fiches"];
   const MENU = {
     TSI: [ACCUEIL, ["index.html#/ds", "ds", "Mes DS"], ["index.html#/fiches-bac", "fiches", "Fiches"], [E + "bac-si.html", "cible", "S'entraîner"], ROBOTS],
-    "2SI": [ACCUEIL, [E + "2si-planeur.html#continuer", "planeur", "Mon planeur"], ROBOTS, NOTES],
+    "2SI": [ACCUEIL, [E + "2si-planeur.html#continuer", "planeur", "Planeur"], ["index.html#/cours", "cours", "Cours"], ROBOTS, NOTES],
     "1SI": [ACCUEIL, FICHES, ROBOTS, NOTES],
     BTS1: [ACCUEIL, ["index.html#/cours", "cours", "Cours"], SIMU, FICHES, NOTES],
     BTS2: [ACCUEIL, [E + "bts-e4.html#/", "e4", "Épreuve E4"], SIMU, [E + "bts-projets.html#/", "projet", "Mon projet"], NOTES]
