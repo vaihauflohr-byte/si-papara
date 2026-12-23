@@ -66,6 +66,11 @@ SIP.INDEX_BAC = {
     "ana-ecarts": {"titre":"Attendu, mesuré, simulé : qui a raison ?","sous":"Trois valeurs pour la même performance. Les comparer deux à deux, avec la bonne référence, et conclure.","n":15},
     "info-numerisation": {"titre":"Numériser : du volt au nombre","sous":"La carte ne lit pas des volts, elle compte des marches. Quelle hauteur de marche, et est-ce assez fin ?","n":15},
     "phy-ondes": {"titre":"Ondes : le son, l'écho, la houle","sous":"Une perturbation qui voyage. Sa vitesse, sa longueur, sa force, et ce qui lui arrive en route.","n":16},
-    "info-transmission": {"titre":"Trames et réseaux : faire passer l'information","sous":"Des bits à la file, des règles pour se comprendre, une adresse pour chaque appareil.","n":16}
+    "info-transmission": {"titre":"Trames et réseaux : faire passer l'information","sous":"Des bits à la file, des règles pour se comprendre, une adresse pour chaque appareil.","n":16},
+    "meca-dynamique": {"titre":"Démarrer, freiner : ce que doit fournir le moteur","sous":"La même loi pour ce qui avance et pour ce qui tourne. Le moteur ne travaille pas pareil au départ et en route.","n":14},
+    "phy-gravitation": {"titre":"Satellites : tomber sans jamais toucher","sous":"Une seule force, une seule loi. Elles donnent la vitesse et la période de tous les satellites.","n":15},
+    "auto-performances": {"titre":"Stable, précis, rapide : lire une réponse","sous":"On change la consigne d'un coup et on regarde. Quatre lectures sur une seule courbe.","n":12},
+    "auto-schema-bloc": {"titre":"La boucle : mesurer pour corriger","sous":"Un capteur, un comparateur, et le système se surveille lui-même. Puis les calculs, bloc par bloc.","n":16},
+    "auto-correcteur": {"titre":"P, I, D : trois façons de corriger","sous":"Le même écart, trois réactions. Savoir ce que fait chacune, et choisir un réglage qui tient le cahier des charges.","n":15}
   }
 };

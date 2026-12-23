@@ -21,7 +21,8 @@ window.SIP = window.SIP || {};
     return `<pre class="code">${h}</pre>`;
   }
   const c = (s) => `<code>${esc(s)}</code>`;
-  const F = (s) => `<div class="formule">${s}</div>`;
+  // plusieurs formules dans le même cadre : chacune reste entière, l'une sous l'autre quand l'écran est étroit
+  const F = (s) => { const m = String(s).split(/(?:&nbsp;)+·(?:&nbsp;)+/); return `<div class="formule">${m.length > 1 ? m.map((x) => `<span class="fx2">${x.trim()}</span>`).join(" ") : s}</div>`; };
   const svg = (w, h, body, label) => `<figure><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}" font-family="system-ui,sans-serif" font-size="13" fill="currentColor">${body}</svg></figure>`;
   const T = (x, y, t, o) => `<text x="${x}" y="${y}"${o || ""}>${t}</text>`;
   const L = (x1, y1, x2, y2, o) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="currentColor"${o || ' stroke-width="1.4"'}/>`;
