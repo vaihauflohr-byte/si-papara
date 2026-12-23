@@ -356,10 +356,10 @@ window.SIP = window.SIP || {};
         q: "Le capteur de ligne renvoie une tension de 0 à 5 V ; la carte la transforme en un nombre de 0 à 1 023 ; un bouton « départ » : nature de chaque signal ?" + figQSignaux, r: `<p>0 à 5 V : <b>analogique</b>. Nombre 0 à 1 023 : <b>numérique</b> (10 bits). Bouton : <b>logique</b> (appuyé ou non).</p>` },
       { t: "Sur chaque lien : un effort et un flux", html: `<p>Sur un lien de puissance, on écrit <b>deux grandeurs</b> : un <b>effort</b> (ce qui pousse) et un <b>flux</b> (ce qui circule). Leur produit est la <b>puissance</b>.</p>
         <table><thead><tr><th>énergie</th><th>effort</th><th>flux</th><th>puissance</th></tr></thead><tbody>
-        <tr><td>électrique</td><td>tension U (V)</td><td>courant I (A)</td><td><b>P = U × I</b></td></tr>
-        <tr><td>mécanique de rotation</td><td>couple C (N·m)</td><td>vitesse angulaire ω (rad/s)</td><td><b>P = C × ω</b></td></tr>
-        <tr><td>mécanique de translation</td><td>force F (N)</td><td>vitesse v (m/s)</td><td><b>P = F × v</b></td></tr>
-        <tr><td>hydraulique</td><td>pression p (Pa)</td><td>débit q (m³/s)</td><td><b>P = p × q</b></td></tr></tbody></table>
+        <tr><td>électrique</td><td>tension U (V)</td><td>courant I (A)</td><td><b>P = U × I</b></td></tr>
+        <tr><td>mécanique de rotation</td><td>couple C (N·m)</td><td>vitesse angulaire ω (rad/s)</td><td><b>P = C × ω</b></td></tr>
+        <tr><td>mécanique de translation</td><td>force F (N)</td><td>vitesse v (m/s)</td><td><b>P = F × v</b></td></tr>
+        <tr><td>hydraulique</td><td>pression p (Pa)</td><td>débit q (m³/s)</td><td><b>P = p × q</b></td></tr></tbody></table>
         ${F("ω en rad/s = " + fr("2π × N", "60") + " &nbsp;&nbsp; avec N en tr/min")}`,
         q: "Quelles grandeurs écrire entre le moteur et le réducteur ? Entre la roue et le sol ? Et 8 000 tr/min, ça fait combien de rad/s ?" + figQLiens, r: `<p>Moteur → réducteur : rotation, <b>C (N·m) et ω (rad/s)</b>. Roue → sol : translation, <b>F (N) et v (m/s)</b>. ω = ${fr("2π × 8 000", "60")} = <b>838 rad/s</b>.</p>` },
       { t: "Lire un diagramme de blocs internes (ibd)", html: `${figIbd}
