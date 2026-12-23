@@ -639,6 +639,25 @@ body.playing main.wrap{max-width:1160px}
 <script src="../assets/menu.js"></script>
 <script src="../assets/decor.js"></script>
 <script src="../assets/vignettes.js"></script>
+<script>
+/* Un appareil partagé (les PC de la salle) : chaque élève retrouve sa progression. Les clés « bacsi-… » sont celles de l'élève en cours ;
+   quand un autre se connecte, elles sont rangées à son nom et celles du nouveau reviennent (22 décembre 2026) */
+(function () {
+  try {
+    var s = JSON.parse(localStorage.getItem("sip_session") || "null"), qui = s ? (s.apercu ? "apercu" : String(s.eleve_id || s.nom || "")) : "";
+    var avant = localStorage.getItem("bacsi-qui"), COFFRE = "bacsi:coffre:";
+    if (!qui || avant === qui) return;
+    if (avant) {
+      var o = {}, L = Object.keys(localStorage).filter(function (k) { return k.indexOf("bacsi-") === 0 && k !== "bacsi-qui"; });
+      L.forEach(function (k) { o[k] = localStorage.getItem(k); });
+      localStorage.setItem(COFFRE + avant, JSON.stringify(o)); L.forEach(function (k) { localStorage.removeItem(k); });
+      var r = JSON.parse(localStorage.getItem(COFFRE + qui) || "null"); if (r) Object.keys(r).forEach(function (k) { localStorage.setItem(k, r[k]); });
+      localStorage.removeItem(COFFRE + qui);
+    }
+    localStorage.setItem("bacsi-qui", qui);
+  } catch (e) { /* stockage indisponible : la page marche comme avant */ }
+})();
+</script>
 
 
 <main class="wrap" id="app"></main>
@@ -1674,6 +1693,22 @@ const BK="bacsi-best-";
 const best=(id,k)=>{ try{ const v=localStorage.getItem(BK+id+"-"+k); return v==null?null:+v; }catch(e){ return null; } };
 const saveBest=(id,k,v)=>{ try{ const b=best(id,k); if(b==null||v>b) localStorage.setItem(BK+id+"-"+k,String(v)); }catch(e){} };
 const bestOf=id=>{ const s=MODULES[id].series.map((_,k)=>best(id,k)).filter(v=>v!=null); return s.length?Math.max(...s):null; };
+/* la progression suit l'élève d'un appareil à l'autre (assets/pont-bac.js donne l'historique de son compte : les 200 derniers résultats, sans le détail
+   des questions) : meilleures notes des séries et des étapes ; pour une notion jamais travaillée ici, la maîtrise est estimée d'après sa dernière note */
+const relie=()=>{ try{ const s=JSON.parse(localStorage.getItem("sip_session")||"null"); return !!(s&&!s.apercu); }catch(e){ return false; } };          // élève connecté (backend.js arrive après cette page)
+window.BACSI_COMPTE=H=>{
+  const depuis=LS.get("bacsi-efface",""), der={}, dsb={}, photo=()=>JSON.stringify([LS.get("bacsi-dsb",{}),Object.keys(localStorage).filter(k=>k.startsWith(BK)).sort().map(k=>k+localStorage.getItem(k)),MS]), avant=photo();
+  (H||[]).forEach(h=>{ if(h.score==null||h.type==="devoir_debut"||String(h.fait_le)<=depuis) return; const note=Math.round(200*h.score/(h.score_max||20))/10;
+    let m=/^prep-([a-z0-9]+)-([1-3])$/.exec(h.module||""); if(m){ saveBest("prep-"+m[1],+m[2],note); return; }
+    m=/^dsb-([a-z0-9]+)$/.exec(h.module||""); if(m){ (dsb[m[1]]=dsb[m[1]]||[]).push([note,(!/\((question par question|sans chrono)\)/.test(h.titre || ""))?1:0]); return; }          // DS blanc : le défi (question par question) ou la revanche (en conditions de DS)
+    m=/^bac-(.+?)(?:-s(\d+))?$/.exec(h.module||""); if(!m) return; const id=m[1], k=m[2]?+m[2]-1:0;
+    if(!MODULES[id]||!MODULES[id].series[k]) return; saveBest(id,k,note);
+    if(!der[id]||String(h.fait_le)>der[id].le) der[id]={le:String(h.fait_le),note}; });
+  Object.keys(der).forEach(id=>{ if(MS[id]&&MS[id].h&&MS[id].h.length) return; const err=Math.max(0,Math.min(10,Math.round((20-der[id].note)/2))); MS[id]={h:Array.from({length:10},(_,i)=>[2,i<err?0:1])}; });
+  LS.set(MK,MS); LS.set("bacsi-dsb",dsb);
+  const change=photo()!==avant; if(change&&!st&&!rv&&!bl&&document.querySelector("#app .band")){ const y=scrollY; home(); scrollTo(0,y); }
+  return change;
+};
 let st=null;
 window.__bacsi=()=>st;
 
@@ -1765,7 +1800,7 @@ function parcoursCard(){
     <div class="bande"><div class="strip" aria-label="Carte de maîtrise des notions disponibles">${strip}</div>
     <div class="legend"><span data-s="ok">${counts.ok} maîtrisée${counts.ok>1?"s":""}</span><span data-s="mid">${counts.mid} en cours</span><span data-s="ko">${counts.ko} à retravailler</span><span data-s="ne">${counts.ne} non évaluée${counts.ne>1?"s":""}</span></div></div>
     <div class="card-act"><button class="btn primary big" type="button" data-p="">Lancer mon parcours</button><button class="btn" type="button" id="rel">Mon relevé</button></div>
-    <p class="fine">Ta progression est enregistrée dans ce navigateur, sur cet appareil. <button class="lnk" type="button" id="reset">Effacer ma progression</button></p></section>`;
+    <p class="fine">${relie()?"Tes notes te suivent sur tous tes appareils.":"Ta progression est enregistrée dans ce navigateur, sur cet appareil."} <button class="lnk" type="button" id="reset">Effacer ma progression</button></p></section>`;
 }
 function planning(){
   const seen=[...WEEKS.map(w=>({d:w.d0,w})),...VAC.map(v=>({d:v.d0,v}))].sort((a,b)=>a.d-b.d||(a.v?-1:1));
@@ -1816,7 +1851,7 @@ function home(){
   $("#see-plan").onclick=()=>{ const p=$("#plan"); p.open=true; p.scrollIntoView({behavior:"smooth",block:"start"}); };
   const rs=$("#reset"); rs.onclick=()=>{
     if(rs.dataset.c!=="1"){ rs.dataset.c="1"; rs.textContent="Confirmer : tout effacer"; return; }
-    try{ Object.keys(localStorage).filter(k=>k.startsWith("bacsi-")&&k!=="bacsi-phy"&&k!=="bacsi-nom").forEach(k=>localStorage.removeItem(k)); }catch(e){}
+    try{ Object.keys(localStorage).filter(k=>k.startsWith("bacsi-")&&k!=="bacsi-phy"&&k!=="bacsi-nom"&&k!=="bacsi-qui").forEach(k=>localStorage.removeItem(k)); }catch(e){} LS.set("bacsi-efface",new Date().toISOString());
     MS={}; home();
   };
   window.scrollTo({top:0});
@@ -2381,9 +2416,10 @@ function prepEtapes(D){
 /* DS blanc déjà fait sur cet appareil (entrainements/ds-blanc.html garde ses essais par élève) */
 function dsbLocal(b,filtre){
   if(!b) return null;
-  /* copies du DS blanc gardées sur cet appareil (ds-blanc.html) ; la connexion du site n'est pas encore lue au chargement : toutes les copies */
-  try{ const s=window.SIP&&SIP.session&&SIP.session.get(), cles=s?["sip_dsb_v1:"+(s.apercu?"apercu":(s.eleve_id||s.nom||"eleve"))]:Object.keys(localStorage).filter(k=>k.indexOf("sip_dsb_v1:")===0);
-    const d=[].concat(...cles.map(k=>(JSON.parse(localStorage.getItem(k)||"{}")[b.id]||{}).essais||[])), faits=d.filter(e=>e.rendu&&typeof e.note==="number"&&(!filtre||filtre(e)));
+  /* copies du DS blanc gardées sur cet appareil (ds-blanc.html), celles de l'élève connecté ; sans connexion : toutes les copies */
+  try{ const s=JSON.parse(localStorage.getItem("sip_session")||"null"), cles=s?["sip_dsb_v1:"+(s.apercu?"apercu":(s.eleve_id||s.nom||"eleve"))]:Object.keys(localStorage).filter(k=>k.indexOf("sip_dsb_v1:")===0);
+    const d=[].concat(...cles.map(k=>(JSON.parse(localStorage.getItem(k)||"{}")[b.id]||{}).essais||[])), ici=d.some(e=>e.rendu&&typeof e.note==="number"), compte=ici?[]:(LS.get("bacsi-dsb",{})[b.id]||[]).map(([n,ds])=>({rendu:1,note:n,mode:ds?"ds":"pas"})),          // rien ici : ce que son compte sait
+      faits=(ici?d:compte).filter(e=>e.rendu&&typeof e.note==="number"&&(!filtre||filtre(e)));
     return faits.length?{n:faits.length,best:Math.max(...faits.map(e=>e.note))}:null; }catch(e){ return null; }
 }
 const prepOuvert=()=>LS.get(PREP_OK,{});
@@ -2451,7 +2487,7 @@ function prepCard(){
     ${notionsDS(D.notions)}
     <p>${E.some(x=>x.defi)?(E.some(x=>x.defi&&x.blanc.defi_libre)?"Le défi est facultatif : le DS blanc question par question, pour voir le niveau du DS. Trois":"D'abord le défi : le DS blanc question par question, pour voir le niveau du DS. Puis trois"):"Trois"} étapes dans l'ordre, chacune validée à ${PREP_SEUIL}/20 ouvre la suivante${E.some(x=>x.revanche)?", puis la revanche en conditions de DS":""}. Les valeurs changent à chaque essai ; recommence autant de fois qu'il faut, jusqu'à 6 h le jour du DS.</p>
     ${prepListe(D,E)}
-    <p class="fine">${faits} / ${E.length} étape${E.length>1?"s":""} validée${faits>1?"s":""} sur cet appareil${window.SIP&&SIP.session&&SIP.session.get()?" · le détail transmis au professeur est sur <a href=\"../index.html#/tableau\">ton espace</a>":""}.</p></section>`;
+    <p class="fine">${faits} étape${faits>1?"s":""} validée${faits>1?"s":""} sur ${E.length}${relie()?"":", sur cet appareil"}${window.SIP&&SIP.session&&SIP.session.get()?" · le détail transmis au professeur est sur <a href=\"../index.html#/tableau\">ton espace</a>":""}.</p></section>`;
 }
 function prepView(id){
   const D=prepDe(id); if(!D) return home();
@@ -2462,7 +2498,7 @@ function prepView(id){
     ${notionsDS(D.notions)}
     <p>${passe?"Le DS est passé : refais les étapes pour revoir ce que tu n'as pas compris. Elles ne comptent plus pour la validation des notions. ":""}${E.some(x=>x.defi)?(E.some(x=>x.defi&&x.blanc.defi_libre)?"Le défi est facultatif : le DS blanc question par question ; après chaque question ratée, il te dit quelle étape la travaille. Trois":"D'abord le défi : le DS blanc question par question ; après chaque question ratée, il te dit quelle étape la travaille. Puis trois"):"Trois"} étapes dans l'ordre : chacune, validée à ${PREP_SEUIL}/20, ouvre la suivante${E.some(x=>x.revanche)?", puis la revanche, le DS blanc en conditions de DS":""}. On part de 20, −2 par erreur ; les valeurs changent à chaque essai.</p>
     ${prepListe(D,E)}
-    <p class="fine">${faits} / ${E.length} validée${faits>1?"s":""} sur cet appareil.</p></section>
+    <p class="fine">${faits} étape${faits>1?"s":""} validée${faits>1?"s":""} sur ${E.length}${relie()?"":", sur cet appareil"}.</p></section>
     ${D.notions.some(n=>MODULES[n.id]&&MODULES[n.id].fiche)?`<div class="sec-h"><h2>Fiches à relire</h2></div><div class="fiches">${D.notions.filter(n=>MODULES[n.id]&&MODULES[n.id].fiche).map(n=>`<div>${ficheHTML(MODULES[n.id].fiche)}${ficheLien(n.id)}</div>`).join("")}</div>`:""}`;
   $("#back").onclick=home; prepBind(app); app.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>openNotion(b.dataset.n)); window.scrollTo({top:0});
 }

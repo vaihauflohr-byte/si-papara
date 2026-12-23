@@ -1067,7 +1067,9 @@ td.n-im{padding-left:78px}td.n-im>.vg-mini{left:2px;width:66px}.h2-im .discret{d
     const s = SIP.session.get();
     if (s && SIP.viderFile) SIP.viderFile().then((n) => { if (n) toast(`${n} résultat${n > 1 ? "s" : ""} en attente transmis ✓`); }).catch(() => {});
   }
-  window.addEventListener("load", () => { etatSip(); rendre(); });
+  window.addEventListener("load", () => { etatSip(); rendre();
+    // les notes faites sur un autre appareil : lues dans le compte, puis la page de choix se redessine sans bouger
+    if (E4.synchroniser) E4.synchroniser().then((change) => { if (!change || !/^(#\/?|#\/(series|pronostic|morceaux))?$/.test(location.hash)) return; const y = scrollY; rendre(); scrollTo(0, y); }).catch(() => {}); });
 })();
 </script>
 
