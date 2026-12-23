@@ -9,8 +9,9 @@
    Les données des élèves (Supabase) ne passent jamais par ici.
    22 déc. 2026, à la main aussi : COEUR ne garde plus que le socle du site ; le contenu de la classe (assets/charger.js)
    est gardé quand l'élève l'ouvre, comme les autres pages. Avant, chaque téléphone téléchargeait les cinq classes.
+   Le soir même : une requête ratée, sans copie sur le téléphone, est redemandée une fois avant de répondre « Hors ligne ».
    ===================================================================== */
-const VERSION = "2026-12-28T10:00";
+const VERSION = "2026-12-28T12:00";
 const CACHE = "sip-site-v1";
 const COEUR = [
   "./",
@@ -115,6 +116,11 @@ self.addEventListener("fetch", (e) => {
     } catch (x) { /* pas de réseau */ }
     const garde = await gardee();
     if (garde) return garde;
-    try { return await reseau; } catch (x) { return horsLigne(page); }   // pas de copie : on attend encore le réseau
+    try { return await reseau; } catch (x) { /* pas de copie, et une requête ratée : un deuxième essai, un peu après */ }
+    if (navigator.onLine !== false) {
+      await new Promise((k) => setTimeout(k, 500));
+      try { const r = await fetch(req); if (r && (r.ok || r.type === "opaque")) c.put(req, r.clone()).catch(() => {}); return r; } catch (x) { /* toujours rien */ }
+    }
+    return horsLigne(page);
   })());
 });

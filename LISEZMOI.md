@@ -1508,3 +1508,10 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Seconde, projet planeur : dix questions de plus ont leur dessin, dans `contenu/seconde-si.js` (lâcher, couleur de l'esquisse, contour, fichier de l'imprimante, deux versions avec ce qui a changé en orange, boucle d'amélioration, carnet d'essais, vols de travers, penché, en vagues ou en cloche).
 - `assets/dessins.js` : sur le moteur à courant continu et le tournant, un texte et la flèche de l'arbre ne s'affichaient pas ; corrigé.
 - Contrôle : `python3 outils/essais/images-cours.py TSI jour` (ou `nuit`, ou `2SI`, `1SI`, `BTS1`, `BTS2`) affiche toutes les questions d'une classe avec leurs variantes, et dit lesquelles n'ont pas de dessin, quels textes sortent du cadre ou se superposent. Reste sans dessin : 251 questions de Première.
+
+**Quand le réseau saute (22 décembre 2026, nuit)**
+
+- Un seul fichier raté pendant le chargement faisait tomber tout le tableau de bord (« le contenu de ta classe n'a pas pu être chargé »). `assets/charger.js` télécharge maintenant tous les fichiers en même temps, les exécute un par un dans l'ordre, et redemande trois fois un fichier raté (après 0,4 s, 1,2 s et 3 s) avant de renoncer.
+- Si rien n'arrive : une page avec une image, « Le réseau ne répond pas », un bouton « Réessayer maintenant » ; le site réessaie aussi tout seul, toutes les 8 secondes et dès que le réseau revient (`sansReseau()` dans `assets/app.js`, scène `reseau` de `assets/decor.js`).
+- Pendant le chargement, la page montre sa forme en gris clair au lieu du mot « Chargement… » (`.squelette` dans `assets/theme.css`).
+- `sw.js` : une requête ratée, sans copie sur le téléphone, est redemandée une fois avant de répondre « Hors ligne ». Retouche à la main : à reporter dans `si_papara_appli.py` avant de le régénérer, comme les autres (voir l'en-tête du fichier).
