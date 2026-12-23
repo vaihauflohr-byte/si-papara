@@ -71,6 +71,11 @@ SIP.INDEX_BAC = {
     "phy-gravitation": {"titre":"Satellites : tomber sans jamais toucher","sous":"Une seule force, une seule loi. Elles donnent la vitesse et la période de tous les satellites.","n":15},
     "auto-performances": {"titre":"Stable, précis, rapide : lire une réponse","sous":"On change la consigne d'un coup et on regarde. Quatre lectures sur une seule courbe.","n":12},
     "auto-schema-bloc": {"titre":"La boucle : mesurer pour corriger","sous":"Un capteur, un comparateur, et le système se surveille lui-même. Puis les calculs, bloc par bloc.","n":16},
-    "auto-correcteur": {"titre":"P, I, D : trois façons de corriger","sous":"Le même écart, trois réactions. Savoir ce que fait chacune, et choisir un réglage qui tient le cahier des charges.","n":15}
+    "auto-correcteur": {"titre":"P, I, D : trois façons de corriger","sous":"Le même écart, trois réactions. Savoir ce que fait chacune, et choisir un réglage qui tient le cahier des charges.","n":15},
+    "meca-liaisons": {"titre":"Les liaisons : ce qui bouge, ce qui est tenu","sous":"Une porte, un tiroir, une vis. On nomme le mouvement permis, puis on dessine le mécanisme en quelques traits.","n":17},
+    "meca-fluides": {"titre":"Fluides : appuyer, porter, freiner","sous":"L'eau et l'air poussent sur tout ce qu'ils touchent. Trois forces à savoir calculer, avec les bonnes unités.","n":17},
+    "ener-circuits": {"titre":"Circuits : le courant se partage, la tension se répartit","sous":"Deux lois et une formule suffisent pour lire un schéma. Puis on protège l'entrée d'une carte.","n":17},
+    "ana-comportement": {"titre":"Diagrammes d'états : une seule case allumée","sous":"Le même bouton ne fait pas toujours la même chose. On suit le portail de la maison, état par état.","n":16},
+    "ener-sources": {"titre":"Soleil, vent, hydrogène : produire sur place","sous":"Un motu sans ligne électrique. On compte ce qu'on consomme, ce qu'on produit, et ce qu'on perd en route.","n":16}
   }
 };
