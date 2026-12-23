@@ -1475,3 +1475,10 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Contrôles : `node outils/essais/multi.js` (62 contrôles : solutions exactes, toutes les paires de composants, lecture des nombres tapés) ; `python3 outils/essais/multi-missions.py` (tirages, barème, un élève imaginaire qui joue chaque mission juste, puis avec des erreurs).
 - Où le trouver : tableaux de bord de Première, Terminale et BTS, DS 06, 07, 10 et 14, boutons des fiches, espace prof (« En classe »), dossier hors ligne. Liens directs : `#modele=robot`, `#mission=robot`, `#missions`.
 - Tableau de bord de Terminale : six tuiles, sur deux rangs ; Schéma simu y est maintenant aussi.
+
+**Terminale : les quatre animations et les 57 missions qui manquaient (22 décembre 2026, nuit)**
+
+- `contenu/anim-bac2.js` : « Portes logiques : remplis la table », « Un photon suffit-il ? », « La conduite qui se resserre » et « Fais vivre le robot sumo ». Les 41 fiches ont maintenant toutes leur « Comprendre en manipulant ». Même format que `contenu/anim-bac.js`.
+- `contenu/missions-bac2.js` : trois missions à étoiles pour chacune des 19 notions qui n'en avaient pas. Chaque valeur visée a été cherchée en balayant l'animation. Les 123 missions du site ont été rejouées : aucune n'est gagnée d'avance, toutes ont une solution, et la réponse d'un calcul n'est pas affichée ailleurs dans l'animation.
+- `assets/missions.js` : un but doit être tenu 0,4 s (`SIP.MISSIONS.TENUE`) ; avant, on gagnait en passant dessus avec le curseur. Nouveaux outils pour écrire une mission : `m.cacherEtat()`, `m.cliquer(nom)`, `m.figer()`, et `m.cacher(fonction)`.
+- `contenu/anim-bac.js` : les curseurs de plus de 40 crans ont deux boutons − et +, pour régler juste au doigt ; en gardant le doigt dessus, ils répètent. Dans les textes des animations et des fiches, « 3 000 » et « : » ne se coupent plus en fin de ligne.
