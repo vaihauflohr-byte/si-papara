@@ -1438,3 +1438,11 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Barème d'un dessin, sur 4 : forces, 1 point pour le bilan des actions et 3 pour les flèches ; vitesses, 4 points pour les flèches. Juste au deuxième essai : la moitié ; seule la longueur est fausse : un quart. Puis le corrigé, ce qu'il faut retenir et, pour les forces, le polygone fermé (les normes du corrigé sont calculées, la somme est vraiment nulle).
 - Ajouter un dessin : un bloc `FIG.push({…})` dans `entrainements/tracer/figures.js` ; le mode d'emploi est en tête du fichier. Contrôle : `python3 outils/essais/tracer.py` (300 tirages de chaque dessin).
 - Où le trouver : tableau de bord de Terminale, page « S'entraîner », DS 02 et DS 04, bouton « Trace les forces » ou « Trace les vitesses » des fiches de mécanique, espace prof (« En classe »). La liste est dans `contenu/bancs.js` (`SIP.ACTIVITES`) ; les notes comptent dans « Mes compétences » (M7, M12, M13).
+
+**Terminale : les 41 notions du bac ont toutes leur cours et leur fiche (22 décembre 2026, soir)**
+
+- `contenu/cours-s16a.js` (logique, hacheur, condensateur, photon) et `contenu/cours-s16b.js` (résistance des matériaux, fluides et Bernoulli, thermique, conception, impact environnemental) : neuf cours, 140 écrans, pour les notions que le planning laisse en autonomie la semaine du 1er mars. Même format que les autres : une situation, une idée et un dessin par écran, un exemple corrigé avec une exigence, les pièges.
+- Page « Les cours » : ces neuf cours sont dans un groupe « En autonomie », avant les DS déjà passés.
+- `contenu/fiches-bac.js` : la 41e fiche, « Fluides : pression, débit et relation de Bernoulli » (`phy-fluides`), qui n'avait que sa série.
+- Repères fixes des dessins de lumière : `IR`, `BL`, `RO`, `VE`, `UV` en haut de la partie « optique » de `cours-s16a.js`, lisibles de jour comme de nuit.
+- Vérifié : tous les nombres recalculés ; les 41 cours en projection, réponses ouvertes, en 1366 × 768 et 1024 × 768 ; chaque cours sur téléphone, de jour et de nuit.
