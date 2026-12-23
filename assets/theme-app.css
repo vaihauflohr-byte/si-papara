@@ -6,6 +6,7 @@
 .deux { display: grid; grid-template-columns: minmax(0, 1fr) 316px; gap: 20px; align-items: start; }
 .deux > * { min-width: 0; } .deux > div > .carte, .deux > aside > .carte { margin: 0 0 16px; }
 .deux aside h2 { font-size: 1.3rem; margin: 0 0 10px; }
+@media (min-width: 941px) { .deux > div > h2:first-child { margin-top: 8px; } }
 @media (max-width: 940px) { .deux { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 /* les notes récentes : une barre par essai */
 .notes-g { display: flex; align-items: flex-end; gap: 4px; height: 78px; margin: 4px 0 6px; border-bottom: 1.5px solid var(--rule); position: relative; }
