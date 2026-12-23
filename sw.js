@@ -11,7 +11,7 @@
    est gardé quand l'élève l'ouvre, comme les autres pages. Avant, chaque téléphone téléchargeait les cinq classes.
    Le soir même : une requête ratée, sans copie sur le téléphone, est redemandée une fois avant de répondre « Hors ligne ».
    ===================================================================== */
-const VERSION = "2026-12-28T19:00";
+const VERSION = "2026-12-28T20:00";
 const CACHE = "sip-site-v1";
 const COEUR = [
   "./",

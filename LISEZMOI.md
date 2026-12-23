@@ -178,7 +178,7 @@ Ajouter une animation = une entrée `SIP.ANIMS_BAC["<id de la notion>"] = { titr
 
 **Planning recalé sur le rythme de la classe (5 octobre, soir)** : la séance 1 de la période 2 s'est étalée sur quatre créneaux, le DS 02 passe au **lundi 12 octobre** et tout le planning glisse d'une semaine de cours à partir du 12 octobre (DS 03 le 22 octobre, DS 04 le 12 novembre…, DS 19 le 29 avril). Les échéances de `contenu/bac-si.js` suivent (DS 02 : 12 octobre, 6 h) : **déposer `contenu/bac-si.js`, `entrainements/bac-si.html` et `entrainements/evaluation.html` sur GitHub avant jeudi 8**, sinon le site affiche encore « DS 02 lundi 5 octobre » et les séries du DS 02 passent « hors délai » à tort. Livré dans si-papara_maj-2026-10-05b.zip (mêmes 19 fichiers que le zip du 5 octobre, trois fichiers changés).
 
-Mise à jour : quand le planning ou l'entraînement change, `contenu/bac-si.js` et `entrainements/bac-si.html` sont régénérés par `si_papara_bac.py` (après `build3.py`), et `entrainements/evaluation.html` par `build_eval.py` : il suffit de redéposer ces fichiers sur GitHub.
+Mise à jour : quand le planning ou l'entraînement change, `contenu/bac-si.js` et `entrainements/bac-si.html` sont régénérés par `si_papara_bac.py` (après `build3.py`), et l'évaluation en classe reprend les outils de `bac-si.html` par `node outils/evaluation/construire.js` (qui écrit `entrainements/bac-outils.js`) : il suffit de redéposer ces fichiers sur GitHub.
 
 Limite : la clé publique permet en théorie d'appeler la fonction d'enregistrement « à la main ». Le serveur refuse les notes hors barème, et chaque série garde ses questions et réponses : une note suspecte se vérifie en un clic.
 
@@ -1546,3 +1546,11 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - À l'impression, une fiche de révision tient de nouveau sur une page (13 débordaient sur une deuxième) ; un cours passe sur deux colonnes et prend 3 pages au lieu de 10, « Réussir l'écrit » 2 pages au lieu de 8, « Mes compétences » 2 pages. Règles : dernier bloc de `assets/theme-app.css`.
 - Cours, en aperçu professeur : « Imprimer sans les réponses » donne une feuille à compléter, avec la place des réponses vide.
 - Page « DS blancs » : le prochain DS en grand avec son compte à rebours, les autres en petites cartes illustrées ; trois fois moins à faire défiler au téléphone. Page d'un DS blanc : l'image du système en tête, puis les trois façons de le faire, et les explications dessous.
+
+**Évaluation en classe refaite (22 décembre 2026, nuit)**
+
+- `entrainements/evaluation.html` couvre les 41 notions du bac (22 avant), avec les questions à jour de l'entraînement en ligne : dessins, documents numérotés, phrases à compléter, conclusions à rédiger. La page pèse 60 ko au lieu de 2,6 Mo ; elle charge seulement les questions des notions choisies.
+- Les notions sont rangées par DS, dans l'ordre des dates, le prochain DS déjà choisi. Une barre en bas : « Aperçu », « Télécharger en Word », « Imprimer les sujets ». Le document Word contient toutes les copies, une par élève, modifiables.
+- Sous « Évaluations préparées » : sujets, Word, corrigé en tableau, corrigé détaillé, « Notes et écarts ». Imprimer le corrigé en même temps que les sujets : un même code ne redonne les mêmes sujets que tant que les questions du site n'ont pas changé. Les évaluations d'avant cette nuit sont dans ce cas : leur corrigé ne correspond plus.
+- Code : `assets/word.js` (fabrication des documents Word, partagée avec les DS blancs) ; `entrainements/bac-outils.js` est **fabriqué**, ne pas le modifier : après un changement dans les outils de `bac-si.html`, lancer `node outils/evaluation/construire.js` (`--verifier` dit s'il est à jour).
+- DS blancs : les pages gardent les couleurs de la Terminale, même quand l'aperçu est réglé sur une autre classe.
