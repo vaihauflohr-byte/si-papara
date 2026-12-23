@@ -1523,3 +1523,16 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Dans un corrigé, une figure ne donne plus la réponse de la question suivante : les valeurs s'ajoutent question après question (DS 08, 10, 12, 13).
 - Page de correction : une phrase rappelle que les résultats écrits sont arrondis, mais que les calculs continuent avec la valeur gardée par la calculatrice.
 - Contrôle : `python3 outils/essais/ds-blanc.py tous 300` vérifie les quatorze sujets ; chacun a aussi été fait en entier, sur ordinateur et au téléphone.
+
+**« Mes compétences » : le BTS aussi, et une page plus lisible (22 décembre 2026, nuit)**
+
+- BTS 1 et BTS 2 : les 18 compétences du référentiel, rangées par épreuve (U4, U51, U52, U61, U62), avec ce qui les travaille sur le site : questions de cours, séries et devoirs E4, atelier documents, dossiers sur table, dépannages, chantiers, simulations, défis. Lien « Mes compétences » au-dessus de « Tes épreuves ». Une compétence qui se travaille surtout hors du site (réaliser, mettre en service, communiquer) le dit.
+- Espace prof, BTS 1 et BTS 2 : un onglet « Compétences », élève par élève, dans l'ordre des épreuves. C'est un repère d'entraînement, pas une note de CCF : la page le dit aux étudiants.
+- Le rattachement se change dans `contenu/competences.js` : `COMP_MODULES_BTS` (questions de cours) et `activitesBTS` (le reste). Répartition des compétences par unité : Éduscol STI, « Liens entre unités de formation, compétences et activités ». Les intitulés sont raccourcis.
+- Terminale et BTS : la page commence par une carte (une case par compétence, à la couleur de la note), puis « Par quoi commencer », puis une fiche par compétence avec son image. Elle est deux fois plus courte.
+
+**« Réussir l'écrit » en images, et deux dessins de plus en Seconde (22 décembre 2026, nuit)**
+
+- `contenu/methode-bac.js` : un dessin par fiche (le poids de chaque partie, les 150 minutes, la réponse en quatre lignes, la valeur face à l'exigence, une exigence et une courbe à lire, la copie corrigée, la mesure et son incertitude, deux semaines de révision). Au téléphone, le sommaire tient sur une ligne qui défile.
+- `contenu/seconde-si.js` : les deux dernières questions sans dessin ont le leur (l'épaisseur en couches de 0,2 mm, les deux ailes de même surface). Toutes les questions de Seconde, de Terminale et de BTS ont maintenant une image.
+- Projets BTS 2 : les cas d'entraînement à deux parties ne laissent plus un grand blanc sous leurs vignettes.
