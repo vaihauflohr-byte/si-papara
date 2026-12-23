@@ -1334,3 +1334,12 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - BTS 1 : « Les bases de l'E4 », onze notions tirées des annales avec les questions de niveau 1 et 2 seulement (`BASES` dans `entrainements/e4/series.js`). BTS 2 : la page des notions E4 est plus courte, une ligne par notion avec ses trois boutons.
 - Tableau de bord BTS : le nombre de séries à 16 ou plus par épreuve ; la première année repliée en BTS 2 ; cinq outils par épreuve sans trou.
 - Schéma simu : les défis, les dépannages et les autres exercices réussis sont lus dans le compte de l'élève (`simuReussis` dans `assets/app.js`, `reprendreSuivi` dans `entrainements/schemas/editeur.js`). Sur un autre appareil, il retrouve ce qu'il a fait ; avant, tout restait dans le navigateur.
+
+**BTS : diriger un chantier (U52), dossier sur table (U51), une image à chaque question (22 décembre 2026)**
+
+- `entrainements/bts-chantier.html`, « Conduire un chantier » : trois chantiers à diriger (`contenu/chantiers-bts2.js`, moteur `entrainements/u52/chantier.js`). L'étudiant pose les tâches sur un planning, une ligne par équipier ; « Vérifier » contrôle l'ordre, les titres d'habilitation, la coupure chez le client, les tâches à deux. Puis la journée avance, avec quatre imprévus et la réception. Note sur 20, module `u52-chantier-<id>`. Pour ajouter un chantier : écrire aussi `modele`, un planning possible.
+- La même page a neuf documents de chantier à remplir (fiche de travail, risques, matériel, planning, consignation, suivi, autocontrôle, réception, compte rendu), chacun avec un exemple rempli. On les imprime ou on les ouvre dans Word. Ils restent dans le navigateur de l'étudiant : rien ne part sur le serveur.
+- `entrainements/bts-dossier.html`, « Dossier sur table » : trois dossiers (`contenu/dossiers-u51.js`, moteur `entrainements/u51/dossier.js`). Demande du client, plaque, notice, schéma, carnet : sept questions sur 20, module `u51-dossier-<id>`. Les systèmes sont inventés ; aucun n'est au labo, aucun ne vient d'un sujet de CCF.
+- Styles des deux pages : `assets/atelier-bts.css`. Leurs images : `entrainements/u52/images.js`.
+- Tableaux de bord : ces outils sont sous U51 et U52, en BTS 1 comme en BTS 2 ; ils sont aussi dans l'espace professeur, rubrique « En classe ».
+- Questions de cours plus anciennes (Ciné 3S, maintenance, terre, monophasé, diagnostic, levage) : les 28 qui n'avaient pas d'image en ont une, et les bonnes réponses ne se devinent plus à leur longueur.
