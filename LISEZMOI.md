@@ -1371,3 +1371,9 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Moteur commun `entrainements/defis/commun.js` ; un défi = un fichier (`vaa.js`, `riviere.js`). Les missions sont tirées au sort, et chaque tirage a au moins une solution : revérifier si on change un prix, une masse ou un seuil. Prix et masses inventés, consommation de la carte simplifiée.
 - Tuiles : tableau de bord de Seconde (`cartesDefis` dans `assets/app.js`) et espace prof, « En classe ».
 - Projet planeur : les images de la page n'ont plus de texte dedans (`2si-planeur/img/v_*.webp`, faites par `images.py`). Les étiquettes sont du HTML (classe `v3`) : nettes, lisibles la nuit ; au téléphone, des numéros sur l'image et la légende dessous.
+
+**Terminale : le cours du DS 06 (22 décembre 2026, après-midi)**
+
+- `contenu/cours-ds06.js` : « Batteries : combien d'énergie, pour combien de temps » (14 écrans), « Le moteur : ce qu'il prend, ce qu'il donne » (15) et « Énergie mécanique : ce qui tombe, roule et freine » (15), avec 41 dessins. Même format que les cours des DS 01, 02, 04 et 05 : à projeter écran par écran, puis à relire sur le téléphone.
+- Fil rouge : le robot sumo des cours précédents. Son moteur a maintenant un modèle (R = 2,36 Ω, k = 5,89·10⁻³ V·s/rad) qui redonne les 4,84 W, 3,14 W et 6 000 tr/min du cours du DS 05 : garder ces valeurs ensemble.
+- Les dessins de ce cours prennent les couleurs du décor du site (`assets/decor.css`, classes `dc-…`) : ils suivent le mode sombre sans rien faire de plus.
