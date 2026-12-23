@@ -368,7 +368,8 @@ window.SIP = window.SIP || {};
         ${figTransRot}
         <ul><li><b>Translation</b> : la pièce garde son orientation, tous ses points ont la <b>même vitesse</b>. Rectiligne si les trajectoires sont des segments.</li>
         <li><b>Rotation</b> autour d'un axe fixe : chaque point décrit un <b>cercle</b> centré sur l'axe ; tous ont la même vitesse angulaire ω, mais plus un point est loin de l'axe, plus il va vite.</li></ul>
-        <div class="retenir">Trajectoire d'un point = la trace de ses positions : « segment de droite » ou « cercle de centre O et de rayon OA ». Le centre et le rayon font partie de la réponse.</div>`,
+        <div class="retenir">Trajectoire d'un point = la trace de ses positions : « segment de droite » ou « cercle de centre O et de rayon OA ». Le centre et le rayon font partie de la réponse.</div>` },
+      { t: "Le robot anti-incendie : quelles trajectoires ?", html: `<p>Pour chaque point, deux questions : la pièce <b>tourne</b> ou elle <b>glisse</b> ? Et autour de quel centre ?</p>`,
         q: "Le bras de levage d'un robot anti-incendie tourne autour du point B (liaison pivot). Quelle est la trajectoire de l'extrémité I du bras ? Et celle du châssis du robot quand il roule tout droit ?" + figQBras, r: `<p>I décrit un <b>cercle de centre B et de rayon BI</b> (le bras est en rotation autour de B). Le châssis qui roule tout droit est en <b>translation rectiligne</b> : chaque point décrit un segment de droite, et tous les points ont la même vitesse.</p>${figRBras}` },
       { t: "La vitesse : des mètres par seconde", html: `<p>La vitesse dit de combien la position change à chaque seconde :</p>
         ${F("v = " + fr("Δx", "Δt") + " = " + fr("distance parcourue", "durée") + " &nbsp;&nbsp;en m/s")}

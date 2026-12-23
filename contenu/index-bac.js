@@ -52,7 +52,7 @@ SIP.INDEX_BAC = {
     "meca-frottement": {"titre":"Adhérence et frottement : les lois de Coulomb","sous":"Pourquoi une roue patine, pourquoi un chariot freiné tient ou glisse sur la pente : le rapport T sur N comparé au coefficient f.","n":11},
     "ana-exigences": {"titre":"Le diagramme des exigences","sous":"Le cahier des charges en SysML : lire une exigence, suivre ses liens, et conclure « respectée » ou « non respectée » avec un calcul.","n":13},
     "ana-structure": {"titre":"Chaînes de puissance et d'information","sous":"Comment un système est organisé : qui décide, qui agit, quelle énergie passe où, et combien on en perd en route.","n":13},
-    "meca-cinematique": {"titre":"Cinématique : décrire un mouvement","sous":"Position, vitesse, accélération ; lire une courbe v(t) ; les trois lois de mouvement ; la roue qui roule.","n":13},
+    "meca-cinematique": {"titre":"Cinématique : décrire un mouvement","sous":"Position, vitesse, accélération ; lire une courbe v(t) ; les trois lois de mouvement ; la roue qui roule.","n":14},
     "phy-newton": {"titre":"La 2e loi de Newton : pourquoi ça accélère","sous":"Les trois lois en mots simples, le bilan des forces, la projection sur un axe, puis la cinématique pour conclure sur une exigence.","n":13},
     "meca-transmission": {"titre":"Transmettre la puissance : réducteurs et rapports","sous":"Un moteur tourne vite avec peu de couple ; la roue doit tourner lentement avec beaucoup de couple. Le réducteur fait l'échange.","n":13},
     "ener-puissance": {"titre":"Puissance et énergie : le débit et la quantité","sous":"Une même énergie peut passer vite ou lentement : c'est la puissance. De la plaque du moteur à l'autonomie de la batterie.","n":13},
