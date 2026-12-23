@@ -200,7 +200,8 @@
       SIP.session.clear(); ETAT = null; location.hash = "#/";
     };
     if (SIP.appli) SIP.appli.bandeau(document.getElementById("appli-bandeau"));
-    if (s.niveau === "TSI") { afficherMesSignalements(); SIP.charger.derriere("fiche"); }          // les animations et les questions des fiches arrivent derrière
+    if (s.niveau === "TSI") afficherMesSignalements();
+    if (/^[1T]SI$/.test(s.niveau) && SIP.charger.serie) SIP.charger.derriere(SIP.charger.serie(s.niveau), ...(s.niveau === "TSI" ? ["fiche", "cours"] : []));          // derrière : les dessins des séries, puis les fiches et les cours
     const L = $app.querySelector(".ds-frise-l"), pr = L && L.querySelector(".prochain");   // au téléphone, la ligne des DS s'ouvre sur le prochain
     if (pr && L.scrollWidth > L.clientWidth) L.scrollLeft = Math.max(0, pr.parentElement.offsetLeft - 60);
   }
@@ -847,10 +848,13 @@
     const fn = noteFiche(hist, n.id), comprise = fn !== null && fn >= 16;
     return `<div class="nb-ligne">${ligne}${ficheBac(n.id) ? `<a class="nb-fiche${comprise ? " comprise" : ""}" href="#/fiche/${n.id}" title="Fiche de révision : ${esc(n.lab)}${fn !== null ? ` · vérification : ${SIP.nb(fn, 3)}/20` : ""}">Fiche${comprise ? " ✓" : ""}</a>` : `<span class="nb-fiche vide" aria-hidden="true"></span>`}</div>`;
   }
-  const ficheBac = (id) => (SIP.FICHES_BAC && SIP.FICHES_BAC[id]) || null;
+  // fiche ou cours complet s'il est chargé, sinon son titre (contenu/index-bac.js) : assez pour les listes et le tableau de bord
+  const INDEX = (quoi) => (SIP.INDEX_BAC && SIP.INDEX_BAC[quoi]) || {};
+  const ficheBac = (id) => (SIP.FICHES_BAC && SIP.FICHES_BAC[id]) || INDEX("fiches")[id] || null;
   // meilleure note /20 à la vérification de la fiche (« Vérifie que tu as compris »)
   const noteFiche = (hist, id) => { const t = (hist || []).filter((h) => h.type === "externe" && h.module === "fiche-" + id); return t.length ? Math.max(...t.map((h) => sur20(h.score, h.score_max))) : null; };
-  const nbFichesBac = () => (SIP.FICHES_BAC ? Object.keys(SIP.FICHES_BAC).length : 0);
+  const idsFiches = () => Object.keys(SIP.FICHES_BAC || INDEX("fiches")), idsCours = () => Object.keys(SIP.COURS_BAC || INDEX("cours"));
+  const nbFichesBac = () => idsFiches().length;
   function notionsBac(hist) {
     const B = SIP.BAC, auj = SIP.aujourdhui(), dans7 = SIP.ajouterJours(auj, 7);
     const vues = B.notions.filter((n) => n.cours && n.cours <= dans7).sort((a, b) => a.rang - b.rang);
@@ -882,8 +886,8 @@
       ${SIP.MISSIONS && SIP.MISSIONS.total().possibles ? (() => { const t = SIP.MISSIONS.total(); return `<a class="carte tuile" href="#/fiches-bac">${vue("missions")}
         <div class="discret">Missions des fiches</div><div class="grand">${t.gagnees}<small> / ${t.possibles} ★</small></div>
         <div class="discret">Manipule les animations et gagne tes étoiles.</div></a>`; })() : ""}
-      ${SIP.COURS_BAC && Object.keys(SIP.COURS_BAC).length ? `<a class="carte tuile" href="#/cours">${vue("cours")}
-        <div class="discret">Les cours</div><div class="grand">${Object.keys(SIP.COURS_BAC).length}<small> cours</small></div>
+      ${idsCours().length ? `<a class="carte tuile" href="#/cours">${vue("cours")}
+        <div class="discret">Les cours</div><div class="grand">${idsCours().length}<small> cours</small></div>
         <div class="discret">Ceux du prof, à relire écran par écran.</div></a>` : ""}
       ${nbFiches ? `<a class="carte tuile" href="#/methode">${vue("methode")}
         <div class="discret">Réussir l'écrit</div><div class="grand">${nbFiches}<small> fiches</small></div>
@@ -972,7 +976,7 @@
   }
   // Le cours d'une notion (contenu/cours-bac.js) : des écrans courts, à projeter en classe par le professeur
   // (#/cours/<id>/projeter : un écran à la fois, en grand, flèches du clavier), puis à relire sur le téléphone.
-  const coursBac = (id) => (SIP.COURS_BAC && SIP.COURS_BAC[id]) || null;
+  const coursBac = (id) => (SIP.COURS_BAC && SIP.COURS_BAC[id]) || INDEX("cours")[id] || null;
   let PROJ = null;                                 // écouteur clavier du mode projection, retiré en quittant
   function ecranHTML(C, e, i, proj) {
     const rep = e.r ? `<div class="cours-cherche"><button class="btn sec" type="button" data-rep="${i}">Voir la réponse</button><div class="cours-rep" hidden>${e.r}</div></div>` : "";
@@ -984,7 +988,7 @@
     </section>`;
   }
   function vueListeCours() {
-    const B = SIP.BAC, ids = SIP.COURS_BAC ? Object.keys(SIP.COURS_BAC) : [], connecte = !!SIP.session.get();
+    const B = SIP.BAC, ids = idsCours(), connecte = !!SIP.session.get();
     const notions = B ? B.notions.filter((n) => ids.includes(n.id)).sort((a, b) => (a.ds_date || "9").localeCompare(b.ds_date || "9") || a.rang - b.rang) : [];
     const groupes = [];
     notions.forEach((n) => { const g = groupes.find((x) => x.ds === n.ds); g ? g.l.push(n) : groupes.push({ ds: n.ds, date: n.ds_date, l: [n] }); });
@@ -993,7 +997,7 @@
       <p class="discret">Les cours présentés en classe, écran par écran : relis-les avant la fiche et la série. Chaque cours commence par « pourquoi », avance une idée à la fois, et finit par les pièges qui coûtent des points au DS.</p>
       ${groupes.map((g) => `<h2>${esc(g.ds || "Hors DS")} <span class="discret">${g.date ? jourLong(g.date) : ""}</span></h2>
         <div class="nv cours">${g.l.map((n) => { const C = coursBac(n.id); return `<a class="nv-c" href="#/cours/${n.id}">${vue(n.id)}<span class="nv-t"><span><b>${esc(C.titre)}</b>
-          <span class="discret">${esc(C.sous || n.lab)}</span></span><span class="suite">${C.ecrans.length} écrans</span></span></a>`; }).join("")}</div>`).join("")}`;
+          <span class="discret">${esc(C.sous || n.lab)}</span></span><span class="suite">${C.n || C.ecrans.length} écrans</span></span></a>`; }).join("")}</div>`).join("")}`;
   }
   function vueCours(id, mode) {
     if (PROJ) { document.removeEventListener("keydown", PROJ); PROJ = null; }
@@ -1061,7 +1065,7 @@
   };
   async function vueFichesBac() {
     const connecte = !!SIP.session.get(); if (connecte && !ETAT) await chargerEtat();
-    const B = SIP.BAC, ids = SIP.FICHES_BAC ? Object.keys(SIP.FICHES_BAC) : [], hist = (ETAT && ETAT.historique) || [], auj = SIP.aujourdhui();
+    const B = SIP.BAC, ids = idsFiches(), hist = (ETAT && ETAT.historique) || [], auj = SIP.aujourdhui();
     const notions = B ? B.notions.filter((n) => ids.includes(n.id)).sort((a, b) => (a.ds_date || "9").localeCompare(b.ds_date || "9") || a.rang - b.rang) : [];
     const groupes = [];
     notions.forEach((n) => { const g = groupes.find((x) => x.ds === n.ds); g ? g.l.push(n) : groupes.push({ ds: n.ds, date: n.ds_date, l: [n] }); });
@@ -1075,7 +1079,7 @@
     const avenir = groupes.filter((g) => !g.date || g.date >= auj), passes = groupes.filter((g) => g.date && g.date < auj);
     $app.innerHTML = `<h1>Fiches de révision</h1>
       <p class="chapeau">Une page par notion : l'essentiel, les formules, la méthode, un exemple corrigé et les pièges. Lis-la avant de t'entraîner, relis-la la veille du DS.</p>
-      <div class="fb-plus">${SIP.METHODE ? `<a class="btn sec" href="#/methode">Réussir l'écrit : la méthode</a>` : ""}${SIP.COURS_BAC && Object.keys(SIP.COURS_BAC).length ? `<a class="btn sec" href="#/cours">Tous les cours</a>` : ""}</div>
+      <div class="fb-plus">${SIP.METHODE ? `<a class="btn sec" href="#/methode">Réussir l'écrit : la méthode</a>` : ""}${idsCours().length ? `<a class="btn sec" href="#/cours">Tous les cours</a>` : ""}</div>
       ${bilanEtoiles()}
       <div class="fb-gs">${avenir.map(groupe).join("")}</div>
       ${passes.length ? `<h2 class="fb-avant">Déjà tombées en DS</h2><div class="fb-gs">${passes.reverse().map(groupe).join("")}</div>` : ""}
@@ -1391,7 +1395,7 @@
       if (CADRE && s && (h[0] === "tableau" || h[0] === "")) { auProjet("quitter"); $app.innerHTML = `<p class="discret">Retour au projet…</p>`; return; }
       if (h[0] === "apercu") return await vueApercu(h[1]);
       // le contenu de la classe (assets/charger.js) : chargé une fois, avant la première vue qui en a besoin
-      const paquet = estProjFlash(h) ? "TSI" : /^(fiche|cours)$/.test(h[0]) ? "fiche" : s ? s.niveau : null;
+      const paquet = estProjFlash(h) ? "TSI" : h[0] === "fiche" ? "fiche" : h[0] === "cours" ? (h[1] ? "cours" : "TSI") : s ? (/^(module|hebdo)$/.test(h[0]) && SIP.charger.serie ? SIP.charger.serie(s.niveau) : s.niveau) : null;
       if (paquet && !SIP.charger.pret(paquet)) {
         $app.innerHTML = `<p class="discret chargement" role="status">Chargement…</p>`;
         const ici = location.hash; await SIP.charger(paquet); if (location.hash !== ici) return;          // l'élève est déjà parti ailleurs : l'autre appel s'en occupe

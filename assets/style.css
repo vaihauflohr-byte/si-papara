@@ -420,7 +420,7 @@ details.rapides .rapides-in details.sequence { box-shadow: none; }
 .fiche.methode h3 { margin-top: 14px; }
 .fiche.methode li { margin: .3em 0; }
 .print-tete { display: none; }
-.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; line-height: 1.12; margin: 0 .12em; font-size: .94em; }
+.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; line-height: 1.12; margin: .16em .12em; font-size: .94em; }
 .frac > .nu { padding: 0 .22em .06em; border-bottom: 1px solid currentColor; }
 .frac > .de { padding: .06em .22em 0; }
 .frac > .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
