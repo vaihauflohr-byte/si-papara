@@ -1357,3 +1357,9 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Contrôle : `python3 outils/essais/banc-essai.py 500` rejoue 500 sujets avec un élève imaginaire (barème, tolérances, décisions, cause lisible dans les mesures).
 - « Mes compétences » : chaque compétence s'ouvre sur ce qui la travaille, le plus fragile d'abord, avec les boutons Fiche, Série ou Refaire ; en haut, trois activités « par quoi commencer ». En Terminale, les séries du bac, les fiches et le banc d'essai comptent enfin (avant, seulement les questions de cours) : `SIP.COMP_NOTIONS` dans `contenu/competences.js`.
 - La règle est la même pour l'élève et pour la grille de l'espace prof (`SIP.bilanComp`) : chaque activité compte une fois, avec sa meilleure note. Refaire une série ne peut que faire monter.
+
+**QCM : la bonne réponse ne se devine plus à sa longueur (22 décembre 2026)**
+
+- 200 questions de cours de Première, Terminale et Seconde réécrites, plus une quarantaine dans « Observe et réponds » et « Vérifie que tu as compris » : la bonne réponse était souvent la plus longue, avec sa justification. Les quatre choix ont maintenant à peu près la même longueur, les réponses fausses correspondent à de vraies erreurs d'élèves, et la justification est passée dans la correction.
+- Pour écrire une nouvelle question : jamais de « car… » ni de parenthèse dans la seule bonne réponse. Mettre l'explication dans `explication`.
+- Seconde : « C'est à cause de le stabilisateur » corrigé ; Terminale : une correction parlait de « la deuxième proposition » alors que les choix sont mélangés.
