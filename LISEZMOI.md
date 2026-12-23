@@ -1403,3 +1403,10 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Page « Les cours » : le prochain DS en premier, les DS passés à la fin, comme pour les fiches.
 - Tableau de bord de Terminale : « Revoir le DS d'avant » passe dans la petite colonne. Les deux colonnes ont la même hauteur, la page est plus courte.
 - Cours au téléphone : deux formules dans le même cadre se mettent l'une sous l'autre sans se couper (`F` dans `cours-bac.js` : les séparer par ` &nbsp;&nbsp;·&nbsp;&nbsp; `), et les tableaux de quatre colonnes ou plus tiennent dans l'écran.
+
+**Terminale : les cours des DS 11 à 14, et la projection en classe (22 décembre 2026, soir)**
+
+- `contenu/cours-ds11.js` : « Les liaisons : ce qui bouge, ce qui est tenu » et « Fluides : appuyer, porter, freiner » (17 écrans chacun). `contenu/cours-ds12.js` : « Circuits : le courant se partage, la tension se répartit » (17). `contenu/cours-ds13.js` : « Diagrammes d'états : une seule case allumée » (16). `contenu/cours-ds14.js` : « Soleil, vent, hydrogène : produire sur place » (16). 77 dessins.
+- Les 14 DS de l'année ont maintenant, pour chaque notion, un cours, une fiche et une série. Restent sans cours les notions hors DS (optique, logique, convertisseurs, RDM, thermique, électricité, fluides de spécialité, conception, développement durable).
+- Les symboles des liaisons du cours sont ceux des séries (`entrainements/bac/liaisons-fluides.js`) : même perspective, pièce 1 en noir, pièce 2 en couleur. Changer les deux ensemble.
+- **Projection (`#/cours/<notion>/projeter`)** : chaque écran tient dans la hauteur du vidéoprojecteur, réponse comprise. Ce qui dépasse est réduit un peu (jamais sous 72 %), ou la question « Cherche avec moi » passe à droite du cours quand le texte reste alors plus grand (`ajuster` dans `assets/app.js`, classe `large` dans `assets/style.css`). Vérifié sur les 32 cours en 1366 × 768 et en 1024 × 768 : plus rien à faire défiler, sauf « Translation ou rotation ? » (cinématique).
