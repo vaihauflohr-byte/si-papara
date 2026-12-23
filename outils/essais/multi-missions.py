@@ -1,9 +1,10 @@
 # Contrôle des missions du modèle multiphysique : python3 outils/essais/multi-missions.py [nombre de tirages]
-#   (le site doit être servi : python3 -m http.server 8766 --bind 127.0.0.1)
 # 1. Pour chaque tirage : les réponses attendues sont des nombres, le modèle juste passe la vérification, le modèle de départ ne la passe pas, le total fait 20.
 # 2. Un élève imaginaire joue chaque mission : tout juste (20), puis une erreur avant chaque bonne réponse (10), puis deux erreurs partout (0) : on arrive toujours au bout.
 import asyncio, sys, json
 from playwright.async_api import async_playwright
+import commun
+commun.servir()          # le site est servi le temps de l'essai
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 25
 CONF = "window.SIP_CONFIG = { supabaseUrl: '', supabaseAnonKey: '', etablissement: 'LPO Papara', dureeCycleJours: 60, questionsRevisionHebdo: 10 };"
 JS1 = """(N) => { const MP = SIP.MP, E = MP.E, BE = SIP.BE, R = []; for (const m of MP.MISSIONS) { const err = {}, note = (k) => (err[k] = (err[k] || 0) + 1), pts = m.etapes.reduce((a, e) => a + e.q.reduce((b, q) => b + q.pts, 0), 0); if (pts !== 20) note('total ' + pts); let ex = '';

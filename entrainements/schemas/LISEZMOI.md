@@ -1904,7 +1904,8 @@ d'un quart de seconde.
 
 | Clé | Contenu |
 |---|---|
-| `schemas:libre` | « Mon schéma », gardé à chaque modification |
+| `schemas:libre:<nom>` | « Mon schéma », gardé à chaque modification (avant le 23 décembre 2026 : `schemas:libre`, commun à tout le navigateur ; `lireMien` le relit la première fois) |
+| `schemas:libre-exemple:<nom>` | l'exemple d'où vient cette feuille, pour garder son explication sous les yeux |
 | `schemas:defi:<nom>:<défi>` | le schéma de l'élève pour chaque défi |
 | `schemas:progres:<nom>` | les défis réussis (lu aussi par le tableau de bord du site), avec les essais ratés et l'indice |
 | `schemas:defistats:<nom>` | pour chaque défi pas encore réussi : essais ratés, indice ouvert, début |
@@ -1912,8 +1913,8 @@ d'un quart de seconde.
 | `schemas:nbdefis` | nombre de défis (pour « n / 48 » sur le tableau de bord ; avant la première ouverture de l'atelier, le tableau de bord compte 48, depuis le 4 décembre) |
 | `schemas:parcours` | les parcours de défis et leurs identifiants (`[[id, [défis…]], …]`) : le tableau de bord compte les défis « Projets BTS » réussis (tuile « Schémas des projets », sous U61 · U62) |
 | `schemas:nbdep` | nombre de dépannages (tuile « Trouver la panne », sous U51) |
-| `schemas:copies` | « Mes schémas » (30 copies au plus ; une copie est faite automatiquement avant d'ouvrir un exemple ou un fichier) |
-| `schemas:dernier` | ce qui était ouvert (schéma libre ou défi), pour y revenir |
+| `schemas:copies:<nom>` | « Mes schémas » : ceux que l'élève enregistre (jamais effacés à sa place) et douze copies automatiques au plus |
+| `schemas:dernier:<nom>` | ce qui était ouvert (schéma libre ou défi), pour y revenir |
 | `schemas:folio` | le repérage du folio est affiché (`true`) ou non |
 | `schemas:dimex:<nom>:<exercice>` | un exercice de câbles : réponses, premières réponses, calculs vus, fin, note, envoi |
 | `schemas:dims:<nom>` | les exercices de câbles terminés et leur note (cartes de la fenêtre « Défis ») |
@@ -2349,6 +2350,17 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
 
 **Le message sur la feuille** (`majAlerte` dans `editeur.js`, `#sc-alerte`) : l'erreur la plus grave de `etat().messages` (à défaut, l'alerte), affichée si elle dure plus de 330 ms. Masquée par sa croix, elle revient si le message change, ou si on remplace un fusible ou réarme un relais et que le défaut est toujours là. Toujours vide en dépannage et en mise en service : le message dirait la réponse. `carteExemple` : l'explication d'un exemple, tant que `doc.exemple` est là.
 
+**Le schéma de l'élève ne se perd plus** (`editeur.js`). Avant, l'atelier qui s'ouvrait sur un défi ou un dépannage enregistrait d'abord sa feuille encore vide : le schéma libre de l'élève était effacé, sans copie.
+
+- `pret` : rien n'est enregistré tant qu'aucun schéma n'est arrivé sur la feuille.
+- `proteger(neuf)`, appelé par `chargerSchema` : le schéma libre qui va être remplacé (exemple, lien, fichier, feuille neuve, schéma d'un élève ouvert par le professeur) passe dans « Mes schémas ». Un exemple qu'on n'a pas touché n'est pas copié. Tout ce qui pose un schéma sur la feuille doit passer par `chargerSchema`.
+- `ajouterCopie` : douze copies automatiques au plus ; un schéma enregistré par l'élève n'est jamais effacé pour faire de la place (avant, le trente et unième effaçait le premier).
+- Navigateur plein : les copies automatiques partent d'abord, puis un message le dit.
+- Deux onglets ouverts sur l'atelier : `ecrit` dit ce que cet onglet a enregistré en dernier ; si la mémoire a changé depuis, le schéma de l'autre onglet est gardé, et fermer un vieil onglet n'écrit rien (`rienDeNeuf`).
+- Sur un ordinateur de la salle, chaque élève connecté retrouve sa feuille et ses schémas.
+
+L'atelier multiphysique a la même protection (`proteger` dans `multi/editeur.js`). Contrôle : `python3 outils/essais/memoire.py`.
+
 **Petits écrans** (`editeur.js`)
 
 - `bulleLecture` : la question, la réponse et « Question suivante » dans la bulle, au-dessus de la feuille ; le panneau du bas ne s'ouvre qu'à la fin, pour la note.
@@ -2361,4 +2373,5 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
 - `python3 outils/essais/schemas-dessins.py` : les étiquettes des 106 feuilles, 600 GRAFCET au hasard (rien ne se touche, et chaque transition relue en suivant les traits relie les bonnes étapes), 48 états forcés des machines en grand. `feuilles`, `grafcet` ou `machines` pour une seule partie.
 - `python3 outils/essais/singe.py programme exemple=tri-surveille 3 900` : un « singe » qui clique et tape au hasard, dans la fenêtre du programme ou sur n'importe quelle page du site ; il donne les derniers gestes avant une erreur.
 - `python3 outils/essais/barres.py` : les barres de défilement de Windows, que les navigateurs des essais cachent d'habitude (elles prennent 15 pixels) ; il dit où une barre horizontale naît pour rien.
+- `python3 outils/essais/memoire.py` : un « singe » remplit les pages d'une classe, puis chaque page est rouverte sans rien toucher ; il dit quel rangement du navigateur a disparu ou s'est vidé.
 - Les solutions des défis d'automate ne sont pas dans ce dossier : il est public.

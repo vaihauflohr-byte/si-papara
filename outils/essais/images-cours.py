@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Contrôle des dessins des questions : chaque question d'une classe, avec ses variantes, affichée dans un vrai navigateur.
 
-    python3 -m http.server 8766 --bind 127.0.0.1      (dans le dossier du site, une autre fenêtre)
     python3 outils/essais/images-cours.py [TSI, 2SI, 1SI, BTS1 ou BTS2] [jour ou nuit] [dossier des planches] [un bout du nom d'une série]
 
     python3 outils/essais/images-cours.py TSI nuit planches hacheur
@@ -12,6 +11,8 @@ correspondent plus à aucune entrée de contenu/illus-tsi.js. Avec un dossier : 
 """
 import asyncio, os, sys
 from playwright.async_api import async_playwright
+import commun
+commun.servir()          # le site est servi le temps de l'essai
 
 CLASSE = sys.argv[1] if len(sys.argv) > 1 else "TSI"
 CLASSE = {"BTS1": "BTS1-STI", "BTS2": "BTS2-STI"}.get(CLASSE, CLASSE)          # le nom de la classe dans le site

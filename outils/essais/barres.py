@@ -34,4 +34,4 @@ async def main():
     print(f"{len(L)} pages, {len(TAILLES)} tailles : {ko} barre(s) de trop"); raise SystemExit(1 if ko else 0)
 
 
-asyncio.run(main())
+if __name__ == "__main__": asyncio.run(main())

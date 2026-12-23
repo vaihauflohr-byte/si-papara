@@ -1,10 +1,11 @@
 # Contrôle de « À toi de tracer » (entrainements/tracer.html) : 300 tirages de chaque dessin.
-#   python3 -m http.server 8766 --bind 127.0.0.1      (à la racine du site, dans un autre terminal)
 #   python3 outils/essais/tracer.py
 # Pour chaque tirage : le corrigé est jugé juste ; le mauvais point, la direction à 20° près, le sens contraire et la mauvaise longueur sont refusés ;
 # les flèches du corrigé restent dans le dessin ; les forces du corrigé ont une somme nulle.
 import asyncio
 from playwright.async_api import async_playwright
+import commun
+commun.servir()          # le site est servi le temps de l'essai
 CONF = "window.SIP_CONFIG = { supabaseUrl: '', supabaseAnonKey: '', etablissement: 'LPO Papara', dureeCycleJours: 60, questionsRevisionHebdo: 10 };"
 JS = """() => { const T = SIP.TR, R = [], rad = (a) => a * Math.PI / 180; let n = 0;
   for (const F of T.figures) { const err = {}, note = (k) => (err[k] = (err[k] || 0) + 1);

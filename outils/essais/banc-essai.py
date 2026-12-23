@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Contrôle du banc d'essai (entrainements/banc-essai.html) : des centaines de sujets rejoués dans un vrai navigateur.
 
-    python3 -m http.server 8766 --bind 127.0.0.1      (dans le dossier du site, une autre fenêtre)
     python3 outils/essais/banc-essai.py [nombre de sujets] [adresse]
 
 Pour chaque sujet : un élève imaginaire mesure (bruit et temps de réaction compris), puis répond juste, puis faux.
@@ -10,6 +9,8 @@ que les textes n'ont pas de trou (NaN, undefined), et que chaque cause se lit bi
 """
 import asyncio, sys
 from playwright.async_api import async_playwright
+import commun
+commun.servir()          # le site est servi le temps de l'essai
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 400
 URL = sys.argv[2] if len(sys.argv) > 2 else "http://127.0.0.1:8766/entrainements/banc-essai.html"

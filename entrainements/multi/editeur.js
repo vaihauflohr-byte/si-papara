@@ -56,8 +56,19 @@ MP.propre = function (M) {
   R.liens = (Array.isArray(M.liens) ? M.liens : []).map((l) => { const x = Array.isArray(l) && l.length === 2 && port(l[0]), y = x && port(l[1]); if (!y || x.d !== y.d || x.k === y.k) return null; const c = [x.k, y.k].sort().join(">"); if (a(vus, c)) return null; vus[c] = 1; return [x.k, y.k]; }).filter(Boolean);
   return R;
 };
+/* La feuille en cours va être remplacée (modèle tout prêt, lien, fichier, feuille neuve) : si l'élève y a travaillé, elle passe d'abord dans
+   « Mes modèles ». Un modèle tout prêt qu'on n'a pas changé n'est pas copié. Huit copies automatiques au plus ; jamais un modèle qu'il a enregistré lui-même. */
+const enTexte = (M) => { const x = Object.assign(vide(), MP.propre(M)); return JSON.stringify([x.comps, x.liens]); };
+function proteger(neuf) {
+  const d = MP.memoire(), c = d.cours && d.cours.M; if (!c || !MP.propre(c).comps.length) return false;
+  const j = enTexte(c); if (j === enTexte(neuf) || (MP.MODELES || []).some((m) => enTexte(m.M) === j)) return false;
+  const L = Array.isArray(d.modeles) ? d.modeles : []; if (L.some((m) => enTexte(m.M) === j)) return true;
+  L.unshift({ t: Date.now(), auto: 1, M: Object.assign({}, c, { titre: ((c.titre || "Mon modèle").replace(/ \(copie automatique\)$/, "") + " (copie automatique)").slice(0, 70) }), traces: d.cours.traces });
+  for (const m of L.filter((x) => x.auto).slice(8)) L.splice(L.indexOf(m), 1);
+  d.modeles = L; return MP.memoriser(d);
+}
 MP.poserModele = function (M, o) {
-  o = o || {}; const T = o.traces || (M && M.traces) || []; E.M = Object.assign(vide(), MP.propre(M)); E.sel = null; E.R = null; E.j = null; E.avant = null; E.traces = (Array.isArray(T) ? T : []).filter((t) => t && /^(?:[efps]:\w+\.\w+>\w+\.\w+|niv:\w+\.\w+|mes:\w+:\d+)$/.test(t.k)).map((t) => copie(t)); E.hist = []; E.fut = []; E.rempli = 0;
+  o = o || {}; E.garde = !E.mission && !o.calque && proteger(M); const T = o.traces || (M && M.traces) || []; E.M = Object.assign(vide(), MP.propre(M)); E.sel = null; E.R = null; E.j = null; E.avant = null; E.traces = (Array.isArray(T) ? T : []).filter((t) => t && /^(?:[efps]:\w+\.\w+>\w+\.\w+|niv:\w+\.\w+|mes:\w+:\d+)$/.test(t.k)).map((t) => copie(t)); E.hist = []; E.fut = []; E.rempli = 0;
   if (MP.courbes) MP.courbes(); change({ sansCalcul: 1, calque: o.calque }); cadrer();
 };
 

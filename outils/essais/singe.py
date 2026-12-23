@@ -32,7 +32,7 @@ async def main():
     graine, n = N[0] if N else 1, N[1] if len(N) > 1 else 500; R = random.Random(graine); prog = A[0] == "programme"
     url = commun.URL + (f"entrainements/schemas.html#{A[1] if len(A) > 1 else 'exemple=api-ladder'}" if prog else A[0]); L, H = (390, 780) if mob else (1366, 800); commun.servir()
     async with async_playwright() as pw:
-        nav = await pw.chromium.launch(); g = await commun.page(nav, L=L, H=H, mobile=mob, niveau="BTS1-STI" if prog else A[1] if len(A) > 1 else "TSI"); J, vus = [], set(); g.on("dialog", lambda d: asyncio.ensure_future(d.dismiss()))
+        nav = await pw.chromium.launch(); g = await commun.page(nav, L=L, H=H, mobile=mob, niveau="BTS1-STI" if prog else A[1] if len(A) > 1 else "TSI"); J, vus = [], set(); g.on("dialog", lambda d: asyncio.ensure_future(d.accept() if d.type == "beforeunload" else d.dismiss()))
         async def ouvre():
             for _ in range(3):
                 try: await g.goto(commun.URL + "robots.txt", timeout=8000); rep = await g.goto(url, timeout=12000)
@@ -74,5 +74,6 @@ async def main():
         print(f"{' '.join(A)}, graine {graine} : {n} gestes, {len(vus)} erreur(s)"); await nav.close(); raise SystemExit(1 if vus else 0)
 
 
-if len(sys.argv) < 2: print(__doc__)
-else: asyncio.run(main())
+if __name__ == "__main__":
+    if len(sys.argv) < 2: print(__doc__)
+    else: asyncio.run(main())

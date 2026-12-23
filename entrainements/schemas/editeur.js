@@ -23,8 +23,12 @@
   const QUI = session && session.nom ? String(session.nom) : "local";
   const FO = window.SchemasFolio || null;   // repérage du folio et nomenclature (folio.js)
   const DO = window.SchemasDossier || null;   // le dossier, comme un pro : page de garde, folios et cartouches, nomenclature (dossier.js)
-  const CLE = { sv: (id) => "schemas:service:" + QUI + ":" + id, svProgres: "schemas:services:" + QUI, folio: "schemas:folio", lec: (id) => "schemas:lecture:" + QUI + ":" + id, lecProgres: "schemas:lectures:" + QUI, libre: "schemas:libre", defi: (id) => "schemas:defi:" + QUI + ":" + id, progres: "schemas:progres:" + QUI, dep: (id) => "schemas:dep:" + QUI + ":" + id, depProgres: "schemas:depannage:" + QUI, prep: "schemas:prep:" + QUI, prepC: "schemas:prepc:" + QUI, cplt: "schemas:cplt:" + QUI, cpltCode: (id) => "schemas:cpltcode:" + id, defiStats: "schemas:defistats:" + QUI, envois: "schemas:envois:" + QUI, copies: "schemas:copies", dernier: "schemas:dernier", aide: "schemas:aide-vue",
+  const CLE = { sv: (id) => "schemas:service:" + QUI + ":" + id, svProgres: "schemas:services:" + QUI, folio: "schemas:folio", lec: (id) => "schemas:lecture:" + QUI + ":" + id, lecProgres: "schemas:lectures:" + QUI, libre: "schemas:libre:" + QUI, defi: (id) => "schemas:defi:" + QUI + ":" + id, progres: "schemas:progres:" + QUI, dep: (id) => "schemas:dep:" + QUI + ":" + id, depProgres: "schemas:depannage:" + QUI, prep: "schemas:prep:" + QUI, prepC: "schemas:prepc:" + QUI, cplt: "schemas:cplt:" + QUI, cpltCode: (id) => "schemas:cpltcode:" + id, defiStats: "schemas:defistats:" + QUI, envois: "schemas:envois:" + QUI, copies: "schemas:copies:" + QUI, libreEx: "schemas:libre-exemple:" + QUI, dernier: "schemas:dernier:" + QUI, aide: "schemas:aide-vue",
     dimEx: (id) => "schemas:dimex:" + QUI + ":" + id, dimProgres: "schemas:dims:" + QUI };
+
+  // sur un ordinateur de la salle, chacun retrouve sa feuille et ses schémas. La première fois : ce qu'il a fait sans être connecté, ou ce que l'atelier
+  // gardait avant le 23 décembre 2026, quand la feuille était commune à tout le navigateur (on le lit, on ne l'efface pas)
+  const lireMien = (k) => { const v = lire(k); if (v != null) return v; const b = k.slice(0, k.length - QUI.length); return (QUI !== "local" && lire(b + "local")) || lire(b.slice(0, -1)); };
 
   const DOIGT = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);   // écran tactile sans souris
   const svg = $("sc-svg"), monde = $("sc-monde"), fond = $("sc-fond"), grilleR = $("sc-grille"), pn = $("sc-panneau"), vueEl = $("sc-vue");
@@ -295,25 +299,68 @@
     if (histo[hpos] !== j) { histo.splice(hpos + 1); histo.push(j); if (histo.length > 150) histo.shift(); hpos = histo.length - 1; }
     sauverBientot(); rendre(); majPanneau(); majBoutons();
   }
-  function chargerSchema(s, garderVue) {
+  function chargerSchema(s, garderVue) {   // rend vrai si le schéma qui était sur la feuille libre est maintenant dans « Mes schémas »
+    const garde = doc.type === "libre" && proteger(s); pret = true;
     prep = null; compteId = null; if (outil === "panne") outil = "fleche";
     schema = s; sel.clear(); brouillon = null; geste = null; netEdit = null; resultatDefi = null; indiceVu = false; premiereReussite = null;
     if (doc.type !== "depannage" && doc.type !== "lecture") marques = [];
     histo = [JSON.stringify(schema)]; hpos = 0;
     if (!garderVue) ajusterVue();
     sauverBientot(); rendre(); majPanneau(); majBoutons();
+    return garde;
   }
   function annuler() { if (sim || hpos <= 0) return; const dm = schema.dim, ha = schema.armoire; hpos--; schema = JSON.parse(histo[hpos]); if (dm) schema.dim = dm; else delete schema.dim; if (ha) schema.armoire = ha; else delete schema.armoire; sel.clear(); brouillon = null; netEdit = null; sauverBientot(); rendre(); majPanneau(); majBoutons(); }
   function refaire() { if (sim || hpos >= histo.length - 1) return; const dm = schema.dim, ha = schema.armoire; hpos++; schema = JSON.parse(histo[hpos]); if (dm) schema.dim = dm; else delete schema.dim; if (ha) schema.armoire = ha; else delete schema.armoire; sel.clear(); netEdit = null; sauverBientot(); rendre(); majPanneau(); majBoutons(); }
   let tSauve = 0;
   function sauverBientot() { clearTimeout(tSauve); tSauve = setTimeout(sauver, 250); }
-  function sauver() { clearTimeout(tSauve); if (doc.type !== "depannage" && doc.type !== "lecture" && doc.type !== "service") garder(doc.type === "defi" ? CLE.defi(doc.defi) : CLE.libre, schema); garder(CLE.dernier, doc); directMarquer(); }
+  // pret : un schéma est arrivé sur la feuille. Avant (la page s'ouvre), elle est vide : l'enregistrer effacerait celle de l'élève.
+  // ecrit : ce que cet onglet a enregistré en dernier, et où ; si la mémoire a changé depuis, un autre onglet y a travaillé
+  let sansPlace = false, pret = false, ecrit = { k: "", j: "" };
+  const cleDoc = () => (doc.type === "defi" ? CLE.defi(doc.defi) : doc.type === "libre" ? CLE.libre : "");
+  const rienDeNeuf = () => !pret || (ecrit.k !== "" && ecrit.k === cleDoc() && ecrit.j === JSON.stringify(schema));
+  function sauver() {
+    clearTimeout(tSauve); if (!pret) return; let ok = true;
+    const k = cleDoc();
+    if (k) {
+      const libre = doc.type === "libre", j = JSON.stringify(schema);
+      if (libre && ecrit.k === k && localStorage.getItem(k) !== ecrit.j) proteger(schema);   // ouvert aussi dans un autre onglet : son schéma passe dans « Mes schémas »
+      ok = garder(k, schema) || (allegerCopies() && garder(k, schema)); ecrit = ok ? { k, j } : { k: "", j: "" };
+      if (libre) garder(CLE.libreEx, doc.exemple || "");
+    }
+    garder(CLE.dernier, doc); directMarquer();
+    if (ok) sansPlace = false;
+    else if (!sansPlace && schema.pieces.length) { sansPlace = true; bulle("Ce navigateur n'a plus de place : ton schéma n'est plus gardé tout seul. Exporte-le (<b>Fichier</b>, « Exporter le fichier »), ou supprime d'anciens schémas dans « Mes schémas ».", 12000); }
+  }
+  /* la feuille libre : une seule, gardée toute seule dans ce navigateur. Quand un autre schéma prend sa place (exemple, lien, fichier, feuille
+     neuve), celui qui y était passe d'abord dans « Mes schémas ». Un exemple qu'on n'a pas touché n'est pas copié. */
+  const enTexte = (o) => { try { return JSON.stringify(M.valider(o)); } catch (e) { return ""; } };
+  const estAuto = (c) => !!c.auto || / \((copie automatique|gardé)\)$/.test(c.nom || "");
+  function proteger(neuf) {
+    const a = lireMien(CLE.libre), j = a && Array.isArray(a.pieces) && a.pieces.length ? enTexte(a) : "";
+    if (!j || j === enTexte(neuf) || X.EXEMPLES.some((e) => enTexte(e.construire()) === j)) return false;
+    return ajouterCopie(JSON.parse(j), (a.titre || "Mon schéma") + " (copie automatique)", true);
+  }
+  function ajouterCopie(sc, nom, auto) {
+    const L = lireMien(CLE.copies) || [], j = enTexte(sc);
+    if (auto && L.some((c) => enTexte(c.schema) === j)) return true;
+    L.unshift(Object.assign({ id: Date.now(), nom, t: Date.now(), schema: JSON.parse(j) }, auto ? { auto: true } : null));
+    // douze copies automatiques au plus, la plus vieille part ; un schéma que l'élève a enregistré lui-même n'est jamais effacé pour faire de la place
+    for (const c of L.filter(estAuto).slice(12)) L.splice(L.indexOf(c), 1);
+    while (!garder(CLE.copies, L)) { const i = L.map(estAuto).lastIndexOf(true); if (i < 1) return false; L.splice(i, 1); }   // plus de place : les copies automatiques partent d'abord
+    return true;
+  }
+  function allegerCopies() { const L = lireMien(CLE.copies) || [], R = L.filter((c) => !estAuto(c)); return R.length < L.length && garder(CLE.copies, R); }
+  function retourLibre() {   // en quittant un défi, un dépannage, une lecture, une mise en service : la feuille libre comme on l'avait laissée
+    let l = null; const sv = lireMien(CLE.libre), ex = lireMien(CLE.libreEx); if (sv) { try { l = M.valider(sv); } catch (e) { l = null; } }
+    doc = { type: "libre" }; if (l && ex) doc.exemple = String(ex);
+    chargerSchema(l || M.nouveau());
+  }
   function quitterDoc() {   // avant d'ouvrir un autre schéma
     if (doc.type === "defi") { sauver(); doc = { type: "libre" }; cpltProf = null; }
     else if (doc.type === "depannage") { depEtat = null; marques = []; depProf = null; doc = { type: "libre" }; }
     else if (doc.type === "lecture") { lecEtat = null; marques = []; doc = { type: "libre" }; }
     else if (doc.type === "service") { svEtat = null; marques = []; megohm = false; doc = { type: "libre" }; }
-    else { copieAuto(); delete doc.exemple; }
+    else { sauver(); delete doc.exemple; }
   }
   // un exemple ouvert : ce qu'il fait et quoi actionner restent sous les yeux (avant, il fallait rouvrir la fenêtre des exemples)
   const exempleOuvert = () => (doc.type === "libre" && doc.exemple && schema.pieces.length ? X.EXEMPLES.find((e) => e.id === doc.exemple) || null : null);
@@ -1276,7 +1323,7 @@
     const D = depParId(id); if (!D) return;
     if (!D.prof) depProf = null;
     if (sim) arreterSim();
-    if (doc.type === "defi") sauver(); else if (doc.type === "libre") { sauver(); copieAuto(); }
+    if (doc.type === "defi" || doc.type === "libre") sauver();
     doc = { type: "depannage", dep: id };
     let e = null;
     if (!neuve) { const r = lire(CLE.dep(id)) || (D.prof ? reprendreLocal(id) : null); if (r && r.p) { try { e = { panne: JSON.parse(atob(r.p)), mesures: r.mesures || [], erreurs: r.erreurs || 0, trouve: !!r.trouve, repare: !!r.repare, debut: r.debut || Date.now(), fin: r.fin || null, abandon: !!r.abandon, designations: r.designations || [], envoi: r.envoi || "", fautes: r.fautes || 0, securite: r.securite || [] }; } catch (x) { e = null; } } }
@@ -1307,9 +1354,7 @@
   }
   function quitterDepannage() {
     if (sim) arreterSim();
-    depEtat = null; marques = []; depProf = null; doc = { type: "libre" };
-    let s = null; const sv = lire(CLE.libre); if (sv) { try { s = M.valider(sv); } catch (e) { s = null; } }
-    chargerSchema(s || M.nouveau());
+    depEtat = null; marques = []; depProf = null; retourLibre();
     if (history.replaceState) history.replaceState(null, "", location.pathname + location.search);
     sauver();
   }
@@ -1491,7 +1536,7 @@
   function ouvrirService(id, silencieux, neuve) {
     if (!SV || !SV.casDe(id)) return;
     if (sim) arreterSim();
-    if (doc.type === "defi") sauver(); else if (doc.type === "libre") { sauver(); copieAuto(); }
+    if (doc.type === "defi" || doc.type === "libre") sauver();
     depEtat = null; depProf = null; lecEtat = null;
     doc = { type: "service", service: id };
     svEtat = (!neuve && SV.relire(lire(CLE.sv(id)))) || SV.nouveau(id);
@@ -1506,9 +1551,7 @@
   }
   function quitterService() {
     if (sim) arreterSim();
-    svEtat = null; marques = []; megohm = false; doc = { type: "libre" };
-    let s = null; const sv = lire(CLE.libre); if (sv) { try { s = M.valider(sv); } catch (e) { s = null; } }
-    chargerSchema(s || M.nouveau());
+    svEtat = null; marques = []; megohm = false; retourLibre();
     if (history.replaceState) history.replaceState(null, "", location.pathname + location.search);
     sauver();
   }
@@ -1911,7 +1954,7 @@
   function ouvrirLecture(id, silencieux) {
     const L = lectureParId(id); if (!L) return;
     if (sim) arreterSim();
-    if (doc.type === "defi") sauver(); else if (doc.type === "libre") { sauver(); copieAuto(); } else if (doc.type === "depannage") { depEtat = null; depProf = null; }
+    if (doc.type === "defi" || doc.type === "libre") sauver(); else if (doc.type === "depannage") { depEtat = null; depProf = null; }
     doc = { type: "lecture", lecture: id };
     const r = lire(CLE.lec(id));
     lecEtat = r && !r.fini && r.n === L.questions.length ? r : { n: L.questions.length, k: 0, essais: 0, points: 0, reponses: [], clics: [], attente: null, fini: false, debut: Date.now(), fin: null, envoi: "" };
@@ -1925,9 +1968,7 @@
   }
   function quitterLecture() {
     if (sim) arreterSim();
-    lecEtat = null; marques = []; doc = { type: "libre" };
-    let s = null; const sv = lire(CLE.libre); if (sv) { try { s = M.valider(sv); } catch (e) { s = null; } }
-    chargerSchema(s || M.nouveau());
+    lecEtat = null; marques = []; retourLibre();
     if (history.replaceState) history.replaceState(null, "", location.pathname + location.search);
     garder(CLE.dernier, doc);
   }
@@ -3648,9 +3689,7 @@
   }
   function quitterDefi() {
     if (sim) arreterSim();
-    sauver(); doc = { type: "libre" }; cpltProf = null;
-    let s = null; const sv = lire(CLE.libre); if (sv) { try { s = M.valider(sv); } catch (e) { s = null; } }
-    chargerSchema(s || M.nouveau());
+    sauver(); cpltProf = null; retourLibre();
     if (history.replaceState) history.replaceState(null, "", location.pathname + location.search);
     sauver();
   }
@@ -3667,13 +3706,6 @@
     const net = M.netlist(s), b = M.bornesDe(s);
     const x0 = b[0] * G - 46, y0 = b[1] * G - 26, w = (b[2] - b[0]) * G + 80, hh = (b[3] - b[1]) * G + 52;
     return `<svg viewBox="${x0} ${y0} ${w} ${hh}" style="width:100%;height:${h ? h + "px" : "100%"}" aria-hidden="true">${svgSchema(s, net, null, {})}</svg>`;
-  }
-  function copieAuto() {
-    if (doc.type !== "libre" || !schema.pieces.length) return;
-    const L = lire(CLE.copies) || [], j = JSON.stringify(schema);
-    if (L.some((c) => JSON.stringify(c.schema) === j)) return;
-    L.unshift({ id: Date.now(), nom: (schema.titre || "Mon schéma") + " (copie automatique)", t: Date.now(), schema: M.cloner(schema) });
-    garder(CLE.copies, L.slice(0, 30));
   }
   function ouvrirExemple(id) {
     const E = X.EXEMPLES.find((e) => e.id === id); if (!E) return;
@@ -3741,7 +3773,7 @@
     ouvrirDialogue("d-defis");
   }
   function ouvrirFichier() {
-    const L = lire(CLE.copies) || [];
+    const L = lireMien(CLE.copies) || [];
     $("d-fichier-c").innerHTML = `<div class="menu-l">
         <button type="button" data-f="nouveau"><span><b>Nouveau schéma</b><small>Une feuille vide (ton schéma actuel est gardé dans « Mes schémas »)</small></span></button>
         <button type="button" data-f="json"><span><b>Exporter le fichier (.json)</b><small>Pour le garder, l'envoyer au professeur ou le rouvrir sur un autre appareil</small></span></button>
@@ -3766,8 +3798,8 @@
       <ul class="copies">${L.map((c, i) => `<li><span><b>${esc(c.nom)}</b><small>${new Date(c.t).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })} · ${c.schema.pieces.length} symboles</small></span><button class="btn sec" type="button" data-o="${i}">Ouvrir</button><button class="btn sec" type="button" data-x="${i}" aria-label="Supprimer la copie">×</button></li>`).join("") || `<li class="discret">Aucune copie pour l'instant.</li>`}</ul>`;
     const C = $("d-fichier-c");
     for (const b of C.querySelectorAll("[data-f]")) b.onclick = () => actionFichier(b.dataset.f);
-    for (const b of C.querySelectorAll("[data-o]")) b.onclick = () => { const c = (lire(CLE.copies) || [])[+b.dataset.o]; if (!c) return; if (sim) arreterSim(); quitterDoc(); try { chargerSchema(M.valider(c.schema)); } catch (e) { toast(e.message); } fermerDialogues(); };
-    for (const b of C.querySelectorAll("[data-x]")) b.onclick = () => { const L2 = lire(CLE.copies) || []; L2.splice(+b.dataset.x, 1); garder(CLE.copies, L2); ouvrirFichier(); };
+    for (const b of C.querySelectorAll("[data-o]")) b.onclick = () => { const c = (lireMien(CLE.copies) || [])[+b.dataset.o]; if (!c) return; if (sim) arreterSim(); quitterDoc(); try { chargerSchema(M.valider(c.schema)); } catch (e) { toast(e.message); } fermerDialogues(); };
+    for (const b of C.querySelectorAll("[data-x]")) b.onclick = () => { const L2 = lireMien(CLE.copies) || []; L2.splice(+b.dataset.x, 1); garder(CLE.copies, L2); ouvrirFichier(); };
     if (session && $("cp-garder")) {
       $("cp-garder").onclick = () => garderSurCompte(false);
       $("cp-envoi-o").onclick = () => { const z = $("cp-envoi"); z.hidden = !z.hidden; if (!z.hidden) $("cp-msg").focus(); };
@@ -3835,11 +3867,9 @@
     if (!o || !o.schema || !(Date.now() - (o.t || 0) < 600000)) return false;
     let s = null; try { s = M.valider(o.schema); } catch (e) { s = null; }
     if (!s) return false;
-    const sv = lire(CLE.libre);   // le schéma en cours du professeur reste dans « Mes schémas »
-    if (sv && Array.isArray(sv.pieces) && sv.pieces.length) { const L = lire(CLE.copies) || []; if (!L.some((c) => JSON.stringify(c.schema) === JSON.stringify(sv))) { L.unshift({ id: Date.now(), nom: (sv.titre || "Mon schéma") + " (gardé)", t: Date.now(), schema: sv }); garder(CLE.copies, L.slice(0, 30)); } }
-    doc = { type: "libre" }; chargerSchema(s);
+    doc = { type: "libre" }; const garde = chargerSchema(s);   // le schéma en cours du professeur passe dans « Mes schémas »
     if (history.replaceState) history.replaceState(null, "", location.pathname + location.search);
-    setTimeout(() => bulle(`Schéma envoyé par <b>${esc(o.de || "un élève")}</b> : « ${esc(o.nom || s.titre || "")} ». Ton schéma d'avant est dans Fichier → Mes schémas.`, 7000), 300);
+    setTimeout(() => bulle(`Schéma envoyé par <b>${esc(o.de || "un élève")}</b> : « ${esc(o.nom || s.titre || "")} ».${garde ? " Ton schéma d'avant est dans Fichier → Mes schémas." : ""}`, 7000), 300);
     return true;
   }
   function ouvrirNomenclature() {
@@ -4622,7 +4652,7 @@
     if (f === "solaire") { ouvrirSolaire(); return; }
     if (f === "nouveau") { if (sim) arreterSim(); quitterDoc(); chargerSchema(M.nouveau()); fermerDialogues(); if (history.replaceState) history.replaceState(null, "", location.pathname); return; }
     if (f === "json") { telecharger(new Blob([JSON.stringify(schema, null, 1)], { type: "application/json" }), nomFichier() + ".json"); toast("Fichier exporté."); return; }
-    if (f === "copie") { const nom = ($("f-nom").value || schema.titre || "Mon schéma").trim().slice(0, 80); const L = lire(CLE.copies) || []; L.unshift({ id: Date.now(), nom, t: Date.now(), schema: M.cloner(schema) }); garder(CLE.copies, L.slice(0, 30)); toast("Copie enregistrée."); ouvrirFichier(); return; }
+    if (f === "copie") { const nom = ($("f-nom").value || schema.titre || "Mon schéma").trim().slice(0, 80); toast(ajouterCopie(schema, nom) ? "Copie enregistrée." : "Plus de place dans ce navigateur : supprime d'anciens schémas, ou exporte celui-ci en fichier."); ouvrirFichier(); return; }
     if (f === "svg") { const t = await svgExport(); telecharger(new Blob([t], { type: "image/svg+xml" }), nomFichier() + ".svg"); return; }
     if (f === "png") { try { const b = await pngExport(); telecharger(b, nomFichier() + ".png"); } catch (e) { toast("L'image n'a pas pu être faite."); } return; }
     if (f === "imprimer") { $("sc-impression").innerHTML = await svgExport(); fermerDialogues(); setTimeout(() => { window.print(); }, 80); }
@@ -4989,8 +5019,8 @@
     if (m && m[1] === "depannage" && depParId(m[2])) { ouvrirDepannage(m[2], true); return; }
     if (m && m[1] === "service" && SV && SV.casDe(m[2])) { ouvrirService(m[2], true); return; }
     if (m && m[1] === "lecture" && lectureParId(m[2])) { ouvrirLecture(m[2], true); return; }
-    if (m && m[1] === "exemple" && X.EXEMPLES.some((e) => e.id === m[2])) { const ex = X.EXEMPLES.find((e) => e.id === m[2]); doc = { type: "libre", exemple: m[2] }; chargerSchema(ex.construire()); if (ex.ouvert) setTimeout(() => bulle(esc(ex.ouvert), 8000), 300); return; }
-    const d = lire(CLE.dernier);
+    if (m && m[1] === "exemple" && X.EXEMPLES.some((e) => e.id === m[2])) { const ex = X.EXEMPLES.find((e) => e.id === m[2]); doc = { type: "libre", exemple: m[2] }; const garde = chargerSchema(ex.construire()); if (ex.ouvert || garde) setTimeout(() => bulle(`${esc(ex.ouvert || "")}${garde ? " Ton schéma d'avant est dans « Fichier », « Mes schémas »." : ""}`, 8000), 300); return; }
+    const d = lireMien(CLE.dernier);
     if (d && d.type === "defi" && defiParId(d.defi)) { ouvrirDefi(d.defi, true); return; }
     if (d && d.type === "depannage" && depParId(d.dep)) { ouvrirDepannage(d.dep, true); return; }
     if (d && d.type === "service" && SV && SV.casDe(d.service)) { ouvrirService(d.service, true); return; }
@@ -4999,13 +5029,9 @@
     if (d && d.type === "depannage" && /^prof-/.test(d.dep)) { const r = lire(CLE.dep(d.dep)) || lire("schemas:dep:local:" + d.dep); if (r && r.code) { ouvrirCodeProf(r.code, true).then((ok) => { if (!ok) departSans(); }); return; } }
     departSans();
   }
-  function departSans() {
-    let s = null; const sv = lire(CLE.libre), av = lire(CLE.dernier); if (sv) { try { s = M.valider(sv); } catch (e) { s = null; } }
-    doc = { type: "libre" }; if (s && av && av.type === "libre" && av.exemple) doc.exemple = String(av.exemple);
-    chargerSchema(s || M.nouveau());
-  }
+  function departSans() { retourLibre(); }
   window.addEventListener("hashchange", () => { if (location.hash === "#courbes" && CBK) { if (!$("d-courbes").open) ouvrirCourbes(); return; } const ms = /^#solaire(?:=([\w-]+))?$/.exec(location.hash); if (ms) { if (!$("d-solaire").open) ouvrirSolaire(ms[1]); return; } const mi = /^#icc(?:=([\w-]+))?$/.exec(location.hash); if (mi) { if (!$("d-icc").open) ouvrirIcc(mi[1]); return; } const mk = /^#cables(?:=([\w-]+))?$/.exec(location.hash); if (mk) { ouvrirDimLien(mk[1]); return; } const mp = /^#panne=([\w-]+)$/.exec(location.hash); if (mp) { if (!depProf || depProf.code !== mp[1]) ouvrirCodeProf(mp[1]); return; } const mc = /^#complet=([\w-]+)$/.exec(location.hash); if (mc) { if (!cpltProf || cpltProf.code !== mc[1]) ouvrirCodeCplt(mc[1]); return; } const m = /^#(defi|exemple|depannage|lecture|service)=([\w-]+)$/.exec(location.hash); if (m) { if (m[1] === "defi") ouvrirDefi(m[2]); else if (m[1] === "service") { if (doc.type !== "service" || doc.service !== m[2]) ouvrirService(m[2]); } else if (m[1] === "depannage") ouvrirDepannage(m[2]); else if (m[1] === "lecture") { if (doc.type !== "lecture" || doc.lecture !== m[2]) ouvrirLecture(m[2]); } else ouvrirExemple(m[2]); } });
-  window.addEventListener("beforeunload", () => { if (!sim) sauver(); });
+  window.addEventListener("beforeunload", () => { if (!sim && !rienDeNeuf()) sauver(); });   // rien de neuf : on n'écrit pas (un autre onglet a peut-être travaillé depuis)
   if (session) setTimeout(envoyerDefis, 2500);   // défis réussis avant de se connecter, ou hors ligne : ils partent maintenant
   depart();
   if (!DIRECT.arret) { setTimeout(() => planifierDirect(true), 1500); const dd = $("d-dim"); if (dd) dd.addEventListener("close", directMarquer); }

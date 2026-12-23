@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Contrôle des DS blancs (entrainements/ds-blanc.html) : des centaines de jeux de valeurs recalculés dans un vrai navigateur.
 
-    python3 -m http.server 8766 --bind 127.0.0.1      (dans le dossier du site, une autre fenêtre)
     python3 outils/essais/ds-blanc.py [sujet ou « tous »] [nombre de tirages] [dossier des captures]
 
     python3 outils/essais/ds-blanc.py ds06 300 captures
@@ -13,6 +12,8 @@ Avec un dossier de captures : le sujet et le corrigé, avec les valeurs du premi
 """
 import asyncio, os, sys
 from playwright.async_api import async_playwright
+import commun
+commun.servir()          # le site est servi le temps de l'essai
 
 QUI = sys.argv[1] if len(sys.argv) > 1 else "tous"
 N = int(sys.argv[2]) if len(sys.argv) > 2 else 300
