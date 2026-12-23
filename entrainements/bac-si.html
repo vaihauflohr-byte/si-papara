@@ -591,7 +591,7 @@ main.wrap{max-width:1160px;padding-block:20px 60px}
 .prep{gap:0;margin-top:8px}.prep li,.prep li.ok,.prep li.cur{border:0;background:none;box-shadow:none;border-radius:0;padding:0 0 18px;grid-template-columns:38px minmax(0,1fr) auto;gap:6px 14px;position:relative}.prep li.off{opacity:1}.prep li::before{content:"";position:absolute;left:18px;top:20px;bottom:-14px;border-left:2.5px solid var(--rule)}.prep li:last-child::before{display:none}.prep li.ok::before{border-color:var(--good)}
 .prep .pn{position:relative;z-index:1;width:38px;height:38px;font:700 1.15rem var(--f-disp);background:var(--paper-2);border:2px solid var(--rule)}.prep li.cur .pn{box-shadow:0 0 0 4px var(--accent-soft)}.prep li.ok .pn{color:var(--paper)}.prep .pn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .prep .pt b{font-size:1.05rem}.prep li.off .pt b{color:var(--ink-2);font-weight:500}.prep .pd{font-size:.9rem;color:var(--ink-2)}.btn.off{opacity:1;background:none;border:0;color:var(--ink-3);font-weight:500;font-size:.9rem;padding:0 4px;min-height:0}
-.eyebrow{font:500 .9rem/1.4 var(--f-body);color:var(--ink-2)}.dash .bl-in{grid-template-columns:minmax(0,1fr)}.card.week{margin-bottom:16px}.fiches{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.fiches .fine{margin:8px 0 0}
+.eyebrow{font:500 .9rem/1.4 var(--f-body);color:var(--ink-2)}.dash .bl-in{grid-template-columns:minmax(0,1fr)}.dash>.card{margin-bottom:0!important}.card.week{margin-bottom:16px}.fiches{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.fiches .fine{margin:8px 0 0}
 .band-h,.plan summary{border-bottom:0;padding-bottom:0}.band-h h2,.plan summary h2,.sec-h h2{font-size:1.6rem}.band-h p,.plan summary p{font-size:.95rem;color:var(--ink-2)}
 .row{border-radius:12px;padding:11px 16px;grid-template-columns:40px minmax(0,1.5fr) minmax(140px,1fr) auto}.row .rk{font:600 1.05rem var(--f-body);color:var(--ink-3)}.row .dm{font-size:.86rem;color:var(--ink-2)}.prob .t{height:9px;border-radius:99px}.prob .t i{border-radius:99px}.prob b{font-family:var(--f-body);font-variant-numeric:tabular-nums}
 .choix{border-radius:14px;padding:14px 18px;counter-reset:none}.choix .lbl{font:600 1rem var(--f-body);color:var(--ink)}.choix p{font-size:.92rem}.seg{border-radius:9px}.seg span{padding:.5rem 1rem;font-weight:500}
@@ -614,7 +614,9 @@ body.playing main.wrap{max-width:1160px}
 .row.im{grid-template-columns:92px minmax(0,1.5fr) minmax(140px,1fr) auto;padding:8px 14px 8px 9px}.row .vg-mini{border-radius:9px}.row.im .dm::before{display:none}
 .n-tete{display:grid;grid-template-columns:300px minmax(0,1fr);gap:6px 24px;align-items:center;margin:0 0 16px;overflow:hidden;background:var(--paper);border:1px solid var(--rule);border-radius:16px}
 .n-tete h1{font:700 2.1rem/1.05 var(--f-disp);margin:0 0 6px}.n-tete p{margin:0;color:var(--ink-2)}.n-tete>div{padding:16px 22px 16px 0}
-@media (max-width:760px){.row.im{grid-template-columns:78px minmax(0,1fr);align-items:start}.row.im .vg-mini{margin-top:3px}}
+.row .best i{font-style:normal}
+.rows .act .btn.primary{background:var(--paper);color:var(--accent);border-color:var(--rule)}.rows .act .btn.primary:hover{background:var(--accent-soft);border-color:var(--accent)}          /* 41 boutons pleins se faisaient concurrence : le bouton plein reste à ce qui compte aujourd'hui */
+@media (max-width:760px){.row.im{grid-template-columns:60px minmax(0,1fr) auto;gap:3px 12px;padding:8px 10px 9px 8px}.row.im .vg-mini{grid-row:1/3;align-self:center}.row.im .prob{grid-column:2;gap:8px;font-size:.84rem}.row.im .prob .t{height:7px}.row.im .act{grid-column:3;grid-row:1/3;min-width:0;flex-direction:column;align-items:stretch;justify-content:center;gap:3px;text-align:center}.row.im .act .btn{font-size:.9rem;padding:7px 10px;min-height:42px}.row.im .rs,.row.im .best i{display:none}.row.im .nm{line-height:1.22}.row.im .dm{font-size:.82rem}}
 @media (max-width:560px){.c-h{display:flow-root}.c-h>div{display:block}.c-h>div>*+*{margin-top:9px}.c-h .vg-tete{float:right;width:122px;margin:0 0 6px 12px}
 .seg.scope{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.seg.scope span{display:grid;place-content:center;height:100%;padding:.45rem .3rem;font-size:.86rem;line-height:1.3;text-align:center}.prep .btn.off{justify-content:flex-start}
 .nds{gap:9px}.nds li{display:grid;grid-template-columns:118px minmax(0,1fr)}.nds .vg-tete{display:grid;align-items:center;height:100%}.nds li>div{padding:10px 12px}
@@ -1792,10 +1794,10 @@ function home(){
     h+=`<section class="band"><div class="band-h"><h2>${b.t}</h2><p>${b.d}</p></div><div class="rows">`;
     rows.forEach(r=>{
       const M=keysOf(r.id).length?MODULES[r.id]:null, bo=M?bestOf(r.id):null, v=M?mastery(r.id):null, s=mState(v);
-      const act=M?`${bo!=null?`<span class="best">meilleure <b>${bo}/20</b></span>`:""}<button class="btn primary" type="button" data-n="${r.id}">${M.series.length>1?`${M.series.length} séries`:"S'entraîner"}</button>`:`<span class="soon">bientôt</span>`;
+      const act=M?`${bo!=null?`<span class="best"><i>meilleure </i><b>${bo}/20</b></span>`:""}<button class="btn primary" type="button" data-n="${r.id}">${M.series.length>1?`${M.series.length} séries`:"S'entraîner"}</button>`:`<span class="soon">bientôt</span>`;
       const im=vgM(r.id);
       h+=`<div class="row${M?"":" off"}${im?" im":""}" style="--dc:var(--c-${r.dom})">${im||`<span class="rk">${r.rank}</span>`}
-        <div><div class="nm">${esc(r.lab)}</div><div class="dm">${im?`n° ${r.rank} · `:""}${DOM[r.dom]}${M&&reserve(r.id)?` · ${reserve(r.id)} questions en réserve`:""}${M&&v!=null?`<span class="mb" data-s="${s}">${MLAB[s]} · ${pct(v)} · niv. ${curLevel(r.id)}</span>`:""}</div></div>
+        <div><div class="nm">${esc(r.lab)}</div><div class="dm">${im?`n° ${r.rank} · `:""}${DOM[r.dom]}${M&&reserve(r.id)?`<span class="rs"> · ${reserve(r.id)} questions en réserve</span>`:""}${M&&v!=null?`<span class="mb" data-s="${s}">${MLAB[s]} · ${pct(v)} · niv. ${curLevel(r.id)}</span>`:""}</div></div>
         <div class="prob" title="Probabilité d'apparition"><div class="t"><i style="width:${r.p}%"></i></div><b>${r.p} %</b></div>
         <div class="act">${act}</div></div>`;
     });
@@ -2215,12 +2217,12 @@ function blancCard(){
 }
 /* l'épreuve pratique : le banc d'essai (entrainements/banc-essai.html) */
 function bancCard(){
-  return `<section class="card blanc" aria-labelledby="bc-t"><div class="bl-in"><div>${carteTete("banc",`<h2 id="bc-t">Épreuve pratique</h2>
+  return `<div class="dash"><section class="card blanc" aria-labelledby="bc-t"><div class="bl-in"><div>${carteTete("banc",`<h2 id="bc-t">Épreuve pratique</h2>
     <p>Un quart de ta note de SI. Sur un banc dessiné, tu prépares tes essais, tu mesures, tu compares à la simulation et tu conclus.</p>`)}</div>
     <div class="bl-side"><div class="card-act"><a class="btn primary big" href="banc-essai.html">Ouvrir le banc d'essai</a></div></div></div></section>
   <section class="card blanc" aria-labelledby="tr-t"><div class="bl-in"><div>${carteTete("tracer",`<h2 id="tr-t">À toi de tracer</h2>
     <p>Forces, vitesses, accélérations : les flèches que le bac te demande de tracer sur le document réponse. Tu traces au doigt, le site vérifie.</p>`)}</div>
-    <div class="bl-side"><div class="card-act"><a class="btn primary big" href="tracer.html">Tracer</a></div></div></div></section>`;
+    <div class="bl-side"><div class="card-act"><a class="btn primary big" href="tracer.html">Tracer</a></div></div></div></section></div>`;
 }
 function stopBlanc(){ if(bl&&bl.timer) clearInterval(bl.timer); bl=null; }
 function startBlanc(lot){
