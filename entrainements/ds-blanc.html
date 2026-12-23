@@ -2414,6 +2414,13 @@ window.DSB_OUTILS = { esc, F, FRAC, L, T, multi, ground, wall, cote, wrapTxt, sv
 <script src="ds-blanc/ds01.js"></script>
 <script src="ds-blanc/ds06.js"></script>
 <script src="ds-blanc/ds07.js"></script>
+<script src="ds-blanc/ds08.js"></script>
+<script src="ds-blanc/ds09.js"></script>
+<script src="ds-blanc/ds10.js"></script>
+<script src="ds-blanc/ds11.js"></script>
+<script src="ds-blanc/ds12.js"></script>
+<script src="ds-blanc/ds13.js"></script>
+<script src="ds-blanc/ds14.js"></script>
 <script>window.DSB_FICHES = ["meca-actions", "meca-statique", "meca-frottement", "info-programmation", "info-codage", "meca-cinematique", "meca-transmission", "phy-newton", "ener-puissance", "ener-rendement", "phy-thermo", "ana-exigences", "ana-structure", "ener-stockage", "ener-moteur", "phy-energie-meca", "simu-modele", "ana-ecarts", "phy-mesure", "info-numerisation", "meca-rdm", "ener-thermique", "meca-liaisons", "phy-ondes", "info-transmission", "meca-dynamique", "phy-gravitation", "auto-schema-bloc", "auto-performances", "auto-correcteur", "ener-circuits", "ana-comportement", "meca-fluides", "ener-sources", "innov-conception", "dd-environnement", "ener-convertisseur", "phy-electricite", "phy-optique", "info-logique"];</script>
 <script>
 /* =====================================================================
@@ -3153,6 +3160,7 @@ ${avecDR(S) ? `          <li>Le <b>document réponse</b> se remplit à l'écran.
           ? `<b>Ta copie est corrigée.</b> Les résultats chiffrés${avecDR(S) ? " et le DR" : ""} sont notés par le site, tes rédactions par une IA à partir du corrigé. Lis chaque correction ; si l'IA n'a pas pu lire une réponse, coche toi-même ce qu'elle contient. Puis envoie ta note.`
           : `<b>À toi de finir la correction.</b> Pour chaque question, compare ta réponse rédigée au corrigé et coche les éléments du barème qui y sont vraiment. Les résultats chiffrés${avecDR(S) ? " et le DR" : ""} sont déjà notés par le site. Puis envoie ta note.`}</div></div>
       <div id="recap">${recapHTML(R, S)}</div>
+      <p class="discret">Les résultats du corrigé sont arrondis à 3 chiffres significatifs, mais chaque calcul continue avec la valeur gardée par la calculatrice. Un résultat très proche du nôtre est juste.</p>
       <div class="feuille corr">
         <h2 class="part">Présentation du système</h2><details class="enonce"><summary>Revoir la présentation et les documents</summary><div class="pres">${D.presentation}</div></details>
         ${parties}
