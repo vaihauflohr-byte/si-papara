@@ -1395,3 +1395,11 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Premier chargement de la Terminale : 322 Ko compressés au lieu de 651. Le tableau de bord ne reçoit plus que les titres des fiches et des cours (`contenu/index-bac.js`) ; les textes entiers et les dessins des séries arrivent derrière, ou tout de suite si on ouvre une fiche, un cours ou une série (paquets « fiche », « cours » et « serie TSI » de `assets/charger.js`). La Première passe de 263 à 217 Ko.
 - **Après une nouvelle fiche ou un nouveau cours : `node outils/index-bac.js`**, sinon le tableau de bord ne le connaît pas (`--verifier` dit si le sommaire est à jour).
 - Fractions : un peu d'air au-dessus et au-dessous (`.frac` dans `assets/style.css`), deux fractions l'une sous l'autre ne se touchent plus au téléphone.
+
+**Terminale : les cours des DS 09 et 10 (22 décembre 2026, soir)**
+
+- `contenu/cours-ds09.js` : « Démarrer, freiner : ce que doit fournir le moteur » (14 écrans) et « Satellites : tomber sans jamais toucher » (15). `contenu/cours-ds10.js` : « Stable, précis, rapide : lire une réponse » (12), « La boucle : mesurer pour corriger » (16) et « P, I, D : trois façons de corriger » (15).
+- Les courbes du DS 10 sont calculées, pas dessinées à la main : fonction `osc` (second ordre) pour la caméra et le drone, fonction `simu` (tapis de l'usine de jus : K = 0,25 (m/min)/V, τ = 0,60 s, retard du hacheur 0,12 s) pour les correcteurs. Le tableau des réglages de l'exemple corrigé vient de cette simulation : le refaire si on change une valeur.
+- Page « Les cours » : le prochain DS en premier, les DS passés à la fin, comme pour les fiches.
+- Tableau de bord de Terminale : « Revoir le DS d'avant » passe dans la petite colonne. Les deux colonnes ont la même hauteur, la page est plus courte.
+- Cours au téléphone : deux formules dans le même cadre se mettent l'une sous l'autre sans se couper (`F` dans `cours-bac.js` : les séparer par ` &nbsp;&nbsp;·&nbsp;&nbsp; `), et les tableaux de quatre colonnes ou plus tiennent dans l'écran.
