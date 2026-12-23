@@ -451,7 +451,7 @@
 
   /* ---------- compiler : relier les noms aux adresses, repérer les erreurs ---------- */
   const NOM_CASE = { no: "contact", nf: "contact", p: "front montant", n: "front descendant" };
-  function compiler(P0) {
+  function compiler(P0, ne, ns) {   // ne, ns : le nombre d'entrées et de sorties de l'automate, s'il est connu
     const P = validerProg(P0), inv = tableInverse(P.noms);
     const erreurs = [], alertes = [], fronts = new Set();
     const C = { P, inv, erreurs, alertes, fronts, ladder: [], grafcet: null, fbd: null, st: null, tm: [], cp: [], mots: new Set() };
@@ -662,7 +662,56 @@
       for (const e of etapes) if (!trans.some((t) => t.de.indexOf(e.n) >= 0) && G.etapes.length > 1) alertes.push({ ou: { e: G.etapes.findIndex((x) => x.n === e.n) }, texte: `L'étape ${e.n} n'a pas de transition après elle : une fois active, elle le reste.` });
       C.grafcet = { etapes, trans };
     }
+    jamais(C, ne, ns);
     return C;
+  }
+  /* Ce qui ne marchera jamais, sans être une faute d'écriture (décembre 2026) : une temporisation lue mais jamais lancée, un compteur
+     jamais compté, un bit ou une sortie lus mais jamais écrits (ils restent à 0), une adresse que cet automate n'a pas. */
+  function jamais(C, ne, ns) {
+    const P = C.P, g = P.lang === "grafcet", lus = new Map(), ecrits = new Set(), toutes = new Map();
+    const nomR = (a) => (P.noms[a] ? `${P.noms[a]} (${a})` : a);
+    const vu = (a, ou, prefixe) => { if (a && !toutes.has(a)) toutes.set(a, { ou, prefixe }); };
+    const lu = (a, ou, prefixe) => { if (!a) return; vu(a, ou, prefixe); if (!lus.has(a)) lus.set(a, { ou, prefixe }); };
+    const ecrit = (a, ou, prefixe) => { if (!a) return; vu(a, ou, prefixe); ecrits.add(a); };
+    if (P.lang === "ladder") C.ladder.forEach((R, r) => {   // un réseau sans sortie, une ligne oubliée à côté
+      const plein = R.lignes.map((li) => li.c.some((cs) => cs && cs.t !== "f")), x = `Réseau ${r + 1}`;
+      if (!plein.some(Boolean)) return;
+      if (!R.lignes.some((li) => li.s)) { C.alertes.push({ ou: { r, l: 0, c: COLS }, texte: `${x} : il n'a pas encore de sortie (la case de droite), il ne commande rien.` }); return; }
+      R.lignes.forEach((li, l) => { if (plein[l] && !li.s && !((R.liens[l - 1] || []).length || (R.liens[l] || []).length)) C.alertes.push({ ou: { r, l, c: 0 }, texte: `${x} : la ligne ${l + 1} n'est reliée à rien : ajoute une liaison verticale (le bouton +) pour qu'elle serve.` }); });
+    });
+    if (P.lang === "ladder") C.ladder.forEach((R, r) => R.lignes.forEach((li, l) => {
+      const x = `Réseau ${r + 1}`; li.c.forEach((cs, c) => { if (cs && cs.a) lu(cs.a, { r, l, c }, x); }); if (li.s && li.s.a && li.s.t !== "r") ecrit(li.s.a, { r, l, c: COLS }, x);
+    }));
+    else if (P.lang === "fbd") C.fbd.forEach((R, r) => {
+      if (!R) return; const x = `Réseau ${r + 1}`, voir = (b, ch) => { if (!b) return; const ou = { r, p: ch.join(".") }; if (b.t === "var" || b.t === "cmp") lu(b.a, ou, x); else { if (b.n != null && b.a) ecrit((b.t === "ctu" ? "%C" : "%TM") + b.n, ou, x); (b.a || []).forEach((y, i) => voir(y, ch.concat(i))); } };
+      voir(R.e, []); if (R.s && R.s.t !== "r") ecrit(R.s.a, { r, p: "s" }, x);
+    });
+    else if (P.lang === "st" && C.st) {
+      const voirE = (n, ligne) => { if (!n) return; if (n.k === "var") lu(n.a, { ligne }, `Ligne ${ligne}`); for (const y of [n.e, n.g, n.d]) if (y && typeof y === "object") voirE(y, ligne); };
+      const voir = (L) => L.forEach((n) => {
+        const x = `Ligne ${n.ligne}`;
+        if (n.k === "si") { n.br.forEach((b) => { voirE(b.c, b.ligne); voir(b.corps); }); if (n.sinon) voir(n.sinon); return; }
+        if (n.k === "aff") { voirE(n.e, n.ligne); ecrit(n.a, { ligne: n.ligne }, x); }
+        else if (n.k === "ctu") { voirE(n.cu, n.ligne); voirE(n.r, n.ligne); if (n.n >= 0) ecrit("%C" + n.n, { ligne: n.ligne }, x); }
+        else { voirE(n.e, n.ligne); if (n.n >= 0) ecrit("%TM" + n.n, { ligne: n.ligne }, x); }
+      });
+      voir(C.st.corps);
+    } else if (g) {
+      C.grafcet.trans.forEach((t, i) => parcourir(t.ast, (n) => { if (n.a) lu(n.a, { t: i }, `Transition ${i + 1}`); }));
+      C.grafcet.etapes.forEach((e, i) => e.actions.forEach((ac, j) => { const ou = { e: i, a: j }, x = `Étape ${e.n}`; if (ac.ok && ac.t !== "r") ecrit(ac.a, ou, x); if (ac.si) parcourir(ac.si, (n) => { if (n.a) lu(n.a, ou, x); }); }));
+    }
+    const taille = (a) => { const k = sorteAdr(a), n = numAdr(a), m = k === "I" ? ne : k === "Q" ? ns : 0; return m > 0 && n >= m ? (k === "I" ? "entrées, %I0.0 à %I0." : "sorties, %Q0.0 à %Q0.") + (m - 1) : ""; };
+    for (const [a, x] of toutes) { const t = taille(a); if (t) C.erreurs.push({ ou: x.ou, texte: `${x.prefixe} : ${nomR(a)} n'existe pas sur cet automate (il a ${sorteAdr(a) === "I" ? ne : ns} ${t}).` }); }
+    for (const [a, x] of lus) {
+      const k = sorteAdr(a), base = k === "CV" ? a.replace(/\.V$/, "") : a; if (ecrits.has(base) || taille(a)) continue; const dire = (t) => C.alertes.push({ ou: x.ou, texte: `${x.prefixe} : ${t}` });
+      if (k === "TM") dire(g ? `${nomR(a)} n'est jamais lancée dans un GRAFCET : une temporisation s'y écrit t/X2/3s (3 s après l'activation de l'étape 2).` : `${nomR(a)} n'est lancée par aucune TON ni TOF : elle reste à 0.`);
+      else if (k === "C" && !g) dire(`${nomR(a)} n'est compté par aucun CTU : il reste à 0.`);
+      else if (k === "CV") dire(g ? `aucune étape ne compte sur ${nomR(base)} (action + 1) : il reste à 0.` : `${nomR(base)} n'est compté par aucun CTU : il reste à 0.`);
+      else if (k === "M") dire(`le bit ${nomR(a)} n'est écrit nulle part : il reste à 0.`);
+      else if (k === "Q") dire(`la sortie ${nomR(a)} n'est commandée nulle part dans le programme : elle reste à 0.`);
+    }
+    // en GRAFCET, un compteur n'a pas de valeur à atteindre : %C0 tout seul n'est jamais vrai
+    if (g) for (const [a, x] of lus) if (sorteAdr(a) === "C") C.alertes.push({ ou: x.ou, texte: `${x.prefixe} : ${nomR(a)} tout seul n'est jamais vrai dans un GRAFCET : compare sa valeur, par exemple ${a}.V >= 5.` });
   }
 
   /* ---------- l'automate en marche ---------- */
@@ -670,7 +719,7 @@
   // un mot (%MW) : un entier signé de 16 bits ; l'automate de l'atelier sature au lieu de déborder, et perd la partie décimale
   const entier16 = (v) => { const x = Math.trunc(Number(v) || 0); return Math.max(-32768, Math.min(32767, x)); };
   function creerAutomate(prog, ne, ns) {   // ne, ns : le nombre d'entrées et de sorties (8 et 8 ; 12 entrées pour le module logique ; 16 et 12 pour le TSX 37)
-    const C = compiler(prog), nI = Math.max(1, Math.min(NE, ne || 8)), nQ = Math.max(1, Math.min(NS, ns || 8));
+    const nI = Math.max(1, Math.min(NE, ne || 8)), nQ = Math.max(1, Math.min(NS, ns || 8)), C = compiler(prog, nI, nQ);
     let t = 0, aq = 0, instable = false, fugaces = false;
     const I = new Array(nI).fill(false), Q = new Array(nQ).fill(false), M = new Array(NM).fill(false);
     const memoQ = new Array(nQ).fill(false), memoM = new Array(NM).fill(false);
@@ -855,7 +904,8 @@
       }
     }
     function cycleGrafcet() {
-      const G = C.grafcet;
+      const G = C.grafcet, debut = new Map();   // l'état au début du cycle : une étape (ou un compteur) qui change pendant ce cycle est un front au cycle d'après (↑X2)
+      for (const a of C.fronts) debut.set(a, !!lire(a));
       let it = 0;
       for (; it < 50; it++) {
         const fr = G.trans.filter((tr) => tr.ok && tr.de.every((n) => X.has(n)) && evalAst(tr.ast, it));
@@ -866,7 +916,7 @@
         for (const n of act) if (!X.has(n)) { X.add(n); depuis.set(n, t); activer(n); }
       }
       fugaces = it >= 50;
-      for (const a of C.fronts) memF.set(a, !!lire(a));
+      for (const [a, v] of debut) memF.set(a, v);
       const q = new Array(nQ).fill(false), m = new Array(NM).fill(false);
       let v = null;
       for (const e of G.etapes) {
@@ -958,7 +1008,7 @@
     return { demarrer, scan, prochain, etat, lire, ecrireMot, lireMot, erreurs: C.erreurs, alertes: C.alertes, compile: C };
   }
 
-  function analyser(prog) { const C = compiler(prog); return { erreurs: C.erreurs, alertes: C.alertes }; }
+  function analyser(prog, ne, ns) { const C = compiler(prog, ne, ns); return { erreurs: C.erreurs, alertes: C.alertes }; }
   const nomOu = (a, noms) => (noms && noms[a] ? noms[a] : a);
 
   const API = { NE, NS, NMW, COLS, LIGNES_MAX, canon, sorteAdr, numAdr, nomValide, tableInverse, resoudre, adresses,

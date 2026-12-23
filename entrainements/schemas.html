@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="../assets/theme.js"></script>
+<script src="../assets/typo.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Schéma simu · dessiner et simuler un schéma électrique</title>
 <meta name="description" content="Dessiner un schéma électrique (commande et puissance) avec les symboles normalisés, puis le simuler : contacteurs, relais, temporisations, moteurs, automate programmable (Ladder, GRAFCET, logigramme, texte structuré) et variateur de vitesse. Exemples et défis corrigés.">
@@ -40,6 +41,10 @@ body.sc-app{display:flex;flex-direction:column;height:100vh;height:100dvh;overfl
 .sc-b.simuler{min-width:96px;flex-direction:row;gap:7px;font-size:.95rem;font-weight:600;background:var(--good);color:#fff;border-color:var(--good);padding:0 14px;margin:0 4px}
 .sc-b.simuler svg{fill:currentColor;stroke:none}
 .sc-b.simuler:hover{filter:brightness(1.08)}
+/* « Simuler » reste toujours visible : sur une tablette ou un téléphone, la barre est plus large que l'écran et il partait à droite, hors de vue */
+.sc-b.simuler{position:sticky;right:4px;z-index:3;box-shadow:-12px 0 8px -2px var(--paper),14px 0 0 0 var(--paper)}
+@media (max-width:1260px){.sc-lien{order:9}}
+@media (max-width:420px){.sc-b.simuler{min-width:0;padding:0 11px;gap:5px;font-size:.9rem}}
 body.simu .sc-b.simuler{background:var(--bad);border-color:var(--bad)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sc-b.simuler{color:#0d1318}}
 :root[data-theme="dark"] .sc-b.simuler{color:#0d1318}
@@ -98,6 +103,7 @@ body.simu .sc-palette{opacity:.45;pointer-events:none}
 .sy .anneau-f{stroke:var(--rule);stroke-width:2.6;fill:var(--sc-feuille)}
 .sy .anneau{stroke:var(--accent);stroke-width:2.6;fill:none;stroke-linecap:butt}
 .sy-t{font-family:var(--f-mono);font-size:8.5px;fill:var(--ink-2);stroke:var(--sc-feuille);stroke-width:3px;paint-order:stroke;stroke-linejoin:round}
+.sy-t.nu{stroke:none}
 .sy-t.ref{font-family:var(--f-body);font-weight:600;font-size:11.5px;fill:var(--ink)}
 .sy-t.info{font-size:8.5px;fill:var(--ink-3)}
 .sy-t.pot{font-family:var(--f-mono);font-weight:600;font-size:10.5px;fill:var(--ink)}
@@ -288,6 +294,8 @@ button.lien{background:none;border:0;padding:0;margin:0;font:inherit;color:var(-
 .pn .btn{min-height:38px;padding:.35rem .8rem;font-size:.88rem}
 .pn-carte{border:1px solid var(--rule);border-radius:8px;padding:10px 12px;margin:0 0 12px;background:var(--paper-2)}
 .pn-defi{background:var(--accent-soft);border-radius:10px}
+.pn-consigne{appearance:none;font:inherit;font-size:.84rem;font-weight:600;border:0;background:none;color:var(--accent);padding:6px 0;margin:0;min-height:32px;cursor:pointer}
+.pn-consigne:hover{text-decoration:underline}
 .pn-defi .eyebrow{color:var(--accent)}
 .pn-defi h2{border:0;margin:2px 0 6px;padding:0}
 .pn-defi ul{margin:.3em 0;padding-left:1.2em;font-size:.9rem}
@@ -476,6 +484,8 @@ dialog.sc-d.sc-prog .d-corps{height:calc(100% - 66px);box-sizing:border-box;posi
 .pg-msg>div{background:var(--accent-soft);border-radius:10px;padding:7px 10px;margin-bottom:8px;font-size:.88rem}
 .pg-aide{background:var(--paper-2);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:.88rem}
 .pg-aide ul{margin:.3em 0;padding-left:1.2em}
+.pg-consigne{background:var(--accent-soft);border-color:transparent}.pg-consigne p{margin:.35em 0}
+.pg-vide{font-size:.88rem;color:var(--ink-2);margin:0 0 8px}
 .pg-noms{border:1px solid var(--rule);border-radius:8px;padding:8px 10px;margin-bottom:8px;background:var(--paper-2);max-height:340px;overflow:auto}
 .pg-t{border-collapse:collapse;width:100%;font-size:.86rem;margin-top:6px}
 .pg-t th{text-align:left;color:var(--ink-3);font-weight:600;font-size:.78rem;padding:3px 6px;position:sticky;top:-9px;background:var(--paper-2)}
@@ -610,7 +620,9 @@ svg.gf .gf-com{font-size:10.5px;font-style:italic;fill:var(--ink-3)}
 .gf-num{font-weight:700;font-size:.9rem}
 .gf-forms input[type=text],.gf-forms input[type=number],.gf-forms select{font:inherit;font-size:.88rem;padding:5px 7px;border:1px solid var(--rule);border-radius:6px;background:var(--paper);color:var(--ink);min-height:36px}
 .gf-n{width:64px}.gf-com{flex:1 1 140px}.gf-av,.gf-asi{flex:1 1 110px;font-family:var(--f-mono)}.gf-ax{width:72px}
+.gf-forms label{margin:0;font-weight:500}   /* les étiquettes du site ont une marge au-dessus : ici tout est sur une ligne */
 .gf-ini{font-size:.82rem;display:inline-flex;align-items:center;gap:3px}
+.gf-ini input{min-height:0;width:18px;height:18px;margin:0 3px 0 4px}
 .gf-x{appearance:none;font:inherit;border:1px solid var(--rule);background:var(--paper-2);color:var(--ink-2);border-radius:6px;min-width:34px;min-height:34px;cursor:pointer}
 .gf-plus{appearance:none;font:inherit;font-size:.8rem;margin-top:5px;border:1px dashed var(--rule);background:transparent;color:var(--accent);border-radius:6px;padding:4px 10px;cursor:pointer;min-height:32px}
 .gf-t{border:1px solid var(--rule);border-radius:9px;padding:5px 8px;margin-bottom:5px;background:var(--paper)}

@@ -17,7 +17,7 @@
   const BOB = new Set(["bobine", "relais", "tempo_travail", "tempo_repos", "telerupteur"]);
   const LIES = { contact_no: "no", contact_nf: "nf", contact_tno: "no", contact_tnf: "nf", contact_th_nf: "nf", contact_th_no: "no", poles: "poles" };
   const TERRAIN = new Set(["moteur", "moteur6", "moteur2v", "fdc_no", "fdc_nf", "capteur", "capteur3", "transmetteur", "sonde", "electrovanne", "frein", "chauffage", "panneaux", "irve", "pressostat", "flotteur", "thermostat", "bruleur", "luminaire", "prise", "baes", "compteur", "pompedos"]);
-  const PO = new Set(["chariot", "cuve", "tapis", "tri", "barriere", "montecharge", "station", "surpresseur", "four", "chaudiere", "injection", "silo", "spbe"]);
+  const PO = { has: (t) => (M.TYPES[t] || {}).cat === "po" };   // les machines : ni dans la nomenclature, ni dans les renvois
   const esc = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const nb = (x) => String(x).replace(".", ",");
   const tens = (id) => { const t = (M.TENSIONS || []).find((q) => q.id === id); return t ? t.nom : id || ""; };
@@ -70,7 +70,7 @@
       const k = net.fil[f.id]; if (k == null || !nom.has(k)) continue;
       let m = null;
       for (let i = 1; i < f.pts.length; i++) { const a = f.pts[i - 1], c = f.pts[i], L = Math.abs(c[0] - a[0]) + Math.abs(c[1] - a[1]); if (!m || L > m.L) m = { a, c, L }; }
-      if (m) fils.push({ fil: f.id, k, nom: nom.get(k), L: m.L, x: (m.a[0] + m.c[0]) / 2, y: (m.a[1] + m.c[1]) / 2, h: m.a[1] === m.c[1] });
+      if (m) fils.push({ fil: f.id, k, nom: nom.get(k), L: m.L, x: (m.a[0] + m.c[0]) / 2, y: (m.a[1] + m.c[1]) / 2, h: m.a[1] === m.c[1], pts: f.pts });
     }
     const etiquettes = fils.filter((e) => e.L >= 2);
     for (const k of new Set(fils.map((e) => e.k))) if (!etiquettes.some((e) => e.k === k)) etiquettes.push(fils.filter((e) => e.k === k).sort((a, z) => z.L - a.L)[0]);
@@ -127,7 +127,7 @@
         case "ssr": d = "Relais statique"; c = ["entrée 3-32 V continu", "sortie une phase, 230 V"]; break;
         case "chauffage": d = "Résistance chauffante"; c = [`${nb(P.puissance)} kW`, tens(P.tension)]; break;
         case "regulateur": d = "Régulateur de température PID"; c = [`consigne ${nb(P.sp)} °C`, `Xp ${nb(P.xp)} °C, Ti ${nb(P.ti)} s, Td ${nb(P.td)} s`, "230 V"]; break;
-        case "transmetteur": d = P.mesure === "niveau" ? "Transmetteur de niveau 4-20 mA" : "Transmetteur de pression 4-20 mA"; c = [P.mesure === "niveau" ? "0-100 %" : `0-${nb(P.etendue)} bar`, "2 fils, 24 V continu"]; break;
+        case "transmetteur": d = "Transmetteur de " + ({ niveau: "niveau", temperature: "température" }[P.mesure] || "pression") + " 4-20 mA"; c = [P.mesure === "niveau" ? "0-100 %" : P.mesure === "temperature" ? "−50 à +50 °C" : `0-${nb(P.etendue)} bar`, "2 fils, 24 V continu"]; break;
         case "frein": d = "Frein à manque de courant (moteur de levage)"; c = [tens(P.tension)]; break;
         case "moteur": d = "Moteur asynchrone triphasé"; c = [`${nb(P.puissance)} kW`]; break;
         case "condensateurs": d = "Batterie de condensateurs"; c = [`${nb(P.q)} kvar`, "400 V"]; break;
@@ -166,6 +166,7 @@
       else if (/^(pressostat|flotteur|thermostat)$/.test(tete.type)) contacts.unshift(...L.filter((pc) => pc.type === tete.type).map((pc) => `${num(pc)} (${M.nature(pc) === "nf" ? "NF" : "NO"})`));
       else if (/^(bp_no|bp_nf|arret_urgence|selecteur|interrupteur|fdc_no|fdc_nf|capteur)$/.test(tete.type)) contacts.unshift(`${num(tete)} (${M.nature(tete) === "nf" ? "NF" : "NO"})`);
       if (contacts.length) c.push("contacts " + contacts.join(", "));
+      const nomDe = String(P.nom || "").trim(); if (nomDe && nomDe.toLowerCase() !== d.toLowerCase() && !/^mesure$/.test(tete.type)) c.unshift("« " + nomDe + " »");   // la fonction écrite par le dessinateur : « marche », « réarmement »…
       if (roles[ref]) c.push(roles[ref].join(", "));
       nomenclature.push({ ref, designation: d, caracteristiques: c.filter(Boolean).join(" · "), colonnes: [...new Set(L.map((pc) => col(pc.x)))].sort((a, z) => a - z) });
     }
@@ -184,6 +185,69 @@
     return { x0, n, W, y0: vide ? 0 : b[1], col, nom, etiquettes, renvois, retours, retoursId, nomenclature, bornier };
   }
 
+  /* ---------- la place des étiquettes (23 décembre 2026) : à leur place habituelle si elle est libre, sinon juste à côté ----------
+     numéro de fil : au-dessus d'un fil horizontal, à gauche d'un fil vertical (les numéros de bornes sont à droite), en glissant le long
+     du fil ; s'il ne tient nulle part et que son équipotentielle est déjà numérotée ailleurs, il est omis ;
+     renvois : sous une bobine, à droite du fil qui en descend, sinon à côté de la bobine ; à droite d'un relais thermique, sinon sous
+     son réglage ; près de chaque contact, en haut à gauche, la colonne de sa bobine */
+  const memoPl = new WeakMap(), r1 = (x) => Math.round(x * 10) / 10;
+  function placer(s, A, G, rv, net) {
+    const SY = (typeof module === "object" && module.exports) ? require("./symboles.js") : g.SchemasSymboles;
+    const cle = rv === undefined ? "" : String(rv), memo = memoPl.get(A) || new Map(); memoPl.set(A, memo);
+    if (memo.has(cle)) return memo.get(cle);
+    const P = SY && SY.ranger ? SY.ranger(s, net || M.netlist(s)) : null, mis = [], T = [];
+    const gene = (b) => (P && P.gene ? P.gene(b) : 0) + mis.reduce((n, z) => n + (z[0] < b[2] + 0.8 && z[2] > b[0] - 0.8 && z[1] < b[3] + 0.8 && z[3] > b[1] - 0.8 ? 12 : 0), 0);
+    // L : [{ b: boîte, cout, poser }] ; la première place libre, de la plus proche à la plus lointaine ; sinon la moins mauvaise (ou rien)
+    A.boites = mis;   // pour couper le dossier entre deux étiquettes
+    const choisir = (L, facultatif) => {
+      L.sort((a, z) => a.cout - z.cout); let m = null;
+      for (const q of L) { const n = gene(q.b); if (!n) { m = { q, n }; break; } if (!m || n < m.n) m = { q, n }; }
+      if (!m || (m.n && facultatif)) return false;
+      mis.push(m.q.b); m.q.poser(); return true;
+    };
+    const texte = (cls, x, y, a, t) => T.push({ cls, x: r1(x), y: r1(y), a, t });
+    // 1. les renvois (les plus grands blocs), sous les bobines et à côté des relais thermiques
+    for (const pc of s.pieces) {
+      const L = A.renvois[pc.id]; if (!L) continue;
+      const bx = M.boiteAbs(pc), th = pc.type === "thermique", X = pc.x * G, Y = pc.y * G, H = L.length * 9;
+      const li = L.map((l) => `${l.num}${l.nat === "poles" ? "" : " " + (l.nat === "no" ? "NO" : "NF")} ${rv(l.col, l.id)}`), w = Math.max(...li.map((t) => t.length)) * 4.55;
+      const C = [], essai = (x, y, a, cout) => C.push({ b: [a === "end" ? x - w : x, y - 6.2, a === "end" ? x : x + w, y - 6.2 + H - 2], cout, poser: () => li.forEach((t, i) => texte("fo-r", x, y + i * 9, a, t)) });
+      if (th) {
+        const yc = ((bx[1] + bx[3]) / 2) * G - (L.length - 1) * 4.5 + 3;
+        for (const dy of [0, -8, 8, -16, 16]) for (const dx of [0, 4]) essai(bx[2] * G + 4 + dx, yc + dy, "start", Math.abs(dy) + dx);
+        for (const dy of [0, 4, 8, 12]) essai(bx[0] * G - 4, Y + 25 + dy, "end", 30 + dy);
+        for (const dy of [0, -4, -8]) essai(bx[0] * G - 4, Y - 11 - (L.length - 1) * 9 + dy, "end", 40 - dy);
+      } else {
+        const yb = bx[3] * G + 9;
+        for (const dy of [0, 3, 6, 10, 14, 18, 24, 30, 36, 44, 52]) { essai(X + 5, yb + dy, "start", dy); essai(X - 5, yb + dy, "end", dy + 9); }
+        for (const dx of [0, 4, 8]) for (const dy of [0, -5, 5, -9, 9]) essai(X + 16 + dx, Y - (L.length - 1) * 4.5 + 3 + dy, "start", 14 + dx + Math.abs(dy));
+      }
+      choisir(C);
+    }
+    // 2. la colonne de sa bobine, près de chaque contact
+    for (const pc of s.pieces) {
+      if (A.retours[pc.id] == null) continue;
+      const bx = M.boiteAbs(pc), t = rv(A.retours[pc.id], (A.retoursId || {})[pc.id]), w = t.length * 4.55, x0 = bx[0] * G - 2, y0 = (bx[1] + 0.9) * G, C = [];
+      for (let dy = -14; dy <= 26; dy += 2) for (let dx = -14; dx <= 14; dx += 2) C.push({ b: [x0 + dx - w, y0 + dy - 6.2, x0 + dx, y0 + dy + 1], cout: Math.abs(dx) + Math.abs(dy), poser: () => texte("fo-k", x0 + dx, y0 + dy, "end", t) });
+      choisir(C);
+    }
+    // 3. les numéros de fils : d'abord un par équipotentielle, sur son plus long fil, puis les autres s'ils tiennent
+    const vus = new Set(), longs = A.etiquettes.slice().sort((a, z) => z.L - a.L);
+    for (const e of longs) {
+      const t = e.nom, w = t.length * 5.15, C = [], pts = e.pts || [[e.x, e.y], [e.x, e.y]];
+      for (let i = 1; i < pts.length; i++) {
+        const [ax, ay] = pts[i - 1], [cx, cy] = pts[i], L = (Math.abs(cx - ax) + Math.abs(cy - ay)) * G, h = ay === cy, mx = ((ax + cx) / 2) * G, my = ((ay + cy) / 2) * G; if (L < 12 && pts.length > 2) continue;
+        const base = Math.hypot(mx - e.x * G, my - e.y * G) > 1 ? 12 : 0;
+        for (let k = 0; k <= Math.max(0, L / 2 - 6); k += 5) for (const u of k ? [k, -k] : [0]) {
+          if (h) { const x = mx + u; C.push({ b: [x - w / 2, my - 10.4, x + w / 2, my - 3.8], cout: base + k * 0.5, poser: () => texte("fo-f", x, my - 4, "middle", t) }, { b: [x - w / 2, my + 3.4, x + w / 2, my + 10], cout: base + 8 + k * 0.5, poser: () => texte("fo-f", x, my + 10, "middle", t) }); }
+          else { const y = my + u; C.push({ b: [mx - 3.5 - w, y - 3.4, mx - 3.5, y + 3.2], cout: base + k * 0.5, poser: () => texte("fo-f", mx - 3.5, y + 3, "end", t) }, { b: [mx + 3.5, y - 3.4, mx + 3.5 + w, y + 3.2], cout: base + 8 + k * 0.5, poser: () => texte("fo-f", mx + 3.5, y + 3, "start", t) }); }
+        }
+      }
+      if (choisir(C, vus.has(e.k))) vus.add(e.k);
+    }
+    memo.set(cle, T); return T;
+  }
+
   /* ---------- le dessin, par-dessus le schéma (pixels : G par pas) ----------
      o.bande : la bande des colonnes en haut (oui par défaut ; le dossier dessine la sienne, folio par folio) ;
      o.renvoi(colonne, id de la pièce) : le texte d'un renvoi (par défaut « /colonne » ; le dossier : « folio.colonne ») */
@@ -197,22 +261,8 @@
       const x = (A.x0 + i * A.W) * G;
       h.push(`<rect class="fo-c" x="${x}" y="${yb}" width="${A.W * G}" height="${1.8 * G}"/><text class="fo-n" x="${x + (A.W * G) / 2}" y="${yb + 0.9 * G}">${i + 1}</text>`);
     }
-    // les numéros de fils
-    for (const e of A.etiquettes) {
-      const x = e.x * G, y = e.y * G;
-      // au-dessus d'un fil horizontal ; à gauche d'un fil vertical (les numéros de bornes sont à droite)
-      h.push(e.h ? `<text class="fo-f" x="${x}" y="${y - 4}" text-anchor="middle">${esc(e.nom)}</text>` : `<text class="fo-f" x="${x - 3}" y="${y + 3}" text-anchor="end">${esc(e.nom)}</text>`);
-    }
-    // les renvois : sous une bobine (à droite du fil qui en descend), à droite d'un relais thermique (ses fils de puissance
-    // passent dessous) ; près de chaque contact, en haut à gauche, la colonne de sa bobine
-    for (const pc of s.pieces) {
-      const L = A.renvois[pc.id], bx = M.boiteAbs(pc);
-      if (L) {
-        const th = pc.type === "thermique", x = th ? bx[2] * G + 4 : pc.x * G + 5, y = th ? ((bx[1] + bx[3]) / 2) * G - (L.length - 1) * 4.5 + 3 : bx[3] * G + 9;
-        L.forEach((l, i) => h.push(`<text class="fo-r" x="${x}" y="${y + i * 9}">${esc(l.num)}${l.nat === "poles" ? "" : " " + (l.nat === "no" ? "NO" : "NF")} ${esc(rv(l.col, l.id))}</text>`));
-      }
-      if (A.retours[pc.id] != null) h.push(`<text class="fo-k" x="${bx[0] * G - 2}" y="${(bx[1] + 0.9) * G}" text-anchor="end">${esc(rv(A.retours[pc.id], (A.retoursId || {})[pc.id]))}</text>`);
-    }
+    const T = placer(s, A, G, rv, o.net);
+    for (const t of T) h.push(`<text class="${t.cls}" x="${t.x}" y="${t.y}"${t.a ? ` text-anchor="${t.a}"` : ""}>${esc(t.t)}</text>`);
     h.push(`</g>`);
     return h.join("");
   }
@@ -232,6 +282,9 @@
     return L.join("\n");
   }
 
-  const API = { analyser, svg, tableaux, CSS, W };
+  // la place que prennent les étiquettes du repérage, en pixels (dossier.js : pour ne pas les couper au bord d'un folio)
+  function etiquettes(s, A, net, G) { placer(s, A, G || M.G, (c) => "00." + c, net); return (A.boites || []).slice(); }
+
+  const API = { analyser, svg, tableaux, etiquettes, CSS, W };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasFolio = API;
 })(typeof window !== "undefined" ? window : globalThis);

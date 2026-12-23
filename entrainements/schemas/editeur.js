@@ -70,26 +70,18 @@
     return null;
   }
   const sorteTempo = (ref, s) => ((s || schema).pieces.some((q) => q.ref === ref && q.type === "tempo_repos") ? "repos" : "travail");
-  function texteSvg(t, r) {
-    if (t.t == null || t.t === "") return "";
-    const [x, y] = M.rotP(t.x, t.y, r);
-    let a = t.a, base = "central", dy = 0;
-    if (r % 2 === 1 && a !== "middle") { a = "middle"; base = y < 0 ? "auto" : "hanging"; dy = y < 0 ? -2 : 2; }
-    else if (r === 2 && a !== "middle") a = a === "end" ? "start" : "end";
-    return `<text x="${Math.round(x * 10) / 10}" y="${Math.round((y + dy) * 10) / 10}" class="sy-t ${t.cls}" text-anchor="${a}" dominant-baseline="${base}"${t.col ? ` style="fill:${t.col}"` : ""}>${esc(t.t)}</text>`;
-  }
   function etatPiece(pc, net, E) {
     const e = Object.assign({}, (E.pieces || {})[pc.id] || {});
     e.c = {};
     for (const b of M.bornesLocales(pc)) { const n = net.borne[pc.id + ":" + b.id]; e.c[b.id] = n == null ? null : couleurPot(E.noeuds[n]); }
     return e;
   }
-  function svgPiece(pc, net, E, s, cls) {
+  function svgPiece(pc, net, E, s, cls, dec) {   // dec : ses étiquettes déplacées, parce que la place était prise (SY.ranger)
     const d = SY.dessiner(pc, E ? etatPiece(pc, net, E) : null, { sorteTempo: sorteTempo(pc.ref, s) });
     const r = pc.rot | 0;
     let h = `<g class="pc${cls ? " " + cls : ""}" transform="translate(${pc.x * G} ${pc.y * G})"><g class="sy" transform="rotate(${r * 90})">${d.corps}</g>`;
     if (E && pc.type.indexOf("moteur") === 0 && angles[pc.id]) h = h.replace(`data-rotor="${pc.id}"`, `data-rotor="${pc.id}" transform="rotate(${Math.round(angles[pc.id] % 360)} 0 6)"`);
-    for (const t of d.textes) h += texteSvg(t, r);
+    for (const t of d.textes) h += SY.texteSvg(t, r, dec);
     return h + `</g>`;
   }
   function svgFil(f, net, E, choisi) {
@@ -107,9 +99,9 @@
   /* tout le schéma (aussi pour les aperçus et l'export) */
   function svgSchema(s, net, E, o) {
     o = o || {};
-    const P = [];
+    const P = [], place = SY.ranger(s, net);
     for (const f of s.fils) P.push(svgFil(f, net, E, o.sel && o.sel.has(f.id)));
-    for (const pc of s.pieces) P.push(svgPiece(pc, net, E, s));
+    for (const pc of s.pieces) P.push(svgPiece(pc, net, E, s, null, place(pc.id)));
     for (const q of net.points) {
       const c = E ? couleurPot(E.noeuds[q[2]]) : null;
       P.push(`<circle class="jonction" cx="${q[0] * G}" cy="${q[1] * G}" r="2.8"${c ? ` style="fill:${c}"` : ""}/>`);
@@ -135,7 +127,7 @@
   function dessiner() {
     const net = sim ? sim.netlist : (netEdit || (netEdit = M.netlist(schema)));
     let h = svgSchema(schema, net, sim ? simE : null, { sel, libres: !sim });
-    if (folio && FO) h += FO.svg(schema, analyseFolio(net), G);
+    if (folio && FO) h += FO.svg(schema, analyseFolio(net), G, { net });
     if (!sim) {
       for (const id of sel) {
         const pc = pieceParId(id); if (!pc) continue;
@@ -883,6 +875,7 @@
     if (sim || !clicPrec || !clicPrec.f || performance.now() - clicPrec.t > 900) return;
     if (brouillon && brouillon.pts.length >= 2) { const pts = M.nettoyer(brouillon.pts); brouillon = null; if (pts.length >= 2 && !pareil(pts)) { schema.fils.push({ id: M.nouvelId(schema, "f"), pts }); commit(); } else rendre(); return; }
     const pc = pieceA(pointMonde(e), 1);
+    if (pc && pc.type === "automate") { ouvrirProgramme(pc); return; }   // un double-clic sur l'automate : son programme
     if (pc && window.innerWidth <= 980) ouvrirPanneau(true);
   });
 
@@ -2938,7 +2931,7 @@
     moteur: "Il tourne quand U, V, W reçoivent les trois phases. Croiser deux phases inverse le sens.",
     moteur6: "Six bornes. Étoile : U2, V2, W2 reliées. Triangle : U1 avec W2, V1 avec U2, W1 avec V2.",
     moteur2v: "Moteur deux vitesses à couplage Dahlander : un seul bobinage, six bornes. Petite vitesse : le réseau sur 1U, 1V, 1W, et 2U, 2V, 2W restent libres (triangle). Grande vitesse : le réseau sur 2U, 2V, 2W, et 1U, 1V, 1W reliées entre elles (double étoile). Jamais les deux à la fois. Le même ordre des phases sur 1U 1V 1W et sur 2U 2V 2W donne le même sens de rotation. La grande vitesse est le double de la petite.",
-    automate: "En 24 V continu (+24V, 0V) : une entrée vaut 1 quand elle reçoit 24 V par rapport à COM. En 230 V alternatif (réglage « Alimentation », comme un Zelio ou une LOGO! 230RCE ; bornes L et N) : une entrée vaut 1 quand elle reçoit la phase. Une sortie à relais ferme le contact entre son commun (C0 ou C1) et %Q0.x. Son programme (Ladder, GRAFCET, logigramme ou texte structuré) décide des sorties. Le TSX 37 du Ciné 3S (réglage « Modèle ») : 16 entrées, 12 sorties (communs C0, C1, C2), une entrée 4-20 mA (%IW3.0), une sortie 0-10 V à gauche (%QW0.10, %QW0 dans le programme, en volts ; et son 0 V) et des mots %MW, que le pupitre opérateur lit et écrit. Le Twido du monte-charge du labo : 12 entrées, 8 sorties (%Q0.0 et %Q0.1 à transistors, sur COM+ et −V ; les autres à relais, sur COM1, COM2, COM3).",
+    automate: "Il lit ses entrées (%I), exécute son programme, puis commande ses sorties (%Q), des centaines de fois par seconde.",
     variateur: "Il reçoit le réseau sur L1, L2, L3 et alimente le moteur sur U, V, W, à la fréquence qu'il faut (rampes ACC, DEC). LI1 : marche avant, LI2 : marche arrière, quand elles reçoivent son +24V. La vitesse vient de AI1 (0-10 V), de sa molette, ou des vitesses présélectionnées (LI3, LI4). En régulation PID, il règle lui-même la vitesse pour que la mesure (un transmetteur 4-20 mA sur AI3) suive la consigne. Réglage « Relais R2 » en logique de frein (levage, le monte-charge du labo) : R2 colle le relais du frein pendant que le moteur tourne, et le laisse retomber à la fin de la rampe d'arrêt.",
     potentiometre: "Un diviseur de tension : le curseur (2) donne une tension entre celle de la borne 1 et celle de la borne 3. Sur un variateur : 1 au +10V, 2 à AI1, 3 au COM.",
     frein: "Le frein d'un moteur de levage (treuil, monte-charge) : un ressort le serre au repos ; quand sa bobine est alimentée, il se desserre. On l'alimente en même temps que le moteur : si le courant manque, il serre tout seul (frein à manque de courant). Sur le monte-charge, réglage « Frein du treuil » : frein serré, la cabine ne bouge pas (et le moteur force s'il tourne) ; desserré moteur arrêté, elle glisse vers le bas.",
@@ -2973,7 +2966,7 @@
     inter_sect: "Un interrupteur-sectionneur de proximité (3 pôles, cadenassable), posé près d'un moteur : on l'ouvre et on le cadenasse pour travailler sur le moteur en sécurité ; il coupe même en charge. Deux symboles au même repère : ses six pôles se manœuvrent ensemble (IP1 coupe les deux bobinages du moteur deux vitesses). Son contact auxiliaire, au même repère, allume un voyant quand il est ouvert.",
     commutateur: "Un commutateur à manette à plusieurs positions (MANU / 0 / AUTO, 0 / PV / GV / AUTO…) : un symbole par contact, tous au même repère ; chaque contact se ferme dans une position (réglage « fermé en position »). En simulation, un clic fait passer la manette à la position suivante ; la liste des commandes et l'armoire le font aussi.",
     teletrans: "Un télétransmetteur d'alarmes (télégestion, type SOFREL) : alimenté en 230 V (L, N), il surveille quatre contacts secs, entre DI1 à DI4 et COM. Quand un contact se ferme, il envoie son alarme par SMS à l'astreinte, et la fin d'alarme quand il s'ouvre ; il signale aussi la coupure de son alimentation (sur sa batterie). Ses entrées attendent des contacts secs : une tension les détruit. Les libellés des alarmes se règlent ici.",
-    pompedos: "Une pompe doseuse : alimentée en 230 V (L, N), elle fait un coup à chaque impulsion sur son entrée (un contact sec entre IMP et COM : le contact du compteur d'eau) et injecte « dose » mL de produit, au plus « cadence » coups par minute. Pas de tension sur IMP et COM : l'entrée serait détruite. Dosage = dose ÷ litres par impulsion : 0,2 mL tous les 10 L, c'est 20 mL par m³.",
+    pompedos: "Une pompe doseuse : alimentée en 230 V (L, N), elle fait un coup à chaque impulsion sur son entrée (un contact sec entre IMP et COM : le contact du compteur d'eau) et injecte « dose » mL de produit, au plus « cadence » coups par minute. Pas de tension sur IMP et COM : l'entrée serait détruite. Le dosage, c'est la dose d'un coup divisée par l'eau d'une impulsion : 0,2 mL tous les 10 L, c'est 20 mL par m³.",
     injection: "L'injection d'un produit de traitement dans l'eau d'une tour de ruissellement (schéma de procédé) : l'eau passe par le compteur d'eau (son débit se règle sur la carte), la pompe doseuse pique le produit dans son bidon (20 L) et l'injecte dans la conduite. On lit l'eau passée, le produit injecté et le dosage (mL de produit par m³ d'eau), à comparer à la cible. Un interrupteur de niveau monté dessus suit le bidon (« Monté sur »).",
     telerupteur: "Un relais à impulsions (éclairage) : chaque impulsion sur sa bobine A1-A2 (un bouton poussoir, n'importe lequel des boutons en parallèle) fait changer ses contacts d'état, et ils y restent jusqu'à l'impulsion suivante. Ses contacts portent son repère (TL1). En simulation, sa manette le fait basculer à la main.",
     luminaire: "Un luminaire (tube LED, plafonnier) : il s'allume quand il reçoit sa tension (230 V entre L et N). Réglages : sa puissance et le nombre de luminaires qu'il représente (pour la pince et l'analyseur ; cos φ 0,95) ; sa technologie (LED, halogène, ballast électronique ou magnétique), qui donne la forme de son courant (les harmoniques, à l'analyseur sur un point de mesure) ; un gradateur, s'il en a un.",
@@ -3003,19 +2996,26 @@
     if (doc.type === "defi") { const D = defiParId(doc.defi); return D ? `Défi · ${D.titre}` : "Défi"; }
     return "Mon schéma · réglages";
   }
+  let pnVu = "";
   function majPanneau() {
     if (sim) { construirePanneauSim(); return; }
     let h = poignee();
     if (doc.type === "defi") h += carteDefi();
     if (prep) { h += cartePrep(); pn.innerHTML = h; brancherPoignee(); brancherPrep(); return; }
     if (prepC && doc.type === "libre") { h += cartePrepC(); pn.innerHTML = h; brancherPoignee(); brancherPrepC(); return; }
-    const pc = pieceChoisieSeule(), f = filChoisiSeul();
+    const pc = pieceChoisieSeule(), f = filChoisiSeul(), haut = h.length > poignee().length;
+    if (haut) h += `<div id="pn-reglages">${pc || f || sel.size > 1 ? `<button class="pn-consigne" type="button" id="pn-consigne">↑ La consigne</button>` : ""}`;
     if (pc) h += panneauPiece(pc);
     else if (f) h += `<h2>Un fil</h2><p>Glisse le fil pour le décaler. Glisse un de ses bouts (carré) pour le rebrancher ailleurs.</p><p class="discret">Deux fils qui se croisent sans point ne sont pas reliés. Un point noir = une jonction.</p><div class="rang"><button class="btn sec" type="button" data-pa="supprimer">Supprimer le fil</button></div>`;
     else if (sel.size > 1) h += `<h2>${sel.size} éléments choisis</h2><p>Glisse-les ensemble, ou :</p><div class="rang"><button class="btn sec" type="button" data-pa="tourner">Tourner</button><button class="btn sec" type="button" data-pa="dupliquer">Dupliquer</button><button class="btn sec" type="button" data-pa="supprimer">Supprimer</button></div>`;
     else h += panneauSchema();
+    if (haut) h += "</div>";
     pn.innerHTML = h;
     brancherPoignee(); brancherDefi();
+    const vu = pc ? pc.id : f ? "f" + f.id : sel.size > 1 ? "+" : "";
+    if (vu !== pnVu) { const z = haut && vu ? $("pn-reglages") : null; pn.scrollTop = z ? pn.scrollTop + z.getBoundingClientRect().top - pn.getBoundingClientRect().top - (window.innerWidth <= 980 ? 52 : 4) : 0; }
+    pnVu = vu;
+    if ($("pn-consigne")) $("pn-consigne").onclick = () => { pn.scrollTop = 0; };
     for (const b of pn.querySelectorAll("[data-pa]")) b.onclick = () => ({ supprimer, tourner, dupliquer, simuler: basculerSim, exemples: ouvrirExemples, defis: ouvrirDefis, aide: ouvrirAide, programmer: () => ouvrirProgramme(pieceChoisieSeule()) })[b.dataset.pa]();
     brancherChamps();
   }
@@ -3037,14 +3037,18 @@
     if (!pc || pc.type !== "automate") return;
     if (sim) arreterSim();
     fermerDialogues();
-    PR.ouvrir(pc, { commit, schema: () => schema, bulle });
+    PR.ouvrir(pc, { commit, schema: () => schema, bulle, consigne: () => { const D = doc.type === "defi" ? defiParId(doc.defi) : null; return D && D.consigne ? { titre: D.titre, html: D.prof ? `<p>${esc(D.consigne)}</p>` : D.consigne } : null; } });
   }
   // une liste de valeurs chiffrées (la valeur du symbole y est ajoutée si elle n'en fait pas partie)
   const choix = (L, cur, unite) => L.concat(L.indexOf(Number(cur)) < 0 ? [Number(cur)] : []).sort((a, b) => a - b).map((v) => `<option value="${v}"${Number(cur) === v ? " selected" : ""}>${nf(v)}${unite}</option>`).join("");
   function option(v, lib, cur) { return `<option value="${esc(v)}"${String(v) === String(cur) ? " selected" : ""}>${esc(lib)}</option>`; }
+  function carteProgramme(pc) {
+    const r = PR.resume(pc.prog, pc);
+    return `<div class="pn-carte"><div class="eyebrow">Programme</div><p><b>${esc(r.texte)}</b>${r.vide ? " · vide" : ""}</p>${r.erreurs ? `<p style="color:var(--bad);font-size:.85rem">${r.erreurs} erreur${r.erreurs > 1 ? "s" : ""} à corriger.</p>` : r.alertes ? `<p style="color:var(--warn);font-size:.85rem">${r.alertes} remarque${r.alertes > 1 ? "s" : ""}.</p>` : ""}<div class="rang"><button class="btn" type="button" data-pa="programmer">Programmer ${esc(pc.ref || "l'automate")}</button></div></div>`;
+  }
   function panneauPiece(pc) {
     const T = M.TYPES[pc.type], P = M.parametres(pc);
-    let h = `<h2>${esc(T.nom)}</h2><p class="discret">${esc(DESCR[pc.type] || "")}</p>`;
+    let h = `<h2>${esc(T.nom)}</h2>${pc.type === "automate" ? carteProgramme(pc) : ""}<p class="discret">${esc(DESCR[pc.type] || "")}</p>`;
     if (T.lien) {
       const L = M.appareilsPour(schema, pc.type);
       h += `<label class="ch" for="pc-ref">Appartient à (repère de l'appareil)</label><input type="text" id="pc-ref" data-ch="ref" value="${esc(pc.ref)}" list="pc-refs" autocomplete="off" maxlength="12" spellcheck="false"><datalist id="pc-refs">${L.map((r) => `<option value="${esc(r)}">`).join("")}</datalist>`;
@@ -3118,14 +3122,13 @@
     if (pc.type === "moteur" || pc.type === "moteur6") h += `<label class="ch" for="pc-puissance">Puissance utile (kW)</label><input type="number" id="pc-puissance" data-ch="puissance" value="${esc(P.puissance)}" min="0.06" max="400" step="0.01" inputmode="decimal"><p class="discret">Pour la pince ampèremétrique : In ≈ ${nf(((Number(P.puissance) || 2.2) * 1000) / (Math.sqrt(3) * 400 * 0.8 * 0.82), 2)} A sous 400 V.</p>`;
     if (pc.type === "moteur6") h += `<label class="ch" for="pc-plaque">Plaque signalétique</label><select id="pc-plaque" data-ch="plaque">${option("400/690", "400 V / 690 V (étoile-triangle sur 400 V)", P.plaque)}${option("230/400", "230 V / 400 V (étoile sur 400 V)", P.plaque)}</select>`;
     if (pc.type === "automate") {
-      const r = PR.resume(pc.prog), a230 = P.alim === "230";
+      const a230 = P.alim === "230";
       const z = P.modele === "zelio", ts = P.modele === "tsx", tw = P.modele === "twido";
       h += `<label class="ch" for="pc-modele">Modèle</label><select id="pc-modele" data-ch="modele">${option("", "automate 8 entrées, 8 sorties (comme un M221)", P.modele)}${option("zelio", "module logique 12 entrées, 8 sorties, 24 V continu (Zelio SR1A201BD)", P.modele)}${option("tsx", "TSX 37 : 16 entrées, 12 sorties, une entrée 4-20 mA (le Ciné 3S)", P.modele)}${option("twido", "Twido TWDLMDA20DRT : 12 entrées, 8 sorties (le monte-charge)", P.modele)}</select>`;
       if (tw) h += `<p class="discret">+24V et 0V : son alimentation. Une entrée vaut 1 quand elle reçoit le +24 V (par rapport à COM, au 0 V) : %I0.0 à %I0.11. %Q0.0 et %Q0.1 sont à transistors : ils donnent le +24 V de COM+ (−V au 0 V). Les sorties à relais : %Q0.2 à %Q0.4 sur COM1, %Q0.5 et %Q0.6 sur COM2, %Q0.7 sur COM3.</p>`;
       if (ts) h += `<p class="discret">+24V et 0V : son alimentation. Une entrée vaut 1 quand elle reçoit le +24 V (par rapport à COM, au 0 V) : %I0.0 à %I0.15. Les sorties à relais %Q0.0 à %Q0.3 ont le commun C0, %Q0.4 à %Q0.7 le commun C1, %Q0.8 à %Q0.11 le commun C2. %IW3.0 lit un transmetteur 4-20 mA (son + au +24 V, son − sur la borne) : de 0 (4 mA) à 10000 (20 mA). Les mots %MW se lisent et s'écrivent en texte structuré.</p>`;
       if (!z && !ts && !tw) h += `<label class="ch" for="pc-alim">Alimentation et entrées</label><select id="pc-alim" data-ch="alim">${option("24", "24 V continu (comme un Twido, un M221)", P.alim)}${option("230", "230 V alternatif (comme un Zelio, une LOGO! 230RCE)", P.alim)}</select>`;
-      h += `<div class="pn-carte"><div class="eyebrow">Programme</div><p><b>${esc(r.texte)}</b>${r.vide ? " · vide" : ""}</p>${r.erreurs ? `<p style="color:var(--bad);font-size:.85rem">${r.erreurs} erreur${r.erreurs > 1 ? "s" : ""} à corriger.</p>` : r.alertes ? `<p style="color:var(--warn);font-size:.85rem">${r.alertes} remarque${r.alertes > 1 ? "s" : ""}.</p>` : ""}<div class="rang"><button class="btn" type="button" data-pa="programmer">Programmer ${esc(pc.ref || "l'automate")}</button></div></div>
-        <p class="discret">${z ? "+ et − : alimentation en 24 V continu. Une entrée vaut 1 quand elle reçoit le +24 V (par rapport au −) : I1 à I9, IA, IB, IC sont %I0.0 à %I0.11 dans le programme. Chaque sortie Q1 à Q8 (%Q0.0 à %Q0.7) est un contact de relais à elle, entre ses bornes 1 et 2." : a230 ? "L et N : alimentation en 230 V. Une entrée vaut 1 quand elle reçoit la phase (230 V par rapport à N) : phase → bouton → %I0.x, sans COM." : "+24V et 0V : alimentation. COM : commun des entrées (au 0 V)."}${z ? "" : " C0 : commun des sorties %Q0.0 à %Q0.3 ; C1 : de %Q0.4 à %Q0.7. AQ0 : sortie 0-10 V (%QW0)."}</p>`;
+      h += `<p class="discret">${z ? "+ et − : alimentation en 24 V continu. Une entrée vaut 1 quand elle reçoit le +24 V (par rapport au −) : I1 à I9, IA, IB, IC sont %I0.0 à %I0.11 dans le programme. Chaque sortie Q1 à Q8 (%Q0.0 à %Q0.7) est un contact de relais à elle, entre ses bornes 1 et 2." : a230 ? "L et N : alimentation en 230 V. Une entrée vaut 1 quand elle reçoit la phase (230 V par rapport à N) : phase → bouton → %I0.x, sans COM." : "+24V et 0V : alimentation. COM : commun des entrées (au 0 V)."}${z ? "" : " C0 : commun des sorties %Q0.0 à %Q0.3 ; C1 : de %Q0.4 à %Q0.7. AQ0 : sortie 0-10 V (%QW0)."}</p>`;
     }
     if (pc.type === "demarreur") {
       const nbD = (k, lib, min, max, pas) => `<label class="ch" for="pc-${k}">${lib}</label><input type="number" id="pc-${k}" data-ch="${k}" value="${esc(P[k])}" min="${min}" max="${max}" step="${pas}" inputmode="decimal">`;
@@ -3183,8 +3186,8 @@
         + `<p class="discret">${P.entree === "pt100" ? "Il affiche la température de la sonde." : `La mesure = ${nf(Number(P.min) || 0)} + (courant − 4 mA) × ${nf(((Number(P.max) || 0) - (Number(P.min) || 0)) / 16, 3)} par mA. L'échelle doit être celle du transmetteur : un 0-16 bar sur un afficheur « 0 à 16 » donne 8,0 bar à 12 mA.`} Un relais « haut » se rouvre quand la mesure redescend de l'hystérésis ; « bas », quand elle remonte de l'hystérésis.</p>`;
     }
     if (pc.type === "chauffage") h += `<label class="ch" for="pc-puissance">Puissance (kW)</label><input type="number" id="pc-puissance" data-ch="puissance" value="${esc(P.puissance)}" min="0.06" max="400" step="0.1" inputmode="decimal"><p class="discret">Courant : ${nf(Math.round((((Number(P.puissance) || 2) * 1000) / (parseFloat(P.tension) || 230)) * 10) / 10)} A sous sa tension.</p>`;
-    if (pc.type === "transmetteur") h += `<label class="ch" for="pc-tmes">Il mesure</label><select id="pc-tmes" data-ch="mesure">${option("pression", "une pression (PT)", P.mesure)}${option("niveau", "un niveau (LT), de 0 à 100 %", P.mesure)}</select>`
-      + (P.mesure === "niveau" ? "" : `<label class="ch" for="pc-etendue">Étendue : de 0 à … bar</label><input type="number" id="pc-etendue" data-ch="etendue" value="${esc(P.etendue)}" min="0.1" max="1000" step="0.1" inputmode="decimal">`)
+    if (pc.type === "transmetteur") h += `<label class="ch" for="pc-tmes">Il mesure</label><select id="pc-tmes" data-ch="mesure">${option("pression", "une pression (PT)", P.mesure)}${option("niveau", "un niveau (LT), de 0 à 100 %", P.mesure)}${option("temperature", "une température (TT), de −50 à +50 °C", P.mesure)}</select>`
+      + (P.mesure === "niveau" || P.mesure === "temperature" ? "" : `<label class="ch" for="pc-etendue">Étendue : de 0 à … bar</label><input type="number" id="pc-etendue" data-ch="etendue" value="${esc(P.etendue)}" min="0.1" max="1000" step="0.1" inputmode="decimal">`)
       + `<p class="discret">4 mA au bas de l'étendue, 20 mA en haut ; entre les deux, le courant est proportionnel à la mesure.</p>`;
     if (pc.type === "capteur3") h += `<label class="ch" for="pc-ctype">Type de sortie</label><select id="pc-ctype" data-ch="type">${option("PNP", "PNP : sortie au +24 V quand il détecte", P.type)}${option("NPN", "NPN : sortie au 0 V quand il détecte", P.type)}</select>
       <label class="ch" for="pc-cdet">Principe de détection</label><select id="pc-cdet" data-ch="detection">${option("inductif", "inductif : détecte les métaux", P.detection)}${option("capacitif", "capacitif : détecte aussi l'eau, le bois, le plastique…", P.detection)}${option("optique", "optique (cellule) : détecte tout objet qui coupe ou renvoie la lumière", P.detection)}</select>
@@ -4133,9 +4136,9 @@
   /* ---------- le dossier, comme un pro (dossier.js, 3 décembre) : page de garde, sommaire, folios dans leur cadre avec le cartouche,
      renvois folio.colonne, nomenclature, bornier, entrées et sorties ; ce qu'on écrit pour le cartouche est gardé dans le fichier (schema.dossier) ---------- */
   function svgZone(s, net, z) {   // le dessin, seulement ce qui touche la fenêtre d'un folio (z : x0, y0, x1, y1, en pas)
-    const dans = (b) => b[2] >= z[0] && b[0] <= z[2] && b[3] >= z[1] && b[1] <= z[3], P = [];
+    const dans = (b) => b[2] >= z[0] && b[0] <= z[2] && b[3] >= z[1] && b[1] <= z[3], P = [], place = SY.ranger(s, net);
     for (const f of s.fils) { let b = [Infinity, Infinity, -Infinity, -Infinity]; for (const q of f.pts) b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])]; if (dans(b)) P.push(svgFil(f, net, null, false)); }
-    for (const pc of s.pieces) if (dans(M.boiteAbs(pc))) P.push(svgPiece(pc, net, null, s));
+    for (const pc of s.pieces) if (dans(M.boiteAbs(pc))) P.push(svgPiece(pc, net, null, s, null, place(pc.id)));
     for (const q of net.points) if (dans([q[0], q[1], q[0], q[1]])) P.push(`<circle class="jonction" cx="${q[0] * G}" cy="${q[1] * G}" r="2.8"/>`);
     return P.join("");
   }
@@ -4612,7 +4615,7 @@
       <text class="ca" x="${x0 + 58}" y="${yc + 35}" font-size="14" font-weight="700">${esc(s.titre || "Schéma")}</text>
       <text class="ca" x="${x0 + w - 8}" y="${yc + 18}" font-size="10" text-anchor="end">${esc(qui)}</text>
       <text class="ca" x="${x0 + w - 8}" y="${yc + 35}" font-size="10" text-anchor="end">${esc(date)}</text>`;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0 - 10} ${y0 - 10} ${w + 20} ${h + ch + 28}" width="${w + 20}" height="${h + ch + 28}"><style>${CSS_EXPORT}${fo ? FO.CSS : ""}</style><rect x="${x0 - 10}" y="${y0 - 10}" width="${w + 20}" height="${h + ch + 28}" fill="#fff"/>${svgSchema(s, net, null, {})}${fo ? FO.svg(s, FO.analyser(s, net), G) : ""}${cart}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0 - 10} ${y0 - 10} ${w + 20} ${h + ch + 28}" width="${w + 20}" height="${h + ch + 28}"><style>${CSS_EXPORT}${fo ? FO.CSS : ""}</style><rect x="${x0 - 10}" y="${y0 - 10}" width="${w + 20}" height="${h + ch + 28}" fill="#fff"/>${svgSchema(s, net, null, {})}${fo ? FO.svg(s, FO.analyser(s, net), G, { net }) : ""}${cart}</svg>`;
   }
   async function pngExport() {
     const t = await svgExport();
@@ -4642,6 +4645,7 @@
     ["sectionneur", {}, "Sectionneur porte-fusibles", "07-21-08, 07-13-06"], ["disj_moteur", {}, "Disjoncteur moteur (magnétique et thermique)", "07-13-05"],
     ["thermique", {}, "Relais thermique", "07-15-21"], ["fusible", {}, "Fusible", "07-21-01"], ["voyant", {}, "Voyant", "08-10-01"], ["condensateurs", {}, "Batterie de condensateurs (trois condensateurs)", "04-02-01"],
     ["electrovanne", {}, "Bobine d'électrovanne (distributeur)", "07-15-01"], ["moteur", {}, "Moteur triphasé", "06-04-01"], ["transfo", {}, "Transformateur", "06-09-01"], ["potentiometre", {}, "Potentiomètre", "04-01-07"],
+    ["chauffage", {}, "Résistance chauffante (élément chauffant)", "04-01-12"], ["sonde", {}, "Sonde PT100 (résistance qui varie avec la température)", "04-01 · variabilité 02-03, θ"],
     ["panneaux", {}, "Panneaux photovoltaïques (une chaîne)", "usage courant"], ["sect_cc", {}, "Interrupteur-sectionneur (côté continu)", "07-13-08"], ["parafoudre", { poles: 1 }, "Parafoudre", "07-22-03"],
     ["onduleur", { hybride: "non", phases: 1 }, "Onduleur (continu vers alternatif)", "06-14-05"], ["batterie", {}, "Batterie", "06-15-01"], ["irve", {}, "Borne de recharge", "pas de symbole normalisé"],
     ["pressostat", {}, "Pressostat : contact actionné par la pression", "07-02-03 · commande « p »"], ["flotteur", {}, "Interrupteur de niveau (flotteur, électrode)", "07-02-01 · 02-14-01"],
@@ -4927,7 +4931,7 @@
     if (mp) { ouvrirCodeProf(mp[1], true).then((ok) => { if (!ok) departSans(); }); return; }
     if (mc) { ouvrirCodeCplt(mc[1], true).then((ok) => { if (!ok) departSans(); }); return; }
     if (h === "ouvrir" && ouvrirRecu()) return;
-    if (m && m[1] === "defi" && defiParId(m[2])) { ouvrirDefi(m[2], true); return; }
+    if (m && m[1] === "defi" && defiParId(m[2])) { ouvrirDefi(m[2]); return; }   // un lien donné en classe : au téléphone aussi, la consigne s'ouvre
     if (m && m[1] === "depannage" && depParId(m[2])) { ouvrirDepannage(m[2], true); return; }
     if (m && m[1] === "service" && SV && SV.casDe(m[2])) { ouvrirService(m[2], true); return; }
     if (m && m[1] === "lecture" && lectureParId(m[2])) { ouvrirLecture(m[2], true); return; }

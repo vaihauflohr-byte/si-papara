@@ -144,7 +144,7 @@
     let h = "";
     const tx = [];
     const ref = pc.ref || "";
-    const nums = (L) => { for (const b of M.bornesLocales(pc)) if (b.n && L.indexOf(b.id) >= 0) tx.push(T(b.x * 10 + 4, b.y < 0 ? b.y * 10 + 7 : b.y * 10 - 3, b.n, "start")); };
+    const nums = (L) => { for (const b of M.bornesLocales(pc)) if (b.n && L.indexOf(b.id) >= 0) tx.push(T(b.x * 10 + 4, b.y < 0 ? b.y * 10 + 7 : b.y * 10 - 6, b.n, "start")); };
     const t = pc.type;
     // des étiquettes à côté du symbole (le repère, puis ses valeurs) : l'une sous l'autre ; symbole couché (un quart de
     // tour) : l'une au-delà de l'autre, pour qu'elles ne se recouvrent pas une fois remises à l'endroit
@@ -160,7 +160,7 @@
       if (sim && E.enCours) h += anneau(-26, -16, E.prog);
       tx.push(T(X_REF[act], 1, ref, "end", "ref"));
       const [na, nb] = M.paire(p.num, "", "");
-      tx.push(T(5, -23, na, "start"), T(5, 27, nb, "start"));
+      tx.push(T(5, -23, na, "start"), T(5, 24, nb, "start"));
       if (sim && E.maintenu) tx.push(T(X_REF[act] - 1, 13, "maintenu", "end", "info"));
       if (t === "compteur") tx.push(T(-24, 0, "m³", "middle", "petit"), T(X_REF[act], 13, frN(p.litres, 1) + " L/imp.", "end", "info"));
       if (t === "commutateur") tx.push(T(X_REF[act], 13, p.ferme || "?", "end", "info"));   // la position où ce contact se ferme
@@ -318,7 +318,7 @@
         h += R(-5, -13, 10, 26, "corps-f" + (sim && E.fondu ? " fondu" : ""));
         if (sim && E.fondu) h += P("M-3.5 -6L3.5 6M-3.5 6L3.5 -6", null, "barre");
         else h += P("M0 -13V13", c.a);
-        tx.push(T(-9, 1, ref, "end", "ref"), T(9, 1, p.cal + " A", "start", "info"));
+        tx.push(T(-9, 1, ref, "end", "ref"), T(9, 1, frN(p.cal, 2) + " A", "start", "info"));
         break;
       }
       case "sectionneur": {
@@ -331,7 +331,7 @@
         });
         const mx = n1(13.5 * Math.sin(rad)), my = n1(14 - 13.5 * Math.cos(rad));   // milieu des lames, après rotation autour du pivot
         h += P(`M-36 ${my}H${n1(20 + mx)}`, null, "lien") + P(`M-36 ${n1(my - 6)}V${n1(my + 6)}`, null, "act");
-        tx.push(T(-40, 1, ref, "end", "ref"), T(-40, 13, p.cal + " A", "end", "info"));
+        tx.push(T(-40, 1, ref, "end", "ref"), T(-40, 13, frN(p.cal, 2) + " A", "end", "info"));
         nums(["1", "2", "3", "4", "5", "6"]);
         break;
       }
@@ -346,7 +346,7 @@
         h += P(`M${x0} ${my}H${xs[n - 1] + (ouvert ? -5.5 : -1.2)}`, null, "lien") + P(`M${x0} ${my}H${xl}`, null, "lien");
         h += P(`M${xl - 7} ${my - 7}V${my - 3.5}H${xl}V${my + 3.5}H${xl - 7}V${my + 7}`, null, "act") + P(`M${xl - 7} ${my}H${xl - 11}`, null, "lien") + R(xl - 22, my - 6, 11, 12, "act boite");
         tx.push(T(xl - 16.5, my + 0.5, "I>", "middle", "petit"), T(xl - 26, 1, ref, "end", "ref"), T(xl - 26, 13, (t === "disj_moteur" ? "Ir " : "") + String(p.cal).replace(".", ",") + " A", "end", "info"));
-        if (sim && E.mn) tx.push(T(xs[n - 1] + 9, -6, E.mnAlim ? "MN alimentée" : "MN sans tension", "start", E.mnAlim ? "info" : "alerte"));
+        if (sim && E.mn) tx.push(T(xl - 26, 24, E.mnAlim ? "MN alimentée" : "MN sans tension", "end", E.mnAlim ? "info" : "alerte"));
         nums(["1", "2", "3", "4", "5", "6", "7", "8"].slice(0, 2 * n));
         break;
       }
@@ -355,9 +355,9 @@
         const xs = []; for (let k = 0; k < n; k++) xs.push(20 * k - 10 * (n - 1));
         xs.forEach((x, k) => { const cA = c[String(2 * k + 1)], cB = c[String(2 * k + 2)]; h += P(`M${x} -30V-12`, cA) + P(`M${x} 30V12`, cB) + lamePole(x, !ouvert, cB); });
         const x0 = xs[0], x1 = xs[n - 1], my = -0.5, xl = x0 - 17, dx = ouvert ? -5.5 : -1.2;
-        h += `<ellipse cx="${(x0 + x1) / 2}" cy="21" rx="${(x1 - x0) / 2 + 7}" ry="3.4" class="tore"/>`;
+        h += `<ellipse cx="${(x0 + x1) / 2}" cy="17" rx="${(x1 - x0) / 2 + 7}" ry="3.4" class="tore"/>`;
         h += P(`M${x0 + dx} ${my}H${x1 + dx}`, null, "lien") + P(`M${x0 + dx} ${my}H${xl}`, null, "lien");
-        h += R(xl - 11, my - 6, 11, 12, "act boite") + P(`M${xl - 5.5} ${my + 6}V21H${x0 - 7}`, null, "fin");
+        h += R(xl - 11, my - 6, 11, 12, "act boite") + P(`M${xl - 5.5} ${my + 6}V17H${x0 - 7}`, null, "fin");
         tx.push(T(xl - 5.5, my + 0.5, "IΔ", "middle", "petit"), T(xl - 15, 1, ref, "end", "ref"), T(xl - 15, 13, p.idn + " mA", "end", "info"));
         if (sim && E.declenche) tx.push(T(x1 + 9, -6, "déclenché", "start", "alerte"));
         nums(["1", "2", "3", "4", "5", "6", "7", "8"].slice(0, 2 * n));
@@ -373,7 +373,7 @@
       case "thermique": {
         h += R(-28, -12, 56, 24, "corps-t" + (sim && E.declenche ? " declenche" : ""));
         [-20, 0, 20].forEach((x, k) => { h += P(`M${x} -30V-6H${x + 5}V6H${x}V30`, c[String(2 * k + 1)]); });
-        tx.push(T(-32, 1, ref, "end", "ref"), T(-32, 13, "Ir " + p.cal + " A", "end", "info"));
+        tx.push(T(-32, 1, ref, "end", "ref"), T(-32, 13, "Ir " + frN(p.cal, 2) + " A", "end", "info"));
         if (sim && E.declenche) tx.push(T(32, 1, "déclenché", "start", "alerte"));
         nums(["1", "2", "3", "4", "5", "6"]);
         break;
@@ -413,7 +413,7 @@
           h += P(`M${x} -30V-15.6M${x - 4} -15.6H${x + 4}`, cA) + `<circle cx="${x}" cy="-13" r="2.3"${st(cA)}/>` + P(`M${x} 30V12`, cB) + lamePole(x, false, cB);
         });
         h += P("M-27 -0.5H4.5", null, "lien") + P("M-27 -6.5V5.5", null, "act");
-        cote(-31, 1, "end", [[ref, "ref"], [p.cal + " A", "info"]]);
+        cote(-31, 1, "end", [[ref, "ref"], [frN(p.cal, 2) + " A", "info"]]);
         nums(["1", "2", "3", "4"]);
         break;
       }
@@ -593,8 +593,7 @@
         if (sim && af >= 0.05) tx.push(T(0, 6, f > 0 ? "▶ avant" : "◀ arrière", "middle", "info"));
         // symbole du convertisseur de fréquence (IEC) : carré barré, ~ fixe en haut, ~ variable en bas
         h += R(-22, 22, 40, 40, "fin2") + P("M-22 62L18 22", null, "fin2");
-        tx.push(T(-11, 33, "~", "middle", "moyen"), T(8, 51, "~", "middle", "moyen"));
-        h += P("M-2 58L16 44M16 44l-5.5 1M16 44l-1.2 5.4", null, "fin2");
+        h += P("M-16.2 33q2.6 -4.6 5.2 0t5.2 0M1.3 50.5q2.6 -4.6 5.2 0t5.2 0", null, "fin2") + P("M-1.5 58.5L14 43M14 43l-5.4 1.5M14 43l-1.5 5.4", null, "fin2");
         tx.push(T(-34, 6, ref, "end", "ref"), T(-34, 18, "3~ 400 V", "end", "info"));
         break;
       }
@@ -619,7 +618,7 @@
         h += R(-30, -40, 100, 140, "corps-a" + (sim && E.grille ? " grille" : ""), ` rx="4"`);
         for (const b of M.bornesLocales(pc)) {
           const x = b.x * 10, y = b.y * 10, nm = /^(\d)\/(\w+)$/.exec(b.n);
-          if (b.d === "n") { h += P(`M${x} ${y}V-40`, c[b.id]); tx.push(T(x, -33, nm ? nm[2] : b.n, "middle", "num")); if (nm) tx.push(T(x + 4, -44, nm[1], "start")); }
+          if (b.d === "n") { h += P(`M${x} ${y}V-40`, c[b.id]); tx.push(T(x, -33, nm ? nm[2] : b.n, "middle", "num")); if (nm) tx.push(T(x + 4, -46, nm[1], "start")); }
           else if (b.d === "s") { h += P(`M${x} ${y}V100`, c[b.id]); tx.push(T(x, 93, nm ? nm[2] : b.n, "middle", "num")); if (nm) tx.push(T(x + 4, 107, nm[1], "start")); }
           else {
             h += P(`M80 ${y}H70`, c[b.id]); tx.push(T(66, y, b.n, "end", "num"));
@@ -743,10 +742,11 @@
         break;
       }
       case "sonde": {
-        // sonde PT100 : une résistance qui varie avec la température (rectangle barré, θ)
-        h += P("M0 -30V-12", c.a) + P("M0 30V12", c.b) + R(-6, -12, 12, 24, "corps-b") + P("M-12 14L12 -14M12 -14l-5.5 1.2M12 -14l-1.2 5.5", null, "fin2");
-        tx.push(T(-14, 1, ref, "end", "ref"), T(4, -21, "1", "start"), T(4, 25, "2", "start"), T(16, -14, "θ", "start", "moyen"), T(16, 2, "PT100", "start", "info"));
-        if (sim && E.temp != null) h += texte(16, 14, Math.round(E.temp) + " °C", "info", "start", ` data-tsonde="${esc(pc.id)}"`);
+        // sonde PT100 : une résistance qui varie avec la température : le trait oblique à pied (variabilité propre à l'élément, sans
+        // réglage ; une flèche voudrait dire « réglable ») et θ, la grandeur, près du pied
+        h += P("M0 -30V-12", c.a) + P("M0 30V12", c.b) + R(-6, -12, 12, 24, "corps-b") + P("M-18 14H-12L12 -14", null, "fin2");
+        tx.push(T(-14, 1, ref, "end", "ref"), T(4, -21, "1", "start"), T(4, 25, "2", "start"), T(-16, 22, "θ", "middle", "moyen"), T(12, 2, "PT100", "start", "info"));
+        if (sim && E.temp != null) h += texte(12, 14, Math.round(E.temp) + " °C", "info", "start", ` data-tsonde="${esc(pc.id)}"`);
         break;
       }
       case "ssr": {
@@ -760,11 +760,11 @@
         break;
       }
       case "chauffage": {
-        // résistance chauffante (élément chauffant : rectangle hachuré)
+        // résistance chauffante (élément chauffant, 04-01-12) : un rectangle coupé par des traits en travers du courant
         const on = sim && E.alim && !E.grille;
         h += P("M0 -30V-14", c.a) + P("M0 30V14", c.b) + R(-8, -14, 16, 28, "corps-b" + (on ? " alim" : "") + (sim && E.grille ? " grille" : ""));
-        h += P("M-8 -4L8 -12M-8 4L8 -4M-8 12L8 4", null, "fin2");
-        tx.push(T(-12, 1, ref, "end", "ref"), T(4, -21, "1", "start"), T(4, 25, "2", "start"), T(12, -3, `${String(p.puissance).replace(".", ",")} kW`, "start", "info"), T(12, 9, on ? "chauffe" : (M.TENSIONS.find((x) => x.id === p.tension) || {}).nom || p.tension, "start", "info"));
+        h += P("M-8 -7H8M-8 0H8M-8 7H8", null, "fin2");
+        tx.push(T(-12, 1, ref, "end", "ref"), T(4, -21, "1", "start"), T(4, 25, "2", "start"), T(12, -3, Number(p.puissance) < 1 ? Math.round(p.puissance * 1000) + " W" : `${String(p.puissance).replace(".", ",")} kW`, "start", "info"), T(12, 9, on ? "chauffe" : (M.TENSIONS.find((x) => x.id === p.tension) || {}).nom || p.tension, "start", "info"));
         break;
       }
       case "regulateur": {
@@ -828,7 +828,7 @@
         h += P("M-8 -24H110", null, "tuyau" + (plein ? " on" : "")) + P("M16 -24V-43M50 -24V-45", null, "fin2");
         h += `<circle cx="16" cy="-56" r="13" class="instr"/>` + P("M8.9 -48.9L10.4 -50.4M23.1 -48.9L21.6 -50.4", null, "fin2")
           + `<path d="M16 -56L${g.ax} ${g.ay}" class="act" data-aiguille="${esc(pc.id)}"/><circle cx="16" cy="-56" r="1.8" class="plein"/>`;
-        h += texte(16, -36, frBar(pres) + " bar", "moyen", "middle", ` data-prest="${esc(pc.id)}"`);
+        h += texte(16, -77, frBar(pres) + " bar", "moyen", "middle", ` data-prest="${esc(pc.id)}"`);
         h += `<circle cx="50" cy="-56" r="11" class="instr"/>` + texte(50, -55.6, "PT", "petit");
         if (String(p.transmetteur || "").trim()) tx.push(T(64, -57, p.transmetteur, "start", "ref"));
         // les robinets
@@ -871,7 +871,7 @@
         const instr = (r, y, on, code, nom) => {
           h += P(`M-36 ${y}H36`, null, "repere");
           if (!String(r || "").trim()) return;
-          h += P(`M38 ${y}H45`, null, "fin") + `<circle cx="55" cy="${y}" r="10" class="instr${on ? " on" : ""}"/>` + texte(55, n1(y + 0.4), code, "petit");
+          h += P(`M38 ${y}H45`, null, "fin") + `<circle cx="55" cy="${y}" r="10" class="instr${on ? " on" : ""}"/>` + texte(55, n1(y + 0.4), code, "petit", null, code.length > 3 ? ` style="font-size:6.3px"` : "");
           tx.push(T(68, y - 1, r, "start", "ref"), T(68, y + 10, nom, "start", "info"));
         };
         instr(p.haut, -33.4, sim && !!E.ch, "LSH", "niveau haut");
@@ -973,7 +973,7 @@
           h += P(`M-36 ${y}H36`, null, "repere");
           if (!String(r || "").trim()) return;
           h += P(`M${xe} -60V${y}`, null, "electrode" + (on ? " on" : "")) + `<circle cx="${xe}" cy="${y}" r="1.8" class="plein"/>`;
-          h += P(`M38 ${y}H45`, null, "fin") + `<circle cx="55" cy="${y}" r="10" class="instr${on ? " on" : ""}"/>` + texte(55, n1(y + 0.4), code, "petit");
+          h += P(`M38 ${y}H45`, null, "fin") + `<circle cx="55" cy="${y}" r="10" class="instr${on ? " on" : ""}"/>` + texte(55, n1(y + 0.4), code, "petit", null, code.length > 3 ? ` style="font-size:6.3px"` : "");
           tx.push(T(68, y - 1, r, "start", "ref"), T(68, y + 9, nom, "start", "info"));
         });
         // les trois pompes, empilées : moteur M au-dessus, aspiration à gauche, refoulement vers le collecteur (x = −60)
@@ -985,7 +985,7 @@
           h += P(`M-120 ${y}H-93`, null, "tuyau" + (on ? " on" : "")) + P(`M-75 ${y}H-60`, null, "tuyau" + (on ? " on" : ""));
           h += `<circle cx="-84" cy="${y}" r="9" class="corps-m${on ? " tourne" : ""}"/><path d="M-75 ${y}L-82.8 ${y - 4.5}V${y + 4.5}Z" class="plein"/>`;
           h += P(`M-84 ${y - 9}V${y - 10}`) + `<circle cx="-84" cy="${y - 17}" r="7" class="corps-m${on ? " tourne" : ""}"/>` + texte(-84, n1(y - 16.6), "M", "petit");
-          tx.push(T(-93, y - 17, mr, "end", "ref"), T(-72, y - 7, "P" + (k + 1), "start", "info"));
+          tx.push(T(-93, y - 17, mr, "end", "ref"), T(-73.5, y - 8.5, "P" + (k + 1), "start", "info"));
         });
         tx.push(T(-120, 79, "aspiration", "middle", "info"));
         if (marche) h += P("M-30 -56V-38", null, "jet");
@@ -993,7 +993,7 @@
         h += P("M0 58V77", null, "tuyau" + (sort ? " on" : "")) + P("M-5 62H5L-5 72H5Z", null, "vanne");
         if (sort) h += P("M0 78V86", null, "jet");
         if (sim && E.deborde) h += P("M-40 -58q-7 9 -6 28M40 -58q7 9 6 28", null, "jet");
-        h += texte(-8, -46, Math.round(niv * 100) + " %", "moyen", "middle", ` data-nivt="${esc(pc.id)}"`);
+        h += texte(-14, -33, Math.round(niv * 100) + " %", "moyen", "middle", ` data-nivt="${esc(pc.id)}"`);   // entre deux repères de niveau
         tx.push(T(9, 67, "sortie " + Math.round(conso * 100) + " %", "start", "info"), T(-24, -82, ref, "start", "ref"), T(-24, -71, "station de pompage", "start", "info"));
         if (sim && E.deborde) tx.push(T(44, -70, "déborde !", "start", "alerte"));
         else if (sim && E.vide) tx.push(T(0, 46, "vide", "middle", "alerte"));
@@ -1019,7 +1019,7 @@
         h += `<circle cx="-11" cy="2" r="8" class="corps-b${pre || fl ? " alim" : ""}"/>` + P("M-11 -6V10M-19 2H-3M-16.6 -3.6L-5.4 7.6M-16.6 7.6L-5.4 -3.6", null, "fin2");
         h += `<path d="M14 13c-8-3-9-12-3-19c0 5 4 7 5 4c1-4-1-7 2-11c2 6 8 9 8 16c0 6-5 10-12 10z" class="flamme${fl ? " on" : ""}"/>`;
         if (pre && E.prog > 0) h += anneau(30, -14, E.prog);
-        tx.push(T(-4, -30, "L", "end"), T(-4, 34, "N", "end"), T(43, -16, "SERV", "start"), T(43, 16, "DEF", "start"));
+        tx.push(T(-4, -30, "L", "end"), T(-4, 34, "N", "end"), T(43, -16, "SERV", "start"), T(43, 4, "DEF", "start"));
         cote(-30, couche ? -6 : -12, "end", [[ref, "ref"], ["brûleur", "info"], [sim ? (def ? "en sécurité" : fl ? "flamme" : pre ? "prébalayage" : "éteint") : `prébal. ${frN(p.prevent, 0)} s`, def ? "alerte" : "info"]]);
         break;
       }
@@ -1136,7 +1136,7 @@
         h += `<circle cx="-166" cy="-30" r="8" class="corps-m${souf ? " tourne" : ""}"/>` + texte(-166, -29.6, "M", "petit") + P("M-158 -36H-150M-158 -24H-150", null, "paroi");
         h += P("M-144 -40l4 3l-4 3l4 3l-4 3l4 3l-4 3l4 3l-4 3", null, chauf ? "chauffe-r" : "fin2");
         if (souf) h += `<path d="M-136 -30H-100" class="jet"${chauf ? ` style="stroke:#e8590c"` : ""}/>` + `<path d="M-136 -22H-112" class="jet"${chauf ? ` style="stroke:#e8590c"` : ""}/>`;
-        tx.push(T(-166, -16, p.soufflage || "", "middle", "info"), T(-166, -46, "soufflage", "middle", "info"), T(-140, -50, (p.chauffage || "").replace(/,/g, ", "), "start", "info"));
+        tx.push(T(-166, -16, p.soufflage || "", "middle", "info"), T(-154, -46, "soufflage", "end", "info"), T(-140, -50, (p.chauffage || "").replace(/,/g, ", "), "start", "info"));
         if (sim && E.sansAir) tx.push(T(-140, -62, "résistances sans air !", "start", "alerte"));
         // les luminaires au plafond (leur lumière suit leur gradateur) ; l'éclairement de la salle ; le BAES au-dessus de la sortie
         const NL = Math.max(2, Math.min(4, String(p.eclairage || "").split(/[,;\s]+/).filter(Boolean).length)), lumN = sim && Array.isArray(E.lumN) ? E.lumN : [];
@@ -1146,9 +1146,9 @@
           h += P(`M${n1(x)} -80V-74`) + `<circle cx="${n1(x)}" cy="-70" r="4.5" class="${on ? "plein" : ""}"${on ? ` style="fill:#fab005"` : ""}/>`;
         }
         if (sim && E.lux != null) tx.push(T(-140, 44, `éclairement ${Math.round(E.lux)} lx`, "start", "info"));
-        if (p.baes) { const lit = sim && (E.baes || []).some((x) => x.secours); h += R(16, -48, 18, 9, "corps-v", ` rx="1"` + (lit ? ` style="fill:#69db7c"` : "")); tx.push(T(25, -55, p.baes, "middle", "petit")); }
+        if (p.baes) { const lit = sim && (E.baes || []).some((x) => x.secours); h += R(-39, -48, 18, 9, "corps-v", ` rx="1"` + (lit ? ` style="fill:#69db7c"` : "")); tx.push(T(-30, -55, p.baes, "middle", "petit")); }
         // la scène, le public (une tête pour 10 spectateurs)
-        h += R(40, 70, 56, 26, "corps-po") + P("M40 -40V70M44 -40V70", null, "fin2");
+        h += R(40, 70, 56, 26, "corps-po") + P("M40 -28V70M44 -28V70", null, "fin2");
         tx.push(T(68, 83, "scène", "middle", "info"));
         const tetes = Math.round(Math.max(0, Math.min(200, pub)) / 10);
         for (let k = 0; k < 20; k++) { const x = -140 + 16 * (k % 10), y = k < 10 ? 72 : 86; h += k < tetes ? `<circle cx="${x}" cy="${y}" r="4" class="plein"/>` + P(`M${x - 5} ${y + 9}A5 5 0 0 1 ${x + 5} ${y + 9}`) : P(`M${x - 5} ${y + 6}H${x + 5}`, null, "fin"); }
@@ -1208,7 +1208,7 @@
         h += `<g clip-path="url(#sv-${id})"><path d="${hel}" class="fin2" transform="translate(${g.dx} 0)" data-silovis="${id}"/></g>`;
         h += R(-100, 36, 154, 14, "paroi", ` rx="2" fill="none"`) + P("M-106 43H-100", null, "fin2");
         h += `<circle cx="-114" cy="43" r="8" class="corps-m${tourneV ? " roule" : ""}"/>`;
-        tx.push(T(-114, 43.5, "M", "middle", "petit"), T(-114, 26, p.vis || "?", "middle", "ref"));
+        tx.push(T(-114, 43.5, "M", "middle", "petit"), T(-125, 43.5, p.vis || "?", "end", "ref"));
         if (sim && E.force) tx.push(T(-24, 58, "la vis force !", "middle", "alerte"));
         // le capteur de rotation, sur l'arbre de la vis
         h += R(-108, 52, 8, 7, "po-fdc" + (sim && Rf.r && E.tour - Math.floor(E.tour) < 0.5 ? " on" : ""), ` rx="1"`);
@@ -1288,10 +1288,11 @@
         h += P("M70 -24H96M78 12H96", null, "tuyau") + R(96, -30, 8, 46, "glace") + `<rect x="97" y="${g.yv}" width="6" height="${g.hv}" class="eau" data-chv="${id}"/>`;
         h += P("M104 12h5M104 -24h5", null, "fin");
         tx.push(T(111, 12, "0", "start", "petit"), T(111, -24, "100 %", "start", "petit"));
-        for (const mq of sim ? (E.marques || []).filter((x) => x.g === "niveau") : []) {
-          const y = n1(12 - 36 * c01(mq.seuil / 100));
-          h += P(`M88 ${y}H96`, null, "electrode" + (mq.on ? " on" : ""));
-          tx.push(T(86, y, mq.ref, "end", "petit"));
+        let yl = 11;   // les repères, du plus bas au plus haut : jamais l'un sur l'autre, ni sur le tuyau du bas
+        for (const mq of sim ? (E.marques || []).filter((x) => x.g === "niveau").sort((a, b) => a.seuil - b.seuil) : []) {
+          const y = n1(12 - 36 * c01(mq.seuil / 100)); yl = n1(Math.min(yl - 6, y));
+          h += P(`M92.5 ${y}H96`, null, "electrode" + (mq.on ? " on" : ""));
+          tx.push(T(91, yl, mq.ref, "end", "petit"));
         }
         if (String(p.tniveau || "").trim()) { h += P("M104 -6H115", null, "fin") + `<circle cx="124" cy="-6" r="9" class="instr"/>` + texte(124, -5.6, "LT", "petit"); tx.push(T(124, 8, p.tniveau, "middle", "ref")); }
         // le manomètre, la mesure de pression (PT) et de température (TE)
@@ -1313,8 +1314,8 @@
         h += P("M-20 34V50", null, "tuyau" + (sim && E.purge ? " on" : "")) + P("M-26 50H-14L-26 60H-14Z", null, "vanne") + (sim && E.purge ? P("M-20 62V80", null, "jet") : "");
         tx.push(T(-10, 56, sim && E.purge ? "purge ouverte" : "purge", "start", sim && E.purge ? "alerte" : "petit"));
         // les mesures, les alertes
-        h += texte(100, 28, Math.round(niv * 100) + " %", "moyen", "middle", ` data-nch="${id}"`) + texte(18, -43, sim ? Math.round(E.temp || 0) + " °C" : "", "petit", "middle", ` data-tch="${id}"`);
-        tx.push(T(-140, -86, ref, "start", "ref"), T(-140, -74, "chaudière vapeur", "start", "info"));
+        h += texte(100, 28, Math.round(niv * 100) + " %", "moyen", "middle", ` data-nch="${id}"`) + texte(18, -84, sim ? Math.round(E.temp || 0) + " °C" : "", "petit", "middle", ` data-tch="${id}"`);
+        tx.push(T(-140, -86, ref, "start", "ref"), T(-114, -86.5, "chaudière", "start", "info"));
         if (sim && E.asec) tx.push(T(-60, 48, "elle chauffe sans eau !", "start", "alerte"));
         else if (sim && E.noye) tx.push(T(-60, 48, "trop d'eau : primage !", "start", "alerte"));
         if (sim && E.envers) tx.push(T(80, 96, "la pompe tourne à l'envers", "end", "alerte"));
@@ -1337,15 +1338,15 @@
         vents.slice(0, 2).forEach((q, k) => {
           const x = 34 + 44 * k, on = sim && q.on;
           h += `<circle cx="${x}" cy="-46" r="14" class="corps-m${on ? " tourne" : ""}"/>` + P(`M${x - 9} -46H${x + 9}M${x} -55V-37`, null, "fin2");
-          tx.push(T(x, -24, q.ref + (sim ? (on ? " tourne" : " arrêté") : ""), "middle", "info"));
+          tx.push(T(x, -24, q.ref, "middle", "info"));
         });
-        tx.push(T(56, -72, "ventilation", "middle", "info"), T(-80, -72, "lampes halogènes", "middle", "info"));
+        tx.push(T(56, -72, "ventilation" + (sim && vents.length ? (vents.every((q) => q.on) ? " en marche" : vents.some((q) => q.on) ? "" : " arrêtée") : ""), "middle", "info"), T(-105, -72, "lampes", "middle", "info"));
         // le thermomètre du coffret (0 à 80 °C) et le seuil du thermostat
         const g = geoHarmo(temp), seuil = sim && E.th && E.th[0] ? E.th[0].seuil : 60, ys = n1(60 - 110 * c01(seuil / 80));
         h += R(146, -50, 10, 110, "", ` rx="5" fill="none"`) + R(147.5, g.y, 7, g.h, "", ` style="fill:#e03131;stroke:none" data-hah="${esc(pc.id)}"`) + `<circle cx="151" cy="64" r="7" style="fill:#e03131"/>`;
         h += P(`M140 ${ys}H162`, null, "fin2");
         h += texte(136, -32, frT(temp), "moyen", "end", ` data-hat="${esc(pc.id)}"`);
-        tx.push(T(136, -46, "coffret", "end", "info"), T(166, ys, (sim && E.th && E.th[0] ? E.th[0].ref + " " : "") + frN(seuil, 0) + " °C", "start", "info"));
+        tx.push(T(136, -46, "coffret", "end", "info"), T(136, Math.max(-22, ys), (sim && E.th && E.th[0] ? E.th[0].ref + " " : "") + frN(seuil, 0) + " °C", "end", "info"));
         // l'afficheur du neutre : son courant, sa température
         h += R(-160, 4, 112, 44, "corps-a", ` rx="3"`) + R(-154, 10, 100, 32, "ecran", ` rx="2"`);
         const lig = (y, t, attr) => `<text x="-148" y="${y}" class="ecran-t" text-anchor="start" dominant-baseline="central" style="fill:#69db7c;stroke:none;font-size:9px"${attr || ""}>${esc(t)}</text>`;
@@ -1355,7 +1356,7 @@
         const ouv = sim && !!E.porte;
         h += P("M10 100H90", null, "paroi") + (ouv ? P("M10 100L58 70", null, "paroi") : P("M10 96H90", null, "fin2"));
         tx.push(T(50, 84, ouv ? "porte ouverte" : "porte fermée", "middle", ouv ? "alerte" : "info"), T(96, 98, p.porte || "", "start", "info"));
-        if (sim && E.chaleur != null) tx.push(T(-40, 100, "lampes : " + Math.round(E.chaleur) + " W de chaleur", "middle", "info"));
+        if (sim && E.chaleur != null) tx.push(T(2, 100, "lampes : " + Math.round(E.chaleur) + " W de chaleur", "end", "info"));
         break;
       }
       case "potentiometre": {
@@ -1363,7 +1364,7 @@
         h += R(6, -16, 12, 32, "corps-b") + `<path d="M0 -4.2L6.5 0L0 4.2Z" class="act plein"/>`;
         tx.push(T(-15, -26, "1", "middle"), T(-15, -6, "2", "middle"), T(-15, 26, "3", "middle"));
         tx.push(T(22, -5, ref, "start", "ref"));
-        if (sim) tx.push(T(22, 9, Math.round((E.pos || 0) * 100) + " %", "start", "info"));
+        tx.push(T(22, 9, Math.round(sim ? (E.pos || 0) * 100 : Number(p.pos) || 0) + " %", "start", "info"));
         break;
       }
       default: h += R(-8, -8, 16, 16);
@@ -1412,7 +1413,7 @@
 .sy .corps-b,.sy .corps-v,.sy .corps-f,.sy .corps-m,.sy .corps-tr,.sy .corps-t,.sy .pot-boite{fill:#fff}.sy .corps-b.plein{fill:#15202b}
 .sy-t{font-family:Consolas,"DejaVu Sans Mono",monospace;font-size:8.5px;fill:#44525f;stroke:#fff;stroke-width:3px;paint-order:stroke;stroke-linejoin:round}
 .sy-t.ref{font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:11.5px;fill:#15202b}.sy-t.info{fill:#77838f}
-.sy-t.pot{font-weight:700;font-size:10.5px;fill:#15202b}.sy-t.gros{font-family:Arial,sans-serif;font-weight:700;font-size:17px;fill:#15202b}
+.sy-t.nu{stroke:none}.sy-t.pot{font-weight:700;font-size:10.5px;fill:#15202b}.sy-t.gros{font-family:Arial,sans-serif;font-weight:700;font-size:17px;fill:#15202b}
 .sy-t.moyen{font-family:Arial,sans-serif;font-size:10.5px;fill:#15202b}.sy-t.petit{font-family:Arial,sans-serif;font-size:7.5px;font-weight:700;fill:#15202b;stroke:none}
 .fil{stroke:#15202b;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}.jonction{fill:#15202b}
 .sy .corps-a{fill:#fff}.sy .led{fill:#fff;stroke:#77838f;stroke-width:.8}.sy .ecran{fill:#17261c}.ecran-t{fill:#69db7c;font-family:Consolas,monospace;font-size:11px;font-weight:700}.sy .fin2{stroke-width:1.1}
@@ -1421,22 +1422,195 @@
 .sy .flamme{fill:none;stroke:#77838f;stroke-width:1;stroke-dasharray:2 2}.sy .foyer,.sy .tube{fill:#f1f3f5;stroke-width:1.1}.sy .glace,.sy .flotteur-s{fill:#fff;stroke-width:1.2}.sy .vapeur-f{fill:#f1f3f5;stroke:none}.sy .electrode{stroke:#77838f;stroke-width:1.6}
 .ca{font-family:Arial,Helvetica,sans-serif;fill:#15202b}.ca-l{stroke:#15202b;stroke-width:1;fill:none}`;
   const echap = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  function texteSvg(t, r) {
-    if (t.t == null || t.t === "") return "";
+  // où s'écrit un texte (une fois le symbole tourné, il reste à l'endroit) ; dec : son décalage, quand il a dû céder la place (ranger)
+  function poseTexte(t, r, dec) {
     const [x, y] = M.rotP(t.x, t.y, r);
     let a = t.a, base = "central", dy = 0;
     if (r % 2 === 1 && a !== "middle") { a = "middle"; base = y < 0 ? "auto" : "hanging"; dy = y < 0 ? -2 : 2; }
     else if (r === 2 && a !== "middle") a = a === "end" ? "start" : "end";
-    return `<text x="${Math.round(x * 10) / 10}" y="${Math.round((y + dy) * 10) / 10}" class="sy-t ${echap(t.cls)}" text-anchor="${echap(a)}" dominant-baseline="${base}">${echap(t.t)}</text>`;
+    const d = dec ? dec(t) : null;
+    return { x: n1(x + (d ? d.dx : 0)), y: n1(y + dy + (d ? d.dy : 0)), a: (d && d.a) || a, base, nu: !!(d && d.nu) };
+  }
+  function texteSvg(t, r, dec) {
+    if (t.t == null || t.t === "") return "";
+    const q = poseTexte(t, r, dec);
+    return `<text x="${q.x}" y="${q.y}" class="sy-t ${echap(t.cls)}${q.nu ? " nu" : ""}" text-anchor="${echap(q.a)}" dominant-baseline="${q.base}"${t.col ? ` style="fill:${echap(t.col)}"` : ""}>${echap(t.t)}</text>`;
+  }
+
+  /* ---------- la place des étiquettes (23 décembre 2026) ----------
+     Chaque symbole propose une place pour son repère, ses valeurs et ses numéros de bornes. Sur une feuille serrée, un fil, un autre
+     symbole ou une autre étiquette y passe parfois déjà : « KM2 » écrit sur la bobine de KM1, « 14 » posé sur le fil. ranger(s, net)
+     cherche alors, pour chaque étiquette gênée, la place libre la plus proche ; celles que rien ne gêne ne bougent pas.
+     Calculé une fois par netlist, sur le schéma au repos : en simulation, rien ne saute. Rend une fonction (id de la pièce) → décalages. */
+  const LARG = { num: 5.1, info: 5.1, pot: 6.3, alerte: 5.6, moyen: 6, petit: 4.4, gros: 11 }, HAUT = { ref: 4.6, pot: 4, alerte: 3.8, moyen: 4, petit: 2.8, gros: 6.2 };
+  const largeur = (t, cls) => { const x = String(t); if (cls !== "ref") return x.length * (LARG[cls] || 5.1); let w = 0; for (const c of x) w += /[MW]/.test(c) ? 10 : /[Iil.,:; ]/.test(c) ? 3.6 : /[A-ZÀ-Ý]/.test(c) ? 7.5 : 6.8; return w; };
+  function boiteTexte(q, t) {
+    const w = largeur(/^\d+ %$/.test(t.t) ? "100 %" : t.t, t.cls), h = HAUT[t.cls] || 3.3, x = q.a === "start" ? q.x : q.a === "end" ? q.x - w : q.x - w / 2;
+    return q.base === "auto" ? [x, q.y - 2 * h, x + w, q.y] : q.base === "hanging" ? [x, q.y, x + w, q.y + 2 * h] : [x, q.y - h, x + w, q.y + h];
+  }
+  const formesDe = new Map();   // les traits d'un symbole : { seg: [[x1, y1, x2, y2]], plein: [[x1, y1, x2, y2]] }, lus dans son dessin
+  function formes(corps) {
+    let F = formesDe.get(corps); if (F) return F;
+    F = { seg: [], plein: [] };
+    const num = (b, k) => { const m = new RegExp(`[ "]${k}="(-?[\\d.]+)"`).exec(b); return m ? Number(m[1]) : 0; };
+    const pile = [[0, 0]];   // les groupes déplacés (translate) ; un groupe tourné n'est pas suivi
+    for (const m of corps.matchAll(/<(\/?g|path|rect|circle|ellipse)\b[^>]*>/g)) {
+      const b = m[0], cls = (/class="([^"]*)"/.exec(b) || [])[1] || "";
+      if (m[1] === "/g") { if (pile.length > 1) pile.pop(); continue; }
+      const [ox, oy] = pile[pile.length - 1];
+      if (m[1] === "g") { const t = /translate\((-?[\d.]+)[ ,]+(-?[\d.]+)\)/.exec(b); pile.push(t ? [ox + Number(t[1]), oy + Number(t[2])] : [ox, oy]); continue; }
+      if (m[1] === "path") { const d = /\bd="([^"]*)"/.exec(b); if (d) for (const g of traitsDe(d[1])) F.seg.push([g[0] + ox, g[1] + oy, g[2] + ox, g[3] + oy]); continue; }
+      let x1, y1, x2, y2;
+      if (m[1] === "rect") { x1 = num(b, "x") + ox; y1 = num(b, "y") + oy; x2 = x1 + num(b, "width"); y2 = y1 + num(b, "height"); F.seg.push([x1, y1, x2, y1], [x2, y1, x2, y2], [x2, y2, x1, y2], [x1, y2, x1, y1]); }
+      else {
+        const cx = num(b, "cx") + ox, cy = num(b, "cy") + oy, rx = num(b, m[1] === "circle" ? "r" : "rx"), ry = num(b, m[1] === "circle" ? "r" : "ry");
+        for (let k = 0; k < 12; k++) { const u = (k * Math.PI) / 6, v = u + Math.PI / 6; F.seg.push([cx + rx * Math.cos(u), cy + ry * Math.sin(u), cx + rx * Math.cos(v), cy + ry * Math.sin(v)]); }
+        x1 = cx - rx * 0.7; x2 = cx + rx * 0.7; y1 = cy - ry * 0.7; y2 = cy + ry * 0.7;
+      }
+      if (/corps/.test(cls)) F.plein.push([x1, y1, x2, y2]);
+    }
+    if (formesDe.size > 600) formesDe.clear();
+    formesDe.set(corps, F); return F;
+  }
+  function arcDe(x1, y1, rx, ry, phi, fa, fs, x2, y2) {   // un arc du chemin, en six cordes (formules de la norme SVG)
+    if (!rx || !ry) return [[x2, y2]];
+    const k = (phi * Math.PI) / 180, C = Math.cos(k), I = Math.sin(k), dx = (x1 - x2) / 2, dy = (y1 - y2) / 2, u = C * dx + I * dy, v = -I * dx + C * dy;
+    const l = (u * u) / (rx * rx) + (v * v) / (ry * ry); if (l > 1) { rx *= Math.sqrt(l); ry *= Math.sqrt(l); }
+    const q = Math.sqrt(Math.max(0, (rx * rx * ry * ry - rx * rx * v * v - ry * ry * u * u) / (rx * rx * v * v + ry * ry * u * u || 1))) * (fa === fs ? -1 : 1);
+    const cu = (q * rx * v) / ry, cv = (-q * ry * u) / rx, cx = C * cu - I * cv + (x1 + x2) / 2, cy = I * cu + C * cv + (y1 + y2) / 2;
+    const a1 = Math.atan2((v - cv) / ry, (u - cu) / rx); let da = Math.atan2((-v - cv) / ry, (-u - cu) / rx) - a1;
+    if (fs && da < 0) da += 2 * Math.PI; if (!fs && da > 0) da -= 2 * Math.PI;
+    const L = []; for (let i = 1; i <= 6; i++) { const a = a1 + (da * i) / 6, X = rx * Math.cos(a), Y = ry * Math.sin(a); L.push([C * X - I * Y + cx, I * X + C * Y + cy]); }
+    return L;
+  }
+  function traitsDe(d) {   // les segments d'un chemin SVG (une courbe : sa corde)
+    const L = d.match(/[a-zA-Z]|-?\d*\.?\d+/g) || [], S = [];
+    let i = 0, c = "", x = 0, y = 0, x0 = 0, y0 = 0;
+    const n = () => Number(L[i++]), va = (u, v) => { S.push([x, y, u, v]); x = u; y = v; };
+    while (i < L.length) {
+      if (/[a-zA-Z]/.test(L[i])) c = L[i++];
+      const rel = c >= "a", ox = rel ? x : 0, oy = rel ? y : 0;
+      switch (c.toUpperCase()) {
+        case "M": x = n() + ox; y = n() + oy; x0 = x; y0 = y; c = rel ? "l" : "L"; break;
+        case "L": case "T": { const u = n() + ox; va(u, n() + oy); break; }
+        case "H": va(n() + ox, y); break;
+        case "V": va(x, n() + oy); break;
+        case "A": { const rx = n(), ry = n(), phi = n(), fa = n(), fs = n(), u = n() + ox, v = n() + oy; for (const q of arcDe(x, y, rx, ry, phi, fa, fs, u, v)) va(q[0], q[1]); x = u; y = v; break; }
+        case "C": { i += 4; const u = n() + ox; va(u, n() + oy); break; }
+        case "S": case "Q": { i += 2; const u = n() + ox; va(u, n() + oy); break; }
+        case "Z": va(x0, y0); c = ""; break;
+        default: i++;
+      }
+    }
+    return S;
+  }
+  const croise = (a, b, m) => a[0] < b[2] + m && a[2] > b[0] - m && a[1] < b[3] + m && a[3] > b[1] - m;
+  function coupe(g, b, m) {   // le segment g passe-t-il dans la boîte b (élargie de m) ?
+    const x1 = b[0] - m, y1 = b[1] - m, x2 = b[2] + m, y2 = b[3] + m, [u1, v1, u2, v2] = g;
+    if (Math.max(u1, u2) <= x1 || Math.min(u1, u2) >= x2 || Math.max(v1, v2) <= y1 || Math.min(v1, v2) >= y2) return false;
+    if (u1 === u2 || v1 === v2) return true;
+    const f = (x, y) => (u2 - u1) * (y - v1) - (v2 - v1) * (x - u1), S = [f(x1, y1), f(x2, y1), f(x1, y2), f(x2, y2)];
+    return !(S.every((z) => z > 0) || S.every((z) => z < 0));
+  }
+  // les places à essayer, de la plus proche à la plus lointaine (vers le symbole : dx > 0 pour une étiquette à sa gauche)
+  const ESSAIS = (() => { const L = []; for (let dy = -26; dy <= 26; dy += 2) for (let dx = -12; dx <= 26; dx += 2) if (dx || dy) L.push([dx, dy, Math.abs(dy) + (dx < 0 ? -2.2 * dx : 0.8 * dx)]); return L.sort((a, b) => a[2] - b[2]); })();
+  const ESSAIS_NUM = [[0, -2], [0, 2], [2, 0], [0, -4], [0, 4], [2, -3], [2, 3], [0, -6], [0, 6], [4, -5], [4, 5], [0, -8], [0, 8]];
+  const CASE_E = 48, placesDe = new WeakMap();
+  function ranger(s, net) {
+    if (net && placesDe.has(net)) return placesDe.get(net);
+    const G = M.G, cases = new Map(), D = new Map();
+    const sorte = (ref) => (s.pieces.some((q) => q.ref === ref && q.type === "tempo_repos") ? "repos" : "travail");
+    const mettre = (o) => { for (let i = Math.floor((o.b[0] - 3) / CASE_E); i <= Math.floor((o.b[2] + 3) / CASE_E); i++) for (let j = Math.floor((o.b[1] - 3) / CASE_E); j <= Math.floor((o.b[3] + 3) / CASE_E); j++) { const k = i * 4096 + j, L = cases.get(k); if (L) L.push(o); else cases.set(k, [o]); } };
+    const autour = (b) => { const S = new Set(); for (let i = Math.floor((b[0] - 3) / CASE_E); i <= Math.floor((b[2] + 3) / CASE_E); i++) for (let j = Math.floor((b[1] - 3) / CASE_E); j <= Math.floor((b[3] + 3) / CASE_E); j++) for (const o of cases.get(i * 4096 + j) || []) S.add(o); return S; };
+    for (const f of s.fils) for (let i = 0; i + 1 < f.pts.length; i++) {
+      const g = [f.pts[i][0] * G, f.pts[i][1] * G, f.pts[i + 1][0] * G, f.pts[i + 1][1] * G];
+      mettre({ k: "fil", g, b: [Math.min(g[0], g[2]), Math.min(g[1], g[3]), Math.max(g[0], g[2]), Math.max(g[1], g[3])] });
+    }
+    for (const q of (net && net.points) || []) mettre({ k: "plein", b: [q[0] * G - 2.8, q[1] * G - 2.8, q[0] * G + 2.8, q[1] * G + 2.8] });
+    const PC = s.pieces.map((pc) => {
+      const po = (M.TYPES[pc.type] || {}).cat === "po", r = pc.rot | 0, X = pc.x * G, Y = pc.y * G, ext = [1e9, 1e9, -1e9, -1e9];
+      if (po) { const b = M.boiteAbs(pc); mettre({ k: "plein", id: pc.id, b: b.map((v) => v * G) }); return null; }
+      const d = dessiner(pc, null, { sorteTempo: sorte(pc.ref) }), F = formes(d.corps);
+      for (const g of F.seg) {
+        const [a, b] = M.rotP(g[0], g[1], r), [c, e] = M.rotP(g[2], g[3], r), gg = [a + X, b + Y, c + X, e + Y], b2 = [Math.min(gg[0], gg[2]), Math.min(gg[1], gg[3]), Math.max(gg[0], gg[2]), Math.max(gg[1], gg[3])];
+        mettre({ k: "sym", id: pc.id, g: gg, b: b2 }); ext[0] = Math.min(ext[0], b2[0]); ext[1] = Math.min(ext[1], b2[1]); ext[2] = Math.max(ext[2], b2[2]); ext[3] = Math.max(ext[3], b2[3]);
+      }
+      for (const g of F.plein) { const [a, b] = M.rotP(g[0], g[1], r), [c, e] = M.rotP(g[2], g[3], r); mettre({ k: "plein", id: pc.id, b: [Math.min(a, c) + X, Math.min(b, e) + Y, Math.max(a, c) + X, Math.max(b, e) + Y] }); }
+      const E = d.textes.filter((t) => t.t !== "" && t.t != null).map((t) => {
+        const q = poseTexte(t, r); q.x += X; q.y += Y;
+        const o = { k: "txt", id: pc.id, t, q, b: boiteTexte(q, t) }, m = t.a === "start" ? 6 : t.a === "end" ? -6 : 0;
+        o.dedans = F.plein.some((g) => t.x + m > g[0] && t.x + m < g[2] && t.y > g[1] && t.y < g[3]);   // écrit dans le corps de son symbole : il ne bouge pas
+        // il n'a besoin de son liseré blanc que si un trait passe derrière lui : sinon le liseré mange le bord du symbole
+        if (o.dedans && !F.seg.some((g) => { const [a, c] = M.rotP(g[0], g[1], r), [e, f] = M.rotP(g[2], g[3], r); return coupe([a + X, c + Y, e + X, f + Y], o.b, 0); })) D.set(pc.id, (D.get(pc.id) || []).concat({ x: t.x, y: t.y, a0: t.a, cls: t.cls, dx: 0, dy: 0, a: null, nu: true }));
+        mettre(o); return o;
+      });
+      return { pc, r, E, ext, X, Y };
+    }).filter(Boolean);
+    const gene = (b, id, sauf, place0) => {   // ce qui passe déjà à cet endroit (place0 : la place prévue par le symbole ; son propre dessin n'y gêne pas)
+      let n = 0;
+      for (const o of autour(b)) {
+        if (sauf.indexOf(o) >= 0) continue;
+        if (o.k === "txt") { if (croise(o.b, b, 0.6)) n += 12; }
+        else if (o.k === "plein") { if (o.id !== id && croise(o.b, b, 0.5)) n += 10; }
+        else if (o.k === "fil") { if (coupe(o.g, b, 1.3)) n += 10; }
+        else if (o.id === id ? !place0 && coupe(o.g, b, 1) : coupe(o.g, b, 1.2)) n += o.id === id ? 6 : 8;
+      }
+      return n;
+    };
+    const essai = (o, dx, dy, a) => { const q = { x: o.q.x + dx, y: o.q.y + dy, a: a || o.q.a, base: o.q.base }; return boiteTexte(q, o.t); };
+    const bouger = (P, L, dx, dy, a) => {
+      for (const o of L) {
+        const x = typeof dx === "function" ? dx(o) : dx;
+        o.b = essai(o, x, dy, a); mettre(o); o.q = { x: o.q.x + x, y: o.q.y + dy, a: a || o.q.a, base: o.q.base };
+        if (!D.has(P.pc.id)) D.set(P.pc.id, []);
+        D.get(P.pc.id).push({ x: o.t.x, y: o.t.y, a0: o.t.a, cls: o.t.cls, dx: n1(x), dy: n1(dy), a: a || null });
+      }
+    };
+    const total = (P, L, dx, dy, a) => { let n = 0; for (const o of L) n += gene(essai(o, typeof dx === "function" ? dx(o) : dx, dy, a), P.pc.id, L, !dx && !dy && !a); return n; };
+    // 1. les repères et leurs valeurs, d'un bloc ; 2. les valeurs seules ; 3. les numéros de bornes
+    for (const passe of ["ref", "pot", "info", "num"]) for (const P of PC) {
+      if (passe === "pot" && P.pc.type !== "alim") continue;
+      const vus = new Set();
+      for (const o of P.E) {
+        if (vus.has(o) || o.dedans || o.t.cls !== passe) continue;
+        const L = passe === "num" ? [o] : P.E.filter((z) => !vus.has(z) && !z.dedans && (z === o || (z.t.cls === "info" && z.t.a === o.t.a && Math.abs(z.t.x - o.t.x) < 0.6 && Math.abs(z.t.y - o.t.y) < 40 && P.r % 2 === 0)));
+        for (const z of L) vus.add(z);
+        const n0 = total(P, L, 0, 0); if (!n0) continue;
+        let mieux = null;
+        const voir = (dx, dy, a, cout) => { if (mieux && (mieux.n < 1 ? cout >= mieux.c : false)) return; const n = total(P, L, dx, dy, a); if (n < n0 && (!mieux || n < mieux.n || (n === mieux.n && cout < mieux.c))) mieux = { n, dx, dy, a, c: cout }; };
+        const sens = o.q.a === "start" ? -1 : 1;
+        if (passe === "num") {
+          for (const [dx, dy] of ESSAIS_NUM) { voir(-sens * dx, dy, null, Math.abs(dx) + Math.abs(dy)); if (mieux && !mieux.n) break; }
+          // de l'autre côté de sa borne
+          if (o.q.a !== "middle") { let bx = null; for (const b of M.bornesAbs(P.pc)) { const d = Math.hypot(b.x * G - o.q.x, b.y * G - o.q.y); if (d < 11 && (bx == null || d < bx.d)) bx = { d, x: b.x * G }; }
+            if (bx) for (const dy of [0, -2, 2, -4, 4]) voir(2 * (bx.x - o.q.x), dy, o.q.a === "start" ? "end" : "start", 7 + Math.abs(dy)); }
+        } else {
+          for (const [dx, dy, c] of ESSAIS) { voir(sens * dx, dy, null, c); if (mieux && !mieux.n) break; }
+          // de l'autre côté du symbole (une valeur seule reste du côté de son repère : de l'autre, on la lirait comme celle du voisin)
+          if (o.q.a !== "middle" && !(passe === "info" && P.E.some((z) => z.t.cls === "ref" && z.t.a === o.t.a))) { const a = o.q.a === "end" ? "start" : "end", X = o.q.a === "end" ? P.ext[2] + 5 : P.ext[0] - 5;
+            for (const dy of [0, -4, 4, -8, 8, -12, 12]) for (const e of [0, 6]) voir((z) => X + (a === "start" ? e : -e) - z.q.x, dy, a, 17 + Math.abs(dy) + e); }
+        }
+        if (mieux) bouger(P, L, mieux.dx, mieux.dy, mieux.a);
+      }
+    }
+    const rendu = (id) => {
+      const L = D.get(id); if (!L) return null;
+      return (t) => L.find((d) => d.x === t.x && d.y === t.y && d.a0 === t.a) || (t.cls === "alerte" || t.cls === "info" ? L.find((d) => !d.nu && d.cls !== "num" && d.a0 === t.a && Math.abs(d.x - t.x) <= 2 && Math.abs(d.y - t.y) < 40) || null : null);
+    };
+    rendu.gene = (b) => gene(b, null, []);   // pour le repérage du folio (folio.js) : ce qui gêne une étiquette posée là
+    rendu.boites = () => PC.flatMap((P) => P.E.map((o) => o.b));   // pour le dossier : la place que prennent les étiquettes
+    if (net) placesDe.set(net, rendu);
+    return rendu;
   }
   function schemaSvg(s) {
-    const G = M.G, net = M.netlist(s), b = M.bornesDe(s), P = [];
+    const G = M.G, net = M.netlist(s), b = M.bornesDe(s), P = [], place = ranger(s, net);
     const tempo = (ref) => (s.pieces.some((q) => q.ref === ref && q.type === "tempo_repos") ? "repos" : "travail");
     for (const f of s.fils) P.push(`<path class="fil" d="M${f.pts.map((q) => q[0] * G + " " + q[1] * G).join("L")}"/>`);
     for (const pc of s.pieces) {
       const d = dessiner(pc, null, { sorteTempo: tempo(pc.ref) }), r = pc.rot | 0;
       let h = `<g transform="translate(${pc.x * G} ${pc.y * G})"><g class="sy" transform="rotate(${r * 90})">${d.corps}</g>`;
-      for (const t of d.textes) h += texteSvg(t, r);
+      const dec = place(pc.id);
+      for (const t of d.textes) h += texteSvg(t, r, dec);
       P.push(h + "</g>");
     }
     for (const q of net.points) P.push(`<circle class="jonction" cx="${q[0] * G}" cy="${q[1] * G}" r="2.8"/>`);
@@ -1444,6 +1618,6 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0} ${y0} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}"><style>${CSS_FEUILLE}</style><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#fff"/>${P.join("")}</svg>`;
   }
 
-  const API = { geoThermo, geoHarmo, ioTsx, frT, dessiner, icone, geoChariot, geoCuve, geoSurpresseur, geoChaudiere, geoInjection, geoSilo, frBar, lueurFour, geoTapis, geoTri, geoBarriere, geoVoiture, geoCabine, COUL_POT, COUL_VOYANT, NOM_POT, CSS_FEUILLE, schemaSvg };
+  const API = { geoThermo, geoHarmo, ioTsx, frT, dessiner, texteSvg, ranger, icone, geoChariot, geoCuve, geoSurpresseur, geoChaudiere, geoInjection, geoSilo, frBar, lueurFour, geoTapis, geoTri, geoBarriere, geoVoiture, geoCabine, COUL_POT, COUL_VOYANT, NOM_POT, CSS_FEUILLE, schemaSvg };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasSymboles = API;
 })(typeof window !== "undefined" ? window : globalThis);

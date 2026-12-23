@@ -42,7 +42,7 @@
   const ZD = ZH - 2;          // la hauteur du dessin : 1 mm de marge sous la bande des colonnes et au-dessus du cartouche
   const NB = 10;              // colonnes par folio, au plus
   const NBMIN = 5;            // un folio plus étroit que 5 colonnes est évité (sauf s'il le faut pour ne pas couper un appareil)
-  const HMAX = 64, HB = 62;   // en pas : une feuille plus haute que HMAX est coupée en bandes d'environ HB
+  const HMAX = 64, HLIM = 72;   // en pas : au-delà de HMAX la feuille est aussi coupée en hauteur ; un folio va jusqu'à HLIM (dessin un peu réduit) s'il le faut
   const CAR = 0.54;           // largeur moyenne d'un caractère, en fraction de la taille du texte (Arial)
 
   /* ---------- le texte coupé en lignes (au plus max caractères) ---------- */
@@ -105,58 +105,65 @@
     const s = L.length === 1 ? L[0] : L.slice(0, -1).join(", ") + " et " + L[L.length - 1];
     return s[0].toUpperCase() + s.slice(1);
   }
-  function decouper(s, A) {
+  function decouper(s, A, net) {
     const W = A.W || 10, vide = { blocs: [], k: ZW / (NB * W), coupes: [], bandes: [], bords: [0], nbc: 0, W };
     if (!A.n) return vide;
     const b = M.bornesDe(s), boites = s.pieces.map((pc) => M.boiteAbs(pc));
     const haut = Math.floor(b[1]) - 2, bas = Math.ceil(b[3]) + 5, H = bas - haut;
-    // en bandes, si la feuille est haute : chaque coupe là où aucun appareil n'est coupé et où le moins de fils passent
-    // (moins de flèches de renvoi), au plus près de la place prévue
-    const libre = (y) => !boites.some((x) => x[1] - 0.5 < y && y < x[3] + 1.5);
-    const verticaux = [];
-    for (const f of s.fils) for (let q = 1; q < f.pts.length; q++) { const a = f.pts[q - 1], c = f.pts[q]; if (a[0] === c[0] && a[1] !== c[1]) verticaux.push([Math.min(a[1], c[1]), Math.max(a[1], c[1])]); }
-    const passent = (y) => verticaux.filter((v) => v[0] < y && y < v[1]).length;
-    const bandes = [haut];
-    if (H > HMAX) {
-      const nb = Math.ceil(H / HB);
-      for (let j = 1; j < nb; j++) {
-        const cible = Math.round(haut + (H * j) / nb); let y = cible, mieux = Infinity;
-        for (let d = -12; d <= 12; d++) { const yy = cible + d; if (!libre(yy)) continue; const cout = passent(yy) * 4 + Math.abs(d); if (cout < mieux) { mieux = cout; y = yy; } }
-        if (y > bandes[bandes.length - 1] + 8 && y < bas - 8) bandes.push(y);
-      }
-    }
-    bandes.push(bas);
-    // en folios de 10 colonnes au plus : les bords entre deux colonnes de la feuille, là où aucun appareil n'est coupé
-    // (ni son repère, écrit à sa gauche) et où le moins de fils passent ; le moins de folios possible, pas trop étroits
+    // en folios de 10 colonnes au plus : chaque bord là où aucun appareil n'est coupé (ni son repère, écrit à sa gauche) et où le moins
+    // de fils passent, entre deux lignes de la grille (à 0,5 : jamais sur un fil vertical) ; le moins de folios possible, pas trop étroits
     // (le meilleur découpage de toute la feuille, pas folio après folio)
-    const segs = [], hz = [], vx = [];
+    const segs = [], hz = [];
     for (const f of s.fils) for (let q = 1; q < f.pts.length; q++) {
       const a = f.pts[q - 1], c = f.pts[q];
       segs.push([Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[0], c[0]), Math.max(a[1], c[1])]);
-      if (a[1] === c[1] && a[0] !== c[0]) hz.push([Math.min(a[0], c[0]), Math.max(a[0], c[0])]); else if (a[0] === c[0]) vx.push(a[0]);
+      if (a[1] === c[1] && a[0] !== c[0]) hz.push([Math.min(a[0], c[0]), Math.max(a[0], c[0])]);
     }
-    const coupeA = (xb) => boites.filter((x) => x[0] < xb && xb < x[2]).length;
-    const cout = (xb) => coupeA(xb) * 1000 + boites.filter((x) => x[0] - 3 < xb && xb <= x[0]).length * 60
-      + vx.filter((x) => Math.abs(x - xb) < 0.5).length * 20 + hz.filter((h) => h[0] < xb && xb < h[1]).length * 3;
-    const meil = [0], prec = [0];
-    for (let c = 1; c <= A.n; c++) {
-      const bord = c < A.n ? cout(A.x0 + c * W) : 0; meil[c] = Infinity;
-      for (let p = Math.max(0, c - NB); p < c; p++) { const v = meil[p] + bord + 50 + Math.max(0, NBMIN - (c - p)) * 30; if (v < meil[c]) { meil[c] = v; prec[c] = p; } }
+    // les étiquettes (repères, valeurs, numéros, renvois), en pas : mieux vaut ne pas les couper non plus
+    const SY = node ? require("./symboles.js") : g.SchemasSymboles, G0 = M.G;
+    const mots = SY && SY.ranger && net ? SY.ranger(s, net).boites().concat(FO.etiquettes(s, A, net, G0)).map((x) => x.map((v) => v / G0)) : [];
+    const X0 = Math.floor(Math.min(A.x0, ...mots.map((x) => x[0] - 0.4))), X1 = Math.ceil(Math.max(A.x0 + A.n * W, ...mots.map((x) => x[2] + 0.4)));
+    const LT = X1 - X0, LF = NB * W, LMIN = NBMIN * W;   // en pas : la feuille (avec ses étiquettes), un folio plein, un folio étroit
+    const cout = (xb) => boites.filter((x) => x[0] < xb && xb < x[2]).length * 1000 + mots.filter((x) => x[0] < xb && xb < x[2]).length * 40 + boites.filter((x) => x[0] - 3 < xb && xb <= x[0]).length * 20 + hz.filter((h) => h[0] < xb && xb < h[1]).length * 3;
+    const meil = [0], prec = [0], enX = (c) => (c === 0 || c === LT ? X0 + c : X0 + c + 0.5);
+    for (let c = 1; c <= LT; c++) {
+      const bord = c < LT ? cout(enX(c)) : 0; meil[c] = Infinity;
+      for (let p = Math.max(0, c - LF + (c < LT ? 1 : 0)); p < c; p++) { const v = meil[p] + bord + 50 + Math.max(0, LMIN - (c - p)) * 3; if (v < meil[c]) { meil[c] = v; prec[c] = p; } }
     }
-    const bords = [A.n]; while (bords[0] > 0) bords.unshift(prec[bords[0]]);
+    const parts = [LT]; while (parts[0] > 0) parts.unshift(prec[parts[0]]);
+    const bords = parts.map(enX);   // les bords des folios, en pas
     const nbc = bords.length - 1, blocs = [];
-    for (let j = 0; j < bandes.length - 1; j++) for (let i = 0; i < nbc; i++) {
-      const x0 = A.x0 + bords[i] * W, x1 = A.x0 + bords[i + 1] * W, y0 = bandes[j], y1 = bandes[j + 1];
+    // une feuille plus haute que HMAX est aussi coupée en hauteur : chaque tranche de colonnes pour elle seule (à une même hauteur, il y a
+    // presque toujours un appareil quelque part sur la feuille), là où aucun appareil n'est coupé et où le moins de fils passent
+    const bandes = [];
+    for (let i = 0; i < nbc; i++) {
+      const x0 = bords[i], x1 = bords[i + 1], B = boites.filter((x) => x[2] >= x0 && x[0] < x1), S = segs.filter((x) => x[2] >= x0 && x[0] < x1);
+      if (H <= HLIM || !(B.length + S.length)) { bandes.push([haut, bas]); continue; }
+      const h0 = Math.max(haut, Math.floor(Math.min(...B.map((x) => x[1]), ...S.map((x) => x[1]))) - 2), n = Math.min(bas, Math.ceil(Math.max(...B.map((x) => x[3]), ...S.map((x) => x[3]))) + 5) - h0;
+      if (n <= HLIM) { bandes.push([h0, h0 + n]); continue; }
+      const E = mots.filter((x) => x[2] >= x0 && x[0] < x1), prix = (yy) => B.filter((x) => x[1] - 0.5 < yy && yy < x[3] + 0.5).length * 1000 + E.filter((x) => x[1] < yy && yy < x[3]).length * 40 + S.filter((x) => x[0] === x[2] && x[1] < yy && yy < x[3]).length * 4;
+      const me = [0], pr = [0];   // les coupes sont entre deux lignes de la grille (à 0,5) : jamais sur un fil horizontal
+      for (let c = 1; c <= n; c++) {
+        const bord = c < n ? prix(h0 + c + 0.5) : 0; me[c] = Infinity;
+        for (let q = Math.max(0, c - HLIM + 1); q < c; q++) { const v = me[q] + bord + 60 + Math.max(0, 24 - (c - q)) * 4 + Math.max(0, c - q - HMAX) * 20; if (v < me[c]) { me[c] = v; pr[c] = q; } }
+      }
+      const L = [n]; while (L[0] > 0) L.unshift(pr[L[0]]);
+      bandes.push(L.map((c) => (c === 0 || c === n ? h0 + c : h0 + c + 0.5)));
+    }
+    for (let j = 0; j < Math.max(...bandes.map((L) => L.length)) - 1; j++) for (let i = 0; i < nbc; i++) {
+      if (j >= bandes[i].length - 1) continue;
+      const x0 = bords[i], x1 = bords[i + 1], y0 = bandes[i][j], y1 = bandes[i][j + 1];
       const touche = (x) => x[2] >= x0 && x[0] < x1 && x[3] >= y0 && x[1] < y1;
       const pieces = s.pieces.filter((pc, q) => touche(boites[q]));
       if (!pieces.length && !segs.some(touche)) continue;
-      blocs.push({ i, j, x0, x1, c0: bords[i], c1: bords[i + 1], y0, y1, cle: j + "-" + i, pieces, titreAuto: titreAuto(pieces) });
+      blocs.push({ i, j, x0, x1, c0: Math.max(0, Math.floor((x0 - A.x0) / W)), c1: Math.min(A.n, Math.ceil((x1 - A.x0) / W)), y0, y1, cle: j + "-" + i, pieces, titreAuto: titreAuto(pieces) });
     }
     const hmax = Math.max(1, ...blocs.map((x) => x.y1 - x.y0));
     const k = Math.min(ZW / (NB * W), ZD / hmax);   // millimètres par pas, le même sur tous les folios
     // les appareils encore coupés par le bord de deux folios (rare : à déplacer de quelques pas)
     const coupes = [];
-    s.pieces.forEach((pc, q) => { const x = boites[q]; for (let i = 1; i < nbc; i++) { const xb = A.x0 + bords[i] * W; if (x[0] < xb && xb < x[2]) coupes.push({ ref: pc.ref || (M.TYPES[pc.type] ? M.TYPES[pc.type].court : pc.type), colonne: bords[i] }); } });
+    s.pieces.forEach((pc, q) => { const x = boites[q]; for (let i = 1; i < nbc; i++) { const xb = bords[i]; if (x[0] < xb && xb < x[2]) coupes.push({ ref: pc.ref || (M.TYPES[pc.type] ? M.TYPES[pc.type].court : pc.type), colonne: Math.floor((bords[i] - A.x0) / W) }); }
+      for (let i = 0; i < nbc; i++) { if (x[2] < bords[i] || x[0] >= bords[i + 1]) continue; for (const yb of bandes[i].slice(1, -1)) if (x[1] < yb && yb < x[3]) coupes.push({ ref: pc.ref || (M.TYPES[pc.type] ? M.TYPES[pc.type].court : pc.type), colonne: Math.floor((bords[i] - A.x0) / W) }); } });
     return { blocs, k, coupes, bandes, bords, nbc, W };
   }
 
@@ -221,7 +228,7 @@
   function composer(s, net, A, ctx) {
     ctx = ctx || {};
     net = net || M.netlist(s); A = A || FO.analyser(s, net);
-    const G = ctx.G || M.G, D = completer(s, ctx), C = decouper(s, A), W = C.W;
+    const G = ctx.G || M.G, D = completer(s, ctx), C = decouper(s, A, net), W = C.W;
     const parId = new Map(s.pieces.map((pc) => [pc.id, pc])), parCle = new Map();
     // les numéros : 1 la page de garde, 2 le sommaire (une page, ou deux s'il y a beaucoup de folios), puis les folios du schéma
     const ind = indiceDe(D);
@@ -251,14 +258,13 @@
     const pMat = lay ? paginer(matCols, matRows) : [];
     const nbImp = lay ? 2 : 0;
     // le folio et la colonne d'un point de la feuille (en pas)
-    const bande = (y) => { for (let j = 0; j < C.bandes.length - 1; j++) if (y < C.bandes[j + 1]) return j; return Math.max(0, C.bandes.length - 2); };
+    const bande = (i, y) => { const L = C.bandes[i] || [0, 0]; for (let j = 0; j < L.length - 1; j++) if (y < L[j + 1]) return j; return Math.max(0, L.length - 2); };
     const ou = (x, y) => {
       if (!C.blocs.length) return "";
-      const c = Math.floor((x - A.x0) / W);   // la colonne de la feuille (0 : la première)
-      let i = 0; while (i < C.nbc - 1 && c >= C.bords[i + 1]) i++;
-      const bl = parCle.get(bande(y) + "-" + i);
+      let i = 0; while (i < C.nbc - 1 && x >= C.bords[i + 1]) i++;
+      const bl = parCle.get(bande(i, y) + "-" + i);
       if (!bl) return "";
-      return bl.n + "." + Math.max(1, Math.min(NB, c - C.bords[i] + 1));
+      return bl.n + "." + Math.max(1, Math.min(NB, Math.floor((x - C.bords[i]) / W) + 1));
     };
     const ouPiece = (id) => { const pc = parId.get(id); return pc ? ou(pc.x, pc.y) : ""; };
     const listeOu = (L) => [...new Set(L.map((pc) => ou(pc.x, pc.y)).filter(Boolean))].sort(naturel).join(" · ");
@@ -383,7 +389,7 @@
       });
     }
     // 4. les folios du schéma
-    const fo = FO.svg(s, A, G, { bande: false, renvoi: (c, id) => ouPiece(id) || "/" + c });
+    const fo = FO.svg(s, A, G, { bande: false, net, renvoi: (c, id) => ouPiece(id) || "/" + c });
     for (const bl of C.blocs) {
       const h = [], k = C.k, wc = NB * W * k, wd = (bl.x1 - bl.x0) * k, hd = (bl.y1 - bl.y0) * k;
       // la bande des colonnes 1 à 10 (le folio en montre parfois moins : la feuille est coupée entre deux appareils)

@@ -1337,6 +1337,8 @@ la page (« Lire les symboles ») montre chaque symbole avec son numéro.
 | gradateur (variateur de lumière) | pas de numéro retenu : une boîte et la flèche oblique du réglage | un carré et la flèche oblique du réglage, 1 en haut, 2 en bas ; la position de la molette à droite |
 | self, self triphasée | 04-03-01 (inductance) | des demi-cercles sur le fil ; trois côte à côte pour la self triphasée (E1-S1…) ; la valeur en mH |
 | condensateur | 04-02-01 | deux traits parallèles ; la valeur en µF |
+| résistance chauffante | 04-01-12 (élément chauffant) | un rectangle coupé par trois traits en travers du courant |
+| sonde PT100 | 04-01, variabilité propre à l'élément | un rectangle barré d'un trait oblique **à pied** (sans flèche : une flèche voudrait dire « réglable ») et « θ » près du pied |
 | ventilateur | 06-04-01 (moteur) | un cercle, M 1~, L et N ; il tourne sous tension |
 | transformateur Dyn11 | 06-09-02 (deux enroulements) et les marques du couplage | deux cercles enlacés, le triangle au primaire, l'étoile et 2N au secondaire ; « 400/230 V », « Dyn11 · 2 kVA » |
 | banc Harmotris (partie opérative) | pas de symbole normalisé : le coffret | les trois lampes halogènes et leur halo, les deux ventilateurs, le thermomètre (et le seuil du thermostat), l'afficheur du neutre (IN, θN), la porte et son contact |
@@ -2314,3 +2316,24 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
 - Les sectionneurs et disjoncteurs sont dessinés ouverts (position de repos), mais la simulation démarre fermée,
   pour pouvoir essayer tout de suite.
 - Pas d'envoi des résultats au professeur : rien ne part du navigateur (le site n'est pas appelé).
+
+## Relecture du 23 décembre 2026 : automates et dessins
+
+**Moteur d'automate** (`automate.js`)
+
+- `cycleGrafcet` garde, au début de chaque cycle, l'état de toutes les variables sous un front : `↑X2` et `↓X2` (front sur une étape) marchent comme `↑dcy`.
+- `jamais(C, ne, ns)`, appelée à la fin de la compilation : elle prévient quand une tempo est lue sans être lancée, quand un compteur n'est jamais compté, quand un bit ou une sortie est lu sans être écrit, quand `%C0` est écrit seul dans une réceptivité ; erreur quand l'adresse n'existe pas sur l'automate choisi (`analyser(prog, ne, ns)`, `creerAutomate(prog, ne, ns)`). En Ladder : un réseau sans sortie, une ligne reliée à rien.
+
+**Fenêtre du programme** (`programme.js`) : « La consigne » (ouverte d'office quand le programme est vide), par où commencer quand il est vide, double-clic sur l'automate, carte « Programme » en haut des réglages.
+
+**La place des étiquettes** (`symboles.js`, `ranger(s, net)`)
+
+- Chaque symbole propose une place pour son repère, ses valeurs et ses numéros de bornes. `ranger` regarde si un fil, un autre symbole ou une autre étiquette y passe déjà et, si oui, cherche la place libre la plus proche ; ce que rien ne gêne ne bouge pas. Un repère et ses valeurs bougent ensemble ; une valeur ne passe jamais seule de l'autre côté du symbole.
+- Calculé une fois par netlist, sur le schéma au repos : en simulation, rien ne saute. Environ 1 ms pour un schéma d'élève, 7 ms pour le Ciné 3S (135 appareils).
+- `texteSvg(t, r, dec)` pose les textes, pour la feuille, le dossier, l'export et la page « En direct » du professeur. Un texte écrit dans le corps de son symbole n'a plus de liseré (il mangeait le bord).
+- Repérage du folio (`folio.js`, `placer`) : même principe pour les numéros de fils (ils glissent le long du fil ; un numéro déjà écrit ailleurs sur l'équipotentielle est omis s'il ne tient pas) et pour les renvois.
+
+**Dossier** (`dossier.js`, `decouper`) : les bords des folios tombent entre deux appareils et entre deux étiquettes, plus forcément entre deux colonnes ; une feuille haute est coupée tranche par tranche. Le Ciné 3S passe de 12 folios dont plusieurs appareils coupés à 14 folios sans aucune coupe. Nomenclature : la fonction écrite dans « Nom » (« marche », « réarmement »…), la grandeur du transmetteur (pression, niveau, température).
+
+**Exemples redessinés, mêmes liaisons** : arrêt d'urgence sur module de sécurité, station SPBE-C, Ciné 3S (chauffage, chaîne de sécurité), compensation, four, monte-charge du labo.
+

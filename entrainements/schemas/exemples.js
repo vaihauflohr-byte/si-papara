@@ -100,15 +100,15 @@
     b.p("sectionneur", 4, 7, "Q1", { cal: 32 });
     for (const x of [2, 4, 6]) b.f([x, 2], [x, 4]);
     // le jeu de barres (L1, L2, L3) et, au bout, le départ de la batterie
-    b.f([2, 10], [2, 12], [38, 12], [38, 18]).f([4, 10], [4, 13], [40, 13], [40, 18]).f([6, 10], [6, 14], [42, 14], [42, 18]);
+    b.f([2, 10], [2, 12], [42, 12], [42, 18]).f([4, 10], [4, 13], [44, 13], [44, 18]).f([6, 10], [6, 14], [46, 14], [46, 18]);
     const depart = (x, km, th, mot, kW) => {
       b.p("poles", x, 21, km); b.p("thermique", x, 29, th, { cal: Math.round(((kW * 1000) / (Math.sqrt(3) * 400 * 0.8 * 0.82)) * 10) / 10 }); b.p("moteur", x, 38, mot, { puissance: kW });
       [x - 2, x, x + 2].forEach((c, k) => b.f([c, 12 + k], [c, 18]).f([c, 24], [c, 26]).f([c, 32], [c, 34]));
     };
-    depart(16, "KM1", "F1", "M1", 7.5); depart(28, "KM2", "F2", "M2", 5.5);
-    b.p("poles", 40, 21, "KM3"); b.p("condensateurs", 40, 30, "C1", { q: kvar });
-    for (const x of [38, 40, 42]) b.f([x, 24], [x, 26]);
-    b.f([10, 2], [10, 44], [32, 44], [32, 34]).f([20, 34], [20, 44]);   // la terre des deux moteurs
+    depart(19, "KM1", "F1", "M1", 7.5); depart(32, "KM2", "F2", "M2", 5.5);
+    b.p("poles", 44, 21, "KM3"); b.p("condensateurs", 44, 30, "C1", { q: kvar });
+    for (const x of [42, 44, 46]) b.f([x, 24], [x, 26]);
+    b.f([10, 2], [10, 15], [36, 15], [36, 34]).f([23, 15], [23, 34]);   // la terre des deux moteurs, à côté des phases
     // la commande
     b.p("alim", 54, 1, "", { pot: "L" }); b.p("fusible", 54, 7, "F3", { cal: 2 }); b.f([54, 3], [54, 4]).f([54, 10], [54, 12]).f([54, 12], [70, 12]);
     [[54, "S1", "KM1", "Moteur M1"], [62, "S2", "KM2", "Moteur M2"], [70, "S3", "KM3", "Batterie C1"]].forEach(([x, s2, km, nom]) => {
@@ -529,19 +529,20 @@
     b.f([10, 2], [10, 27], [8, 27], [8, 28]);
     b.p("module", 30, 24, "KA1", { tension: "24=" });
     b.p("arret_urgence", 21, 12, "S0", { num: "11-12" });
-    b.p("arret_urgence", 27, 12, "S0", { num: "21-22" });
+    b.p("arret_urgence", 32, 12, "S0", { num: "21-22" });
     b.p("bp_no", 21, 32, "S3", { nom: "Réarmement", num: "13-14" });
     b.p("contact_nf", 21, 39, "KM1", { num: "21-22" });
     b.p("contact_nf", 21, 46, "KM2", { num: "21-22" });
-    b.p("bobine", 33, 33, "KM1", { tension: "24=" });
+    b.p("bobine", 30, 33, "KM1", { tension: "24=" });
     b.p("bobine", 37, 33, "KM2", { tension: "24=" });
-    b.p("voyant", 41, 33, "H1", { nom: "AU", couleur: "orange", tension: "24=" });
+    b.p("voyant", 44, 33, "H1", { nom: "AU", couleur: "orange", tension: "24=" });
     b.p("alim", 18, 17, "", { pot: "+24" }); b.p("alim", 37, 15, "", { pot: "+24" });
-    b.p("alim", 15, 32, "", { pot: "0V" }); for (const x of [33, 37, 41]) b.p("alim", x, 39, "", { pot: "0V" });
+    b.p("alim", 15, 32, "", { pot: "0V" }); for (const x of [30, 37, 44]) b.p("alim", x, 39, "", { pot: "0V" });
     b.f([18, 19], [18, 20]).f([18, 28], [18, 30], [15, 30]);                                   // A1 au +24 V, A2 au 0 V
     b.f([33, 17], [41, 17]).f([33, 17], [33, 20]).f([37, 17], [37, 20]).f([41, 17], [41, 20]);  // le +24 V des sorties
-    for (const x of [33, 37, 41]) b.f([x, 28], [x, 30]).f([x, 36], [x, 37]);                    // 14 → KM1, 24 → KM2, 42 → H1
-    if (!o.sansCanaux) b.f([21, 20], [21, 15]).f([21, 9], [21, 7], [23, 7], [23, 20]).f([27, 20], [27, 15]).f([27, 9], [27, 7], [29, 7], [29, 20]);
+    b.f([33, 28], [33, 29], [30, 29], [30, 30]).f([37, 28], [37, 30]).f([41, 28], [41, 29], [44, 29], [44, 30]);   // 14 → KM1, 24 → KM2, 42 → H1
+    for (const x of [30, 37, 44]) b.f([x, 36], [x, 37]);
+    if (!o.sansCanaux) b.f([21, 20], [21, 15]).f([21, 9], [21, 7], [23, 7], [23, 20]).f([27, 20], [27, 7], [32, 7], [32, 9]).f([32, 15], [32, 16], [29, 16], [29, 20]);
     if (!o.sansBoucle) b.f([21, 28], [21, 29]).f([21, 35], [21, 36]).f([21, 42], [21, 43]).f([21, 49], [21, 50], [23, 50], [23, 28]);
     return b.s;
   }
@@ -737,8 +738,8 @@
     b.f([97, 98], [97, 95]).f([99, 98], [99, 95], [91, 95], [91, 158]);                          // 0V et COM (des entrées), au 0 V
     b.f([88, 80], [88, 113], [117, 113]).f([95, 113], [95, 110]).f([103, 113], [103, 110]).f([111, 113], [111, 110]).f([117, 113], [117, 110]);   // COM+, COM1, COM2, COM3
     b.f([97, 110], [97, 116], [91, 116]);                                                        // −V
-    b.f([64, 49], [76, 49], [76, 118], [99, 118], [99, 110]);                                    // %Q0.0 → LI1 (montée)
-    b.f([64, 51], [74, 51], [74, 120], [101, 120], [101, 110]);                                  // %Q0.1 → LI2 (descente)
+    b.f([64, 49], [80, 49], [80, 118], [99, 118], [99, 110]);                                    // %Q0.0 → LI1 (montée)
+    b.f([64, 51], [78, 51], [78, 120], [101, 120], [101, 110]);                                  // %Q0.1 → LI2 (descente)
     // les entrées : chaque appareil pend du +24 V, à droite de l'automate, et descend en escalier vers sa borne
     [["bp_no", "S8", { num: "13-14", nom: "appel étage 1" }], ["bp_no", "S9", { num: "13-14", nom: "renvoi étage 1" }], ["bp_no", "S10", { num: "13-14", nom: "renvoi étage 2" }],
       ["bp_no", "S11", { num: "13-14", nom: "appel étage 2" }], ["fdc_nf", "S12", { num: "11-12", nom: "porte étage 1" }], ["fdc_no", "S13", { num: "13-14", nom: "porte étage 2" }],
@@ -980,29 +981,30 @@
     b.p("sectionneur", 4, 15, "F1", { cal: 4 });
     for (const x of [2, 4, 6, 8]) b.f([x, 2], [x, 4]);
     for (const x of [2, 4, 6]) b.f([x, 10], [x, 12]);
-    b.f([2, 18], [2, 21], [46, 21]).f([4, 18], [4, 22], [36, 22]).f([6, 18], [6, 23], [38, 23]).f([8, 10], [8, 24], [59, 24]);   // L1, L2, L3, N
+    b.f([2, 18], [2, 21], [46, 21]).f([4, 18], [4, 22], [38, 22]).f([6, 18], [6, 23], [40, 23]).f([8, 10], [8, 24], [59, 24]);   // L1, L2, L3, N
     const dep = (x, haut) => { b.f([x - 2, 21], [x - 2, haut]).f([x, 22], [x, haut]).f([x + 2, 23], [x + 2, haut]); };
-    b.p("disj_moteur", 16, 28, "Q1", { cal: 1.3 }); b.p("poles", 16, 36, "KM1"); b.p("moteur", 16, 46, "M1", { puissance: 0.63 });
+    // (les trois départs sont assez écartés pour que le repère et le réglage de chacun s'écrivent entre deux fils)
+    b.p("disj_moteur", 11, 28, "Q1", { cal: 1.3 }); b.p("poles", 11, 36, "KM1"); b.p("moteur", 11, 46, "M1", { puissance: 0.63 });
     b.p("disj_moteur", 26, 28, "Q2", { cal: 0.85 }); b.p("poles", 26, 36, "KM2"); b.p("moteur", 26, 46, "M2", { puissance: 0.37 });
-    b.p("sectionneur", 36, 28, "F4", { cal: 1 }); b.p("poles", 36, 36, "KM3"); b.p("thermique", 36, 44, "F3", { cal: 0.85 }); b.p("moteur", 36, 53, "M3", { puissance: 0.37 });
-    for (const x of [16, 26, 36]) dep(x, 25);
-    for (const x of [14, 16, 18, 24, 26, 28, 34, 36, 38]) b.f([x, 31], [x, 33]);
-    for (const x of [14, 16, 18, 24, 26, 28]) b.f([x, 39], [x, 42]);
-    for (const x of [34, 36, 38]) b.f([x, 39], [x, 41]).f([x, 47], [x, 49]);
-    b.f([10, 2], [10, 5], [42, 5], [42, 49], [40, 49]).f([20, 5], [20, 42]).f([30, 5], [30, 42]);   // PE des trois moteurs
+    b.p("sectionneur", 38, 28, "F4", { cal: 1 }); b.p("poles", 38, 36, "KM3"); b.p("thermique", 38, 44, "F3", { cal: 0.85 }); b.p("moteur", 38, 53, "M3", { puissance: 0.37 });
+    for (const x of [11, 26, 38]) dep(x, 25);
+    for (const x of [9, 11, 13, 24, 26, 28, 36, 38, 40]) b.f([x, 31], [x, 33]);
+    for (const x of [9, 11, 13, 24, 26, 28]) b.f([x, 39], [x, 42]);
+    for (const x of [36, 38, 40]) b.f([x, 39], [x, 41]).f([x, 47], [x, 49]);
+    b.f([10, 2], [10, 5], [42, 5], [42, 49]).f([15, 5], [15, 42]).f([30, 5], [30, 42]);   // PE des trois moteurs
     b.p("fusible", 46, 28, "F5", { cal: 2 });
     b.p("alim24", 50, 38, "U1");
     b.p("transfo", 60, 38, "T10", { prim: 230, sec: 24 });
     b.f([46, 21], [46, 25]).f([46, 31], [46, 32], [48, 32], [48, 35]);                         // L après F5 : U1
     b.f([6, 11], [61, 11], [61, 34]);                                                          // T10, au coffret : L3 derrière Q11 (pas F1 ni F5)
     b.f([52, 24], [52, 35]).f([59, 24], [59, 34]);                                             // N : U1, T10
-    b.p("fusible", 61, 47, "F2", { cal: 0.5 });
-    b.f([61, 42], [61, 44]);
+    b.p("fusible", 62, 47, "F2", { cal: 0.5 });
+    b.f([61, 42], [61, 43], [62, 43], [62, 44]);
     // --- les rails : 24 V ~ (après F2), 0 V ~ (T10), +24 V et 0 V (U1) ---
-    b.f([61, 50], [63, 50]).f([63, 31], [63, 59], [6, 59]).f([63, 31], [153, 31]);            // 24 V ~ : vers les relais de niveau (y = 31) et la commande (y = 59)
+    b.f([62, 50], [66, 50]).f([66, 31], [66, 59], [6, 59]).f([66, 31], [153, 31]);            // 24 V ~ : vers les relais de niveau (y = 31) et la commande (y = 59)
     b.f([59, 42], [59, 54], [153, 54]).f([59, 54], [59, 112], [6, 112]);                       // 0 V ~ : sous les relais de niveau (y = 54), en bas de la commande (y = 112)
-    b.f([48, 41], [48, 56], [65, 56], [65, 33], [162, 33], [162, 62], [104, 62]);              // +24 V : relais de niveau (18), puis les boutons (y = 62)
-    b.f([65, 56], [65, 80], [87, 80], [87, 82]);                                               // +24 V : le + du module, par la gauche
+    b.f([48, 41], [48, 56], [68, 56], [68, 33], [162, 33], [162, 62], [104, 62]);              // +24 V : relais de niveau (18), puis les boutons (y = 62)
+    b.f([68, 56], [68, 80], [87, 80], [87, 82]);                                               // +24 V : le + du module, par la gauche
     b.f([52, 41], [52, 81], [89, 81], [89, 82]);                                               // 0 V : le − du module
     // --- KA1 (folio 04) : la chaîne de sécurité (F3, Q2, Q1), S2, S1 et KA1 13-14 qui le maintient ; derrière (le fil 22 du
     //     folio), la bobine de KA1, H1 (le voyant de S1) et le commun des cinq sorties du module ---
@@ -1213,9 +1215,9 @@
     b.p("sectionneur", 64, 45, "Q2", { cal: 2 }); b.p("poles", 64, 53, "KM2");
     b.f([62, 36], [62, 42]).f([64, 37], [64, 42]).f([66, 38], [66, 42]);
     for (const x of [62, 64, 66]) b.f([x, 48], [x, 50]);
-    b.p("chauffage", 58, 63, "R1", { puissance: 0.078 }); b.p("chauffage", 64, 63, "R2", { puissance: 0.078 }); b.p("chauffage", 70, 63, "R3", { puissance: 0.078 });
-    b.f([62, 56], [62, 58], [58, 58], [58, 60]).f([64, 56], [64, 60]).f([66, 56], [66, 58], [70, 58], [70, 60]);
-    b.f([76, 39], [76, 68], [58, 68], [58, 66]).f([64, 66], [64, 68]).f([70, 66], [70, 68]);
+    b.p("chauffage", 57, 63, "R1", { puissance: 0.078 }); b.p("chauffage", 64, 63, "R2", { puissance: 0.078 }); b.p("chauffage", 71, 63, "R3", { puissance: 0.078 });
+    b.f([62, 56], [62, 58], [57, 58], [57, 60]).f([64, 56], [64, 60]).f([66, 56], [66, 58], [71, 58], [71, 60]);
+    b.f([76, 39], [76, 68], [57, 68], [57, 66]).f([64, 66], [64, 68]).f([71, 66], [71, 68]);
     // l'éclairage fixe (l'éclairage 2, les rampes du plafond) : Q4, KM3 (la phase et le neutre), E1, E2
     b.p("fusible", 80, 45, "Q4", { cal: 1 });
     b.p("contact_no", 80, 53, "KM3", { num: "1-2" }); b.p("contact_no", 86, 53, "KM3", { num: "3-4" });
@@ -1270,7 +1272,7 @@
     b.f([154, 48], [154, 97], [150, 97]).f([156, 48], [156, 98], [148, 98]).f([158, 48], [158, 99], [146, 99]);
     // --- la commande en 24 V ~ : le rail 27 (après FU4), le 0 V ~ (26) en bas ; KM1 et sa chaîne : le déclencheur DM, l'arrêt d'urgence,
     //     S3, S4 et le maintien, KMDEF 21-22 (le désenfumage fait retomber KM1), Q1 ; le rail 106 (après KM1) ---
-    b.f([43, 49], [43, 126], [2, 126], [2, 188], [10, 188], [10, 190]).f([41, 41], [41, 182]).f([6, 182], [224, 182]);
+    b.f([43, 49], [43, 126], [-1, 126], [-1, 188], [10, 188], [10, 190]).f([41, 41], [41, 182]).f([6, 182], [224, 182]);
     b.p("arret_urgence", 6, 131, "DM", { num: "11-12", nom: "déclencheur désenfumage" });
     b.p("arret_urgence", 6, 139, "AU", { num: "11-12" }); b.p("bp_nf", 6, 147, "S3", { num: "11-12", nom: "arrêt" });
     b.p("bp_no", 6, 155, "S4", { num: "13-14", nom: "marche" }); b.p("contact_no", 12, 155, "KM1", { num: "13-14" });
@@ -1980,7 +1982,7 @@
     b.p("disjoncteur", 7, 7, "Q1", { poles: 2, cal: 16 });
     b.p("ssr", 10, 17, "KS1", {});
     b.p("chauffage", 8, 26, "E1", { puissance: 2, tension: "230~" });
-    b.f([6, 3], [6, 4]).f([8, 3], [8, 4]).f([8, 10], [8, 14]).f([8, 20], [8, 23]).f([8, 29], [8, 32], [6, 32]).f([6, 10], [6, 32]);
+    b.f([6, 3], [6, 4]).f([8, 3], [8, 4]).f([8, 10], [8, 14]).f([8, 20], [8, 23]).f([8, 29], [8, 32], [1, 32], [1, 11], [6, 11], [6, 10]);   // le neutre descend à gauche des repères
     b.p("regulateur", 26, 16, "REG1", Object.assign({ sp: 150, xp: 10, ti: 40, td: 5, cycle: 2 }, o.reglages || {}));
     b.f([8, 12], [26, 12]).f([6, 11], [28, 11], [28, 12]);   // le régulateur : L et N après Q1
     if (!o.sansCommande) b.f([22, 14], [12, 14]).f([22, 20], [12, 20]);   // sa sortie : + → A1+, − → A2−

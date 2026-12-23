@@ -1572,3 +1572,15 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Bac SI (`bac-si.html`) et épreuve E4 (`bts-e4.html`) : un élève connecté retrouve ses meilleures notes, ses étapes, ses DS blancs, ses devoirs rendus et le niveau suivant ouvert sur n'importe quel appareil. Une seule lecture de son compte par visite (les 200 derniers résultats, sans le détail des questions). Une notion jamais travaillée sur l'appareil a une maîtrise estimée d'après sa dernière note. Rien à changer dans la base.
 - PC de la salle : la progression du bac SI est maintenant rangée par élève ; quand un autre se connecte, il voit la sienne, et celle du premier revient à sa connexion. « Effacer ma progression » efface aussi ce que le compte ramènerait.
 - Code : `window.BACSI_COMPTE` et le petit script « appareil partagé » dans `bac-si.html`, appelés par `assets/pont-bac.js` ; `E4.synchroniser` dans `entrainements/e4/series.js`.
+
+**Relecture des ateliers : les automates et les dessins (23 décembre 2026)**
+
+Tout l'atelier schémas a été rejoué comme un élève et tous ses dessins regardés un par un. Ce qui était faux ou gênant, et qui est corrigé :
+
+- Automates : en GRAFCET, un front sur une étape (`↑X2`) n'était jamais vu, et une bonne réponse pouvait être refusée. L'atelier prévient quand une tempo, un compteur, un bit ou une sortie ne peut rien faire, quand une adresse n'existe pas sur l'automate, quand un réseau Ladder n'a pas de sortie.
+- Fenêtre du programme : le bouton « Programmer » est tout de suite sous les yeux (ou un double-clic sur l'automate), « La consigne » se relit dans la fenêtre, un programme vide dit par où commencer, les lignes du GRAFCET tiennent sur un écran.
+- « Simuler » reste visible sur téléphone et sur tablette.
+- Dessins : un repère, une valeur ou un numéro de borne qui tombait sur un fil ou sur l'appareil d'à côté (« KM2 » écrit sur la bobine de KM1) prend la place libre la plus proche, sur les exemples comme sur les schémas des élèves. Le repérage du folio fait pareil.
+- Dossier imprimé : aucun appareil n'est plus coupé entre deux folios ; la nomenclature dit la fonction de chaque appareil.
+- Symboles : la résistance chauffante et la sonde PT100 comme dans la norme ; virgule décimale partout ; une dizaine de machines dont les textes se chevauchaient.
+- Le détail et les outils de contrôle : `entrainements/schemas/LISEZMOI.md`, dernière partie.

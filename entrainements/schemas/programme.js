@@ -18,8 +18,8 @@
   const COLS = SA.COLS;
 
   /* ---------- géométrie du Ladder (unités du dessin) ---------- */
-  const W = 64, H = 58, RL = 10, XS = RL + COLS * W, WS = 112, XR = XS + WS, LARG = XR + 10;
-  const yc = (l) => 4 + l * H + 39;
+  const W = 64, H = 60, RL = 10, XS = RL + COLS * W, WS = 112, XR = XS + WS, LARG = XR + 10;
+  const yc = (l) => 4 + l * H + 41;
   const xb = (b) => RL + b * W;
   const touche = (R, l, b) => (l > 0 && (R.v[l - 1] || []).indexOf(b) >= 0) || ((R.v[l] || []).indexOf(b) >= 0);
   function depuisDe(R) {   // une ligne qui a une sortie est reliée à sa sortie après son dernier élément
@@ -40,7 +40,7 @@
   function etiquette(x, y0, e, err) {
     const cls = err || !e.ok ? " err" : "";
     if (!e.nom) return `<text class="ld-adr gros${cls}" x="${x}" y="${y0 + 16}">${esc(e.adr)}</text>`;
-    return `<text class="ld-nom${cls}" x="${x}" y="${y0 + 12}">${esc(court(e.nom, 10))}</text><text class="ld-adr${cls}" x="${x}" y="${y0 + 23}">${esc(e.adr)}</text>`;
+    return `<text class="ld-nom${cls}" x="${x}" y="${y0 + 9.5}">${esc(court(e.nom, 10))}</text><text class="ld-adr${cls}" x="${x}" y="${y0 + 21}">${esc(e.adr)}</text>`;
   }
   const TXT_SORTIE = (s) => (s.t === "ana" ? "→ " + nf(s.x) + " V" : s.t === "ctu" ? "CTU  " + s.p : s.t.toUpperCase() + "  " + nf(s.p) + " s");
   /* un réseau : F = son flux en simulation (puissance à chaque limite, état des contacts), o.edit pour l'éditeur */
@@ -294,7 +294,7 @@
         if (e.actions.length) {
           const ax = x + S / 2 + 20;
           h += `<line class="gf-l" x1="${x + S / 2}" y1="${y + S / 2}" x2="${ax}" y2="${y + S / 2}"/><rect class="gf-act${act ? " on" : ""}" x="${ax}" y="${y}" width="${lA(e)}" height="${hh}"/>`;
-          txtA(e).forEach((t, k) => { h += `<text class="gf-at" x="${ax + 8}" y="${y + 12 + 15 * k}">${t.svg}</text>`; });
+          txtA(e).forEach((t, k) => { h += `<text class="gf-at" x="${ax + 8}" y="${y + hh / 2 + 0.5 + 15 * (k - (e.actions.length - 1) / 2)}">${t.svg}</text>`; });
         } else if (e.com) h += `<text class="gf-com" x="${x + S / 2 + 10}" y="${y + S / 2}">${esc(court(e.com, 32))}</text>`;
         if (hh > S) ligne(x, y + S, x, y + hh, ch);
         occ(x - S / 2 - 2, x + wrE(it.n), y, y + hh, ch);
@@ -429,7 +429,7 @@
       h += `<g class="gf-st${act ? " on" : ""}" data-ge="${i}"><rect x="${X0 - S / 2}" y="${y0}" width="${S}" height="${S}"/>${e.init ? `<rect class="int" x="${X0 - S / 2 + 4}" y="${y0 + 4}" width="${S - 8}" height="${S - 8}"/>` : ""}<text x="${X0}" y="${y0 + S / 2 + 0.5}">${e.n}</text>${act ? `<circle class="jeton" cx="${X0}" cy="${y0 + S - 6}" r="3.4"/>` : ""}${e.com ? `<title>${esc(e.com)}</title>` : ""}</g>`;
       if (e.actions.length) {
         h += `<line class="gf-l" x1="${X0 + S / 2}" y1="${y0 + S / 2}" x2="${AX}" y2="${y0 + S / 2}"/><rect class="gf-act${act ? " on" : ""}" x="${AX}" y="${y0}" width="${AW}" height="${hA[i]}"/>`;
-        e.actions.forEach((ac, k) => { h += `<text class="gf-at" x="${AX + 8}" y="${y0 + 12 + 15 * k}">${esc(court(texteAction(P, inv, ac), 30))}</text>`; });
+        e.actions.forEach((ac, k) => { h += `<text class="gf-at" x="${AX + 8}" y="${y0 + hA[i] / 2 + 0.5 + 15 * (k - (e.actions.length - 1) / 2)}">${esc(court(texteAction(P, inv, ac), 30))}</text>`; });
       } else if (e.com) h += `<text class="gf-com" x="${X0 + S / 2 + 10}" y="${y0 + S / 2}">${esc(court(e.com, 32))}</text>`;
     });
     let hT = y + 10;
@@ -445,7 +445,7 @@
     for (const b of M.bornesLocales(pc)) {
       const n = net.borne[pc.id + ":" + b.id]; if (n == null) continue;
       let L = dans(n, pc.id).filter((x) => x.q.type !== "alim" && x.q.type !== "reseau");
-      if (/^Q\d$/.test(b.id)) {   // une sortie : suivre les contacts en série jusqu'à la charge
+      if (/^Q\d+$/.test(b.id)) {   // une sortie : suivre les contacts en série jusqu'à la charge
         let vus = new Set([pc.id]), front = L;
         for (let pas = 0; pas < 4 && front.length && !front.some((x) => charge(x.q)); pas++) {
           const suite = [];
@@ -482,16 +482,18 @@
      LA FENÊTRE « Programmer API1 »
      ===================================================================== */
   let ctx = null;            // { id, h: { commit, schema, bulle } }
-  let sel = null, nomsOuverts = false, dernierChamp = null, surSuppr = null;
+  let sel = null, nomsOuverts = false, dernierChamp = null, surSuppr = null, consOuverte = false;
   const pc = () => (ctx ? ctx.h.schema().pieces.find((q) => q.id === ctx.id) : null);
   const complet = (q) => q && q.ladder && Array.isArray(q.fbd) && typeof q.st === "string";
   const prog = () => { const p = pc(); if (!p) return SA.progDefaut(); if (!complet(p.prog)) p.prog = SA.validerProg(p.prog); return p.prog; };
+  // le nombre d'entrées et de sorties, d'après le modèle de l'automate
+  const tailleDe = (q) => { const m = q && q.p && q.p.modele; return m === "tsx" ? [16, 12] : m === "zelio" || m === "twido" ? [12, 8] : [8, 8]; };
   // le module logique (Zelio) : 12 entrées, ses bornes s'appellent I1…I9, IA, IB, IC et Q1…Q8
   const zelio = () => { const q = pc(); return !!(q && q.p && q.p.modele === "zelio"); };
   // le TSX 37 de la salle 3SA : 16 entrées, 12 sorties, l'entrée analogique %IW3.0 ; ses mots %MW (le pupitre en écrit certains)
   const tsx = () => { const q = pc(); return !!(q && q.p && q.p.modele === "tsx"); };
   const adressesDe = (P) => {
-    const t = tsx(), tw = (() => { const q = pc(); return !!(q && q.p && q.p.modele === "twido"); })(), L = SA.adresses(zelio() || tw ? 12 : t ? 16 : 8, t ? 12 : 8);
+    const t = tsx(), L = SA.adresses(...tailleDe(pc()));
     if (t) { L.splice(L.indexOf("%QW0"), 1, "%IW3.0"); for (const a of Object.keys(P.noms).filter((x) => /^%MW/.test(x)).sort((x, y) => SA.numAdr(x) - SA.numAdr(y))) L.push(a); }
     return L;
   };
@@ -506,14 +508,14 @@
   function ouvrir(piece, h) {
     ctx = { id: piece.id, h }; sel = null; selF = null; surSuppr = null;
     if (!complet(piece.prog)) piece.prog = SA.validerProg(piece.prog);
-    nomsOuverts = !Object.keys(piece.prog.noms).length;
+    nomsOuverts = !Object.keys(piece.prog.noms).length; consOuverte = resume(piece.prog, piece).vide;   // programme vide : la consigne du défi est sous les yeux
     const d = $("d-prog"); $("d-prog-t").textContent = "Programmer " + (piece.ref || "l'automate");
     rendre();
     if (d.showModal) d.showModal(); else d.setAttribute("open", "");
   }
   function fermer() { const d = $("d-prog"); if (d.open) { if (d.close) d.close(); else d.removeAttribute("open"); } ctx = null; }
-  function resume(P0) {
-    const P = SA.validerProg(P0), d = SA.analyser(P);
+  function resume(P0, piece) {
+    const P = SA.validerProg(P0), d = SA.analyser(P, ...tailleDe(piece));
     const nL = P.st.split("\n").filter((l) => l.trim()).length;
     const quoi = P.lang === "ladder" ? `Ladder · ${P.ladder.length} réseau${P.ladder.length > 1 ? "x" : ""}` : P.lang === "fbd" ? `Logigramme · ${P.fbd.length} réseau${P.fbd.length > 1 ? "x" : ""}` : P.lang === "st" ? `Texte structuré · ${nL} ligne${nL > 1 ? "s" : ""}` : `GRAFCET · ${P.grafcet.etapes.length} étape${P.grafcet.etapes.length > 1 ? "s" : ""}, ${P.grafcet.transitions.length} transition${P.grafcet.transitions.length > 1 ? "s" : ""}`;
     const vide = P.lang === "ladder" ? !P.ladder.some((R) => R.l.some((li) => li.s || li.c.some(Boolean))) : P.lang === "fbd" ? !P.fbd.some((R) => R.e) : P.lang === "st" ? !P.st.trim() : !P.grafcet.transitions.length;
@@ -522,7 +524,7 @@
 
   function rendre() {
     if (!ctx) return;
-    const P = prog(), C = $("d-prog-c"), s = ctx.h.schema(), piece = pc();
+    const P = prog(), C = $("d-prog-c"), s = ctx.h.schema(), piece = pc(), cons = ctx.h.consigne ? ctx.h.consigne() : null;
     const cab = piece ? cablage(s, piece) : {};
     const sansNom = Object.entries(cab).filter(([id, L]) => BORNE_ADR(id) && L.length && !P.noms[BORNE_ADR(id)]).length;
     const dl = [];
@@ -533,8 +535,9 @@
         <div class="seg seg-lang" role="group" aria-label="Langage du programme">${[["ladder", "Ladder"], ["grafcet", "GRAFCET"], ["fbd", "Logigramme"], ["st", "Texte (ST)"]].map(([k, n]) => `<button type="button" data-lang="${k}" aria-pressed="${P.lang === k}">${n}</button>`).join("")}</div>
         <button class="btn sec" type="button" data-pg="noms" aria-expanded="${nomsOuverts}">Mnémoniques${sansNom ? ` <span class="pastille">${sansNom}</span>` : ""}</button>
         <span class="pg-espace"></span>
-        <button class="btn sec" type="button" data-pg="aide" aria-expanded="false">Comment ça marche</button>
+        ${cons ? `<button class="btn sec" type="button" data-pg="consigne" aria-expanded="${consOuverte}">La consigne</button>` : ""}<button class="btn sec" type="button" data-pg="aide" aria-expanded="false">Comment ça marche</button>
       </div>
+      ${cons ? `<div class="pg-aide pg-consigne" id="pg-consigne"${consOuverte ? "" : " hidden"}><b>${esc(cons.titre)}</b>${cons.html}</div>` : ""}
       <div class="pg-aide" id="pg-aide" hidden>${({ ladder: AIDE_LADDER, fbd: AIDE_FBD, st: AIDE_ST })[P.lang] || AIDE_GRAFCET}</div>
       <div class="pg-noms" id="pg-noms"${nomsOuverts ? "" : " hidden"}>${tableNoms(P, cab, sansNom)}</div>
       <div class="pg-diag" id="pg-diag"></div>
@@ -546,10 +549,16 @@
   }
   function majDiag() {
     const z = $("pg-diag"); if (!z) return;
-    const d = SA.analyser(prog());
+    const d = SA.analyser(prog(), ...tailleDe(pc()));
     const L = d.erreurs.map((e) => `<li class="erreur">${esc(e.texte)}</li>`).concat(d.alertes.map((e) => `<li class="alerte">${esc(e.texte)}</li>`));
-    z.innerHTML = L.length ? `<ul class="msgs">${L.slice(0, 6).join("")}${L.length > 6 ? `<li class="info">… et ${L.length - 6} autre${L.length - 6 > 1 ? "s" : ""}.</li>` : ""}</ul>` : `<p class="pg-ok">Aucune erreur dans le programme.</p>`;
+    z.innerHTML = L.length ? `<ul class="msgs">${L.slice(0, 6).join("")}${L.length > 6 ? `<li class="info">… et ${L.length - 6} autre${L.length - 6 > 1 ? "s" : ""}.</li>` : ""}</ul>` : resume(prog(), pc()).vide ? `<p class="pg-vide">${VIDE[prog().lang] || VIDE.grafcet}</p>` : `<p class="pg-ok">Aucune erreur dans le programme.</p>`;
   }
+  const VIDE = {   // un programme vide n'est pas « sans erreur » : par où commencer
+    ladder: "Le programme est vide. Touche une case en pointillés pour y mettre un contact, et la case de droite pour la sortie.",
+    fbd: "Le programme est vide. Touche l'entrée vide pour y mettre une variable ou un bloc, et la case de droite pour la sortie.",
+    st: "Le programme est vide. Écris tes instructions, une par ligne, chacune finie par un point-virgule.",
+    grafcet: "Le GRAFCET n'a pas encore de transition. Ajoute des étapes : chacune arrive avec sa transition."
+  };
 
   /* ---------- mnémoniques ---------- */
   const QUOI = (a) => (/^%IW/.test(a) ? "entrée analogique 4-20 mA" : /^%I/.test(a) ? "entrée" : /^%QW/.test(a) ? "sortie 0-10 V" : /^%Q/.test(a) ? "sortie à relais" : /^%MW/.test(a) ? "mot (nombre)" : /^%M/.test(a) ? "bit interne" : /^%TM/.test(a) ? "temporisation" : /^%C/.test(a) ? "compteur" : "");
@@ -584,7 +593,7 @@
 
   /* ---------- Ladder : la grille ---------- */
   function htmlLadder(P) {
-    const d = SA.analyser(P);
+    const d = SA.analyser(P, ...tailleDe(pc()));
     const errs = new Set(d.erreurs.filter((e) => e.ou && e.ou.r != null && e.ou.l != null).map((e) => e.ou.r + ":" + e.ou.l + ":" + e.ou.c));
     let h = "";
     P.ladder.forEach((R, ri) => {
@@ -831,7 +840,7 @@
     return pref + "0";
   }
   function htmlFbd(P) {
-    const d = SA.analyser(P), errs = new Set(d.erreurs.concat(d.alertes).filter((e) => e.ou && e.ou.r != null && e.ou.p != null).map((e) => e.ou.r + ":" + e.ou.p));
+    const d = SA.analyser(P, ...tailleDe(pc())), errs = new Set(d.erreurs.concat(d.alertes).filter((e) => e.ou && e.ou.r != null && e.ou.p != null).map((e) => e.ou.r + ":" + e.ou.p));
     let h = "";
     P.fbd.forEach((R, ri) => {
       const sur = surSuppr === ri;
@@ -932,7 +941,7 @@
       <div class="st-boite"><pre class="st-num" id="st-num" aria-hidden="true">${numerosST(n, P)}</pre><textarea id="st-txt" class="st-txt" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" rows="14" aria-label="Programme en texte structuré" placeholder="${esc(ST_EXEMPLE)}">${esc(P.st)}</textarea></div></div>`;
   }
   function numerosST(n, P) {
-    const d = SA.analyser(P), errL = new Set(d.erreurs.filter((e) => e.ou && e.ou.ligne).map((e) => e.ou.ligne));
+    const d = SA.analyser(P, ...tailleDe(pc())), errL = new Set(d.erreurs.filter((e) => e.ou && e.ou.ligne).map((e) => e.ou.ligne));
     let h = ""; for (let k = 1; k <= n; k++) h += errL.has(k) ? `<b>${k}</b>\n` : k + "\n";
     return h;
   }
@@ -977,6 +986,7 @@
       const P = prog();
       if (b.dataset.lang) { if (P.lang !== b.dataset.lang) { P.lang = b.dataset.lang; sel = null; selF = null; surSuppr = null; changer(); } return; }
       if (b.dataset.pg === "noms") { nomsOuverts = !nomsOuverts; $("pg-noms").hidden = !nomsOuverts; b.setAttribute("aria-expanded", nomsOuverts); return; }
+      if (b.dataset.pg === "consigne") { consOuverte = !consOuverte; $("pg-consigne").hidden = !consOuverte; b.setAttribute("aria-expanded", consOuverte); return; }
       if (b.dataset.pg === "aide") { const z = $("pg-aide"); z.hidden = !z.hidden; b.setAttribute("aria-expanded", !z.hidden); return; }
       if (b.dataset.pg === "proposer") {
         const R = propositions(ctx.h.schema(), pc(), P), n = Object.keys(R).length;
@@ -985,7 +995,7 @@
         return;
       }
       // Logigramme
-      if (b.dataset.fp !== undefined) { const r = +b.closest("[data-r]").dataset.r, p = b.dataset.fp; selF = selF && selF.r === r && selF.p === p ? null : { r, p }; surSuppr = null; rendre(); return; }
+      if (b.dataset.fp !== undefined) { const r = +b.closest("[data-r]").dataset.r, p = b.dataset.fp; selF = { r, p, focus: !!(selF && selF.r === r && selF.p === p) }; surSuppr = null; rendre(); return; }
       if (b.dataset.fb !== undefined) { poserBlocF(b.dataset.fb); return; }
       if (b.dataset.fbX) { enleverBlocF(); return; }
       if (b.dataset.fs) { const R = P.fbd[selF.r], ancien = R.s.t; R.s.t = b.dataset.fs; if (R.s.t === "ana") { R.s.v = "%QW0"; if (R.s.x == null) R.s.x = 5; } else if (ancien === "ana") R.s.v = ""; changer(); return; }
@@ -1011,7 +1021,7 @@
         insererST(ST_BOUTS[+b.dataset.st][1]); return;
       }
       // Ladder
-      if (b.dataset.cell) { const [l, c] = b.dataset.cell.split(",").map(Number), r = +b.closest("[data-r]").dataset.r; sel = sel && sel.r === r && sel.l === l && sel.c === c ? null : { r, l, c }; surSuppr = null; rendre(); return; }
+      if (b.dataset.cell) { const [l, c] = b.dataset.cell.split(",").map(Number), r = +b.closest("[data-r]").dataset.r; sel = { r, l, c, focus: !!(sel && sel.r === r && sel.l === l && sel.c === c) }; surSuppr = null; rendre(); return; }   // déjà choisie : elle le reste (la refermer déroutait, juste après « + Ajouter un réseau »)
       if (b.dataset.lien) { const [l, bb] = b.dataset.lien.split(",").map(Number), r = +b.closest("[data-r]").dataset.r, R = P.ladder[r], A = R.v[l], i = A.indexOf(bb); if (i >= 0) A.splice(i, 1); else { A.push(bb); A.sort((x, y) => x - y); apresLien(R, l, bb); } changer(); return; }
       if (b.dataset.ty !== undefined) { choisirType(b.dataset.ty); return; }
       if (b.dataset.puce) { poserVariable(b.dataset.puce); return; }
