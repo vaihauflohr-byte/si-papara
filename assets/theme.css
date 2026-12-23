@@ -166,6 +166,8 @@ details.sequence[open] > summary > span:first-child::before { content: ""; trans
     background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%235f7d99' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.500 2.500h4v4M13.500 2.500L9 7M6.500 13.500h-4v-4M2.500 13.500L7 9'/%3E%3C/svg%3E") center / 15px no-repeat; }
 }
 @media (hover: hover) { .cours-corps figure:not(:hover)::after, .cours-q figure:not(:hover)::after, .fig-fiche:not(:hover)::after, .vq-fig:not(:hover)::after, .feuille figure:not(:hover)::after, figure.doc:not(:hover)::after { opacity: 0 !important; } }
+/* questions des fiches, au doigt : l'icône passe sous le dessin, où elle ne cache ni une valeur ni le haut d'un tableau */
+@media (hover: none) { .vq-fig:has(> svg) { padding-bottom: 14px; } .vq-fig:has(> svg)::after { top: auto; bottom: -8px; right: 0; } }
 @media (hover: none) { .q-enonce:has(svg)::after { content: "Touche le dessin pour l'agrandir."; display: block; margin-top: 6px; font-size: .82rem; color: var(--ink-3); } }
 .agr { position: fixed; inset: 0; z-index: 1200; overflow: hidden; background: var(--paper); color: var(--ink); cursor: zoom-out; animation: agr .16s ease-out; }
 .agr figure::after, .agr .q-enonce::after { content: none !important; }

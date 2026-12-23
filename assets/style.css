@@ -594,7 +594,7 @@ details.rapides .rapides-in details.sequence { box-shadow: none; }
 .vq-eyebrow { font: 700 .9rem/1.2 var(--f-disp); color: var(--accent); }
 .vq-rang { font: 600 .8rem var(--f-mono); color: var(--ink-3); }
 .vq-q { font-size: .98rem; margin-bottom: 8px; } .vq-q p { margin: 0 0 6px; }
-.vq-fig { margin: 4px auto 10px; max-width: 420px; } .vq-fig svg { display: block; width: 100%; height: auto; }
+.vq-fig { margin: 4px auto 10px; max-width: 540px; } .vq-fig svg { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto !important; }
 .vq-choix { display: grid; gap: 6px; } .vq-choix.vf { grid-template-columns: repeat(2, minmax(0, 160px)); }
 .vq-opt { display: block; width: 100%; text-align: left; font: inherit; font-size: .93rem; line-height: 1.4; padding: .5rem .75rem; min-height: 40px;
   border: 1px solid var(--rule); border-radius: var(--r); background: var(--paper); color: var(--ink); cursor: pointer; }
