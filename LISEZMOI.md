@@ -1545,3 +1545,4 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Code : `entrainements/ds-blanc/papier.js` (feuille HTML, images PNG des dessins, fichier .docx) ; vue `vuePapier` dans `ds-blanc.html`. Un nouveau DS blanc a sa version papier sans rien ajouter.
 - À l'impression, une fiche de révision tient de nouveau sur une page (13 débordaient sur une deuxième) ; un cours passe sur deux colonnes et prend 3 pages au lieu de 10, « Réussir l'écrit » 2 pages au lieu de 8, « Mes compétences » 2 pages. Règles : dernier bloc de `assets/theme-app.css`.
 - Cours, en aperçu professeur : « Imprimer sans les réponses » donne une feuille à compléter, avec la place des réponses vide.
+- Page « DS blancs » : le prochain DS en grand avec son compte à rebours, les autres en petites cartes illustrées ; trois fois moins à faire défiler au téléphone. Page d'un DS blanc : l'image du système en tête, puis les trois façons de le faire, et les explications dessous.
