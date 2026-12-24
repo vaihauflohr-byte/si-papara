@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Parcours d'entraînement BTS 2 (octobre-décembre) : le vrai projet découpé en étapes,
-un entraînement par étape, dans le même ordre, avec le même livrable et les mêmes critères de grille.
-Seule l'étape ouverte est rédigée en détail ; les suivantes le seront au rythme de la classe."""
+"""Parcours d'entraînement BTS 2 : le vrai projet découpé en étapes, un entraînement par étape, dans le même ordre,
+avec le même livrable et les mêmes critères de grille. Seules les étapes ouvertes sont rédigées en détail (ETAPE1, ETAPE2) ;
+les suivantes le seront au rythme de la classe. L'étude de chaque partie à l'étape 2 est dans etudes.py."""
 
 ETAPES = [
     {
@@ -42,16 +42,28 @@ ETAPES = [
         ],
     },
     {
-        "id": "s2", "n": 2, "ouverte": False,
+        "id": "s2", "n": 2, "ouverte": True,
         "titre": "Simuler et choisir les constituants",
         "court": "Simuler et choisir",
         "vrai": "L'étude détaillée : bilan de puissance, simulation, choix des matériels, nomenclature et devis.",
         "taches": "T 2.1 : choisir les matériels",
-        "semaine": "2026-11-09", "quand": "semaines du 9 et du 16 novembre",
+        "semaine": "2027-01-11", "quand": "semaines du 11 et du 18 janvier",
+        "duree": "3 séances (environ 7 h) et un point d'avancement",
         "crit": ["C7.2", "C7.3", "C7.4", "C9.1", "C9.2"],
         "livrables": [
-            {"id": "s2-calcul", "dossier": "d1", "phase": "conception", "titre": "Bilan de puissance et note de calcul (simulation)", "crit": ["C7.2", "C7.3"]},
-            {"id": "s2-nomenclature", "dossier": "d1", "phase": "conception", "titre": "Nomenclature et devis", "crit": ["C7.4", "C9.1", "C9.2"]},
+            {"id": "s2-calcul", "dossier": "d1", "phase": "conception", "titre": "Bilan de puissance et note de calcul (simulation)",
+             "contenu": ["Données d'entrée : valeur, unité, source (relevé de l'étape 1, réponses du client)",
+                         "Bilan de puissance, avec les coefficients justifiés",
+                         "Réglages de la simulation, résultats relevés et captures d'écran",
+                         "Chaque résultat comparé à une limite (norme, contrat, notice) : conforme ou non",
+                         "Conclusion : ce qu'on garde, ce qu'on change"],
+             "crit": ["C7.2", "C7.3"]},
+            {"id": "s2-nomenclature", "dossier": "d1", "phase": "conception", "titre": "Nomenclature et devis",
+             "contenu": ["Nomenclature : repère, désignation, caractéristique, référence, quantité, délai",
+                         "Une phrase par choix : la règle, la mesure ou la demande du client qui le justifie",
+                         "Devis en XPF : fournitures, main-d'œuvre, TVA, total ; comparé au budget",
+                         "Pour trois matériels au moins, la vraie référence chez un fabricant (Schneider, Legrand, Hager, ABB…)"],
+             "crit": ["C7.4", "C9.1", "C9.2"]},
         ],
     },
     {
@@ -60,7 +72,7 @@ ETAPES = [
         "court": "Documents",
         "vrai": "Les schémas, le plan d'implantation, la notice d'utilisation et la tenue des dossiers 1, 2 et 3.",
         "taches": "T 2.2 : réaliser les documents techniques ; T 8.1 : constituer et mettre à jour les dossiers",
-        "semaine": "2026-11-23", "quand": "semaine du 23 novembre",
+        "semaine": "2026-11-23", "quand": "après l'étape 2",
         "crit": ["C11.1", "C11.3", "C11.4"],
         "livrables": [
             {"id": "s3-schemas", "dossier": "d1", "phase": "conception", "titre": "Schémas et plan d'implantation", "crit": ["C11.3"]},
@@ -73,7 +85,7 @@ ETAPES = [
         "court": "Anticipation",
         "vrai": "Ce qui prépare la réalisation : planning avec les délais de fret, analyse des risques, protocole de mise en service.",
         "taches": "Préparation de T 6.1 (organiser l'espace de travail) et de T 7.1 (contrôles et essais)",
-        "semaine": "2026-11-30", "quand": "semaine du 30 novembre",
+        "semaine": "2026-11-30", "quand": "après l'étape 3",
         "crit": ["C14.1", "C14.2", "C14.3", "C14.4", "C16.1"],
         "livrables": [
             {"id": "s4-planning", "dossier": "d1", "phase": "anticipation", "titre": "Planning et approvisionnement", "crit": ["C14.4"]},
@@ -87,7 +99,7 @@ ETAPES = [
         "court": "Réalisation et réception",
         "vrai": "La réalisation au labo ou chez le partenaire, la mise en service selon le protocole et la réception avec le client.",
         "taches": "T 6.2 à T 7.3 : câbler, programmer, contrôler, vérifier, réceptionner",
-        "semaine": "2026-12-07", "quand": "semaine du 7 décembre",
+        "semaine": "2026-12-07", "quand": "après l'étape 4",
         "crit": ["C14.7", "C14.8", "C14.9", "C14.10", "C15.3", "C15.7", "C16.2", "C16.3", "C16.6", "C16.7", "C4.1", "C4.2"],
         "livrables": [
             {"id": "s5-autocontrole", "dossier": "d2", "phase": "realisation", "titre": "Fiches d'autocontrôle", "crit": ["C14.9", "C14.10"]},
@@ -101,7 +113,7 @@ ETAPES = [
         "court": "Démarrage",
         "vrai": "Chacun reçoit son vrai cahier des charges et prépare sa première visite chez le partenaire, avec la check-list de l'étape 1.",
         "taches": "Lancement du projet",
-        "semaine": "2027-01-11", "quand": "première séance de janvier",
+        "semaine": "2027-01-11", "quand": "au premier rendez-vous avec ton partenaire",
         "crit": ["C7.1", "C11.2"],
         "livrables": [
             {"id": "s6-visite", "dossier": "d1", "phase": "conception", "titre": "Questions au partenaire et plan de la première visite", "crit": ["C7.1", "C11.2"]},
@@ -253,6 +265,124 @@ ETAPE1 = {
             "Schéma incomplet ou non normalisé ; constats sans référence ni gravité.",
             "Schéma de l'existant lisible et repéré ; tableau des constats complet (constat, référence, gravité, action).",
             "En plus, les incertitudes sont signalées sur le schéma et le rapport sert tel quel à l'étude de l'étape 2.",
+        ],
+    },
+}
+
+ETAPE2 = {
+    "pourquoi": [
+        "Après la visite, ton partenaire attend une proposition : quoi installer, pourquoi, et combien ça coûte. C'est la tâche T 2.1 de ton contrat : simuler et choisir.",
+        "Un calibre pris au hasard, un matériel en 50 Hz, un devis qui oublie la main-d'œuvre : le client perd confiance et le chantier prend du retard. Ici, tu t'entraînes sur ton cas. Le client a répondu à tes questions de l'étape 1 : tu as maintenant toutes les données.",
+    ],
+    "objectifs": [
+        "faire un bilan de puissance à partir de ton relevé et des réponses du client ;",
+        "régler un outil de simulation avec les vraies données du site, et vérifier son résultat à la main ;",
+        "choisir chaque matériel en comparant ses caractéristiques à tes calculs, à la norme et à la demande ;",
+        "établir une nomenclature complète et un devis qui tient dans le budget.",
+    ],
+    "deroule": [
+        {"titre": "Séance A — Calculer et simuler", "duree": "environ 3 h",
+         "txt": "Lis les réponses du client (volet « Données »), fais tes calculs à la main, puis règle la simulation. Le site te dit tout de suite si un résultat est juste, et pourquoi il ne l'est pas."},
+        {"titre": "Séance B — Choisir", "duree": "environ 2 h",
+         "txt": "Pour chaque besoin, compare les matériels du catalogue. Écris en une phrase ce qui justifie ton choix : un nombre, une règle ou une demande du client."},
+        {"titre": "Séance C — Nomenclature et devis", "duree": "environ 2 h",
+         "txt": "Complète la liste avec le petit matériel et les heures, vérifie la place et le budget, puis imprime ta note de calcul et ton devis. Dépose-les dans ton dossier."},
+        {"titre": "Point d'avancement", "duree": "environ 30 min",
+         "txt": "Chacun présente son devis en deux minutes, comme devant le client : ce que je propose, ce que ça coûte, pourquoi. Puis tu te positionnes de N1 à N4, et ton professeur aussi."},
+    ],
+    "methode": {
+        "calculer": [
+            "Écris d'abord tes données : valeur, unité, d'où elle vient.",
+            "Prends la puissance absorbée, pas la puissance utile d'un moteur.",
+            "Pose le calcul avant de taper sur la calculatrice : formule, valeurs, résultat, unité.",
+            "Regarde si le résultat est crédible : 34 A pour 18 kW, oui ; 340 A, non.",
+        ],
+        "simuler": [
+            "Change les réglages de départ de l'outil : ici, c'est 220/380 V et 60 Hz.",
+            "Saisis une donnée à la fois, dans l'ordre du courant : de la source vers les récepteurs.",
+            "Compare avec ton calcul à la main. Un écart de plus de 5 % veut dire une erreur quelque part.",
+            "Compare chaque résultat à sa limite : c'est ça, valider.",
+        ],
+        "choisir": [
+            "Pars de tes calculs, pas du catalogue.",
+            "Vérifie dans l'ordre : courant, tension et fréquence, pouvoir de coupure, protection des personnes, milieu (eau, sel, poussière).",
+            "Entre deux matériels qui conviennent : le prix, le délai (stock ou bateau), l'entretien.",
+            "Justifie en une phrase : « 40 A, plus que 34,2 A et moins que les 59 A du câble ».",
+        ],
+    },
+    "regles": {
+        "cols": ["Sujet", "Règle ou formule", "D'où elle vient"],
+        "lignes": [
+            ["Courant en triphasé", "Ib = P / (√3 × U × η × cos φ), avec U = 380 V ici", "Cours"],
+            ["Courant en monophasé", "Ib = P / (V × η × cos φ), avec V = 220 V ici", "Cours"],
+            ["Bilan (Boucherot)", "Q = P × tan φ ; S = √((Σ P)² + (Σ Q)²) ; puis S × ks", "Cours"],
+            ["Câble et protection", "Ib ≤ In ≤ Iz ; Iz se lit dans l'outil, avec la pose et la température", "NF C 15-100, partie 4-43"],
+            ["Pouvoir de coupure", "Au moins l'Ik3 max là où est l'appareil", "NF C 15-100, partie 4-43"],
+            ["Court-circuit au bout", "Ik min plus grand que le seuil magnétique : 10 In en courbe C, 20 In en courbe D", "NF C 15-100, partie 4-43"],
+            ["Chute de tension", "3 % pour l'éclairage, 5 % pour le reste (réseau public)", "NF C 15-100, partie 5-52"],
+            ["Personnes, schéma TT", "IΔn ≤ 50 V / RA ; 30 mA pour les prises jusqu'à 32 A", "NF C 15-100, partie 4-41"],
+            ["Moteur", "Protection réglée au courant du moteur ; contacteur en AC-3 au moins égal à ce courant", "NF EN 60947-4-1"],
+            ["Coffret", "20 % de place libre ; IP selon le lieu : IP30 au sec, IP55 poussière et eau, IP66 dehors au bord de mer", "NF EN 61439 et NF EN 60529"],
+        ],
+    },
+    "ks": {"titre": "Coefficient de simultanéité ks d'un tableau, quand on ne connaît pas mieux", "cols": ["Nombre de départs", "2 ou 3", "4 ou 5", "6 à 9", "10 et plus"], "lignes": [["ks (NF EN 61439-2)", "0,9", "0,8", "0,7", "0,6"]]},
+    "bareme": {"taux": 6000, "titre": "Temps de travail, pour le devis", "cols": ["Travail", "Compte"], "lignes": [
+        ["Préparer et câbler un coffret à l'atelier", "2 h, plus une demi-heure par appareil"],
+        ["Déposer l'ancien coffret et poser le neuf", "4 à 8 h"],
+        ["Tirer un câble", "1 h pour 10 m, plus une demi-heure par raccordement"],
+        ["Contrôles, essais et mise en service", "4 à 8 h"],
+    ]},
+    "taches_mo": [["atelier", "Préparer et câbler à l'atelier"], ["pose", "Déposer l'ancien, poser le neuf"], ["cables", "Tirer et raccorder les câbles"], ["essais", "Contrôler, essayer, mettre en service"]],
+    "tva": {"fournitures": 16, "main_oeuvre": 13},
+    "trame_calcul": [
+        "Objet, partie étudiée, date, auteur.",
+        "Données d'entrée : valeur, unité, source.",
+        "Bilan de puissance : formule, valeurs, résultat.",
+        "Simulation : outil, réglages, résultats, capture d'écran.",
+        "Vérifications : chaque résultat face à sa limite.",
+        "Conclusion : ce qu'on garde, ce qu'on change, ce qui reste à mesurer sur place.",
+    ],
+    "trame_devis": [
+        "Nomenclature : repère, désignation, référence, quantité, délai.",
+        "Justification des choix principaux.",
+        "Fournitures, main-d'œuvre, TVA (16 % sur le matériel, 13 % sur le travail), total.",
+        "Comparaison avec le budget ; options possibles.",
+        "Ce que le devis ne comprend pas.",
+    ],
+    "reunion": {
+        "odj": ["Objet, date, participants, animateur", "Tour des parties : la solution, le prix, un point à décider", "Ce qui dépend d'une autre partie (puissances réservées, place, coupures)", "Matériels par bateau : à commander en premier", "Prochaine étape"],
+        "cr": "Le compte rendu tient sur une page : participants, décisions, actions (qui, quoi, pour quand). Il est diffusé le jour même.",
+    },
+    "descripteurs": {
+        "C7.2": [
+            "Je n'ai pas simulé, ou j'ai gardé les réglages de départ de l'outil (400 V, 50 Hz).",
+            "J'ai saisi les données principales, mais il en reste de fausses ou d'oubliées : longueur, pose, température…",
+            "Tous les réglages viennent de mon relevé et des réponses du client ; je les ai notés avec leur source.",
+            "En plus, je sais dire quel réglage change le plus le résultat, parce que je l'ai essayé.",
+        ],
+        "C7.3": [
+            "Pas de résultat, ou des résultats recopiés sans les regarder.",
+            "J'ai relevé les résultats, sans les comparer à mes calculs ni à une limite.",
+            "Chaque résultat est comparé à une limite et à mon calcul à la main ; je conclus : conforme ou non.",
+            "En plus, j'ai simulé une autre solution et je compare les deux avec des nombres.",
+        ],
+        "C7.4": [
+            "Une liste incomplète, sans caractéristiques.",
+            "Les matériels principaux y sont, mais il manque des quantités, des références ou le petit matériel.",
+            "Chaque matériel a son repère, sa référence, sa caractéristique principale et sa quantité.",
+            "En plus, les délais y sont (stock ou bateau) et la place pour une extension est prévue.",
+        ],
+        "C9.1": [
+            "Un de mes choix est dangereux ou interdit, ou aucun n'est justifié.",
+            "Mes choix marchent, mais une contrainte est oubliée : norme, milieu, 60 Hz, demande du client.",
+            "Chaque choix est justifié par un nombre ou une règle, et répond à la demande du client.",
+            "En plus, je compare deux matériels possibles (prix, délai, entretien) avant de conclure.",
+        ],
+        "C9.2": [
+            "On ne pourrait pas passer la commande avec ma liste.",
+            "On pourrait commander, mais il manquerait des pièces sur le chantier, ou le devis a des erreurs.",
+            "Rien ne manque ; les quantités, la TVA et le total du devis sont justes.",
+            "En plus, quelqu'un d'autre pourrait commander et monter sans me poser de question.",
         ],
     },
 }

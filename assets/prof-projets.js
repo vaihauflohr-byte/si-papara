@@ -6,7 +6,8 @@
    grilles U61/U62 (note calculée, jamais montrée à l'étudiant).
    Données : table projets_eleves (supabase/projets.sql) ; contenu/projets-bts2.js et
    contenu/projets-entrainement.js (parcours d'entraînement : cinq cas, une partie par étudiant,
-   E1-1, E1-2… ; livrables des étapes ouvertes et positionnement N1–N4 de l'étape, lu par l'étudiant).
+   E1-1, E1-2… ; livrables des étapes ouvertes et positionnement N1–N4 de l'étape, lu par l'étudiant ;
+   étude de l'étape 2 en lecture : entrainements/projets/etude.js, SIP_ETUDE.resume).
    Espace de dépôt : fichiers déposés par chaque étudiant dans ses dossiers 1, 2, 3 (table depots et
    compartiment de stockage privé « depots ») ; ouvrir, tout télécharger en .zip, supprimer.
    ===================================================================== */
@@ -212,7 +213,8 @@
         <td><b>${esc(e.nom)}</b><br><span class="discret">${esc(SIP.niveau(e.niveau).court)}</span></td>
         <td><select data-attr="${e.id}" ${tableAbsente() ? "disabled" : ""} style="max-width:260px">${opts(r.projet || "")}</select>
           ${!r.projet && pid ? `<br><span class="discret">${ATTRIB[e.nom] || ATTRIB[String(e.nom).toLowerCase()] ? "attribué dans contenu/projets-reglages.js" : ""}</span>` : ""}
-          ${!r.projet && choix ? `<br><span class="discret">choisi par l'étudiant : <b>${esc(choix)}</b></span> ${tableAbsente() ? "" : `<button class="btn-lien" data-valider="${e.id}" data-p="${esc(choix)}">Confirmer</button>`}` : ""}</td>
+          ${!r.projet && choix ? `<br><span class="discret">choisi par l'étudiant : <b>${esc(choix)}</b></span> ${tableAbsente() ? "" : `<button class="btn-lien" data-valider="${e.id}" data-p="${esc(choix)}">Confirmer</button>`}` : ""}
+          ${(() => { const R = p && estEnt(p) ? etudeDe(p, r.etat || {}) : null; return R ? `<br><span class="discret">étude de l'étape 2 : ${R.c.total[0]} / ${R.c.total[1]}</span>` : ""; })()}</td>
         ${["d1", "d2", "d3"].map((d) => `<td class="num">${a && a[d].n ? `${a[d].v + a[d].p}/${a[d].n}${a[d].v ? ` <span class="etiquette ok" title="validés">${a[d].v} ✓</span>` : ""}${a[d].r ? ` <span class="etiquette ko" title="à reprendre">${a[d].r} ↺</span>` : ""}` : "—"}</td>`).join("")}
         <td class="num">${aValider ? `<span class="etiquette alerte">${aValider}</span>` : "—"}</td>
         <td class="num">${D.length ? `${D.length}${nv ? ` <span class="etiquette alerte" title="pas encore ouverts">${nv} nouveau${nv > 1 ? "x" : ""}</span>` : ""}` : "—"}</td>
@@ -226,7 +228,7 @@
            <p>Pour enregistrer les attributions, le travail des étudiants et tes validations, passe <b>une fois</b> le fichier <code>supabase/projets.sql</code> dans Supabase (<b>SQL Editor → New query</b>, colle le fichier, <b>Run</b>). Rien d'autre n'est modifié dans la base.</p>
            <p class="discret">En attendant, les étudiants travaillent sur leur appareil, et tu peux attribuer les projets dans <code>contenu/projets-reglages.js</code> (ligne <code>attribution</code>), directement sur GitHub.</p></div>`
         : `<p class="erreur">Projets : ${esc(ERREUR)}</p>`) : ""}
-      <details class="pf-aide"><summary>Comment ça marche</summary><div class="discret">Un projet par étudiant${ent.length ? " : jusqu'en décembre, une partie d'un cas d'entraînement (E1-1, E1-2…), calée sur son vrai projet ; les étapes du parcours s'ouvrent au rythme de la classe" : ""}. Attribue-le ici (l'étudiant le voit aussitôt sur sa page « Projets BTS 2 »). « Ouvrir » montre ${ent.length ? "pour une partie d'entraînement les livrables de chaque étape ouverte et le positionnement de l'étape (que l'étudiant lit) ; pour un projet complet, " : ""}ses dossiers 1-2-3, son planning, son protocole de mise en service, son analyse des risques et le positionnement sur les grilles U61/U62. Prêts : documents que l'étudiant a déclarés prêts pour la revue, ou que tu as validés.</div></details>
+      <details class="pf-aide"><summary>Comment ça marche</summary><div class="discret">Un projet par étudiant${ent.length ? " : pour commencer, une partie d'un cas d'entraînement (E1-1, E1-2…), calée sur son vrai projet ; les étapes du parcours s'ouvrent au rythme de la classe" : ""}. Attribue-le ici (l'étudiant le voit aussitôt sur sa page « Projets BTS 2 »). « Ouvrir » montre ${ent.length ? "pour une partie d'entraînement les livrables de chaque étape ouverte, son étude de l'étape 2 et le positionnement de l'étape (que l'étudiant lit) ; pour un projet complet, " : ""}ses dossiers 1-2-3, son planning, son protocole de mise en service, son analyse des risques et le positionnement sur les grilles U61/U62. Prêts : documents que l'étudiant a déclarés prêts pour la revue, ou que tu as validés.</div></details>
       ${(() => {   // nouveaux dépôts (pas encore ouverts), tous étudiants
         if (depotsAbsents()) return `<div class="carte" style="border-left:4px solid var(--warn)"><p style="margin:0"><b>Espace de dépôt des fichiers :</b> relance <b>une fois</b> <code>supabase/projets.sql</code> dans Supabase pour l'activer (il crée le compartiment de stockage privé « depots »).</p></div>`;
         const ids = new Set(eleves.map((e) => e.id)), N = (DEPOTS || []).filter((x) => ids.has(x.eleve_id) && !x.vu_le && !x.retire_le).sort((a, b) => String(b.depose_le).localeCompare(String(a.depose_le)));
@@ -356,6 +358,24 @@
     window.scrollTo(0, 0);
   }
   // ----------------------------- fiche d'un étudiant en parcours d'entraînement -----------------------------
+  // l'étude de l'étape 2, en lecture seule : ce qu'il a trouvé, ce qu'il a choisi et pourquoi
+  const ETU = window.SIP_ETUDE || null;
+  const etudeDe = (p, et) => (ETU && p && ETU.a(p.id) && (et.etudes || {})[p.id] ? ETU.resume(p.id, et.etudes[p.id]) : null);
+  function sectionEtude(p, et) {
+    if (!ETU || !ETU.a(p.id)) return "";
+    const R = etudeDe(p, et); if (!R) return `<h3 style="margin-top:18px">Son étude</h3><p class="discret">Pas encore commencée.</p>`;
+    const xpf = (x) => Math.round(x).toLocaleString("fr-FR") + " XPF", rien = `<span class="discret">—</span>`, C = R.c, D = R.D;
+    const juste = (x) => (x.ok === true ? `<span class="etiquette ok">juste</span>` : x.ok === false ? `<span class="etiquette ko">à revoir</span>` : "");
+    const essais = (n) => (n ? `<br><span class="discret">${n} essai${n > 1 ? "s" : ""} faux</span>` : "");
+    const nombres = (L, col) => `<div class="table-defil"><table><thead><tr><th>Question</th><th>${col}</th><th class="num">Sa réponse</th><th class="num">Attendu</th><th></th></tr></thead><tbody>${L.map((x) => `<tr><td><b>${esc(x.t)}</b></td><td>${x.j ? esc(x.j) : rien}</td><td class="num">${x.rep ? `${esc(x.rep)} ${esc(x.u)}` : rien}</td><td class="num">${x.v == null ? "" : `${SIP.nb(x.v, 4)} ${esc(x.u)}`}</td><td>${juste(x)}${essais(x.n)}</td></tr>`).join("")}</tbody></table></div>`;
+    const carte = (t, c) => `<div class="carte"><span class="discret">${t}</span><b>${c[0]} / ${c[1]}</b></div>`;
+    return `<h3 style="margin-top:18px">Son étude <span class="discret">${C.total[0]} point${C.total[0] > 1 ? "s" : ""} vérifié${C.total[0] > 1 ? "s" : ""} sur ${C.total[1]}, corrigés par le site</span></h3>
+      <div class="stats">${carte("Calculs", C.calculs)}${carte("Simulation", C.simu)}${carte("Choix", C.choix)}${carte("Nomenclature et devis", C.devis)}</div>
+      <details open style="margin:10px 0"><summary><b>Ses choix de matériel, et pourquoi</b></summary><div class="table-defil"><table><thead><tr><th>Besoin</th><th>Matériel choisi</th><th class="num">Quantité</th><th>Sa justification</th><th></th></tr></thead><tbody>${R.choix.map((x) => `<tr><td><b>${esc(x.t)}</b></td><td>${x.r ? `${esc(x.d)}<br><span class="discret">${esc(x.r)}${x.f ? ` · vraie référence : ${esc(x.f)}` : ""}</span>` : rien}</td><td class="num">${esc(x.q) || rien}</td><td>${x.p ? esc(x.p) : rien}</td><td>${juste(x)}${essais(x.n)}</td></tr>`).join("")}</tbody></table></div></details>
+      <details style="margin:10px 0"><summary><b>Ses calculs</b></summary>${nombres(R.calculs, "Son calcul")}</details>
+      <details style="margin:10px 0"><summary><b>Sa simulation</b></summary>${R.reglages.length ? nombres(R.reglages, "D'où vient la valeur") : ""}${R.resultats.length ? nombres(R.resultats, "Où il l'a lu") : ""}${R.essais.length ? `<div class="table-defil"><table><thead><tr><th>Essai</th><th>Ce que le client attend</th><th>Ce qu'il observe</th><th>Conforme</th></tr></thead><tbody>${R.essais.map((x) => `<tr><td><b>${esc(x.t)}</b></td><td>${esc(x.attendu)}</td><td>${x.o ? esc(x.o) : rien}</td><td>${x.c === "ok" ? `<span class="etiquette ok">oui</span>` : x.c === "ko" ? `<span class="etiquette ko">non</span>` : rien}</td></tr>`).join("")}</tbody></table></div>` : ""}</details>
+      <p>${D.HT ? `<b>Devis : ${xpf(D.HT)} hors taxes</b> (matériel ${xpf(D.F)}, ${SIP.nb(D.heures, 3)} h de travail) pour un budget de ${xpf(R.budget[0])}${D.HT > R.budget[0] ? ` <span class="etiquette ko">dépassé</span>` : ""}.` : "Devis pas encore commencé."}${D.L.length && R.manque.length ? ` Il manque dans sa liste : ${R.manque.map((x) => esc(x.charAt(0).toLowerCase() + x.slice(1))).join(" ; ")}.` : ""}</p>`;
+  }
   function vueEleveEnt(id, e, r, p) {
     const et = r.etat || {}, rv = Object.assign({ docs: {}, etapes: {} }, r.retours || {});
     rv.docs = Object.assign({}, rv.docs); rv.etapes = Object.assign({}, rv.etapes);
@@ -370,12 +390,13 @@
         <td><div class="rang" style="gap:6px"><button class="btn ${v.v === "ok" ? "ok" : "sec"}" data-v="ok" title="Valider">✓ Validé</button><button class="btn ${v.v === "reprendre" ? "ko" : "sec"}" data-v="reprendre" title="À reprendre">↺ À reprendre</button>${v.v ? `<button class="btn-lien" data-v="">effacer</button>` : ""}</div>
           <input type="text" data-com placeholder="Commentaire pour l'étudiant" value="${esc(v.c || "")}" style="margin-top:6px"></td></tr>`;
     };
-    const desc = (P.parcours && P.parcours.etape1 && P.parcours.etape1.descripteurs) || {};
     const etape = (x) => {
+      const desc = ((P.parcours || {})["etape" + x.n] || {}).descripteurs || {};
       const pr = (rv.etapes[x.id] || {}).pos || {}, au = auto[x.id] || {};
       return `<h2>Étape ${x.n} — ${esc(x.titre)} <span class="discret">${esc(x.quand)}</span></h2>
         <div class="table-defil"><table><thead><tr><th>Livrable</th><th>Étudiant</th><th style="min-width:250px">Ta validation</th></tr></thead><tbody>${docsDu(p).filter((d) => d.etape === x.id).map(docLigne).join("")}</tbody></table></div>
-        <h3>Positionnement de l'étape <span class="discret">formatif, lu par l'étudiant</span></h3>
+        ${x.n === 2 ? sectionEtude(p, et) : ""}
+        <h3 style="margin-top:18px">Positionnement de l'étape <span class="discret">formatif, lu par l'étudiant</span></h3>
         <div class="table-defil"><table><thead><tr><th>Critère</th><th class="num">Étudiant</th>${NIV.map((n) => `<th class="num" title="${esc(n.lib)}">${n.code}</th>`).join("")}</tr></thead><tbody>
           ${x.crit.map((k) => `<tr><td><b>${k}</b> ${esc(CRIT[k] || "")}</td><td class="num">${au[k] ? `N${au[k]}` : "—"}</td>${NIV.map((n) => `<td class="num" title="${esc(((desc[k] || [])[n.n - 1]) || n.lib)}"><input type="radio" name="pos-${x.id}-${k.replace(".", "_")}" data-et="${x.id}" data-k="${k}" value="${n.n}" ${Number(pr[k]) === n.n ? "checked" : ""} aria-label="${k} ${n.code}" style="width:18px;height:18px;margin:0;padding:0;accent-color:var(--accent)"></td>`).join("")}</tr>`).join("")}
         </tbody></table></div>
@@ -384,14 +405,14 @@
     const avenir = ETAPES.filter((x) => !x.ouverte);
     ctx.cadre(`<p class="no-print"><button class="btn-lien" id="pj-ret">← Tous les projets</button></p>
       <h1>${esc(e.nom)} <span class="discret">· ${esc(SIP.niveau(e.niveau).nom)}</span></h1>
-      <p><b>${p.id} — ${esc(p.partie)}</b> <span class="etiquette accent">entraînement · cas ${esc(p.cas)} : ${esc(c.domaine)}</span>${projetDe(e, r) ? "" : ` <span class="etiquette alerte">choisie par l'étudiant, pas encore attribuée</span>`}<br><span class="discret">${esc(p.court)} — ${esc(p.client)} · prépare : ${esc(p.prepare)}</span></p>
+      <p><b>${p.id} — ${esc(p.partie)}</b> <span class="etiquette accent" style="white-space:normal">entraînement · cas ${esc(p.cas)} : ${esc(c.domaine)}</span>${projetDe(e, r) ? "" : ` <span class="etiquette alerte">choisie par l'étudiant, pas encore attribuée</span>`}<br><span class="discret">${esc(p.court)} — ${esc(p.client)} · prépare : ${esc(p.prepare)}</span></p>
       <div class="carte no-print" style="margin:12px 0"><label for="pj-msg"><b>Message pour l'étudiant</b> <span class="discret">(affiché en haut de sa page)</span></label>
         <textarea id="pj-msg" rows="2" style="width:100%">${esc(rv.message || "")}</textarea><div class="rang" style="margin-top:6px"><button class="btn" id="pj-msg-ok">Enregistrer le message</button><span class="discret" id="pj-etat"></span><span class="discret">Dernier travail : ${r.maj_eleve ? SIP.fmtDate(r.maj_eleve, true) : "jamais"}</span></div></div>
       ${sectionDepots(e, p)}
       ${ouvertes().map(etape).join("")}
       ${sectionOral(et)}
       ${avenir.length ? `<h2>Étapes pas encore ouvertes</h2><p class="discret">${avenir.map((x) => `${x.n} · ${esc(x.titre)} (${esc(x.quand)})`).join(" ; ")}.</p>` : ""}
-      <p class="discret">Le positionnement sur les grilles U61 et U62 du CCF se fera sur le vrai projet, à partir de janvier.</p>
+      <p class="discret">Le positionnement sur les grilles U61 et U62 du CCF se fera sur le vrai projet.</p>
       <div class="rang no-print"><button class="btn sec" onclick="print()">Imprimer cette fiche</button></div>`);
     document.getElementById("pj-ret").onclick = () => { ouvert = null; vueListe(); };
     const etatTxt = (t) => { const el = document.getElementById("pj-etat"); if (el) el.textContent = t; };

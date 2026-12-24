@@ -1,16 +1,21 @@
 # -*- coding: utf-8 -*-
-"""Parcours d'entraînement BTS 2 : vérifie les données, écrit contenu/projets-entrainement.js (site, sans corrigé)
-et out/entrainement.json (dossiers Word, avec le corrigé du professeur).
-Usage, depuis la racine du dépôt : SITE_DIR=. python3 outils/projets-bts2/entrainement/src/build.py"""
-import json, os, re, shutil, sys
+"""Parcours d'entraînement BTS 2 : vérifie les données, écrit contenu/projets-entrainement.js et contenu/projets-etudes.js (site, sans
+corrigé) et out/entrainement.json (dossiers Word, avec le corrigé du professeur).
+Usage, depuis la racine du dépôt : SITE_DIR=. python3 outils/projets-bts2/entrainement/src/build.py
+Corrigé de l'étape 2 : CORRIGE_ETAPE2=/chemin/du/dossier (celui de controles_etudes.py, gardé par le professeur) pour refaire les contrôles.
+Sans lui, ceux de src/controles-etudes.json (brouillés, dans le dépôt) resservent : une valeur changée dans etudes.py demande le corrigé."""
+import base64, json, os, re, shutil, sys
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
 for chemin in (os.path.join(ICI, "..", "..", "src"), os.path.join(ICI, "..", "..", "projets", "src")):   # dépôt / brouillon
     if os.path.exists(os.path.join(chemin, "communs.py")):
         sys.path.insert(0, chemin)
 from communs import GRILLES, SESSION, EQUIPE, ETABLISSEMENT, NIVEAUX, SECTEURS, DOSSIERS
-from parcours import ETAPES, ETAPE1
+from parcours import ETAPES, ETAPE1, ETAPE2
 from cas import CAS
+from etudes import ETUDES
+from catalogue import C as CATALOGUE
+from dessins_etudes import FIG
 try:   # le corrigé du professeur reste hors du dépôt du site (public) : sans lui, pas de corrigé Word
     from corriges import CORRIGES
 except ImportError:
@@ -18,6 +23,15 @@ except ImportError:
 for c in CAS:
     if c["id"] in CORRIGES:
         c["corrige"] = CORRIGES[c["id"]]
+CTL = PLUS = None
+if os.environ.get("CORRIGE_ETAPE2"):
+    sys.path.insert(0, os.environ["CORRIGE_ETAPE2"])
+    from controles_etudes import CTL
+    try:   # la suite du corrigé, pour le Word : « Pour viser N4 », une solution des essais, les liens entre parties
+        import corrige_plus as cp2
+        PLUS = {"loin": cp2.LOIN, "solution": cp2.SOLUTION, "liens": cp2.LIENS}
+    except ImportError:
+        pass
 
 erreurs = []
 CRIT = {}
@@ -47,9 +61,10 @@ for e in ETAPES:
                 erreurs.append(f"{l['id']} : critère facultatif {k} sur un livrable obligatoire")
         if e["ouverte"] and not l.get("contenu"):
             erreurs.append(f"{l['id']} : étape ouverte sans contenu attendu")
-for k in ETAPES[0]["crit"]:
-    if k not in ETAPE1["descripteurs"] or len(ETAPE1["descripteurs"][k]) != 4:
-        erreurs.append(f"étape 1 : descripteurs N1 à N4 manquants pour {k}")
+for n, det in ((0, ETAPE1), (1, ETAPE2)):
+    for k in ETAPES[n]["crit"]:
+        if k not in det["descripteurs"] or len(det["descripteurs"][k]) != 4:
+            erreurs.append(f"étape {n + 1} : descripteurs N1 à N4 manquants pour {k}")
 
 ids_parties = set()
 for c in CAS:
@@ -96,9 +111,79 @@ for c in CAS:
         if not any(p["id"] in x["parties"] for x in cor["constats"]):
             erreurs.append(f"{c['id']} : aucun constat du corrigé pour la partie {p['id']}")
 
+# ---------- étape 2 : une étude par partie ----------
+CHAMPS_ETUDE = ("but", "reponses", "donnees", "calculs", "simu", "choix", "attendu", "budget", "loin")
+
+
+def questions(e):
+    """les questions dont la réponse est un nombre : calculs, réglages, résultats de la simulation"""
+    return [q[0] for q in e["calculs"]] + [q[0] for q in e["simu"].get("reglages", [])] + [q[0] for q in e["simu"].get("resultats", [])]
+
+
+CLE = "étape 2"
+CTL_FICHIER = os.path.join(ICI, "controles-etudes.json")
+
+
+def brouiller(pid, d):
+    """illisible d'un coup d'œil dans le fichier public, pas secret : assets et page le relisent (entrainements/projets/etude.js, « lireCtl »)"""
+    b, k = json.dumps(d, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), (pid + CLE).encode("utf-8")
+    return base64.b64encode(bytes(x ^ k[i % len(k)] for i, x in enumerate(b))).decode("ascii")
+
+
+for pid, e in ETUDES.items():
+    if pid not in ids_parties:
+        erreurs.append(f"étude {pid} : partie inconnue")
+    for champ in CHAMPS_ETUDE:
+        if champ not in e:
+            erreurs.append(f"étude {pid} : champ manquant {champ}")
+    ids = questions(e) + [c[0] for c in e["choix"]]
+    if len(set(ids)) != len(ids):
+        erreurs.append(f"étude {pid} : identifiants en double")
+    for ref in [r for c in e["choix"] for r in c[3]] + [r for a in e["attendu"] for r in a[1]]:
+        if ref not in CATALOGUE:
+            erreurs.append(f"étude {pid} : {ref} n'est pas au catalogue")
+    for l in e["donnees"]["lignes"]:
+        if len(l) != len(e["donnees"]["cols"]):
+            erreurs.append(f"étude {pid} : ligne de {len(l)} cellules pour {len(e['donnees']['cols'])} colonnes")
+    if pid not in FIG:
+        erreurs.append(f"étude {pid} : pas de dessin")
+    if CTL is not None:
+        k = CTL.get(pid)
+        if not k:
+            erreurs.append(f"étude {pid} : pas de corrigé")
+            continue
+        for q in questions(e):
+            if "v" not in k.get(q, {}):
+                erreurs.append(f"étude {pid} : pas de valeur pour {q}")
+        for c in e["choix"]:
+            x = k.get(c[0], {})
+            for ref in c[3]:
+                if (ref in x.get("ok", [])) == (ref in x.get("non", {})):
+                    erreurs.append(f"étude {pid} / {c[0]} : {ref} doit être juste ou refusé avec sa raison")
+            for ref in list(x.get("ok", [])) + list(x.get("non", {})):
+                if ref not in c[3]:
+                    erreurs.append(f"étude {pid} / {c[0]} : {ref} n'est pas proposé")
+if ETAPES[1]["ouverte"] and not os.environ.get("BROUILLON"):
+    for p in sorted(ids_parties - set(ETUDES)):
+        erreurs.append(f"étape 2 ouverte : pas d'étude pour {p}")
+
 if erreurs:
     print("\n".join("✗ " + e for e in erreurs))
     sys.exit(1)
+
+if CTL is not None:
+    CONTROLES = {}
+    for pid, e in ETUDES.items():
+        k, d = CTL[pid], {}
+        for q in questions(e):
+            d[q] = {"v": float(f"{k[q]['v']:.6g}"), "t": k[q]["t"], "p": [[float(f"{a:.6g}"), m] for a, m in k[q]["p"]]}
+        for c in e["choix"]:
+            d[c[0]] = {x: k[c[0]][x] for x in ("ok", "non", "q")}
+        d["h"] = list(k["h"])
+        CONTROLES[pid] = brouiller(pid, d)
+    json.dump(CONTROLES, open(CTL_FICHIER, "w", encoding="utf-8"), indent=0)
+else:
+    CONTROLES = json.load(open(CTL_FICHIER, encoding="utf-8"))
 
 # ---------- données publiques (site) : jamais le corrigé ----------
 def svg(c):
@@ -117,7 +202,7 @@ for c in CAS:
         roles.append({"id": p["id"], "type": "entrainement", "cas": c["id"], "num": c["num"], "n": p["n"], "partie": p["titre"], "prepare": p["prepare"],
                       "court": c["court"], "titre": c["titre"], "client": c["client"], "lieu": c["lieu"], "secteurs": c["secteurs"], "domaine": c["domaine"]})
 
-parcours_site = {"etapes": ETAPES, "etape1": ETAPE1}
+parcours_site = {"etapes": ETAPES, "etape1": ETAPE1, "etape2": ETAPE2}
 SITE = os.environ.get("SITE_DIR")
 if SITE:
     dest = os.path.join(SITE, "contenu", "projets-entrainement.js")
@@ -131,6 +216,22 @@ if SITE:
           "})(window.SIP_PROJETS);\n")
     open(dest, "w", encoding="utf-8").write(js)
     taille = len(js.encode("utf-8"))
+
+    utiles = sorted({r for e in ETUDES.values() for r in [x for c in e["choix"] for x in c[3]] + [x for a in e["attendu"] for x in a[1]]})
+    etudes_site = {}
+    for pid, e in ETUDES.items():
+        dessin, titre = FIG[pid]()
+        etudes_site[pid] = dict(e, figure={"svg": dessin, "titre": titre})
+    js2 = ("/* Étape 2 du parcours d'entraînement BTS 2 : l'étude de chaque partie et le catalogue d'entraînement — fichier généré par\n"
+           "   outils/projets-bts2/entrainement/src/build.py : ne pas modifier à la main. Chargé après projets-entrainement.js.\n"
+           "   Les contrôles (valeurs attendues, raisons des refus) sont brouillés ; le corrigé rédigé n'est jamais dans le dépôt. */\n"
+           "(function (P) {\n  if (!P) return;\n"
+           f"  P.etudes = {json.dumps(etudes_site, ensure_ascii=False)};\n"
+           f"  P.catalogue = {json.dumps({r: CATALOGUE[r] for r in utiles}, ensure_ascii=False)};\n"
+           f"  P.controles = {json.dumps(CONTROLES)};\n"
+           "})(window.SIP_PROJETS);\n")
+    open(os.path.join(SITE, "contenu", "projets-etudes.js"), "w", encoding="utf-8").write(js2)
+    taille += len(js2.encode("utf-8"))
 else:
     taille = 0
 
@@ -142,9 +243,14 @@ for c in CAS:
         shutil.copy(png, os.path.join(ICI, "..", "out"))
     else:
         print(f"! {c['id']} : image {os.path.basename(png)} absente (node rendre_svg.js) — le Word sera sans figure")
+FIGURES = {pid: FIG[pid]() for pid in ETUDES}   # les figures de l'étape 2 : etude-E1-1.svg… (images : node rendre_svg.js out)
+for pid, (dessin, _) in FIGURES.items():
+    with open(os.path.join(ICI, "..", "out", f"etude-{pid}.svg"), "w", encoding="utf-8") as f:
+        f.write(dessin)
 with open(os.path.join(ICI, "..", "out", "entrainement.json"), "w", encoding="utf-8") as f:
     json.dump({"session": SESSION, "etablissement": ETABLISSEMENT, "equipe": EQUIPE, "niveaux": NIVEAUX, "dossiers": DOSSIERS,
-               "crit": CRIT, "etapes": ETAPES, "etape1": ETAPE1, "cas": CAS}, f, ensure_ascii=False, indent=1)
+               "crit": CRIT, "etapes": ETAPES, "etape1": ETAPE1, "etape2": ETAPE2, "cas": CAS, "etudes": {p: dict(e, figure=FIGURES[p][1]) for p, e in ETUDES.items()}, "catalogue": CATALOGUE, "corrige2": CTL, "corrige2_plus": PLUS}, f, ensure_ascii=False, indent=1)
 print(f"OK — {len(CAS)} cas, {len(ids_parties)} parties, {len(ETAPES)} étapes (ouvertes : {', '.join(e['id'] for e in ETAPES if e['ouverte'])})"
-      + ("" if all("corrige" in c for c in CAS) else " ; corriges.py absent : pas de corrigé Word")
+      + ("" if all("corrige" in c for c in CAS) else " ; corriges.py absent : pas de corrigé Word de l'étape 1")
+      + f" ; {len(ETUDES)} études" + ("" if CTL is not None else " ; contrôles de l'étape 2 repris de controles-etudes.json")
       + (f" ; {taille} octets -> {SITE}/contenu" if SITE else ""))

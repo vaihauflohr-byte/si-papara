@@ -913,10 +913,17 @@ puis on appuie sur **Simuler**. On peut aussi câbler un **automate programmable
    calculs se relisent (source, régime et fréquence par défaut).
    Pas dans l'outil (Caneco les fait avec les catalogues des fabricants) : la contrainte thermique des câbles (I²t), les
    courbes des fusibles, la sélectivité par les tables des fabricants, l'impédance des disjoncteurs eux-mêmes (Caneco
-   l'ajoute quand son catalogue la donne : moins de 1 % sur les Ik min), câbles enterrés (lettre D), aluminium, plusieurs
+   l'ajoute quand son catalogue la donne : moins de 1 % sur les Ik min), aluminium, plusieurs
    câbles par phase, neutre chargé (Kn). Les notes de calcul de Caneco 5 (référentiel de 2003, encore utilisé par des
    bureaux d'études) donnent d'autres Ik min : ce n'est pas le même guide. L'outil « Courts-circuits et sélectivité »
    (`protections.js`) suit les mêmes règles depuis le 4 décembre.
+   **380 V, câbles enterrés, câble existant (24 décembre, pour l'étape 2 des projets BTS 2)** : `dim.u` = 400 (230/400 V,
+   par défaut) ou 380 (220/380 V, Polynésie) ; chaque fonction exportée du moteur règle la tension de l'installation qu'on
+   lui donne, puis remet l'ancienne (`enU`). Poses `fourreau` (K1 = 0,8) et `enterre`, lettre D : courants admissibles
+   (`IZ_D`), K2 des fourreaux ou des câbles voisins, K3 de la température du sol (20 °C : 1). Un circuit peut avoir une section
+   existante (`S`) et un calibre donné (`In`) : l'outil ne choisit plus, il juge (`okIz`, `okIn`, `okU`, ✓ ou ✗ dans la ligne
+   du résultat, la note de calcul et « À revoir »). Contrôle : à 400 V, mêmes résultats qu'avant sur 6 000 installations
+   tirées au hasard ; banc Caneco inchangé (53 sur 53).
 17 bis. **Dimensionner l'armoire (normes)** (Fichier, `armoire.js`, 4 décembre) : Olivier : « Tiens compte de toutes les normes
    adéquates pour constituer, par exemple, une armoire électrique avec tous ses composants, comment dimensionner ses
    composants et tout ça. » L'outil lit le schéma dessiné (la netlist : ce que traversent les courants, du réseau à chaque

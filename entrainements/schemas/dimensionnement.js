@@ -24,10 +24,19 @@
      Protection contre les courts-circuits : Ik min au bout du câble (Ik1min si le neutre est distribué, Ik2min sinon)
      ≥ seuil magnétique haut Im (5, 10, 20 In pour les courbes B, C, D). Personnes en TN et IT : If ≥ Im. La longueur
      maximale protégée est celle où Ik min (ou If) vaut Im. TT : IΔn ≤ 50 V / RA.
+     Réseau en 220/380 V (Polynésie) : dim.u = 380, les mêmes formules avec U = 380 V et U0 = 219,4 V. Câbles enterrés (lettre D) :
+     leur tableau de courants admissibles, K1 = 0,8 dans un fourreau, K2 des câbles enterrés, K3 selon la température du sol.
    ===================================================================== */
 (function (g) {
   "use strict";
-  const U = 400, V = 230, RHO = 0.0225, LAMBDA = 0.00008, R3 = Math.sqrt(3), U0N = U / R3;   // RHO : la valeur des sujets de BTS (guide Schneider)
+  const RHO = 0.0225, LAMBDA = 0.00008, R3 = Math.sqrt(3);   // RHO : la valeur des sujets de BTS (guide Schneider)
+  // la tension du réseau (dim.u) : 230/400 V, ou 220/380 V (la tension du cahier des charges d'EDT, en Polynésie). U entre phases,
+  // V et U0 phase-neutre (valeurs rondes), U0N = U / √3, URT la tension à vide du transformateur (1,05 U, comme Caneco).
+  // Chaque fonction exportée qui reçoit une installation (ou un circuit calculé) règle la sienne le temps du calcul (enU, à la fin).
+  const TENSIONS = { 400: "230/400 V (métropole, normes)", 380: "220/380 V (réseau d'EDT, Polynésie)" };
+  let U, V, U0N, URT, U0;
+  function regler(u) { U = Number(u) === 380 ? 380 : 400; V = U0 = U === 380 ? 220 : 230; U0N = U / R3; URT = 1.05 * U; }
+  regler(400);
   const SECTIONS = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240, 300];
   // courants admissibles (A) des conducteurs en cuivre : 9 colonnes (NF C 15-100, guide Schneider) ; null : pas de valeur
   const IZ = [
@@ -48,8 +57,12 @@
     [null, 403, 430, 461, 500, 538, 599, 641, 679],
     [null, 464, 497, 530, 576, 621, 693, 741, 783],
   ];
+  // les câbles enterrés (lettre D, tableau 52J de la NF C 15-100) : colonnes 10 à 13 : PVC3, PVC2, PR3, PR2 ; sol à 20 °C, 1 K·m/W
+  const IZ_D = [[26, 32, 31, 37], [34, 42, 41, 48], [44, 54, 53, 63], [56, 67, 66, 80], [74, 90, 87, 104], [96, 116, 113, 136], [123, 148, 144, 173], [147, 178, 174, 208],
+    [174, 211, 206, 247], [216, 261, 254, 304], [256, 308, 301, 360], [290, 351, 343, 410], [328, 397, 387, 463], [367, 445, 434, 518], [424, 514, 501, 598], [480, 581, 565, 677]];
+  IZ.forEach((L, i) => L.push.apply(L, IZ_D[i]));
   // la colonne (1 à 9) selon la lettre de la pose, l'isolant et le nombre de conducteurs chargés (3 en triphasé, 2 en monophasé)
-  const COL = { B: { PVC3: 1, PVC2: 2, PR3: 4, PR2: 6 }, C: { PVC3: 2, PVC2: 4, PR3: 5, PR2: 7 }, E: { PVC3: 3, PVC2: 5, PR3: 6, PR2: 8 }, F: { PVC3: 4, PVC2: 6, PR3: 7, PR2: 9 } };
+  const COL = { B: { PVC3: 1, PVC2: 2, PR3: 4, PR2: 6 }, C: { PVC3: 2, PVC2: 4, PR3: 5, PR2: 7 }, E: { PVC3: 3, PVC2: 5, PR3: 6, PR2: 8 }, F: { PVC3: 4, PVC2: 6, PR3: 7, PR2: 9 }, D: { PVC3: 10, PVC2: 11, PR3: 12, PR2: 13 } };
   // façons de poser : la lettre, le facteur K1 et la ligne du tableau K2 (circuits jointifs)
   const POSES = [
     { id: "conduit", lettre: "B", k1: 1, k2: "groupe", texte: "Fils dans un conduit ou une goulotte, au mur ou encastré" },
@@ -60,6 +73,8 @@
     { id: "perfore", lettre: "E", k1: 1, k2: "perfore", texte: "Câble sur un chemin de câbles perforé" },
     { id: "echelle", lettre: "E", k1: 1, k2: "echelle", texte: "Câble sur une échelle à câbles ou des corbeaux" },
     { id: "mono", lettre: "F", k1: 1, k2: "perfore", texte: "Câbles à un seul conducteur sur un chemin de câbles perforé" },
+    { id: "fourreau", lettre: "D", k1: 0.8, k2: "fourreaux", texte: "Câble enterré dans un fourreau" },
+    { id: "enterre", lettre: "D", k1: 1, k2: "sol", texte: "Câble enterré directement dans le sol" },
   ];
   const POSE = {}; for (const p of POSES) POSE[p.id] = p;
   // K2 : circuits (ou câbles) posés côte à côte ; au-delà de 9, pas de réduction de plus (sauf encastrés ou dans des conduits)
@@ -69,10 +84,15 @@
     mur: { texte: "une seule couche, au mur ou sur une tablette pleine", v: [1, 0.85, 0.79, 0.75, 0.73, 0.72, 0.72, 0.71, 0.7] },
     perfore: { texte: "une seule couche, sur un chemin de câbles perforé", v: [1, 0.88, 0.82, 0.77, 0.75, 0.73, 0.73, 0.72, 0.72] },
     echelle: { texte: "une seule couche, sur une échelle à câbles ou des corbeaux", v: [1, 0.87, 0.82, 0.8, 0.8, 0.79, 0.79, 0.78, 0.78] },
+    // enterrés : jusqu'à 6 circuits, les valeurs de la NF C 15-100 ; au-delà, celles de la CEI 60364-5-52 (plus prudentes)
+    fourreaux: { texte: "enterrés, un câble par fourreau, fourreaux côte à côte", v: [1, 0.87, 0.77, 0.72, 0.68, 0.65, 0.57, 0.54, 0.52, 0.45, 0.39, 0.35] },
+    sol: { texte: "enterrés directement, câbles jointifs", v: [1, 0.76, 0.64, 0.57, 0.52, 0.49, 0.45, 0.43, 0.41, 0.36, 0.32, 0.29] },
   };
   // K3 : température de l'air autour du câble (30 °C : 1)
   const TEMPS = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60];
   const K3 = { PVC: [1.22, 1.17, 1.12, 1.06, 1, 0.94, 0.87, 0.79, 0.71, 0.61, 0.5], PR: [1.15, 1.12, 1.08, 1.04, 1, 0.96, 0.91, 0.87, 0.82, 0.76, 0.71] };
+  // K3 des câbles enterrés : température du sol (20 °C : 1)
+  const K3_SOL = { PVC: [1.1, 1.05, 1, 0.95, 0.89, 0.84, 0.77, 0.71, 0.63, 0.55, 0.45], PR: [1.07, 1.04, 1, 0.96, 0.93, 0.89, 0.85, 0.8, 0.76, 0.71, 0.65] };
   const ISOLANTS = { PR: "PR (polyéthylène réticulé, câble U1000 R2V…)", PVC: "PVC (fils H07V-U…)" };
   // calibres normalisés
   const CAL = { disj: [1, 2, 3, 4, 6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 320, 400, 500, 630],
@@ -83,10 +103,10 @@
   // les courts-circuits et les personnes (comme Caneco, guide FD C 15-500) : facteurs de tension c ; tension à vide du
   // transformateur UrT (1,05 × 400 V) ; ρ0 (cuivre à 20 °C : Ik max) ; ρ1 = KRHO1 × ρ0 (conducteurs chauds : Ik min, If, ΔU) ;
   // réactance des câbles XL (mΩ/m, 50 Hz ; × 1,2 en 60 Hz) ; U0 = 230 V et RHO : la méthode conventionnelle du BTS, pour comparer
-  const CMAX = 1.1, CMIN = 0.9, URT = 1.05 * U, U0 = 230, RHO0 = 0.01851, KRHO1 = { PR: 1.28, PVC: 1.2 }, XL = 0.08, UL = 50;
+  const CMAX = 1.1, CMIN = 0.9, RHO0 = 0.01851, KRHO1 = { PR: 1.28, PVC: 1.2 }, XL = 0.08, UL = 50;
   const RHO0_AME = { Cu: RHO0, Al: 0.02941 };   // ρ0 du cuivre et de l'aluminium (le banc de comparaison avec Caneco s'en sert)
   const ALPHA_IT = { sansN: 0.86, avecN: 0.5 };   // IT, second défaut (TR 50480)
-  const MULTI = { "conduit-cable": 1, vide: 1, mur: 1, perfore: 1, echelle: 1 };   // poses en câble multiconducteur (le PE est dans le câble)
+  const MULTI = { "conduit-cable": 1, vide: 1, mur: 1, perfore: 1, echelle: 1, fourreau: 1, enterre: 1 };   // poses en câble multiconducteur (le PE est dans le câble)
   const PDC = [3, 4.5, 6, 10, 15, 20, 25, 36, 50, 70, 100, 150], PDC_FUS = 100;   // pouvoirs de coupure (kA) des disjoncteurs ; des fusibles gG
   const COURBES = { B: { min: 3, max: 5, texte: "B : 3 à 5 In" }, C: { min: 5, max: 10, texte: "C : 5 à 10 In" }, D: { min: 10, max: 20, texte: "D : 10 à 20 In" } };
   // transformateurs HTA / BT (huile, 20 kV / 400 V) : tension de court-circuit ucc (%), pertes dans le cuivre Pcu (W) ; le calcul les
@@ -101,7 +121,7 @@
   const parmi = (v, L, d) => (L.indexOf(v) >= 0 ? v : d);
   const texte = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u001f<>]/g, "").slice(0, max);
   const k2De = (ligne, n) => { const L = K2[ligne].v, i = VOISINS.indexOf(n); return L[Math.min(i < 0 ? 0 : i, L.length - 1)]; };
-  const k3De = (iso, t) => K3[iso][Math.max(0, TEMPS.indexOf(t))];
+  const k3De = (iso, t, lettre) => (lettre === "D" ? K3_SOL : K3)[iso][Math.max(0, TEMPS.indexOf(t))];
   // le conducteur de protection (cuivre) : un câble multiconducteur (5G25…) a son PE de la même section que les phases ;
   // sinon (fils, câbles à un conducteur) la section minimale de la NF C 15-100 : S jusqu'à 16 mm², 16 mm² jusqu'à 35, S / 2 au-delà
   const peDe = (S, pose) => (S <= 16 || (MULTI[pose] && S <= 50) ? S : S <= 35 ? 16 : SECTIONS.find((x) => x >= S / 2));
@@ -117,13 +137,21 @@
       eta: num(o.eta, 0.85, 0.1, 1), prot: parmi(o.prot, ["disj", "fus"], "disj"), courbe: parmi(o.courbe, ["B", "C", "D"], "C"), ddr: parmi(Number(o.ddr), [0, 30, 300], 0),
       L: num(o.L, 20, 0, 2000), pose: POSE[o.pose] ? o.pose : "conduit",
       isolant: parmi(o.isolant, ["PR", "PVC"], "PR"), voisins: parmi(Number(o.voisins), VOISINS, 1), temp: parmi(Number(o.temp), TEMPS, 30) };
+    existant(d, o);
     if (rec === "td") { d.ks = num(o.ks, 0.8, 0.1, 1); d.sous = (Array.isArray(o.sous) ? o.sous.slice(0, 12) : []).map((x) => depart(x, true)); }
+    return d;
+  }
+  // un câble existant (S, sa section) ou un calibre déjà choisi (In) : l'outil ne choisit plus, il vérifie ; absents sinon
+  function existant(d, o) {
+    const S = parmi(Number(o.S), SECTIONS, 0), In = parmi(Number(o.In), CAL[d.prot], 0);
+    if (S) d.S = S;
+    if (In) d.In = In;
     return d;
   }
   function arrivee(o) {
     if (!o || typeof o !== "object") return null;
     const d = depart(Object.assign({}, o, { recepteur: "autre", phases: 3 }));
-    return { L: d.L, prot: d.prot, courbe: d.courbe, pose: d.pose, isolant: d.isolant, voisins: d.voisins, temp: d.temp, ks: num(o.ks, 1, 0.1, 1) };
+    return existant({ L: d.L, prot: d.prot, courbe: d.courbe, pose: d.pose, isolant: d.isolant, voisins: d.voisins, temp: d.temp, ks: num(o.ks, 1, 0.1, 1) }, o);
   }
   // la source : réseau public (son Icc au point de livraison) ou transformateur (Sn, ucc, Pcu ; Scc du réseau HTA)
   function source(o) {
@@ -139,7 +167,7 @@
     for (const d of deps) { unique(d); for (const x of d.sous || []) unique(x); }
     const neutre = parmi(o.neutre, ["TT", "TN", "IT"], origine === "prive" ? "TN" : "TT");
     return { origine, source: source(o.source), neutre, ra: num(o.ra, 30, 0.1, 2000), ddr: parmi(Number(o.ddr), DDRS, neutre === "TT" ? 300 : 0),
-      freq: Number(o.freq) === 60 ? 60 : 50, arrivee: arrivee(o.arrivee), departs: deps };
+      freq: Number(o.freq) === 60 ? 60 : 50, u: Number(o.u) === 380 ? 380 : 400, arrivee: arrivee(o.arrivee), departs: deps };
   }
   const nouveau = () => valider({ departs: [] });
 
@@ -150,25 +178,33 @@
   // c : circuit (un départ, ou l'arrivée avec Ib et cos φ du bilan) ; ctx : { origine, amont (ΔU % de l'arrivée) }
   function circuit(c, ctx) {
     ctx = ctx || {};
-    const r = { erreurs: [], eclairage: c.recepteur === "eclairage", phases: c.phases, b: c.phases === 3 ? 1 : 2, L: c.L, prot: c.prot };
+    const r = { erreurs: [], eclairage: c.recepteur === "eclairage", phases: c.phases, b: c.phases === 3 ? 1 : 2, L: c.L, prot: c.prot, u: U };
     r.cos = c.Ib != null ? c.cos : cosDe(c); r.eta = c.Ib != null ? 1 : etaDe(c); r.sin = Math.sqrt(Math.max(0, 1 - r.cos * r.cos));
     r.Ib = c.Ib != null ? c.Ib : courant(c);
-    r.In = CAL[c.prot].find((x) => x >= r.Ib - 1e-9);
+    r.In = c.In || CAL[c.prot].find((x) => x >= r.Ib - 1e-9);
+    if (c.In) { r.InDonne = true; r.okIn = c.In >= r.Ib - 1e-9; }
     if (!r.In) { r.erreurs.push(`Ib = ${Math.round(r.Ib)} A : plus que le plus gros calibre (630 A). Il faut plusieurs câbles par phase : pas dans cet outil.`); return r; }
     const p = POSE[c.pose];
-    r.pose = p; r.lettre = p.lettre; r.K1 = p.k1; r.K2 = k2De(p.k2, c.voisins); r.K3 = k3De(c.isolant, c.temp); r.K = r.K1 * r.K2 * r.K3;
+    r.pose = p; r.lettre = p.lettre; r.K1 = p.k1; r.K2 = k2De(p.k2, c.voisins); r.K3 = k3De(c.isolant, c.temp, p.lettre); r.K = r.K1 * r.K2 * r.K3;
     r.voisins = c.voisins; r.temp = c.temp; r.isolant = c.isolant; r.ligneK2 = p.k2;
     r.k3f = c.prot === "fus" ? (r.In < 16 ? 1.31 : 1.1) : 1;
     r.Izp = (r.k3f * r.In) / r.K;
     r.colNom = c.isolant + (c.phases === 3 ? "3" : "2"); r.col = COL[r.lettre][r.colNom];
     const j = r.col - 1, i0 = IZ.findIndex((L) => L[j] != null && L[j] >= r.Izp - 1e-9);
-    if (i0 < 0) { r.erreurs.push(`I'z = ${Math.round(r.Izp)} A : plus que la plus grosse section du tableau pour cette pose. Il faut plusieurs câbles par phase, ou une autre pose.`); return r; }
-    r.i0 = i0; r.S0 = SECTIONS[i0]; r.Iz0 = IZ[i0][j];
+    if (i0 < 0 && !c.S) { r.erreurs.push(`I'z = ${Math.round(r.Izp)} A : plus que la plus grosse section du tableau pour cette pose. Il faut plusieurs câbles par phase, ou une autre pose.`); return r; }
+    if (i0 >= 0) { r.i0 = i0; r.S0 = SECTIONS[i0]; r.Iz0 = IZ[i0][j]; }
     r.lim = ctx.origine === "prive" ? (r.eclairage ? 6 : 8) : (r.eclairage ? 3 : 5);
     r.amont = ctx.amont || 0;
     // ρ1 : le cuivre chaud (PR 90 °C : 1,28 ρ0 ; PVC 70 °C : 1,20 ρ0) ; λ (Ω/m) : × 1,2 en 60 Hz ; ΔU % rapportée à U0 = 400 / √3
     r.rho1 = KRHO1[c.isolant] * RHO0; r.lam = LAMBDA * (ctx.freq === 60 ? 1.2 : 1);
     r.essais = [];
+    if (c.S) {   // câble existant : tient-il l'échauffement (Iz ≥ In) et la chute de tension ?
+      const i = SECTIONS.indexOf(c.S), dU = chuteDe(c.L, c.S, r), pc = (100 * dU) / U0N;
+      if (IZ[i][j] == null) { r.erreurs.push(`Pas de valeur dans le tableau pour ${fr(c.S)} mm² avec cette pose.`); return r; }
+      r.SDonne = true; r.okIz = IZ[i][j] >= r.Izp - 1e-9; r.okU = pc + r.amont <= r.lim + 1e-9;
+      r.essais.push({ S: c.S, dU, p: pc, okU: r.okU });
+      return finCircuit(c, r, i, j, dU, pc);
+    }
     let repli = null;   // la première section qui tient la chute de tension (si aucune ne fait couper le magnétique au bout)
     for (let i = i0; i < SECTIONS.length; i++) {
       if (IZ[i][j] == null) break;
@@ -191,6 +227,11 @@
       r.erreurs.push(r.amont >= r.lim ? `Le câble d'arrivée fait déjà perdre ${fr(r.amont, 2)} % : il faut l'agrandir.` : `Même avec ${fr(e.S)} mm², la chute de tension reste trop grande (${fr(e.p + r.amont, 2)} %) : rapproche le tableau ou agrandis le câble d'arrivée.`);
       return r;
     }
+    return finCircuit(c, r, r.i, j, r.dU, r.dUp);
+  }
+  // la section est connue (choisie ou existante) : ce que le câble supporte, la chute totale, le PE
+  function finCircuit(c, r, i, j, dU, pc) {
+    r.i = i; r.S = SECTIONS[i]; r.dU = dU; r.dUp = pc;
     r.Iz = r.K * IZ[r.i][j]; r.Izt = IZ[r.i][j]; r.total = r.dUp + r.amont; r.PE = peDe(r.S, c.pose);
     // la même chute avec la formule des sujets de BTS (ρ = 0,0225 Ω·mm²/m, 230 V) : l'élève qui la prend a juste aussi
     r.dUpBts = (100 * r.b * ((RHO * c.L * r.cos) / r.S + LAMBDA * c.L * r.sin) * r.Ib) / V;
@@ -327,7 +368,7 @@
   function calculer(dim) {
     dim = dim || nouveau();
     if (!dim.source || !dim.neutre) dim = Object.assign({}, valider(dim), { departs: dim.departs || [], arrivee: dim.arrivee || null });
-    const res = { origine: dim.origine, neutre: dim.neutre, freq: dim.freq === 60 ? 60 : 50, arrivee: null, bilan: null, departs: [] };
+    const res = { origine: dim.origine, neutre: dim.neutre, freq: dim.freq === 60 ? 60 : 50, u: U, arrivee: null, bilan: null, departs: [] };
     const zs = (res.zs = zSource(dim));
     res.ik0 = iksDe(zs, dim.neutre, true); res.icc0 = res.ik0.ik3;
     const ctxC = (amont, noeud) => ({ origine: dim.origine, amont, freq: dim.freq, noeud, dim });
@@ -385,7 +426,9 @@
   }
   function aideChamp(r, k, v, estArrivee) {
     if (k === "Ib") return estArrivee ? "Bilan de puissance (Boucherot) : P = Σ P absorbées, Q = Σ P × tan φ, S = ks × √(P² + Q²), puis Ib = S / (√3 × U)."
-      : r.phases === 3 ? `Ib = P / (√3 × U${r.eta !== 1 ? " × η" : ""}${r.cos !== 1 ? " × cos φ" : ""}), avec P en watts et U = 400 V.` : `Ib = P / (V${r.eta !== 1 ? " × η" : ""}${r.cos !== 1 ? " × cos φ" : ""}), avec P en watts et V = 230 V.`;
+      : r.phases === 3 ? `Ib = P / (√3 × U${r.eta !== 1 ? " × η" : ""}${r.cos !== 1 ? " × cos φ" : ""}), avec P en watts et U = ${U} V.` : `Ib = P / (V${r.eta !== 1 ? " × η" : ""}${r.cos !== 1 ? " × cos φ" : ""}), avec P en watts et V = ${V} V.`;
+    if (k === "In" && r.InDonne) return "le calibre est dans les données de ce circuit.";
+    if (k === "S" && r.SDonne) return "le câble existe déjà : sa section est dans les données.";
     if (k === "In") return `le calibre normalisé juste au-dessus de Ib (${r.prot === "fus" ? "fusibles gG : 2, 4, 6, 8, 10, 12, 16, 20, 25, 32, 40, 50, 63…" : "disjoncteur : 1, 2, 3, 4, 6, 10, 16, 20, 25, 32, 40, 50, 63…"}).`;
     if (k === "K") return "K = K1 × K2 × K3 : K1 pour la façon de poser, K2 pour les circuits côte à côte, K3 pour la température.";
     if (k === "Izp") return r.prot === "fus" ? "Fusibles gG : I'z = k3 × In / K, avec k3 = 1,31 si In < 16 A, sinon 1,10." : "Disjoncteur : I'z = In / K.";
@@ -399,7 +442,7 @@
     if (k === "dUp") {
       const e0 = r.essais && r.essais[0];
       if (e0 && r.S0 !== r.S && Math.abs(v - e0.p) <= Math.max(0.05, 0.05 * e0.p)) return `C'est la chute avec ${fr(r.S0)} mm² : refais-la avec la section que tu as gardée.`;
-      return `ΔU = b × (ρ1 × L × cos φ / S + λ × L × sin φ) × Ib, b = ${r.b} ${r.b === 1 ? "en triphasé" : "en monophasé"}, ρ1 = ${fr(r.rho1, 4)} Ω·mm²/m (cuivre ${r.isolant === "PVC" ? "PVC à 70 °C" : "PR à 90 °C"}), λ = ${fr(r.lam, 6)} Ω/m ; puis ΔU % = 100 × ΔU / U0, avec U0 = 400 / √3 = 230,9 V (avec 0,0225 et 230 V, comme dans les sujets de BTS, c'est accepté aussi).`;
+      return `ΔU = b × (ρ1 × L × cos φ / S + λ × L × sin φ) × Ib, b = ${r.b} ${r.b === 1 ? "en triphasé" : "en monophasé"}, ρ1 = ${fr(r.rho1, 4)} Ω·mm²/m (cuivre ${r.isolant === "PVC" ? "PVC à 70 °C" : "PR à 90 °C"}), λ = ${fr(r.lam, 6)} Ω/m ; puis ΔU % = 100 × ΔU / U0, avec U0 = ${U} / √3 = ${fr(U0N, 1)} V (avec 0,0225 et ${V} V, comme dans les sujets de BTS, c'est accepté aussi).`;
     }
     return "";
   }
@@ -411,27 +454,29 @@
     if (r.Ib == null) return L;
     if (B) {
       L.push({ t: "Bilan de puissance (Boucherot)", f: `P = Σ P absorbées = ${fr(B.P / 1000, 2)} kW ; Q = Σ P × tan φ = ${fr(B.Q / 1000, 2)} kvar ; S = √(P² + Q²) = ${fr(B.S / 1000, 2)} kVA` });
-      L.push({ t: "Courant d'emploi", f: `Ib = ks × S / (√3 × U) = ${fr(B.ks)} × ${fr(B.S, 0)} / (1,732 × 400) = ${fr(r.Ib, 1)} A ; cos φ = P / S = ${fr(B.cos, 3)}` });
+      L.push({ t: "Courant d'emploi", f: `Ib = ks × S / (√3 × U) = ${fr(B.ks)} × ${fr(B.S, 0)} / (1,732 × ${U}) = ${fr(r.Ib, 1)} A ; cos φ = P / S = ${fr(B.cos, 3)}` });
     } else {
       const P = c.P * 1000;
-      const div = c.phases === 3 ? `1,732 × 400${r.eta !== 1 ? " × " + fr(r.eta) : ""}${r.cos !== 1 ? " × " + fr(r.cos) : ""}` : `230${r.eta !== 1 ? " × " + fr(r.eta) : ""}${r.cos !== 1 ? " × " + fr(r.cos) : ""}`;
+      const div = c.phases === 3 ? `1,732 × ${U}${r.eta !== 1 ? " × " + fr(r.eta) : ""}${r.cos !== 1 ? " × " + fr(r.cos) : ""}` : `${V}${r.eta !== 1 ? " × " + fr(r.eta) : ""}${r.cos !== 1 ? " × " + fr(r.cos) : ""}`;
       const form = c.phases === 3 ? `P / (√3 × U${r.eta !== 1 ? " × η" : ""}${r.cos !== 1 ? " × cos φ" : ""})` : `P / (V${r.eta !== 1 ? " × η" : ""}${r.cos !== 1 ? " × cos φ" : ""})`;
       L.push({ t: "Courant d'emploi", f: `Ib = ${form} = ${fr(P, 0)} / (${div}) = ${fr(r.Ib, 1)} A` });
     }
     if (!r.In) return L;
-    L.push({ t: "Protection", f: `In ≥ Ib : ${r.prot === "fus" ? "fusibles gG" : "disjoncteur"} de ${fr(r.In)} A (le calibre normalisé juste au-dessus de ${fr(r.Ib, 1)} A)` });
+    L.push(r.InDonne ? { t: "Protection", ok: r.okIn, f: `Calibre donné : ${r.prot === "fus" ? "fusibles gG" : "disjoncteur"} de ${fr(r.In)} A ${r.okIn ? "≥" : "<"} Ib = ${fr(r.Ib, 1)} A ${r.okIn ? "✓" : "✗ : il couperait en service normal"}` }
+      : { t: "Protection", f: `In ≥ Ib : ${r.prot === "fus" ? "fusibles gG" : "disjoncteur"} de ${fr(r.In)} A (le calibre normalisé juste au-dessus de ${fr(r.Ib, 1)} A)` });
     L.push({ t: "Coefficient K", f: `K1 = ${fr(r.K1)} (lettre ${r.lettre} : ${r.pose.texte.toLowerCase()}) ; K2 = ${fr(r.K2)} (${r.voisins} circuit${r.voisins > 1 ? "s" : ""} côte à côte, ${K2[r.ligneK2].texte}) ; K3 = ${fr(r.K3)} (${r.temp} °C, isolant ${r.isolant}) ; K = K1 × K2 × K3 = ${fr(r.K, 3)}` });
     L.push({ t: "Courant I'z", f: r.prot === "fus" ? `I'z = k3 × In / K = ${fr(r.k3f)} × ${fr(r.In)} / ${fr(r.K, 3)} = ${fr(r.Izp, 1)} A (fusibles gG : k3 = ${fr(r.k3f)} car In ${r.In < 16 ? "< 16 A" : "≥ 16 A"})` : `I'z = In / K = ${fr(r.In)} / ${fr(r.K, 3)} = ${fr(r.Izp, 1)} A` });
-    if (r.S0 == null) return L;
-    L.push({ t: "Section (échauffement)", f: `Tableau, lettre ${r.lettre}, colonne ${r.colNom} (isolant ${r.isolant}, ${r.phases === 3 ? "3" : "2"} conducteurs chargés) : première valeur ≥ ${fr(r.Izp, 1)} A → ${fr(r.Iz0)} A, soit ${fr(r.S0)} mm²` });
+    if (r.SDonne) L.push({ t: "Câble existant (échauffement)", ok: r.okIz, f: `Tableau, lettre ${r.lettre}, colonne ${r.colNom} : ${fr(r.S)} mm² → ${fr(r.Izt)} A, donc Iz = K × ${fr(r.Izt)} = ${fr(r.Iz, 1)} A ${r.okIz ? "≥" : "<"} ${r.k3f > 1 ? `k3 × In = ${fr(r.k3f * r.In, 1)}` : `In = ${fr(r.In)}`} A ${r.okIz ? "✓" : `✗ : le câble chaufferait trop avant que la protection coupe (baisser le calibre${r.S0 ? `, ou un câble de ${fr(r.S0)} mm²` : ""})`}` });
+    else if (r.S0 == null) return L;
+    else L.push({ t: "Section (échauffement)", f: `Tableau, lettre ${r.lettre}, colonne ${r.colNom} (isolant ${r.isolant}, ${r.phases === 3 ? "3" : "2"} conducteurs chargés) : première valeur ≥ ${fr(r.Izp, 1)} A → ${fr(r.Iz0)} A, soit ${fr(r.S0)} mm²` });
     for (const e of r.essais) {
       const ok = e.okU, dernier = r.S != null && e.S === r.S;
-      L.push({ t: `Chute de tension avec ${fr(e.S)} mm²`, f: `ΔU = ${r.b} × (${fr(r.rho1, 4)} × ${fr(c.L)} × ${fr(r.cos, 3)} / ${fr(e.S)} + ${fr(r.lam, 6)} × ${fr(c.L)} × ${fr(r.sin, 3)}) × ${fr(r.Ib, 1)} = ${fr(e.dU, 2)} V, soit 100 × ${fr(e.dU, 2)} / 230,9 = ${fr(e.p, 2)} %${r.amont ? ` ; avec l'arrivée : ${fr(r.amont, 2)} + ${fr(e.p, 2)} = ${fr(e.p + r.amont, 2)} %` : ""} ${ok ? "≤" : ">"} ${fr(r.lim)} % ${ok ? "✓" : "✗ : section au-dessus"}`, ok });
+      L.push({ t: `Chute de tension avec ${fr(e.S)} mm²`, f: `ΔU = ${r.b} × (${fr(r.rho1, 4)} × ${fr(c.L)} × ${fr(r.cos, 3)} / ${fr(e.S)} + ${fr(r.lam, 6)} × ${fr(c.L)} × ${fr(r.sin, 3)}) × ${fr(r.Ib, 1)} = ${fr(e.dU, 2)} V, soit 100 × ${fr(e.dU, 2)} / ${fr(U0N, 1)} = ${fr(e.p, 2)} %${r.amont ? ` ; avec l'arrivée : ${fr(r.amont, 2)} + ${fr(e.p, 2)} = ${fr(e.p + r.amont, 2)} %` : ""} ${ok ? "≤" : ">"} ${fr(r.lim)} % ${ok ? "✓" : "✗ : section au-dessus"}`, ok });
       // la section tient la chute de tension, mais le magnétique ne couperait pas au bout du câble : celle au-dessus
       if (ok && !dernier && e.cc && e.cc.ok === false) L.push({ t: `Court-circuit au bout avec ${fr(e.S)} mm²`, ok: false, f: `Ik min = ${fr(1000 * e.cc.ikMin, 0)} A < Im = ${e.cc.k} × ${fr(r.In)} = ${fr(e.cc.Im)} A : le disjoncteur ne couperait pas tout de suite ✗ : section au-dessus` });
       else if (ok && !dernier && e.pers && e.pers.ok === false) L.push({ t: `Défaut d'isolement au bout avec ${fr(e.S)} mm²`, ok: false, f: `If = ${fr(e.pers.If, 0)} A < Im = ${fr(e.pers.Im)} A : le disjoncteur ne couperait pas assez vite ✗ : section au-dessus` });
     }
-    if (r.S != null) L.push({ t: "Résultat", f: `${fr(r.S)} mm² (Iz = K × ${fr(r.Izt)} = ${fr(r.Iz, 1)} A ≥ In = ${fr(r.In)} A) ; conducteur de protection PE : ${fr(r.PE)} mm²${r.PE === r.S && r.S > 16 ? " (dans le câble multiconducteur)" : ""}`, ok: true });
+    if (r.S != null && !r.SDonne) L.push({ t: "Résultat", f: `${fr(r.S)} mm² (Iz = K × ${fr(r.Izt)} = ${fr(r.Iz, 1)} A ≥ In = ${fr(r.In)} A) ; conducteur de protection PE : ${fr(r.PE)} mm²${r.PE === r.S && r.S > 16 ? " (dans le câble multiconducteur)" : ""}`, ok: true });
     return L.concat(etapesProtections(c, r));
   }
   // courts-circuits, pouvoir de coupure, protection contre les courts-circuits et des personnes, sélectivité (après la section)
@@ -439,15 +484,15 @@
     const L = [];
     if (r.icc == null) return L;
     const z = r.zDebut, Z = zDe(z), A = 1000;
-    L.push({ t: "Court-circuit maximal là où est la protection", f: `Tout ce qui est en amont (conducteurs à 20 °C) : Z = √(R² + X²) = √(${fr(z.R, 2)}² + ${fr(z.X, 2)}²) = ${fr(Z, 2)} mΩ ; Ik3 max = c max × U / (√3 × Z) = 1,1 × 400 / (1,732 × ${fr(Z, 2)}) = ${fr(r.icc, 2)} kA` });
+    L.push({ t: "Court-circuit maximal là où est la protection", f: `Tout ce qui est en amont (conducteurs à 20 °C) : Z = √(R² + X²) = √(${fr(z.R, 2)}² + ${fr(z.X, 2)}²) = ${fr(Z, 2)} mΩ ; Ik3 max = c max × U / (√3 × Z) = 1,1 × ${U} / (1,732 × ${fr(Z, 2)}) = ${fr(r.icc, 2)} kA` });
     L.push(c.prot === "fus" ? { t: "Pouvoir de coupure", f: `Fusibles gG : ${PDC_FUS} kA ${r.pdcOk ? "≥" : "<"} Ik3 max = ${fr(r.icc, 2)} kA ${r.pdcOk ? "✓" : "✗"}`, ok: r.pdcOk }
       : { t: "Pouvoir de coupure", f: r.pdc ? `PdC ≥ Ik3 max = ${fr(r.icc, 2)} kA : un disjoncteur de ${fr(r.pdc)} kA (pouvoirs de coupure courants : ${PDC.map((x) => fr(x)).join(", ")} kA)` : `Ik3 max = ${fr(r.icc, 2)} kA : plus que ${PDC[PDC.length - 1]} kA`, ok: r.pdcOk });
     const C = r.cc, fin = r.noeudFin;
     if (C && fin) {
       const zm = C.neutre ? fin.nm : fin.pm;
       L.push({ t: "Court-circuit minimal au bout du câble", f: C.neutre
-        ? `Boucle phase + neutre, conducteurs chauds (ρ1 = ${fr(r.rho1, 4)}) : Z = √(${fr(zm.R, 2)}² + ${fr(zm.X, 2)}²) = ${fr(zDe(zm), 2)} mΩ ; Ik1 min = c min × U0 / Z = 0,9 × 230,9 / ${fr(zDe(zm), 2)} = ${fr(A * C.ikMin, 0)} A`
-        : `Deux phases (pas de neutre), conducteurs chauds (ρ1 = ${fr(r.rho1, 4)}) : Z = √(${fr(zm.R, 2)}² + ${fr(zm.X, 2)}²) = ${fr(zDe(zm), 2)} mΩ ; Ik2 min = c min × U / (2 × Z) = 0,9 × 400 / (2 × ${fr(zDe(zm), 2)}) = ${fr(A * C.ikMin, 0)} A` });
+        ? `Boucle phase + neutre, conducteurs chauds (ρ1 = ${fr(r.rho1, 4)}) : Z = √(${fr(zm.R, 2)}² + ${fr(zm.X, 2)}²) = ${fr(zDe(zm), 2)} mΩ ; Ik1 min = c min × U0 / Z = 0,9 × ${fr(U0N, 1)} / ${fr(zDe(zm), 2)} = ${fr(A * C.ikMin, 0)} A`
+        : `Deux phases (pas de neutre), conducteurs chauds (ρ1 = ${fr(r.rho1, 4)}) : Z = √(${fr(zm.R, 2)}² + ${fr(zm.X, 2)}²) = ${fr(zDe(zm), 2)} mΩ ; Ik2 min = c min × U / (2 × Z) = 0,9 × ${U} / (2 × ${fr(zDe(zm), 2)}) = ${fr(A * C.ikMin, 0)} A` });
       L.push(C.fusible ? { t: "Protection contre les courts-circuits", f: `Fusibles gG : vérifier sur la courbe du fusible que ${fr(A * C.ikMin, 0)} A le fait fondre en moins de 5 s.` }
         : { t: "Protection contre les courts-circuits", ok: C.ok, f: `Seuil magnétique haut Im = ${C.k} × In = ${C.k} × ${fr(r.In)} = ${fr(C.Im)} A (courbe ${c.courbe}) ; Ik min = ${fr(A * C.ikMin, 0)} A ${C.ok ? "≥" : "<"} Im ${C.ok ? "✓ : le disjoncteur coupe tout de suite, même au bout du câble" : "✗ : il ne couperait pas tout de suite : courbe B, section plus grande ou câble plus court"} ; longueur maximale protégée : ${fr(C.Lmax, 0)} m` });
     }
@@ -457,7 +502,7 @@
     else if (P && fin) {
       const ze = fin.em, it = P.regime === "IT";
       L.push({ t: `Protection des personnes (${it ? "IT, second défaut" : "TN"})`, ok: P.ok,
-        f: `Défaut franc au bout, boucle phase + PE (${fr(r.S)} + ${fr(P.PE)} mm², chauds) : Z = √(${fr(ze.R, 2)}² + ${fr(ze.X, 2)}²) = ${fr(zDe(ze), 2)} mΩ ; If = ${it ? fr(P.alpha) + " × " : ""}0,9 × 230,9 / ${fr(zDe(ze), 2)} = ${fr(P.If, 0)} A${it ? (P.distribue ? " (neutre distribué : α = 0,5)" : " (neutre non distribué : α = 0,86)") : ""} ; Im = ${fr(P.Im)} A : ${P.If >= P.Im - 1e-6 ? "If ≥ Im ✓" : P.parDdr ? "If < Im, mais le différentiel du départ protège ✓" : "If < Im ✗ : courbe B, section plus grande, câble plus court ou différentiel"} ; longueur maximale protégée : ${fr(P.Lmax, 0)} m (la méthode conventionnelle des sujets de BTS, 0,8 × 230 × S / (0,0225 × (1 + m) × Im), donne ${fr(P.LmaxConv, 0)} m : elle ne voit pas l'amont)` });
+        f: `Défaut franc au bout, boucle phase + PE (${fr(r.S)} + ${fr(P.PE)} mm², chauds) : Z = √(${fr(ze.R, 2)}² + ${fr(ze.X, 2)}²) = ${fr(zDe(ze), 2)} mΩ ; If = ${it ? fr(P.alpha) + " × " : ""}0,9 × ${fr(U0N, 1)} / ${fr(zDe(ze), 2)} = ${fr(P.If, 0)} A${it ? (P.distribue ? " (neutre distribué : α = 0,5)" : " (neutre non distribué : α = 0,86)") : ""} ; Im = ${fr(P.Im)} A : ${P.If >= P.Im - 1e-6 ? "If ≥ Im ✓" : P.parDdr ? "If < Im, mais le différentiel du départ protège ✓" : "If < Im ✗ : courbe B, section plus grande, câble plus court ou différentiel"} ; longueur maximale protégée : ${fr(P.Lmax, 0)} m (la méthode conventionnelle des sujets de BTS, 0,8 × ${U0} × S / (0,0225 × (1 + m) × Im), donne ${fr(P.LmaxConv, 0)} m : elle ne voit pas l'amont)` });
     }
     if (r.selec) {
       const a = r.amontProt, S = r.selec, nomA = `${a.nom} (${fr(a.In)} A${a.prot === "fus" ? " gG" : " " + a.courbe})`;
@@ -473,15 +518,15 @@
   function etapesInstallation(dim, res) {
     const L = [], z = res.zs, s = dim.source, k = res.ik0, mz = (q) => fr(zDe(q), 2);
     if (dim.origine === "prive") {
-      L.push({ t: "Réseau HTA en amont", f: `Ramené en basse tension : ZQ = c × UrT² / S"kQ = 1,1 × 420² / ${fr(s.scc)} MVA = ${fr(z.Za, 3)} mΩ pour les Ik max (c = 1 pour les Ik min : ${fr(z.Zamin, 3)} mΩ) ; XQ = 0,995 × ZQ ; RQ = 0,1 × XQ` });
-      L.push({ t: `Transformateur ${s.sn} kVA`, f: `UrT = 1,05 × 400 = 420 V (tension à vide) ; ZT = ucc × UrT² / Sn = ${fr(s.ucc / 100)} × 420² / ${fr(s.sn * 1000, 0)} = ${fr(z.Zt, 2)} mΩ ; RT = Pcu × UrT² / Sn² = ${fr(s.pcu, 0)} × 420² / ${fr(s.sn * 1000, 0)}² = ${fr(z.Rt, 2)} mΩ ; XT = √(ZT² − RT²) = ${fr(z.Xt, 2)} mΩ` });
-      L.push({ t: "Courts-circuits aux bornes du transformateur", f: `Z = √((RQ + RT)² + (XQ + XT)²) = ${mz(z.p)} mΩ ; Ik3 max = 1,1 × 400 / (√3 × Z) = ${fr(k.ik3, 2)} kA ; Ik1 max = 1,1 × 230,9 / Z(phase + neutre) = ${fr(k.ik1, 2)} kA ; Ik2 min = 0,9 × 400 / (2 × ${mz(z.pm)}) = ${fr(k.ik2min, 2)} kA ; Ik1 min = 0,9 × 230,9 / ${mz(z.nm)} = ${fr(k.ik1min, 2)} kA` });
-    } else L.push({ t: "Réseau public", f: `Ik3 max au point de livraison : ${fr(s.icc)} kA (donné par le distributeur) ; Z = 1,1 × 400 / (√3 × Ik3) = ${fr(z.Za, 2)} mΩ (X = 0,995 × Z, R = 0,1 × X), la même pour les Ik min : Ik2 min = 0,9 × 400 / (2 Z) = ${fr(k.ik2min, 2)} kA, Ik1 min = ${fr(k.ik1min, 2)} kA` });
+      L.push({ t: "Réseau HTA en amont", f: `Ramené en basse tension : ZQ = c × UrT² / S"kQ = 1,1 × ${fr(URT)}² / ${fr(s.scc)} MVA = ${fr(z.Za, 3)} mΩ pour les Ik max (c = 1 pour les Ik min : ${fr(z.Zamin, 3)} mΩ) ; XQ = 0,995 × ZQ ; RQ = 0,1 × XQ` });
+      L.push({ t: `Transformateur ${s.sn} kVA`, f: `UrT = 1,05 × ${U} = ${fr(URT)} V (tension à vide) ; ZT = ucc × UrT² / Sn = ${fr(s.ucc / 100)} × ${fr(URT)}² / ${fr(s.sn * 1000, 0)} = ${fr(z.Zt, 2)} mΩ ; RT = Pcu × UrT² / Sn² = ${fr(s.pcu, 0)} × ${fr(URT)}² / ${fr(s.sn * 1000, 0)}² = ${fr(z.Rt, 2)} mΩ ; XT = √(ZT² − RT²) = ${fr(z.Xt, 2)} mΩ` });
+      L.push({ t: "Courts-circuits aux bornes du transformateur", f: `Z = √((RQ + RT)² + (XQ + XT)²) = ${mz(z.p)} mΩ ; Ik3 max = 1,1 × ${U} / (√3 × Z) = ${fr(k.ik3, 2)} kA ; Ik1 max = 1,1 × ${fr(U0N, 1)} / Z(phase + neutre) = ${fr(k.ik1, 2)} kA ; Ik2 min = 0,9 × ${U} / (2 × ${mz(z.pm)}) = ${fr(k.ik2min, 2)} kA ; Ik1 min = 0,9 × ${fr(U0N, 1)} / ${mz(z.nm)} = ${fr(k.ik1min, 2)} kA` });
+    } else L.push({ t: "Réseau public", f: `Ik3 max au point de livraison : ${fr(s.icc)} kA (donné par le distributeur) ; Z = 1,1 × ${U} / (√3 × Ik3) = ${fr(z.Za, 2)} mΩ (X = 0,995 × Z, R = 0,1 × X), la même pour les Ik min : Ik2 min = 0,9 × ${U} / (2 Z) = ${fr(k.ik2min, 2)} kA, Ik1 min = ${fr(k.ik1min, 2)} kA` });
     if (dim.freq === 60) L.push({ t: "Réseau à 60 Hz", f: "Les réactances des câbles sont 1,2 fois plus grandes qu'en 50 Hz : λ = 0,096 mΩ/m (comme Caneco)." });
     const A = res.arrivee;
     if (A && A.S != null) {
       const zc = zCable(dim.arrivee.L, A.S, fkDe(dim)), kt = res.ikTab;
-      L.push({ t: "Câble d'arrivée", f: `R = ρ0 × L / S = 0,01851 × ${fr(dim.arrivee.L)} / ${fr(A.S)} = ${fr(zc.R, 2)} mΩ à 20 °C (× ${fr(KRHO1[dim.arrivee.isolant] || 1.28)} quand il est chaud) ; X = ${fr(XL * fkDe(dim), 3)} × ${fr(dim.arrivee.L)} = ${fr(zc.X, 2)} mΩ ; au tableau principal : Ik3 max = 1,1 × 400 / (√3 × ${mz(res.zTab)}) = ${fr(kt.ik3, 2)} kA ; Ik1 min = ${fr(kt.ik1min, 2)} kA` });
+      L.push({ t: "Câble d'arrivée", f: `R = ρ0 × L / S = 0,01851 × ${fr(dim.arrivee.L)} / ${fr(A.S)} = ${fr(zc.R, 2)} mΩ à 20 °C (× ${fr(KRHO1[dim.arrivee.isolant] || 1.28)} quand il est chaud) ; X = ${fr(XL * fkDe(dim), 3)} × ${fr(dim.arrivee.L)} = ${fr(zc.X, 2)} mΩ ; au tableau principal : Ik3 max = 1,1 × ${U} / (√3 × ${mz(res.zTab)}) = ${fr(kt.ik3, 2)} kA ; Ik1 min = ${fr(kt.ik1min, 2)} kA` });
     }
     if (res.charge != null) L.push({ t: "Charge du transformateur", ok: res.charge <= 1, f: `S appelée = ${res.bilan ? "ks × " : ""}√(P² + Q²) = ${fr(res.Sappelee / 1000, 1)} kVA, soit ${fr(100 * res.charge, 0)} % de ${s.sn} kVA ${res.charge <= 1 ? "✓" : "✗ : prendre le transformateur au-dessus"}` });
     L.push({ t: "La méthode", f: "Celle de Caneco BT (NF C 15-100, guide FD C 15-500) : c = 1,1 pour les courants de court-circuit maximaux (pouvoir de coupure), c = 0,9 pour les minimaux (le disjoncteur doit couper au bout des câbles) ; conducteurs à 20 °C (ρ0 = 0,01851) pour les maximaux, chauds pour les minimaux et la chute de tension (ρ1 = 1,28 ρ0 en PR, 1,20 ρ0 en PVC)." });
@@ -492,14 +537,14 @@
     const L = [], ligne = (nom, c, r, sous) => {
       if (!r || r.S == null) return L.push({ nom, sous: !!sous, erreur: (r && r.erreurs && r.erreurs[0]) || "pas calculé" });
       const P = r.pers || {}, S = r.selec, C = r.cc || {};
-      L.push({ nom, sous: !!sous, k: fr(r.K, 2), ib: fr(r.Ib, 1), prot: (c.prot === "fus" ? `gG ${fr(r.In)} A` : `Disj. ${fr(r.In)} A ${c.courbe}`) + (c.ddr ? ` · DDR ${c.ddr} mA` : ""),
-        cable: `${conducteurs(c, r)} mm² · ${fr(c.L)} m`, iz: fr(r.Iz, 1), du: fr(r.total, 2), icc: r.icc != null ? fr(r.icc, 2) : "",
+      L.push({ nom, sous: !!sous, k: fr(r.K, 2), ib: fr(r.Ib, 1), prot: (c.prot === "fus" ? `gG ${fr(r.In)} A` : `Disj. ${fr(r.In)} A ${c.courbe}`) + (r.okIn === false ? " ✗" : "") + (c.ddr ? ` · DDR ${c.ddr} mA` : ""),
+        cable: `${conducteurs(c, r)} mm² · ${fr(c.L)} m`, iz: fr(r.Iz, 1) + (r.okIz === false ? " ✗" : ""), du: fr(r.total, 2) + (r.okU === false ? " ✗" : ""), icc: r.icc != null ? fr(r.icc, 2) : "",
         // Ik min au bout du câble : le disjoncteur coupe-t-il tout de suite ?
         ikmin: r.ikMin != null ? fr(r.ikMin, 2) + (C.ok === true ? " ✓" : C.ok === false ? " ✗" : "") : "",
         pdc: r.icc == null ? "" : (r.pdc ? fr(r.pdc) : "> 150") + " kA" + (r.pdcOk ? "" : " ✗"),
         pers: P.regime === "TT" ? (P.idn ? `DDR ${P.idn} mA ${P.ok ? "✓" : "✗"}` : "pas de DDR ✗") : P.fusible ? (P.parDdr ? "DDR du départ ✓" : "voir le fabricant") : P.Lmax != null ? `Lmax ${fr(P.Lmax, 0)} m ${P.ok ? "✓" : "✗"}${P.parDdr ? " (DDR)" : ""}` : "",
         selec: !S ? "—" : S.type === "totale" ? "totale" : S.type === "partielle" ? `partielle (≤ ${fr(S.ImA / 1000, 1)} kA)` : S.type === "non" ? "non" : "à vérifier",
-        ok: r.pdcOk !== false && P.ok !== false && C.ok !== false });
+        ok: r.pdcOk !== false && P.ok !== false && C.ok !== false && r.okIz !== false && r.okU !== false && r.okIn !== false });
     };
     if (dim.arrivee && res.arrivee) ligne("Arrivée (Q0)", Object.assign({ recepteur: "autre", phases: 3 }, dim.arrivee), res.arrivee);
     dim.departs.forEach((d, i) => {
@@ -560,7 +605,7 @@
       else if (d.recepteur === "eclairage") h += `<circle cx="${x}" cy="${yr + 18}" r="16" fill="#fff" stroke="#1b1b1b" stroke-width="1.6"/>${ligne(x - 11, yr + 7, x + 11, yr + 29, 1.4)}${ligne(x + 11, yr + 7, x - 11, yr + 29, 1.4)}`;
       else h += `<rect x="${x - 20}" y="${yr}" width="40" height="34" fill="#fff" stroke="#1b1b1b" stroke-width="1.6"/>` + T(x, yr + 22, "PC", 'text-anchor="middle" font-size="11"');
       h += T(x, yr + 64, d.nom.length > 20 ? d.nom.slice(0, 19) + "…" : d.nom, 'text-anchor="middle" font-weight="bold"');
-      return h + T(x, yr + 80, `${fr(d.P)} kW · ${d.phases === 3 ? "400 V" : "230 V"}`, 'text-anchor="middle"');
+      return h + T(x, yr + 80, `${fr(d.P)} kW · ${d.phases === 3 ? U : V} V`, 'text-anchor="middle"');
     };
     // un départ : la protection, le câble, puis le récepteur (ou le tableau divisionnaire) ; vu(k) : la valeur k est-elle montrée ?
     const departSvg = (x, yb, nom, d, r, vu) => {
@@ -575,7 +620,7 @@
     s += `<circle cx="${xs0}" cy="34" r="17" fill="#fff" stroke="#1b1b1b" stroke-width="1.6"/>`;
     s += dim.origine === "prive" ? `<circle cx="${xs0}" cy="56" r="17" fill="none" stroke="#1b1b1b" stroke-width="1.6"/>` + T(xs0 + 26, 40, `Poste privé HTA / BT · ${so.sn || ""} kVA`, 'font-weight="bold"')
       : T(xs0 - 6, 39, "~") + T(xs0 + 26, 40, "Réseau public BT", 'font-weight="bold"');
-    s += T(xs0 + 26, 56, `400 V / 230 V · ${dim.freq === 60 ? 60 : 50} Hz · 3 phases + neutre · schéma ${dim.neutre || "TT"}${res.icc0 != null ? ` · Ik3 max ${kA(res.icc0)}` : ""}`);
+    s += T(xs0 + 26, 56, `${U} V / ${V} V · ${dim.freq === 60 ? 60 : 50} Hz · 3 phases + neutre · schéma ${dim.neutre || "TT"}${res.icc0 != null ? ` · Ik3 max ${kA(res.icc0)}` : ""}`);
     const y0 = dim.origine === "prive" ? 73 : 51;
     if (res.arrivee) {
       const A = res.arrivee, d = dim.arrivee;
@@ -609,7 +654,7 @@
   function texteInstallation(dim) {
     const s = dim.source || source({});
     return (dim.origine === "prive" ? `Poste de transformation privé : transformateur ${s.sn} kVA (ucc ${fr(s.ucc)} %, pertes cuivre ${fr(s.pcu, 0)} W), réseau HTA de ${fr(s.scc)} MVA`
-      : `Réseau public basse tension, Ik3 max ${fr(s.icc)} kA au point de livraison`) + ` ; 400 V entre phases, 230 V entre phase et neutre, ${dim.freq === 60 ? 60 : 50} Hz ; régime de neutre ${dim.neutre || "TT"}`
+      : `Réseau public basse tension, Ik3 max ${fr(s.icc)} kA au point de livraison`) + ` ; ${U} V entre phases, ${V} V entre phase et neutre, ${dim.freq === 60 ? 60 : 50} Hz ; régime de neutre ${dim.neutre || "TT"}`
       + ((dim.neutre || "TT") === "TT" ? ` (prise de terre RA = ${fr(dim.ra)} Ω, ${dim.ddr ? "différentiel général " + dim.ddr + " mA" : "pas de différentiel général"})` : "") + ".";
   }
   function resumeInstallation(dim, res) {
@@ -627,6 +672,7 @@
     const c = (x, y, r, plein) => `<circle cx="${x}" cy="${y}" r="${r}"${plein ? ' fill="currentColor" stroke="none"' : ""}/>`;
     const fils = (x, y, e) => c(x - e, y + e * 0.6, 1.7, 1) + c(x + e, y + e * 0.6, 1.7, 1) + c(x, y - e * 0.7, 1.7, 1);
     const mur = `<path d="M2 2h9v40H2z"/><path d="M2 10l9-6M2 18l9-6M2 26l9-6M2 34l9-6M2 42l9-6" stroke-width=".8"/>`;
+    const sol = `<path d="M2 11h60"/><path d="M6 11l-4 5M16 11l-4 5M26 11l-4 5M36 11l-4 5M46 11l-4 5M56 11l-4 5" stroke-width=".8"/><path d="M8 24h1M13 35h1M51 25h1M55 36h1M18 21h1M47 38h1" stroke-width="2"/>`;
     const plateau = `<path d="M8 15v19M56 15v19"/><path d="M8 34h48" stroke-dasharray="5 4"/>`;
     const D = {
       conduit: mur + c(22, 22, 10) + fils(22, 22, 4),
@@ -637,6 +683,8 @@
       perfore: plateau + c(32, 27, 6) + fils(32, 27, 2.6),
       echelle: `<path d="M6 30h52M6 37h52"/><path d="M12 30v7M22 30v7M32 30v7M42 30v7M52 30v7" stroke-width="1.2"/>` + c(32, 22, 7) + fils(32, 22, 3),
       mono: plateau + c(23, 29, 4.2) + c(32, 29, 4.2) + c(41, 29, 4.2) + c(23, 29, 1.6, 1) + c(32, 29, 1.6, 1) + c(41, 29, 1.6, 1),
+      fourreau: sol + c(32, 29, 10) + c(32, 30, 6) + fils(32, 30, 2.6),
+      enterre: sol + c(32, 28, 7) + fils(32, 28, 3),
     };
     return `<svg viewBox="0 0 64 44" width="64" height="44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">${D[id] || ""}</svg>`;
   }
@@ -648,24 +696,28 @@
       `<tr><td>${e(p.texte)}</td><td class="dim-ic">${iconePose(p.id)}</td><td><b>${p.lettre}</b></td><td>${fr(p.k1)}</td></tr>`).join("")}</tbody></table>`;
     const t2 = `<table class="dim-tab"><thead><tr><th>Câbles posés côte à côte (jointifs)</th>${VOISINS.map((n) => `<th>${n}</th>`).join("")}</tr></thead><tbody>${Object.keys(K2).map((k) =>
       `<tr><td>${e(K2[k].texte.charAt(0).toUpperCase() + K2[k].texte.slice(1))} <span class="dim-l">(${POSES.filter((p) => p.k2 === k).map((p) => p.lettre).filter((x, i, a) => a.indexOf(x) === i).join(", ")})</span></td>${VOISINS.map((n, i) => `<td>${K2[k].v[i] != null ? fr(K2[k].v[i]) : ""}</td>`).join("")}</tr>`).join("")}</tbody></table>
-      <p class="discret">Au-delà de 9 circuits en une seule couche : pas de réduction de plus.</p>`;
+      <p class="discret">Au-delà de 9 circuits en une seule couche : pas de réduction de plus (sauf enterrés).</p>`;
     const t3 = `<table class="dim-tab dim-t3"><thead><tr><th>Température de l'air (°C)</th>${TEMPS.map((t) => `<th>${t}</th>`).join("")}</tr></thead><tbody>${["PVC", "PR"].map((i) =>
-      `<tr><td>Isolant ${i}</td>${K3[i].map((v) => `<td>${fr(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      `<tr><td>Isolant ${i}</td>${K3[i].map((v) => `<td>${fr(v)}</td>`).join("")}</tr>`).join("")}<tr><th>Température du sol (câbles enterrés, °C)</th>${TEMPS.map((t) => `<th>${t}</th>`).join("")}</tr>${["PVC", "PR"].map((i) =>
+      `<tr><td>Isolant ${i}</td>${K3_SOL[i].map((v) => `<td>${fr(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
     const pos = (L) => { const r = new Array(9).fill(""); for (const k of Object.keys(COL[L])) r[COL[L][k] - 1] = k; return r; };
-    const t4 = `<table class="dim-tab dim-t4"><thead><tr><th>Lettre</th><th colspan="9">Isolant et nombre de conducteurs chargés (3 en triphasé, 2 en monophasé)</th></tr>${Object.keys(COL).map((L) =>
+    const t4 = `<table class="dim-tab dim-t4"><thead><tr><th>Lettre</th><th colspan="9">Isolant et nombre de conducteurs chargés (3 en triphasé, 2 en monophasé)</th></tr>${Object.keys(COL).filter((L) => L !== "D").map((L) =>
       `<tr><th>${L}</th>${pos(L).map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}<tr><th>S (mm²)</th><th colspan="9">Courant admissible (A), conducteurs en cuivre</th></tr></thead><tbody>${SECTIONS.map((S, i) =>
-      `<tr><th>${fr(S)}</th>${IZ[i].map((v) => `<td>${v == null ? "" : fr(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      `<tr><th>${fr(S)}</th>${IZ[i].slice(0, 9).map((v) => `<td>${v == null ? "" : fr(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    const t5 = `<table class="dim-tab dim-t4"><thead><tr><th>Lettre D (enterrés)</th>${Object.keys(COL.D).map((k) => `<td>${k}</td>`).join("")}</tr><tr><th>S (mm²)</th><th colspan="4">Courant admissible (A), cuivre, sol à 20 °C</th></tr></thead><tbody>${SECTIONS.map((S, i) =>
+      `<tr><th>${fr(S)}</th>${IZ[i].slice(9).map((v) => `<td>${fr(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
     return `<h4>1. La lettre et K1 (façon de poser)</h4><div class="nomen-defil">${t1}</div>
       <h4>2. K2 (circuits côte à côte)</h4><div class="nomen-defil">${t2}</div>
       <h4>3. K3 (température)</h4><div class="nomen-defil">${t3}</div>
       <h4>4. La section : courants admissibles</h4><p class="discret">Dans la ligne de ta lettre, trouve ta colonne (isolant et nombre de conducteurs chargés), puis descends jusqu'à la première valeur au moins égale à I'z.</p><div class="nomen-defil">${t4}</div>
+      <p class="discret">Câbles enterrés : ce tableau-ci, avec la température du sol (souvent 25 °C ici).</p><div class="nomen-defil">${t5}</div>
       <h4>5. Calibres, fusibles, chute de tension</h4>
       <ul class="dim-memo"><li>Disjoncteurs : ${CAL.disj.join(", ")} A.</li><li>Fusibles gG : ${CAL.fus.join(", ")} A ; avec des fusibles gG, I'z = k3 × In / K : k3 = 1,31 si In &lt; 16 A, 1,10 sinon.</li>
-      <li>ΔU = b × (ρ1 × L × cos φ / S + λ × L × sin φ) × Ib, en volts : b = 1 en triphasé, 2 en monophasé ; ρ1 = 0,0237 Ω·mm²/m (cuivre, isolant PR à 90 °C : 1,28 × ρ0) ou 0,0222 (PVC à 70 °C : 1,20 × ρ0) ; λ = 0,08 mΩ/m = 0,00008 Ω/m (0,096 mΩ/m en 60 Hz) ; L en mètres, S en mm². Puis ΔU % = 100 × ΔU / U0, U0 = 400 / √3 = 230,9 V. Ce sont les valeurs de Caneco ; les sujets de BTS donnent souvent ρ1 = 0,0225 et 230 V : à peine 5 % d'écart.</li>
+      <li>ΔU = b × (ρ1 × L × cos φ / S + λ × L × sin φ) × Ib, en volts : b = 1 en triphasé, 2 en monophasé ; ρ1 = 0,0237 Ω·mm²/m (cuivre, isolant PR à 90 °C : 1,28 × ρ0) ou 0,0222 (PVC à 70 °C : 1,20 × ρ0) ; λ = 0,08 mΩ/m = 0,00008 Ω/m (0,096 mΩ/m en 60 Hz) ; L en mètres, S en mm². Puis ΔU % = 100 × ΔU / U0, U0 = U / √3 (230,9 V en 400 V, 219,4 V en 380 V). Ce sont les valeurs de Caneco ; les sujets de BTS donnent souvent ρ1 = 0,0225 et 230 V : à peine 5 % d'écart.</li>
       <li>Chute de tension la plus grande permise, de l'origine de l'installation au récepteur : éclairage 3 %, autres usages 5 % (réseau public basse tension) ; 6 % et 8 % derrière un poste de transformation privé.</li>
       <li>Conducteur de protection PE (cuivre) : dans un câble multiconducteur (5G25…), la même section que les phases ; sinon (fils, câbles à un conducteur), au moins la section des phases jusqu'à 16 mm², 16 mm² de 16 à 35 mm², la moitié au-delà.</li></ul>
       <h4>6. Courts-circuits et protection des personnes (comme Caneco)</h4>
-      <ul class="dim-memo"><li>Méthode des impédances : Z = √(R² + X²) de tout ce qui est en amont (mΩ). Réseau HTA ramené en basse tension : ZQ = c × UrT² / S"kQ (c = 1,1 pour les Ik max, 1 pour les Ik min), XQ = 0,995 ZQ, RQ = 0,1 XQ. Transformateur : ZT = ucc × UrT² / Sn, RT = Pcu × UrT² / Sn², XT = √(ZT² − RT²), avec UrT = 420 V (1,05 × 400 V, la tension à vide). Câble : R = ρ × L / S, X = λ × L (λ = 0,08 mΩ/m).</li>
+      <ul class="dim-memo"><li>Méthode des impédances : Z = √(R² + X²) de tout ce qui est en amont (mΩ). Réseau HTA ramené en basse tension : ZQ = c × UrT² / S"kQ (c = 1,1 pour les Ik max, 1 pour les Ik min), XQ = 0,995 ZQ, RQ = 0,1 XQ. Transformateur : ZT = ucc × UrT² / Sn, RT = Pcu × UrT² / Sn², XT = √(ZT² − RT²), avec UrT = 1,05 × U (la tension à vide : 420 V en 400 V). Câble : R = ρ × L / S, X = λ × L (λ = 0,08 mΩ/m).</li>
       <li>Courants maximaux (conducteurs à 20 °C, ρ0 = 0,01851 Ω·mm²/m) : Ik3 max = 1,1 × U / (√3 × Z) ; Ik1 max = 1,1 × U0 / Z(phase + neutre). Le pouvoir de coupure doit dépasser Ik3 max là où est la protection : ${PDC.map((x) => fr(x)).join(", ")} kA ; fusibles gG : ${PDC_FUS} kA.</li>
       <li>Courants minimaux (conducteurs chauds, ρ1) au bout du câble : Ik2 min = 0,9 × U / (2 × Z) ; Ik1 min = 0,9 × U0 / Z(phase + neutre). Le plus petit (Ik1 min s'il y a le neutre, Ik2 min sinon) doit dépasser le seuil magnétique haut Im du disjoncteur, sinon il ne coupe pas tout de suite : courbe B, section plus grande ou câble plus court.</li>
       <li>Transformateurs (huile, 20 kV / 400 V ; Caneco, sans les pertes du constructeur, prend Pcu = 0,31 × ucc × Sn) : ${TRANSFOS.map((t) => `${t.sn} kVA (ucc ${t.ucc} %, Pcu ${fr(t.pcu, 0)} W)`).join(" ; ")}.</li>
@@ -718,9 +770,14 @@
     return L;
   }
 
-  const API = { U, V, RHO, LAMBDA, SECTIONS, IZ, COL, POSES, POSE, VOISINS, K2, TEMPS, K3, ISOLANTS, CAL, PROTS, RECEPTEURS, ORIGINES, CHAMPS, EXERCICES, EXEMPLE,
+  // f, avec la tension du réseau que donne qui(arguments) ; celle d'avant est remise ensuite
+  const enU = (f, qui) => function () { const a = U; regler((qui.apply(null, arguments) || {}).u || a); try { return f.apply(null, arguments); } finally { regler(a); } };
+  const duDim = (d) => d, duCircuit = (r) => r, duSecond = (c, r) => r;
+  const API = { TENSIONS, tensions: (u) => (Number(u) === 380 ? [380, 220] : [400, 230]), U, V, RHO, LAMBDA, SECTIONS, IZ, COL, POSES, POSE, VOISINS, K2, TEMPS, K3, ISOLANTS, CAL, PROTS, RECEPTEURS, ORIGINES, CHAMPS, EXERCICES, EXEMPLE,
     CMAX, CMIN, URT, U0N, U0, RHO0, KRHO1, XL, UL, ALPHA_IT, PDC, PDC_FUS, COURBES, TRANSFOS, NEUTRES, DDRS,
-    depart, arrivee, source, valider, nouveau, courant, circuit, bilan, calculer, verifierChamp, lireNombre, etapes, etapesInstallation, noteCalcul,
-    zSource, zCable, ajouterCable, iksDe, longueurPour, lmaxBoucle, chuteDe, peDe, iccDe, conducteurs, RHO0_AME, unifilaire, geoUnifilaire, pagesUnifilaire, UNI_ATTR, texteInstallation, resumeInstallation, departsDuSchema, iconePose, tableaux, fr };
+    depart, arrivee, source, valider, nouveau, courant, circuit, bilan, calculer: enU(calculer, duDim), verifierChamp: enU(verifierChamp, duCircuit), lireNombre,
+    etapes: enU(etapes, duSecond), etapesInstallation: enU(etapesInstallation, duDim), noteCalcul: enU(noteCalcul, duDim),
+    zSource, zCable, ajouterCable, iksDe, longueurPour, lmaxBoucle, chuteDe, peDe, iccDe, conducteurs, RHO0_AME, unifilaire: enU(unifilaire, duDim), geoUnifilaire, pagesUnifilaire, UNI_ATTR,
+    texteInstallation: enU(texteInstallation, duDim), resumeInstallation: enU(resumeInstallation, duDim), departsDuSchema, iconePose, tableaux, fr };
   if (typeof module === "object" && module.exports) module.exports = API; else g.SchemasDim = API;
 })(typeof window !== "undefined" ? window : globalThis);

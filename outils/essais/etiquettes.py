@@ -2,7 +2,7 @@
 Tire les questions des séries, des fiches du bac, des entraînements E4 et des DS blancs, dessine chaque figure et relève les textes gênés ; puis ouvre tous les cours et toutes les fiches.
 
     python3 outils/essais/etiquettes.py                      # tout, 3 tirages par question (≈ 7 min)
-    python3 outils/essais/etiquettes.py bac 8                # une partie : 2SI 1SI TSI BTS1-STI BTS2-STI BTS2-ADM bac e4 ds cours ; ici 8 tirages
+    python3 outils/essais/etiquettes.py bac 8                # une partie : 2SI 1SI TSI BTS1-STI BTS2-STI BTS2-ADM bac e4 projets ds cours ; ici 8 tirages
     python3 outils/essais/etiquettes.py e4,TSI 4 /tmp/vues   # avec une image par cas dans ce dossier
 
 Rend 0 si tout va bien. admis() : les signes qui touchent un trait exprès (le « × » d'un disjoncteur, les points d'une adresse IP, les « … » d'un axe interrompu).
@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import commun
 from playwright.async_api import async_playwright
 
-PARTIES = ["2SI", "1SI", "TSI", "BTS1-STI", "BTS2-STI", "BTS2-ADM", "bac", "e4", "ds", "cours"]
+PARTIES = ["2SI", "1SI", "TSI", "BTS1-STI", "BTS2-STI", "BTS2-ADM", "bac", "e4", "projets", "ds", "cours"]
 ADMIS = re.compile(r"^[×.…·]$|^\?$")
 AIGUILLE = re.compile(r"^meca-fluides niveau 1 groupe 1 ")          # un manomètre : l'aiguille passe devant les nombres du cadran, comme sur un vrai
 EXPRES = {"innov-conception": r"\d+", "phy-ondes": "164 dB",                                   # barrés exprès : la solution éliminée, le mauvais résultat
@@ -27,6 +27,7 @@ SERIES = "async ([N, niv]) => { await SIP.charger(SIP.charger.serie(niv));" + RE
 BAC = "async ([N]) => { await BACSI_TOUT();" + RECOLTE + " for (const key of Object.keys(POOLS)) for (const l of [1, 2, 3]) for (let i = 0; i < POOLS[key][l].length; i++) for (let k = 0; k < N; k++) genGroup(key, l, i).forEach((q, j) => tout(key + ' niveau ' + l + ' groupe ' + (i + 1) + ' q' + (j + 1), q)); return L; }"
 E4 = "([N]) => {" + RECOLTE + """ const B = E4.BANQUE; for (const n of Object.keys(B)) for (const l of [1, 2, 3]) (B[n].gens[l] || []).forEach((gen, i) => { for (let k = 0; k < N; k++) { let r = null; try { r = gen(); } catch (e) { } [].concat(r || []).forEach((q, j) => tout(n + ' niveau ' + l + ' gen ' + (i + 1) + ' q' + (j + 1), q)); } });
   for (const d of E4.DEVOIRS) for (let k = 0; k < N; k++) E4.tirerDevoir(d.id).forEach((q, j) => tout('devoir ' + d.id + ' q' + (j + 1), q)); for (const m of E4.MORCEAUX) for (let k = 0; k < N; k++) E4.tirerMorceau(m.id).forEach((q, j) => tout('morceau ' + m.id + ' q' + (j + 1), q)); return L; }"""
+PROJETS = "() => [...Object.entries(SIP_PROJETS.etudes).map(([k, e]) => [k, e.figure.svg]), ...SIP_PROJETS.cas.map((c) => [c.id, c.figure.svg])]"          # projets BTS 2 : les études de l'étape 2, les plans de visite
 TRI = """async ([L, corps]) => { const h = document.createElement('div'); h.id = 'essai-fig'; h.className = corps ? '' : 'q-enonce'; h.style.cssText = 'position:absolute;left:0;top:0;width:520px;background:var(--paper,#fff);color:var(--ink,#15202b);z-index:99999'; document.body.append(h);
   const st = document.createElement('style'); st.textContent = '*{animation:none!important;transition:none!important} #essai-fig svg{max-width:500px!important;height:auto;display:block}'; document.head.append(st); await document.fonts.ready;
   const O = [], vu = {}; for (const [c, o] of L) { h.innerHTML = o; for (const r of TRAVERSE(h)) { const k = c + '|' + r.t.replace(/[\\d.,−-]+/g, '#') + '|' + r.quoi.slice(0, 16); if (vu[k]) vu[k].n++; else O.push(vu[k] = { c, t: r.t, quoi: r.quoi, b: r.b, o, n: 1 }); } } h.innerHTML = ''; return O; }"""
@@ -41,7 +42,7 @@ async def main():
     async with async_playwright() as pw:
         nav = await pw.chromium.launch()
         for p in P:
-            g = await commun.page(nav, L=1000, H=800, niveau={"bac": "TSI", "e4": "BTS2-STI", "ds": "", "cours": ""}.get(p, p)); await g.context.add_init_script(JS); cas = []
+            g = await commun.page(nav, L=1000, H=800, niveau={"bac": "TSI", "e4": "BTS2-STI", "projets": "BTS2-STI", "ds": "", "cours": ""}.get(p, p)); await g.context.add_init_script(JS); cas = []
             if p == "ds":
                 await g.context.add_init_script("try { sessionStorage.setItem('sip_prof', '1'); } catch (e) { }"); total = 0; vus = {}
                 for d in range(1, 15):
@@ -69,8 +70,8 @@ async def main():
                             if vues and not admis(cas[-1]): await h.screenshot(path=f"{vues}/cours-{len(cas):03d}.png", full_page=True, clip={"x": max(0, b[0] - 150), "y": max(0, b[1] + o["y"] - 80), "width": 380, "height": 180})
                     g.err += h.err; await h.context.close()
             else:
-                await g.goto(commun.URL + {"bac": "entrainements/bac-si.html", "e4": "entrainements/bts-e4.html"}.get(p, "index.html")); await g.wait_for_timeout(1800)
-                L = await g.evaluate({"bac": BAC, "e4": E4}.get(p, SERIES), [N, p]); total = len(L); cas = await g.evaluate(TRI, [L, p == "e4"])
+                await g.goto(commun.URL + {"bac": "entrainements/bac-si.html", "e4": "entrainements/bts-e4.html", "projets": "entrainements/bts-projets.html"}.get(p, "index.html")); await g.wait_for_timeout(1800)
+                L = await g.evaluate({"bac": BAC, "e4": E4, "projets": PROJETS}.get(p, SERIES), [N, p]); total = len(L); cas = await g.evaluate(TRI, [L, p == "e4"])
                 for k, o in enumerate(cas):
                     if vues and not admis(o):
                         await g.evaluate("(o) => { document.getElementById('essai-fig').innerHTML = o; }", o["o"]); await g.locator("#essai-fig svg").first.screenshot(path=f"{vues}/{p}-{k + 1:03d}.png")

@@ -1,0 +1,111 @@
+/* Projets BTS 2, étape 2 : « Ton étude » (etude.js). Les couleurs et les cartes viennent de bts-projets.html. */
+.synoptique.large{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.synoptique.large svg{min-width:720px}
+.et{margin:0 0 22px}
+.et-av{display:flex;align-items:center;gap:12px;margin:0 0 10px}
+.et-av .barre{flex:1;height:9px;border-radius:99px;background:var(--rule-2);overflow:hidden}
+.et-av .barre i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .25s}
+.et-onglets{display:flex;gap:4px;overflow-x:auto;border-bottom:1.5px solid var(--line-strong);position:sticky;top:var(--et-haut,0);z-index:5;background:var(--ground);box-shadow:0 -6px 0 var(--ground);padding-top:6px;scrollbar-width:thin}
+.et-onglets button{appearance:none;flex:none;border:1px solid var(--rule);border-bottom:0;background:var(--paper);color:var(--ink-2);font:600 .92rem var(--f-body);padding:9px 12px;border-radius:var(--r) var(--r) 0 0;cursor:pointer;min-height:42px;white-space:nowrap}
+.et-onglets button[aria-selected=true]{background:var(--line-strong);border-color:var(--line-strong);color:var(--paper)}
+.et-nb{font:500 .78rem var(--f-mono);opacity:.75}
+.et-nb:empty{display:none}
+.et-nb.fini{opacity:1;font-weight:700}
+.et-nb.fini::after{content:" ✓"}
+.et-volet{padding:16px 0 0}
+.et-volet>h3{margin:22px 0 10px}
+.et-rep{margin:0 0 16px;display:grid;gap:8px}
+.et-rep dt{font-weight:600;font-size:.9rem}
+@media (min-width:760px){.et-rep{grid-template-columns:210px 1fr;align-items:start}.et-rep dt{padding-top:9px}.et-rep dd{margin:0}}
+.et-rep dd{margin:-4px 0 4px;padding:9px 12px;background:var(--paper);border:1px solid var(--rule);border-left:3px solid var(--accent);border-radius:var(--r)}
+.et-q,.et-c{background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);padding:14px;margin:0 0 12px}
+.et-q.ok,.et-c.ok{border-left:4px solid var(--good)}
+.et-q.ko,.et-c.ko{border-left:4px solid var(--bad)}
+.et-t{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.et-t h3{margin:0}
+.et-q p{margin:6px 0 8px}
+.et-q input,.et-c input[type=text],.et-u input,.et-n,.et-reg input,.et-nom input{min-height:42px}
+.et-cr{display:grid;gap:8px 14px}
+@media (min-width:820px){.et-cr{grid-template-columns:1fr auto;align-items:end}}
+.et-r{display:grid;grid-template-columns:minmax(110px,170px) auto;gap:4px 8px;align-items:center}
+.et-r label{grid-column:1/-1}
+.et-r .btn{justify-self:start;min-height:42px}
+.et-m{margin:8px 0 0}
+.et-m:empty{display:none}
+.et-m p{margin:0 0 6px}
+.et-ko{color:var(--bad)}
+.et-rappel{margin:0 0 14px;background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);padding:0 14px}
+.et-rappel[open]{padding-bottom:10px}
+.et-a{margin-top:6px}
+.et-rappel summary{cursor:pointer;color:var(--accent);font-weight:600;padding:11px 0}
+.et-a summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:.9rem;padding:6px 0;min-height:36px}
+.et-a p{margin:2px 0 0;padding:9px 12px;background:var(--paper-2);border-radius:var(--r)}
+.et-outil{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.et-outil>div{flex:1 1 260px}
+.et-u{display:inline-flex;align-items:center;gap:6px;width:100%}
+.et-u input{min-width:84px;flex:1}
+.et-reg td{vertical-align:top}
+.et-reg td:nth-child(2){min-width:150px;width:230px}.et-reg td:nth-child(3){min-width:170px}
+.et-reg .et-m{display:block;font-size:.88rem}.et-reg .et-m:empty{display:none}
+.et-reg .et-puce{display:block;margin-top:4px}
+.et-reg .et-puce:empty{display:none}
+.et-ess td{vertical-align:top}.et-ess td:nth-child(3){min-width:200px}
+.et-ess textarea{min-height:62px}
+.et-opt{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));margin:8px 0 12px}
+.et-opt label{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-content:start;border:1px solid var(--rule);border-radius:var(--r);padding:11px 12px;cursor:pointer;background:var(--paper)}
+.et-opt label:hover{border-color:var(--ink-3)}
+.et-opt label.on{border-color:var(--accent);background:var(--accent-soft)}
+.et-opt input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--accent)}
+.et-opt label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.et-d{font-weight:600;line-height:1.35}
+.et-f{grid-column:2;display:flex;flex-wrap:wrap;gap:2px 12px;font-size:.84rem;color:var(--ink-2)}
+.et-bateau{color:var(--warn)}
+.et-l2{display:grid;gap:10px;margin-bottom:10px}
+@media (min-width:700px){.et-l2{grid-template-columns:130px 1fr}}
+.et-l2 textarea{min-height:58px}
+.et-ajout{margin:0 0 12px}.et-ajout .rang{flex-wrap:nowrap}.et-ajout select{min-width:0;flex:1;min-height:42px}
+.et-nom td{vertical-align:top}.et-nom .num,.et-dev .num{text-align:right;white-space:nowrap}
+.et-nom tr.ko td:first-child{box-shadow:inset 4px 0 0 var(--bad)}
+.et-nom .et-n{width:78px;text-align:right}
+.et-nom td:nth-child(7) input{min-width:150px}
+.et-heures{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}
+.et-dev-c{max-width:660px}
+.et h3 .discret{font-family:var(--f-body);font-weight:400;font-size:.88rem}
+.et-dev th{text-align:left;font-weight:400}
+.et-dev .et-u{justify-content:flex-end}.et-dev .et-u input{max-width:170px;text-align:right}
+.et-dev .et-tot th,.et-dev .et-tot td{border-top:2px solid var(--line-strong);font-weight:600}
+.et-dev .et-puce{display:block;margin-top:4px}.et-dev .et-puce:empty{display:none}
+.et-suite{margin:18px 0 0}
+/* au téléphone, les tableaux à remplir deviennent des fiches : rien à faire défiler sur le côté */
+@media screen and (max-width:700px){
+  .et-fiche thead{display:none}
+  .et-fiche,.et-fiche tbody,.et-fiche tr,.et-fiche td{display:block;width:auto!important;min-width:0!important}
+  .et-fiche tr{padding:10px 12px;border-bottom:1px solid var(--rule);position:relative}.et-fiche tr:last-child{border-bottom:0}
+  .et-fiche td{border:0;padding:3px 0}
+  .et-fiche td[data-l]::before{content:attr(data-l);display:block;color:var(--ink-2);font-size:.84rem;margin:2px 0 3px}
+  .et-fiche .et-rien{display:none}
+  .et-nom tr{display:grid!important;grid-template-columns:repeat(3,1fr);gap:0 10px}
+  .et-nom td{text-align:left!important}.et-nom td:nth-child(1),.et-nom td:nth-child(2),.et-nom td:nth-child(6),.et-nom td:nth-child(7){grid-column:1/-1}
+  .et-nom td:nth-child(2){font-weight:600;padding-right:40px}
+  .et-nom td:nth-child(6)::before{display:inline;margin-right:6px}
+  .et-nom td:nth-child(8){position:absolute;top:8px;right:8px;padding:0}.et-nom td:nth-child(8):empty{display:none}
+  .et-nom .et-n{width:100%}
+  .et-nom tr.ko{box-shadow:inset 4px 0 0 var(--bad)}.et-nom tr.ko td:first-child{box-shadow:none}
+}
+#etude-impression{display:none}
+@media print{
+  .et .et-volet{display:none!important}.et .et-volet[data-v=donnees]{display:block!important}
+  .synoptique.large{overflow:visible}.synoptique.large svg{min-width:0}
+  body.imp-etude>*:not(#etude-impression){display:none!important}
+  body.imp-etude #etude-impression{display:block;color:#000;background:#fff;font-size:10.5pt}
+  #etude-impression h1{font-size:17pt;margin:0 0 4px}#etude-impression h2{font-size:12.5pt;margin:14px 0 6px;border-bottom:1px solid #000;break-after:avoid}
+  #etude-impression table{width:100%;border-collapse:collapse;margin:0 0 8px;font-size:9.5pt}
+  #etude-impression th,#etude-impression td{border:1px solid #777;padding:3px 5px;text-align:left;vertical-align:top}
+  #etude-impression .num{text-align:right;white-space:nowrap}
+  #etude-impression tr,#etude-impression figure{break-inside:avoid}
+  #etude-impression figure{margin:6px 0}#etude-impression svg{width:100%;height:auto}#etude-impression figcaption{font-size:9pt;font-style:italic;text-align:center}
+  #etude-impression .et-vide{color:#777;font-style:italic}
+  #etude-impression .et-dev{width:70%}#etude-impression .et-bloc{break-inside:avoid}
+  #etude-impression .et-entete{display:flex;gap:12px;align-items:center;margin-bottom:6px}#etude-impression .et-entete img{height:46px;width:auto}#etude-impression .et-entete p{margin:0}
+  #etude-impression .et-pied{font-size:8.5pt;color:#444}
+}

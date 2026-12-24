@@ -4401,7 +4401,7 @@
     if (R.arrivee && R.arrivee.S != null) L.push(`<b>au tableau principal</b> ${nf(R.iccTab, 2)} kA`);
     if (tds.length) L.push(`<b>aux tableaux divisionnaires</b> ${tds.join(" ; ")}`);
     if (R.charge != null) L.push(`<b>Charge du transformateur</b> ${nf(R.Sappelee / 1000, 1)} kVA sur ${R.Sn} kVA (${nf(100 * R.charge, 0)} %) ${R.charge > 1 ? '<span class="ko">✗</span>' : '<span class="ok">✓</span>'}`);
-    const pourquoi = (x) => (x.erreur ? "pas de solution" : [/✗/.test(x.pdc) ? "pouvoir de coupure" : "", /✗/.test(x.ikmin) ? "court-circuit trop faible au bout" : "", /✗/.test(x.pers) ? "protection des personnes" : ""].filter(Boolean).join(", "));
+    const pourquoi = (x) => (x.erreur ? "pas de solution" : [/✗/.test(x.pdc) ? "pouvoir de coupure" : "", /✗/.test(x.ikmin) ? "court-circuit trop faible au bout" : "", /✗/.test(x.pers) ? "protection des personnes" : "", /✗/.test(x.prot) ? "calibre plus petit que Ib" : "", /✗/.test(x.iz) ? "câble trop petit pour ce calibre" : "", /✗/.test(x.du) ? "chute de tension" : ""].filter(Boolean).join(", "));
     const E2 = DI.etapesInstallation(d, R);
     return `<h3>L'installation : les courts-circuits</h3><p class="dim-res">${L.join(" · ")}</p>
       <p class="discret">Mêmes règles que Caneco BT (NF C 15-100, guide FD C 15-500) : vérifiées sur de vraies notes de calcul Caneco, mêmes résultats au chiffre près.</p>
@@ -4426,34 +4426,37 @@
     const r = x.r;
     if (!r) return `<p class="discret">Ajoute des départs : ${x.arrivee ? "le câble d'arrivée" : "ce câble"} se calcule avec le bilan de leurs puissances.</p>`;
     if (r.S == null) return `<p class="dim-err">${esc(r.erreurs[0] || "Calcul impossible.")}</p>${etapesDim(x, ouvert)}`;
-    return `<p class="dim-res"><b>Ib</b> ${nf(r.Ib, 1)} A · <b>In</b> ${nf(r.In)} A${r.prot === "fus" ? " gG" : ""} · <b>K</b> ${nf(r.K, 2)} · <b>I'z</b> ${nf(r.Izp, 1)} A · <b>S</b> ${nf(r.S)} mm² <span class="discret">(${esc(DI.conducteurs(x.c, r))})</span> · <b>ΔU</b> ${nf(r.dUp, 2)} %${r.amont ? ` <span class="discret">(${nf(r.total, 2)} % avec l'arrivée)</span>` : ""} <span class="ok">✓ ≤ ${nf(r.lim)} %</span></p>${protDim(r)}${etapesDim(x, ouvert)}`;
+    return `<p class="dim-res"><b>Ib</b> ${nf(r.Ib, 1)} A · <b>In</b> ${nf(r.In)} A${r.prot === "fus" ? " gG" : ""}${r.okIn === false ? ' <span class="ko">✗ plus petit que Ib</span>' : ""} · <b>K</b> ${nf(r.K, 2)} · <b>I'z</b> ${nf(r.Izp, 1)} A · <b>S</b> ${nf(r.S)} mm² <span class="discret">(${esc(DI.conducteurs(x.c, r))}${r.SDonne ? ", existant" : ""})</span>${r.okIz === false ? ` <span class="ko">✗ Iz = ${nf(r.Iz, 1)} A &lt; In</span>` : r.SDonne ? ` <span class="ok">✓ Iz = ${nf(r.Iz, 1)} A ≥ In</span>` : ""} · <b>ΔU</b> ${nf(r.dUp, 2)} %${r.amont ? ` <span class="discret">(${nf(r.total, 2)} % avec l'arrivée)</span>` : ""} ${r.okU === false ? `<span class="ko">✗ &gt; ${nf(r.lim)} %</span>` : `<span class="ok">✓ ≤ ${nf(r.lim)} %</span>`}</p>${protDim(r)}${etapesDim(x, ouvert)}`;
   }
   function rendreDim() {
     const E = dimEtat, exo = !!E.exo, C = $("d-dim-c"); E.res = DI.calculer(E.dim);
     const opt = (o, v) => Object.keys(o).map((k) => `<option value="${esc(k)}"${String(k) === String(v) ? " selected" : ""}>${esc(o[k])}</option>`).join("");
     const optL = (L, v, f) => L.map((x) => `<option value="${x}"${String(x) === String(v) ? " selected" : ""}>${esc(f ? f(x) : x)}</option>`).join("");
     const poses = {}; for (const p of DI.POSES) poses[p.id] = p.texte;
+    const UT = DI.tensions(E.dim.u);   // les deux tensions du réseau : entre phases, phase-neutre
     const recSous = {}; for (const k of Object.keys(DI.RECEPTEURS)) if (k !== "td") recSous[k] = DI.RECEPTEURS[k];   // un seul étage de tableaux
     const COURBES_T = { B: "B (3 à 5 In)", C: "C (5 à 10 In)", D: "D (10 à 20 In)" }, DDR_T = { 0: "Aucun", 30: "30 mA", 300: "300 mA" };
     const ks = (c) => `<label>Simultanéité ks<input type="number" inputmode="decimal" data-k="ks" min="0.1" max="1" step="0.05" value="${c.ks}"></label>`;
     const champs = (c, arr, sous) => `<div class="dim-g">
         ${arr ? ks(c) : `<label>Récepteur<select data-k="recepteur">${opt(sous ? recSous : DI.RECEPTEURS, c.recepteur)}</select></label>
-        ${c.recepteur === "td" ? ks(c) : `<label>Alimentation<select data-k="phases">${opt({ 3: "Triphasé 400 V", 1: "Monophasé 230 V" }, c.phases)}</select></label>
+        ${c.recepteur === "td" ? ks(c) : `<label>Alimentation<select data-k="phases">${opt({ 3: `Triphasé ${UT[0]} V`, 1: `Monophasé ${UT[1]} V` }, c.phases)}</select></label>
         <label>Puissance (kW)<input type="number" inputmode="decimal" data-k="P" min="0" step="0.1" value="${c.P}"></label>
         ${c.recepteur === "chauffage" ? "" : `<label>cos φ<input type="number" inputmode="decimal" data-k="cos" min="0.1" max="1" step="0.01" value="${c.cos}"></label>`}
         ${c.recepteur === "moteur" ? `<label>Rendement η<input type="number" inputmode="decimal" data-k="eta" min="0.1" max="1" step="0.01" value="${c.eta}"></label>` : ""}`}`}
         <label>Protection<select data-k="prot">${opt(DI.PROTS, c.prot)}</select></label>
         ${c.prot === "disj" ? `<label>Courbe<select data-k="courbe">${opt(COURBES_T, c.courbe)}</select></label>` : ""}
         ${arr ? "" : `<label>Différentiel<select data-k="ddr">${opt(DDR_T, c.ddr)}</select></label>`}
+        <label>Calibre In<select data-k="In"><option value="0">Calculé</option>${optL(DI.CAL[c.prot], c.In || 0, (x) => `${nf(x)} A (donné)`)}</select></label>
         <label>Longueur du câble (m)<input type="number" inputmode="decimal" data-k="L" min="0" step="1" value="${c.L}"></label>
+        <label>Section<select data-k="S"><option value="0">Calculée</option>${optL(DI.SECTIONS, c.S || 0, (x) => `${nf(x)} mm² (existant)`)}</select></label>
         <label class="dim-pose">Façon de poser<span class="dim-pose-l"><select data-k="pose">${opt(poses, c.pose)}</select><span class="dim-ico">${DI.iconePose(c.pose)}</span></span></label>
         <label>Isolant<select data-k="isolant">${opt({ PR: "PR", PVC: "PVC" }, c.isolant)}</select></label>
         <label>Câbles côte à côte<select data-k="voisins">${optL(DI.VOISINS, c.voisins)}</select></label>
-        <label>Température de l'air<select data-k="temp">${optL(DI.TEMPS, c.temp, (t) => t + " °C")}</select></label></div>`;
+        <label>Température ${DI.POSE[c.pose].lettre === "D" ? "du sol" : "de l'air"}<select data-k="temp">${optL(DI.TEMPS, c.temp, (t) => t + " °C")}</select></label></div>`;
     const donnees = (c, arr, td) => `<p class="dim-donnees"><span class="dim-ico">${DI.iconePose(c.pose)}</span>${arr ? `Tous les départs ci-dessous (bilan de Boucherot), simultanéité ks = ${nf(c.ks, 2)}`
         : td ? `Tableau divisionnaire : tous ses départs ci-dessous (bilan de Boucherot), simultanéité ks = ${nf(c.ks, 2)}`
-        : `${NOMS_REC[c.recepteur]} ${c.phases === 3 ? "triphasé 400 V" : "monophasé 230 V"} · ${nf(c.P, 2)} kW${c.recepteur === "moteur" ? ` (puissance utile) · η = ${nf(c.eta, 2)}` : ""}${c.recepteur === "chauffage" ? "" : ` · cos φ = ${nf(c.cos, 2)}`}`}
-        · ${c.prot === "fus" ? "fusibles gG" : "disjoncteur courbe " + c.courbe}${c.ddr ? ` · différentiel ${c.ddr} mA` : ""} · câble de ${nf(c.L, 0)} m · ${esc(DI.POSE[c.pose].texte.toLowerCase())} · isolant ${c.isolant} · ${c.voisins} câble${c.voisins > 1 ? "s" : ""} côte à côte · ${c.temp} °C</p>`;
+        : `${NOMS_REC[c.recepteur]} ${c.phases === 3 ? `triphasé ${UT[0]} V` : `monophasé ${UT[1]} V`} · ${nf(c.P, 2)} kW${c.recepteur === "moteur" ? ` (puissance utile) · η = ${nf(c.eta, 2)}` : ""}${c.recepteur === "chauffage" ? "" : ` · cos φ = ${nf(c.cos, 2)}`}`}
+        · ${c.prot === "fus" ? "fusibles gG" : "disjoncteur courbe " + c.courbe}${c.In ? ` de ${nf(c.In)} A` : ""}${c.ddr ? ` · différentiel ${c.ddr} mA` : ""} · câble ${c.S ? `existant de ${nf(c.S)} mm², ` : "de "}${nf(c.L, 0)} m · ${esc(DI.POSE[c.pose].texte.toLowerCase())} · isolant ${c.isolant} · ${c.voisins} câble${c.voisins > 1 ? "s" : ""} côte à côte · ${c.temp} °C</p>`;
     const reponses = (k) => {
       const rep = E.rep[k] || {}, V = E.verif[k] || {}, fige = !!(E.vu[k] || E.fin);
       return `<div class="dim-rep">${DI.CHAMPS.map((ch) => { const v = V[ch.k], ok = v && v.ok;
@@ -4480,6 +4483,7 @@
         <label>Réseau HTA : Scc (MVA)<input type="number" inputmode="decimal" id="dim-scc" min="20" max="2000" step="10" value="${S0.scc}"></label>`
         : `<label>Ik3 max au point de livraison (kA)<input type="number" inputmode="decimal" id="dim-icc" min="0.5" max="100" step="0.5" value="${S0.icc}"></label>`}
         <label>Fréquence du réseau<select id="dim-freq"><option value="50"${E.dim.freq === 60 ? "" : " selected"}>50 Hz (métropole)</option><option value="60"${E.dim.freq === 60 ? " selected" : ""}>60 Hz (Polynésie)</option></select></label>
+        <label>Tension du réseau<select id="dim-u">${opt(DI.TENSIONS, E.dim.u || 400)}</select></label>
         <label class="dim-large">Régime de neutre (schéma de liaison à la terre)<select id="dim-neutre">${opt(DI.NEUTRES, E.dim.neutre)}</select></label>
         ${E.dim.neutre === "TT" ? `<label>Prise de terre RA (Ω)<input type="number" inputmode="decimal" id="dim-ra" min="0.1" max="2000" step="1" value="${E.dim.ra}"></label>
         <label>Différentiel général<select id="dim-ddr">${DI.DDRS.map((x) => `<option value="${x}"${x === E.dim.ddr ? " selected" : ""}>${x ? x + " mA" : "Aucun"}</option>`).join("")}</select></label>` : ""}</div>
@@ -4502,7 +4506,7 @@
         <label for="dim-pt">Titre de l'exercice</label><input id="dim-pt" maxlength="80" value="${esc(schema.titre && schema.titre !== "Mon schéma" ? schema.titre : "")}" placeholder="Par exemple : le tableau de l'atelier">
         <div class="rang" style="margin-top:8px"><button class="btn" type="button" id="dim-lien">Créer le lien pour les élèves</button></div>
         <div id="dim-lien-z" hidden><input id="dim-lien-v" readonly aria-label="Lien de l'exercice"><div class="rang" style="margin-top:6px"><button class="btn sec" type="button" id="dim-copier">Copier le lien</button><a class="btn sec" id="dim-essayer" target="_blank" rel="noopener">L'essayer comme un élève</a></div></div></details>`}
-      <p class="discret dim-limites">Pas dans cet outil (Caneco les fait avec les catalogues des fabricants ; à vérifier à part) : la contrainte thermique des câbles (I²t), les courbes des fusibles (leur longueur protégée), la sélectivité par les tables des fabricants, l'impédance des disjoncteurs eux-mêmes (moins de 1 % sur les courants de court-circuit), les câbles enterrés, l'aluminium, plusieurs câbles par phase, un neutre chargé par des harmoniques.</p>`;
+      <p class="discret dim-limites">Pas dans cet outil (Caneco les fait avec les catalogues des fabricants ; à vérifier à part) : la contrainte thermique des câbles (I²t), les courbes des fusibles (leur longueur protégée), la sélectivité par les tables des fabricants, l'impédance des disjoncteurs eux-mêmes (moins de 1 % sur les courants de court-circuit), l'aluminium, plusieurs câbles par phase, un neutre chargé par des harmoniques.</p>`;
     majUniDim(); majScoreDim();
     brancherDim();
   }
@@ -4543,7 +4547,10 @@
     T.mettre(nv);
     garderDimLibre();
     if (f === "recepteur" || f === "phases" || f === "prot") { const y = $("d-dim-c").scrollTop; rendreDim(); $("d-dim-c").scrollTop = y; return; }
-    if (f === "pose") { const ic = t.parentNode.querySelector(".dim-ico"); if (ic) ic.innerHTML = DI.iconePose(nv.pose); }
+    if (f === "pose") {
+      if ((DI.POSE[nv.pose].lettre === "D") !== (DI.POSE[cible.pose].lettre === "D")) { rerendreDim(); return; }   // enterré ou non : la température est celle du sol ou de l'air
+      const ic = t.parentNode.querySelector(".dim-ico"); if (ic) ic.innerHTML = DI.iconePose(nv.pose);
+    }
     majDim();
   }
   function instDim(id, t, fin) {
@@ -4556,6 +4563,7 @@
     else if (id === "dim-ra") d.ra = v;
     else if (id === "dim-ddr") d.ddr = Number(v);
     else if (id === "dim-freq") d.freq = Number(v) === 60 ? 60 : 50;
+    else if (id === "dim-u") d.u = Number(v) === 380 ? 380 : 400;
     else if (id === "dim-neutre") { d.neutre = v; if (v === "TT" && !d.ddr) d.ddr = 300; }
     else if (id === "dim-origine") {   // le régime par défaut suit l'alimentation (TT au réseau public, TN au poste privé) tant qu'il n'a pas été changé
       const avant = d.origine; d.origine = v === "prive" ? "prive" : "public";
@@ -4563,10 +4571,10 @@
       if (d.neutre === "TT" && !d.ddr) d.ddr = 300;
     }
     const w = DI.valider(Object.assign({}, d, { source: s0, departs: [] }));
-    d.source = w.source; d.neutre = w.neutre; d.ra = w.ra; d.ddr = w.ddr; d.freq = w.freq;
+    d.source = w.source; d.neutre = w.neutre; d.ra = w.ra; d.ddr = w.ddr; d.freq = w.freq; d.u = w.u;
     if (fin && t.type === "number") { const m = { "dim-icc": d.source.icc, "dim-ucc": d.source.ucc, "dim-pcu": d.source.pcu, "dim-scc": d.source.scc, "dim-ra": d.ra }[id]; if (m != null && Number(t.value) !== m) t.value = m; }
     garderDimLibre();
-    if (id === "dim-origine" || id === "dim-sn" || id === "dim-neutre") rerendreDim(); else majDim();
+    if (id === "dim-origine" || id === "dim-sn" || id === "dim-neutre" || id === "dim-u") rerendreDim(); else majDim();
   }
   function deuxTemps(b, texte, faire) {   // un bouton qui demande « Sûr ? » avant d'agir
     if (!b.dataset.sur) { const t0 = b.textContent; b.dataset.sur = "1"; b.textContent = texte; setTimeout(() => { if (b.isConnected && b.dataset.sur) { delete b.dataset.sur; b.textContent = t0; } }, 4000); return; }
@@ -4602,7 +4610,7 @@
         E.vu[b.dataset.voir] = true; verifierDim(true); garderDimEx(); finirDim(); rerendreDim(); });
       return;
     }
-    for (const id of ["dim-origine", "dim-sn", "dim-neutre", "dim-ddr", "dim-freq"]) { const el = $(id); if (el) el.onchange = () => instDim(id, el, true); }
+    for (const id of ["dim-origine", "dim-sn", "dim-neutre", "dim-ddr", "dim-freq", "dim-u"]) { const el = $(id); if (el) el.onchange = () => instDim(id, el, true); }
     for (const id of ["dim-icc", "dim-ucc", "dim-pcu", "dim-scc", "dim-ra"]) { const el = $(id); if (el) { el.oninput = () => instDim(id, el, false); el.onchange = () => instDim(id, el, true); } }
     const ca = $("dim-arr"); if (ca) ca.onchange = () => { E.dim.arrivee = ca.checked ? DI.arrivee({ L: 30, pose: "perfore", ks: 1 }) : null; garderDimLibre(); rerendreDim(); };
     on("dim-ajout", () => {

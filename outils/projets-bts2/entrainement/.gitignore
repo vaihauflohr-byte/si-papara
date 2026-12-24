@@ -1,0 +1,6 @@
+# Le corrigé du professeur ne va jamais dans ce dépôt (public) : ni ses sources, ni les fichiers Word et JSON qui en sortent.
+out/
+src/corriges.py
+src/controles_etudes.py
+src/calc.py
+src/corrige_plus.py

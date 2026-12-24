@@ -1,0 +1,758 @@
+# -*- coding: utf-8 -*-
+"""Étape 2 « Simuler et choisir les constituants » : l'étude de chaque partie (une par étudiant, donc des données différentes).
+Public : les données, les questions, les aides. Les valeurs attendues, les pièges et les raisons ne sont PAS ici : le professeur les garde
+(controles_etudes.py, hors du dépôt) ; build.py les range, brouillés, dans controles-etudes.json.
+
+ETUDES[partie] :
+  but        ce qu'il faut produire
+  reponses   (qui, quoi) : les réponses aux questions posées à l'étape 1
+  donnees    un tableau {titre, cols, lignes}
+  calculs    (id, titre, question, unité, aide, ce que ça veut dire)
+  simu       outil, lien, intro, reglages [(id, texte, unité)], resultats [comme calculs], essais [(essai, résultat attendu)]
+  choix      (id, titre, ce qu'il faut regarder, [références du catalogue], unité de la quantité)
+  attendu    (ce qu'il faut ajouter, [références qui conviennent]) : le petit matériel de la nomenclature
+  budget     (XPF hors taxes, d'où il vient)
+  loin       pour viser N4 : une autre solution à comparer"""
+
+BT = {"outil": "Calcul de l'installation", "lien": "schemas.html#cables"}
+R_BT = [("r1", "Tension entre phases du réseau", "V"), ("r2", "Fréquence du réseau", "Hz"), ("r3", "Ik3 max à l'origine", "kA"), ("r4", "Prise de terre RA", "Ω")]
+
+ETUDES = {}
+
+# =============================================================================================
+# E1 — Pacific Matériaux
+# =============================================================================================
+ETUDES["E1-1"] = {
+    "but": "Choisir tout ce qu'il y aura dans le nouveau TGBT : l'appareil de tête, les départs, les compteurs, l'enveloppe. Le tableau est remplacé, mais les câbles en bon état restent.",
+    "reponses": [
+        ("EDT", "Courant de court-circuit triphasé au point de livraison : 7 kA au plus. Contrat actuel : 60 kVA."),
+        ("L'électricien du site", "Câble d'arrivée dégagé : U1000 R2V 4 × 35 mm², en bon état, 15 m dans un caniveau. Le câble du magasin est cuit sur 5 cm seulement et il a 1 m de mou : on peut le recouper."),
+        ("Teiva Marama", "Le compresseur retourne sur le coffret de l'atelier, les deux climatiseurs sur celui du magasin. Le TGBT garde cinq départs : bureaux, atelier, magasin, unité de traitement, parking."),
+        ("Teiva Marama", "Je veux lire sur le PC du bureau la consommation des bureaux, de l'atelier, du magasin et de l'unité. Le parking doit s'éteindre le jour."),
+        ("Le patron", "Pour le TGBT seul : 1 000 000 XPF hors taxes, pose comprise."),
+    ],
+    "donnees": {"titre": "Les cinq départs du nouveau TGBT", "cols": ["Départ", "Puissance réservée", "cos φ", "Câble existant", "Pose"], "lignes": [
+        ["Q1 Bureaux", "13 kW, triphasé", "0,90", "5G10, 10 m", "Chemin de câbles perforé"],
+        ["Q2 Atelier", "18 kW, triphasé", "0,80", "5G10, 35 m", "Chemin de câbles perforé"],
+        ["Q3 Magasin", "14 kW, triphasé", "0,90", "5G6, 25 m", "Chemin de câbles perforé"],
+        ["Q4 Unité de traitement", "4,5 kW, triphasé", "0,80", "5G4, 50 m", "Enterré dans un fourreau, sol à 25 °C"],
+        ["Q5 Parking (éclairage)", "0,75 kW, monophasé", "0,95", "3G1,5, 40 m", "Fixé au mur"],
+    ]},
+    "notes": ["Q1, Q2 et Q3 sont côte à côte sur le même chemin de câbles. Il fait 35 °C dans le local et dans l'entrepôt.",
+              "Puissance réservée : le bilan que fait ton coéquipier pour son coffret doit rester en dessous."],
+    "calculs": [
+        ("c1", "Le courant de l'atelier", "Quel courant appelle le coffret de l'atelier (Q2) ?", "A", "Triphasé : I = P / (√3 × U × cos φ). La puissance en watts, la tension entre phases d'EDT.", "C'est le courant d'emploi Ib de Q2 : son disjoncteur doit être plus gros."),
+        ("c2", "Le bilan du dépôt", "Quelle puissance apparente appelle tout le TGBT ? Prends le coefficient de simultanéité du tableau « Règles et formules » pour 5 départs.", "kVA", "Boucherot : additionne les P, puis les Q (Q = P × tan φ). S = √(P² + Q²), et enfin S × ks.", "Compare avec le contrat de 60 kVA : reste-t-il de la place pour la deuxième aire de lavage ?"),
+        ("c3", "Le courant de l'arrivée", "Quel courant passe dans le câble d'arrivée ?", "A", "I = S / (√3 × U), avec S en VA, coefficient ks compris.", "L'appareil de tête doit laisser passer ce courant."),
+        ("c4", "Le courant du contrat", "Quel courant permet le contrat de 60 kVA ?", "A", "I = S / (√3 × U).", "Au-delà, c'est EDT qui coupe : l'appareil de tête n'a pas besoin d'être beaucoup plus gros."),
+        ("c5", "La prise de terre", "Avec la prise de terre relevée, quelle est la plus grande sensibilité permise pour le différentiel de tête ?", "A", "Schéma TT : IΔn ≤ 50 V / RA. La prise de terre est dans le rapport de vérification (onglet « Le cas »).", "300 mA, 500 mA et 1 A conviennent. On garde 300 mA, retardé, pour que les 30 mA en aval coupent les premiers."),
+    ],
+    "simu": dict(BT, intro="Entre le TGBT dans l'outil : l'alimentation, le câble d'arrivée existant, puis les cinq départs avec leurs câbles existants (« Section : … existant »). L'outil ne choisit pas les câbles : il te dit s'ils conviennent.",
+        reglages=R_BT + [("r5", "Section du câble d'arrivée", "mm²"), ("r6", "Longueur du câble d'arrivée", "m"), ("r7", "Câbles côte à côte pour Q2", ""), ("r8", "Température du sol pour Q4", "°C")],
+        resultats=[
+            ("s1", "Court-circuit au TGBT", "Quel est l'Ik3 max au tableau principal ?", "kA", "Il est écrit sous « L'installation : les courts-circuits », et sur le schéma unifilaire.", "Tous les disjoncteurs du TGBT doivent pouvoir couper ce courant : regarde leur pouvoir de coupure."),
+            ("s2", "Ce que supporte le câble de l'atelier", "Quel courant Iz le câble 5G10 de Q2 supporte-t-il, là où il est posé ?", "A", "Regarde la ligne de Q2 : « Iz = … ». Trois câbles côte à côte, 35 °C, chemin de câbles perforé.", "L'ancien disjoncteur de 63 A était trop gros pour ce câble : c'est une des non-conformités du rapport."),
+            ("s3", "Le court-circuit au bout des 50 m", "Quel est le plus petit courant de court-circuit (Ik min) au bout du câble de l'unité, Q4 ?", "A", "Ik min au bout, sur la ligne de Q4. Attention à l'unité : ici on veut des ampères.", "Le seuil magnétique de Q4 doit être plus petit que ce courant. L'ancien 32 A courbe D peut demander 640 A."),
+            ("s4", "La lumière du parking", "Quelle est la chute de tension totale au bout du câble du parking, arrivée comprise ?", "%", "La valeur entre parenthèses, « avec l'arrivée ».", "Pour l'éclairage, la limite est de 3 %."),
+        ]),
+    "choix": [
+        ("k1", "L'appareil de tête", "Courant de l'arrivée, ce que supporte le câble de 35 mm², sensibilité du différentiel, sélectivité.", ["DG4-63", "DG4-100", "DG4-100-30", "DG4-160"], ""),
+        ("k2", "Q1, départ des bureaux", "Courant d'emploi, courant que supporte le câble existant.", ["DJ4C20", "DJ4C25", "DJ4C40"], ""),
+        ("k3", "Q2, départ de l'atelier", "Courant d'emploi, courant que supporte le câble existant, pouvoir de coupure.", ["DJ4C32", "DJ4C40-6", "DJ4C40", "DJ4C63"], ""),
+        ("k4", "Q3, départ du magasin", "Courant d'emploi, courant que supporte le câble 5G6.", ["DJ4C20", "DJ4C25", "DJ4C32", "DJ4C63"], ""),
+        ("k5", "Q4, départ de l'unité", "Courant d'emploi, et court-circuit au bout des 50 m.", ["DJ4C6", "DJ4C16", "DJ4D32"], ""),
+        ("k6", "Les compteurs", "Ce que le client veut lire, et où il veut le lire.", ["CE1-40", "CE3-63", "CE3-63M"], ""),
+        ("k7", "La commande du parking", "Quand la lumière doit-elle s'allumer et s'éteindre ?", ["MIN-1", "TL-16", "HA-1"], ""),
+        ("k8", "L'enveloppe", "Place des appareils, avec 20 % de réserve ; local fermé et sec.", ["ENV-48", "ENV-72", "ENV-144"], ""),
+    ],
+    "attendu": [("Le disjoncteur du parking (Q5)", ["DJ2C6", "DJ2C10", "DJ2C16"]), ("De quoi relier les appareils entre eux et à la terre", ["REPART"]), ("Le repérage des départs et le schéma à jour", ["REPER"]), ("Le contrôle des câbles que l'on garde", ["ISO-MES"])],
+    "budget": (1000000, "part du TGBT dans les 4,5 millions, donnée par le patron"),
+    "loin": "Compare deux solutions pour l'enveloppe : 72 ou 144 modules. Laquelle proposes-tu si la deuxième aire de lavage et les chargeurs de chariots arrivent dans trois ans ?",
+}
+
+ETUDES["E1-2"] = {
+    "but": "Choisir tout ce qu'il y aura dans le nouveau coffret de l'atelier : les départs des machines, les prises protégées, la coupure de nuit, le coffret.",
+    "reponses": [
+        ("Le chef d'atelier", "Au pire moment, on soude pendant que le compresseur et l'extracteur tournent, avec la lumière et deux outils portatifs. La perceuse, c'est cinq minutes par jour, jamais en même temps."),
+        ("La plaque du poste à souder", "9 kVA, 380 V entre deux phases, cos φ 0,65, facteur de marche 35 %."),
+        ("Le fabricant du compresseur", "5,5 kW, rendement 0,86, cos φ 0,84. Au démarrage, il appelle 6,5 fois son courant."),
+        ("Teiva Marama", "Le coffret quitte le mur de l'aire de lavage, mais il reste dans l'atelier : poussière et projections d'eau. Rien ne doit rester alimenté la nuit ni le week-end."),
+        ("Ton coéquipier du TGBT", "Ton départ : câble existant 5G10, 35 m, sur chemin de câbles. Il te réserve 18 kW. En attendant son calcul, prends 7 kA au TGBT, la valeur d'EDT."),
+        ("Le patron", "Pour l'atelier : 900 000 XPF hors taxes, pose comprise."),
+    ],
+    "donnees": {"titre": "Les récepteurs, au pire moment", "cols": ["Récepteur", "Puissance", "Rendement", "cos φ", "Longueur"], "lignes": [
+        ["Poste à souder", "9 kVA entre deux phases", "—", "0,65", "18 m"],
+        ["Compresseur", "5,5 kW utiles, triphasé", "0,86", "0,84", "12 m"],
+        ["Extracteur", "0,75 kW utiles, triphasé", "0,75", "0,78", "15 m"],
+        ["Éclairage LED", "1 kW, monophasé", "—", "0,95", "30 m"],
+        ["Prises (deux outils)", "3 kW, monophasé", "—", "0,90", "22 m"],
+        ["Perceuse à colonne", "1,1 kW utiles, triphasé, 2,7 A", "0,78", "0,80", "8 m"],
+    ]},
+    "notes": ["Câbles neufs dans des conduits, à 35 °C. Le poste à souder a sa propre prise 32 A, à côté de lui : l'enrouleur part à la benne.",
+              "La perceuse redémarrait seule après une coupure (constat V8)."],
+    "calculs": [
+        ("c1", "Le courant du poste à souder", "Quel courant appelle le poste quand il soude ?", "A", "Il est branché entre deux phases, pas en triphasé : I = S / U.", "Une prise de 16 A ne suffit pas : c'est pour cela que l'enrouleur chauffait."),
+        ("c2", "Le courant qui échauffe", "Il ne soude pas tout le temps. Quel courant constant chaufferait autant le câble ?", "A", "Avec un facteur de marche fm : I éq = I × √fm, avec fm = 0,35.", "Le câble peut se choisir sur ce courant, mais le disjoncteur doit laisser passer le courant de soudage."),
+        ("c3", "Le courant du compresseur", "Quel courant appelle le compresseur en marche normale ?", "A", "I = P / (√3 × U × η × cos φ) : la plaque donne la puissance utile.", "C'est sur ce courant que tu règles la protection du moteur."),
+        ("c4", "Le bilan au pire moment", "Quelle puissance active appelle le coffret au pire moment (sans la perceuse) ?", "kW", "Puissance absorbée = puissance utile / rendement. Poste à souder : P = S × cos φ. Tout marche ensemble : ks = 1.", "Ton coéquipier du TGBT t'a réservé 18 kW : tu dois rester en dessous."),
+        ("c5", "Le courant du coffret", "Quel courant passe alors dans le câble qui alimente le coffret ?", "A", "Calcule Q = Σ P × tan φ, puis S = √(P² + Q²), et I = S / (√3 × U).", "Compare avec ce que supporte le câble existant, dans la simulation."),
+    ],
+    "simu": dict(BT, intro="Dans l'outil, le « câble d'arrivée » est le câble 5G10 qui vient du TGBT. Ajoute ensuite tes cinq départs. Pour le poste à souder : 5,85 kW, cos φ 0,65, calibre donné 32 A, courbe D. L'outil le compte en triphasé : c'est une approximation, écris-le dans ta note.",
+        reglages=R_BT + [("r5", "Section du câble d'arrivée", "mm²"), ("r6", "Longueur du câble d'arrivée", "m"), ("r7", "Calibre donné à l'arrivée (Q2 du TGBT)", "A"), ("r8", "Température de l'air", "°C")],
+        resultats=[
+            ("s1", "Court-circuit au coffret", "Quel est l'Ik3 max au tableau principal (ici, ton coffret) ?", "kA", "Sous « L'installation : les courts-circuits ».", "Des disjoncteurs de 6 kA ou de 10 kA conviennent ici."),
+            ("s2", "Le courant du coffret", "Quel courant Ib l'outil trouve-t-il pour l'arrivée ?", "A", "La ligne « Câble d'arrivée ».", "Il doit être le même que ton calcul à la main. Sinon, cherche l'erreur : une donnée mal saisie, ou ton calcul."),
+            ("s3", "La prise de 32 A", "Quelle section l'outil donne-t-il pour la prise du poste à souder ?", "mm²", "Calibre donné : 32 A, courbe D, 18 m, câble dans un conduit, 35 °C.", "Avec une courbe D, le court-circuit au bout doit dépasser 640 A : c'est ce qui fait grossir le câble."),
+            ("s4", "Les prises 16 A", "Quelle est la chute de tension totale au bout du circuit de prises ?", "%", "La valeur « avec l'arrivée », pour 3 kW à 22 m.", "La limite est de 5 % pour des prises."),
+        ]),
+    "choix": [
+        ("k1", "La protection du compresseur", "Son courant en marche normale doit être dans la plage de réglage.", ["DJ3D16", "DM-6-10", "DM-9-14", "DM-13-18"], ""),
+        ("k2", "Le contacteur du compresseur", "Courant du moteur en emploi AC-3.", ["CT3-9", "CT3-12", "CT2-25"], ""),
+        ("k3", "Le départ de la prise à souder", "Une prise de 32 A ; un transformateur qui appelle beaucoup de courant à la mise sous tension.", ["DD4C32-30", "DD4D32-30", "DD4D32-300"], ""),
+        ("k4", "Les prises 16 A", "Contacts indirects : quelle sensibilité pour des prises ?", ["DJ4C16", "ID4-40-30A", "ID4-40-300A"], ""),
+        ("k5", "La commande de la perceuse", "Que doit-elle faire quand le courant revient ?", ["CAME-16", "DM-4-6", "COFM"], ""),
+        ("k6", "Ce qui décide de couper la nuit", "Horaires de l'atelier : 6 h à 15 h, du lundi au vendredi.", ["MIN-1", "CREP", "HW-2"], ""),
+        ("k7", "Le contacteur général", "Tout le courant du coffret passe dedans, neutre compris.", ["CT2-25", "CT4-25", "CT4-40"], ""),
+        ("k8", "Le coffret", "Poussière et projections d'eau ; place des appareils, avec 20 % de réserve.", ["COF30-72", "COF55-36", "COF55-72"], ""),
+    ],
+    "attendu": [("Les disjoncteurs des circuits de prises 16 A", ["DJ2C16", "DJ4C16"]), ("Le disjoncteur de l'éclairage", ["DJ2C10", "DJ2C6"]), ("Le départ de l'extracteur (1,9 A)", ["DM-1-2"]), ("La prise du poste à souder", ["PC-32"]),
+                ("Le câble de la prise à souder", ["CAB-5G10", "CAB-4G10"]), ("Les presse-étoupes, pour garder l'IP55", ["PE-KIT"]), ("Les bornes et le câblage du coffret", ["BORN"]), ("Le repérage et le schéma à jour", ["REPER"])],
+    "budget": (900000, "part de l'atelier dans les 4,5 millions, donnée par le patron"),
+    "loin": "Avec 5G6 (1 150 XPF le mètre) au lieu de 5G10 pour la prise à souder, le disjoncteur courbe D ne coupe plus au bout. Essaie dans l'outil avec une courbe C, et compare les deux solutions.",
+}
+
+ETUDES["E1-3"] = {
+    "but": "Choisir tout ce qu'il y aura dans le nouveau coffret du magasin : l'éclairage qui s'éteint tout seul, les prises protégées, l'éclairage de secours, le coffret.",
+    "reponses": [
+        ("Le fournisseur des climatiseurs", "Chaque appareil absorbe 1,9 kW en triphasé 380 V, 60 Hz, cos φ 0,85."),
+        ("Le gardien", "Pendant quatre semaines, j'ai noté l'heure : l'éclairage reste allumé 130 heures par semaine en moyenne."),
+        ("Teiva Marama", "Avec une demi-heure de marge le matin et le soir, 64 heures par semaine suffisent. Le kilowattheure nous coûte 40 XPF."),
+        ("Teiva Marama", "La nuit, l'alarme et les blocs de secours doivent rester alimentés. Les deux premières zones ont les mêmes horaires ; la réserve s'éteint plus tôt."),
+        ("Le contrôleur", "Le magasin reçoit du public : il faut un éclairage de secours qui montre la sortie. Cinq emplacements sont marqués sur le plan."),
+        ("Ton coéquipier du TGBT", "Ton départ : câble existant 5G6 recoupé, 25 m, sur chemin de câbles, disjoncteur de 25 A. Il te réserve 14 kW. En attendant son calcul, prends 7 kA au TGBT."),
+        ("Le patron", "Pour le magasin : 650 000 XPF hors taxes, pose comprise."),
+    ],
+    "donnees": {"titre": "Les récepteurs du magasin", "cols": ["Départ", "Puissance absorbée", "cos φ", "Longueur"], "lignes": [
+        ["Éclairage zone 1 (caisses)", "1,2 kW, monophasé", "0,95", "20 m"],
+        ["Éclairage zone 2 (allées)", "1,2 kW, monophasé", "0,95", "35 m"],
+        ["Éclairage zone 3 (réserve)", "1,2 kW, monophasé", "0,95", "45 m"],
+        ["Prises, caisses, informatique", "4,5 kW, triphasé", "0,90", "30 m"],
+        ["Climatiseur 1", "1,9 kW, triphasé", "0,85", "35 m"],
+        ["Climatiseur 2", "1,9 kW, triphasé", "0,85", "40 m"],
+        ["Blocs de secours et alarme", "0,2 kW, monophasé", "0,90", "30 m"],
+    ]},
+    "notes": ["Câbles neufs dans le faux plafond, trois câbles côte à côte, 35 °C. Le coffret reste dans la réserve, fermée à clé et sèche.",
+              "À l'allumage, des luminaires LED appellent pendant un instant des dizaines de fois leur courant normal."],
+    "calculs": [
+        ("c1", "Le courant d'une zone", "Quel courant appelle une zone d'éclairage ?", "A", "Monophasé : I = P / (V × cos φ), avec la tension entre phase et neutre d'EDT.", "Un disjoncteur de 10 A convient ; 6 A serait trop juste, avec l'appel de courant des LED."),
+        ("c2", "L'énergie gaspillée", "Combien d'énergie économise-t-on en un an si les trois zones ne restent allumées que 64 heures par semaine ?", "kWh", "Énergie = puissance × heures. Heures économisées par semaine × 52 semaines, pour les trois zones.", "C'est l'argument qui convaincra le patron."),
+        ("c3", "L'argent économisé", "Combien cela fait-il en un an ?", "XPF", "Multiplie par le prix du kilowattheure.", "Compare avec le prix de ton coffret : en combien de temps est-il remboursé ?"),
+        ("c4", "Le bilan du coffret", "Quelle puissance active appelle le coffret quand tout marche ?", "kW", "Additionne les sept départs. En journée, tout marche ensemble : ks = 1.", "Ton coéquipier du TGBT t'a réservé 14 kW."),
+        ("c5", "Le courant du coffret", "Quel courant passe dans le câble qui l'alimente ?", "A", "Q = Σ P × tan φ, S = √(P² + Q²), I = S / (√3 × U).", "Le disjoncteur de 25 A du TGBT convient-il ?"),
+    ],
+    "simu": dict(BT, intro="Dans l'outil, le « câble d'arrivée » est le câble 5G6 qui vient du TGBT. Ajoute ensuite tes sept départs, avec 10 A pour l'éclairage, les climatiseurs et les blocs de secours, 16 A pour les prises.",
+        reglages=R_BT + [("r5", "Section du câble d'arrivée", "mm²"), ("r6", "Longueur du câble d'arrivée", "m"), ("r7", "Calibre donné à l'arrivée (Q3 du TGBT)", "A"), ("r8", "Température de l'air", "°C")],
+        resultats=[
+            ("s1", "Court-circuit au coffret", "Quel est l'Ik3 max au tableau principal (ici, ton coffret) ?", "kA", "Sous « L'installation : les courts-circuits ».", "Des disjoncteurs de 6 kA ou de 10 kA conviennent ici."),
+            ("s2", "Le câble de la réserve", "Quelle section l'outil donne-t-il pour la zone 3 ?", "mm²", "45 m, dans le faux plafond, trois câbles côte à côte, calibre 10 A.", "1,5 mm² suffit pour le courant. C'est la chute de tension qui demande plus."),
+            ("s3", "La chute de tension en 1,5 mm²", "Mets 1,5 mm² à la zone 3 (« Section : 1,5 mm² existant »). Quelle est la chute de tension totale ?", "%", "La valeur « avec l'arrivée ». Remets ensuite « Calculée ».", "La limite est de 3 % pour l'éclairage : on ne peut pas garder l'ancien câble de 1,5 mm²."),
+            ("s4", "Ce que supporte le câble d'arrivée", "Quel courant Iz le câble 5G6 supporte-t-il ?", "A", "La ligne « Câble d'arrivée ». Trois câbles côte à côte, 35 °C, chemin de câbles perforé.", "L'ancien disjoncteur de 63 A laissait passer bien plus : voilà pourquoi la borne avait noirci."),
+        ]),
+    "choix": [
+        ("k1", "Ce qui éteint la lumière", "Deux horaires différents, et personne pour y penser.", ["TL-16", "MIN-1", "HW-2"], ""),
+        ("k2", "Ce qui coupe chaque zone", "5,7 A en marche, mais un fort appel de courant à l'allumage des LED.", ["REL-10", "CT2-25", "CT4-40"], ""),
+        ("k3", "Le disjoncteur de chaque zone", "Courant de la zone, appel de courant, câble de 2,5 mm².", ["DJ2C6", "DJ2C10", "DJ2C20"], ""),
+        ("k4", "La protection des prises", "Des prises et des caisses, en triphasé.", ["ID2-40-30A", "ID4-40-30A", "ID4-40-300A"], ""),
+        ("k5", "L'éclairage de secours", "Un magasin qui reçoit du public ; cinq emplacements.", ["BAES", "BAEH", "VEIL"], ""),
+        ("k6", "L'interrupteur de tête du coffret", "Tout le courant du coffret, sur les trois phases et le neutre.", ["IS4-16N", "IS2-40N", "IS4-40N"], ""),
+        ("k7", "Le coffret", "Réserve sèche et fermée ; place des appareils, avec 20 % de réserve.", ["COF30-36", "COF30-54", "COF55-72"], ""),
+    ],
+    "attendu": [("Le disjoncteur des prises et des caisses", ["DJ4C16"]), ("Les départs des deux climatiseurs", ["DJ3C10", "DJ3D10", "DJ4C10", "DJ4D10"]), ("Les câbles de l'éclairage", ["CAB-3G25"]),
+                ("Les bornes et le câblage du coffret", ["BORN"]), ("Le repérage et le schéma à jour", ["REPER"])],
+    "budget": (650000, "part du magasin dans les 4,5 millions, donnée par le patron"),
+    "loin": "Compare avec deux détecteurs de présence (8 900 XPF pièce) dans la réserve seulement. Que gagne-t-on de plus ?",
+}
+
+ETUDES["E1-4"] = {
+    "but": "Choisir le nouveau coffret d'alimentation de l'unité de traitement : un coffret qui résiste au bord de mer, un sectionnement cadenassable, un arrêt d'urgence, une alerte quand l'unité est en défaut.",
+    "reponses": [
+        ("Le fournisseur (en anglais)", "Our control panel needs three phases, neutral and earth, 380–400 V, 50/60 Hz. Upstream protection: 16 A max, C curve. The motors (pump and agitator) can be isolated separately from the PLC."),
+        ("Le fournisseur (en anglais)", "The emergency stop must open two volt-free contacts: one cuts the motor contactor, the other goes to ES1–ES2 on our PLC. « General fault » is a volt-free contact, closed when there is a fault."),
+        ("La plaque des moteurs", "Pompe : 2,2 kW, rendement 0,82, cos φ 0,83, 6 fois son courant au démarrage. Agitateur : 0,37 kW, rendement 0,68, cos φ 0,72."),
+        ("Teiva Marama", "L'unité tourne jour et nuit. La nuit, il n'y a personne au bureau : il faut prévenir l'agent d'astreinte sur son téléphone."),
+        ("Ton coéquipier du TGBT", "Ton départ : câble existant 5G4, 50 m, dans un fourreau enterré, sol à 25 °C. En attendant son calcul, prends 7 kA au TGBT."),
+        ("Le patron", "Pour l'unité : 600 000 XPF hors taxes, pose comprise."),
+    ],
+    "donnees": {"titre": "Ce que l'unité consomme", "cols": ["Récepteur", "Puissance", "Rendement", "cos φ"], "lignes": [
+        ["Pompe de relevage", "2,2 kW utiles, triphasé", "0,82", "0,83"],
+        ["Agitateur", "0,37 kW utiles, triphasé", "0,68", "0,72"],
+        ["Pompe doseuse", "90 W utiles, monophasé", "0,60", "0,60"],
+        ["Automate de l'unité", "300 VA, monophasé", "—", "0,80"],
+    ]},
+    "notes": ["Le coffret est sous l'auvent, à 200 m du lagon : air salé et projections d'eau.", "Entre le nouveau coffret et l'armoire du fournisseur : 5 m de câble dans un conduit, 35 °C."],
+    "calculs": [
+        ("c1", "Le courant de la pompe", "Quel courant appelle la pompe de relevage ?", "A", "I = P / (√3 × U × η × cos φ).", ""),
+        ("c2", "Le bilan de l'unité", "Quelle puissance active appelle l'unité quand tout marche ?", "kW", "Puissance absorbée = puissance utile / rendement. Automate : P = S × cos φ.", "Le TGBT te réserve 4,5 kW."),
+        ("c3", "Le courant de l'unité", "Quel courant passe dans le câble de 50 m ?", "A", "Q = Σ P × tan φ, S = √(P² + Q²), I = S / (√3 × U).", "Le fournisseur accepte 16 A au plus : c'est large."),
+        ("c4", "Le démarrage de la pompe", "Quel courant appelle la pompe seule au démarrage ?", "A", "Son courant normal × 6.", "Le seuil magnétique d'un 16 A courbe C commence à 5 × 16 = 80 A : il ne déclenche pas au démarrage."),
+    ],
+    "simu": dict(BT, intro="Dans l'outil, le « câble d'arrivée » est le câble enterré de 50 m. Son seul départ est l'armoire du fournisseur : ton bilan, 5 m, calibre 16 A. Commence avec l'ancien disjoncteur, puis change-le.",
+        reglages=R_BT + [("r5", "Section du câble enterré", "mm²"), ("r6", "Longueur du câble enterré", "m"), ("r8", "Température du sol", "°C")],
+        resultats=[
+            ("s1", "Le câble enterré", "Quel courant Iz le câble 5G4 supporte-t-il dans son fourreau ?", "A", "Façon de poser : « Câble enterré dans un fourreau », sol à 25 °C.", "Il est largement assez gros : on peut le garder, après avoir mesuré son isolement."),
+            ("s2", "Court-circuit au bout", "Quel est le plus petit courant de court-circuit (Ik min) au bout des 50 m ?", "A", "Ik min au bout, sur la ligne du câble d'arrivée. En ampères.", ""),
+            ("s3", "L'ancien disjoncteur", "Donne à l'arrivée 32 A, courbe D. Quel seuil magnétique l'outil affiche-t-il ?", "A", "Il est écrit à côté de Ik min. Une courbe D déclenche entre 10 et 20 fois son calibre : on prend le pire.", "Ce seuil est plus haut que le court-circuit au bout : le disjoncteur ne couperait pas tout de suite. L'outil met une croix."),
+            ("s4", "Le bon disjoncteur", "Mets maintenant 16 A, courbe C. Quel est le nouveau seuil ?", "A", "10 fois le calibre, au pire.", "Cette fois le court-circuit au bout le fait couper tout de suite."),
+        ],
+        essais=[]),
+    "choix": [
+        ("k1", "Le coffret", "Air salé, projections d'eau, porte fermée à clé.", ["COF30-36", "ENVM-55", "ENVP-66"], ""),
+        ("k2", "Le sectionnement", "On doit pouvoir mettre un cadenas, et couper aussi le neutre.", ["IS3-40C", "IS4-40N", "IS4-40C"], ""),
+        ("k3", "Le disjoncteur du coffret", "Ce que demande le fournisseur, et ton courant.", ["DJ4C6", "DJ4C16", "DJ4D32"], ""),
+        ("k4", "L'arrêt d'urgence", "Deux contacts à ouvrir, dehors, au bord de mer.", ["BP-R", "AU-1", "AU-2"], ""),
+        ("k5", "Le contacteur des moteurs", "Pompe et agitateur : environ 6 A en AC-3, trois phases.", ["CT2-25", "CT3-9", "CT3-25"], ""),
+        ("k6", "L'alerte", "Prévenir quelqu'un, le jour et la nuit.", ["REP-1", "GSM-4", "RTC-8"], ""),
+        ("k7", "Le câble de 50 m", "Ce que la simulation a montré, et l'état du câble.", ["CAB-5G10", "ISO-MES"], ""),
+    ],
+    "attendu": [("L'alimentation 24 V de la commande et de l'alerte", ["AL24-1", "AL24-2"]), ("Les presse-étoupes, pour garder l'IP66", ["PE-KIT"]), ("Les bornes et le câblage du coffret", ["BORN"]), ("Le repérage et le schéma à jour", ["REPER"])],
+    "budget": (600000, "part de l'unité dans les 4,5 millions, donnée par le patron"),
+    "loin": "Compare le coffret polyester avec le même en inox 316L (148 000 XPF, par bateau) : prix, délai, durée de vie au bord du lagon.",
+}
+
+# =============================================================================================
+# E2 — Te Ara Livraisons
+# =============================================================================================
+ETUDES["E2-1"] = {
+    "but": "Choisir les panneaux, l'onduleur, la batterie et leurs protections, pour l'ombrière du parking. Le client veut rouler au soleil et garder sa chambre froide pendant les coupures.",
+    "reponses": [
+        ("Moea Tavana", "Le manguier sera taillé. L'ombrière peut couvrir les 175 m². Gardez 10 % de la surface pour passer et réparer."),
+        ("Le fabricant du panneau", "425 Wc, 1,722 m × 1,134 m, tension à vide 37,5 V à 25 °C. Elle augmente de 0,27 % par degré en moins."),
+        ("Soleil et température à Tahiti (valeurs d'exercice)", "En moyenne sur l'année : 4,2 kWh par jour pour 1 kWc. Température la plus basse au lever du soleil : 15 °C."),
+        ("EDT (réponse d'exercice)", "Le surplus envoyé au réseau n'est pas payé. L'onduleur doit s'arrêter tout seul si le réseau tombe, sauf sur sa sortie secourue."),
+        ("Le fabricant de l'onduleur", "Entrée : 1 000 V au plus. Il surveille lui-même les défauts en courant continu : un différentiel de type A suffit."),
+        ("Moea Tavana", "Pendant une coupure de 5 heures : la chambre froide (3,5 kW, elle tourne 60 % du temps) et un peu de lumière (0,3 kW)."),
+        ("Ton coéquipier de la recharge", "Pour les cinq fourgonnettes : 116 kWh par jour, à partir de 15 h 30 (dans l'outil : 15 h), 22 kW au plus."),
+        ("Le banquier", "Pour l'ombrière, le solaire et la batterie : 9 000 000 XPF hors taxes au plus."),
+    ],
+    "donnees": {"titre": "Ce que tu as pour dimensionner", "cols": ["Donnée", "Valeur", "Source"], "lignes": [
+        ["Consommation de 2025", "50 400 kWh dans l'année", "Factures"],
+        ["Surface de l'ombrière", "175 m², dont 10 % à garder libres", "Relevé, cliente"],
+        ["Panneau", "425 Wc ; 1,722 × 1,134 m ; 37,5 V à vide à 25 °C", "Fabricant"],
+        ["Production moyenne", "4,2 kWh par jour et par kWc", "Donnée d'exercice"],
+        ["Secours", "5 h : 3,5 kW à 60 % du temps, plus 0,3 kW", "Cliente"],
+        ["Batterie", "On utilise 90 % de sa capacité ; l'onduleur perd 5 %", "Fabricant"],
+        ["Distance panneaux – onduleur", "30 m pour chaque chaîne (aller), autant pour le retour", "Relevé"],
+    ]},
+    "notes": ["Le site est à 300 m du lagon : air salé.", "Les fourgonnettes sont parties de 7 h à 15 h 30 : pile quand il y a du soleil. C'est toute la difficulté de ce projet."],
+    "calculs": [
+        ("c1", "La consommation d'un jour", "Combien d'énergie le bâtiment consomme-t-il en un jour moyen ?", "kWh", "L'énergie de l'année divisée par 365.", "C'est la valeur à donner à la simulation."),
+        ("c2", "Le nombre de panneaux", "Combien de panneaux tiennent sur l'ombrière ?", "", "Surface utile = 175 × 0,9. Surface d'un panneau = 1,722 × 1,134. On arrondit à l'entier en dessous.", ""),
+        ("c3", "La puissance crête", "Quelle puissance crête cela fait-il ?", "kWc", "Nombre de panneaux × puissance d'un panneau. 1 kWc = 1 000 Wc.", "L'onduleur se choisit entre 0,8 et 1 fois cette puissance."),
+        ("c4", "La production d'un jour", "Combien d'énergie l'ombrière produit-elle en un jour moyen ?", "kWh", "Puissance crête × production moyenne par kWc.", "Compare avec ce que consomment le bâtiment et les cinq fourgonnettes ensemble."),
+        ("c5", "La tension d'une chaîne", "On fait quatre chaînes de 20 panneaux. Quelle est la plus haute tension à vide d'une chaîne, au lever du soleil ?", "V", "À 15 °C, chaque panneau donne 37,5 × (1 + 0,0027 × 10). Puis 20 panneaux en série.", "L'onduleur et le coffret continu doivent supporter cette tension, même quand il fait frais."),
+        ("c6", "La batterie de secours", "Quelle capacité de batterie faut-il pour tenir 5 heures de coupure ?", "kWh", "Énergie à fournir = (3,5 × 0,6 + 0,3) × 5. Puis divise par 0,9 (partie utile) et par 0,95 (pertes).", "La batterie du catalogue juste au-dessus convient."),
+    ],
+    "simu": {"outil": "Solaire, batterie et borne de recharge", "lien": "schemas.html#solaire",
+        "intro": "L'outil calcule une journée de beau temps, quart d'heure par quart d'heure. Bâtiment : « Bureaux (journée) ». Borne : 22 kW, pour les cinq fourgonnettes ensemble. Commence sans batterie, puis change une seule chose à la fois.",
+        "reglages": [("r1", "Nombre de panneaux", ""), ("r2", "Puissance d'un panneau", "Wc"), ("r3", "Onduleur", "kVA"), ("r4", "Consommation du bâtiment, par jour", "kWh"), ("r5", "Énergie à recharger, par jour", "kWh"), ("r6", "Heure de début de la recharge", "h")],
+        "resultats": [
+            ("s1", "Sans batterie", "Quelle part de la consommation est couverte par le solaire ?", "%", "La tuile « de la consommation couverte par le solaire ».", "Moins de la moitié : les fourgonnettes se rechargent quand le soleil baisse."),
+            ("s2", "Ce qui est perdu", "Toujours sans batterie : quelle part de la production est utilisée sur place ?", "%", "La tuile « de la production utilisée sur place ».", "Le reste part au réseau, et EDT ne le paie pas."),
+            ("s3", "Avec 20 kWh de batterie", "Quelle part de la consommation est maintenant couverte ?", "%", "Change seulement la batterie.", ""),
+            ("s4", "Avec 60 kWh de batterie", "Et avec la plus grosse batterie ?", "%", "Change seulement la batterie.", "Compare ce qu'on gagne et ce que coûte la grosse batterie : c'est l'argument de ton devis."),
+        ]},
+    "choix": [
+        ("k1", "Les panneaux", "Bord de mer. Quantité : celle de ton calcul.", ["PV-425", "PV-425M"], ""),
+        ("k2", "L'onduleur", "Puissance crête, batterie, secours pendant une coupure, 60 Hz.", ["OND-15H", "OND-30R", "OND-30H"], ""),
+        ("k3", "La batterie", "Ton calcul du secours, et le budget de 9 millions.", ["BAT-10", "BAT-20", "BAT-60"], ""),
+        ("k4", "Le coffret côté continu", "La plus haute tension d'une chaîne.", ["AC-4P", "DC-600", "DC-1000"], ""),
+        ("k5", "Le disjoncteur côté alternatif", "Le courant de l'onduleur : I = S / (√3 × U).", ["DJ4C32", "DJ4C40", "DJ4C63"], ""),
+        ("k6", "Le câble des panneaux", "Au soleil toute la journée. Compte les rouleaux : quatre chaînes, aller et retour, 30 m.", ["R2V-100", "SOL-100"], "rouleaux"),
+        ("k7", "L'ombrière", "Air salé et vent.", ["OMB-ACI", "OMB-ALU"], ""),
+    ],
+    "attendu": [("Le parafoudre côté alternatif", ["PF4"]), ("La mise à la terre des panneaux et de la structure", ["TERRE-PV"]), ("Les étiquettes de danger", ["REP-PV"]), ("Un coffret pour les protections côté alternatif", ["COF55-36", "ENVP-66"])],
+    "budget": (9000000, "ombrière, solaire et batterie, dans les 12 à 15 millions du banquier"),
+    "loin": "Et si trois fourgonnettes se rechargeaient le samedi après-midi et le dimanche ? Mets le début de la recharge à 9 h dans l'outil, et compare.",
+}
+
+ETUDES["E2-2"] = {
+    "but": "Choisir les bornes, leurs protections, le câble qui les alimente et ce qui partage la puissance entre elles, sans changer de contrat.",
+    "reponses": [
+        ("Moea Tavana", "Les cinq fourgonnettes sont là de 15 h 30 à 7 h. Une journée normale fait 95 km ; la plus longue, 140 km."),
+        ("EDT", "Courant de court-circuit triphasé au point de livraison : 5 kA au plus. Contrat actuel : 36 kVA. Au-dessus, l'abonnement est nettement plus cher."),
+        ("Ton relevé de la nuit", "Entre 15 h 30 et 7 h, le bâtiment n'appelle jamais plus de 6 kVA."),
+        ("Le contrôleur", "Prise de terre mesurée : 30 Ω."),
+        ("Le fabricant de la borne", "11 kW en triphasé, cos φ 1. Protection : 20 A, courbe C, et un différentiel 30 mA de type A, car la borne surveille elle-même le courant continu. Câble : 5G4. Une borne, un départ."),
+        ("Le fabricant de la fourgonnette", "La batterie reçoit 90 % de l'énergie prise à la borne."),
+        ("Le banquier", "Pour la recharge : 2 800 000 XPF hors taxes au plus."),
+    ],
+    "donnees": {"titre": "Ce que tu as pour dimensionner", "cols": ["Donnée", "Valeur", "Source"], "lignes": [
+        ["Consommation d'une fourgonnette", "22 kWh pour 100 km", "Fiche du concessionnaire"],
+        ["Distance par jour", "95 km en moyenne, 140 km au plus", "Carnets de bord"],
+        ["Chargeur de la fourgonnette", "11 kW, triphasé, 16 A", "Fiche du concessionnaire"],
+        ["Puissance libre la nuit", "36 − 6 = 30 kVA", "Contrat et relevé"],
+        ["Du TGBT au coffret des bornes", "35 m, dans un fourreau enterré, sol à 25 °C", "Relevé de visite"],
+        ["Du coffret aux bornes", "5, 8, 11, 14 et 17 m, câbles fixés au mur, 35 °C", "Plan"],
+    ]},
+    "notes": ["Le site est à 300 m du lagon, et le coffret des bornes est dehors.", "Le TGBT n'a que deux modules libres : le départ des bornes demande un petit coffret à côté."],
+    "calculs": [
+        ("c1", "L'énergie d'une journée normale", "Combien d'énergie une fourgonnette consomme-t-elle pour 95 km ?", "kWh", "22 kWh pour 100 km.", "La batterie fait 50 kWh : elle n'est même pas à moitié vide."),
+        ("c2", "La journée la plus longue", "Combien d'énergie faut-il prendre à la borne après 140 km ?", "kWh", "Énergie consommée, puis divise par le rendement de la recharge, 0,9.", ""),
+        ("c3", "Le temps à pleine puissance", "Combien de temps faut-il à 11 kW pour cette recharge ?", "h", "Temps = énergie prise à la borne / puissance.", "Elle est garée quinze heures et demie : rien ne presse."),
+        ("c4", "Si tout le monde charge ensemble", "Quel courant appellent cinq bornes de 11 kW en même temps ?", "A", "I = P / (√3 × U), cos φ = 1.", "L'appareil de tête du TGBT fait 63 A, et le contrat permet 55 A : il coupe."),
+        ("c5", "La puissance partagée", "Si les cinq bornes se partagent les 30 kVA libres, quelle puissance reçoit chacune ?", "kW", "cos φ = 1 : 30 kVA = 30 kW.", ""),
+        ("c6", "Est-ce que ça suffit ?", "À cette puissance, combien de temps faut-il pour la journée la plus longue ?", "h", "Le même calcul que pour 11 kW, avec la puissance partagée.", "Bien avant 7 h : pas besoin d'un contrat plus gros, il faut partager."),
+    ],
+    "simu": dict(BT, intro="Dans l'outil, le « câble d'arrivée » va du TGBT au coffret des bornes. Ses cinq départs sont les bornes : 11 kW, triphasé, cos φ 1, 20 A, câble 5G4 donné par le fabricant. La simultanéité dit que le gestionnaire limite le total à 30 kVA.",
+        reglages=R_BT + [("r5", "Longueur du câble enterré", "m"), ("r6", "Simultanéité ks (30 kVA sur 55)", ""), ("r7", "Température du sol", "°C"), ("r8", "Section du câble des bornes", "mm²")],
+        resultats=[
+            ("s1", "Le câble enterré", "Quelle section l'outil propose-t-il pour les 35 m ?", "mm²", "Section : « Calculée ».", "C'est juste assez. Une sixième borne ne passerait pas."),
+            ("s2", "La borne la plus loin", "Quelle est la chute de tension totale à la borne n° 5 ?", "%", "La valeur « avec l'arrivée ».", "La limite est de 5 %."),
+            ("s3", "Une section au-dessus", "Force 10 mm² pour le câble enterré. Que devient cette chute de tension ?", "%", "« Section : 10 mm² (existant) » sur la ligne du câble d'arrivée.", "Moins de pertes toutes les nuits, et de la place pour une sixième borne : compare avec la différence de prix."),
+            ("s4", "Court-circuit au coffret", "Remets « Calculée ». Quel est l'Ik3 max au coffret des bornes ?", "kA", "« Au tableau principal ».", "Des disjoncteurs de 6 kA ou de 10 kA conviennent."),
+        ]),
+    "choix": [
+        ("k1", "Les bornes", "Cinq fourgonnettes, 36 kVA, une recharge que l'on peut commander à distance.", ["PRISE-VE", "BORNE-11", "BORNE-DC"], ""),
+        ("k2", "Le différentiel de chaque borne", "Ce que demande le fabricant ; un par borne.", ["ID4-40-30AC", "ID4-40-300A", "ID4-40-30A"], ""),
+        ("k3", "Le disjoncteur de chaque borne", "Ce que demande le fabricant ; un par borne.", ["DJ4C16", "DJ4C20", "DJ4C32"], ""),
+        ("k4", "Ce qui partage la puissance", "36 kVA pour tout le site, et un bâtiment qui consomme plus ou moins.", ["HW-2", "GEST", "MIN-1"], ""),
+        ("k5", "Le départ au TGBT", "30 kVA, câble de 6 mm², appareil de tête de 63 A.", ["DJ4C40", "DJ4C50", "DJ4C63"], ""),
+        ("k6", "Le coffret des bornes", "Dehors, air salé.", ["COF30-54", "ENVM-55", "ENVP-66"], ""),
+        ("k7", "Le câble enterré", "Le résultat de ta simulation ; 35 m, plus les raccordements.", ["CAB-5G4", "CAB-5G6", "CAB-5G10"], "m"),
+    ],
+    "attendu": [("Les câbles des bornes", ["CAB-5G4"]), ("Le fourreau qui manque (il n'y en a que 20 m)", ["TPC-63"]), ("De quoi protéger les bornes des chocs", ["ARCEAU"]), ("Un petit coffret à côté du TGBT", ["COF30-36", "COF55-36"]),
+                ("Les presse-étoupes et le câblage", ["PE-KIT", "BORN"]), ("Le repérage et le schéma", ["REPER"])],
+    "budget": (2800000, "bornes comprises, dans les 12 à 15 millions du banquier"),
+    "loin": "Compare 5G6 et 5G10 pour le câble enterré : la différence de prix, les pertes, et la voiture de la gérante qui arrivera ensuite.",
+}
+
+# =============================================================================================
+# E3 — Entrepôts Mahana
+# =============================================================================================
+ETUDES["E3-1"] = {
+    "but": "Choisir la nouvelle alimentation et la nouvelle armoire de la pompe sprinkler : le départ réservé, le câble, le démarreur, la surveillance. En cas d'incendie, rien ne doit arrêter cette pompe.",
+    "reponses": [
+        ("L'expert de l'assureur", "Les exigences A à F sont confirmées (onglet « Le cas »). Le câble se calcule pour 1,5 fois le courant de la pompe. La pompe ne doit s'arrêter qu'à la main : l'arrêt automatique est refusé."),
+        ("L'expert de l'assureur", "Deux pressostats : un fil coupé doit faire démarrer la pompe, pas l'en empêcher."),
+        ("La plaque et le catalogue du moteur", "37 kW, 380 V, 68 A, cos φ 0,88, rendement 0,94. En démarrage direct, il appelle 7 fois son courant."),
+        ("Heimana Teai", "Le transformateur alimente aussi les chambres froides du voisin : l'appel de courant de la pompe doit rester sous 200 A."),
+        ("Le plan du nouveau trajet", "95 m : 30 m dans l'entrepôt, sous les sprinklers, puis 65 m le long de la façade. Chemin de câbles perforé, 40 °C."),
+        ("L'électricien du site", "À l'origine de l'installation : 12 kA au plus. Prise de terre : 8 Ω. Schéma TT."),
+        ("Heimana Teai", "Le budget est serré : 2 000 000 XPF hors taxes pour la pompe."),
+    ],
+    "donnees": {"titre": "La pompe et son câble", "cols": ["Donnée", "Valeur", "Source"], "lignes": [
+        ["Moteur", "37 kW, 380 V, 68 A, cos φ 0,88, rendement 0,94", "Plaque, catalogue"],
+        ["Démarrage", "Étoile-triangle ; 7 fois In en direct", "Plaque, catalogue"],
+        ["Courant pour le câble", "1,5 fois le courant de la pompe", "Expert"],
+        ["Trajet", "95 m, chemin de câbles perforé, 40 °C", "Plan"],
+        ["Origine", "Ik3 max 12 kA, RA = 8 Ω, schéma TT", "Électricien du site"],
+        ["Local pompe", "Humide : de l'eau se condense dans l'armoire", "Constat V9"],
+    ]},
+    "notes": ["Une pompe de secours incendie est l'exception à la règle : on préfère qu'elle grille en arrosant plutôt qu'elle s'arrête."],
+    "calculs": [
+        ("c1", "Vérifier la plaque", "Retrouve par le calcul le courant de la pompe.", "A", "I = P / (√3 × U × η × cos φ).", "On retrouve la plaque : les données sont cohérentes."),
+        ("c2", "Le démarrage direct", "Quel courant appellerait un démarrage direct ?", "A", "7 fois le courant de la pompe.", "Bien plus que les 200 A permis."),
+        ("c3", "Le démarrage en étoile", "Et en étoile-triangle ?", "A", "En étoile, le courant de ligne est divisé par 3.", "Sous 200 A : on garde l'étoile-triangle."),
+        ("c4", "Dans les contacteurs", "En triangle, quel courant passe dans le contacteur de ligne ?", "A", "Les contacteurs sont dans les branches du triangle : I / √3.", "C'est pour cela qu'un démarreur de 37 kW a des contacteurs de 40 A, et pas de 68 A."),
+        ("c5", "Le courant pour le câble", "Pour quel courant calcule-t-on le câble ?", "A", "L'exigence de l'expert : 1,5 fois.", "Sans protection contre la surcharge, c'est le câble qui doit être plus gros."),
+        ("c6", "La puissance à saisir", "Quelle puissance faut-il écrire dans l'outil pour qu'il trouve ce courant, avec cos φ 0,88 ?", "kW", "P = √3 × U × I × cos φ.", "On fait croire à l'outil que la pompe est plus grosse. Écris-le dans ta note."),
+    ],
+    "simu": dict(BT, intro="Un seul départ, sans câble d'arrivée. Récepteur : « Autre », triphasé, avec la puissance que tu viens de calculer et cos φ 0,88. L'outil calcule un câble ordinaire : un câble résistant au feu de même section convient aussi.",
+        reglages=R_BT + [("r5", "Longueur du câble", "m"), ("r6", "Température de l'air", "°C")],
+        resultats=[
+            ("s1", "La section", "Quelle section l'outil propose-t-il ?", "mm²", "95 m, chemin de câbles perforé, un seul câble, 40 °C, isolant PR.", ""),
+            ("s2", "La chute de tension", "Quelle est la chute de tension ?", "%", "La ligne du départ.", "La limite est de 5 %."),
+            ("s3", "Le court-circuit au bout", "Quel est le plus petit courant de court-circuit (Ik min) au bout du câble ?", "A", "En ampères.", "Le disjoncteur magnétique doit se régler en dessous, sinon il ne verrait pas un court-circuit dans le local pompe."),
+        ],
+        suite=("Schéma simu, exemple « Démarrage étoile-triangle »", "schemas.html#exemple=etoile-triangle", "Pars de cet exemple et transforme la commande : la pompe démarre quand la pression baisse, et ne s'arrête qu'à la main. Tu actionnes les pressostats à la main. Pour débrancher un fil, efface-le sur la feuille, puis simule."),
+        essais=[
+            ("La pression baisse", "La pompe démarre en étoile, puis passe en triangle."),
+            ("La pression remonte", "La pompe continue : elle ne s'arrête qu'à la main."),
+            ("On appuie sur « arrêt »", "La pompe s'arrête."),
+            ("Le relais thermique déclenche", "La pompe continue ; un voyant d'alarme s'allume."),
+            ("On débranche un fil du pressostat", "La pompe démarre."),
+        ]),
+    "choix": [
+        ("k1", "Le départ réservé à la pompe", "Exigence C : aucune protection contre la surcharge ne doit l'arrêter. Et le résultat de ta simulation.", ["DTM-100", "DMAG-100-S", "DMAG-100"], ""),
+        ("k2", "Le câble", "30 m passent sous les sprinklers (exigence B). 95 m, plus les raccordements.", ["CAB-4G35", "CR1-4G10", "CR1-4G35"], "m"),
+        ("k3", "Le démarreur", "37 kW, moins de 200 A au démarrage.", ["KYD-22", "KM-80", "KYD-37"], ""),
+        ("k4", "La surcharge", "Exigence C : on signale, on ne coupe pas.", ["RTH-80", "REL-SURV"], ""),
+        ("k5", "L'absence de tension", "Exigence E : prévenir si l'alimentation manque, même une seule phase.", ["REP-1", "RCP-3"], ""),
+        ("k6", "Les pressostats", "Un fil coupé doit faire démarrer la pompe. Il en faut deux.", ["PRSS-F", "PRSS-O"], ""),
+        ("k7", "L'armoire", "Local humide, contacteurs de 40 A.", ["ARMM-30", "ENVP-66", "ARMP-66"], ""),
+    ],
+    "attendu": [("Les plaques demandées par l'exigence A", ["PLAQ-SPR"]), ("Des voyants, et de quoi les essayer", ["VOY-KIT"]), ("Les bornes et le câblage de l'armoire", ["BORN"]), ("Les presse-étoupes", ["PE-KIT"]), ("Le repérage et le schéma", ["REPER"])],
+    "budget": (2000000, "part de la pompe, donnée par M. Teai"),
+    "loin": "Et si tout le câble passait par l'extérieur ? L'exigence B permettrait alors un câble ordinaire. Compare le prix, avec 130 m de trajet.",
+}
+
+ETUDES["E3-2"] = {
+    "but": "Choisir de quoi prévenir le gardien et deux téléphones quand quelque chose ne va pas sur la pompe sprinkler, même sans courant.",
+    "reponses": [
+        ("L'expert de l'assureur", "Sept informations à reporter : pompe en marche, défaut de démarrage, absence de tension, surcharge, niveau bas de la cuve, eau qui coule dans l'installation, petite pompe qui tourne trop longtemps."),
+        ("L'expert de l'assureur", "La surveillance doit tenir 36 heures sans courant (un week-end), puis encore 30 minutes en alarme. Gardez 25 % de marge."),
+        ("Le service de la voirie", "Un fourreau vide relie le local pompe au poste de garde : 130 m de câble avec les remontées. De l'eau peut y entrer."),
+        ("Heimana Teai", "Les alertes doivent arriver au gardien, sur mon téléphone et sur celui du directeur. La 4G passe bien. Il n'y a plus de ligne téléphonique fixe."),
+        ("Heimana Teai", "Pour les alarmes : 750 000 XPF hors taxes."),
+    ],
+    "donnees": {"titre": "Ce que consomme le coffret d'alarme, sous 24 V", "cols": ["Appareil", "En veille", "En alarme"], "lignes": [
+        ["Relais et entrées d'alarme", "120 mA", "120 mA"],
+        ["Télétransmetteur 4G", "60 mA", "350 mA"],
+        ["Relais de contrôle de phases", "15 mA", "15 mA"],
+        ["Ronfleur du tableau du gardien", "0", "250 mA"],
+        ["Six voyants", "0", "20 mA chacun"],
+    ]},
+    "notes": ["Le tableau du gardien (ronfleur et voyants) est au bout des 130 m de câble : il appelle 370 mA.", "Résistance du cuivre : ρ = 0,0225 Ω·mm²/m."],
+    "calculs": [
+        ("c1", "En veille", "Quel courant appelle le coffret en veille ?", "mA", "Additionne la colonne « En veille ».", ""),
+        ("c2", "En alarme", "Quel courant appelle-t-il en alarme, les six voyants allumés ?", "mA", "Additionne la colonne « En alarme », avec six voyants.", "L'alimentation doit fournir ce courant et recharger les batteries en même temps."),
+        ("c3", "Les batteries", "Quelle capacité faut-il pour 36 heures de veille, puis une demi-heure d'alarme, avec 25 % de marge ?", "Ah", "Capacité = (courant en veille × 36 + courant en alarme × 0,5) × 1,25, avec les courants en ampères.", "Deux batteries de 12 V en série donnent 24 V : la capacité ne s'ajoute pas."),
+        ("c4", "Le câble du gardien", "Avec du 1,5 mm², quelle est la chute de tension sur l'alimentation du tableau du gardien ?", "V", "ΔU = 2 × ρ × L / S × I : le courant va et revient.", "6 % de 24 V : le ronfleur marche. Avec un fil de téléphone de 0,28 mm², il perdrait près de 8 V."),
+        ("c5", "Le nombre de fils", "Un fil par information, un fil commun, et deux fils pour alimenter le tableau : combien en tout ?", "", "Sept informations.", "Garde des fils libres pour plus tard."),
+    ],
+    "simu": {"outil": "Schéma simu, exemple « Coffret de télégestion »", "lien": "schemas.html#exemple=telegestion",
+        "intro": "Pars de cet exemple : un télétransmetteur et trois contacts. Il n'a que quatre entrées : essaie d'abord quatre alarmes. Les symboles +24 V et 0 V jouent tes batteries : ils restent sous tension quand tu ouvres Q1. Pour couper un fil, efface-le sur la feuille, puis simule.",
+        "reglages": [], "resultats": [],
+        "essais": [
+            ("La pompe démarre", "Le gardien voit et entend « pompe en marche » ; les deux téléphones reçoivent un message."),
+            ("On coupe le courant du local pompe", "Alarme « absence de tension » ; le coffret continue sur ses batteries."),
+            ("Un fil du contact « niveau bas » se coupe", "L'alarme part quand même : on préfère une fausse alarme à une alarme muette."),
+            ("Le gardien appuie sur « arrêt du son »", "Le ronfleur se tait, le voyant reste allumé."),
+            ("Le défaut disparaît", "Un message de fin arrive ; le voyant s'éteint."),
+        ]},
+    "choix": [
+        ("k1", "Les batteries", "Ton calcul. Le coffret est en 24 V.", ["BT-7", "BT-12"], ""),
+        ("k2", "L'alimentation", "Le courant en alarme, et les batteries à recharger.", ["AL24-1", "AL24-2", "AL24-S"], ""),
+        ("k3", "Le câble vers le poste de garde", "Le nombre de fils, la chute de tension, de l'eau dans le fourreau, 130 m.", ["SYT-5P", "RJ45-25", "SIG-12"], "m"),
+        ("k4", "Le télétransmetteur", "Sept informations, deux téléphones, pas de ligne fixe.", ["GSM-4", "RTC-8", "GSM-8"], ""),
+        ("k5", "Le tableau du gardien", "Il doit savoir laquelle des sept alarmes sonne.", ["REP-1", "KLAX-24", "REP-8"], ""),
+        ("k6", "Le niveau bas de la cuve", "De l'eau, dans une cuve de 200 m³.", ["NIV-PAL", "FLOT-1", "ELEC-3"], ""),
+        ("k7", "Le coffret d'alarme", "Local pompe humide.", ["COF30-36", "ENVP-66"], ""),
+    ],
+    "attendu": [("Le contrôle de présence du courant", ["RCP-3"]), ("Les bornes et le câblage du coffret", ["BORN"]), ("Les presse-étoupes", ["PE-KIT"]), ("Le repérage et le schéma", ["REPER"])],
+    "budget": (750000, "part des alarmes, donnée par M. Teai"),
+    "loin": "Combien de temps le coffret tiendrait-il avec des batteries de 7 Ah ? Compare avec un week-end de trois jours.",
+}
+
+# =============================================================================================
+# E4 — Brasserie du Plateau
+# =============================================================================================
+ETUDES["E4-1"] = {
+    "but": "Choisir l'automate, les capteurs et l'alerte de la nouvelle armoire de surveillance : le brasseur veut voir sa chaudière sur son téléphone, sans jamais toucher à ses sécurités.",
+    "reponses": [
+        ("Le chauffagiste", "Le fil posé sur S1 – S2 est retiré : c'est un pressostat mal réglé qui arrêtait le brûleur. On ne touche plus à cette chaîne, ni à la sonde B1 : elle sert au brûleur."),
+        ("Le chauffagiste", "X1 (marche) et X2 (mise en sécurité) sont des contacts secs : l'automate peut les lire en 24 V. Il y a deux doigts de gant libres sur le départ d'eau chaude."),
+        ("Rahiti Tefaatau", "Je veux une alarme si l'eau dépasse 92 °C, si la pression descend sous 0,8 bar, ou si le brûleur est en défaut. Sur place et sur mon téléphone."),
+        ("Rahiti Tefaatau", "La salle de brassage est lavée au jet tous les jours. Au bureau, à 20 m, la box a une prise réseau libre ; le Wi-Fi ne passe pas."),
+        ("Le fabricant de l'automate", "Entrées 4-20 mA. En dessous de 4 mA, l'automate sait que le fil est coupé. Il peut envoyer un courriel et afficher une page web."),
+        ("Rahiti Tefaatau", "Pour cette armoire : 650 000 XPF hors taxes, programme compris."),
+    ],
+    "donnees": {"titre": "Les capteurs et ce que consomme l'armoire, en 24 V", "cols": ["Élément", "Donnée", "Courant"], "lignes": [
+        ["Température de l'eau", "Capteur 0 à 150 °C, sortie 4-20 mA", "20 mA"],
+        ["Pression de l'eau", "Capteur 0 à 6 bar, sortie 4-20 mA", "20 mA"],
+        ["Automate", "Entrées, sorties, réseau", "250 mA"],
+        ["Commutateur réseau", "Dans l'armoire", "300 mA"],
+        ["Quatre voyants LED", "Marche, défaut, température, pression", "20 mA chacun"],
+        ["Klaxon", "Avec bouton « arrêt du son »", "200 mA"],
+    ]},
+    "notes": ["4-20 mA : 4 mA pour le bas de l'échelle, 20 mA pour le haut, et une droite entre les deux."],
+    "calculs": [
+        ("c1", "L'eau à 85 °C", "Quel courant envoie le capteur de température quand l'eau est à 85 °C ?", "mA", "i = 4 + 16 × (température / 150).", "C'est la marche normale."),
+        ("c2", "Lire à l'envers", "L'automate reçoit 14 mA. Quelle est la température de l'eau ?", "°C", "θ = (i − 4) / 16 × 150.", "Au-dessus de 92 °C : l'alarme doit sonner."),
+        ("c3", "Le seuil de température", "Quel courant correspond à 92 °C ?", "mA", "La même droite.", "C'est la valeur à comparer dans le programme."),
+        ("c4", "Le seuil de pression", "Quel courant correspond à 0,8 bar ?", "mA", "i = 4 + 16 × (pression / 6).", ""),
+        ("c5", "L'alimentation 24 V", "Quel courant l'alimentation doit-elle fournir, avec 30 % de réserve ?", "A", "Additionne les six lignes du tableau, puis × 1,3.", "L'alimentation de 1 A est trop petite."),
+    ],
+    "simu": {"outil": "Schéma simu, exemple « Chaudière vapeur »", "lien": "schemas.html#exemple=chaudiere",
+        "intro": "Cet exemple ressemble à ta chaufferie : une chaudière, ses sécurités et un coffret de surveillance. Regarde-le marcher, puis fais ta propre armoire : un automate qui lit X1, X2 et les deux capteurs. Dans l'atelier, un afficheur à seuils lit chaque capteur et donne un contact à l'automate ; si le fil est coupé, il écrit « Err » et ferme ses deux contacts. Pour partir d'une eau froide, règle la pression de départ de la chaudière à 0 bar.",
+        "reglages": [], "resultats": [],
+        "essais": [
+            ("L'eau dépasse 92 °C", "Klaxon et voyant sur place, message sur le téléphone ; la chaudière n'est pas commandée par l'armoire."),
+            ("Le brûleur se met en sécurité (X2)", "Alarme « brûleur en défaut »."),
+            ("On appuie sur « arrêt du son »", "Le klaxon se tait, l'alarme reste affichée."),
+            ("Le fil d'un capteur est coupé", "« Défaut de capteur », et surtout pas « 0 °C »."),
+            ("Le courant revient après une coupure", "La surveillance repart toute seule."),
+        ]},
+    "choix": [
+        ("k1", "L'automate", "Deux capteurs 4-20 mA, une page web, un message.", ["RP-12", "RP-20", "API-A"], ""),
+        ("k2", "La température", "Une valeur à afficher, sans toucher à la sonde du brûleur.", ["NTC-10K", "THERM-S", "PT100-T"], ""),
+        ("k3", "La pression", "Entre 0 et 3 bar en marche normale ; une valeur à afficher.", ["PRSS-O", "PRES-6", "PRES-40"], ""),
+        ("k4", "L'alimentation 24 V", "Ton calcul, avec la réserve.", ["AL24-1", "AL24-2"], ""),
+        ("k5", "La liaison avec le bureau", "20 m, des murs que le Wi-Fi ne traverse pas.", ["WIFI-R", "RS232", "RJ45-25"], ""),
+        ("k6", "L'alarme sur place", "On doit pouvoir faire taire le son sans perdre l'alarme.", ["REP-1", "KLAX-24"], ""),
+        ("k7", "L'armoire", "Une salle lavée au jet tous les jours.", ["COF30-36", "ENVP-66"], ""),
+    ],
+    "attendu": [("Le disjoncteur de l'armoire", ["DJ2C6", "DJ2C10"]), ("Les bornes et le câblage de l'armoire", ["BORN"]), ("Les presse-étoupes, pour garder l'IP66", ["PE-KIT"]), ("Le repérage et le schéma", ["REPER"])],
+    "budget": (650000, "donné par M. Tefaatau, programme compris"),
+    "loin": "Une alarme qui sonne pour rien finit débranchée : c'est ce qui est arrivé au klaxon. Quel retard mets-tu avant de sonner, et pourquoi ?",
+}
+
+ETUDES["E4-2"] = {
+    "but": "Choisir de quoi remplir le silo sans surveiller, servir les éleveurs sans le brasseur, et intervenir sur la vis sans danger.",
+    "reponses": [
+        ("Le fabricant de la vis", "Moteur 4 kW, 380 V, rendement 0,85, cos φ 0,86. La vis fait 25 tours par minute et pousse 1,2 kg de drêche par tour."),
+        ("Rahiti Tefaatau", "Un brassin donne 300 kg de drêche, à 900 kg par mètre cube. Je fais trois brassins par semaine."),
+        ("Rahiti Tefaatau", "Le silo de 1,5 m³ ne doit jamais dépasser 90 %. Au bout de 48 heures, la drêche sent mauvais : je veux un message."),
+        ("Les éleveurs", "On passe le matin à 5 h 30. Il nous faut ouvrir la trappe nous-mêmes, et que ce soit noté."),
+        ("Le contrôleur du travail", "Un sectionneur cadenassable à portée de main de la vis, un carter qui arrête la vis quand on l'ouvre, un arrêt d'urgence à chaque bout. Plus personne sur l'échelle."),
+        ("Rahiti Tefaatau", "Pour le silo : 1 100 000 XPF hors taxes."),
+    ],
+    "donnees": {"titre": "Les entrées et les sorties de l'automate", "cols": ["Entrées", "Sorties"], "lignes": [
+        ["Marche, arrêt, réarmement", "Vis (contacteur)"],
+        ["Arrêt d'urgence, carter fermé", "Trappe : ouvrir"],
+        ["Niveau haut, niveau très haut", "Trappe : fermer"],
+        ["Compteur de tours de la vis", "Voyant de défaut"],
+        ["Trappe ouverte, trappe fermée", "Klaxon"],
+        ["Badge accepté", "Message (télétransmetteur)"],
+    ]},
+    "notes": ["La drêche est un grain humide et collant : ce n'est pas un liquide.", "La vis est à 15 m de son coffret : personne ne voit la vis depuis le coffret."],
+    "calculs": [
+        ("c1", "Le courant de la vis", "Quel courant appelle la vis en marche normale ?", "A", "I = P / (√3 × U × η × cos φ).", "On retrouve les 8,3 A de la plaque : c'est le réglage de la protection."),
+        ("c2", "Le volume d'un brassin", "Quel volume prend la drêche d'un brassin ?", "m³", "Volume = masse / masse volumique.", ""),
+        ("c3", "Ce que contient le silo", "Combien de brassins entiers tiennent dans le silo rempli à 90 % ?", "", "Volume utile = 1,5 × 0,9. Divise par le volume d'un brassin, et garde l'entier.", "Un peu plus d'une semaine : si les éleveurs ne viennent pas, ça déborde la semaine suivante."),
+        ("c4", "Le nombre de tours", "Combien de tours la vis fait-elle pour un brassin ?", "tours", "1,2 kg par tour.", "Un capteur compte les tours : l'automate sait ce qui est entré."),
+        ("c5", "Le temps d'un transfert", "Combien de temps dure le transfert d'un brassin ?", "min", "25 tours par minute.", "Si la vis tourne beaucoup plus longtemps, c'est qu'elle est bouchée ou vide : une alarme de plus."),
+        ("c6", "Compter les entrées", "Combien d'entrées faut-il à l'automate ?", "", "Compte chaque mot du tableau : marche, arrêt, réarmement…", "Prends toujours un peu plus que le compte juste."),
+    ],
+    "simu": {"outil": "Schéma simu, exemple « Silo à drêche »", "lien": "schemas.html#exemple=silo",
+        "intro": "Cet exemple charge une remorque avec une vis et une vanne. Ici, la remorque joue ton silo : la vis le remplit, vanne ouverte. Change le programme : nombre de tours, niveau haut, carter, badge, et une deuxième électrovanne pour la trappe. Il te faut plus de 8 entrées : prends un automate qui en a 12. Pour aller vite, essaie avec 10 tours.",
+        "reglages": [], "resultats": [],
+        "essais": [
+            ("On lance un transfert", "La vis s'arrête toute seule après un brassin (ton nombre de tours)."),
+            ("Le niveau haut est atteint avant la fin", "La vis s'arrête tout de suite ; un message part."),
+            ("On ouvre le carter de la vis", "La vis s'arrête, et ne repart pas quand on le referme."),
+            ("On appuie sur un arrêt d'urgence", "Tout s'arrête ; il faut réarmer, puis relancer."),
+            ("Un éleveur passe son badge", "La trappe s'ouvre pour le temps prévu, puis se referme."),
+        ]},
+    "choix": [
+        ("k1", "La protection de la vis", "Le courant de la vis doit être dans la plage de réglage.", ["DM-4-6", "DM-6-10", "DM-9-14"], ""),
+        ("k2", "Le contacteur de la vis", "4 kW en AC-3, trois phases.", ["CT2-25", "CT3-9", "CT3-25"], ""),
+        ("k3", "Le sectionneur près de la vis", "Cadenassable, à portée de main, dehors.", ["IS4-40N", "ISB3-20", "BP-R"], ""),
+        ("k4", "Le niveau du silo", "Un grain humide et collant. Deux niveaux : haut et très haut.", ["FLOT-1", "ELEC-3", "NIV-PAL"], ""),
+        ("k5", "Le carter", "Il doit arrêter la vis à coup sûr, même si un contact reste collé.", ["FDC", "SEC-CLE"], ""),
+        ("k6", "L'automate", "Ton compte d'entrées et de sorties.", ["RP-12", "RP-20"], ""),
+        ("k7", "L'ouverture pour les éleveurs", "Savoir qui est venu, et à quelle heure.", ["TELEC-6", "BADGE"], ""),
+        ("k8", "Les arrêts d'urgence", "Un à chaque bout, dehors.", ["BP-R", "AU-1", "AU-2"], ""),
+    ],
+    "attendu": [("La trappe motorisée", ["TRAP-M"]), ("Les messages quand c'est plein ou trop vieux", ["GSM-4"]), ("L'alimentation 24 V", ["AL24-2"]), ("Le nouveau coffret", ["ENVP-66", "ENVI-66"]), ("Les bornes et le câblage", ["BORN"]), ("Le repérage et le schéma", ["REPER"])],
+    "budget": (1100000, "donné par M. Tefaatau pour le silo"),
+    "loin": "Un silo de 3 m³ coûterait 900 000 XPF. Compare avec ta solution : laquelle règle vraiment le problème des 48 heures ?",
+}
+
+ETUDES["E4-3"] = {
+    "but": "Choisir de quoi remettre la barrière en service sans qu'elle retombe sur personne : détection, commande, accès des éleveurs, coffret.",
+    "reponses": [
+        ("Le fabricant de la barrière", "Lisse de 4 m, moteur monophasé 220 V à condensateur, 250 W absorbés, cos φ 0,80. Elle descend en 6 secondes. La mécanique est bonne, la carte électronique n'existe plus."),
+        ("Rahiti Tefaatau", "Le plus long véhicule est le camion de malt : 9 m. Il passe à 10 km/h."),
+        ("Rahiti Tefaatau", "Six salariés passent quatre fois par jour, cinq jours par semaine. Les éleveurs passent trois fois par semaine, le camion une fois par mois. On travaille 50 semaines par an."),
+        ("Les éleveurs", "On vient entre 5 h 30 et 20 h. On ne veut plus téléphoner pour entrer."),
+        ("Le contrôleur", "Trois sécurités : voir le véhicule sous la lisse, voir une personne pendant la descente, et remonter dès que la lisse touche quelque chose. Un feu clignote pendant le mouvement. En cas de coupure de courant, on la lève à la main."),
+        ("Rahiti Tefaatau", "Pour la barrière : 700 000 XPF hors taxes."),
+    ],
+    "donnees": {"titre": "La barrière et ses passages", "cols": ["Donnée", "Valeur", "Source"], "lignes": [
+        ["Lisse", "4 m ; un quart de tour en 6 s", "Fabricant"],
+        ["Moteur", "250 W absorbés, monophasé 220 V, cos φ 0,80", "Fabricant"],
+        ["Temps de réaction", "0,3 s entre la détection et l'arrêt", "Fabricant"],
+        ["Plus long véhicule", "9 m, à 10 km/h", "Brasseur"],
+        ["Un passage", "Une ouverture et une fermeture ; un aller-retour en compte deux", "—"],
+        ["Accès", "Coffret dehors, sous la pluie", "Constat V9"],
+    ]},
+    "notes": ["Aujourd'hui, la barrière se referme toute seule après 30 secondes, sans rien regarder."],
+    "calculs": [
+        ("c1", "Le courant du moteur", "Quel courant appelle le moteur ?", "A", "Monophasé : I = P / (V × cos φ). 250 W, c'est déjà la puissance absorbée.", ""),
+        ("c2", "La vitesse du bout de la lisse", "À quelle vitesse descend le bout de la lisse ?", "m/s", "Un quart de tour, c'est π/2 radian. ω = (π/2) / 6, puis v = ω × 4.", "Un mètre par seconde, avec tout le poids de la lisse derrière : ça fait mal."),
+        ("c3", "Le temps de réaction", "De combien le bout descend-il encore entre la détection et l'arrêt ?", "m", "Distance = vitesse × temps de réaction.", "La cellule doit donc être placée assez bas, et le bord sensible sert de dernière sécurité."),
+        ("c4", "Le passage du camion", "Combien de temps le camion occupe-t-il le passage, avec 1 m de marge ?", "s", "Distance = 9 + 1. Vitesse : 10 km/h = 10 / 3,6 m/s.", "S'il s'arrête sous la lisse, 30 secondes ne suffisent plus : c'est la présence qu'il faut détecter, pas le temps."),
+        ("c5", "L'usure", "Combien de passages en un an ?", "passages", "Salariés : 6 × 4 × 5 × 50. Éleveurs : 3 par semaine, aller et retour. Camion : 12 par an, aller et retour.", "Compare avec la durée de vie annoncée par les fabricants : souvent plusieurs centaines de milliers de manœuvres."),
+    ],
+    "simu": {"outil": "Schéma simu, exemple « Barrière levante »", "lien": "schemas.html#exemple=barriere",
+        "intro": "Cet exemple a déjà deux boucles, les fins de course et un GRAFCET. Ajoute la cellule, le bord sensible et le feu, puis fais les essais. Des interrupteurs peuvent jouer la cellule, le bord sensible et l'horloge.",
+        "reglages": [], "resultats": [],
+        "essais": [
+            ("Un salarié présente son badge", "La lisse se lève ; le feu clignote pendant tout le mouvement."),
+            ("La voiture reste sous la lisse", "La lisse ne descend pas tant que la voiture est là."),
+            ("Une personne passe pendant la descente", "La lisse s'arrête et remonte."),
+            ("La lisse touche un obstacle", "Elle remonte aussitôt."),
+            ("Un éleveur présente son badge à 22 h", "Refusé : la barrière reste baissée."),
+        ]},
+    "choix": [
+        ("k1", "Voir le véhicule sous la lisse", "Même s'il est arrêté, même s'il pleut.", ["DET-P", "BOUCLE"], ""),
+        ("k2", "Voir une personne pendant la descente", "4 m de passage, dehors.", ["FDC", "CELL-R"], ""),
+        ("k3", "Remonter au moindre contact", "Toute la longueur de la lisse.", ["FDC", "BORD-S"], ""),
+        ("k4", "La commande du moteur", "Deux sens, jamais les deux ensemble ; moteur monophasé.", ["CT2-25", "VAR-5K5", "INV-9"], ""),
+        ("k5", "Ce qui commande", "Entrées : haut, bas, boucle, cellule, bord, badge, bouton, arrêt d'urgence. Sorties : lever, baisser, feu.", ["REL-10", "RP-12"], ""),
+        ("k6", "L'accès des éleveurs", "Entre 5 h 30 et 20 h, sans téléphoner.", ["TELEC-6", "BADGE"], ""),
+        ("k7", "Le signal", "Prévenir pendant le mouvement, à 5 h 30 du matin.", ["KLAX-24", "FEU-24"], ""),
+        ("k8", "La protection des personnes", "Un appareil dehors, sous la pluie, en 220 V.", ["DJ2C16", "ID2-40-30A"], ""),
+    ],
+    "attendu": [("Le disjoncteur du moteur", ["DJ2C6", "DJ2C10"]), ("L'alimentation 24 V", ["AL24-1", "AL24-2"]), ("L'arrêt d'urgence", ["AU-1", "AU-2"]), ("Le nouveau coffret, étanche", ["ENVP-66", "ENVM-55", "ENVI-66"]),
+                ("Les presse-étoupes et le câblage", ["PE-KIT", "BORN"]), ("Le repérage et le schéma", ["REPER"])],
+    "budget": (700000, "donné par M. Tefaatau pour la barrière"),
+    "loin": "Compare avec une barrière neuve à 850 000 XPF, garantie deux ans, livrée en huit semaines. Que conseilles-tu au client, et pourquoi ?",
+}
+
+ETUDES["E4-4"] = {
+    "but": "Choisir un poste de lissage qui ne peut pas prendre feu : rien d'électrique dans les vapeurs, une extraction qui marche avant le chauffage, une porte surveillée.",
+    "reponses": [
+        ("Rahiti Tefaatau", "Pièces de 20 × 20 × 15 cm au plus. Un cycle de 20 minutes, trois fois par semaine. L'enceinte fait 60 litres."),
+        ("Le fournisseur de l'acétone", "Densité 0,79 : 1 mL pèse 0,79 g. Masse molaire : 58 g/mol. Limite basse d'explosivité : 2,5 %. Ébullition : 56 °C."),
+        ("Ton essai au lycée", "Il s'évapore 30 mL d'acétone par cycle. Le bain d'eau fait 5 litres ; il passe de 28 °C à 50 °C."),
+        ("Le médecin du travail", "Dans l'atelier, on ne dépasse pas 500 ppm d'acétone dans l'air, soit 0,05 %."),
+        ("Le contrôleur du travail", "Dans l'enceinte et dans la gaine d'extraction, seulement du matériel certifié pour les gaz explosifs. Le coffret électrique reste dehors, à plus d'un mètre. Le solvant se range dans une armoire prévue pour ça."),
+        ("Rahiti Tefaatau", "Pour ce poste : 1 000 000 XPF hors taxes."),
+    ],
+    "donnees": {"titre": "Ce qu'il faut pour calculer", "cols": ["Donnée", "Valeur", "Source"], "lignes": [
+        ["Acétone évaporée par cycle", "30 mL, en 20 minutes", "Essai"],
+        ["Masse d'un millilitre", "0,79 g", "Fournisseur"],
+        ["Masse d'une mole", "58 g", "Fournisseur"],
+        ["Volume d'une mole de vapeur", "24 L, à 20 °C", "Cours de physique"],
+        ["Volume de l'enceinte", "60 L", "Brasseur"],
+        ["Capacité thermique de l'eau", "4 180 J par kg et par °C", "Cours de physique"],
+    ]},
+    "notes": ["25 % de la limite basse d'explosivité, c'est la limite de sécurité habituelle : ici 0,625 %.", "Les vapeurs d'acétone sont plus lourdes que l'air : l'extraction aspire en bas."],
+    "calculs": [
+        ("c1", "La masse évaporée", "Quelle masse d'acétone s'évapore pendant un cycle ?", "g", "Volume × masse d'un millilitre.", ""),
+        ("c2", "Le volume de vapeur", "Quel volume de vapeur cela fait-il ?", "L", "Nombre de moles = masse / 58. Volume = nombre de moles × 24.", "Un petit fond de verre fait près de dix litres de gaz."),
+        ("c3", "Dans l'enceinte fermée", "Si toute la vapeur restait dans l'enceinte, quel pourcentage de l'air ferait-elle ?", "%", "Volume de vapeur / volume de l'enceinte × 100.", "Entre 2,5 % et 13 %, ça explose. Pendant le cycle, on passe forcément par cette zone : aucune étincelle n'est permise dedans."),
+        ("c4", "Le débit d'air de l'atelier", "Quel débit d'extraction garde l'atelier sous 500 ppm (0,05 %) ?", "m³/h", "Vapeur par minute = volume / 20. Débit d'air = vapeur par minute / 0,0005. Puis litres par minute → m³/h : × 60 / 1 000.", "Le ventilateur du catalogue fait 150 m³/h : il y a de la marge."),
+        ("c5", "Le chauffage", "Quelle puissance faut-il pour chauffer le bain en 15 minutes ?", "W", "P = m × c × Δθ / t, avec t en secondes.", "750 W suffisent. Et 50 °C, c'est moins que l'ébullition de l'acétone."),
+    ],
+    "simu": {"outil": "Schéma simu, exemple « Four »", "lien": "schemas.html#exemple=four",
+        "intro": "Regarde d'abord comment le régulateur tient la température dans cet exemple. Puis programme ton cycle avec un relais programmable : porte, extraction, chauffage, minuterie. Des interrupteurs jouent la porte, le débit d'air et le détecteur. Pour aller vite, compte une seconde pour une minute.",
+        "reglages": [], "resultats": [],
+        "essais": [
+            ("Départ avec la porte ouverte", "Rien ne démarre."),
+            ("Départ avec la porte fermée", "L'extraction tourne seule pendant 2 minutes, puis le bain chauffe."),
+            ("Le ventilateur s'arrête pendant le cycle", "Le chauffage se coupe tout de suite ; une alarme sonne."),
+            ("Le détecteur voit des vapeurs dans l'atelier", "Le chauffage se coupe ; l'extraction continue."),
+            ("Les 20 minutes sont finies", "L'extraction continue 5 minutes, puis la porte peut s'ouvrir."),
+        ]},
+    "choix": [
+        ("k1", "Le chauffage", "Aucune résistance ni étincelle dans les vapeurs ; jamais plus de 60 °C.", ["PLAQ-1K", "RES-IN", "BAIN-EXT"], ""),
+        ("k2", "Le ventilateur", "Il est dans les vapeurs.", ["VENT-STD", "VENT-EX"], ""),
+        ("k3", "Le détecteur", "Des vapeurs d'acétone, pas de la fumée.", ["FUMEE", "EXPLO"], ""),
+        ("k4", "Le contact de la porte", "Il touche l'intérieur de l'enceinte.", ["FDC", "CPT-EX"], ""),
+        ("k5", "Ce qui commande le cycle", "Quatre temps, des sécurités : il est dans le coffret, hors de la zone.", ["MIN-1", "RP-12"], ""),
+        ("k6", "Le rangement de l'acétone", "20 litres, aujourd'hui à côté du poste à souder.", ["ARM-BOI", "ARM-SOL"], ""),
+        ("k7", "La protection des personnes", "Un bain d'eau chauffé, une prise de courant.", ["DJ2C16", "ID2-40-30A"], ""),
+    ],
+    "attendu": [("L'alimentation 24 V", ["AL24-1", "AL24-2"]), ("L'arrêt d'urgence", ["AU-1", "AU-2"]), ("Le coffret, hors de la zone", ["COF55-36", "ENVM-55", "ENVP-66"]), ("Les bornes et le câblage", ["BORN"]), ("Le repérage et le schéma", ["REPER"])],
+    "budget": (1000000, "donné par M. Tefaatau pour le poste de lissage"),
+    "loin": "Et si on ponçait les pièces à la main ? Compare le temps de travail et le prix de l'installation : la solution la plus sûre est parfois de ne pas utiliser le produit.",
+}
+
+# =============================================================================================
+# E5 — Aquaculture Taiarapu
+# =============================================================================================
+ETUDES["E5-1"] = {
+    "but": "Choisir le variateur du surpresseur, ses protections et le démarrage automatique du secours. L'air des crevettes ne doit jamais s'arrêter.",
+    "reponses": [
+        ("La biologiste", "200 m³/h d'air suffisent pour les six bassins. Aujourd'hui, un tiers de l'air part par la vanne de décharge."),
+        ("Le fabricant du surpresseur (en anglais)", "Side channel blower: air flow is proportional to speed. At constant pressure, the power also follows the speed — not its cube. Frequency converter: 20 to 60 Hz."),
+        ("Le fabricant du variateur", "Rendement 0,96. Courant réduit de 2 % par degré au-dessus de 40 °C. Un différentiel en amont doit être de type B."),
+        ("Ton relevé", "Dans un coffret fermé du local, un variateur serait à 50 °C. Accroché au mur, près de la fenêtre ouverte : 40 °C. Du mur au moteur : 8 m."),
+        ("Tiare Faatau", "La nuit, il n'y a personne. Si un surpresseur s'arrête, l'autre doit partir tout seul, et le technicien doit le savoir."),
+        ("La facture", "Le kilowattheure revient à 40 XPF."),
+        ("Tiare Faatau", "Pour l'aération : 1 000 000 XPF hors taxes."),
+    ],
+    "donnees": {"titre": "Le surpresseur et son variateur", "cols": ["Donnée", "Valeur", "Source"], "lignes": [
+        ["Moteur", "7,5 kW, 380 V, 15,2 A, cos φ 0,86, 60 Hz", "Plaque"],
+        ["Débit à 60 Hz", "300 m³/h", "Plaque"],
+        ["Débit nécessaire", "200 m³/h", "Biologiste"],
+        ["Marche", "24 h sur 24, 365 jours par an", "Visite"],
+        ["Rendement du variateur", "0,96", "Fabricant"],
+        ["Local", "Air salé, 41 °C au plus chaud", "Constats V1 et V5"],
+    ]},
+    "notes": ["Le commercial a promis de « diviser la facture par deux ». C'est vrai pour un ventilateur ou une pompe centrifuge, où la puissance suit le cube de la vitesse. Ici, la pression reste la même : l'eau pèse toujours autant sur les diffuseurs."],
+    "calculs": [
+        ("c1", "Ce qu'il absorbe aujourd'hui", "Quelle puissance le surpresseur absorbe-t-il à pleine vitesse ?", "kW", "P = √3 × U × I × cos φ, avec le courant de la plaque.", "Plus que 7,5 kW : ça, c'est la puissance utile."),
+        ("c2", "La bonne fréquence", "Quelle fréquence donne 200 m³/h ?", "Hz", "Le débit suit la vitesse, donc la fréquence : règle de trois.", "Entre 20 et 60 Hz : permis par le fabricant."),
+        ("c3", "Avec le variateur", "Quelle puissance absorbe-t-on alors, variateur compris ?", "kW", "À pression constante, la puissance suit la vitesse. Divise ensuite par le rendement du variateur.", ""),
+        ("c4", "L'énergie économisée", "Combien d'énergie économise-t-on en un an ?", "kWh", "(Puissance avant − puissance après) × 8 760 heures.", ""),
+        ("c5", "L'argent économisé", "Combien cela fait-il en un an ?", "XPF", "× le prix du kilowattheure.", "Compare avec ton devis : en combien de temps est-il remboursé ?"),
+        ("c6", "Le commercial a-t-il raison ?", "De combien la facture d'aération baisse-t-elle ?", "%", "(Avant − après) / avant × 100.", "Une belle économie, mais pas la moitié : c'est ce qu'il faut dire à la cliente avant qu'elle signe."),
+        ("c7", "Le variateur au chaud", "Quel courant un variateur de 17 A peut-il encore donner à 50 °C ?", "A", "2 % de moins par degré au-dessus de 40 °C.", "Moins que les 15,2 A du moteur : dans un coffret fermé, il se mettrait en défaut."),
+    ],
+    "simu": {"outil": "Schéma simu, exemple « Variateur, inverseur et potentiomètre »", "lien": "schemas.html#exemple=variateur-pot",
+        "intro": "Règle le variateur comme sur le site : petite vitesse, grande vitesse, rampes de 10 s. La consigne 0-10 V va de la petite à la grande vitesse. Puis ajoute le deuxième surpresseur et sa mise en route automatique. Pour jouer la panne du variateur, ouvre son disjoncteur : son contact R1A – R1C s'ouvre.",
+        "reglages": [("r1", "Petite vitesse LSP", "Hz"), ("r2", "Grande vitesse HSP", "Hz")],
+        "resultats": [
+            ("s1", "La consigne pour 200 m³/h", "Quelle tension de consigne donne la bonne fréquence ?", "V", "La fréquence va de LSP (0 V) à HSP (10 V), en ligne droite. Tourne le potentiomètre jusqu'à lire la fréquence de ton calcul.", "Le technicien pourra ajouter de l'air au petit matin, quand l'oxygène est au plus bas."),
+            ("s2", "Au plus bas", "Potentiomètre à zéro : quelle fréquence lis-tu ?", "Hz", "C'est la petite vitesse.", "Jamais zéro : même une mauvaise manœuvre n'arrête pas l'air."),
+        ],
+        "essais": [
+            ("Le variateur se met en défaut", "Le surpresseur de secours démarre tout seul en moins de 10 s ; un message part."),
+            ("Le courant revient après une coupure", "L'aération repart toute seule."),
+            ("Un défaut d'isolement sur la pompe de remplissage", "Seule la pompe s'arrête : l'aération continue."),
+        ]},
+    "choix": [
+        ("k1", "Le variateur", "Courant du moteur, réseau 60 Hz, et l'endroit où il sera posé.", ["VAR-5K5", "VAR-7K5M", "VAR-7K5", "VAR-7K5-66"], ""),
+        ("k2", "Le différentiel en amont", "Ce que demande le fabricant du variateur. L'air ne doit pas s'arrêter pour rien.", ["ID4-40-30AC", "ID4-40-300A", "ID4-40-300B"], ""),
+        ("k3", "Le câble du variateur au moteur", "Un variateur envoie des parasites : le câble doit les garder pour lui. 8 m, plus les raccordements.", ["CAB-4G25", "BLI-4G4"], "m"),
+        ("k4", "Ce qui démarre le secours", "Tout seul, la nuit, quand le premier s'arrête.", ["BP-R", "HW-2", "RP-12"], ""),
+        ("k5", "La protection du secours S2", "Même moteur : 15,2 A, démarrage direct.", ["DM-9-14", "DM-13-18"], ""),
+        ("k6", "Le contacteur du secours S2", "15,2 A en AC-3.", ["CT3-12", "CT3-25"], ""),
+        ("k7", "L'alerte", "Personne la nuit ; le technicien habite à 2 km.", ["REP-1", "GSM-4"], ""),
+        ("k8", "Le nouveau coffret", "Embruns : l'ancien, en métal, est rongé.", ["ENVM-55", "COF30-72", "ENVP-66"], ""),
+    ],
+    "attendu": [("Le disjoncteur en amont du variateur", ["DJ3C20", "DJ3D20", "DJ3C25", "DJ3D25"]), ("La lecture des sondes de température du moteur (PTC)", ["PTC-R"]), ("L'alimentation 24 V", ["AL24-1", "AL24-2"]),
+                ("Les presse-étoupes et le câblage", ["PE-KIT", "BORN"]), ("Le repérage et le schéma", ["REPER"])],
+    "budget": (1000000, "donné par Mme Faatau pour l'aération"),
+    "loin": "L'oxygène est au plus bas à 6 h. Compare deux solutions : 40 Hz tout le temps, ou 45 Hz la nuit et 35 Hz le jour.",
+}
+
+ETUDES["E5-2"] = {
+    "but": "Choisir de quoi faire pomper exactement le bon volume, sans surveillance : la pompe s'arrête seule, et ne tourne jamais à sec.",
+    "reponses": [
+        ("La plaque et le catalogue de la pompe", "4 kW, 380 V, rendement 0,84, cos φ 0,86. Au démarrage, 6,5 fois son courant. Débit : 30 m³/h."),
+        ("Le fabricant du compteur", "Une impulsion tous les 100 litres. Contact sec, 24 V."),
+        ("Tiare Faatau", "Le technicien choisit le bassin et le volume, entre 40 et 80 m³, puis il s'en va. Un jour normal, c'est 60 m³. Il y a six bassins."),
+        ("L'électricien du site", "À l'origine du départ : 4 kA au plus. Prise de terre refaite et mesurée : 30 Ω."),
+        ("Le plan du nouveau trajet", "60 m, dans un fourreau enterré à faire, sol à 25 °C : plus jamais de câble dans l'herbe."),
+        ("Tiare Faatau", "La pompe ne doit plus jamais faire couper l'aération. Et je veux un message s'il y a un problème."),
+        ("Tiare Faatau", "Pour la pompe : 950 000 XPF hors taxes."),
+    ],
+    "donnees": {"titre": "La pompe et son compteur", "cols": ["Donnée", "Valeur", "Source"], "lignes": [
+        ["Pompe", "4 kW, 380 V, rendement 0,84, cos φ 0,86", "Plaque, catalogue"],
+        ["Débit", "30 m³/h", "Catalogue"],
+        ["Compteur", "1 impulsion pour 100 L", "Fabricant"],
+        ["Volume d'un jour normal", "60 m³", "Responsable"],
+        ["Câble neuf", "60 m, fourreau enterré, sol à 25 °C", "Plan"],
+        ["Lieu", "Au bord du lagon", "Visite"],
+    ]},
+    "notes": ["La crépine est la grille au bout du tuyau, dans l'eau. Bouchée, la pompe tourne à sec et chauffe : c'est déjà arrivé."],
+    "calculs": [
+        ("c1", "Le courant de la pompe", "Quel courant appelle la pompe en marche normale ?", "A", "I = P / (√3 × U × η × cos φ).", "On retrouve la plaque : 8,4 A."),
+        ("c2", "Le démarrage", "Quel courant appelle-t-elle au démarrage ?", "A", "6,5 fois son courant.", "Un disjoncteur-moteur laisse passer ce courant quelques secondes."),
+        ("c3", "Le nombre d'impulsions", "Combien d'impulsions le compteur envoie-t-il pour 60 m³ ?", "impulsions", "1 m³ = 1 000 L ; une impulsion tous les 100 L.", "C'est la valeur à régler. Le technicien n'aura plus à revenir."),
+        ("c4", "La durée", "Combien de temps dure le remplissage ?", "h", "Temps = volume / débit.", ""),
+        ("c5", "Entre deux impulsions", "Combien de secondes entre deux impulsions, quand tout va bien ?", "s", "30 m³/h = 30 000 L en 3 600 s. Combien de temps pour 100 L ?", "Pas d'impulsion pendant 30 s alors que la pompe tourne : l'eau n'arrive plus, on arrête."),
+    ],
+    "simu": dict(BT, intro="Un seul départ, sans câble d'arrivée : la pompe. Récepteur « Moteur », 4 kW, courbe D, câble enterré dans un fourreau.",
+        reglages=R_BT + [("r5", "Longueur du câble", "m"), ("r6", "Rendement du moteur", ""), ("r7", "Température du sol", "°C")],
+        resultats=[
+            ("s1", "La section", "Quelle section l'outil propose-t-il ?", "mm²", "Section : « Calculée ».", "1,5 mm² suffirait pour le courant."),
+            ("s2", "La chute de tension", "Quelle est la chute de tension ?", "%", "La ligne du départ.", "La limite est de 5 %."),
+            ("s3", "Avec 1,5 mm²", "Force 1,5 mm² (existant). Quel est le plus petit courant de court-circuit au bout ?", "A", "Ik min au bout, en ampères.", "Le seuil magnétique est de 200 A : l'outil met une croix. Voilà pourquoi il propose 2,5 mm²."),
+        ],
+        suite=("Schéma simu, exemple « Injection automatique »", "schemas.html#exemple=injection", "Garde son compteur d'eau (une impulsion tous les 100 litres) et commande ta pompe avec un automate. C'est toi qui règles le débit d'eau : 0 quand la crépine est bouchée. Pour aller vite, compte 10 impulsions, à 200 m³/h."),
+        essais=[
+            ("On règle le volume, puis marche", "La pompe démarre et s'arrête toute seule au bon nombre d'impulsions."),
+            ("La crépine se bouche", "Après 30 s sans impulsion, la pompe s'arrête ; un message part."),
+            ("Le flotteur du bassin monte", "La pompe s'arrête, même si le volume n'est pas atteint."),
+            ("Coupure de courant au milieu", "Au retour, la pompe ne repart pas seule. Note aussi ce que devient le compte."),
+        ]),
+    "choix": [
+        ("k1", "La protection de la pompe", "Son courant doit être dans la plage de réglage.", ["DM-4-6", "DM-6-10", "DM-9-14"], ""),
+        ("k2", "Le contacteur", "4 kW en AC-3, trois phases.", ["CT2-25", "CT3-9", "CT3-12"], ""),
+        ("k3", "Ce qui arrête au bon volume", "Le compteur envoie des impulsions.", ["HW-2", "CPT-H", "CPT-P"], ""),
+        ("k4", "La marche à sec", "Une pompe qui tourne sans eau travaille moins : son cos φ baisse.", ["REL-10", "PTC-R", "MANQ-I"], ""),
+        ("k5", "Le débordement", "Un par bassin, dans l'eau.", ["NIV-PAL", "FLOT-1"], ""),
+        ("k6", "Le câble", "Le résultat de ta simulation ; 60 m, plus les raccordements.", ["SOUP-4G25", "CAB-4G25", "CAB-4G10"], "m"),
+        ("k7", "Le différentiel de la pompe", "Il lui est réservé : l'aération ne doit plus couper avec elle.", ["ID4-40-30AC", "ID4-40-300A"], ""),
+        ("k8", "Le coffret", "Au bord du lagon.", ["COF30-36", "ENVM-55", "ENVP-66"], ""),
+    ],
+    "attendu": [("Le fourreau et sa tranchée", ["TPC-63"]), ("Les messages", ["GSM-4"]), ("L'alimentation 24 V", ["AL24-1", "AL24-2"]), ("L'arrêt d'urgence", ["AU-1", "AU-2"]), ("Les presse-étoupes et le câblage", ["PE-KIT", "BORN"]), ("Le repérage et le schéma", ["REPER"])],
+    "budget": (950000, "donné par Mme Faatau pour la pompe"),
+    "loin": "Et si l'automate choisissait aussi le bassin, avec six vannes électriques à 45 000 XPF ? Compare ce que gagne le technicien et ce que ça coûte.",
+}
