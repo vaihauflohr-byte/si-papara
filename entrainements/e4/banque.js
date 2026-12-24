@@ -410,8 +410,10 @@ function courbe(o) {
   const Y = (v) => H - mb - (v - o.y.min) / (o.y.max - o.y.min) * (H - mt - mb);
   const cl = (v, a, b) => Math.max(a, Math.min(b, v));
   let s = o.titre ? T(6, 16, o.titre, "v-cap") : "";
-  const nx = Math.round((o.x.max - o.x.min) / o.x.pas), ny = Math.round((o.y.max - o.y.min) / o.y.pas);
-  for (let i = 0; i <= nx; i++) { const v = o.x.min + i * o.x.pas; s += Ln(X(v), Y(o.y.min), X(v), Y(o.y.max), "v-grid") + T(X(v), H - mb + 16, nf(v, o.x.d ?? 2), "v-sm", "middle"); }
+  /* graduations : jamais au-delà de l'axe (échelle qui ne tombe pas juste), un nombre sur deux quand ils se toucheraient, et le dernier reste dans le cadre */
+  const nx = Math.floor((o.x.max - o.x.min) / o.x.pas + 0.02), ny = Math.floor((o.y.max - o.y.min) / o.y.pas + 0.02);
+  const gx = Array.from({ length: nx + 1 }, (_, i) => nf(o.x.min + i * o.x.pas, o.x.d ?? 2)), lg = Math.max(...gx.map((g) => g.length)) * 6.4, saut = Math.max(1, Math.ceil((lg + 3) / (X(o.x.min + o.x.pas) - X(o.x.min))));
+  for (let i = 0; i <= nx; i++) { const x = X(o.x.min + i * o.x.pas), bord = x + gx[i].length * 3.2 > W - 1; s += Ln(x, Y(o.y.min), x, Y(o.y.max), "v-grid") + (i % saut ? "" : T(bord ? W - 1 : x, H - mb + 16, gx[i], "v-sm", bord ? "end" : "middle")); }
   for (let i = 0; i <= ny; i++) { const v = o.y.min + i * o.y.pas; s += Ln(X(o.x.min), Y(v), X(o.x.max), Y(v), "v-grid") + T(ml - 6, Y(v) + 4, nf(v, o.y.d ?? 2), "v-sm", "end"); }
   s += Ln(X(o.x.min), Y(o.y.min), X(o.x.max), Y(o.y.min), "v-axe") + Ln(X(o.x.min), Y(o.y.min), X(o.x.min), Y(o.y.max), "v-axe");
   s += T((ml + W - mr) / 2, H - 8, o.x.titre || "", "v-cap", "middle") + Tv(13, (mt + H - mb) / 2, o.y.titre || "", "v-cap");
@@ -543,7 +545,7 @@ function figSLT(o) {
   /* masse et récepteur */
   c += Rc(xm, yM0, W - 3 - xm, yM1 - yM0, "v-dash", 4) + Rc(xr, yL[0] - 8, W - 8 - xr, yN - yL[0] + 16, "v-box", 3);
   if (o.recep) {
-    const lr = [...couper(o.recep.titre, 13).map((t) => [t, "v-smb"]), ...(o.recep.lignes || []).flatMap((l) => couper(l, 14)).map((t) => [t, "v-sm"])];
+    const lr = [...couper(o.recep.titre.replace("Déshumidificateur", "Déshumidi- ficateur"), 13).map((t) => [t, "v-smb"]), ...(o.recep.lignes || []).flatMap((l) => couper(l, 14)).map((t) => [t, "v-sm"])];
     lr.slice(0, 4).forEach(([t, cl], i) => (c += T(xr + 6, yL[0] + 7 + 14 * i, t, cl)));
   }
   if (s === "TN-S") c += Ci(xe, yPE, 2.6, "v-pt") + Ln(xe, yPE, xm, yPE) + Ci(xm, yPE, 2.6, "v-pt") + T(xl + 6, yPE - 3, "PE", "v-cap");
@@ -605,7 +607,7 @@ function figSelect(o) {
     x: { min: 100, max: 10000, titre: "Courant I (A)", graduations: [100, 200, 500, 1000, 2000, 5000, 10000] },
     y: { min: 10, max: 1000, titre: "Temps de réponse t (ms)", graduations: [10, 20, 50, 100, 200, 500, 1000] },
     series: [{ pts: [[o.Ib, 1000], [o.Ib, o.tb], [10000, o.tb]], cls: "v-curve" }, { pts: [[o.Ia, 1000], [o.Ia, o.ta], [10000, o.ta]], cls: "v-curve2" }],
-    textes: [{ x: o.Ib, y: 700, dx: -5, a: "end", t: `QC · ${nf(o.Ib)} A` }, { x: o.Ia, y: 700, dx: 5, t: `QG · ${nf(o.Ia)} A` },
+    textes: [...(o.Ib < 320 ? [{ x: o.Ib, y: 700, dx: 5, t: "QC" }, { x: o.Ib, y: 700, dx: 5, dy: 14, t: `${nf(o.Ib)} A` }] : [{ x: o.Ib, y: 700, dx: -5, a: "end", t: `QC · ${nf(o.Ib)} A` }]), { x: o.Ia, y: 700, dx: 5, t: `QG · ${nf(o.Ia)} A` },
       { x: 10000, y: o.tb, dx: -4, dy: 15, a: "end", t: `${o.tb} ms` }, { x: 10000, y: o.ta, dx: -4, dy: -6, a: "end", t: `${o.ta} ms` }],
     alt: `Courbes de déclenchement simplifiées, temps constant au-delà du seuil : QC (aval) seuil ${nf(o.Ib)} A, temps de réponse ${o.tb} ms ; QG (amont) seuil ${nf(o.Ia)} A, temps de réponse ${o.ta} ms.` });
   return empiler([sch, cb], 4);
@@ -1634,7 +1636,7 @@ function graphe(o) {
   const X = (v) => ml + (v - o.x.min) / (o.x.max - o.x.min) * (W - ml - mr);
   const Y = (v) => yb - (v - o.y.min) / (o.y.max - o.y.min) * hp;
   let s = o.titre ? T(6, 16, o.titre, "v-cap") : "";
-  const nx = Math.round((o.x.max - o.x.min) / o.x.pas), ny = Math.round((o.y.max - o.y.min) / o.y.pas);
+  const nx = Math.floor((o.x.max - o.x.min) / o.x.pas + 0.02), ny = Math.floor((o.y.max - o.y.min) / o.y.pas + 0.02);
   for (let i = 0; i <= nx; i++) { const v = o.x.min + i * o.x.pas; s += Ln(X(v), Y(o.y.min), X(v), Y(o.y.max), "v-grid") + T(X(v), yb + 16, nf(v, 2), "v-sm", "middle"); }
   for (let i = 0; i <= ny; i++) { const v = o.y.min + i * o.y.pas; s += Ln(X(o.x.min), Y(v), X(o.x.max), Y(v), "v-grid") + T(ml - 6, Y(v) + 4, nf(v, 2), "v-sm", "end"); }
   s += Ln(X(o.x.min), yb, X(o.x.max), yb, "v-axe") + Ln(X(o.x.min), yb, X(o.x.min), Y(o.y.max), "v-axe");
@@ -2089,7 +2091,7 @@ const n1 = [
     const ctx = "Extrait du bordereau de main-d'œuvre d'un chantier de compteurs communicants.";
     return [
       { ctx, fig, q: "Calculer le coût HT de la main-d'œuvre de ce chantier.", type: "num", ans: HT, tolR: 0.005, unit: "€", ou: "Bordereau : temps de chaque tâche (par compteur ou au total) et son taux horaire. La fourniture des compteurs n'est pas de la main-d'œuvre.",
-        expl: `Tâches à ${cp} €/h : ${n} × 0,5 + ${bus} = ${nf(Hp, 2)} h × ${cp} € = ${nf(Hp * cp)} €. Tâches à ${cm} €/h : ${n} × 0,25 + ${logi} = ${nf(Hm, 2)} h × ${cm} € = ${nf(Hm * cm)} €. ${R(`Total HT = ${nf(HT)} €`)} (la fourniture des compteurs n'est pas de la main-d'œuvre).` },
+        expl: `Tâches à ${cp} €/h : ${n} × 0,5 + ${bus} = ${nf(Hp, 2)} h, soit ${nf(Hp, 2)} × ${cp} = ${nf(Hp * cp)} €. Tâches à ${cm} €/h : ${n} × 0,25 + ${logi} = ${nf(Hm, 2)} h, soit ${nf(Hm, 2)} × ${cm} = ${nf(Hm * cm)} €. ${R(`Total HT = ${nf(HT)} €`)} (la fourniture des compteurs n'est pas de la main-d'œuvre).` },
       { ctx, fig, rappel: `Résultat précédent : coût HT de la main-d'œuvre = ${nf(HT)} €.`, q: "Calculer le coût TTC de la main-d'œuvre.", type: "num", ans: TTC, tolR: 0.005, unit: "€", ou: "Taux de TVA sous le bordereau.",
         expl: `TTC = ${nf(HT)} × 1,2 = ${R(`${nf(TTC)} €`)}.` }
     ]; },
@@ -4254,7 +4256,7 @@ function figTension(Tt, tt, Dp) {
   s += fleche(cx - 4, yh, cx - 76, yh, "v-curve2", "v-dot") + T(cx - 40, yh - 8, `T = ${nf(Tt)} kN`, "v-smb", "middle")
     + fleche(cx - 4, yb, cx - 76, yb, "v-curve2", "v-dot") + T(cx - 40, yb + 18, `t = ${nf(tt)} kN`, "v-smb", "middle")
     + fleche(124, cy - 22, 184, cy - 22, "v-curve2", "v-dot") + T(154, cy - 29, "F (vérin)", "v-smb", "middle")
-    + T(392, cy + 4, "chariot", "v-cap", "end");
+    + T(392, cy + 32, "chariot", "v-cap", "end");
   return figure(400, yb + 28, s, `DTEC · Gare de retour : poulie de tension vue de dessus (diamètre ${nf(Dp, 1)} m), montée sur un chariot. Les deux brins du câble, parallèles, tirent la poulie vers la ligne : T = ${nf(Tt)} kN et t = ${nf(tt)} kN. Le vérin, ancré au bâti, pousse le chariot en sens opposé avec la force F.`);
 }
 /* dérouleur : schéma-blocs de la chaîne, bobine (pleine et vide), bande */

@@ -257,14 +257,14 @@ function gen3() {
     q({ ref: "A.1", nid: "mecanique", lv: 1, fig: f2, ctx: ctxA, q: "Calculer la force exercée sur le câble pendant la montée à pleine charge (vitesse constante).", type: "num", ans: v.F, unit: "N", tolR: 0.01,
       ou: "La masse de la cabine et la charge utile.", expl: `m = ${nf(v.mc)} + ${nf(v.mch)} = ${nf(v.m)} kg ; ${F("F = m × g")} = ${nf(v.m)} × 9,81 = ${R(`${n3(v.F)} N`)}.` }),
     q({ ref: "A.2", nid: "mecanique", lv: 1, fig: f2, rappel: `On prendra F = ${n3(v.F)} N.`, q: "Calculer le couple exercé par le câble sur le tambour.", type: "num", ans: v.Ct, unit: "N·m", tolR: 0.01,
-      ou: "Le diamètre du tambour.", expl: `${F("C = F × D / 2")} = ${n3(v.F)} × ${FRAC(nf(v.D, 1), "2")} = ${R(`${n3(v.Ct)} N·m`)}.` }),
+      ou: "Le diamètre du tambour.", expl: `${F("C = F × D / 2")} = ${n3(v.F)} × ${FRAC(nf(v.D, 2), "2")} = ${R(`${n3(v.Ct)} N·m`)}.` }),
     q({ ref: "A.3", nid: "mecanique", lv: 2, fig: f2, rappel: `On prendra C = ${n3(v.Ct)} N·m au tambour.`, q: "Calculer le couple résistant ramené sur l'arbre du moteur.", type: "num", ans: v.Cr, unit: "N·m", tolR: 0.015,
       ou: "Le rapport et le rendement du réducteur.", expl: `${F(`C<sub>r</sub> = ${FRAC("C", "r × η")}`)} = ${FRAC(n3(v.Ct), `${nf(v.r, 1)} × ${nd(v.eta, 2)}`)} = ${R(`${n3(v.Cr)} N·m`)}.` }),
     /* ---------- B · le point de fonctionnement ---------- */
     q({ ref: "B.1", nid: "moteurs", lv: 3, fig: f3, rappel: `On prendra C<sub>r</sub> = ${n3(v.Cr)} N·m.`, q: "Déterminer la vitesse du moteur à pleine charge (point de fonctionnement à 50 Hz).", type: "num", ans: v.nop, unit: "tr/min", tolR: 0.003,
       ou: "Les points A et N de la caractéristique ; la relation du point de fonctionnement.", expl: `${F(`n = n<sub>s</sub> − (n<sub>s</sub> − n<sub>n</sub>) × ${FRAC("C<sub>r</sub>", "C<sub>n</sub>")}`)} = 1 500 − ${v.ns - v.nN} × ${FRAC(n3(v.Cr), nf(s3(v.Cn), 1))} = ${R(`${nf(v.nop, 1)} tr/min`)}.` }),
     q({ ref: "B.2", nid: "mecanique", lv: 2, fig: f2, rappel: `On prendra n = ${n3(v.nop)} tr/min.`, q: "Calculer la vitesse de montée de la cabine.", type: "num", ans: v.v, unit: "m/s", tolR: 0.015,
-      ou: "Le rapport du réducteur et le diamètre du tambour.", expl: `Tambour : ${FRAC(n3(v.nop), nf(v.r, 1))} = ${n3(s3(v.nop) / v.r)} tr/min ; ${F(`v = ${FRAC("π × D × N", "60")}`)} = ${FRAC(`π × ${nf(v.D, 1)} × ${n3(s3(v.nop) / v.r)}`, "60")} = ${R(`${n3(v.v)} m/s`)}.` }),
+      ou: "Le rapport du réducteur et le diamètre du tambour.", expl: `Tambour : ${FRAC(n3(v.nop), nf(v.r, 1))} = ${n3(s3(v.nop) / v.r)} tr/min ; ${F(`v = ${FRAC("π × D × N", "60")}`)} = ${FRAC(`π × ${nf(v.D, 2)} × ${n3(s3(v.nop) / v.r)}`, "60")} = ${R(`${n3(v.v)} m/s`)}.` }),
     q({ ref: "B.3", nid: "mecanique", lv: 1, fig: f2, rappel: `On prendra F = ${n3(v.F)} N et v = ${n3(v.v)} m/s.`, q: "Calculer la puissance utile de levage, en kW.", type: "num", ans: v.P, unit: "kW", tolR: 0.015,
       ou: "P = F × v.", expl: `${F("P = F × v")} = ${n3(v.F)} × ${n3(v.v)} = ${R(`${n3(v.P)} kW`)}.` }),
     /* ---------- C · le démarrage ---------- */

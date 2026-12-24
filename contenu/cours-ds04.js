@@ -48,7 +48,7 @@ window.SIP = window.SIP || {};
     <polygon points="50,170 140,70 300,70 390,170" fill="var(--accent)" opacity=".14"/>
     <polyline points="50,170 140,70 300,70 390,170" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linejoin="round"/>
     ${L(140, 170, 140, 70, DASH)}${L(50, 70, 140, 70, DASH)}
-    ${AR(62, 150, 105, 102, "var(--warn)")}${T(112, 150, "pente = a", ' font-size="13" font-weight="700" fill="var(--warn)"')}
+    ${AR(62, 150, 105, 102, "var(--warn)")}${T(148, 161, "pente = a", ' font-size="13" font-weight="700" fill="var(--warn)"')}
     ${T(220, 120, "aire = distance", ' text-anchor="middle" font-size="14" font-weight="700" fill="var(--accent)"')}
     ${T(220, 138, "parcourue", ' text-anchor="middle" font-size="12" fill="var(--accent)"')}
     ${T(405, 112, "pente négative :", ' text-anchor="middle"' + G3)}${T(405, 125, "freinage, a &lt; 0", ' text-anchor="middle"' + G3)}
@@ -72,7 +72,7 @@ window.SIP = window.SIP || {};
     <circle cx="150" cy="96" r="54" fill="var(--paper,#fff)" stroke="currentColor" stroke-width="2"/><circle cx="150" cy="96" r="4" fill="currentColor"/>
     ${L(150, 96, 188, 58, ' stroke-width="1.2"')}${T(156, 66, "R", ' font-size="14" font-style="italic" font-weight="600"')}
     ${ARC(150, 96, 66, 150, 30)}${T(150, 22, "ω", ' text-anchor="middle" font-size="16" font-weight="700" fill="var(--accent)"')}
-    ${AR(150, 96, 250, 96, "var(--warn)")}${T(212, 86, "v = R·ω", ' text-anchor="middle" font-size="14" font-weight="700" fill="var(--warn)"')}
+    ${AR(150, 96, 250, 96, "var(--warn)")}${T(212, 86, "v = R·ω", ' font-size="14" font-weight="700" fill="var(--warn)"')}
     <circle cx="150" cy="150" r="4" fill="var(--good)"/>${T(150, 170, "point de contact : vitesse nulle (pas de glissement)", ' text-anchor="middle" font-size="11" fill="var(--good)"')}
     ${T(360, 40, "un tour de roue", ' text-anchor="middle" font-size="12" font-weight="600"')}${T(360, 56, "= la roue avance de π·D", ' text-anchor="middle" font-size="12"')}
     ${T(360, 80, "ω en rad/s, R en m", ' text-anchor="middle"' + G3)}${T(360, 94, "→ v en m/s", ' text-anchor="middle"' + G3)}`,
@@ -132,8 +132,8 @@ window.SIP = window.SIP || {};
     <path d="M40 200 L400 200 L400 80 Z" fill="currentColor" opacity=".08"/>${L(40, 200, 400, 80, ' stroke-width="2"')}${L(40, 200, 400, 200, ' stroke-width="1.2"')}
     ${ARC(40, 200, 60, 0, 18.4, "var(--ink-3)")}${T(112, 192, "θ", ' font-size="14" font-style="italic"')}
     <g transform="translate(213 119) rotate(-18.4)"><rect x="-40" y="-12" width="80" height="24" rx="3" fill="currentColor" opacity=".2"/><rect x="-40" y="-12" width="80" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/></g>
-    <circle cx="213" cy="119" r="3" fill="currentColor"/>${T(222, 116, "G", ' font-weight="600" font-size="12"')}
-    ${AR(213, 119, 213, 205, "var(--warn)")}${T(221, 204, "P", ' font-size="15" font-weight="700" fill="var(--warn)"')}
+    <circle cx="213" cy="119" r="3" fill="currentColor"/>${T(217, 98, "G", ' font-weight="600" font-size="12"')}
+    ${AR(213, 119, 213, 205, "var(--warn)")}${T(219, 219, "P", ' font-size="15" font-weight="700" fill="var(--warn)"')}
     ${AR(213, 119, 167, 134)}${T(160, 152, "P·sin θ", ' text-anchor="end" font-size="12" font-weight="700" fill="var(--accent)"')}
     ${AR(213, 119, 190, 51, "var(--good)")}${T(176, 48, "R", ' text-anchor="end" font-size="15" font-weight="700" fill="var(--good)"')}
     ${AR(213, 119, 300, 90, "var(--accent)")}${T(244, 72, "F motrice", ' font-size="12" font-weight="700" fill="var(--accent)"')}
@@ -249,7 +249,7 @@ window.SIP = window.SIP || {};
     <polyline points="50,170 70,60 370,60 410,170" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linejoin="round"/>
     ${L(50, 60, 70, 60, DASH)}${L(70, 60, 70, 170, DASH)}${L(370, 60, 370, 170, DASH)}
     ${T(44, 64, "55", ' text-anchor="end" font-size="12"')}${TM(50, 186, "0")}${TM(70, 186, "10")}${TM(370, 186, "160")}${TM(410, 186, "180")}
-    ${TM(58, 40, "①", ACC)}${TM(220, 50, "②", ACC)}${TM(396, 40, "③", ACC)}`,
+    ${TM(61, 45, "①", ACC)}${TM(220, 50, "②", ACC)}${TM(396, 40, "③", ACC)}`,
     "Vitesse de la rame de métro : elle monte en ligne droite de 0 à 10 s, reste à 55 km/h jusqu'à 160 s, puis descend en ligne droite jusqu'à 0 à 180 s"));
   const figQDrone = figQ(svg(460, 120, `
     <g stroke="currentColor" stroke-width="1.6"><rect x="46" y="44" width="34" height="12" rx="3" fill="currentColor" fill-opacity=".2"/><line x1="36" y1="38" x2="58" y2="38"/><line x1="68" y1="38" x2="90" y2="38"/><line x1="47" y1="38" x2="52" y2="44"/><line x1="79" y1="38" x2="74" y2="44"/></g>
@@ -299,7 +299,7 @@ window.SIP = window.SIP || {};
   const figQRobotF = forcesH({ m: "1,0 kg", F: "F = 3,5 N", f: "f = 0,5 N", note: "a = ? Et avec 2,0 kg de masse, même F ?", alt: "Le robot de 1,0 kg reçoit une force motrice de 3,5 N vers l'avant et des résistances de 0,5 N vers l'arrière" });
   const figQPente8 = figQ(svg(460, 232, `
     ${L(60, 190, 436, 190, DASH)}${T(378, 182, "θ = 8°", ' font-size="12"')}
-    <g transform="rotate(-8 60 190)">${sol(60, 430, 190)}${veh(190, 190, 104, 42)}${TM(242, 168, "180 kg", GRAS)}
+    <g transform="rotate(-8 60 190)">${sol(60, 430, 190)}${veh(190, 190, 104, 42)}${TM(242, 154, "180 kg", GRAS)}
       ${AR(294, 162, 384, 162)}${TM(344, 150, "F = 400 N", ACC)}${AR(190, 162, 112, 162, "var(--warn)")}${TM(128, 150, "f = 60 N", ORA)}</g>
     ${AR(234, 140, 234, 208, "currentColor", 2)}${T(242, 222, "P = m·g", ' font-size="12" font-weight="600"')}`,
     "Un scooter de 180 kg monte une pente de 8° : force motrice de 400 N vers le haut de la pente, résistances de 60 N vers le bas, poids vertical"));

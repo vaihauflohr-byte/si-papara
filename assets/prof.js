@@ -1133,7 +1133,7 @@
         <div class="carte"><span class="discret">Fiches en cours / ancrées</span><b>${s.actives} / ${s.ancrees}</b></div>
         <div class="carte"><span class="discret">Révisions hebdo (4 sem.)</span><b>${s.hebdo4} / 4</b></div>
       </div>
-      <div class="grille" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+      <div class="grille" style="grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))">
         <div class="carte"><h3>Lecture des fiches — 60 derniers jours</h3><div class="cal">${cal}</div></div>
         <div class="carte"><h3>Points faibles (erreurs par fiche)</h3>${top.length ? `<ul>${top.map(([f, n]) => `<li>${esc((SIP.FICHES[f] || { titre: f }).titre)} — <b>${n}</b> erreur${n > 1 ? "s" : ""}</li>`).join("")}</ul>` : `<p class="discret">Rien de notable.</p>`}</div>
       </div>
@@ -1195,7 +1195,7 @@
   }
   function vueEleves() {
     const liste = elevesFiltres(), inconnus = liste.filter((e) => !codeConnu(e)), base = colonneCode();
-    cadre(`<div class="grille" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+    cadre(`<div class="grille" style="grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))">
       <div class="carte no-print"><h3>Ajouter des élèves</h3>
         <label for="nv">Classe</label><select id="nv">${espace.classes.map((id) => SIP.niveau(id)).filter(Boolean).map((n) => `<option value="${n.id}" ${n.id === niveau ? "selected" : ""}>${esc(n.nom)}</option>`).join("")}</select>
         <label for="noms">Identifiants — un par ligne</label>

@@ -59,12 +59,12 @@ window.SIP = window.SIP || {};
     if (o.cable) { s += seg(2.4, 0.3, 3.35, 0.3, ' stroke-width="1.6"'); if (o.cableTexte) s += small(Q(2.75, 0.3)[0] + 6, Q(2.75, 0.3)[1] - 10, "câble → treuil"); }
     if (o.frein) s += seg(2.4, 0.3, 2.72, 0.32, ' stroke-width="1.6"') + seg(2.78, 0.3, 2.84, 0.42, ' stroke-width="1.6"') + small(Q(2.6, 0.55)[0], Q(2.6, 0.55)[1], "câble rompu");
     if (o.cercleB) s += `<circle cx="${f(B[0])}" cy="${f(B[1])}" r="14" fill="none" stroke="var(--warn)" stroke-width="2"/>`;
-    s += dot(f(B[0]), f(B[1])) + T(B[0] - 28, B[1] + 2, "B", ` font-weight="700"${o.cercleB ? ' fill="var(--warn)"' : ""}`) + dot(f(A[0]), f(A[1])) + T(A[0] + 8, A[1] + 8, "A", ' font-weight="700"');
+    s += dot(f(B[0]), f(B[1])) + T(B[0] - 28, B[1] + 2, "B", ` font-weight="700"${o.cercleB ? ' fill="var(--warn)"' : ""}`) + dot(f(A[0]), f(A[1])) + T(A[0] + 15, A[1] - 6, "A", ' font-weight="700"');
     s += gsym(f(G[0]), f(G[1])) + T(G[0] + 10, G[1] - 8, "G", ' font-weight="700"');
     if (o.cable) s += dot(f(Cc[0]), f(Cc[1])) + T(Cc[0] + 5, Cc[1] - 7, "C", ' font-weight="700"');
     if (o.forces) {
-      s += AR(+f(G[0]), +f(G[1]), +f(G[0]), +f(G[1]) + 62, "var(--warn)") + lab(G[0] + 8, G[1] + 60, "P", "var(--warn)");
-      if (o.cable) s += fl(2.4, 0.3, 3.3, 0.3) + lab(Q(3.0, 0.3)[0] - 4, Q(3.0, 0.3)[1] - 10, "T");
+      s += AR(+f(G[0]), +f(G[1]), +f(G[0]), +f(G[1]) + 62, "var(--warn)") + lab(G[0] + (o.cotes ? 15 : 8), G[1] + (o.cotes ? 62 : 60), "P", "var(--warn)");   // après le trait de cote
+      if (o.cable) { const t = Q(o.frontiere ? 2.82 : 3.0, 0.3); s += fl(2.4, 0.3, 3.3, 0.3) + lab(t[0] - 4, t[1] - 10, "T"); }
       const hb = o.frein ? 1.0 : 0.75;
       s += fl(0, 0, 0, hb, "var(--good)") + lab(Q(0, hb)[0] - 28, Q(0, hb)[1] + 2, "N", "var(--good)") + T(Q(0, hb)[0] - 16, Q(0, hb)[1] + 8, "B", ' font-size="11" font-weight="700" fill="var(--good)"');
       s += fl(2, 0, 2, 0.75, "var(--good)") + lab(Q(2, 0.75)[0] + 8, Q(2, 0.75)[1] + 2, "N", "var(--good)") + T(Q(2, 0.75)[0] + 20, Q(2, 0.75)[1] + 8, "A", ' font-size="11" font-weight="700" fill="var(--good)"');
@@ -80,7 +80,7 @@ window.SIP = window.SIP || {};
       s += seg(0, -0.32, 0.8, -0.32, thin) + T(Q(0.4, -0.32)[0] - 12, Q(0.4, -0.32)[1] + 14, "0,80", ' font-size="11"');
       s += seg(0, -0.62, 2, -0.62, thin) + T(Q(1.0, -0.62)[0] - 22, Q(1.0, -0.62)[1] + 14, "L = 2,00", ' font-size="11"');
       s += seg(0.8, 0, 0.8, 0.6, dash) + T(Q(0.95, 0.25)[0], Q(0.95, 0.25)[1], "0,60", ' font-size="11"');
-      s += seg(2.95, 0, 2.95, 0.3, thin) + T(Q(3.02, 0.2)[0] + 4, Q(3.02, 0.2)[1], "0,30", ' font-size="11"');
+      s += seg(3.4, 0, 3.4, 0.3, thin) + T(Q(3.4, 0.1)[0] + 6, Q(3.4, 0.1)[1], "0,30", ' font-size="11"');
     }
     if (o.repere) {
       const ax = [350, 150], ux = [R.ca, -R.sa], uy = [-R.sa, -R.ca];
@@ -97,7 +97,7 @@ window.SIP = window.SIP || {};
     ${L(40, 120, 380, 48, dash)}${small(300, 36, "droite d'action (la direction)", ' text-anchor="middle"')}
     <rect x="60" y="60" width="90" height="60" rx="4" fill="currentColor" opacity=".15"/>${T(105, 95, "solide", ' text-anchor="middle" font-size="12"')}
     ${dot(150, 97)}${T(140, 118, "A", ' font-weight="600" font-size="15"')}${small(70, 140, "point d'application")}
-    ${AR(150, 97, 320, 61)}${lab(236, 78, "F")}
+    ${AR(150, 97, 320, 61)}${lab(228, 69, "F")}
     ${small(235, 112, "sens : vers où elle pousse")}
     ${small(300, 160, "norme : la valeur, en N", ' text-anchor="middle"')}${L(300, 135, 300, 152, thin)}`,
     "Une force appliquée au point A d'un solide : sa droite d'action en pointillés, sa flèche donne le sens, sa longueur la norme en newtons");
@@ -254,11 +254,11 @@ window.SIP = window.SIP || {};
     const xB = 210, yB = 150 - (xB - 60) * Math.tan(al), n = [-sa, -ca], r = 34;
     const cc = [xB + r * n[0], yB + r * n[1]], f = (v) => (+v).toFixed(1);
     let s = `<g transform="rotate(${deg} 60 150)">${sol(60, 360, 150)}</g>`;
-    s += L(f(xB + 110 * n[0]), f(xB * 0 + yB + 110 * n[1]), f(xB - 16 * n[0]), f(yB - 16 * n[1]), dash);
+    s += L(f(xB + 92 * n[0]), f(yB + 92 * n[1]), f(xB - 16 * n[0]), f(yB - 16 * n[1]), dash);
     s += `<circle cx="${f(cc[0])}" cy="${f(cc[1])}" r="${r}" fill="var(--paper,#fff)" stroke="currentColor" stroke-width="1.6"/>${dot(f(cc[0]), f(cc[1]), 3)}${T(cc[0] + 8, cc[1] - 6, "O", ' font-weight="600"')}`;
     s += dot(xB, f(yB)) + T(xB + 8, yB + 18, "B", ' font-weight="600"');
-    s += AR(xB, +f(yB), +f(xB + 62 * n[0]), +f(yB + 62 * n[1]), "var(--good)") + lab(xB + 62 * n[0] - 40, yB + 62 * n[1] + 14, "sol", "var(--good)", ' font-size="13"');
-    s += AR(+f(cc[0]), +f(cc[1]), +f(cc[0] - 62 * n[0]), +f(cc[1] - 62 * n[1]), "var(--warn)") + lab(cc[0] + 10, cc[1] + 26, "essieu", "var(--warn)", ' font-size="13"');
+    s += AR(xB, +f(yB), +f(xB + 62 * n[0]), +f(yB + 62 * n[1]), "var(--good)") + lab(xB + 62 * n[0] - 24, yB + 62 * n[1] + 4, "sol", "var(--good)", ' text-anchor="end"');
+    s += AR(+f(cc[0]), +f(cc[1]), +f(cc[0] - 62 * n[0]), +f(cc[1] - 62 * n[1]), "var(--warn)") + lab(cc[0] - 62 * n[0] + 16, cc[1] - 62 * n[1] + 6, "essieu", "var(--warn)");
     s += small(20, 18, "roue libre, poids négligé : deux forces sur la même droite (B, O)");
     return svg(420, 175, s, "Une roue libre sur la pente : l'action du sol en B et celle de l'essieu en O sont sur la même droite, qui passe par le centre de la roue et est perpendiculaire à la pente");
   })();
@@ -300,7 +300,7 @@ window.SIP = window.SIP || {};
     s += `<path d="M${B[0]} ${B[1]} L${xl.toFixed(1)} ${yt.toFixed(1)} A${r} ${r} 0 0 1 ${xr.toFixed(1)} ${yt.toFixed(1)} Z" fill="var(--accent)" opacity=".13"/>`;
     s += L(B[0], B[1], xl.toFixed(1), yt.toFixed(1), ' stroke-width="1.6" stroke="var(--accent)"') + L(B[0], B[1], xr.toFixed(1), yt.toFixed(1), ' stroke-width="1.6" stroke="var(--accent)"');
     s += L(B[0], B[1], B[0], B[1] - 150, dash) + small(B[0], B[1] - 156, "normale", ' text-anchor="middle"');
-    s += `<path d="M${B[0]} ${B[1] - 70} A70 70 0 0 1 ${(B[0] + 70 * Math.sin(phi)).toFixed(1)} ${(B[1] - 70 * Math.cos(phi)).toFixed(1)}" fill="none" stroke="var(--accent)" stroke-width="1.2"/>` + T(B[0] + 14, B[1] - 78, "φ", ' font-size="16" font-style="italic" fill="var(--accent)" font-weight="700"');
+    s += `<path d="M${B[0]} ${B[1] - 70} A70 70 0 0 1 ${(B[0] + 70 * Math.sin(phi)).toFixed(1)} ${(B[1] - 70 * Math.cos(phi)).toFixed(1)}" fill="none" stroke="var(--accent)" stroke-width="1.2"/>` + T(B[0] + 29, B[1] - 74, "φ", ' font-size="16" font-style="italic" fill="var(--accent)" font-weight="700"');
     s += dot(B[0], B[1]) + T(B[0] - 4, B[1] + 20, "B", ' font-weight="600" font-size="15"');
     const th1 = 15 * Math.PI / 180, e1 = [B[0] + 120 * Math.sin(th1), B[1] - 120 * Math.cos(th1)];
     s += AR(B[0], B[1], +e1[0].toFixed(1), +e1[1].toFixed(1), "var(--good)") + lab(e1[0] + 6, e1[1] - 2, "R", "var(--good)");

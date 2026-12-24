@@ -210,7 +210,7 @@ function fx_cir_ctn(o){
 function fx_cir_cable(o){
   const yT=58, yB=158, xl=80, xr=330;
   let s=seg([xl,yB],[xl,yT],[{k:"BAT",t:0.5}])+wr([xl,yT],[160,yT])+L(160,yT,250,yT,"v-dash")+wr([250,yT],[xr,yT])+seg([xr,yT],[xr,yB],[{k:"M",t:0.5}])+wr([xr,yB],[250,yB])+L(250,yB,160,yB,"v-dash")+wr([160,yB],[xl,yB]);
-  s+=T(xl+10,(yT+yB)/2-10,"+","v-lab s")+T(xl-20,(yT+yB)/2+5,o.E||"U","v-lab s","end")+T(xr+20,(yT+yB)/2+5,o.rec||"pompe","v-cap");
+  s+=T(xl+10,(yT+yB)/2-10,"+","v-lab s")+T(xl-20,(yT+yB)/2+5,o.E||"U","v-lab s","end")+(String(o.rec||"").length>8?T(xr+7,(yT+yB)/2-22,o.rec,"v-cap"):T(xr+20,(yT+yB)/2+5,o.rec||"pompe","v-cap"));
   s+=L(xl,yB+8,xl,yB+34,"v-dash")+L(xr,yB+8,xr,yB+34,"v-dash")+cote(xl,xr,yB+30,o.L||"L");
   s+=T(205,yT-(o.r?31:12),"câble : 2 conducteurs (aller et retour)","v-cap","middle")+(o.r?T(205,yT-15,o.r,"v-lab s","middle"):"")+(o.cap?T(205,(yT+yB)/2+5,o.cap,"v-lab s c","middle"):"");
   if(o.I) s+=ia(xl+40,yT,1,0)+T(xl+32,yT+18,o.I,"v-lab c s","middle");
@@ -220,10 +220,10 @@ function fx_cir_cable(o){
 function fx_cir_pot(o){
   const xg=96, xp=214, yT=40, yB=212, y1=70, y2=182, yc=y2-(y2-y1)*o.k;
   let s=seg([xg,yB],[xg,yT],[{k:"BAT",t:0.5}])+wr([xg,yT],[xp,yT],[xp,y1])+wr([xp,y2],[xp,yB],[xg,yB]);
-  s+=`<rect x="${xp-8}" y="${y1}" width="16" height="${y2-y1}" class="v-box"/>`+L(xp+44,yc,xp+10,yc,"v-ink","k")+wr([xp+44,yc],[330,yc])+bor(330,yc)+wr([xp,yB],[330,yB])+bor(330,yB);
+  s+=`<rect x="${xp-8}" y="${y1}" width="16" height="${y2-y1}" class="v-box"/>`+L(xp+44,yc,xp+10,yc,"v-ink","k")+wr([xp+44,yc],[322,yc])+bor(322,yc)+wr([xp,yB],[322,yB])+bor(322,yB);
   s+=T(xg+10,(yT+yB)/2-10,"+","v-lab s")+ua(xg-22,(yT+yB)/2+24,xg-22,(yT+yB)/2-24)+T(xg-29,(yT+yB)/2+5,o.E||"E","v-lab a s","end");
   s+=T(xp-14,(y1+y2)/2,"piste","v-cap","end")+T(xp-14,(y1+y2)/2+14,o.RP||"","v-cap","end")+T(xp+60,yc-8,"curseur","v-cap","middle")+(o.th?T(xp+60,yc+18,o.th,"v-lab s","middle"):"");
-  s+=ua(350,yB-5,350,yc+5)+T(357,(yc+yB)/2+5,o.U||"U","v-lab a s");
+  s+=ua(342,yB-5,342,yc+5)+T(349,(yc+yB)/2+5,o.U||"U","v-lab a s");
   return svg(yB+14,s,"Potentiomètre alimenté sous E : la tension U est prélevée entre le curseur et la borne basse de la piste");
 }
 
@@ -442,7 +442,7 @@ function fx_cir_ohm(o){
 /* alimentation 5 V et récepteurs en parallèle : o.lim, o.br = [[nom sur 1 ou 2 lignes], courant], o.I */
 function fx_cir_bus(o){
   const n=o.br.length, w=(392-96)/n, yT=50, yB=176; let s=rbox(4,86,82,54,o.lim)+wr([45,86],[45,yT],[96+w*(n-0.5),yT])+wr([45,140],[45,yB],[96+w*(n-0.5),yB])+T(56,yT-8,"+ 5 V","v-lab s a")+T(56,yB+16,"0 V","v-lab s");
-  o.br.forEach(([nm,i],k)=>{ const x=96+w*(k+0.5); s+=wr([x,yT],[x,88])+wr([x,138],[x,yB])+`<rect x="${(x-w/2+3).toFixed(1)}" y="88" width="${(w-6).toFixed(1)}" height="50" rx="4" class="v-body"/>`+multi(x,nm.length>1?103:110,nm,"v-sm","middle",12)+`<text x="${x.toFixed(1)}" y="${nm.length>1?132:128}" class="v-smb" style="fill:var(--coulomb)" text-anchor="middle">${i}</text>`+(k<n-1?nd(x,yT)+nd(x,yB):""); });
+  o.br.forEach(([nm,i],k)=>{ const x=96+w*(k+0.5); s+=wr([x,yT],[x,88])+wr([x,138],[x,yB])+`<rect x="${(x-w/2+3).toFixed(1)}" y="88" width="${(w-6).toFixed(1)}" height="50" rx="4" class="v-body"/>`+multi(x,nm.length>1?103:110,nm,"v-sm","middle",12)+`<text x="${x.toFixed(1)}" y="${nm.length>1?132:128}" class="v-smb" style="fill:var(--coulomb)${i.length>8?";font-size:9.2px":""}" text-anchor="middle">${i.length>8?i.replace(" × ","×"):i}</text>`+(k<n-1?nd(x,yT)+nd(x,yB):""); });
   s+=ia(82,yT,1,0)+(o.I?T(140,yT-26,o.I,"v-lab c s","middle"):"");
   return svg(200,s,"Récepteurs branchés en parallèle sur une alimentation de 5 V");
 }
@@ -724,7 +724,7 @@ const CI2=[
   const o=draw(()=>({lim:rnd(LIM),uc:rnd([30,45,60,80]),cap:rnd([["un capteur de distance",15],["un capteur de température et d'humidité",3],["une caméra",150]]),mod:rnd([["un module Bluetooth",40],["un module Wi-Fi",170],["un module LoRa",120]]),n:rnd([4,6,8,10,12]),il:rnd([10,15,20]),sv:rnd([0,1])}),
     o=>{ const T=o.uc+o.cap[1]+o.mod[1]+o.n*o.il+(o.sv?250:0); return far(T,o.lim[0],0.08)&&(T<=o.lim[0])===tgt; });
   const T=o.uc+o.cap[1]+o.mod[1]+o.n*o.il+(o.sv?250:0), ok=T<=o.lim[0];
-  const court=t=>({"un capteur de distance":["Capteur de","distance"],"un capteur de température et d'humidité":["Capteur T, H"],"une caméra":["Caméra"],"un module Bluetooth":["Module","Bluetooth"],"un module Wi-Fi":["Module","Wi-Fi"],"un module LoRa":["Module","LoRa"]})[t], bus=I=>fx_cir_bus({lim:[o.lim[0]===1000?"Régulateur":o.lim[0]===900?"USB 3.0":"USB 2.0",`${nf(o.lim[0],0)} mA max`],I,br:[[["Carte à","µC"],`${o.uc} mA`],[court(o.cap[0]),`${o.cap[1]} mA`],[court(o.mod[0]),`${o.mod[1]} mA`],[[`${o.n} LED`],`${o.n} × ${o.il} mA`]].concat(o.sv?[[["Servo-","moteur"],"250 mA"]]:[])});
+  const court=t=>({"un capteur de distance":["Capteur de","distance"],"un capteur de température et d'humidité":["Capteur","T, H"],"une caméra":["Caméra"],"un module Bluetooth":["Module","Bluetooth"],"un module Wi-Fi":["Module","Wi-Fi"],"un module LoRa":["Module","LoRa"]})[t], bus=I=>fx_cir_bus({lim:[o.lim[0]===1000?"Régulateur":o.lim[0]===900?"USB 3.0":"USB 2.0",`${nf(o.lim[0],0)} mA max`],I,br:[[["Carte à","µC"],`${o.uc} mA`],[court(o.cap[0]),`${o.cap[1]} mA`],[court(o.mod[0]),`${o.mod[1]} mA`],[[`${o.n} LED`],`${o.n} × ${o.il} mA`]].concat(o.sv?[[["Servo-","moteur"],"250 mA"]]:[])});
   const ctx=`Un prototype de station connectée est alimenté par ${o.lim[1]} (5 V, ${nf(o.lim[0],0)} mA au maximum). Tous les éléments sont branchés en parallèle sur le 5 V : la carte à microcontrôleur (${o.uc} mA), ${o.cap[0]} (${o.cap[1]} mA), ${o.mod[0]} (${o.mod[1]} mA), ${o.n} LED de ${o.il} mA chacune${o.sv?" et un servomoteur (250 mA)":""}.`;
   return [{fig:bus("I = ?"),brut:1,ctx,q:"Quelle intensité totale l'alimentation doit-elle fournir, en mA ?",type:"num",ans:T,tolA:0,unit:"mA",
       expl:`Loi des nœuds : le courant fourni est la somme des courants des branches. ${F("I = ΣI_k")} = ${o.uc} + ${o.cap[1]} + ${o.mod[1]} + ${o.n} × ${o.il}${o.sv?" + 250":""} = ${U(T,"mA")}.`},

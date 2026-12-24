@@ -8,7 +8,7 @@
 window.SIP = window.SIP || {};
 (function (SIP) {
   const { fr, F, svg, T, L, AR } = SIP.COURS_OUTILS;
-  const { M, E, B, DASH, W, G, R, LC, axes, scene, monts, chaine } = SIP.COURS_DESSINS;
+  const { M, E, B, DASH, W, G, R, LC, LIS, axes, scene, monts, chaine } = SIP.COURS_DESSINS;
   const D = (SIP.decor && SIP.decor.outils) || {}, trois = D.planeur || (() => ""), palme = D.palme || (() => "");
   const BL = "var(--d-b, #1d3f7a)", OR = "var(--d-o, #f08c00)";          // le bleu et l'orange des dessins (la couleur de la classe se confondrait avec l'orange de l'aile)
   const C = {};
@@ -33,7 +33,7 @@ window.SIP = window.SIP || {};
   const plage = (h, y, w = 460) => `${monts(w, y - 26)}<rect y="${y - 28}" width="${w}" height="40" class="dc-lagon"/><path d="M0 ${y}Q${w / 4} ${y - 8} ${w / 2} ${y - 2}T${w} ${y - 4}V${h}H0Z" class="dc-plage"/>`;
   // une règle graduée en mètres, et des points d'arrivée
   const regle = (y, m0, m1, px, x0) => { let s = `<rect x="${x0}" y="${y}" width="${(m1 - m0) * px}" height="15" rx="2" class="dc-soleil dc-tr"/>`; for (let m = m0; m <= m1; m++) s += `${L(x0 + (m - m0) * px, y, x0 + (m - m0) * px, y + 7, ' stroke-width="1.2" style="stroke:#17304a"')}${T(x0 + (m - m0) * px, y + 31, m + (m === m1 ? " m" : ""), M + ' font-size="13"')}`; return s; };
-  const drapeau = (x, y, t, col) => `${LC(x, y, x, y - 34, "currentColor", 2)}<path d="M${x} ${y - 34}l17 6l-17 6Z" fill="${col || R}"/>${t ? T(x, y - 40, t, M + b(13.5)) : ""}`;
+  const drapeau = (x, y, t, col) => `${LC(x, y, x, y - 34, "currentColor", 2)}<path d="M${x} ${y - 34}l17 6l-17 6Z" fill="${col || R}"/>${t ? T(x, y - 40, t, M + b(13.5) + LIS) : ""}`;
 
   // ==================================================================== 1. voler et rester stable
   const figLance = svg(460, 200, scene("s1", 460, 200, `<circle cx="404" cy="36" r="17" class="dc-soleil"/>${plage(200, 152)}`) + `<path d="M104 98C190 80 310 104 412 168" class="dc-traj"/>${lanceur(66, 180, 1.2)}${vole(238, 92, 0.92, 6)}${drapeau(414, 170, "")}${cart(112, 14, 136, "la vitesse", BL)}${haut(24, 106, 180, "", 14)}${cart(34, 14, 72, "hauteur", BL)}`, "Un élève lance son planeur sur la plage : il part avec une vitesse et une hauteur, puis descend peu à peu jusqu'au sol");
@@ -135,7 +135,7 @@ window.SIP = window.SIP || {};
 
   // ==================================================================== 3. essayer, mesurer, améliorer
   const X8 = (m) => 34 + m * 48;
-  const fig3L = svg(460, 146, `${regle(92, 0, 8, 48, 34)}${[["4,0", 4], ["5,9", 5.9], ["6,6", 6.6]].map(([t, m]) => drapeau(X8(m), 92, t)).join("")}${lanceur(20, 92, 0.86)}<path d="M46 46C130 2 296 -2 ${X8(6.6)} 88" class="dc-traj"/>`, "Trois lancers du même planeur : 4,0 mètres, 5,9 mètres et 6,6 mètres");
+  const fig3L = svg(460, 146, `${regle(92, 0, 8, 48, 34)}<path d="M46 46C130 2 296 -2 ${X8(6.6)} 88" class="dc-traj"/>${[["4,0", 4], ["5,9", 5.9], ["6,6", 6.6]].map(([t, m]) => drapeau(X8(m), 92, t)).join("")}${lanceur(20, 92, 0.86)}`, "Trois lancers du même planeur : 4,0 mètres, 5,9 mètres et 6,6 mètres");
   const figMoy = svg(460, 146, `${regle(92, 0, 8, 48, 34)}${[4, 5.9, 6.6].map((m) => drapeau(X8(m), 92, "")).join("")}${AR(X8(5.5), 22, X8(5.5), 88, G, 4)}${T(X8(5.5) - 10, 32, "moyenne : 5,5 m", E + gr(G, 16))}`, "La moyenne des trois lancers, 5,5 mètres, tombe entre les trois drapeaux");
   const equipe = (y, n, P, e, col) => `${T(34, y - 42, n, b(15))}${regle(y, 0, 8, 48, 34)}${P.map((m) => drapeau(X8(m), y, "", col)).join("")}<rect x="${X8(P[0])}" y="${y + 3}" width="${X8(P[2]) - X8(P[0])}" height="9" rx="3" fill="${col}" fill-opacity=".75"/>${T(424, y - 42, e, E + gr(col, 15))}`;
   const figEten = svg(460, 224, `${equipe(62, "équipe A", [5.2, 5.6, 5.7], "étendue : 0,5 m", G)}${equipe(176, "équipe B", [3.1, 5.6, 7.8], "étendue : 4,7 m", R)}`, "Deux équipes ont la même moyenne, 5,5 mètres. L'équipe A a une étendue de 0,5 mètre, l'équipe B de 4,7 mètres");

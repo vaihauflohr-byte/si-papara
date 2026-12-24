@@ -31,7 +31,7 @@ window.SIP = window.SIP || {};
   const nf3 = (x) => (SIP.ANIM && SIP.ANIM.nf3z ? SIP.ANIM.nf3z(x) : String(x));
   const fr = (n, d) => (SIP.ANIM ? SIP.ANIM.fr(n, d) : `${n} / ${d}`);
   const nombre = (q) => (q.entier ? String(Math.round(+q.rep)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f") : nf3(+q.rep)) + (q.unite ? " " + q.unite : "");   // la réponse attendue, avec son unité
-  const lireNb = (t) => { const s = String(t).trim().replace(/[    ]/g, "").replace(/−/g, "-").replace(",", ".");
+  const lireNb = (t, unite) => { if (window.SIP_NOMBRE) return SIP_NOMBRE.lire(t, unite || ""); const s = String(t).trim().replace(/[    ]/g, "").replace(/−/g, "-").replace(",", ".");
     const x = s.match(/^[-+]?\d*\.?\d+(?:e[-+]?\d+)?/i); return x ? parseFloat(x[0]) : NaN; };
   const melange = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
   const r = { tirer: (l) => l[Math.floor(Math.random() * l.length)],
@@ -128,8 +128,8 @@ window.SIP = window.SIP || {};
         f.innerHTML = `<label>Ta réponse <input name="r" inputmode="decimal" autocomplete="off" spellcheck="false"></label><span class="vq-unite">${q.unite || ""}</span><button class="btn" type="submit">Valider</button>`;
         f.onsubmit = (e) => {
           e.preventDefault();
-          const x = lireNb(f.r.value);
-          if (!isFinite(x)) { retour.className = "vq-retour ko"; retour.textContent = "Écris un nombre (avec une virgule ou un point)."; return; }
+          const x = lireNb(f.r.value, q.unite);
+          if (!isFinite(x)) { retour.className = "vq-retour ko"; retour.textContent = window.SIP_NOMBRE ? SIP_NOMBRE.dit(f.r.value, q.unite) : "Écris un nombre (avec une virgule ou un point)."; return; }
           const ref = +q.rep, tol = q.tol == null ? 2 : q.tol;
           const ok = Math.abs(ref) > 1e-12 ? (Math.abs(x - ref) / Math.abs(ref)) * 100 <= tol : Math.abs(x) < 1e-9;
           fin(ok, `${f.r.value.trim()} ${q.unite || ""}`.trim(), nombre(q));

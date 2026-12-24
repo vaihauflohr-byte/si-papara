@@ -404,7 +404,7 @@ window.SIP = window.SIP || {};
         }
         const R = [n[0] * N + u[0] * T, n[1] * N + u[1] * T];
         A.fleche(g, C[0], C[1], C[0] + R[0] * k, C[1] + R[1] * k, "muted", 1.6);
-        A.texte(g, C[0] + R[0] * k + 6, C[1] + R[1] * k + 2, "R", "an-lab s");
+        A.texte(g, C[0] + R[0] * k + 6, C[1] + R[1] * k + 2, "R", "an-lab s h");
         etat.className = "an-etat " + (glisse ? "alerte" : "ok");
         etat.innerHTML = glisse ? "Le bloc <b>glisse</b> : il faudrait que R sorte du cône. R est sur le bord du cône et T = f·N."
           : "Le bloc <b>tient</b> : R reste dans le cône de frottement, T ≤ f·N.";
@@ -4650,7 +4650,7 @@ window.SIP = window.SIP || {};
           texteM(g, 2, j ? y + 21 : y - 12, ["S", [k]], "an-lab s");
         });
         A.cercle(g, XL, YM, 5, "an-piv"); A.cercle(g, XL, YM, 1.8, "an-fill-ink");
-        A.texte(g, XL - 9, YM < 34 ? YM + 18 : YM - 9, "M", "an-lab s", "end");
+        A.texte(g, XL - 9, YM < 34 ? YM + 18 : YM - 9, "M", "an-lab s h", "end");
         // intensité le long de la ligne d'écoute (moyenne dans le temps)
         A.texte(g, XB, 13, "intensité", "an-cap");
         A.trait(g, XB, 17, XB, 218, "an-thin");
@@ -4761,7 +4761,7 @@ window.SIP = window.SIP || {};
         A.chemin(g, `M${r1(X(2, n) + 1)} 63 V59 H${r1(X(10, n) - 1)} V63 M${r1((X(2, n) + X(10, n)) / 2)} 59 V56`, "an-thin");
         // signal sur le support
         const leg = { nrz: ["bande de base (NRZ) : +V pour 1, −V pour 0"], ask: ["ASK : amplitude A", ["p"], " pour 1, la moitié pour 0"], fsk: ["FSK : fréquence 2f", ["p"], " pour 1, f", ["p"], " pour 0"] }[sig];
-        texteM(g, X0, 138, leg, "an-cap");
+        texteM(g, X0, 138, leg, "an-cap h");
         if (sig === "nrz") { A.texte(g, X0 - 6, YS - 10, "+V", "an-cap", "end"); A.texte(g, X0 - 6, YS + 18, "−V", "an-cap", "end"); }
         A.trait(g, X0, YS, X1, YS, "an-hatch");
         // axe des temps : t = 0 au début du start, fin du dernier stop ; cote de T_b sous le start
@@ -4986,7 +4986,7 @@ window.SIP = window.SIP || {};
         A.trait(gp, cx, cy, cx + 10 * Math.cos(phi), cy + 10 * Math.sin(phi), "an-ink");
         A.cercle(gp, cx, cy, 2.2, "an-fill-ink");
         A.cercle(gp, xf - 18, YS - 4, 4, "an-wheel");
-        A.texte(gp, xf - 25, YS - 18.5, nf(cfg.m, 2) + " kg", "an-cap", "middle");
+        A.texte(gp, xf - 23.5, YS - 20.5, nf(cfg.m, 2) + " kg", "an-cap", "middle").style.fontSize = "10px";
         if (enAccel) {
           const L = 12 + 7 * c.ar;
           A.fleche(gp, xf - 40, YS - 42, xf - 40 + L, YS - 42, "good", 2.4);
@@ -5242,7 +5242,7 @@ window.SIP = window.SIP || {};
         A.trait(gD, vu.cx, vu.cy, mx, my, "an-force").style.strokeWidth = "1.8";
         A.cercle(gD, mx, my, 3, "an-fill-force");
         const dedans = re > 60, kx = Math.cos(th), ky = -Math.sin(th);
-        A.texte(gD, dedans ? mx - kx * 24 : mx + kx * 26, (dedans ? my - ky * 24 : my + ky * 26) + 4, "Tahiti", "an-lab s c", "middle");
+        A.texte(gD, dedans ? mx - kx * 24 : mx + kx * 26, (dedans ? my - ky * 24 : my + ky * 26) + 4, "Tahiti", "an-lab s c h", "middle");
         // satellite, vitesse (tangente) et force (vers le centre de la Terre), sans souci d'échelle
         const ux = -p[1] / r, uy = p[2] / r; // vers le centre, à l'écran
         const tx = p[3] / v, ty = -p[4] / v;
@@ -5259,7 +5259,7 @@ window.SIP = window.SIP || {};
         // textes : temps, accéléré, altitude et vitesse en direct
         A.texte(gD, 8, 16, "t = " + duree(tc), "an-lab s");
         A.texte(gD, 392, 16, "accéléré : 1 s ↔ " + duree(facteur()), "an-cap", "end");
-        A.texte(gD, 8, 312, `altitude ${nf(Math.max(0, (r - RT) / 1e3), 0)} km · v = ${nf(v / 1e3, 2)} km/s`, "an-lab s");
+        A.texte(gD, 8, 312, `altitude ${nf(Math.max(0, (r - RT) / 1e3), 0)} km · v = ${nf(v / 1e3, 2)} km/s`, "an-lab s h");
         const msg = traj.fin === "impact" && tc >= traj.tFin - 1e-9 ? "retombé sur la Terre" : traj.fin === "atmo" && tc >= traj.tFin - 1e-9 ? "freiné par l'atmosphère"
           : traj.fin === "sortie" && tc >= traj.tFin - 1e-9 ? "parti : il ne reviendra pas" : "";
         if (msg) A.texte(gD, 392, 312, msg, "an-lab s c", "end");
@@ -5725,7 +5725,7 @@ window.SIP = window.SIP || {};
         }
         if (Math.abs(R.eps) > 0.5) { // erreur statique
           A.trait(gC, X1 - 16, py(XC), X1 - 16, py(R.sinf), "an-cote");
-          A.texte(gC, X1 - 12, (py(XC) + py(R.sinf)) / 2 + 5, "εs", "an-lab s c");
+          A.texte(gC, X1 - 12, (py(XC) + py(R.sinf)) / 2 + 5, "εs", "an-lab s c h");
         }
       }
       // ---- mesures et état
@@ -5791,7 +5791,7 @@ window.SIP = window.SIP || {};
       const { fig, pan } = A.cadre(zone);
       const W = 400, H = 300;
       const svg = A.svg(fig, W, H, "En haut, une voiture roule vers la droite dans un flux d'air ; la flèche de la traînée, dirigée vers l'arrière, grandit avec la vitesse. En bas, la courbe de la traînée en fonction de la vitesse, une parabole, avec le point courant.");
-      const gS = A.groupe(svg), gC = A.groupe(svg), gM = A.groupe(svg);
+      const gV = A.groupe(svg), gS = A.groupe(svg), gC = A.groupe(svg), gM = A.groupe(svg);   // le vent (gV) passe derrière la voiture et ses étiquettes
       let vkmh = 50, Cx = 0.32, S = 2.3, phase = 0;
       const reduit = A.mouvementReduit();
       A.predire(pan, "la voiture passe de 50 à 100 km/h. La traînée de l'air est multipliée par combien ? Et la puissance du moteur pour la vaincre ?",
@@ -5823,7 +5823,7 @@ window.SIP = window.SIP || {};
         A.cercle(gS, CX0 - l / 2 + 22, SOL - 2, 9, "an-wheel"); A.cercle(gS, CX0 + l / 2 - 24, SOL - 2, 9, "an-wheel");
         // maître-couple : rectangle en pointillé devant la voiture
         A.rect(gS, CX0 + l / 2 + 8, SOL - h - 2, 10, h + 2, "an-dash");
-        A.texte(gS, CX0 + l / 2 + 24, SOL - h - 6, "S = " + A.nf(S, 1) + " m²", "an-cap");
+        A.texte(gS, CX0 + l / 2 + 24, SOL - h - 6, "S = " + A.nf(S, 1) + " m²", "an-cap h");
         // vitesse (flèche accent au-dessus) et traînée (flèche force vers l'arrière, longueur ∝ T)
         if (v > 0) {
           A.fleche(gS, CX0 - 50, SOL - h - 34, CX0 - 50 + 16 + v * 1.4, SOL - h - 34, "accent", 3);
@@ -5836,7 +5836,7 @@ window.SIP = window.SIP || {};
         TMAX = joli(T(VMAX / 3.6) * 1.02); // l'échelle suit S·Cx : la parabole remplit toujours le graphe
         A.trait(gC, X0, Y0, X1, Y0, "an-ink"); A.trait(gC, X0, Y0, X0, Y1 - 4, "an-ink");
         [0, 50, 100, 130].forEach((k) => { A.trait(gC, px(k), Y0, px(k), Y0 + 4, "an-thin"); A.texte(gC, px(k), Y0 + 15, k + "", "an-cap", "middle"); });
-        A.texte(gC, X1, Y0 - 6, "v (km/h)", "an-cap", "end");
+        A.texte(gC, px(75), Y0 + 15, "v (km/h)", "an-cap", "middle");
         [0, TMAX / 2, TMAX].forEach((k) => { A.trait(gC, X0 - 4, py(k), X0, py(k), "an-thin"); A.texte(gC, X0 - 7, py(k) + 4, k ? kN(k) : "0", "an-cap", "end"); });
         A.texte(gC, X0 + 5, Y1 - 6, "T", "an-cap");
         const pts = []; for (let k = 0; k <= VMAX; k += 2) pts.push(`${px(k).toFixed(1)} ${py(T(k / 3.6)).toFixed(1)}`);
@@ -5861,12 +5861,12 @@ window.SIP = window.SIP || {};
       }
       // ---- l'air défile et les roues tournent à la vitesse réglée
       const stop = A.boucle(zone, (dt) => {
-        A.vider(gM);
+        A.vider(gM); A.vider(gV);
         const v = vkmh / 3.6;
         if (!reduit) phase = (phase + dt * v * 6) % 60;
         for (let i = 0; i < 7; i++) {
           const y = SOL - 92 + i * 12, x = 390 - ((phase * 6 + i * 157) % 380);
-          if (x > 20 && vkmh > 0) A.trait(gM, x, y, Math.max(12, x - 6 - v * 1.2), y, "an-muted");
+          if (x > 20 && vkmh > 0) A.trait(gV, x, y, Math.max(12, x - 6 - v * 1.2), y, "an-muted");
         }
         const a = reduit ? 0 : (phase / 60) * Math.PI * 2;
         [CX0 - 110 / 2 + 22, CX0 + 110 / 2 - 24].forEach((cx) => A.trait(gM, cx - 7 * Math.cos(a), SOL - 2 - 7 * Math.sin(a), cx + 7 * Math.cos(a), SOL - 2 + 7 * Math.sin(a), "an-thin"));

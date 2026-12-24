@@ -54,12 +54,12 @@ window.SIP = window.SIP || {};
     s += L(260, 66, 260, 76) + PLUS(260, 82) + L(260, 88, 260, 92) + L(65, 92, 449, 92, ' stroke-width="1.2"');
     kids.forEach((k, i) => { const cx = xs[i] + w / 2;
       s += L(cx, 92, cx, y1, ' stroke-width="1.2"');
-      s += box(xs[i], y1, w, h1, [["«requirement»", 10, false, "var(--ink-3)"], [k[0], 12, true], [`Id = "${k[1]}"`, 11], [k[2][0], 10], [k[2][1], 10]], { lh: 15 }); });
+      s += box(xs[i], y1, w, h1, [["«requirement»", 10, false, "var(--ink-3)"], [k[0], 12, true], [`Id = "${k[1]}"`, 11], [k[2][0], k[2][0].length > 23 ? 9 : 10], [k[2][1], 10]], { lh: 15 }); });
     // éléments reliés
     s += box(xs[0], y2, w, h2, [["«block»", 10, false, "var(--ink-3)"], ["Lest", 12, true], ["acier, 480 g", 10]], { lh: 16 });
     s += DAR(65, y2, 65, y1 + h1 + 2) + T(70, 222, "«satisfy»", ' font-size="10" fill="var(--accent)"');
     s += box(xs[1], y2, w, h2, [["«testCase»", 10, false, "var(--ink-3)"], ["Pesée", 12, true], ["balance, ± 1 g", 10]], { lh: 16 });
-    s += DAR(193, y2, 100, y1 + h1 + 2) + T(150, 232, "«verify»", ' font-size="10" fill="var(--accent)" text-anchor="middle"');
+    s += DAR(193, y2, 100, y1 + h1 + 2) + T(138, 234, "«verify»", ' font-size="10" fill="var(--accent)" text-anchor="middle"');
     s += box(xs[2], y2, w, h2, [["«requirement»", 10, false, "var(--ink-3)"], ["Adhérence", 12, true], ['Id = "1.3.1"  μ ≥ 0,35', 10]], { lh: 16 });
     s += DAR(321, y2, 321, y1 + h1 + 2) + T(326, 222, "«deriveReqt»", ' font-size="10" fill="var(--accent)"');
     s += box(xs[3], y2, w, h2, [["«block»", 10, false, "var(--ink-3)"], ["Batterie", 12, true], ["7,4 V · 1 000 mAh", 10]], { lh: 16 });
@@ -124,7 +124,7 @@ window.SIP = window.SIP || {};
   const figIbd = svg(640, 190, (() => {
     const names = [["«block»", "Batterie"], ["«block»", "Hacheur"], ["«block»", "Moteur CC"], ["«block»", "Réducteur"], ["«block»", "Roue"]];
     const xs = [14, 140, 266, 392, 518], w = 90, y = 92, h = 50;
-    let s = `<rect x="2" y="2" width="636" height="186" rx="2" fill="none" stroke="currentColor" stroke-width="1"/><path d="M2 22 L250 22 L258 2" fill="none" stroke="currentColor" stroke-width="1"/>` + T(8, 17, "ibd [Block] Robot sumo — chaîne de puissance", ' font-size="11" font-weight="600"');
+    let s = `<rect x="2" y="2" width="636" height="186" rx="2" fill="none" stroke="currentColor" stroke-width="1"/><path d="M2 22 L264 22 L272 2" fill="none" stroke="currentColor" stroke-width="1"/>` + T(8, 17, "ibd [Block] Robot sumo — chaîne de puissance", ' font-size="11" font-weight="600"');
     names.forEach((n, i) => { s += box(xs[i], y, w, h, [[n[0], 10, false, "var(--ink-3)"], [n[1], 12, true]], { lh: 16 });
       if (i > 0) s += PORT(xs[i], y + 25); if (i < 4) s += PORT(xs[i] + w, y + 25); });
     const circ = ["①", "②", "③", "④", "⑤"];

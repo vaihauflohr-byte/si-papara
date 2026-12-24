@@ -463,7 +463,7 @@
   // (%MW202) et l'hystérésis du chauffage (%MW203), en dixièmes de °C, et affiche %MW200 : la température lue par l'automate, en
   // dixièmes de °C. exterieur, depart : °C ; public : le nombre de spectateurs (0 à 200)
   def("salle", { nom: "Salle de spectacle (Ciné 3S) : extraction, soufflage, chauffage, éclairage, public (partie opérative)", court: "Ciné 3S", cat: "po", pref: "PO", sansRot: true,
-    boite: [-18, -12, 18, 12], p: { extraction: "M1", soufflage: "M2", chauffage: "R1,R2,R3", eclairage: "", transmetteur: "B1", automate: "", exterieur: 15, depart: 19, public: 0, consigne: 21, ecart: 1, hyst: 0.5 },
+    boite: [-18, -12, 18, 12], p: { extraction: "M1", soufflage: "M2", chauffage: "R1,R2,R3", eclairage: "", baes: "", transmetteur: "B1", automate: "", exterieur: 15, depart: 19, public: 0, consigne: 21, ecart: 1, hyst: 0.5 },
     bornes: () => [] });
 
   // le banc Harmotris (2 décembre) : la partie opérative (les lampes, sous l'armoire, et ses deux ventilateurs), la porte de l'armoire,
@@ -713,6 +713,10 @@
   function armoireJs() { if (typeof module === "object" && module.exports) { try { return require("./armoire.js"); } catch (e) { return null; } } return g.SchemasArmoire || null; }   // le dossier (page de garde, cartouche, indices…), 3 décembre
   const libreOk = (pc, id) => { const T = TYPES[pc.type]; return !!(T && T.libre && T.libre(id, parametres(pc))); };
   const texte = (v, max) => String(v == null ? "" : v).replace(/[\u0000-\u001f<>]/g, "").slice(0, max);
+  // la longueur gardée pour un texte (16 par défaut) ; elle suit ce que le panneau laisse écrire : le nom, 32 (ceux des exemples du labo, « interrupteurs de
+  // proximité » ; la case d'un élève s'arrête à 16) ; les listes de repères et les positions d'un commutateur (« ARRET/MANUEL/AUTOMATIQUE »), 80 ; les entrées du télétransmetteur, 24
+  const LONGS = { nom: 32, chauffage: 80, eclairage: 80, ventilateurs: 80, halogenes: 80, positions: 80, e1: 24, e2: 24, e3: 24, e4: 24 };
+  const FROID = { depart: 1, exterieur: 1 };   // des températures (°C) : les seuls nombres qui peuvent être négatifs
   function valider(o) {
     if (!o || typeof o !== "object") throw new Error("Ce fichier ne contient pas de schéma.");
     if (o.format && o.format !== FORMAT) throw new Error("Ce fichier n'est pas un schéma de l'atelier.");
@@ -723,7 +727,7 @@
       const T = TYPES[q.type], p = {};
       for (const k of Object.keys(T.p)) if (q.p && q.p[k] != null) {   // un nombre (0 compris : Ti = 0, I = 0…) ; vide ou pas un nombre : la valeur par défaut
         const x = q.p[k] === "" ? NaN : Number(q.p[k]);
-        p[k] = typeof T.p[k] === "number" ? (Number.isFinite(x) ? Math.max(0, Math.min(1e5, x)) : T.p[k]) : texte(q.p[k], k === "nom" ? 32 : 16);   // le nom : 32 (ceux des exemples du labo, « interrupteurs de proximité ») ; ce qu'un élève écrit reste limité à 16 par sa case
+        p[k] = typeof T.p[k] === "number" ? (Number.isFinite(x) ? Math.max(FROID[k] ? -100 : 0, Math.min(1e5, x)) : T.p[k]) : texte(q.p[k], LONGS[k] || 16);
       }
       let id = texte(q.id, 20) || "p"; if (!/^p\d+$/.test(id) || ids.has(id)) id = "p" + (ids.size + 1000 + Math.floor(Math.random() * 1e6));
       ids.add(id);

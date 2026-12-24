@@ -68,7 +68,7 @@
 .ev-corrige.tab{page:paysage}.ev-corrige.tab td{white-space:nowrap}.ev-copie table:not(.d2-fiche) tr:last-child td,.ev-corrige tr:last-child td{border-bottom:1px solid var(--rule)}.ev-corrige td.nom{font-weight:600}.ev-corrige td.cl{min-width:15mm}
 .ev-det{margin:0 0 4mm;border-top:1.2px solid var(--ink);padding-top:1.8mm}.ev-det ol{margin:1mm 0 0;padding-left:6mm}.ev-det li{margin:0 0 1.2mm;break-inside:avoid}.ev-det .r{font-weight:600}.ev-det .x{color:var(--ink-2);font-size:8.6pt}
 @page paysage{size:A4 landscape;margin:9mm 10mm}
-@media print{@page{size:A4;margin:10mm 12mm 11mm}header.haut,main,#banniere{display:none!important}#impression{display:block}body{background:#fff}}
+@media print{@page{size:A4;margin:10mm 12mm 11mm}header.haut,main,#banniere{display:none!important}#impression{display:block;padding-right:.5mm}#impression:empty::before{content:"Rien à imprimer pour l'instant : règle l'évaluation, puis le bouton « Imprimer les sujets ».";font:14pt var(--f-body)}body{background:#fff}}
 </style>
 </head>
 <body>
@@ -119,6 +119,7 @@
 </script>
 <script src="../contenu/verif-bac.js"></script>
 <script src="../contenu/verif-bac2.js"></script>
+<script src="../assets/etiquettes.js"></script>
 <script src="bac-outils.js"></script>
 <script>
 /* =====================================================================

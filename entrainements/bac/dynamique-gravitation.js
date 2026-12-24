@@ -341,7 +341,7 @@ function fx_grav_avap(o){
     s+=b(250)+satel([250+2*R,c[1]],90,.8)+L(250,c[1],250+R,c[1],"v-cote","d")+Th(250+R/2,c[1]-6,"R","v-lab s","middle")+cote(250+R,250+2*R-6,c[1],"")+Th(250+1.5*R,c[1]-6,"h = R","v-lab s","middle")+T(276,c[1]+R+18,"en orbite à l'altitude h = R","v-cap","middle"); return svg(c[1]+R+28,s,"Satellite posé au sol, puis à une altitude égale au rayon de la Terre"); }
   const y1=52, y2=146, xa=96, xb=o.v===0?206:260, xb2=o.v===0?206+(k-1)*66:260; let s=T(8,y1+4,"avant","v-cap")+T(8,y2+4,"après","v-cap");
   s+=M(xa,y1,22,"M")+M(xb,y1,9,"m")+cote(xa,xb,y1+36,"d")+L(xb-11,y1,xb-45,y1,"v-t","c")+T(xb-29,y1-8,"F","v-lab c","middle");
-  const rM=o.v===3?22+4*k:22, rm=o.v===1||o.v===3?9+3*k:9; s+=M(xa,y2,rM,o.v===3?`${k} × M`:"M")+M(xb2,y2,rm,o.v===1||o.v===3?`${k} × m`:"m")+cote(xa,xb2,y2+Math.max(36,rM+14),o.v===0?`${k} × d`:"d")+T(xb2+rm+14,y2+5,"F = ?","v-lab c");
+  const rM=o.v===3?22+4*k:22, rm=o.v===1||o.v===3?9+3*k:9; s+=M(xa,y2,rM,o.v===3?`${k} × M`:"M")+M(xb2,y2,rm,o.v===1||o.v===3?`${k} × m`:"m")+cote(xa,xb2,y2+Math.max(36,rM+14),o.v===0?`${k} × d`:"d")+T(Math.min(xb2+rm+14,351),y2+5,"F = ?","v-lab c");
   return svg(y2+Math.max(36,rM+14)+10,s,"Deux corps qui s'attirent, avant et après la modification");
 }
 /* sol d'un astre : o.k (rover, astronaute, atterrisseur, module, pierre), o.nm ; o.P : texte du poids (flèche vers le bas) ; o.g : texte de g ; o.R : l'astre entier avec son rayon, à droite */

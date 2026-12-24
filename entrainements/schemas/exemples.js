@@ -1808,7 +1808,7 @@
     { id: "telegestion", titre: "Coffret de télégestion : télétransmetteur d'alarmes", niveau: "Projet barrière (lot 2)",
       resume: "Trois contacts secs sur les entrées du télétransmetteur : chacun qui se ferme part en SMS d'astreinte (et sa fin). Q1 ouvert : il signale la coupure secteur.",
       construire() { return exempleTeletrans(); } },
-    { id: "arrosage", titre: "Arrosage autonome : automate 230 V (type Zelio), pompe et trois secteurs (GRAFCET)", niveau: "Projet arrosage",
+    { id: "arrosage", titre: "Arrosage autonome : automate 230 V type Zelio, pompe et 3 secteurs (GRAFCET)", niveau: "Projet arrosage",
       resume: "S1 : la pompe et le secteur 1, puis 2, puis 3, 20 s chacun. Manque d'eau (B1), pluie (B2), S2 ou F1 : tout s'arrête ; H1 signale le manque d'eau.",
       construire() { return exempleArrosage(); } },
     { id: "silo", titre: "Silo à drêche : automate 230 V (type LOGO!), vis et vanne (GRAFCET)", niveau: "Projet silo",
@@ -2197,7 +2197,7 @@
   }
   function exempleArrosage(o) {
     o = o || {};
-    const b = plan(o.titre || "Arrosage autonome : automate 230 V (type Zelio), pompe et trois secteurs (GRAFCET)");
+    const b = plan(o.titre || "Arrosage autonome : automate 230 V type Zelio, pompe et 3 secteurs (GRAFCET)");
     puissanceDirecte(b);
     const ax = 52, ap = automate230(b, ax, progArrosage(o.duree));
     if (o.sansProg) ap.prog = SA.validerProg({ lang: "grafcet", noms: progArrosage().noms });

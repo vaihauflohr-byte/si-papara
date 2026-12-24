@@ -128,7 +128,7 @@ SIP.definirModule({
     <text x="150" y="36" font-size="11" fill="currentColor" text-anchor="middle">aile</text>
     <text x="278" y="84" font-size="11" fill="currentColor" text-anchor="middle">stabilisateur</text>
     <text x="30" y="88" font-size="11" fill="currentColor" text-anchor="middle">nez</text>
-    ${cg == null ? "" : `<g transform="translate(${20 + cg * 2.8} 60)"><circle r="7" fill="var(--d-w, #fff)" stroke="var(--d-r, #b42318)" stroke-width="2"/><path d="M0 -7 A7 7 0 0 1 7 0 H0 Z M0 7 A7 7 0 0 1 -7 0 H0 Z" fill="var(--d-r, #b42318)"/><text x="11" y="4" font-size="11" fill="var(--d-r, #b42318)" font-weight="600">G</text></g>`}
+    ${cg == null ? "" : `<g transform="translate(${20 + cg * 2.8} 60)"><circle r="7" fill="var(--d-w, #fff)" stroke="var(--d-r, #b42318)" stroke-width="2"/><path d="M0 -7 A7 7 0 0 1 7 0 H0 Z M0 7 A7 7 0 0 1 -7 0 H0 Z" fill="var(--d-r, #b42318)"/><text x="${cg > 74 ? -12 : cg > 62 ? 0 : 11}" y="${cg > 62 ? -10 : 4}" font-size="11" fill="var(--d-r, #b42318)" font-weight="600"${cg > 62 ? ' text-anchor="middle"' : ""}>G</text></g>`}
     ${extra}</svg>`;
   const fleche = (x, y, dx, dy, nom, coul) => `<g stroke="${coul}" fill="${coul}" stroke-width="2.5"><line x1="${x}" y1="${y}" x2="${x + dx}" y2="${y + dy}"/><path d="M${x + dx} ${y + dy} l${dy ? -4 : (dx > 0 ? -7 : 7)} ${dy ? (dy > 0 ? -7 : 7) : -4} l${dy ? 8 : 0} ${dy ? 0 : 8} z"/><text x="${x + dx + (dy ? 8 : (dx > 0 ? 6 : -6))}" y="${y + dy + (dy ? 0 : 4)}" font-size="12" stroke="none" text-anchor="${dy ? "start" : (dx > 0 ? "start" : "end")}">${nom}</text></g>`;
   const forces = planeur(42, fleche(112, 42, 0, -32, "①", "var(--d-v, #146c43)") + fleche(138, 68, 0, 32, "②", "var(--d-r, #b42318)") + fleche(200, 26, 44, 0, "③", "var(--d-a, #8a5a00)"));
@@ -144,7 +144,7 @@ SIP.definirModule({
   const N = (x, s) => SIP.nb(x, s);
   const coche = (arr, bon) => ({ choix: [arr[bon]].concat(arr.filter((_, i) => i !== bon)), bonne: 0 });
   // Les trois forces, avec des numéros distribués au hasard
-  const forcesP = (L) => planeur(42, fleche(112, 42, 0, -32, L.portance, "var(--d-v, #146c43)") + fleche(138, 68, 0, 32, L.poids, "var(--d-r, #b42318)") + fleche(194, 26, 36, 0, L.trainee, "var(--d-a, #8a5a00)"));
+  const forcesP = (L) => planeur(42, fleche(112, 42, 0, -32, L.portance, "var(--d-v, #146c43)") + fleche(138, 68, 0, 32, L.poids, "var(--d-r, #b42318)") + fleche(194, 12, 36, 0, L.trainee, "var(--d-a, #8a5a00)"));
   const NOMS = { portance: "la portance", poids: "le poids", trainee: "la traînée" };
   const EXPL = { portance: "L'air qui passe sur l'aile la pousse vers le haut : c'est la <b>portance</b>.", poids: "Le <b>poids</b> tire toujours vers le bas, et il s'applique au centre de gravité G.", trainee: "La <b>traînée</b> est la force de l'air qui freine : elle est dirigée vers l'arrière." };
   const tirageForces = (r) => { const n = r.melange(["①", "②", "③"]); return { portance: n[0], poids: n[1], trainee: n[2] }; };
@@ -241,7 +241,7 @@ SIP.definirModule({
   // les pièces, toutes nommées
   const planeurNoms = planeur(null, `${T(268, 15, "dérive", { a: "middle" })}${T(104, 84, "fuselage", { a: "middle" })}`);
   // les forces, nommées (pour l'explication)
-  const forcesNoms = planeur(42, fleche(112, 42, 0, -32, "portance", "var(--d-v, #146c43)") + fleche(138, 68, 0, 32, "poids", "var(--d-r, #b42318)") + fleche(194, 26, 36, 0, "traînée", "var(--d-a, #8a5a00)"));
+  const forcesNoms = planeur(42, fleche(112, 42, 0, -32, "portance", "var(--d-v, #146c43)") + fleche(138, 68, 0, 32, "poids", "var(--d-r, #b42318)") + fleche(194, 12, 36, 0, "traînée", "var(--d-a, #8a5a00)"));
   // envergure, corde, surface
   const NOTION_SURFACE = motCle("l'envergure et la corde", `<p>L'<b>envergure</b> : la longueur de l'aile, d'un bout à l'autre. La <b>corde</b> : sa largeur, de l'avant à l'arrière. La surface d'une aile rectangulaire, c'est <b>envergure × corde</b>, comme pour un rectangle. Attention aux unités : <b>10 mm = 1 cm</b>, donc 200 mm = 20 cm.</p>`);
   // l'allongement : deux ailes de même surface, à la même échelle

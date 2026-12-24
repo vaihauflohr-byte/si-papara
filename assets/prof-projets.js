@@ -390,7 +390,7 @@
       ${sectionDepots(e, p)}
       ${ouvertes().map(etape).join("")}
       ${sectionOral(et)}
-      ${avenir.length ? `<h2>Étapes à venir</h2><p class="discret">${avenir.map((x) => `${x.n} · ${esc(x.titre)} (${esc(x.quand)})`).join(" ; ")}.</p>` : ""}
+      ${avenir.length ? `<h2>Étapes pas encore ouvertes</h2><p class="discret">${avenir.map((x) => `${x.n} · ${esc(x.titre)} (${esc(x.quand)})`).join(" ; ")}.</p>` : ""}
       <p class="discret">Le positionnement sur les grilles U61 et U62 du CCF se fera sur le vrai projet, à partir de janvier.</p>
       <div class="rang no-print"><button class="btn sec" onclick="print()">Imprimer cette fiche</button></div>`);
     document.getElementById("pj-ret").onclick = () => { ouvert = null; vueListe(); };

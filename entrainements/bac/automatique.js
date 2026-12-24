@@ -275,7 +275,7 @@ function fx_auto_sch(o){
   if(o.cons!=null||o.nb&&o.nb.cons) s+=L(X0,Y(vC),X0+W,Y(vC),"v-inf");
   if((o.fin!=null||o.nb&&o.nb.fin)&&vC!==vF) s+=L(X0,Y(vF),X0+W,Y(vF),"v-dash");
   if(o.c2){ const c=o.c2, g1=c.os?ord2D(vF,0.14,0.34):x=>vF*(1-Math.exp(-x/(c.x1/3))), g2=c.os?ord2D(vF,0.32,0.15):x=>vF*(1-Math.exp(-x/(c.x2/3)));
-    s+=L(X0,Y(vF),X0+W,Y(vF),"v-dash")+crb(g1,0)+crb(g2,1,"8 4")+[[c.x1,c.t1,0],[c.x2,c.t2,1]].map(([x,t,k])=>L(X(x),Y(vF),X(x),Y0,"v-dash")+T(X(x),Y0+17,t,k?"v-lab s c":"v-lab s a","middle")).join("");
+    s+=L(X0,Y(vF),X0+W,Y(vF),"v-dash")+crb(g1,0)+crb(g2,1,"8 4")+[[c.x1,c.t1,0,c.x2],[c.x2,c.t2,1,c.x1]].map(([x,t,k,z])=>{ const pres=Math.abs(X(z)-X(x))<(c.t1.length+c.t2.length)*3.8+8; return L(X(x),Y(vF),X(x),Y0,"v-dash")+T(X(x)+(pres?x<z?5:-5:0),Y0+17,t,k?"v-lab s c":"v-lab s a",pres?x<z?"end":"start":"middle"); }).join("");
     const wl=Math.max(c.lab1.length,c.lab2.length)*6.3+46, xl=X0+W-wl-2; s+=`<rect x="${xl.toFixed(1)}" y="${Y0-50}" width="${wl.toFixed(1)}" height="42" rx="3" class="v-box"/>`+[c.lab1,c.lab2].map((t,i)=>`<line x1="${(xl+8).toFixed(1)}" y1="${Y0-36+i*18}" x2="${(xl+32).toFixed(1)}" y2="${Y0-36+i*18}" style="${cst(i,i?"8 4":"")}"/>`+T(xl+38,Y0-32+i*18,t,"v-cap")).join("");
     return svg(Y0+(o.cap?40:26),s+(o.cap?T(X0+W/2,Y0+34,o.cap,"v-cap","middle"):""),o.alt||"Deux réponses indicielles comparées"); }
   s+=crb(f,0);
@@ -679,7 +679,7 @@ const SB3=[
     const fo=t=>t<t1?ord1(o.w0,tau)(t):o.w0-o.dBO*(1-Math.exp(-(t-t1)/tau)), fc=t=>t<t1?ord1(o.w0,tb)(t):o.w0-o.dBF*(1-Math.exp(-(t-t1)/tb));
     const A=axY(1.25*o.w0), wbo=o.w0-o.dBO, wbf=o.w0-o.dBF;
     const fig=fx_auto_rep({tmax:3,xs:0.5,xm:0.1,...A,yl:"ω (rad/s)",c:[{f:fc,lab:"boucle fermée"},{f:fo,lab:"boucle ouverte",k:1,dash:"8 4"}],
-      hl:[{y:wbf,lab:`${nf(wbf,1)} rad/s`,x:3,dy:-6},{y:wbo,lab:`${nf(wbo,1)} rad/s`,x:3,dy:15}],vl:[{t:t1,lab:"charge",y:o.w0}]});
+      hl:[{y:wbf,lab:`${nf(wbf,1)} rad/s`,x:3,dy:-6},{y:wbo,lab:`${nf(wbo,1)} rad/s`,x:3,dy:15}],vl:[{t:t1,lab:"charge",y:o.w0,a:"end"}]});
     const ctx=`Un moteur est essayé en boucle ouverte, puis asservi en vitesse (correcteur proportionnel) ; les deux sont réglés pour tourner à ${o.w0} rad/s à vide. À t = ${nf(t1,1)} s, on applique la même charge.`;
     return [{fig,ctx,q:"Par combien la boucle fermée divise-t-elle la chute de vitesse due à la charge ?",type:"num",ans:1+o.B,tolR:0.02,unit:"",
         expl:`Chute en boucle ouverte : ${o.w0} − ${nf(wbo,1)} = ${nf(o.dBO,1)} rad/s ; en boucle fermée : ${o.w0} − ${nf(wbf,1)} = ${nf(o.dBF,1)} rad/s. Rapport : ${FRAC(nf(o.dBO,1),nf(o.dBF,1))} = ${U(1+o.B,"")}.`},
@@ -1329,7 +1329,7 @@ const CO2=[
     const t1=Math.ceil(0.4*o.A.tmax/o.A.xs-1e-9)*o.A.xs, g=mk2(1,0.1,o.t5).f, fP1=mk2(o.s1,0.1,o.t5).f, fI1=mk2(o.c,0.1,o.t5).f, dm=o.s1-o.s2;
     const a=o.t5/2, b=o.t5/8, us=ln(a/b)*a*b/(a-b), gs=Math.exp(-us/a)-Math.exp(-us/b);
     const fP=t=>t<t1?fP1(t):fP1(t)-dm*g(t-t1), fI=t=>t<t1?fI1(t):fI1(t)-0.8*dm*(Math.exp(-(t-t1)/a)-Math.exp(-(t-t1)/b))/gs, pi=ri(0,1), L2=["A","B"];
-    const fig=figR(S,o.A,{c:[{f:pi?fP:fI,lab:"courbe A",k:0},{f:pi?fI:fP,lab:"courbe B",k:1,dash:"8 4"}],cons:o.c,vl:[{t:t1,lab:"perturbation",y:o.A.ymax}],legY:36}), ctx=`Deux réglages ${deX(S.nm)}, l'un avec un correcteur P, l'autre avec un correcteur PI. À t = ${nf(t1,2)} ${S.tu}, ${E.ev}.`;
+    const fig=figR(S,o.A,{c:[{f:pi?fP:fI,lab:"courbe A",k:0},{f:pi?fI:fP,lab:"courbe B",k:1,dash:"8 4"}],cons:o.c,vl:[{t:t1,lab:"perturbation",y:o.A.ymax}],legY:138}), ctx=`Deux réglages ${deX(S.nm)}, l'un avec un correcteur P, l'autre avec un correcteur PI. À t = ${nf(t1,2)} ${S.tu}, ${E.ev}.`;
     return [{fig,ctx,q:"Laquelle des deux courbes est obtenue avec le correcteur PI ?",type:"ch",ch:["Courbe A","Courbe B"],ok:pi,
         expl:`La ${F(`courbe ${L2[pi]}`)} revient à la consigne, avant comme après la perturbation : l'action intégrale annule l'erreur statique. La courbe ${L2[1-pi]} garde un écart, qui augmente avec la perturbation.`},
       {fig,ctx,q:"Avec le correcteur P, de combien la valeur finale a-t-elle baissé à cause de la perturbation ?",type:"num",ans:dm,tolA:0.35*o.A.ym,unit:S.u,

@@ -26,7 +26,7 @@ window.SIP = window.SIP || {};
     return BE.dec(y, d);
   };
   // la réponse tapée par l'élève : virgule ou point, espaces, signe moins typographique
-  BE.lire = (t) => { const s = String(t == null ? "" : t).replace(/\s/g, "").replace(/−/g, "-").replace(",", "."); return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN; };
+  BE.lire = (t) => { if (window.SIP_NOMBRE) return SIP_NOMBRE.lire(t); const s = String(t == null ? "" : t).replace(/\s/g, "").replace(/−/g, "-").replace(",", "."); return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN; };
   BE.moy = (L) => L.reduce((a, b) => a + b, 0) / (L.length || 1);
   // la dispersion d'une série d'essais : l'écart le plus grand à la moyenne, en %
   BE.disp = (L) => { const m = BE.moy(L); return L.length ? Math.max(...L.map((x) => Math.abs(x - m))) / Math.abs(m) * 100 : 0; };

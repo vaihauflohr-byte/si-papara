@@ -42,7 +42,7 @@ window.SIP = window.SIP || {};
   // nombres écrits à la française dans un texte : « 4 300 tr/min » → 4300 ; « −0,05 » → −0,05 ; « 2,033 ± 0,064 » → [2,033 ; 0,064]
   const nombres = (t) => (texteNu(t).replace(/[   ]/g, " ").replace(/−/g, "-").match(/-?\d+(?: \d{3})*(?:[.,]\d+)?/g) || [])
     .map((x) => parseFloat(x.replace(/ /g, "").replace(",", ".")));
-  const lireReponse = (t) => { const s = String(t).trim().replace(/[    ]/g, "").replace(/−/g, "-").replace(",", ".");
+  const lireReponse = (t, unite) => { if (window.SIP_NOMBRE) return SIP_NOMBRE.lire(t, unite || ""); const s = String(t).trim().replace(/[    ]/g, "").replace(/−/g, "-").replace(",", ".");
     const x = s.match(/^[-+]?\d*\.?\d+(?:e[-+]?\d+)?/i); return x ? parseFloat(x[0]) : NaN; };
   // texte d'une mission (chaîne ou fonction du contexte), avec les espaces insécables de la typographie française
   const val = (x, m) => { const t = String((typeof x === "function" ? x(m) : x) || ""); return SIP.FICHE_OUTILS ? SIP.FICHE_OUTILS.typo(t) : t; };
@@ -158,9 +158,9 @@ window.SIP = window.SIP || {};
       feter(!avant);
     }
     function repondre(txt) {
-      const x = lireReponse(txt), ref = attendu(), tol = T.mi.tolerance == null ? 2 : T.mi.tolerance;
+      const x = lireReponse(txt, T.mi.unite), ref = attendu(), tol = T.mi.tolerance == null ? 2 : T.mi.tolerance;
       const retour = carte.querySelector(".mq-retour");
-      if (!isFinite(x)) { retour.className = "mq-retour ko"; retour.textContent = "Écris un nombre (avec une virgule ou un point)."; return; }
+      if (!isFinite(x)) { retour.className = "mq-retour ko"; retour.textContent = window.SIP_NOMBRE ? SIP_NOMBRE.dit(txt, T.mi.unite) : "Écris un nombre (avec une virgule ou un point)."; return; }
       const ecart = Math.abs(ref) > 1e-12 ? (Math.abs(x - ref) / Math.abs(ref)) * 100 : Math.abs(x - ref) < 1e-9 ? 0 : Infinity;
       if (ecart <= tol) { reussir(); return; }
       T.essais++;

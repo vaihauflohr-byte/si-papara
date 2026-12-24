@@ -585,7 +585,7 @@ function blocBobineC(v) {
   let s = T(6, 16, "Dérouleur 1 : bobine de matière première (vue simplifiée)", "v-cap");
   s += Ci(cx, cy, Rm, "v-block") + Ci(cx, cy, rm, "v-box") + Ci(cx, cy, 2.5, "v-pt");
   s += Ln(cx, cy - Rm, 392, cy - Rm, "v-barre2") + T(392, cy - Rm - 8, "bande vers la ligne →", "v-cap", "end");
-  s += fleche(cx + 70, cy - Rm, cx + 18, cy - Rm, "v-curve") + T(cx + 44, cy - Rm + 18, `F${ind("Bobine")}`, "v-smb", "middle");
+  s += fleche(cx + 70, cy - Rm, cx + 18, cy - Rm, "v-curve") + T(cx + 44, cy - Rm - 8, `F${ind("Bobine")}`, "v-smb", "middle");
   s += fleche(cx, cy, cx - 50, cy - 67, "v-thin") + T(cx - 40, cy - 30, `R${ind("b")}`, "v-smb", "end");
   s += `<path d="M${cx + 30} ${cy + 22} A37 37 0 0 1 ${cx - 30} ${cy + 22}" class="v-ink"/>` + Pl([[cx - 22, cy + 18], [cx - 30, cy + 22], [cx - 27, cy + 31]]) + T(cx, cy + 56, `N${ind("Bobine")}`, "v-smb", "middle");
   const L = [[`F${ind("Bobine")} = ${nf(v.F)} N (maximale)`, "v-smb"], [`D${ind("bMINI")} = ${nf(v.Dmin, 3)} m (vide)`, "v-sm"], [`D${ind("bMAXI")} = ${nf(v.Dmax, 3)} m (pleine)`, "v-sm"],

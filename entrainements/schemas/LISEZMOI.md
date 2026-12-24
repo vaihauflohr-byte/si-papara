@@ -2376,3 +2376,12 @@ L'atelier multiphysique a la même protection (`proteger` dans `multi/editeur.js
 - `python3 outils/essais/barres.py` : les barres de défilement de Windows, que les navigateurs des essais cachent d'habitude (elles prennent 15 pixels) ; il dit où une barre horizontale naît pour rien.
 - `python3 outils/essais/memoire.py` : un « singe » remplit les pages d'une classe, puis chaque page est rouverte sans rien toucher ; il dit quel rangement du navigateur a disparu ou s'est vidé.
 - Les solutions des défis d'automate ne sont pas dans ce dossier : il est public.
+
+## Essais du 24 décembre 2026 : liens, « Schéma à compléter », impression
+
+- **Tout réglage d'un symbole se déclare dans `TYPES[type].p`** (`modele.js`). `valider` jette ce qu'il ne connaît pas : le réglage `baes` d'une salle marchait à l'écran et disparaissait dans un lien ou un fichier.
+- `LONGS` (`modele.js`) : la longueur gardée pour chaque texte (16 caractères, sauf ceux de la liste). Les listes d'une salle ou d'une serre (« chauffage », « éclairage »…) étaient coupées. `FROID` : les réglages de température qui peuvent être négatifs.
+- **« Schéma à compléter »** (`essaiAuto` dans `moteur.js`) essaie d'abord le schéma juste, pour savoir quoi vérifier. Il lit maintenant un télérupteur (sa position), un bloc de secours (allumé ou au repos), un brûleur (flamme ou défaut) comme `constat()` les dit, et regarde encore une fois quand la rampe d'un variateur est finie. Un nouvel appareil dont l'état change ce que l'élève voit s'ajoute aux deux endroits.
+- **Imprimer** : Ctrl + P imprime la feuille ouverte (`beforeprint` dans `editeur.js`). `svgFeuille(L)` rend le dessin tout de suite, `svgExport` y ajoute les polices.
+- Un fichier qui n'est pas un schéma, ou abîmé, reçoit une phrase claire.
+- Contrôle : `node outils/essais/schemas-liens.js` (tous les réglages de tous les symboles, aller et retour par un lien ; chaque exemple donné comme schéma à compléter).

@@ -31,6 +31,7 @@ async def tirer(port):
         pg = await cx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
         await pg.goto(f"http://127.0.0.1:{port}/entrainements/bac-si.html"); await pg.wait_for_timeout(1200)
         await pg.evaluate("window.BACSI_TOUT ? BACSI_TOUT() : null")          # les réservoirs de questions sont dans entrainements/bac/*.js
+        await pg.evaluate("Promise.all([...document.fonts].map((f) => f.load().catch(() => 0))).then(() => null)")   # assets/etiquettes.js mesure les étiquettes avec les vraies polices
         src = open(os.path.join(ICI, "convertir.js"), encoding="utf-8").read()
         r = await pg.evaluate(src[src.index("\n(K) =>") + 1:], K)   # la fonction, sans le commentaire de tête
         await b.close()

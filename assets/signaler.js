@@ -30,7 +30,7 @@ window.SIP = window.SIP || {};
     const st = document.createElement("style");
     st.textContent = `
 .sig-lien{appearance:none;background:none;border:0;padding:6px 0 2px;margin:4px 0 0;font:inherit;font-size:.82rem;line-height:1.3;
-  color:var(--ink-3,#77838f);cursor:pointer;text-decoration:underline;text-underline-offset:2px;display:inline-flex;gap:5px;align-items:center}
+  color:var(--ink-2,#44525f);cursor:pointer;text-decoration:underline;text-underline-offset:2px;display:inline-flex;gap:5px;align-items:center}
 .sig-lien:hover{color:var(--bad,#b42318)}
 .sig-lien:disabled{text-decoration:none;cursor:default;color:var(--good,#146c43)}
 .sig-fond{position:fixed;inset:0;z-index:1000;background:rgba(10,15,20,.55);display:flex;align-items:center;justify-content:center;padding:16px}

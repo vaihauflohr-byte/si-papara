@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <script src="../assets/theme.js"></script>
 <script src="../assets/typo.js" defer></script>
+<script src="../assets/nombre.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BTS Électrotechnique · U4 · Atelier documents</title>
 <meta name="description" content="Atelier E4 (U4) du BTS Électrotechnique : lire le dossier ressources sur les vraies pages des annales et répondre sur le document réponse.">
@@ -387,7 +388,7 @@ function erreur(msg) {
 }
 
 /* ---------- les champs du DREP ---------- */
-function nombre(s) { const t = String(s || "").replace(/\s| /g, "").replace(",", ".").replace(/[^0-9.+-eE]/g, ""); return t === "" ? NaN : Number(t); }
+function nombre(s) { if (window.SIP_NOMBRE) return SIP_NOMBRE.lire(s); const t = String(s || "").replace(/\s/g, "").replace(",", ".").replace(/[^0-9.+eE-]/g, ""); return t === "" ? NaN : Number(t); }          // assets/nombre.js
 function juste(ch, v) {
   if (ch.type === "choix") return v !== "" && Number(v) === ch.attendu;
   const x = nombre(v); if (!Number.isFinite(x)) return false;

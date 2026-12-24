@@ -41,8 +41,8 @@ window.SIP = window.SIP || {};
   <line x1="22" y1="0" x2="22" y2="190" stroke="currentColor" stroke-width="2"/>
   <line x1="22" y1="120" x2="300" y2="120" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
   <circle cx="26" cy="120" r="5" fill="var(--paper, #fff)" stroke="currentColor" stroke-width="2"/>
-  <text x="28" y="112" font-size="13" fill="currentColor">O</text>
-  <circle cx="300" cy="120" r="2.5" fill="currentColor"/><text x="296" y="142" font-size="13" fill="currentColor">B</text>
+  <text x="7" y="125" font-size="13" fill="currentColor">O</text>
+  <circle cx="300" cy="120" r="2.5" fill="currentColor"/><text x="283" y="142" font-size="13" fill="currentColor">B</text>
   <circle cx="211" cy="120" r="2.5" fill="currentColor"/><text x="205" y="142" font-size="13" fill="currentColor">A</text>
   <text x="96" y="160" font-size="11" fill="currentColor">OA = 0,80 m</text>
   <text x="222" y="160" font-size="11" fill="currentColor">AB = 0,40 m</text>
@@ -56,7 +56,7 @@ window.SIP = window.SIP || {};
   <g style="color:var(--accent)">
     <line x1="211" y1="120" x2="150" y2="84.8" stroke="currentColor" stroke-width="2.5"/>
     <path d="M144 81.3 L156.4 82.6 L152.2 91.1 Z" fill="currentColor"/>
-    <text x="128" y="78" font-size="14" font-weight="700" fill="currentColor">T</text>
+    <text x="172" y="88" font-size="14" font-weight="700" fill="currentColor">T</text>
     <line x1="300" y1="120" x2="300" y2="172" stroke="currentColor" stroke-width="2.5"/>
     <path d="M300 180 L295 169 L305 169 Z" fill="currentColor"/>
     <text x="308" y="178" font-size="14" font-weight="700" fill="currentColor">P</text>
@@ -103,7 +103,7 @@ window.SIP = window.SIP || {};
   <line x1="150" y1="125" x2="150" y2="55" stroke="currentColor" stroke-width="1.6"/><path d="M150 46 L145.5 56 L154.5 56 Z" fill="currentColor"/><text x="156" y="62" font-size="12" font-weight="700" fill="currentColor">N</text>
   <line x1="150" y1="118" x2="128" y2="118" stroke="currentColor" stroke-width="2"/><path d="M121 118 L130 113.5 L130 122.5 Z" fill="currentColor"/><text x="104" y="114" font-size="12" font-weight="700" fill="currentColor">T</text>
   </g>
-  <text x="153" y="139" font-size="11" fill="currentColor">A</text>
+  <text x="154" y="138" font-size="11" fill="currentColor" stroke="var(--paper,#fff)" stroke-width="3.5" stroke-linejoin="round" style="paint-order:stroke">A</text>
 </svg><figcaption>À l'intérieur du cône : adhérence. Sur le cône : limite d'adhérence ou glissement.</figcaption></figure>`;
 
   // espaces insécables, comme assets/typo.js (qui ne passe pas dans les animations) : avant « : ; ? ! », dans les guillemets, entre les milliers (3 000)
@@ -1616,7 +1616,7 @@ ${figCan}
     const legende = op.map((o, k) => `<rect x="300" y="${28 + (NB - 1 - k) * 12}" width="11" height="12" fill="currentColor" fill-opacity="${o}"/>`).join("")
       + `<rect x="300" y="28" width="11" height="96" fill="none" stroke="currentColor" stroke-width=".8"/>`
       + [0, 25, 50, 75, 100].map((v, k) => `<text x="314" y="${f1(124 - k * 24 + 3.5)}" font-size="9.5" fill="currentColor">${v}</text>`).join("");
-    return `<figure class="fig-fiche"><svg viewBox="0 0 330 134" role="img" aria-label="Carte de la contrainte de Von Mises dans une patte percée tendue par deux efforts F opposés : la contrainte vaut environ 30 mégapascals loin du trou et atteint 100 mégapascals, le haut de l'échelle, au bord du trou, perpendiculairement à l'effort ; au bord du trou, dans l'axe de l'effort, elle est faible.">
+    return `<figure class="fig-fiche"><svg viewBox="0 0 335 134" role="img" aria-label="Carte de la contrainte de Von Mises dans une patte percée tendue par deux efforts F opposés : la contrainte vaut environ 30 mégapascals loin du trou et atteint 100 mégapascals, le haut de l'échelle, au bord du trou, perpendiculairement à l'effort ; au bord du trou, dans l'axe de l'effort, elle est faible.">
   <text x="4" y="12" font-size="10.5" fill="currentColor">Simulation : Von Mises</text>
   <g style="color:var(--accent)">${carte}${legende}</g>
   <rect x="${X0}" y="${Y0}" width="${W}" height="${H}" fill="none" stroke="currentColor" stroke-width="1.2"/>
@@ -2083,7 +2083,7 @@ ${figTrame}
   <circle cx="${O[0]}" cy="${O[1]}" r="${RE}" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="1.5"/>
   <circle cx="${O[0]}" cy="${O[1]}" r="${RO}" fill="none" stroke="currentColor" stroke-width="1.2"/>
   <circle cx="${O[0]}" cy="${O[1]}" r="2.5" fill="currentColor"/><text x="${O[0] - 6}" y="${O[1] - 6}" font-size="11" fill="currentColor" text-anchor="end">O</text>
-  <text x="${O[0]}" y="${O[1] + 22}" font-size="11" fill="currentColor" text-anchor="middle">Terre</text>
+  <text x="${O[0] + 3}" y="${O[1] + 22}" font-size="11" fill="currentColor" text-anchor="end">Terre</text>
   <path d="M${f(A1)} A${RO + 9} ${RO + 9} 0 0 0 ${f(A2)}" fill="none" stroke="currentColor" stroke-width="1"/>${fl(A2, [-Math.sin((160 * Math.PI) / 180), -Math.cos((160 * Math.PI) / 180)], 0.1, 1)}
   <line x1="${O[0]}" y1="${O[1]}" x2="${E[0].toFixed(1)}" y2="${E[1].toFixed(1)}" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2"/>
   <line x1="${E[0].toFixed(1)}" y1="${E[1].toFixed(1)}" x2="${Q[0].toFixed(1)}" y2="${Q[1].toFixed(1)}" stroke="currentColor" stroke-width="1"/>
@@ -2879,7 +2879,7 @@ ${figFluides}
   ${ln(40, ys(Gm), 172, ys(Gm), 0.8, ' stroke-dasharray="3 3"')}${tx(36, ys(Gm) + 4, "576", ' text-anchor="end"')}
   <path d="${cloche} Z" fill="currentColor" fill-opacity=".1"/>
   <path d="${cloche}" fill="none" stroke="currentColor" stroke-width="2"/>
-  ${tx(52, 112, "journée réelle")}
+  ${tx(45, 81, "journée réelle")}
   <g style="color:var(--accent)">
   <rect x="${xs(9.8)}" y="${ys(1000)}" width="${r1(xs(14.2) - xs(9.8))}" height="${r1(128 - ys(1000))}" fill="currentColor" fill-opacity=".13" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 3"/>
   ${tx(180, 36, "1 000 W/m²", ' text-anchor="middle" font-weight="700"')}

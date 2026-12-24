@@ -38,7 +38,9 @@ window.SIP = window.SIP || {};
       <polygon points="${x1.toFixed(1)},${y1.toFixed(1)} ${(bx - ty * 5.5).toFixed(1)},${(by + tx * 5.5).toFixed(1)} ${(bx + ty * 5.5).toFixed(1)},${(by - tx * 5.5).toFixed(1)}" fill="${col || "var(--accent)"}" stroke="none"/></g>`;
   };
   const sol = (x1, x2, y) => { let s = L(x1, y, x2, y, ' stroke-width="2"'); for (let x = x1 + 10; x < x2; x += 12) s += L(x, y, x - 8, y + 8, ' stroke-width="1"'); return s; };
-  SIP.COURS_OUTILS = { fr, esc, code, c, F, svg, T, L, AR, ARC, sol };
+  // LIS : un liseré de la couleur de la page autour d'une étiquette posée sur un trait fin (à ajouter à la fin de ses attributs)
+  const LIS = ' stroke="var(--paper,#fff)" stroke-width="4" stroke-linejoin="round" style="paint-order:stroke"';
+  SIP.COURS_OUTILS = { fr, esc, code, c, F, svg, T, L, AR, ARC, sol, LIS };
 
   const M = ' text-anchor="middle"', E = ' text-anchor="end"', G3 = ' font-size="11" fill="var(--ink-3)"', B = ' font-weight="600"', DASH = ' stroke-width="1" stroke-dasharray="4 3"';
   const ACC = "var(--accent)", W = "var(--warn)", G = "var(--good)", R = "var(--bad)";
@@ -66,5 +68,5 @@ window.SIP = window.SIP || {};
   // pour les cours suivants (DS 07, DS 08…) : mêmes dessins, mêmes personnages
   const rob = (x, y, e, c, m) => (SIP.decor && SIP.decor.outils ? SIP.decor.outils.robot(x, y, e, c || "dc-lagonf", m) : "");
   const tapis = (x, y, r) => (SIP.decor && SIP.decor.outils ? SIP.decor.outils.tatami(x, y, r) : "");
-  SIP.COURS_DESSINS = { M, E, B, DASH, ACC, W, G, R, TC, LC, bt, axes, moteur, roue, perso, scene, P, monts, TR, velo, trott, chaine, rob, tapis, G3, forme, cellule };
+  SIP.COURS_DESSINS = { M, E, B, DASH, ACC, W, G, R, TC, LC, bt, axes, moteur, roue, perso, scene, P, monts, TR, velo, trott, chaine, rob, tapis, G3, forme, cellule, LIS };
 })(window.SIP);

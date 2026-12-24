@@ -406,8 +406,8 @@
       if (dev(st.id) && st.pend && st.pend.i === st.i && st.pend.err) { const w = document.getElementById("s-warn"); w.hidden = false; w.innerHTML = dernier(""); }   // devoir repris après une première erreur
       const valider = () => {
         if (st.rep.length > st.i) return;
-        const v = lireNombre(inp.value);
-        if (!Number.isFinite(v)) { const w = document.getElementById("s-warn"); w.hidden = false; w.textContent = "Entre une valeur numérique (par exemple 0,35 ou 614), sans l'unité."; return; }
+        const v = lireNombre(inp.value, q.unit || "");
+        if (!Number.isFinite(v)) { const w = document.getElementById("s-warn"); w.hidden = false; w.textContent = window.SIP_NOMBRE ? SIP_NOMBRE.dit(inp.value, q.unit) + " Pas de pénalité." : "Entre une valeur numérique (par exemple 0,35 ou 614), sans l'unité."; return; }
         const ok = numJuste(q, v);
         if (dev(st.id)) {   // devoir : deux essais, chaque erreur retire 2 points
           const p = st.pend && st.pend.i === st.i ? st.pend : (st.pend = { i: st.i, err: 0, reps: [] });
@@ -508,7 +508,8 @@
         { lienConnexion: "../index.html#/connexion/BTS2-STI", surEnvoi: () => SIP.signaler.marquer(b) });
     });
   }
-  function lireNombre(s) {
+  function lireNombre(s, unite) {
+    if (window.SIP_NOMBRE) return SIP_NOMBRE.lire(s, unite);          // assets/nombre.js : « 1/20 », « 1,2×10^3 », NaN dès qu'il y a un doute
     let t = String(s ?? "").trim().replace(/[\s  ]/g, "").replace(/[−–—]/g, "-").replace(/,/g, ".").replace(/[×x*]10\^?\(?(-?\d+)\)?/i, "e$1").replace(/\^/g, "");
     t = t.replace(/[^0-9eE.+-]/g, "");
     return t === "" ? NaN : parseFloat(t);

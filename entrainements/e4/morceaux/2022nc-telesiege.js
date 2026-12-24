@@ -61,8 +61,8 @@ function blocProfilA(v) {
   let s = T(6, 16, "Profil de vitesse d'un siège pendant l'accouplement", "v-cap");
   s += Ln(x0, y0, 384, y0, "v-axe") + Ln(x0, y0, x0, 34, "v-axe") + T(x0 + 6, 38, "v (m/s)", "v-cap") + T(384, y0 - 6, "t (s)", "v-cap", "end");
   s += Pl([[x0, Y(v.vd)], [xa, Y(v.vd)], [xb, Y(v.v1)], [384, Y(v.v1)]], "v-curve") + Pl([[xa, Y(v.vd)], [xb, Y(v.v2)], [384, Y(v.v2)]], "v-curve2");
-  [[v.v1, "v₁"], [v.v2, "v₂"], [v.vd, `v${ind("d")}`]].forEach(([x, n]) => { s += Ls(x0, Y(x), xa, Y(x)) + T(x0 - 6, Y(x) + 4, fx(x, 1), "v-sm", "end"); });
-  s += T(300, Y(v.v1) - 6, "v₁", "v-smb") + T(300, Y(v.v2) - 6, "v₂", "v-smb") + T(96, Y(v.vd) - 6, `v${ind("d")}`, "v-smb");
+  [[v.v1, "v₁"], [v.v2, "v₂"], [v.vd, `v${ind("d")}`]].forEach(([x, n], i) => { s += Ls(x0, Y(x), xa, Y(x)) + T(x0 - 6, Y(x) + 4 + (i === 1 ? Math.max(0, 13 - Y(v.v2) + Y(v.v1)) : 0), fx(x, 1), "v-sm", "end"); });
+  s += T(300, Y(v.v1) - 6, "v₁", "v-smb") + T(300, Y(v.v2) + 14, "v₂", "v-smb") + T(96, Y(v.vd) - 6, `v${ind("d")}`, "v-smb");
   s += Ls(xa, Y(v.vd), xa, y0 + 8) + Ls(xb, Y(v.v1), xb, y0 + 8) + fleche((xa + xb) / 2, y0 + 16, xa + 1, y0 + 16, "v-thin") + fleche((xa + xb) / 2, y0 + 16, xb - 1, y0 + 16, "v-thin") + T((xa + xb) / 2, y0 + 32, `Δt = ${fx(v.dt, 1)} s`, "v-sm", "middle");
   return { h: y0 + 40, corps: s, alt: `Profil de vitesse pendant l'accouplement : la pince quitte la partie débrayable à v_d = ${fx(v.vd, 1)} m/s et atteint la vitesse du câble en Δt = ${fx(v.dt, 1)} s, soit v1 = ${fx(v.v1, 1)} m/s ou v2 = ${fx(v.v2, 1)} m/s, variation linéaire.` };
 }

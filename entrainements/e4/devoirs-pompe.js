@@ -237,7 +237,7 @@ function situation4() {
     if (o.etaV < 0.4 || o.etaVar < o.etaV + 0.02) continue;
     o.P1v = ph(o.Qn, o.Hv) / (o.etaV * o.m.eta / 100);
     o.P1var = ph(o.Qn, o.Hn) / (o.etaVar * o.m.eta / 100 * 0.97);
-    o.hN = 8 * o.J; o.dE = (o.P1v - o.P1var) * o.hN; o.gain = o.dE * o.c;
+    o.hN = 8 * o.J; o.dE = (Number(o.P1v.toPrecision(3)) - Number(o.P1var.toPrecision(3))) * o.hN; o.gain = o.dE * o.c;
     o.prix = 50 * Math.round((900 + 160 * o.m.P) / 50); o.tr = o.prix / o.gain;
     if (o.gain < 80 || o.tr < 0.5 || o.tr > 12) continue;
     const accepte = Math.random() < 0.5, crits = [1, 2, 3, 4, 5].filter((c) => (accepte ? c >= o.tr + 0.4 : c <= o.tr - 0.4));   // critère : investissement accepté ou refusé, une fois sur deux
@@ -265,7 +265,7 @@ function figStation(v) {
   s += Rc(0, 270, 400, 8, "v-sol", 0) + Pg([[232, 278], [268, 128], [400, 128], [400, 278]], "v-sol");
   s += Rc(xG, yEau, 394 - xG, 124 - yEau, "v-eau", 0) + Pl([[xG, 46], [xG, 124], [394, 124], [394, 46]], "v-ink") + surf(xG + 100, yEau) + T(394, 30, st.haut, "v-smb", "end");
   if (n >= 3) {
-    s += Ln(xG, 70, 394, 70, "v-dash") + T(xG + 5, 66, `haut : z = ${nf(v.zrh, 1)}`, "v-cap") + Ln(xG, 104, 394, 104, "v-dash") + T(xG + 5, 100, `bas : z = ${nf(v.zrb, 1)}`, "v-cap");
+    s += Ln(xG, 70, 394, 70, "v-dash") + T(xG + 19, 66, `haut : z = ${nf(v.zrh, 1)}`, "v-cap") + Ln(xG, 104, 394, 104, "v-dash") + T(xG + 5, 100, `bas : z = ${nf(v.zrb, 1)}`, "v-cap");
   }
   /* bâche */
   const yB = n === 1 ? 200 : 202;
@@ -279,7 +279,7 @@ function figStation(v) {
   s += SYM.mot(xp, 180) + Ln(xp, 212, xp, 236, "v-ink") + SYM.pompe(xp, 236) + T(150, 200, "M1", "v-smb", "end") + T(150, 240, "P1", "v-smb", "end");
   s += Ln(96, yc, 152, yc, "v-barre2") + vanneH(128, yc) + flD(144, yc) + T(128, 268, "V1", "v-smb", "middle");
   s += Ln(184, yc, xR, yc, "v-barre2") + vanneH(204, yc, true) + T(204, 240, "CL", "v-smb", "middle") + vanneH(224, yc) + T(224, 240, "V2", "v-smb", "middle") + flH(xR, 204);
-  if (v.sing.van >= 3) s += vanneV(xR, 156) + T(xR + 10, 160, "V3", "v-smb");
+  if (v.sing.van >= 3) s += vanneV(xR, 156) + T(xR - 10, 160, "V3", "v-smb", "end");
   alt.push(`Pompe centrifuge P1, entraînée par le moteur M1 : elle aspire dans la bâche (vanne V1 sur l'aspiration) et refoule (clapet anti-retour CL, vanne V2${v.sing.van >= 3 ? ", vanne V3" : ""}) vers ${st.haut} (en haut à droite, sur la colline).`);
   if (v.deb) {
     s += Pl([[xR, yc], [xR, 38], [286, 38], [286, 50]], "v-barre2") + Ci(286, 50, 2.6, "v-pt") + Ln(286, 55, 286, yEau - 2, "v-dash") + T(292, 54, `sortie : z = ${nf(v.zarr, 1)}`, "v-cap");
@@ -290,7 +290,7 @@ function figStation(v) {
   }
   s += bloc(104, 74, ["Refoulement", `${v.mat} ${v.dn}`, `Ø intérieur : ${v.d} mm`, `longueur : ${nf(v.Lr)} m`], true);
   alt.push(`Conduite de refoulement : ${v.mat} ${v.dn}, diamètre intérieur ${v.d} mm, longueur ${nf(v.Lr)} m.`);
-  const N = [`Aspiration : même conduite (${v.mat} ${v.dn}), longueur ${v.La} m.`, `Liquide pompé : ${st.fl}, ρ = ${nf(v.rho)} kg/m³ ; g = 9,81 m/s².`, "Le schéma ne montre pas tous les coudes : le tableau ci-dessous les compte."];
+  const N = [`Aspiration : même conduite (${v.mat} ${v.dn}), longueur ${v.La} m.`, `Liquide pompé : ${st.fl}, ρ = ${nf(v.rho)} kg/m³ ; g = 9,81 m/s².`, "Le schéma ne montre pas tous les coudes : ils sont dans le tableau."];
   N.forEach((t, i) => { s += T(6, 294 + 14 * i, t, "v-cap"); alt.push(t); });
   const L = [["Singularité", "Nombre"]].concat(XI.filter(([k]) => v.sing[k]).map(([k, nom]) => [nom, String(v.sing[k])]));
   const tb = tableauML({ titre: "Singularités de la conduite (aspiration et refoulement)", larg: [300, 88], tete: true, mono: [1], L });

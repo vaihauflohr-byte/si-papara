@@ -88,14 +88,14 @@
   }
   /* Figure 6 : courant pendant un trajet ; o.aires : charges du corrigé */
   function it(P, o) {
-    o = o || {}; const c = calc(P), T1 = P.t1, T2 = P.t1 + P.t2, T3 = T2 + P.t3, tm = Math.ceil((T3 + 2) / 5) * 5, im = Math.ceil((P.i1 + 6) / 10) * 10;
+    o = o || {}; const c = calc(P), T1 = P.t1, T2 = P.t1 + P.t2, T3 = T2 + P.t3, tm = Math.ceil((T3 + 2) / 5) * 5, im = Math.ceil((P.i1 + 15) / 10) * 10;   /* 15 A de marge : les deux lignes « montée à vide » tiennent au-dessus de la courbe */
     const a = O.axes({ x0: 46, y0: 168, w: 318, h: 118, xmax: tm, ymax: im, pasx: 5, pasy: 10, petitx: tm > 40 ? 5 : 1, nomx: "durée (min)", nomy: "courant de la batterie (A)", fx: (x) => ([T1, T2, T3].some((t) => Math.abs(t - x) < 2.2) ? "" : String(x)) }), X = a.X, Y = a.Y; let s = a.s;
     if (o.aires) s += `<rect x="${X(0)}" y="${Y(P.i1)}" width="${X(T1) - X(0)}" height="${Y(0) - Y(P.i1)}" style="fill:var(--coulomb);fill-opacity:.16"/><rect x="${X(T2)}" y="${Y(P.i3)}" width="${X(T3) - X(T2)}" height="${Y(0) - Y(P.i3)}" style="fill:var(--accent);fill-opacity:.16"/>`
       + T((X(0) + X(T1)) / 2, Y(P.i1 / 2) + 4, sub("Q", "1"), "v-smb", "middle") + T((X(T2) + X(T3)) / 2, Y(P.i3 / 2) + 4, sub("Q", "3"), "v-smb", "middle");
     s += `<polyline points="${X(0)},${Y(P.i1)} ${X(T1)},${Y(P.i1)} ${X(T1)},${Y(0)} ${X(T2)},${Y(0)} ${X(T2)},${Y(P.i3)} ${X(T3)},${Y(P.i3)} ${X(T3)},${Y(0)}" class="v-curve"/>`;
     s += T(X(T1) + 6, Y(P.i1) + 4, `${P.i1} A`, "v-smb") + T((X(T2) + X(T3)) / 2, Y(P.i3) - 6, `${P.i3} A`, "v-smb", "middle");
     [T1, T2, T3].forEach((t) => { s += L(X(t), Y(0), X(t), Y(im), "v-dash"); });
-    s += multi((X(0) + X(T1)) / 2, Y(im) + 11, ["montée", "à vide"], "v-ster", "middle", 11) + multi((X(T1) + X(T2)) / 2, Y(im) + 11, ["chargement,", "puis descente"], "v-ster", "middle", 11) + multi((X(T2) + X(T3)) / 2, Y(im) + 11, ["plat"], "v-ster", "middle", 11);
+    s += multi((X(0) + X(T1)) / 2, Y(im) + 9.5, ["montée", "à vide"], "v-ster", "middle", 11) + multi((X(T1) + X(T2)) / 2, Y(im) + 11, ["chargement,", "puis descente"], "v-ster", "middle", 11) + multi((X(T2) + X(T3)) / 2, Y(im) + 11, ["plat"], "v-ster", "middle", 11);
     s += [T1, T2, T3].map((t) => L(X(t), Y(0), X(t), Y(0) + 5, "v-ink") + T(X(t), Y(0) + 15, String(t), "v-smb", "middle")).join("");
     return svg("0 20 400 190", s, `Courant fourni par la batterie pendant un trajet : ${P.i1} ampères pendant ${P.t1} minutes, zéro pendant ${P.t2} minutes, puis ${P.i3} ampères pendant ${P.t3} minutes`);
   }

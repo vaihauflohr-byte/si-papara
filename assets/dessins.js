@@ -130,7 +130,7 @@
   D.plaque = (o) => { const C = o.cases, lignes = Math.ceil(C.length / 3), h = 34 + lignes * 36 + 8;
     return svg(366, h, `Plaque signalétique : ${C.map((x) => x[0] + " " + x[1]).join(" ; ")}.`, 420) + bo(3, 3, 360, h - 6, { f: "var(--d-q, #e8ecef)", fo: 0.9, w: 2, r: 8 }) + [[13, 13], [353, 13], [13, h - 13], [353, h - 13]].map((p) => rond(p[0], p[1], 3.2, { w: 1, f: "var(--d-w, #fff)" })).join("") +
       `<text x="183" y="24" font-size="11.5" font-weight="700" fill="var(--d-i, #15202b)" text-anchor="middle" letter-spacing=".6">${o.titre || "MOTEUR ASYNCHRONE TRIPHASÉ"}</text>` +
-      C.map((x, i) => { const cx = 14 + (i % 3) * 114, cy = 34 + Math.floor(i / 3) * 36; return `<rect x="${cx}" y="${cy}" width="110" height="32" rx="2" fill="var(--d-w, #fff)" stroke="var(--d-i, #15202b)" stroke-width="1"/><text x="${cx + 5}" y="${cy + 11}" font-size="8.5" fill="var(--d-i, #15202b)">${x[0]}</text><text x="${cx + 55}" y="${cy + 26}" font-size="12.5" font-weight="700" fill="${/\?/.test(x[1]) ? R : "var(--d-i, #15202b)"}" text-anchor="middle">${x[1]}</text>`; }).join("") + `</svg>`; };
+      C.map((x, i) => { const cx = 14 + (i % 3) * 114, cy = 34 + Math.floor(i / 3) * 36; return `<rect x="${cx}" y="${cy}" width="110" height="32" rx="2" fill="var(--d-w, #fff)" stroke="var(--d-i, #15202b)" stroke-width="1"/><text x="${cx + 5}" y="${cy + 11}" font-size="8.5" fill="var(--d-i, #15202b)">${x[0]}</text><text x="${cx + 55}" y="${cy + 26}" font-size="${Math.min(12.5, 104 / (String(x[1]).replace(/<[^>]*>/g, "").length * 0.58)).toFixed(1).replace(/\.0$/, "")}" font-weight="700" fill="${/\?/.test(x[1]) ? R : "var(--d-i, #15202b)"}" text-anchor="middle">${x[1]}</text>`; }).join("") + `</svg>`; };
   // Le stator vu de face : ses pôles nord et sud, alternés. On compte les paires.
   D.stator = (o) => { const n = o.poles, cx = 66, cy = 64, P = (r, a) => `${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`;
     return svg(360, 128, `Le stator d'un moteur asynchrone vu de face : ${n} pôles, nord et sud alternés. ${o.f}.`, 410) + rond(cx, cy, 54, { w: 2 }) +
@@ -255,7 +255,7 @@
       (m === "bassins" ? bo(20, 26, 88, 22, { f: "var(--d-e, #74c0fc)", fo: 0.7, r: 2 }) + bo(192, 92, 88, 22, { f: "var(--d-e, #74c0fc)", fo: 0.7, r: 2 }) + che("M108 44 L192 96", { w: 5, c: "#868e96" })
         : m === "vertical" ? l(120, 24, 120, 100, { d: "5 4", w: 1.3 }) + l(84, 104, 156, 104, { w: 2 }) : che("M64 30 C120 34 150 96 236 100 H300", { w: 2.4 }) + l(40, 30, 64, 30, { w: 2.4 })) +
       (m === "bassins" ? "" : rond(H[0], H[1] - (m === "vertical" ? 0 : 6), 6, { f: O, c: AM }) + rond(Bp[0], Bp[1] - 6, 6, { f: O, fo: 0.35, c: AM })) +
-      lignes(m === "vertical" ? 134 : m === "bassins" ? 22 : 78, m === "bassins" ? 16 : 22, o.haut, { pas: 15 }) + lignes(m === "vertical" ? 134 : m === "bassins" ? 196 : 246, m === "vertical" ? 84 : m === "bassins" ? 84 : 76, o.bas, { pas: 15 }) +
+      lignes(m === "vertical" ? 134 : m === "bassins" ? 22 : (o.haut || []).length > 1 ? 110 : 78, m === "bassins" ? 16 : 22, o.haut, { pas: 15 }) + lignes(m === "vertical" ? 134 : m === "bassins" ? 196 : 246, m === "vertical" ? 84 : m === "bassins" ? 99 - 15 * Math.max(1, (o.bas || []).length) : 76, o.bas, { pas: 15 }) +   // deux lignes en haut : à droite du chemin ; deux lignes en bas : au-dessus du bassin
       (o.h ? (m === "vertical" ? cote(72, 24, 72, 100) + t(66, 66, o.h, { a: "end", g: 1 }) : cote(336, m === "bassins" ? 37 : 30, 336, m === "bassins" ? 103 : 100) + t(344, 70, o.h, { g: 1 })) : "") + `</svg>`; };
   // Des constituants en série : o.blocs = [[nom, 2e ligne], …] ; o.entree, o.sortie : ce qui entre et ce qui sort ; o.bas : une ligne dessous.
   D.chaine = (o) => { const n = o.blocs.length, w = (316 - (n - 1) * 18) / n, X = (i) => 52 + i * (w + 18);
@@ -335,7 +335,7 @@
   // son angle avec x (o.a), ses composantes en pointillés bleus (o.Fx, o.Fy).
   D.repere = (o) => { const ox = 44, oy = 108, px = 142, py = 70, ang = o.vers === "gauche" ? 2.6 : 0.79, fx = +(px + 60 * Math.cos(ang)).toFixed(1), fy = +(py - 60 * Math.sin(ang)).toFixed(1), gch = fx < px;
     return svg(400, 130, `Un repère d'origine O, x vers la droite, y vers le haut. ${[o.pt, o.F, o.a, o.Fx, o.Fy].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + fl(ox, oy, ox + 196, oy, { w: 1.4 }) + fl(ox, oy, ox, oy - 96, { w: 1.4 }) + t(ox + 200, oy + 4, "x", { g: 1 }) + t(ox - 5, oy - 98, "y", { g: 1, a: "end" }) + t(ox - 6, oy + 13, "O", { g: 1, a: "end" })
-      + l(ox, oy, px, py, { w: 1, d: "3 3" }) + rond(px, py, 3, { f: "currentColor" }) + (o.pt ? t(px - 4, py + 17, o.pt, { g: 1, t: 10.5, a: gch ? "start" : "end" }) : "") + fl(px, py, fx, fy, { c: R, w: 3, k: 11 }) + (o.F ? t(gch ? fx - 4 : fx + 5, fy - 5, o.F, { g: 1, c: rq(o.F, R), a: gch ? "end" : "start" }) : "")
+      + l(ox, oy, px, py, { w: 1, d: "3 3" }) + rond(px, py, 3, { f: "currentColor" }) + (o.pt ? t(px - 4, py + 17, o.pt, { g: 1, t: 10.5 }) : "") + fl(px, py, fx, fy, { c: R, w: 3, k: 11 }) + (o.F ? t(gch ? Math.max(fx - 4, ox + 6 + o.F.length * 6.8) : fx + 5, fy - (gch && fx - 4 < ox + 6 + o.F.length * 6.8 ? 9 : 5), o.F, { g: 1, c: rq(o.F, R), a: gch ? "end" : "start" }) : "")
       + (o.a ? l(px, py, px + 50, py, { w: 1, d: "3 3" }) + che(`M${px + 26} ${py} A26 26 0 0 0 ${(px + 26 * Math.cos(ang)).toFixed(1)} ${(py - 26 * Math.sin(ang)).toFixed(1)}`, { w: 1 }) + t(px + 54, py + 4, o.a, { t: 10.5, g: 1 }) : "")
       + (o.Fx ? l(px, fy, fx, fy, { c: B, w: 2, d: "5 3" }) + t((px + fx) / 2, fy - 6, o.Fx, { a: "middle", g: 1, t: 10.5, c: rq(o.Fx, B) }) : "") + (o.Fy ? l(px, py, px, fy, { c: B, w: 2, d: "5 3" }) + t(px - 6, (py + fy) / 2 + 4, o.Fy, { g: 1, t: 10.5, a: "end", c: rq(o.Fy, B) }) : "")
       + lignes(262, 34, o.L) + `</svg>`; };
@@ -344,9 +344,9 @@
     + che("M130 58 A32 32 0 0 0 148.6 52.1", { w: 1 }) + (o.a ? t(136, 72, o.a, { t: 10.5, g: 1 }) : "") + bo(80, 88, 100, 34, { f: GRIS, fo: 0.6 }) + (o.m ? t(130, 110, o.m, { a: "middle", g: 1 }) : "") + fl(106, 60, 120, 40, { c: R, w: 3, k: 9 }) + (o.T ? t(98, 52, o.T, { g: 1, a: "end", c: rq(o.T, R) }) : "") + lignes(236, 40, o.L) + `</svg>`;
 
   // Un solide en équilibre sous trois forces : leurs supports (en pointillés) se coupent en un même point I. o.L : lignes à droite.
-  D.troisForces = (o) => svg(400, 128, `Un solide en équilibre sous trois forces non parallèles : leurs supports se coupent en un même point. ${(o.L || []).join(". ")}.`, 450) + che("M70 52q30 -34 78 -18q46 14 34 52q-14 34 -70 28q-58 -6 -42 -62z", { f: GRIS, fo: 0.55 })
+  D.troisForces = (o) => svg(400, 136, `Un solide en équilibre sous trois forces non parallèles : leurs supports se coupent en un même point. ${(o.L || []).join(". ")}.`, 450) + che("M70 52q30 -34 78 -18q46 14 34 52q-14 34 -70 28q-58 -6 -42 -62z", { f: GRIS, fo: 0.55 })
     + l(126, 70, 60, 30, { w: 1, d: "3 3" }) + l(126, 70, 206, 42, { w: 1, d: "3 3" }) + l(126, 70, 126, 122, { w: 1, d: "3 3" }) + fl(84, 44.5, 60, 30, { c: R, w: 3, k: 10 }) + fl(172, 54, 206, 42, { c: R, w: 3, k: 10 }) + fl(126, 96, 126, 122, { c: R, w: 3, k: 10 })
-    + rond(126, 70, 3.2, { f: "currentColor" }) + t(132, 66, "I", { g: 1 }) + t(52, 24, "F_1", { g: 1, c: R }) + t(210, 38, "F_2", { g: 1, c: R }) + t(134, 120, "F_3", { g: 1, c: R }) + lignes(250, 60, o.L) + `</svg>`;
+    + rond(126, 70, 3.2, { f: "currentColor" }) + t(132, 66, "I", { g: 1 }) + t(52, 24, "F_1", { g: 1, c: R }) + t(210, 38, "F_2", { g: 1, c: R }) + t(134, 131, "F_3", { g: 1, c: R }) + lignes(250, 60, o.L) + `</svg>`;
 
   /* ---------- Terminale, séquence 7 : frottement et adhérence ---------- */
   const hachures = (x0, x1, y) => l(x0, y, x1, y, { w: 2 }) + Array.from({ length: Math.floor((x1 - x0 - 8) / 14) }, (_, i) => l(x0 + 8 + i * 14, y, x0 + i * 14, y + 8, { w: 1, o: 0.5 })).join("");
@@ -546,7 +546,7 @@
       : `<polygon points="${x - 9},${y - 10} ${x - 9},${y + 10} ${x + 8},${y}" fill="var(--d-w, #fff)" stroke="currentColor" stroke-width="1.6"/>` + l(x + 8, y - 10, x + 8, y + 10, { w: 2.4 }) +
         (k === "del" ? fl(x + 2, y - 12, x + 12, y - 22, { w: 1.2, k: 5 }) + fl(x + 8, y - 10, x + 18, y - 20, { w: 1.2, k: 5 }) : "");
     return svg(420, 128, `Un circuit série : une source${o.E ? " (" + o.E + ")" : ""} et ${E.map((e) => e[0] === "R" ? "une résistance" : e[0] === "del" ? "une DEL" : e[0] === "bobine" ? "une bobine" : e[0] === "lampe" ? "une lampe" : "une diode").join(", ")}. ${E.map((e) => e[1]).concat([o.I]).concat(o.L || []).filter(Boolean).join(". ")}.`, 470) +
-      che(`M40 ${y + 22} V${y} H310 V104 H40 V${y + 54}`, { w: 1.6 }) + rond(40, y + 38, 16, { f: "var(--d-w, #fff)", w: 1.8 }) + t(40, y + 26, "+", { a: "middle", g: 1, t: 10 }) + t(40, y + 55, "−", { a: "middle", g: 1, t: 10 }) +
+      che(`M40 ${y + 22} V${y} H310 V104 H40 V${y + 54}`, { w: 1.6 }) + rond(40, y + 38, 16, { f: "var(--d-w, #fff)", w: 1.8 }) + t(40, y + 35, "+", { a: "middle", g: 1, t: 12 }) + t(40, y + 50, "−", { a: "middle", g: 1, t: 12 }) +
       (o.E ? t(64, y + 56, o.E, { g: 1 }) : "") + E.map((e, i) => `<rect x="${X(i) - 20}" y="${y - 3}" width="40" height="6" fill="var(--paper, #fff)" stroke="none"/>` + sym(e[0], X(i)) + (e[1] ? t(X(i), y + 30, e[1], { a: "middle", g: 1, c: rq(e[1]) }) : "")).join("") +
       (o.I ? fl(310, 52, 310, 82, { c: B, w: 2.2, k: 8 }) + t(318, 72, o.I, { g: 1, c: rq(o.I, B) }) : "") + lignes(330, 100, o.L) + `</svg>`; };
 
@@ -758,7 +758,7 @@
       (o.fc ? `<rect x="40" y="12" width="${+(X(o.fc[0]) - 40).toFixed(1)}" height="${y0 - 12}" fill="${V}" fill-opacity="0.09"/>` + l(X(o.fc[0]), 12, X(o.fc[0]), y0, { c: V, d: "5 4", w: 1.4 }) + t(X(o.fc[0]) + 5, 24, o.fc[1], { g: 1, c: V, t: 10.5 }) : "") +
       fl(34, y0, 440, y0, { w: 1.2, k: 7 }) + t(442, y0 + 16, "f", { g: 1, a: "end", t: 11 }) + fl(40, y0 + 4, 40, 8, { w: 1.2, k: 7 }) + t(47, 15, o.y || "amplitude", { g: 1, t: 10 }) +
       Rr.map((r) => { const x = X(r[0]), y = +(y0 - 88 * r[1]).toFixed(1), inc = /\?/.test((r[2] || "") + (r[3] || ""));
-        return l(x, y0, x, y, { c: inc ? R : B, w: 3.2 }) + (r[2] ? t(x, y - 6, r[2], { a: "middle", g: 1, t: 10 }) : "") + (r[3] ? t(x, y0 + 15, r[3], { a: "middle", t: 9.5, g: 1 }) : ""); }).join("") +
+        return l(x, y0, x, y, { c: inc ? R : B, w: 3.2 }) + (r[2] ? (x < 52 ? t(x + 5, y - 5, r[2], { g: 1, t: 10 }) : t(x, y - 6, r[2], { a: "middle", g: 1, t: 10 })) : "") + (r[3] ? t(x, y0 + 15, r[3], { a: "middle", t: 9.5, g: 1 }) : ""); }).join("") +
       lignes(14, 156, L, { t: 10.5 }) + `</svg>`; };
   // Le gain d'un filtre en fonction de la fréquence (échelle logarithmique, une décade = 100 px) : o.type "bas", "haut" ou "bande" ; o.n : l'ordre (pente de −20 × n dB par décade) ;
   // textes : o.Gmax (le palier), o.fc (sous l'axe, à la coupure ; o.fc2 : la seconde coupure d'un passe-bande), o.m3 (au point à −3 dB), o.pt = [décades depuis f_c, texte] (un point de la courbe),
@@ -1016,7 +1016,7 @@
       (o.V ? rond(cx + r, cy, 2.6, { f: B, c: B }) + fl(cx + r, cy, cx + r, cy - 46, { c: B, w: 2.2, k: 8 }) + ec(cx + r + 8, cy - 34, o.V, "start", B) : "") +
       P.map(([f, n, v], i) => { const x = +(cx + r * f).toFixed(1), h = 46 * f; return rond(x, cy, 2.6, { f: "currentColor", w: 0 }) + ec(f > 0.95 ? x + 6 : x, cy + 15, n, f > 0.95 ? "start" : "middle") +
         (v ? fl(x, cy, x, +(cy - h).toFixed(1), { c: B, w: 2, k: 7 }) + ec(i === P.length - 1 ? x + 6 : x - 5, +(cy - h + 6).toFixed(1), v, i === P.length - 1 ? "start" : "end", B) : ""); }).join("") +
-      (o.an || o.at ? rond(qx, qy, 2.6, { f: "currentColor", w: 0 }) : "") + (o.an ? fl(qx, qy, qx - 26, qy - 26, { c: AC, w: 2.2, k: 8 }) + ec(qx - 14, qy + 16, o.an, "end", AC) : "") +
+      (o.an || o.at ? rond(qx, qy, 2.6, { f: "currentColor", w: 0 }) : "") + (o.an ? fl(qx, qy, qx - 26, qy - 26, { c: AC, w: 2.2, k: 8 }) + ec(qx - 22, qy - 3, o.an, "end", AC) : "") +
       (o.at ? fl(qx, qy, qx + 26, qy - 26, { c: AC, w: 2.2, k: 8 }) + ec(qx + 30, qy - 22, o.at, "start", AC) : "") +
       (o.sol ? l(30, cy + r + 1, 420, cy + r + 1, { w: 2 }) + Array.from({ length: 28 }, (_, i) => l(36 + i * 14, cy + r + 1, 30 + i * 14, cy + r + 8, { w: 1, o: 0.45 })).join("") +
         (o.Vaxe ? fl(cx, cy, cx + 90, cy, { c: B, w: 2.4, k: 9 }) + ec(cx + 96, cy + 4, o.Vaxe, "start", B) : "") +

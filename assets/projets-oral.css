@@ -142,3 +142,5 @@ input[type=number]{font:inherit;color:inherit;background:var(--paper);border:1px
   .an-corps .vg-tete{max-width:300px}
 }
 @media print{.so-lance,.so-bq,.so-min button,.so-essais,.cn-form,.cn-ex{display:none!important}.cn-e,.so-plan>li{break-inside:avoid}}
+/* anciens iPhone et iPad (avant iOS 16.2), sans color-mix : des couleurs simples. Une valeur de secours écrite juste avant ne suffit pas quand il y a un var() */
+@supports not (color:color-mix(in srgb,red,blue)){.so-b i{background:var(--accent)}}

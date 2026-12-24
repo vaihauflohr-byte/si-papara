@@ -3612,7 +3612,10 @@
     const CMD = new Set(["bouton", "au", "selecteur", "interrupteur", "fdc", "capteur", "thermique", "pressostat", "flotteur", "thermostat"]);
     const observes = refs.filter((r) => OBS.has(A[r].sorte)), commandes = refs.filter((r) => CMD.has(A[r].sorte) && !A[r].piloteRef);
     let tmax = 0;
-    for (const pc of schema.pieces || []) if (pc.type === "tempo_travail" || pc.type === "tempo_repos") tmax = Math.max(tmax, Math.round((Number(M.parametres(pc).delai) || 3) * 1000));
+    for (const pc of schema.pieces || []) {
+      if (pc.type === "tempo_travail" || pc.type === "tempo_repos") tmax = Math.max(tmax, Math.round((Number(M.parametres(pc).delai) || 3) * 1000));
+      else if (pc.type === "variateur") tmax = Math.max(tmax, Math.round((Number(M.parametres(pc).acc) || 2) * 1000) + 500);   // une pompe ne démarre pas aux premiers hertz : on regarde aussi une fois la rampe finie
+    }
     const lire = () => {
       const X = sim.etat().appareils, v = {};
       for (const r of observes) {
@@ -3620,6 +3623,10 @@
         if (a.sorte === "moteur") v[r] = a.etatM === "marche" || a.etatM === "surtension" ? a.couplage || (a.sens === -1 ? "sens2" : "sens1") : "arret";
         else if (a.sorte === "thermique" || a.sorte === "differentiel") v[r] = !!a.declenche;
         else if (a.sorte === "cpi") v[r] = !!a.alarme;
+        // les mêmes états que ceux que constat() regarde (sinon le corrigé rate son propre essai)
+        else if (a.sorte === "telerupteur") v[r] = !!a.bascule;
+        else if (a.sorte === "bruleur") v[r] = a.defaut ? "defaut" : !!a.flamme;
+        else if (a.sorte === "baes") v[r] = a.secours ? true : a.repos ? "repos" : false;
         else v[r] = !!a.alim;
       }
       return v;

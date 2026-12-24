@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <script src="../assets/theme.js"></script>
 <script src="../assets/typo.js" defer></script>
+<script src="../assets/nombre.js"></script>
 <script src="../assets/agrandir.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DS blancs · Terminale SI · SI Papara</title>
@@ -377,6 +378,7 @@ const table=(head,rows)=>`<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join(
 const svg=(h,body,label)=>`<svg viewBox="0 0 400 ${h}" role="img" aria-label="${esc(label||"Figure")}">${body}</svg>`;
 const L=(x1,y1,x2,y2,c="v-ink",m)=>`<line x1="${(+x1).toFixed(1)}" y1="${(+y1).toFixed(1)}" x2="${(+x2).toFixed(1)}" y2="${(+y2).toFixed(1)}" class="${c}"${m?` marker-end="url(#m-${m})"`:""}/>`;
 const T=(x,y,t,c="v-lab",a="start")=>`<text x="${(+x).toFixed(1)}" y="${(+y).toFixed(1)}" class="${c}" text-anchor="${a}">${t}</text>`;
+const Th=(x,y,t,c,a)=>T(x,y,t,c,a).replace("<text ",'<text style="paint-order:stroke;stroke:var(--paper-2,#fff);stroke-width:3.5px;stroke-linejoin:round" ');   /* étiquette posée sur un trait : un liseré clair la détache */
 const cote=(x1,x2,y,t)=>`<line x1="${x1.toFixed(1)}" y1="${y}" x2="${x2.toFixed(1)}" y2="${y}" class="v-cote" marker-start="url(#m-d)" marker-end="url(#m-d)"/>`+T((x1+x2)/2,y-5,t,"v-cap","middle");
 function ground(x1,x2,y){ let s=L(x1,y,x2,y,"v-ink"); for(let x=x1+12;x<=x2;x+=14) s+=`<line x1="${x}" y1="${y}" x2="${x-10}" y2="${y+10}" class="v-hatch"/>`; return s; }
 function wall(x,y1,y2){ let s=L(x,y1,x,y2,"v-ink"); for(let y=y1+12;y<=y2;y+=14) s+=`<line x1="${x}" y1="${y}" x2="${x-10}" y2="${y-10}" class="v-hatch"/>`; return s; }
@@ -866,7 +868,7 @@ function ds02b_modele(P, c){
   const cl = Q(Ld + 0.52, P.hc); s += L(cl[0], cl[1] - 3, cl[0] - 4, 58, "v-thin") + T(cl[0] - 6, 42, "câble", "v-sm", "middle") + T(cl[0] - 14, 54, "(vers le treuil)", "v-sm", "middle");
   const B = Q(0, 0), A = Q(Ld, 0), G = Q(dG, P.h);
   s += pt(B[0], B[1], "B", -37, 1) + pt(A[0], A[1], "A", 9, 15) + pt(C[0], C[1], "", 0, 0) + T(C[0] + 6, C[1] - 7, "C", "v-lab s");
-  s += gSym(G[0], G[1]) + T(G[0] + 10, G[1] - 9, "G", "v-lab");
+  s += gSym(G[0], G[1]) + Th(G[0] + 10, G[1] - 9, "G", "v-lab");
   /* repère lié à la piste et angle α */
   const o = [34, 70], lx = 74, r = 56;
   s += L(o[0], o[1], o[0] + lx + 8, o[1], "v-dash") + T(o[0] + lx + 12, o[1] + 4, "horizontale", "v-cap");
@@ -906,7 +908,7 @@ function ds02b_cone(P, c, o){
   const th = o.theta != null ? o.theta : (o.sol ? c.th : null);
   if (th != null && isFinite(th) && Math.abs(th) < 89){
     const r1 = at(th, 132); s += L(A[0], A[1], r1[0], r1[1], "v-r", "c");
-    const rl = at(th + (th >= 0 ? 6 : -6), 116); s += T(rl[0] + 1, rl[1] + 4, "R", "v-lab c") + T(rl[0] + 12, rl[1] + 9, "A", "v-lab c s");
+    const rl = at(th + (th >= 0 ? 6 : -6), 116); s += Th(rl[0] + 1, rl[1] + 4, "R", "v-lab c") + Th(rl[0] + 12, rl[1] + 9, "A", "v-lab c s");
     const t0 = at(th, 70); s += `<path d="M${ap(0, 70)} A70 70 0 0 ${th >= 0 ? 1 : 0} ${ap(th, 70)}" class="v-cote"/>` + L(t0[0] + 2, t0[1], 252, t0[1], "v-thin") + T(255, t0[1] + 4, "θ = " + ds02b_n(Math.abs(th), 3) + "°", "v-lab c s");
   }
   s += pt(A[0], A[1], "A", 8, 17);
@@ -1785,9 +1787,10 @@ function ds04b_vt(P, o){
   const ph = Y(vmax) - 5;
   s += T((X(0) + X(P.t1)) / 2, ph, "phase 1", "v-ster", "middle") + T((xb0 + xb1) / 2, ph, "phase 2", "v-ster", "middle") + T((X2(0) + X2(P.tf)) / 2, ph, "phase 3", "v-ster", "middle");
   if (o.aires){
-    s += T(X(P.t1 * 2 / 3), Y0 - 6, ds04b_sub("d", "1", " = " + ds04b_n(c.d1)), "v-smb", "middle");
+    const d1t = ds04b_sub("d", "1", " = " + ds04b_n(c.d1));   /* sous l'axe quand la montée est trop courte pour l'écrire dans le triangle */
+    s += X(P.t1) - X0 > 52 ? T(X(P.t1) - 4, Y0 - 6, d1t, "v-smb", "end") : T(X0, Y0 + 31, d1t, "v-smb");
     s += T((X(P.t1) + xb0) / 2, Y(V / 2), ds04b_sub("d", "2", " = " + ds04b_n(c.d2)), "v-smb", "middle");
-    s += T(X2(P.tf / 3), Y0 - 6, ds04b_sub("d", "3", " = " + ds04b_n(c.d3)), "v-smb", "middle");
+    s += Th(X2(0) + 4, Y0 - 6, ds04b_sub("d", "3", " = " + ds04b_n(c.d3)), "v-smb");
   }
   return ds04b_svg(`0 ${Y(vmax) - 34} 400 ${Y0 + 46 - (Y(vmax) - 34)}`, s, `Profil de vitesse : la vitesse passe de 0 à ${ds04b_n(V)} mètres par seconde en ${ds04b_v(P.t1)} secondes (phase 1), reste constante (phase 2, axe du temps interrompu), puis redescend à 0 en ${ds04b_v(P.tf)} secondes, de t2 à T (phase 3)`);
 }
@@ -1800,7 +1803,7 @@ function ds04b_forces(P){
   let s = `<g transform="rotate(${(-deg(th)).toFixed(2)} ${cx} ${cy})">` + ground(cx, 400, cy);
   s += `<rect x="150" y="138" width="124" height="46" rx="6" class="v-body"/>` + T(176, 166, "voiturette", "v-ster", "middle");
   s += `<circle cx="174" cy="190" r="10" class="v-wheel"/><circle cx="250" cy="190" r="10" class="v-wheel"/></g>`;
-  s += L(cx, cy, cx + 175, cy, "v-dash") + `<path d="M${cx + 110} ${cy} A110 110 0 0 0 ${f1(cx + 110 * Math.cos(th))} ${f1(cy - 110 * Math.sin(th))}" class="v-cote"/>` + T(cx + 118, cy - 7, "α", "v-lab");
+  s += L(cx, cy, cx + 175, cy, "v-dash") + `<path d="M${cx + 110} ${cy} A110 110 0 0 0 ${f1(cx + 110 * Math.cos(th))} ${f1(cy - 110 * Math.sin(th))}" class="v-cote"/>` + Th(cx + 118, cy - 5, "α", "v-lab");
   const [gx, gy] = rot(212, 161);
   s += gSym(gx, gy) + T(gx + 9, gy - 8, "G", "v-lab s");
   s += L(gx, gy + 8, gx, gy + 66, "v-f", "f") + T(gx - 8, gy + 62, "P", "v-lab", "end");
@@ -2423,7 +2426,7 @@ if (typeof window !== "undefined"){
 }
 
 /* outils de ce script pour les DS blancs suivants, chacun dans son fichier (dossier ds-blanc/) */
-window.DSB_OUTILS = { esc, F, FRAC, L, T, multi, ground, wall, cote, wrapTxt, svg: ds04b_svg, fig: ds04b_fig, n: ds04b_n, ent: ds04b_i, dec: ds04b_d, val: ds04b_v, ordre: ds04b_ordre, sub: ds05b_sub };
+window.DSB_OUTILS = { esc, F, FRAC, L, T, Th, multi, ground, wall, cote, wrapTxt, svg: ds04b_svg, fig: ds04b_fig, n: ds04b_n, ent: ds04b_i, dec: ds04b_d, val: ds04b_v, ordre: ds04b_ordre, sub: ds05b_sub };
 
 })();
 </script>
@@ -2487,6 +2490,7 @@ window.DSB_OUTILS = { esc, F, FRAC, L, T, multi, ground, wall, cote, wrapTxt, sv
   /* saisie de l'élève : « 21,8 », « −145,7 », « 1 822 », « 1,82 kN », « 4,5×10^2 », « 37° » */
   function lire(s, unite) {
     if (s == null) return NaN;
+    if (window.SIP_NOMBRE) { const x = SIP_NOMBRE.lire(s); if (!isFinite(x) || !/\d\s*k\s*(N|$)/i.test(String(s))) return x; }          // assets/nombre.js ; la suite ne sert que pour « 1,82 kN »
     let t = String(s).trim().replace(/[−–—]/g, "-").replace(/[\s  ]/g, "").replace(/,/g, ".");
     t = t.replace(/[×x*]10\^?\(?([-+]?\d+)\)?/i, "e$1");
     const m = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(t);

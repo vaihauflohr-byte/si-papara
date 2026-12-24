@@ -4669,7 +4669,7 @@
         if (sim) arreterSim();
         quitterDoc();
         chargerSchema(s); fermerDialogues(); toast(`« ${s.titre} » ouvert.`);
-      } catch (x) { toast(x && x.message ? x.message : "Ce fichier n'a pas pu être lu."); }
+      } catch (x) { const m = String((x && x.message) || ""); toast(/^Ce fichier/.test(m) ? m : "Ce fichier n'est pas un schéma de l'atelier, ou il est abîmé."); }
       e.target.value = "";
     };
     r.readAsText(fi);
@@ -4684,11 +4684,12 @@
     try { const t = await (await fetch("../assets/logo-papara.svg")).text(); logoURI = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(t))); } catch (e) { logoURI = ""; }
     return logoURI;
   }
-  async function svgExport() {
+  const svgExport = async () => svgFeuille(await logo());
+  function svgFeuille(L) {
     const s = schema, net = M.netlist(s), b = M.bornesDe(s);
     const fo = folio && FO ? 26 : 0;   // le repérage ajoute la bande des colonnes en haut
     const x0 = b[0] * G - 60, y0 = b[1] * G - 34 - fo, w = Math.max(560, (b[2] - b[0]) * G + 110), h = (b[3] - b[1]) * G + 70 + fo;
-    const L = await logo(), ch = 46, yc = y0 + h + 8;
+    const ch = 46, yc = y0 + h + 8;
     const date = new Date().toLocaleDateString("fr-FR");
     const qui = QUI !== "local" ? QUI : "";
     const cart = `<rect class="ca-l" x="${x0}" y="${yc}" width="${w}" height="${ch}"/>${L ? `<image href="${L}" x="${x0 + 6}" y="${yc + 5}" width="45" height="36"/>` : ""}
@@ -4697,6 +4698,16 @@
       <text class="ca" x="${x0 + w - 8}" y="${yc + 18}" font-size="10" text-anchor="end">${esc(qui)}</text>
       <text class="ca" x="${x0 + w - 8}" y="${yc + 35}" font-size="10" text-anchor="end">${esc(date)}</text>`;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0 - 10} ${y0 - 10} ${w + 20} ${h + ch + 28}" width="${w + 20}" height="${h + ch + 28}"><style>${CSS_EXPORT}${fo ? FO.CSS : ""}</style><rect x="${x0 - 10}" y="${y0 - 10}" width="${w + 20}" height="${h + ch + 28}" fill="#fff"/>${svgSchema(s, net, null, {})}${fo ? FO.svg(s, FO.analyser(s, net), G, { net }) : ""}${cart}</svg>`;
+  }
+  /* Ctrl + P, ou « Imprimer » dans le menu du navigateur : sans passer par les boutons de l'atelier, la page sortait blanche, ou avec ce qu'on avait
+     imprimé avant. Maintenant, c'est la feuille ouverte. Ce qu'un bouton vient de préparer (armoire, câbles, nomenclature…) passe d'abord. */
+  { const zi = $("sc-impression"); let pose = 0;
+    new MutationObserver(() => { pose = Date.now(); }).observe(zi, { childList: true });
+    window.addEventListener("beforeprint", () => {
+      if (zi.childElementCount && !zi.querySelector(".imp-auto") && Date.now() - pose < 5000) return;
+      zi.innerHTML = `<div class="imp-auto">${schema.pieces.length ? svgFeuille(logoURI || "") : "<p>La feuille est vide : dessine un schéma ou ouvre un exemple, puis imprime.</p>"}</div>`;
+    });
+    setTimeout(logo, 5000);   // le logo du cartouche, prêt avant une impression
   }
   async function pngExport() {
     const t = await svgExport();

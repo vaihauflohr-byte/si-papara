@@ -210,7 +210,7 @@
             explication: `t = ${N} × ${FR(`8`, `${D} × 10<sup>6</sup>`)} s = <b>${nb(t)} µs</b>.` }; } },
       { fiche: F1.ar, gen: (r) => { const D = r.pick([4, 8, 20, 50, 100]), t = r.pick([10, 30, 60, 90, 120]), Q = D * t / 8;
           return { enonce: `Une vidéo est reçue à <b>${D} Mbit/s</b> pendant <b>${t} s</b>. Quantité de données reçue (en Mo) ?`, reponse: Q, unite: "Mo",
-            explication: `${D} × ${t} = ${D * t} Mbit, et ${FR(`${D * t}`, `8`)} = <b>${nb(Q)} Mo</b>.` }; } },
+            explication: `${D} × ${t} = ${nb(D * t, 6)} Mbit, et ${FR(`${nb(D * t, 6)}`, `8`)} = <b>${nb(Q)} Mo</b>.` }; } },
       { fiche: F1.ar, gen: (r) => { const n = r.int(4, 12), L = n * (n - 1) / 2;
           return { enonce: `Réseau <b>maillé</b> où chacun des <b>${n} postes</b> est relié directement à tous les autres. Nombre de liaisons point à point ?`, reponse: L, absolu: 0.5, unite: "liaisons",
             explication: `Chaque poste a ${n - 1} liaisons, chaque liaison est comptée deux fois : ${n} × ${FR(`${n - 1}`, `2`)} = <b>${L}</b>. C'est l'inconvénient du maillage.` }; } },

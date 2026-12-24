@@ -483,8 +483,8 @@ function f2_ec_essais(o){
   const hd=f2_ec_head(o.obj,o.lines||[[o.title,"v-smb"],[o.sub||`${o.v.length} essais identiques (numérotés)`,"v-cap"]]), ya=hd.h+72, mn=Math.min(...o.v), mx=Math.max(...o.v), sp=mx-mn;
   const lo=mn-0.4*sp, hi=mx+0.4*sp; let s=hd.s+f2_ec_axe({lo,hi,ya,u:o.u});
   const X=v=>40+(v-lo)/(hi-lo)*326, ord=o.v.map((v,i)=>[v,i]).sort((a,b)=>a[0]-b[0]); let px=-99, lv=0;
-  ord.forEach(([v,i])=>{ const x=X(v); lv=x-px<26?(lv+1)%3:0; px=x; const y=ya-18-lv*20;
-    s+=L(x,y+5,x,ya-1,"v-thin")+f2_ec_C(x,y,5.5,"v-dot")+T(x+9,y-4,String(i+1),"v-lab s"); });
+  ord.forEach(([v,i],k)=>{ const x=X(v), serre=k+1<ord.length&&X(ord[k+1][0])-x<21; lv=x-px<26?(lv+1)%3:0; px=x; const y=ya-18-lv*20;   // un voisin tout près à droite : le numéro passe à gauche
+    s+=L(x,y+5,x,ya-1,"v-thin")+f2_ec_C(x,y,5.5,"v-dot")+T(serre?x-9:x+9,y-4,String(i+1),"v-lab s",serre?"end":"start"); });
   return svg(ya+40,s,o.alt||`${o.title} : ${o.v.length} essais placés sur un axe gradué`);
 }
 /* même écart absolu sur deux systèmes : durées simulée et mesurée sur un axe du temps commun ; o.rows = [{obj, nom, S, M}], o.D */

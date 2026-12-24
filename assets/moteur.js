@@ -35,7 +35,8 @@
     const v = Number(Number(x).toPrecision(sig));
     return v.toLocaleString("fr-FR", { maximumFractionDigits: 6 });
   };
-  SIP.lireNombre = (s) => {
+  SIP.lireNombre = (s, unite) => {          // la lecture complète est dans assets/nombre.js ; ce qui suit ne sert que si ce fichier manque
+    if (window.SIP_NOMBRE) return SIP_NOMBRE.lire(s, unite);
     s = String(s).trim().replace(/\s/g, "").replace(",", ".").replace(/[×x]10\^?/i, "e");
     if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) return NaN;
     return parseFloat(s);
@@ -161,12 +162,12 @@
 
     function juste(q, brut) {
       if (q.type === "texte") return (q.reponses || []).some((r) => normaliser(r) === normaliser(brut));
-      const v = SIP.lireNombre(brut);
+      const v = SIP.lireNombre(brut, q.unite || "");
       return q.absolu !== undefined ? Math.abs(v - q.reponse) <= q.absolu : SIP.ecartRelatif(v, q.reponse) <= q.tolerance;
     }
     function repondreSaisie(q, brut) {
       if (!String(brut).trim()) return;
-      if (q.type !== "texte" && isNaN(SIP.lireNombre(brut))) { retour(false, "Écris un nombre (ex. 12,5 ou 1,2e3). Pas de pénalité.", false); return; }
+      if (q.type !== "texte" && isNaN(SIP.lireNombre(brut, q.unite || ""))) { retour(false, (window.SIP_NOMBRE ? SIP_NOMBRE.dit(brut, q.unite) : "Écris un nombre (ex. 12,5 ou 1,2e3).") + " Pas de pénalité.", false); return; }
       q._essais++; q._reps.push(brut);
       const ok = juste(q, brut);
       if (!ok) { q._err++; penaliser(); }
@@ -178,7 +179,7 @@
         retour(ok, `<strong>${tete}</strong> Réponse attendue : <b>${q.type === "texte" ? SIP.esc(attendu) : SIP.nb(q.reponse) + " " + (q.unite || "")}</b>.<div class="explic">${q.explication || ""}</div>`, true);
       } else {
         let indice = "";
-        if (q.type !== "texte") indice = ` (résultat ${SIP.lireNombre(brut) > q.reponse ? "trop grand" : "trop petit"})`;
+        if (q.type !== "texte") indice = ` (résultat ${SIP.lireNombre(brut, q.unite || "") > q.reponse ? "trop grand" : "trop petit"})`;
         retour(false, `<strong>Pas encore : ${SIP.PENALITE} points de moins</strong>${indice}. ${q.aide ? "<b>Un indice :</b> " + q.aide + " Dernier essai." : "Vérifie " + (q.type === "texte" ? "ta réponse" : "tes unités et ta formule") + " — dernier essai."}`, false);
         const inp = racine.querySelector("input"); inp.select(); inp.focus();
       }

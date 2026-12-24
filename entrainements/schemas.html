@@ -1649,6 +1649,8 @@ text.ma-alerte{fill:var(--bad)}
 .ma-svg text{font-family:var(--f-body);dominant-baseline:central}
 .ma-herbe{fill:var(--good-soft)}
 .ma-voie{fill:#d5dae1;fill:color-mix(in srgb,var(--ink) 15%,var(--sc-feuille));stroke:var(--ink-3);stroke-width:1}
+/* anciens iPhone et iPad (avant iOS 16.2), sans color-mix : des couleurs simples. Une valeur de secours écrite juste avant ne suffit pas quand il y a un var() */
+@supports not (color:color-mix(in srgb,red,blue)){.ma-sol{fill:var(--ink);fill-opacity:.08}.ma-terre{fill:#a47148;fill-opacity:.22}.ma-voie{fill:var(--ink);fill-opacity:.15}.ar-voy{background:#a9b2bc}.ar-bp.sel.lum i{background:var(--c,#1c7ed6)}}
 .ma-peint{fill:var(--sc-feuille);opacity:.9}
 .ma-boucle{fill:#3b4149;stroke:none}
 .ma-boucle.sans,.ma-bord.sans,.ma-bord2.sans{opacity:.35}

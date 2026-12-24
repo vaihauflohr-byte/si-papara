@@ -12,7 +12,7 @@
 const app = document.getElementById("app");
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const nf = (x, d = 1) => Number(x).toLocaleString("fr-FR", { maximumFractionDigits: d });
-const nombre = (t) => { const x = parseFloat(String(t).replace(/[\s\u202f\u00a0]/g, "").replace(",", ".")); return Number.isFinite(x) ? x : null; };
+const nombre = (t) => { const x = window.SIP_NOMBRE ? SIP_NOMBRE.lire(t) : parseFloat(String(t).replace(/[\s\u202f\u00a0]/g, "").replace(",", ".")); return Number.isFinite(x) ? x : null; };
 const lire = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const garder = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } };
 const sess = () => { try { return window.SIP && SIP.session && SIP.session.get(); } catch (e) { return null; } };
@@ -103,7 +103,7 @@ function exNombre(z, x) {
   const q = x.q(S.m), id = "n-" + x.id;
   const rendre = (dit = "") => { const e = S.comp[x.id] || {};
     z.innerHTML = `${q.fig || ""}<p>${q.enonce}</p>${e.fini ? verdict(e, q.dit) : `<form class="df-num"><label class="sr" for="${id}">Ta réponse, en ${esc(q.unite)}</label><input id="${id}" inputmode="decimal" autocomplete="off" placeholder="ta réponse"><span>${esc(q.unite)}</span><button class="btn">Vérifier</button></form>${dit}`}`; };
-  z.onsubmit = (ev) => { ev.preventDefault(); const v = nombre(document.getElementById(id).value); if (v === null) return rendre(`<p class="df-dit ko">Écris un nombre.</p>`); const e = noter(x, Math.abs(v - q.rep) <= q.tol); rendre(`<p class="df-dit ko"><b>Pas encore.</b> ${e.n === 1 ? q.aide : q.aide2 || q.aide}</p>`); if (!e.fini) document.getElementById(id).focus(); };
+  z.onsubmit = (ev) => { ev.preventDefault(); const v = nombre(document.getElementById(id).value); if (v === null) return rendre(`<p class="df-dit ko">${window.SIP_NOMBRE ? SIP_NOMBRE.dit(document.getElementById(id).value) : "Écris un nombre."}</p>`); const e = noter(x, Math.abs(v - q.rep) <= q.tol); rendre(`<p class="df-dit ko"><b>Pas encore.</b> ${e.n === 1 ? q.aide : q.aide2 || q.aide}</p>`); if (!e.fini) document.getElementById(id).focus(); };
   rendre();
 }
 function exChoix(z, x) {

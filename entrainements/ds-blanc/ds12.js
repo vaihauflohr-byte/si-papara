@@ -9,7 +9,7 @@
 (function () {
   "use strict";
   const O = window.DSB_OUTILS; if (!O || !O.exigences) return;
-  const { F, FRAC, L, T, multi, svg, fig, n, ent, dec, val, ordre, sub, nb, ch, unite: U, loin } = O;
+  const { F, FRAC, L, T, Th, multi, svg, fig, n, ent, dec, val, ordre, sub, nb, ch, unite: U, loin } = O;
   const E0 = 12, EC = 5, GA = 0.7, E12 = [68, 82, 100, 120, 150, 180, 220, 270], SEC = [[1.5, 12.1], [2.5, 7.41], [4, 4.61], [6, 3.08]];          /* E12 en Ω ; section en mm² et Ω/km par conducteur */
   const REF = { ul: 3.1, im: 20, nb: 4, Pmax: 1, R1: 10, Rj: 1.2, Ra: 24, e1: 20, us: 3.2, emin: 10, Ub: 12.4, Lg: 60, sec: 0, nl: 12, il: 75, Umin: 11.5 };
 
@@ -44,7 +44,7 @@
     let s = `<path d="M0 124H400V200H0Z" style="fill:var(--accent);fill-opacity:.10"/><path d="M0 104L40 74L66 90L108 44L128 66L146 50L172 84L206 70L240 124H0Z" style="fill:var(--ink-3);fill-opacity:.14"/><path d="M0 104L40 74L66 90L108 44L128 66L146 50L172 84L206 70L240 124" class="v-thin" style="stroke:var(--ink-3)"/><path d="M344 26a14 14 0 1 0 12 22a11 11 0 0 1 -12 -22Z" class="v-box"/>` + [[24, 34], [70, 24], [180, 30], [226, 44], [262, 26], [304, 40], [388, 70]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.500" class="v-pt"/>`).join("");
     s += `<path d="M8 150H392" class="v-ink" style="stroke-width:4"/>` + Array.from({ length: 13 }, (_, i) => L(20 + i * 30, 152, 20 + i * 30, 176, "v-ink")).join("") + `<path d="M0 172q12 -5 24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0" class="v-thin"/>`;
     s += bungalow(150, 128, 1) + bungalow(256, 128, 1) + bungalow(352, 128, 0.9) + [42, 100, 204, 304].map((x) => lanterne(x, 148)).join("");
-    s += `<g transform="translate(24 104) rotate(-24)"><rect x="-14" y="-4" width="28" height="7" class="v-body"/></g>` + L(24, 106, 24, 148, "v-ink") + T(24, 88, "panneau", "v-ster", "middle") + T(66, 114, "lanterne", "v-ster", "middle") + T(256, 68, "bungalows sur pilotis", "v-ster", "middle") + T(196, 192, "ponton", "v-ster", "middle");
+    s += `<g transform="translate(24 104) rotate(-24)"><rect x="-14" y="-4" width="28" height="7" class="v-body"/></g>` + L(24, 106, 24, 148, "v-ink") + Th(24, 88, "panneau", "v-ster", "middle") + T(66, 114, "lanterne", "v-ster", "middle") + T(256, 68, "bungalows sur pilotis", "v-ster", "middle") + T(196, 192, "ponton", "v-ster", "middle");
     return svg("0 14 400 184", s, "La nuit tombe sur un lagon : un ponton en bois relie des bungalows sur pilotis ; des lanternes à LED l'éclairent ; à l'entrée, un panneau solaire charge la batterie");
   }
   /* Figure 3 : diagramme de blocs internes */
@@ -63,7 +63,7 @@
     o = o || {}; const c = calc(P), y0 = 26, y1 = 176, X = Array.from({ length: P.nb }, (_, i) => 128 + i * (P.nb > 5 ? 46 : P.nb > 4 ? 54 : P.nb > 3 ? 66 : 84)); let s = "";
     s += L(40, y0, X[P.nb - 1], y0, "v-ink") + L(40, y1, X[P.nb - 1], y1, "v-ink") + L(40, y0, 40, 92, "v-ink") + L(40, 104, 40, y1, "v-ink") + L(28, 92, 52, 92, "v-ink") + `<path d="M33 104H47" class="v-ink" style="stroke-width:4"/>` + T(20, 90, "+", "v-lab", "middle") + L(66, 122, 66, 74, "v-el", "a") + T(72, 102, "12 V", "v-smb") + L(54, y0, 78, y0, "v-el", "a") + T(62, 13, sub("I", "t"), "v-lab a s", "middle");
     X.forEach((x, i) => { s += L(x, y0, x, 44, "v-ink") + res(x, 44, i ? "" : "R") + L(x, 74, x, 88, "v-ink") + led(x, 88) + L(x, 101, x, 114, "v-ink") + led(x, 114) + L(x, 127, x, 140, "v-ink") + led(x, 140) + L(x, 153, x, y1, "v-ink") + (i < P.nb - 1 ? `<circle cx="${x}" cy="${y0}" r="2.500" class="v-pt"/><circle cx="${x}" cy="${y1}" r="2.500" class="v-pt"/>` : ""); });
-    s += L(X[0], 30, X[0], 41, "v-el", "a") + (o.val ? T(X[0] + 9, 40, `${n(c.I)} mA`, "v-lab a s") : T(X[0] - 9, 40, "I", "v-lab a s", "end"));
+    s += L(X[0], 30, X[0], 41, "v-el", "a") + T(X[0] - 9, 41, o.val ? `${n(c.I)} mA` : "I", "v-lab a s", "end");
     if (o.val) s += T(X[0] - 12, 64, `${n(c.UR)} V`, "v-smb", "end") + T(X[0] - 12, 124, `3 × ${val(P.ul)} V`, "v-smb", "end"); if (o.It) s += T(74, 13, `= ${n(c.It)} mA`, "v-smb");
     return svg("0 0 400 184", s, `Schéma d'une lanterne : une source de 12 volts alimente ${P.nb} branches en parallèle ; chaque branche contient une résistance R et trois LED en série`);
   }
@@ -77,7 +77,7 @@
   function courbeL(P, o) {
     o = o || {}; const c = calc(P), a = O.axes({ x0: 46, y0: 158, w: 320, h: 124, xmax: 50, ymax: 50, pasx: 5, pasy: 10, petitx: 1, petity: 2, nomx: "éclairement (lux)", nomy: sub("résistance R", "L", " (kΩ)") }), X = a.X, Y = a.Y; let s = a.s;
     const p = []; const e0 = eclair(P, 50); for (let i = 0; i <= 120; i++) { const e = e0 + (50 - e0) * i / 120; p.push(`${X(e).toFixed(1)},${Y(photo(P, e)).toFixed(1)}`); } s += `<polyline points="${p.join(" ")}" class="v-curve"/>`;
-    if (o.corr) [[P.e1, c.Rs, "v-t"], [c.eth, c.Rth, "v-el"]].forEach(([e, r, k], i) => { s += L(X(e), Y(0), X(e), Y(r), k) + L(X(0), Y(r), X(e), Y(r), k) + `<circle cx="${X(e)}" cy="${Y(r)}" r="3.500" class="v-pt"/>` + T(X(e) + 7, Y(r) + (e === Math.min(P.e1, c.eth) ? -7 : 19), i ? `seuil : ${n(r, 2)} kΩ, ${n(e, 2)} lux` : `${P.e1} lux : ${n(r, 2)} kΩ`, "v-smb"); });
+    if (o.corr) [[P.e1, c.Rs, "v-t"], [c.eth, c.Rth, "v-el"]].forEach(([e, r, k], i) => { s += L(X(e), Y(0), X(e), Y(r), k) + L(X(0), Y(r), X(e), Y(r), k) + `<circle cx="${X(e)}" cy="${Y(r)}" r="3.500" class="v-pt"/>` + T(X(e) + 7, (e === Math.min(P.e1, c.eth) ? Math.min(Y(r), Y(Math.min(c.Rs, c.Rth)) - 13) : Y(r)) - 7, i ? `seuil : ${n(r, 2)} kΩ, ${n(e, 2)} lux` : `${P.e1} lux : ${n(r, 2)} kΩ`, "v-smb"); });
     return svg("0 4 400 188", s, `Résistance de la photorésistance en fonction de l'éclairement : elle baisse quand la lumière augmente ; elle vaut ${n(c.Rs, 2)} kiloohms à ${P.e1} lux`);
   }
   /* Figure 8 : le câble du ponton ; o.val : tensions du corrigé */

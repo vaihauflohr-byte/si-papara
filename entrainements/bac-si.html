@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <script src="../assets/theme.js"></script>
 <script src="../assets/typo.js" defer></script>
+<script src="../assets/nombre.js"></script>
+<script src="../assets/etiquettes.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bac SI · entraînement</title>
 <style>
@@ -264,7 +266,7 @@ pre.code .kw{color:var(--accent);font-weight:600} pre.code .str{color:var(--c-au
 .chip small{font-size:.72rem;color:var(--ink-3)}
 .chip.off small::before{content:"· "}
 .seg.scope span{white-space:normal}
-.seg.scope em{font-style:normal;font-family:var(--f-mono);font-size:.78rem;opacity:.8;margin-left:3px}
+.seg.scope em{font-style:normal;font-family:var(--f-mono);font-size:.78rem;margin-left:3px}
 .seg.scope label.dis span{opacity:.45;cursor:not-allowed}
 .bande{display:grid;gap:7px}
 .strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(16px,1fr));gap:3px}
@@ -591,7 +593,7 @@ main.wrap{max-width:1160px;padding-block:20px 60px}
 .prep{gap:0;margin-top:8px}.prep li,.prep li.ok,.prep li.cur{border:0;background:none;box-shadow:none;border-radius:0;padding:0 0 18px;grid-template-columns:38px minmax(0,1fr) auto;gap:6px 14px;position:relative}.prep li.off{opacity:1}.prep li::before{content:"";position:absolute;left:18px;top:20px;bottom:-14px;border-left:2.5px solid var(--rule)}.prep li:last-child::before{display:none}.prep li.ok::before{border-color:var(--good)}
 .prep .pn{position:relative;z-index:1;width:38px;height:38px;font:700 1.15rem var(--f-disp);background:var(--paper-2);border:2px solid var(--rule)}.prep li.cur .pn{box-shadow:0 0 0 4px var(--accent-soft)}.prep li.ok .pn{color:var(--paper)}.prep .pn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .prep .pt b{font-size:1.05rem}.prep li.off .pt b{color:var(--ink-2);font-weight:500}.prep .pd{font-size:.9rem;color:var(--ink-2)}.btn.off{opacity:1;background:none;border:0;color:var(--ink-3);font-weight:500;font-size:.9rem;padding:0 4px;min-height:0}
-.eyebrow{font:500 .9rem/1.4 var(--f-body);color:var(--ink-2)}.dash .bl-in{grid-template-columns:minmax(0,1fr)}.dash>.card{margin-bottom:0!important}.card.week{margin-bottom:16px}.fiches{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.fiches .fine{margin:8px 0 0}
+.eyebrow{font:500 .9rem/1.4 var(--f-body);color:var(--ink-2)}.dash .bl-in{grid-template-columns:minmax(0,1fr)}.dash>.card{margin-bottom:0!important}.card.week{margin-bottom:16px}.fiches{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}.fiches .fine{margin:8px 0 0}
 .band-h,.plan summary{border-bottom:0;padding-bottom:0}.band-h h2,.plan summary h2,.sec-h h2{font-size:1.6rem}.band-h p,.plan summary p{font-size:.95rem;color:var(--ink-2)}
 .row{border-radius:12px;padding:11px 16px;grid-template-columns:40px minmax(0,1.5fr) minmax(140px,1fr) auto}.row .rk{font:600 1.05rem var(--f-body);color:var(--ink-3)}.row .dm{font-size:.86rem;color:var(--ink-2)}.prob .t{height:9px;border-radius:99px}.prob .t i{border-radius:99px}.prob b{font-family:var(--f-body);font-variant-numeric:tabular-nums}
 .choix{border-radius:14px;padding:14px 18px;counter-reset:none}.choix .lbl{font:600 1rem var(--f-body);color:var(--ink)}.choix p{font-size:.92rem}.seg{border-radius:9px}.seg span{padding:.5rem 1rem;font-weight:500}
@@ -1148,7 +1150,7 @@ function sBielle(o){
   s+=fixe(O[0],O[1]+8);
   s+=bar(O[0],O[1],A[0],A[1])+bar(A[0],A[1],B[0],B[1]);
   s+=piv(O[0],O[1])+piv(A[0],A[1])+piv(B[0],B[1]);
-  s+=T(O[0]-10,O[1]-10,"O","v-lab s","end")+T(A[0],A[1]-14,"A","v-lab s","middle")+T(B[0],B[1]-26,"B","v-lab s","middle");
+  s+=(A[0]<O[0]?T(O[0]+11,O[1]+6,"O","v-lab s"):T(O[0]-10,O[1]-10,"O","v-lab s","end"))+T(A[0],A[1]-14,"A","v-lab s","middle")+T(B[0],B[1]-26,"B","v-lab s","middle");
   s+=numLab((O[0]+A[0])/2+(A[1]<O[1]?16:-16),(O[1]+A[1])/2,"1")+numLab((A[0]+B[0])/2,(A[1]+B[1])/2-18,"2")+numLab(B[0],196,"3")+T(40,196,"bâti 0","v-cap");
   return svg(215,s,"Système bielle-manivelle");
 }
@@ -1346,6 +1348,7 @@ function genGroup(key,l,i){
     fAuto(q);   // tous les nombres de l'énoncé sur la figure
   });
   arr.forEach(indQ);   // T_lim → T avec « lim » en indice
+  if(typeof window!=="undefined"&&window.SIP_ETIQ) arr.forEach(q=>{ if(typeof q.fig==="string") q.fig=window.SIP_ETIQ.figure(q.fig); });   // aucune étiquette coupée par un trait (assets/etiquettes.js)
   return arr;
 }
 /* Choisit un générateur du niveau l que l'élève n'a pas vu récemment (mémorisé sur l'appareil). */
@@ -1385,7 +1388,7 @@ function rappelPrecedent(qs,i){
   const strip=t=>String(t==null?"":t).replace(/<sub>([^<]*)<\/sub>/g,"_$1").replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim();
   const items=parts.filter(p=>p.type!=="ch"&&typeof p.ans==="number"&&isFinite(p.ans)).map(p=>{
     const a=Number.isInteger(p.ans)?p.ans:Math.abs(p.ans)>=100?Math.round(p.ans):Number(p.ans.toPrecision(3));
-    const phrases=strip(p.q).split(/(?<=[.?!])\s+/), ask=phrases.filter(x=>/calcul|détermin|quel|combien|déduis|donne|exprime|évalue|\?/i.test(x));
+    const phrases=strip(p.q).replace(/([.?!])\s+/g,"$1\u0001").split("\u0001"), ask=phrases.filter(x=>/calcul|détermin|quel|combien|déduis|donne|exprime|évalue|\?/i.test(x));
     const txt=(ask.length?ask[ask.length-1]:phrases[phrases.length-1]).replace(/[.?!]\s*$/,"");
     return p.nom?`<li>${indH(p.nom)} = <b>${nf(a,4)}${p.unit?" "+p.unit:""}</b></li>`:`<li>${indH(txt)} : <b>${nf(a,4)}${p.unit?" "+p.unit:""}</b></li>`; });
   if(!items.length) return "";
@@ -2164,13 +2167,14 @@ function numOk(q,v){
   const tol=Math.max(q.tolA||0,(q.tolR||0)*Math.abs(q.ans),sig3);
   return Math.abs(v-q.ans)<=tol+1e-9;
 }
-const parseNum=s=>parseFloat(String(s||"").replace(/\s| | /g,"").replace(",",".").replace(/[^0-9.\-eE+]/g,""));
+/* lecture des nombres tapés : assets/nombre.js (« 1/20 », « 1,2×10^3 », « −5 ») ; NaN dès qu'il y a un doute, et on redemande sans pénalité */
+const parseNum=(s,u)=>window.SIP_NOMBRE?SIP_NOMBRE.lire(s,u||""):parseFloat(String(s||"").replace(/\s/g,"").replace(",",".").replace(/[^0-9.\-eE+]/g,""));
+const ditNum=(s,u)=>window.SIP_NOMBRE?SIP_NOMBRE.dit(s,u):"Entre une valeur numérique (par exemple 0,35 ou 614).";
 const shownAns=q=>{ const x=Number.isInteger(q.ans)?q.ans:Math.abs(q.ans)>=100?Math.round(q.ans):Number(q.ans.toPrecision(3)); return `${nf(x,4)}${q.unit?" "+q.unit:""}`; };
 function answerNum(){
   if(st.answered) return; const q=st.qs[st.i], inp=$("#ans");
-  const raw=inp.value.replace(/\s| | /g,"").replace(",",".").replace(/[^0-9.\-eE+]/g,"");
-  const v=parseFloat(raw);
-  if(!isFinite(v)){ const w=$("#wm"); w.hidden=false; w.textContent="Entre une valeur numérique (par exemple 0,35 ou 614)."; return; }
+  const v=parseNum(inp.value,q.unit);
+  if(!isFinite(v)){ const w=$("#wm"); w.hidden=false; w.textContent=ditNum(inp.value,q.unit)+" Pas de pénalité."; inp.focus({preventScroll:true}); return; }
   const ok=numOk(q,v);
   st.signe=!ok&&q.ans!==0&&numOk(Object.assign({},q,{ans:-q.ans}),v);   /* bonne norme, mauvais signe */
   inp.disabled=true; inp.classList.add(ok?"ok":"ko"); $("#val").disabled=true; $("#wm").hidden=true;
@@ -2297,7 +2301,7 @@ function drawBlanc(){
   const nav=bl.qs.map((_,k)=>`<button type="button" data-j="${k}" class="${answered(bl.rep[k])?"done":""}${k===bl.i?" cur":""}" aria-label="Question ${k+1}${answered(bl.rep[k])?" (répondue)":""}">${k+1}</button>`).join("");
   let ans;
   if(q.type==="ch") ans=`<div class="choices${q.grid?" grid2":""}">${q.ch.map((c,k)=>`<button class="choice${bl.rep[bl.i]===k?" sel":""}" data-k="${k}" type="button" aria-pressed="${bl.rep[bl.i]===k}"><span class="k">${k+1}</span><span>${c}</span></button>`).join("")}</div>`;
-  else ans=`<div class="num"><input id="ans" type="text" inputmode="decimal" autocomplete="off" aria-label="Ta réponse" value="${esc(bl.rep[bl.i]==null?"":bl.rep[bl.i])}"${q.unit?"":' placeholder="ex. 0,35"'}>${q.unit?`<span class="u">${q.unit}</span>`:""}</div>`;
+  else ans=`<div class="num"><input id="ans" type="text" inputmode="decimal" autocomplete="off" aria-label="Ta réponse" value="${esc(bl.rep[bl.i]==null?"":bl.rep[bl.i])}"${q.unit?"":' placeholder="ex. 0,35"'}>${q.unit?`<span class="u">${q.unit}</span>`:""}</div><div class="warnmsg" id="wm" hidden></div>`;
   const fig=`${q.fig||""}${q.data?`<div class="data">${q.data}</div>`:""}`;
   const nb=bl.rep.filter(answered).length;
   app.innerHTML=`<div class="bar"><span class="lv"><small>Sujet blanc</small>${esc(r.lab)}</span><span class="bl-time${bl.fin-Date.now()<5*60000?" warn":""}" id="bl-time" role="timer" aria-label="Temps restant">${mmss(bl.fin-Date.now())}</span><button class="btn primary" id="bl-end" type="button">Rendre ma copie</button></div>
@@ -2321,8 +2325,11 @@ function drawBlanc(){
   $("#bl-next").onclick=()=>bl.i+1<n?goBlanc(bl.i+1):confirmBlanc();
   $("#bl-end").onclick=confirmBlanc;
 }
-function goBlanc(j){ if(!bl||j<0||j>=bl.qs.length) return; bl.i=j; drawBlanc(); window.scrollTo({top:0,behavior:"smooth"}); }
+/* réponse tapée que le site ne sait pas lire : on le dit une fois, l'élève peut quand même passer à la suite */
+function illisibleBlanc(){ const q=bl.qs[bl.i], r=bl.rep[bl.i], w=$("#wm"); if(!w||q.type==="ch"||!answered(r)||isFinite(parseNum(r,q.unit))||w.dataset.vu===String(r)) return false; w.dataset.vu=String(r); w.hidden=false; w.textContent=ditNum(r,q.unit); $("#ans").focus({preventScroll:true}); return true; }
+function goBlanc(j){ if(!bl||j<0||j>=bl.qs.length||illisibleBlanc()) return; bl.i=j; drawBlanc(); window.scrollTo({top:0,behavior:"smooth"}); }
 function confirmBlanc(){
+  if(illisibleBlanc()) return;
   const left=bl.rep.filter(r=>!answered(r)).length, b=$("#bl-end");
   if(left&&b.dataset.c!=="1"){ b.dataset.c="1"; b.textContent=`${left} sans réponse : rendre quand même ?`; return; }
   finishBlanc(false);
@@ -2331,7 +2338,7 @@ function finishBlanc(timeUp){
   if(!bl) return; clearInterval(bl.timer);
   const res=bl.qs.map((q,k)=>{ const r=bl.rep[k]; let ok=false, rep="(sans réponse)", correct;
     if(q.type==="ch"){ correct=q.ch[q.ok]; if(r!=null){ ok=r===q.ok; rep=q.ch[r]; } }
-    else { correct=shownAns(q); if(answered(r)){ const v=parseNum(r); ok=isFinite(v)&&numOk(q,v); rep=`${r}${q.unit?" "+q.unit:""}`; } }
+    else { correct=shownAns(q); if(answered(r)){ const v=parseNum(r,q.unit); ok=isFinite(v)&&numOk(q,v); rep=`${r}${q.unit?" "+q.unit:""}`; } }
     if(answered(r)) record(q.nid,q.lv,ok);
     return {q,ok,rep,correct,blank:!answered(r)}; });
   const n=res.length, okn=res.filter(x=>x.ok).length, note=Math.round(200*okn/n)/10, duree=Math.round((Math.min(Date.now(),bl.fin)-bl.t0)/1000);

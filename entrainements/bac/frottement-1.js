@@ -37,7 +37,7 @@ function fx_adh_plan(o){
   const th=o.th, cx=40, cy=215, c=Math.cos(th), sn=Math.sin(th);
   const rot=(x,y)=>{ const dx=x-cx, dy=y-cy; return [cx+dx*c+dy*sn, cy-dx*sn+dy*c]; };
   let s=`<g transform="rotate(${(-deg(th)).toFixed(2)} ${cx} ${cy})">`+ground(40,392,215)+`<rect x="172" y="152" width="84" height="63" class="v-block"/>`;
-  if(o.txt) s+=T(238,176,o.txt,"v-cap","middle");
+  if(o.txt) s+=T(192,171,o.txt,"v-cap","middle");
   if(o.F) s+=L(92,183,168,183,"v-f","f")+T(96,174,o.F,"v-lab");
   s+=`</g>`+L(cx,cy,cx+215,cy,"v-dash");
   const r=100; s+=`<path d="M${cx+r} ${cy} A${r} ${r} 0 0 0 ${(cx+r*c).toFixed(1)} ${(cy-r*sn).toFixed(1)}" class="v-cote"/>`+T(cx+r+6,cy-6,o.lab||"α","v-cap");

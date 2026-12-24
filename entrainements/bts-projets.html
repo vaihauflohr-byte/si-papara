@@ -73,6 +73,7 @@ main{max-width:1180px;margin:0 auto;padding:16px 16px 80px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .rang{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:.76rem;line-height:1.3;padding:2px 8px;border-radius:999px;background:var(--paper-2);border:1px solid var(--rule);color:var(--ink-2);white-space:nowrap}
+@media (max-width:480px){.chip{white-space:normal;max-width:100%}}
 .chip.accent{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
 .chip.ok{background:var(--good-soft);border-color:transparent;color:var(--good)}
 .chip.ko{background:var(--bad-soft);border-color:transparent;color:var(--bad)}
@@ -102,7 +103,7 @@ label.court{font-size:.82rem;color:var(--ink-2);display:block;margin:6px 0 3px}
 .barre i{display:block;height:100%}
 .barre i.v{background:var(--good)}.barre i.p{background:var(--accent)}.barre i.c{background:color-mix(in srgb,var(--accent) 35%,transparent)}
 .grille-projets{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
-.grille-groupes{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));margin-bottom:8px;align-items:start}
+.grille-groupes{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));margin-bottom:8px;align-items:start}
 .cg{background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:4px}
 .cg-t{display:flex;flex-direction:column;gap:2px;margin:6px 2px 2px}
 .cg .roles{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -117,7 +118,7 @@ label.court{font-size:.82rem;color:var(--ink-2);display:block;margin:6px 0 3px}
 .lieu{display:inline-flex;align-items:center;gap:4px}
 .lieu .ico{width:15px;height:15px}
 /* illustrations des cartes (contenu/illustrations-projets.js) : couleur du domaine --c, encre, papier, eau, jaune, vert */
-:root{--i-bt:#1d3f7a;--i-pv:#b35a07;--i-ssi:#b42318;--i-auto:#0f6b5c;--i-mot:#1f6aa8;--i-mc:#5b4b8a;--i-cine:#9a3412;--i-atel:#146c43;--ill-eau:#2e75b6;--ill-jaune:#e3a008;--ill-vert:#3f8f4f;--ill-sable:#efe3c4}
+:root{--i-bt:#1d3f7a;--i-pv:#a45106;--i-ssi:#b42318;--i-auto:#0f6b5c;--i-mot:#1f6aa8;--i-mc:#5b4b8a;--i-cine:#9a3412;--i-atel:#146c43;--ill-eau:#2e75b6;--ill-jaune:#e3a008;--ill-vert:#3f8f4f;--ill-sable:#efe3c4}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--i-bt:#8fb0ee;--i-pv:#f0a35e;--i-ssi:#ff8f84;--i-auto:#5fc7b4;--i-mot:#7fb6ea;--i-mc:#b6a6e8;--i-cine:#f4a37a;--i-atel:#6ccb97;--ill-eau:#6aa7e0;--ill-jaune:#f2c14e;--ill-vert:#7cc68a;--ill-sable:#4a4230}}
 :root[data-theme="dark"]{--i-bt:#8fb0ee;--i-pv:#f0a35e;--i-ssi:#ff8f84;--i-auto:#5fc7b4;--i-mot:#7fb6ea;--i-mc:#b6a6e8;--i-cine:#f4a37a;--i-atel:#6ccb97;--ill-eau:#6aa7e0;--ill-jaune:#f2c14e;--ill-vert:#7cc68a;--ill-sable:#4a4230}
 .ill svg{display:block;width:100%;height:auto}
@@ -273,6 +274,9 @@ dl.qr dd{margin:2px 0 0;color:var(--ink-2);font-style:italic}
 .gantt td.vac{background:repeating-linear-gradient(135deg,var(--vac) 0 4px,transparent 4px 8px)}
 .gantt td.b{background:var(--gc,var(--accent))}
 .gantt td.b.vac{background:repeating-linear-gradient(135deg,var(--gc,var(--accent)) 0 4px,color-mix(in srgb,var(--gc,var(--accent)) 55%,transparent) 4px 8px)}
+/* anciens iPhone et iPad (avant iOS 16.2), sans color-mix : des couleurs simples. Une valeur de secours écrite juste avant ne suffit pas quand il y a un var() */
+@supports not (color:color-mix(in srgb,red,blue)){.ill .fd{fill:var(--c);fill-opacity:.08}.ill .mt{fill:var(--c);fill-opacity:.15}.ill .sl{stroke:var(--c);stroke-opacity:.35}.ill .tf{fill:var(--c);fill-opacity:.22}.ill .e,.ill .e.et{fill:var(--ill-eau);fill-opacity:.32}
+.barre i.c{background:var(--rule)}.cp .cp-num .chip{background:var(--paper-2)}.doc.s1{border-color:var(--accent)}.gantt td.b.vac{background:repeating-linear-gradient(135deg,var(--gc,var(--accent)) 0 4px,transparent 4px 8px)}}
 .gantt td.jal{color:var(--bad);font-weight:700}
 .gantt tr.g-prelim{--gc:#64748b}.gantt tr.g-u61{--gc:var(--d1)}.gantt tr.g-appro{--gc:var(--warn)}.gantt tr.g-u62{--gc:var(--d2)}.gantt tr.g-perso{--gc:var(--d3)}
 .pl-liste .pl-l{display:grid;grid-template-columns:1fr auto;gap:8px 12px;padding:9px 0;border-bottom:1px solid var(--rule-2);align-items:center}
@@ -349,7 +353,7 @@ dl.qr dd{margin:2px 0 0;color:var(--ink-2);font-style:italic}
 <link rel="stylesheet" href="../assets/decor.css">
 <style>h2 .discret{font-family:var(--f-body);font-weight:400;font-size:.92rem;margin-left:6px}
 /* téléphone : le sous-titre sous son titre ; la banque de projets sur deux colonnes */
-@media (max-width:640px){h2 .discret{display:block;margin:5px 0 0;line-height:1.35}.grille-projets{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.grille-projets .cp-num .chip{font-size:.72rem;padding:2px 7px;white-space:nowrap}
+@media (max-width:640px){h2 .discret{display:block;margin:5px 0 0;line-height:1.35}.grille-projets{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.grille-projets .cp-num .chip{font-size:.72rem;padding:2px 7px}
 .ob-outils{gap:9px}.ob-outils .cp{display:grid;grid-template-columns:116px minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;gap:2px 12px;padding:8px 12px 8px 8px}.ob-outils .cp .ill{grid-row:1/5;margin:0;align-self:center}.ob-outils .cp .cp-t{grid-row:2}.ob-outils .cp .cp-l{grid-row:3}}</style>
 </head>
 <body>
@@ -719,7 +723,7 @@ dl.qr dd{margin:2px 0 0;color:var(--ink-2);font-style:italic}
         <div class="une-act">${S ? (estBTS2 ? `<a class="btn" href="#/depot">Déposer un fichier</a>` : "") : `<a class="btn" href="../index.html#/connexion/BTS2-STI">Me connecter</a>`}</div></div><div class="une-img">${window.SIP && SIP.decor ? SIP.decor.bandeau("BTS2") : ""}</div></section>` : ""}
       ${outilsOral(mien)}
       ${PARC ? `<h2>Parcours d'entraînement <span class="discret">le vrai projet découpé en étapes, une étape à la fois</span></h2>
-      <ol class="parcours">${ETAPES.map((e) => `<li class="${e.ouverte ? "ouverte" : ""}"><span class="pn">${e.n}${icone(e.id)}</span><b>${esc(e.titre)}</b><span class="discret">${esc(e.quand)}</span>${e.ouverte ? `<span class="chip accent">en cours</span>` : `<span class="chip">à venir</span>`}</li>`).join("")}</ol>
+      <ol class="parcours">${ETAPES.map((e) => `<li class="${e.ouverte ? "ouverte" : ""}"><span class="pn">${e.n}${icone(e.id)}</span><b>${esc(e.titre)}</b><span class="discret">${esc(e.quand)}</span>${e.ouverte ? `<span class="chip accent">en cours</span>` : `<span class="chip">pas encore ouverte</span>`}</li>`).join("")}</ol>
       <h2>Les cas d'entraînement <span class="discret">un cas par domaine, une partie par étudiant, calée sur son vrai projet</span></h2>
       <div class="grille-groupes">${CAS.map((c) => carteCas(c, mien)).join("")}</div>` : ""}
       <h2>${PARC ? "Banque de projets complets" : "Les 13 projets"} <span class="discret">un projet par étudiant, un client polynésien, une réalisation au labo</span></h2>
@@ -946,7 +950,7 @@ dl.qr dd{margin:2px 0 0;color:var(--ink-2);font-style:italic}
         const pr = (((RETOURS.etapes || {})[e.id]) || {}).pos || {}, au = (ETAT.auto || {})[e.id] || {};
         return `<section class="carte etape-p ${e.ouverte ? "ouverte" : ""}">
           <div class="rang" style="justify-content:space-between;align-items:flex-start"><div><div class="eyebrow">Étape ${e.n} · ${esc(e.quand)}</div><h3 style="margin:2px 0 4px">${esc(e.titre)}</h3></div>
-            ${e.ouverte ? `<a class="btn petit plein" href="#/p/${p.id}/${e.id}">Ouvrir l'étape →</a>` : `<span class="chip">à venir</span>`}</div>
+            ${e.ouverte ? `<a class="btn petit plein" href="#/p/${p.id}/${e.id}">Ouvrir l'étape →</a>` : `<span class="chip">pas encore ouverte</span>`}</div>
           <p class="discret" style="margin:0 0 6px"><b>Dans le vrai projet :</b> ${esc(e.vrai)}</p>
           <div class="liste-crit">${e.crit.map((k) => critChip(k, `${mien && au[k] ? ` · moi N${au[k]}` : ""}${pr[k] ? ` · prof N${pr[k]}` : ""}`)).join("")}</div>
           <ul style="margin:8px 0 0">${e.livrables.map((l) => {

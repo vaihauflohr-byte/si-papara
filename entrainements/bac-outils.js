@@ -484,7 +484,7 @@ function sBielle(o){
   s+=fixe(O[0],O[1]+8);
   s+=bar(O[0],O[1],A[0],A[1])+bar(A[0],A[1],B[0],B[1]);
   s+=piv(O[0],O[1])+piv(A[0],A[1])+piv(B[0],B[1]);
-  s+=T(O[0]-10,O[1]-10,"O","v-lab s","end")+T(A[0],A[1]-14,"A","v-lab s","middle")+T(B[0],B[1]-26,"B","v-lab s","middle");
+  s+=(A[0]<O[0]?T(O[0]+11,O[1]+6,"O","v-lab s"):T(O[0]-10,O[1]-10,"O","v-lab s","end"))+T(A[0],A[1]-14,"A","v-lab s","middle")+T(B[0],B[1]-26,"B","v-lab s","middle");
   s+=numLab((O[0]+A[0])/2+(A[1]<O[1]?16:-16),(O[1]+A[1])/2,"1")+numLab((A[0]+B[0])/2,(A[1]+B[1])/2-18,"2")+numLab(B[0],196,"3")+T(40,196,"bâti 0","v-cap");
   return svg(215,s,"Système bielle-manivelle");
 }
@@ -666,6 +666,7 @@ function genGroup(key,l,i){
     fAuto(q);   // tous les nombres de l'énoncé sur la figure
   });
   arr.forEach(indQ);   // T_lim → T avec « lim » en indice
+  if(typeof window!=="undefined"&&window.SIP_ETIQ) arr.forEach(q=>{ if(typeof q.fig==="string") q.fig=window.SIP_ETIQ.figure(q.fig); });   // aucune étiquette coupée par un trait (assets/etiquettes.js)
   return arr;
 }
 /* Choisit un générateur du niveau l que l'élève n'a pas vu récemment (mémorisé sur l'appareil). */
@@ -705,7 +706,7 @@ function rappelPrecedent(qs,i){
   const strip=t=>String(t==null?"":t).replace(/<sub>([^<]*)<\/sub>/g,"_$1").replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim();
   const items=parts.filter(p=>p.type!=="ch"&&typeof p.ans==="number"&&isFinite(p.ans)).map(p=>{
     const a=Number.isInteger(p.ans)?p.ans:Math.abs(p.ans)>=100?Math.round(p.ans):Number(p.ans.toPrecision(3));
-    const phrases=strip(p.q).split(/(?<=[.?!])\s+/), ask=phrases.filter(x=>/calcul|détermin|quel|combien|déduis|donne|exprime|évalue|\?/i.test(x));
+    const phrases=strip(p.q).replace(/([.?!])\s+/g,"$1\u0001").split("\u0001"), ask=phrases.filter(x=>/calcul|détermin|quel|combien|déduis|donne|exprime|évalue|\?/i.test(x));
     const txt=(ask.length?ask[ask.length-1]:phrases[phrases.length-1]).replace(/[.?!]\s*$/,"");
     return p.nom?`<li>${indH(p.nom)} = <b>${nf(a,4)}${p.unit?" "+p.unit:""}</b></li>`:`<li>${indH(txt)} : <b>${nf(a,4)}${p.unit?" "+p.unit:""}</b></li>`; });
   if(!items.length) return "";

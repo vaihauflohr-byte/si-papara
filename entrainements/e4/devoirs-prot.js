@@ -198,14 +198,14 @@ function figTN(v) {
 
 const noteCable = (titre, c, plus) => noteFig(titre, [`Âme en ${c.mat} ; phases : ${nf(c.Sph, 1)} mm² ; PE : ${nf(c.Spe, 1)} mm².`, `Longueur : L = ${c.L} m.`].concat(plus || []));
 function figAtelier3(v, n) {
-  const a = v.a, s = figSLT({ slt: "TN-S", titre: `DTEC ${n} · Atelier : départ du récepteur « ${v.mach} » (schéma TN-S)`, reseau: "Poste privé : transformateur TR1 20 kV / 230-400 V", tr: "TR1",
+  const a = v.a, s = figSLT({ slt: "TN-S", titre: `DTEC ${n} · Atelier : départ « ${v.mach} » (schéma TN-S)`, reseau: "Poste privé : transformateur TR1 20 kV / 230-400 V", tr: "TR1",
     disj: { nom: "Q1", lignes: [`courbe ${a.courbe}`, `I${ind("n")} = ${a.In} A`], poles: 4 }, recep: { titre: v.mach, lignes: ["masse métallique"] }, defaut: "masse" });
   return empilerSvg([s, noteCable("Câble C1 (de Q1 au récepteur)", a, ["Tension simple U0 = 230 V."])]);
 }
 function figAnnexe3(v, n) {
   const s = figSLT({ slt: "TT", titre: `DTEC ${n} · Bâtiment annexe, éloigné, avec sa propre prise de terre`, reseau: "Départ Q2 du TGBT (même transformateur TR1)", tr: "TR1", rb: v.RB, ra: v.RA,
     disj: { nom: "Q2", lignes: ["départ de l'annexe"], poles: 4 }, recep: { titre: "Annexe", lignes: ["masses du bâtiment"] }, defaut: "masse" });
-  return empilerSvg([s, noteFig("Bâtiment annexe", [`Local ${v.mouille ? "mouillé (aire de lavage)" : "sec (stockage, bureaux)"} ; prises de courant protégées par des DDR 30 mA.`, "Un DDR sera placé en tête du bâtiment annexe."])]);
+  return empilerSvg([s, noteFig("Bâtiment annexe", [`Local ${v.mouille ? "mouillé (aire de lavage)" : "sec (stockage, bureaux)"}.`, "Prises de courant protégées par des DDR 30 mA.", "Un DDR sera placé en tête du bâtiment annexe."])]);
 }
 function figLigneIT(v, n, avecDisj) {
   const l = v.l, s = figSLT({ slt: "IT", titre: `DTEC ${n} · Ligne de production (schéma IT, neutre non distribué)`, reseau: "Transformateur TR2 400 V / 400 V, neutre isolé", tr: "TR2", ra: null,

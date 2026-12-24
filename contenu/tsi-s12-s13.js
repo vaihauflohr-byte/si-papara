@@ -315,7 +315,7 @@
             explication: `${k ? `${inv.join(" ; ")} ${k > 1 ? "sont" : "est"} hors de [0 ; 20] → « erreur » ${k} fois ; ` : ""}${ok} est valide : la boucle s'arrête et le programme affiche ${ok} + 17 = ${ok + 17}.` }; } },
       { fiche: "tsi-s12-al-python", gen: (r) => { const N = r.pick([2, 3, 4, 4, 5]), dt = r.pick([10, 15, 20, 25]), Tm = r.pick([20, 30, 40]), x = Tm * 1000 / (N * dt), nmax = Math.floor(x + 1e-9);
           return { enonce: `Robot DINO : l'algorithme de RANSAC traite <b>${N} rangées</b> ; pour chacune, la boucle interne fait Nb_Iterations_max tours de <b>${dt} µs</b>. Le traitement doit durer moins de <b>${Tm} ms</b>. Valeur maximale (entière) de Nb_Iterations_max ?`, reponse: nmax, absolu: 0.5,
-            explication: `Boucles imbriquées : durée = ${N} × Nb × ${dt} µs ≤ ${Tm * 1000} µs → Nb ≤ ${FR(`${Tm * 1000}`, `${N} × ${dt}`)} = ${nb(x)} → Nb_max = ${nmax}.` }; } },
+            explication: `Boucles imbriquées : durée = ${N} × Nb × ${dt} µs ≤ ${nb(Tm * 1000, 6)} µs → Nb ≤ ${FR(`${nb(Tm * 1000, 6)}`, `${N} × ${dt}`)} = ${nb(x)} → Nb_max = ${nmax}.` }; } },
       // --- Python : listes, fonctions, image ---
       { fiche: "tsi-s12-al-listes", gen: (r) => { const L = r.melange([3, 4, 5, 7, 8, 9, 12, 15, 20, 25]).slice(0, 5), i = r.int(1, 4), j = r.pick([-1, 0, 2, 3]), Lj = j < 0 ? L[4] : L[j], v = L[i] + Lj;
           return { enonce: `Que vaut <b>x</b> ?${code(`L = [${L.join(", ")}]`, `x = L[${i}] + L[${j}]`)}`, reponse: v, absolu: 0.4, explication: `Les indices commencent à 0 : L[${i}] = ${L[i]} ; L[${j}] = ${Lj}${j < 0 ? " (dernier élément)" : ""} → x = ${v}.` }; } },

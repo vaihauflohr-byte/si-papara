@@ -248,7 +248,7 @@ function situation2() {
 }
 function figSyn2(v, n) {
   const yl = 150;
-  let s = T(6, 16, `DTEC ${n} · Surpresseur à vitesse variable ${deL(v.st.res)}`, "v-cap");
+  let s = T(6, 16, `DTEC ${n} · Surpresseur ${deL(v.st.res)}`, "v-cap");
   s += Rc(10, yl - 8, 84, 52, "v-eau", 0) + Rc(10, yl - 30, 84, 74, "v-ink", 2) + T(52, yl + 60, "bâche", "v-cap", "middle");
   s += Ln(94, yl, 134, yl) + SYM.pompe(150, yl - 16) + SYM.mot(150, yl - 66) + Ln(150, yl - 34, 150, yl - 16) + T(150, yl + 30, "pompe P1", "v-cap", "middle");
   s += fleche(166, yl, 396, yl) + T(392, yl + 16, "vers le réseau", "v-cap", "end");
@@ -457,9 +457,9 @@ function figEssai4(v, n) {
   const tf = 5 * v.tau, pas = [60, 120, 300, 600].find((p) => tf / p <= 10), y0 = Math.floor(v.T0 / 10) * 10 - 10, y1 = Math.ceil((v.T0 + v.dT) / 10) * 10 + 10, pts = [];
   for (let i = 0; i <= 80; i++) { const t = tf * i / 80; pts.push([t, v.T0 + v.dT * (1 - Math.exp(-t / v.tau))]); }
   const fig = courbe({ titre: `DTEC ${n} · Essai en boucle ouverte : commande de ${v.u0} % à ${v.u0 + v.du} % à t = 0`, h: 220, x: { min: 0, max: Math.ceil(tf / pas) * pas, pas, titre: "temps (s)", d: 0 }, y: { min: y0, max: y1, pas: y1 - y0 <= 40 ? 5 : 10, titre: "température (°C)", d: 0 },
-    series: [{ pts, cls: "v-curve", nom: "mesure TT1", ou: [tf * 0.55, v.T0 + v.dT * 0.72] }], points: v.rel.map(([t, y]) => ({ x: t, y })) });
+    series: [{ pts, cls: "v-curve", nom: "mesure TT1", ou: [tf * 0.55, v.T0 + v.dT * 0.936 - (y1 - y0) * 0.12] }], points: v.rel.map(([t, y]) => ({ x: t, y })) });
   const b = tableauML({ titre: "Relevé de l'essai (points marqués sur la courbe)", larg: [72, ...v.rel.map(() => 316 / v.rel.length)], tete: true, mono: v.rel.map((r, i) => i + 1),
-    L: [["Temps (s)", ...v.rel.map(([t]) => nf(t))], [["Température", "(°C)"], ...v.rel.map(([, y]) => nd(y, 1))]] });
+    L: [["Temps (s)", ...v.rel.map(([t]) => nf(t))], [["Temp.", "(°C)"], ...v.rel.map(([, y]) => nd(y, 1))]] });
   return sous(fig, b);
 }
 function figCdc4(v, n) {

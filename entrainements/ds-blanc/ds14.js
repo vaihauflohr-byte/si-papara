@@ -83,7 +83,7 @@
     o = o || {}; const c = calc(P), b = (x, a, t, e) => `<rect x="${x}" y="46" width="80" height="46" rx="4" class="v-body"/>` + T(x + 40, 65, a, "v-smb", "middle") + T(x + 40, 81, t, "v-sm", "middle") + T(x + 40, 110, e, "v-smb", "middle"); let s = "";
     s += L(4, 69, 46, 69, "v-el", "a") + b(48, "électrolyseur", "eau → H₂", sub("η", "1", ` = ${dec(P.e1, 2)}`)) + L(128, 69, 160, 69, "v-t", "c") + b(162, "bouteille", "H₂ comprimé", sub("η", "2", ` = ${dec(P.e2, 2)}`)) + L(242, 69, 274, 69, "v-t", "c") + b(276, "pile", "H₂ → courant", sub("η", "3", ` = ${dec(P.e3, 2)}`)) + L(356, 69, 396, 69, "v-el", "a");
     s += T(4, 38, "jour de soleil", "v-ster") + T(396, 38, "jour gris", "v-ster", "end") + T(143, 57, "H₂", "v-smb", "middle") + T(257, 57, "H₂", "v-smb", "middle");
-    s += o.val ? T(23, 88, `${n(c.Ein)} kWh`, "v-smb", "middle") + T(378, 88, `${val(P.Es)} kWh`, "v-smb", "middle") : T(23, 90, sub("E", "e"), "v-lab a s", "middle") + T(376, 90, sub("E", "s"), "v-lab a s", "middle");
+    s += o.val ? multi(23, 86, [n(c.Ein), "kWh"], "v-smb", "middle", 13) + multi(378, 86, [val(P.Es), "kWh"], "v-smb", "middle", 13) : T(23, 90, sub("E", "e"), "v-lab a s", "middle") + T(376, 90, sub("E", "s"), "v-lab a s", "middle");
     return svg("0 26 400 92", s, `La chaîne de l'hydrogène : le surplus d'électricité alimente un électrolyseur, de rendement ${dec(P.e1, 2)} ; le dihydrogène est comprimé en bouteille, avec un rendement de ${dec(P.e2, 2)} ; une pile, de rendement ${dec(P.e3, 2)}, rend de l'électricité les jours gris`);
   }
 

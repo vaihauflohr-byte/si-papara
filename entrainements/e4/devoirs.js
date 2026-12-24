@@ -594,7 +594,7 @@ function figDefaut(v) {
   s += Rc(8, 30, 120, 200, "v-block", 6) + T(68, 48, "TGBT", "v-smb", "middle");
   s += Ln(18, 80, 26, 80, "v-barre") + T(16, 70, "L1", "v-sm") + Ln(26, 80, 46, 80) + hor(SYM.disj, 46, 80) + T(52, 66, "Q2", "v-smb") + Ln(74, 80, 300, 80);
   s += Ln(18, 190, 70, 190, "v-barre") + T(64, 182, "barre PE", "v-sm") + Ln(70, 190, 300, 190) + SYM.terre(30, 190);
-  s += T(206, 72, `C2 : conducteur de phase (S${ind("ph")})`, "v-sm", "middle") + T(206, 206, `C2 : conducteur PE (S${ind("PE")})`, "v-sm", "middle") + T(214, 140, `longueur L = ${v.L} m`, "v-smb", "middle");
+  s += T(214, 72, `C2 : conducteur de phase (S${ind("ph")})`, "v-sm", "middle") + T(214, 206, `C2 : conducteur PE (S${ind("PE")})`, "v-sm", "middle") + T(214, 140, `longueur L = ${v.L} m`, "v-smb", "middle");
   s += Rc(300, 30, 92, 200, "v-box", 6) + T(346, 48, td, "v-smb", "middle") + T(346, 224, "masse du TD", "v-sm", "middle");
   s += Ln(300, 80, 330, 80) + Pl([[330, 80], [330, 108], [340, 116], [328, 124], [338, 132]]) + Ln(338, 132, 392, 132) + T(352, 124, "défaut", "v-smb");
   s += Ci(300, 190, 3.5, "v-pt") + Ci(392, 132, 3.5, "v-pt");   // le PE et le défaut touchent l'enveloppe métallique (masse) du TD

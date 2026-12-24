@@ -787,6 +787,8 @@ html.cao-fige .mm-carte-b{display:none}html.cao-fige .mm{padding-right:10px}
 @media (max-width:640px){.cv-alti{display:none}.cv-alti-h{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;font-size:.88rem;color:var(--ink-2);margin-top:6px}
   .cv-ah{position:relative;flex:1 1 140px;height:10px;border-radius:999px;display:flex;overflow:visible;background:var(--rule)}.cv-ah i{display:block;height:100%}.cv-ah i:first-child{border-radius:999px 0 0 999px}.cv-ah i:nth-child(4){border-radius:0 999px 999px 0}
   .cv-ah i:nth-child(1){background:var(--rule)}.cv-ah i:nth-child(2){background:color-mix(in srgb,var(--accent) 25%,var(--rule))}.cv-ah i:nth-child(3){background:color-mix(in srgb,var(--accent) 50%,var(--rule))}.cv-ah i:nth-child(4){background:color-mix(in srgb,#f08c00 60%,var(--rule))}
+/* anciens iPhone et iPad (avant iOS 16.2), sans color-mix : des couleurs simples. Une valeur de secours écrite juste avant ne suffit pas quand il y a un var() */
+@supports not (color:color-mix(in srgb,red,blue)){.cv-z2{fill:var(--accent);fill-opacity:.25}.cv-z3{fill:var(--accent);fill-opacity:.5}.cv-z4{fill:#f08c00;fill-opacity:.6}.cv-ah i:nth-child(2){background:var(--accent);opacity:.25}.cv-ah i:nth-child(3){background:var(--accent);opacity:.5}.cv-ah i:nth-child(4){background:#f08c00;opacity:.6}}
   .cv-ah b{position:absolute;top:-5px;width:4px;height:20px;margin-left:-2px;background:#f08c00;border-radius:2px}.cv-alti-h strong{color:var(--ink)}}
 @media print{.br-fond,.cv-pan,.mm-carte-b,.mm-avion{display:none!important}}
 </style>

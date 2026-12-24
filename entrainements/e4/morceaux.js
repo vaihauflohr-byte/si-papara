@@ -134,10 +134,10 @@ function figPosteA(v, avecS4) {
   s += Ci(258, 50, 15, "v-box") + T(258, 55, "G", "v-smb", "middle") + bloc(280, 40, ["Secours", "400 V", `${nf(v.Sge)} kVA`], true) + Ln(258, 65, 258, 76);
   s += SYM.disj(58, 68) + T(48, 88, "Qnormal", "v-sm", "end") + Ln(58, 96, 58, 124);
   s += SYM.disj(258, 76) + T(248, 96, "Qsecours", "v-sm", "end") + Ln(258, 104, 258, 124);
-  s += Ln(22, 124, 384, 124, "v-barre") + T(384, 116, `Jeu de barres · Ks0 = ${nf(v.ks0, 1)}`, "v-smb", "end");
+  s += Ln(22, 124, 384, 124, "v-barre") + T(68, 116, `Jeu de barres · Ks0 = ${nf(v.ks0, 1)}`, "v-smb");
   X.forEach((x, k) => {
     s += Ln(x, 124, x, 132) + SYM.disj(x, 132) + T(x + 8, 152, `Q${k + 1}`, "v-smb") + Ln(x, 160, x, 172);
-    s += Rc(x - 42, 172, 84, 50, k === 3 ? "v-block" : "v-box", 3) + T(x, 187, noms[k][0], "v-smb", "middle") + T(x, 201, noms[k][1], "v-sm", "middle") + T(x, 215, S[k], "v-mono", "middle");
+    s += Rc(x - 42, 172, 84, 50, k === 3 ? "v-block" : "v-box", 3) + T(x, 187, noms[k][0], "v-smb", "middle") + T(x, 201, noms[k][1], "v-sm", "middle") + T(x, 215, S[k], "v-smb", "middle");
   });
   s += T(6, 240, "Réseau BT : 400 V entre phases, schéma TN.", "v-cap");
   return figure(400, 248, s, `Figure 1 · Poste « Zone africaine ». Source normale : transformateur 20 kV / 400 V de ${nf(v.Sn)} kVA, disjoncteur Qnormal. Source de secours : groupe électrogène 400 V de ${nf(v.Sge)} kVA, disjoncteur Qsecours. Jeu de barres, facteur de simultanéité Ks0 = ${nf(v.ks0, 1)}. Départs : Q1 TGBT Restaurant ${S[0]} ; Q2 TGBT Amphithéâtre ${S[1]} ; Q3 TGBT Clinique vétérinaire ${S[2]} ; Q4 TGBT Volière ${S[3]}. Réseau BT 400 V entre phases.`);
@@ -535,7 +535,7 @@ function valeursC(off) {
 
 /* figure 2 redessinée : bassin, rochers, motopompe, conduites, altitudes */
 function figCascadeC(v) {
-  const k = 26, y = (z) => 262 - z * k, xB = 206, xP = 236, xAx = 296;
+  const k = 26, y0 = Math.max(262, 34 + k * (v.zB + 0.9)), y = (z) => y0 - z * k, xB = 206, xP = 236, xAx = 296;
   let s = T(6, 16, "Figure 2 · Cascade et alimentation en eau (schéma de principe)", "v-cap");
   s += Pg([[16, y(v.zA)], [140, y(v.zA)], [140, y(-0.5)], [16, y(-0.5)]], "v-eau") + Ln(16, y(v.zA + 0.5), 16, y(-0.5)) + Ln(16, y(-0.5), 140, y(-0.5));     // bassin
   s += Pg([[140, y(-0.5)], [140, y(v.zA)], [158, y(v.zA + 0.5)], [196, y(v.zB * 0.8)], [xB - 2, y(v.zB + 0.1)], [226, y(v.zB + 0.35)], [258, y(v.zB * 0.75)], [282, y(v.zB * 0.3)], [282, y(-0.5)]], "v-sol");   // rochers
@@ -544,7 +544,7 @@ function figCascadeC(v) {
   s += Ln(140, y(0), xP - 11, y(0), "v-barre2") + Ci(xP, y(0), 11, "v-box") + Pl([[xP - 8, y(0) - 6], [xP + 10, y(0)], [xP - 8, y(0) + 6]]);   // aspiration, pompe
   s += Ln(xP, y(v.z3), xP, y(v.zB), "v-barre2") + Ln(xP, y(v.zB), xB, y(v.zB), "v-barre2");                                                  // refoulement
   const pt = (x, yy, t, dx, dy) => Ci(x, yy, 3, "v-pt") + T(x + dx, yy + dy, t, "v-smb");
-  s += pt(60, y(v.zA), "A", -4, -8) + pt(140, y(0), "1", -12, 16) + pt(xP - 11, y(0), "2", -12, -7) + pt(xP, y(v.z3), "3", 6, -3) + pt(xB, y(v.zB), "B", -14, -6);
+  s += pt(60, y(v.zA), "A", -4, -8) + pt(140, y(0), "1", -12, -6) + pt(xP - 11, y(0), "2", -12, -7) + pt(xP, y(v.z3), "3", 14, 11) + pt(xB, y(v.zB), "B", -14, -6);
   s += fleche(xAx, y(-0.5), xAx, y(v.zB + 0.9), "v-axe") + T(xAx + 6, y(v.zB + 0.75), "z", "v-smb");
   const nv = [[0, "z1 = z2 = 0", 280], [v.z3, `z3 = ${nf(v.z3, 1)} m`, xP + 4], [v.zA, `zA = ${nf(v.zA, 1)} m`, 140], [v.zB, `zB = ${nf(v.zB, 1)} m`, xP + 4]];
   let yl = 1e9;
@@ -680,12 +680,12 @@ function figSolutionsD(v) {
 }
 /* DREP 3 redessiné : grille horaire et coûts de la solution 1 */
 function figDREP3D(v) {
-  const x0 = 110, w = 278, X = (h) => x0 + h * w / 24;
+  const x0 = 110, w = 268, X = (h) => x0 + h * w / 24;
   let s = T(6, 16, "DREP 3 · Étude économique de la solution 1", "v-cap");
   s += T(8, 34, `Parc ouvert 365 jours par an, de ${v.ouv[0]} h à ${v.ouv[1]} h · prix HT, TVA 20 %`, "v-sm");
   const ligne = (y, nom, segs) => {
     let r = T(8, y + 15, nom, "v-smb");
-    segs.forEach(([a, b, t, cls]) => { r += Rc(X(a), y, X(b) - X(a), 22, cls, 0) + (X(b) - X(a) > 17 ? T((X(a) + X(b)) / 2, y + 15, t, "v-smb", "middle") : X(b) - X(a) > 8 ? T((X(a) + X(b)) / 2, y + 15, t, "v-cap", "middle") : ""); });
+    segs.forEach(([a, b, t, cls]) => { r += Rc(X(a), y, X(b) - X(a), 22, cls, 0) + (X(b) - X(a) > 17 ? T((X(a) + X(b)) / 2, y + 15, t, "v-smb", "middle") : T(X(b) + 4, y + 15, t, "v-cap")); });
     return r + Rc(X(0), y, w, 22, "v-thin", 0);
   };
   s += ligne(46, "Fonctionnement", [[0, v.ouv[0], "éco", "v-box"], [v.ouv[0], v.ouv[1], "normal", "v-block"], [v.ouv[1], 24, "éco", "v-box"]]);

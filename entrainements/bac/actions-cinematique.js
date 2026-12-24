@@ -126,7 +126,7 @@ function fx_act_repartie(o){
   s+=T((x0+x1)/2,72,`q = ${o.q} N/m`,"v-lab s","middle");
   s+=cote(x0,x1,y+62,`L = ${nf(o.L,2)} m`)+L(x0,y+14,x0,y+68,"v-dash")+L(x1,y+14,x1,y+68,"v-dash");
   if(cons) s+=T(x0-6,y+30,"O","v-lab","end");
-  return svg(214,s,cons?"Étagère en console encastrée dans un mur, charge répartie":"Étagère sur deux appuis, charge répartie");
+  return svg(cons?236:214,s,cons?"Étagère en console encastrée dans un mur, charge répartie":"Étagère sur deux appuis, charge répartie");
 }
 /* ressort à vide et chargé */
 function fx_act_ressort(o){

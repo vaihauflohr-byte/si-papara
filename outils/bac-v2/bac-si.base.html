@@ -1347,7 +1347,7 @@ function rappelPrecedent(qs,i){
   const strip=t=>String(t==null?"":t).replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim();
   const items=parts.filter(p=>p.type!=="ch"&&typeof p.ans==="number"&&isFinite(p.ans)).map(p=>{
     const a=Number.isInteger(p.ans)?p.ans:Math.abs(p.ans)>=100?Math.round(p.ans):Number(p.ans.toPrecision(3));
-    const phrases=strip(p.q).split(/(?<=[.?!])\s+/), ask=phrases.filter(x=>/calcul|détermin|quel|combien|déduis|donne|exprime|évalue|\?/i.test(x));
+    const phrases=strip(p.q).replace(/([.?!])\s+/g,"$1\u0001").split("\u0001"), ask=phrases.filter(x=>/calcul|détermin|quel|combien|déduis|donne|exprime|évalue|\?/i.test(x));
     const txt=(ask.length?ask[ask.length-1]:phrases[phrases.length-1]).replace(/[.?!]\s*$/,"");
     return `<li>${txt} : <b>${nf(a,4)}${p.unit?" "+p.unit:""}</b></li>`; });
   if(!items.length) return "";

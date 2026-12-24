@@ -442,7 +442,7 @@ function fx_rdm_contrevent(o){
 function fx_rdm_verin(o){
   let s=wall(30,60,160)+`<rect x="30" y="98" width="16" height="24" class="v-box"/><rect x="46" y="80" width="150" height="60" rx="4" class="v-body"/>`+T(100,114,"vérin","v-cap","middle");
   s+=L(150,84,150,136,"v-dash")+L(150,104,196,104,"v-dash")+L(150,116,196,116,"v-dash")+`<rect x="196" y="104" width="120" height="12" class="v-box"/><circle cx="324" cy="110" r="9" class="v-box"/>`+piv(324,110);
-  s+=L(336,110,386,110,"v-f","f")+T(361,98,o.F||"F","v-lab","middle")+fx_rdm_nom(260,116,268,142,"tige");
+  s+=L(336,110,386,110,"v-f","f")+T(o.F?394:361,98,o.F||"F","v-lab",o.F?"end":"middle")+fx_rdm_nom(260,116,268,142,"tige");
   return svg(172,s+fx_rdm_labs(o.labs),"Vérin fixé à un mur : sa tige transmet un effort de traction");
 }
 /* cuve de récupération d'eau de pluie sur un châssis à quatre pieds (deux visibles) : o.labs */
@@ -819,7 +819,7 @@ const R1=[
   const m=MR[k], sg=rnd(sgs), s=m.Re/sg, who=rnd(["Une simulation par éléments finis","Le calcul de résistance"]);
   const fig=who==="Une simulation par éléments finis"?fx_rdm_femConsole({max:sg,unit:"MPa",dec:sg<10?1:0}):fx_rdm_marge({a:{v:sg,lab:"contrainte maximale dans la pièce",t:`σmax = ${sg} MPa`},b:{v:m.Re,lab:`limite élastique : ${m.nm}`,t:`Re = ${m.Re} MPa`},q:"s = ?"});
   return {fig,ctx:`${who} donne une contrainte maximale σmax = ${sg} MPa dans une pièce en ${m.nm} (Re = ${m.Re} MPa).${ON(sRe)}`,
-    q:"Calcule le coefficient de sécurité s de cette pièce.",type:"num",ans:s,tolA:0.02,unit:"",
+    q:"Calcule le coefficient de sécurité s de cette pièce.",type:"num",ans:s,tolA:0.02,tolR:0.01,unit:"",
     expl:`${F(`s = ${FRAC("Re","σmax")}`)} = ${FRAC(m.Re,sg)} = ${U(s,"")}. La charge pourrait être multipliée par ${S3(s)} avant que la contrainte n'atteigne la limite élastique.`}; },
 /* contrainte admissible σadm = Re/s */
 ()=>{ const [pc,k]=rnd([["une élingue de levage","s355"],["la patte d'accroche d'un palan","s235"],["une barre de remorquage","s355"],["le tirant d'une nacelle","s235"],["une biellette de drone","alu"],["un support de capteur","pla"]]), m=MR[k];
@@ -928,7 +928,7 @@ const R2=[
   const S=o.b*o.h, Fn=o.Fk*1000, sg=Fn/S, s=240/sg, ok=s>=o.smin;
   const ctx=`La patte de fixation d'un panneau photovoltaïque est un plat en alliage d'aluminium (Re = 240 MPa) de section ${o.b} mm × ${o.h} mm. Par vent fort, elle est tendue par une force F = ${nf(o.Fk,1)} kN.${ON(sFS,`coefficient de sécurité ${sRe1}`)}`;
   const fig=fx_rdm_pattePV({F:`F = ${nf(o.Fk,1)} kN`,labs:[[20,24,"patte : alliage d'aluminium"],[20,42,"Re = 240 MPa"],[20,60,`section ${o.b} mm × ${o.h} mm`],[20,82,"s = ?","v-lab c"]]});
-  return [{fig,ctx,q:"Calcule le coefficient de sécurité de la patte.",type:"num",ans:s,tolA:0.02,unit:"",
+  return [{fig,ctx,q:"Calcule le coefficient de sécurité de la patte.",type:"num",ans:s,tolA:0.02,tolR:0.01,unit:"",
       expl:`S = ${o.b} × ${o.h} = ${S} mm² ; ${F(`σ = ${FRAC("F","S")}`)} = ${FRAC(nf(Fn,0),S)} = ${nf(sg,2)} MPa. ${F(`s = ${FRAC("Re","σ")}`)} = ${FRAC("240",nf(sg,2))} = ${U(s,"")}.`},
     {fig,ctx,q:`Le cahier des charges impose s ≥ ${nf(o.smin,1)}. L'exigence est-elle satisfaite ?`,type:"ch",ch:YN,ok:ok?0:1,
       expl:`${S3(s)} ${ok?"≥":"<"} ${nf(o.smin,1)} : ${ok?"l'exigence est satisfaite.":"l'exigence n'est pas satisfaite ; il faut une section plus grande ou un matériau plus résistant."}`}]; },
@@ -960,7 +960,7 @@ const R2=[
   const fig=fx_rdm_femConsole({max,unit:"MPa",dec}), ctx=`Simulation par éléments finis d'un bras en ${m.nm} (Re = ${m.Re} MPa), encastré à gauche et chargé à son extrémité. La carte donne la contrainte équivalente de Von Mises, qui se compare directement à la limite élastique Re ; l'échelle va de 0 à sa valeur maximale.${ON(`coefficient de sécurité ${sRe}`)}`;
   return [{fig,ctx,q:"Relève sur l'échelle la contrainte maximale dans le bras.",type:"num",ans:max,tolR:0.02,unit:"MPa",
       expl:`Le haut de l'échelle (rouge) donne la valeur maximale : ${F(`σmax = ${nf(max,1)} MPa`)}, atteinte près de l'encastrement, sur les faces supérieure et inférieure.`},
-    {fig,ctx,q:"Calcule le coefficient de sécurité du bras.",type:"num",ans:s,tolA:0.02,unit:"",
+    {fig,ctx,q:"Calcule le coefficient de sécurité du bras.",type:"num",ans:s,tolA:0.02,tolR:0.01,unit:"",
       expl:`${F(`s = ${FRAC("Re","σmax")}`)} = ${FRAC(m.Re,nf(max,1))} = ${U(s,"")}.`}]; },
 /* dimensionnement : section minimale puis diamètre minimal */
 ()=>{ const [pc,m]=rnd([["une tige de suspension",MR.s235],["un tirant de contreventement",MR.s355],["une tige de vérin",MR.s355],["une biellette de drone",MR.alu]]);
@@ -1020,7 +1020,7 @@ const R3=[
   const fig=fx_rdm_suspendue({n:o.n,obj:"charge",labs:[[10,58,"acier S355"],[10,76,"Re = 355 MPa"],[10,94,`d = ${o.d} mm`],[10,112,`m = ${nf(o.m,0)} kg`],[392,130,"σ = ?","v-lab c","end"]]});
   return [{fig,ctx,q:"Calcule la contrainte normale dans chaque tirant.",type:"num",ans:sg,tolR:0.02,unit:"MPa",
       expl:`Poids : P = m·g = ${nf(o.m,0)} × 9,81 = ${nf(P,0)} N ; chaque tirant porte ${F(`F = ${FRAC("P","n")}`)} = ${FRAC(nf(P,0),o.n)} = ${nf(Fb,0)} N. S = ${FRAC(`π × ${o.d}²`,"4")} = ${nf(S,1)} mm². ${F(`σ = ${FRAC("F","S")}`)} = ${FRAC(nf(Fb,0),nf(S,1))} = ${U(sg,"MPa")}.`},
-    {fig,ctx,q:"Calcule le coefficient de sécurité des tirants.",type:"num",ans:s,tolA:0.02,unit:"",
+    {fig,ctx,q:"Calcule le coefficient de sécurité des tirants.",type:"num",ans:s,tolA:0.02,tolR:0.01,unit:"",
       expl:`${F(`s = ${FRAC("Re","σ")}`)} = ${FRAC("355",nf(sg,1))} = ${U(s,"")}.`},
     {fig,ctx,q:`Pour ce levage, le cahier des charges impose s ≥ ${o.smin}. L'exigence est-elle satisfaite ?`,type:"ch",ch:YN,ok:ok?0:1,
       expl:`${S3(s)} ${ok?"≥":"<"} ${o.smin} : ${ok?"l'exigence est satisfaite.":`l'exigence n'est pas satisfaite. Il faudrait des tirants plus gros ou plus nombreux : avec ${o.n} tirants, le diamètre doit vérifier ${FRAC(`π·d²`,"4")} ≥ ${FRAC(`${o.smin} × ${nf(Fb,0)}`,"355")}, soit d ≥ ${nf(Math.sqrt(4*o.smin*Fb/355/Math.PI),1)} mm.`}`}]; },
@@ -1034,7 +1034,7 @@ const R3=[
       expl:`${F(`S ≥ ${FRAC("s·F","Re")}`)} = ${FRAC(`${nf(o.s,1)} × ${nf(Fn,0)}`,"355")} = ${nf(Sm,1)} mm², puis ${F(`d = √(${FRAC("4·S","π")})`)} = √(${FRAC(`4 × ${nf(Sm,1)}`,"π")}) = ${U(dm,"mm")}.`},
     {fig,ctx,q:`Diamètres disponibles : ${DS.join(" · ")} mm. Lequel choisir pour respecter l'exigence avec le hauban le plus léger possible ?`,type:"ch",...mc(`${dc} mm`,opts.filter(x=>x!==dc).map(x=>`${x} mm`)),
       expl:`Il faut d ≥ ${nf(dm,1)} mm : le plus petit diamètre qui convient est ${F(dc+" mm")}. Avec ${DS[i-1]} mm, le coefficient de sécurité serait insuffisant ; un diamètre plus grand respecterait aussi l'exigence, mais le hauban serait plus lourd et plus cher.`},
-    {fig,ctx,q:"Avec ce diamètre, quel est le coefficient de sécurité réel du hauban ?",type:"num",ans:sr,tolA:0.02,unit:"",
+    {fig,ctx,q:"Avec ce diamètre, quel est le coefficient de sécurité réel du hauban ?",type:"num",ans:sr,tolA:0.02,tolR:0.01,unit:"",
       expl:`S = ${FRAC(`π × ${dc}²`,"4")} = ${nf(secR(dc),1)} mm² ; σ = ${FRAC(nf(Fn,0),nf(secR(dc),1))} = ${nf(Fn/secR(dc),1)} MPa ; ${F(`s = ${FRAC("Re","σ")}`)} = ${FRAC("355",nf(Fn/secR(dc),1))} = ${U(sr,"")}, supérieur aux ${nf(o.s,1)} exigés : l'exigence est respectée.`}]; },
 /* deux exigences : résistance et allongement */
 ()=>{ const tgt=rnd([0,1,2,3]), m=MR[rnd(["s235","alu"])];
@@ -1042,7 +1042,7 @@ const R3=[
   const S=secR(o.d), Fn=o.Fk*1000, sg=Fn/S, s=m.Re/sg, dL=Fn*o.L*1000/(m.E*S), C=C4("l'allongement");
   const fig=fx_rdm_barre({Flab:`F = ${nf(o.Fk,1)} kN`,Llab:`L0 = ${nf(o.L,1)} m`,sec:"rond",secLab:`d = ${o.d} mm`});
   const ctx=`Tige de suspension en ${m.nm} (E = ${nf(m.E,0)} MPa, Re = ${m.Re} MPa), de longueur L0 = ${nf(o.L,1)} m et de diamètre d = ${o.d} mm, tendue par F = ${nf(o.Fk,1)} kN. Exigences : coefficient de sécurité s ≥ ${nf(o.smin,1)} et allongement ΔL ≤ ${nf(o.dLm,1)} mm.${ON(sFS,sRe1,sDL)}`;
-  return [{fig,ctx,q:"Calcule le coefficient de sécurité de la tige.",type:"num",ans:s,tolA:0.02,unit:"",
+  return [{fig,ctx,q:"Calcule le coefficient de sécurité de la tige.",type:"num",ans:s,tolA:0.02,tolR:0.01,unit:"",
       expl:`S = ${FRAC(`π × ${o.d}²`,"4")} = ${nf(S,1)} mm² ; σ = ${FRAC(nf(Fn,0),nf(S,1))} = ${nf(sg,1)} MPa ; ${F(`s = ${FRAC("Re","σ")}`)} = ${FRAC(m.Re,nf(sg,1))} = ${U(s,"")}.`},
     {fig,ctx,q:"Calcule l'allongement de la tige, en mm.",type:"num",ans:dL,tolR:0.02,unit:"mm",
       expl:`${F(`ΔL = ${FRAC("F·L0","E·S")}`)} = ${FRAC(`${nf(Fn,0)} × ${nf(o.L*1000,0)}`,`${nf(m.E,0)} × ${nf(S,1)}`)} = ${U(dL,"mm")}.`},
@@ -1064,7 +1064,7 @@ const R3=[
   const ctx=`Simulation par éléments finis d'une plaque percée en ${m.nm} (Re = ${m.Re} MPa), tendue par deux efforts opposés. La carte donne la contrainte équivalente de Von Mises, qui se compare directement à la limite élastique Re ; l'échelle va de 0 à sa valeur maximale.${ON(`coefficient de sécurité ${sRe}`)}`;
   return [{fig,ctx,q:"Dans quelle zone la plaque est-elle la plus sollicitée ?",type:"ch",ch:["Zone A","Zone B","Zone C","Zone D"],ok:["A","B","C","D"].indexOf(L4[0]),
       expl:`La zone rouge est au bord du trou, perpendiculairement à l'effort : zone ${F(L4[0])}. Le trou réduit la section et les efforts doivent le contourner : c'est une ${F("concentration de contraintes")}, deux à trois fois la contrainte qui règne loin du trou (zones ${L4[2]} et ${L4[3]}). Juste à côté du trou, dans l'axe de l'effort (zone ${L4[1]}), la matière est au contraire peu sollicitée : les efforts contournent le trou.`},
-    {fig,ctx,q:"Calcule le coefficient de sécurité de la plaque.",type:"num",ans:s,tolA:0.02,unit:"",
+    {fig,ctx,q:"Calcule le coefficient de sécurité de la plaque.",type:"num",ans:s,tolA:0.02,tolR:0.01,unit:"",
       expl:`On prend la contrainte maximale, en haut de l'échelle : ${F(`s = ${FRAC("Re","σmax")}`)} = ${FRAC(m.Re,o.max)} = ${U(s,"")}.`},
     {fig,ctx,q:`Le cahier des charges impose s ≥ ${nf(o.smin,1)}. Est-il respecté ?`,type:"ch",ch:YN,ok:ok?0:1,
       expl:`${S3(s)} ${ok?"≥":"<"} ${nf(o.smin,1)} : ${ok?"l'exigence est respectée.":"l'exigence n'est pas respectée ; il faut épaissir la plaque ou choisir un matériau plus résistant."} Piège : un calcul σ = ${FRAC("F","S")} loin du trou donnerait une contrainte deux à trois fois plus faible, donc un coefficient de sécurité deux à trois fois trop grand.`}]; },
@@ -1073,7 +1073,7 @@ const R3=[
   const o=draw(()=>({max:Math.round(m.Re*rnd([0.25,0.35,0.45,0.55,0.65,0.75])/4)*4,smin:rnd([1.5,2,2.5,3]),f:rnd([0.8,1.2,1.6,2.4,3.2,4,5.6]),fm:rnd([1,1.5,2,3,4,5])}),o=>{ const s=m.Re/o.max; return far(s,o.smin,0.06)&&far(o.f,o.fm,0.06)&&((s>=o.smin?0:2)+(o.f<=o.fm?0:1))===tgt; });
   const s=m.Re/o.max, C=C4("la flèche");
   const ctx=`Bras de robot en ${m.nm} (Re = ${m.Re} MPa), encastré à gauche et chargé à son extrémité. La carte des contraintes donne la contrainte équivalente de Von Mises, qui se compare directement à Re. Exigences : coefficient de sécurité s ≥ ${nf(o.smin,1)} et flèche (déplacement maximal) f ≤ ${nf(o.fm,1)} mm.${ON(sRe)}`;
-  return [{fig:fx_rdm_femConsole({max:o.max,unit:"MPa"}),ctx,q:"À partir de la carte des contraintes, calcule le coefficient de sécurité du bras.",type:"num",ans:s,tolA:0.02,unit:"",
+  return [{fig:fx_rdm_femConsole({max:o.max,unit:"MPa"}),ctx,q:"À partir de la carte des contraintes, calcule le coefficient de sécurité du bras.",type:"num",ans:s,tolA:0.02,tolR:0.01,unit:"",
       expl:`Contrainte maximale, en haut de l'échelle : ${o.max} MPa. ${F(`s = ${FRAC("Re","σmax")}`)} = ${FRAC(m.Re,o.max)} = ${U(s,"")}.`},
     {fig:fx_rdm_femConsole({max:o.f,unit:"mm",disp:true,dec:1}),ctx,q:"Compte tenu de la carte des déplacements et du résultat précédent, le bras satisfait-il les deux exigences ?",type:"ch",ch:C,ok:tgt,
       expl:`Le déplacement maximal, à l'extrémité libre, vaut f = ${nf(o.f,1)} mm ${o.f<=o.fm?"≤":">"} ${nf(o.fm,1)} mm ; s = ${S3(s)} ${s>=o.smin?"≥":"<"} ${nf(o.smin,1)}. ${C[tgt]}. Une pièce peut être assez résistante mais trop souple, ou l'inverse : on vérifie toujours les deux critères.`}]; },
@@ -1160,7 +1160,7 @@ const R3=[
   const S=o.b*o.e, sg=o.Fn/S, s=50/sg, em=o.smin*o.Fn/(50*o.b), ec=Math.ceil(em/0.2)*0.2;
   const ctx=`La patte de fixation d'un capteur sur un robot est imprimée à plat en PLA (Re = 50 MPa), en couches de 0,2 mm. Elle travaille en traction : F = ${o.Fn} N, section rectangulaire de largeur b = ${o.b} mm et d'épaisseur e = ${nf(o.e,1)} mm. Pour une pièce imprimée, le cahier des charges impose s ≥ ${o.smin}.${ON(sFS,`coefficient de sécurité ${sRe1}`)}`;
   const pf=q=>fx_rdm_pattePLA({F:`F = ${o.Fn} N`,labs:[[20,22,"PLA imprimé : Re = 50 MPa ; couches de 0,2 mm"],[20,40,`section actuelle : b = ${o.b} mm ; e = ${nf(o.e,1)} mm`],[20,58,`exigence : s ≥ ${o.smin}`],[20,78,q,"v-lab c"]]});
-  return [{fig:pf("s = ?"),ctx,q:"Calcule le coefficient de sécurité de la patte actuelle.",type:"num",ans:s,tolA:0.02,unit:"",
+  return [{fig:pf("s = ?"),ctx,q:"Calcule le coefficient de sécurité de la patte actuelle.",type:"num",ans:s,tolA:0.02,tolR:0.01,unit:"",
       expl:`S = ${o.b} × ${nf(o.e,1)} = ${nf(S,1)} mm² ; σ = ${FRAC(o.Fn,nf(S,1))} = ${nf(sg,2)} MPa ; ${F(`s = ${FRAC("Re","σ")}`)} = ${FRAC("50",nf(sg,2))} = ${U(s,"")} < ${o.smin} : la patte est sous-dimensionnée.`},
     {fig:pf("e minimale = ?"),ctx,q:"Quelle épaisseur minimale faut-il lui donner, sans changer sa largeur ?",type:"num",ans:em,tolR:0.02,unit:"mm",
       expl:`Il faut ${F(`${FRAC("F","b·e")} ≤ ${FRAC("Re","s")}`)}, donc ${F(`e ≥ ${FRAC("s·F","Re·b")}`)} = ${FRAC(`${o.smin} × ${o.Fn}`,`50 × ${o.b}`)} = ${U(em,"mm")}.`},

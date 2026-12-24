@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <script src="../assets/theme.js"></script>
 <script src="../assets/typo.js" defer></script>
+<script src="../assets/nombre.js"></script>
 <script src="../assets/vecteurs.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BTS Électrotechnique · Entraînement E4</title>
@@ -74,7 +75,7 @@ main{max-width:1280px;margin:0 auto;padding:18px 16px 70px}
 /* cartes */
 .carte{background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);padding:18px 20px}
 .carte+.carte{margin-top:14px}
-.grille2{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.grille2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px}
 .grille2>.carte{margin-top:0}
 .chip{display:inline-block;font-size:.78rem;padding:2px 9px;border-radius:999px;background:var(--paper-2);border:1px solid var(--rule);color:var(--ink-2);margin:2px 3px 2px 0;white-space:nowrap}
 .chip.dispo{background:var(--good-soft);color:var(--good);border-color:transparent}
@@ -458,8 +459,9 @@ td.n-im{padding-left:78px}td.n-im>.vg-mini{left:2px;width:66px}.h2-im .discret{d
   }
 
   // ---------- analyse des réponses ----------
-  function parseNombre(s) {
+  function parseNombre(s, unite) {
     if (s == null) return NaN;
+    if (window.SIP_NOMBRE) return SIP_NOMBRE.lire(s, unite);          // assets/nombre.js
     let t = String(s).trim().replace(/[\s  ]/g, "").replace(/[−–—]/g, "-").replace(/,/g, ".").replace(/[×x*]10\^?\(?(-?\d+)\)?/i, "e$1").replace(/\^/g, "");
     t = t.replace(/[^0-9eE.+-]/g, "");
     return t === "" ? NaN : parseFloat(t);

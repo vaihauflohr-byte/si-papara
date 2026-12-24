@@ -9,7 +9,7 @@
 (function () {
   "use strict";
   const O = window.DSB_OUTILS; if (!O || !O.exigences) return;
-  const { F, FRAC, L, T, multi, ground, svg, fig, n, ent, dec, val, ordre, nb, ch, unite: U, loin } = O;
+  const { F, FRAC, L, T, Th, multi, ground, svg, fig, n, ent, dec, val, ordre, nb, ch, unite: U, loin } = O;
   const PI = [[14, [0.28, 0.35, 0.4, 0.5, 0.56, 0.7]], [13.5, [0.27, 0.3, 0.45, 0.5, 0.54]], [13.2, [0.33, 0.4, 0.44, 0.55, 0.6, 0.66]]];          /* longueurs de pirogue et vitesses qui donnent des secondes entières */
   const REF = { L: 14, v1: 0.35, v2: 0.5, tp: 20, te: 45, S: 150, Tmax: 120, la: 26, lr: 17,
     b1: 21, b2: 14, Q: 24, Vmax: 12, Vc: 420, cr: 28, dv: 0.6, Te: 50, df: 25, dmax: 60 };
@@ -45,7 +45,7 @@
     s += `<path d="M164 168V70H228V168" class="v-ink" style="stroke-width:4"/><path d="M160 66H232V76H160Z" class="v-box"/><circle cx="164" cy="170" r="5" class="v-wheel"/><circle cx="228" cy="170" r="5" class="v-wheel"/>` + [176, 190, 204, 218].map((x) => `<path d="M${x} 78l-5 12M${x} 78l0 13M${x} 78l5 12M${x - 5} 96l-3 8M${x} 97v9M${x + 5} 96l3 8" class="v-el" style="stroke-width:1.5"/>`).join("") + `<path d="M238 100H270" class="v-el" marker-end="url(#m-a)"/>`;
     s += `<rect x="340" y="120" width="22" height="52" rx="3" class="v-box"/><rect x="344" y="126" width="14" height="11" class="v-body"/><path d="M346 146h10M346 151h10" class="v-thin"/><circle cx="326" cy="124" r="6" class="v-box"/><path d="M326 130V152M326 136L340 134M326 152L320 172M326 152L332 172" class="v-ink"/>`;
     s += `<rect x="10" y="112" width="34" height="60" rx="4" class="v-body"/><path d="M12 132q8 -4 16 0t14 0" class="v-el" style="stroke-width:1.5"/><path d="M44 160H56V62H160" class="v-thin"/>` + ground(4, 396, 178);
-    s += T(27, 106, "cuve", "v-ster", "middle") + T(196, 60, "portique", "v-ster", "middle") + T(351, 114, "borne", "v-ster", "middle") + T(262, 122, "pirogue", "v-ster") + T(384, 146, "", "v-ster");
+    s += Th(27, 106, "cuve", "v-ster", "middle") + T(196, 60, "portique", "v-ster", "middle") + T(351, 114, "borne", "v-ster", "middle") + T(262, 122, "pirogue", "v-ster") + T(384, 146, "", "v-ster");
     return svg("0 44 400 146", s, "Près de la plage, une pirogue à balancier est posée sur deux chevalets ; un portique mobile passe au-dessus en l'arrosant d'eau douce ; à gauche, la cuve d'eau de pluie ; à droite, un rameur présente son badge à une borne");
   }
   /* Figure 3 : diagramme de blocs internes */
@@ -70,9 +70,9 @@
   /* corrigé : les états dans le temps */
   function frise(P) {
     const c = calc(P), E = [["ALLER", 0, P.la, "v-body"], ["PAUSE", P.la, c.j1, "v-box"], ["RETOUR", c.j1, c.j2, "v-body"], ["ÉGOUTTAGE", c.j2, c.j3, "v-box"], ["ATTENTE", c.j3, c.j3 + 21, "v-body"]], X = (t) => 14 + t * 370 / (c.j3 + 21); let s = "";
-    E.forEach(([nom, a, b, k]) => { const w = X(b) - X(a); s += `<rect x="${X(a).toFixed(1)}" y="40" width="${w.toFixed(1)}" height="30" class="${k}"/>` + (w > 34 ? T((X(a) + X(b)) / 2, 59, nom, w > 62 ? "v-smb" : "v-sm", "middle") : `<text transform="translate(${((X(a) + X(b)) / 2 + 3).toFixed(1)} 66) rotate(-90)" class="v-sm">${nom.slice(0, 6)}</text>`) + T(X(a), 86, `${a}`, "v-smb", "middle"); });
-    s += `<path d="M14 92H392" class="v-thin" marker-end="url(#m-k)"/>` + T(388, 106, "t (s)", "v-cap", "end") + L(X(P.la + 4), 24, X(P.la + 4), 39, "v-t", "c") + T(X(P.la + 4) + 9, 28, "badge ignoré", "v-smb");
-    return svg("0 14 400 96", s, `Les états dans le temps : ALLER de 0 à ${P.la} secondes, PAUSE jusqu'à ${c.j1}, RETOUR jusqu'à ${c.j2}, ÉGOUTTAGE jusqu'à ${c.j3}, puis ATTENTE`);
+    E.forEach(([nom, a, b, k]) => { const w = X(b) - X(a); s += `<rect x="${X(a).toFixed(1)}" y="40" width="${w.toFixed(1)}" height="48" class="${k}"/>` + (w > nom.length * 7.4 + 4 ? T((X(a) + X(b)) / 2, 68, nom, w > nom.length * 7.9 + 8 ? "v-smb" : "v-sm", "middle") : `<text transform="translate(${((X(a) + X(b)) / 2 + 4).toFixed(1)} 64) rotate(-90)" class="v-sm" text-anchor="middle">${nom}</text>`) + T(X(a), 104, `${a}`, "v-smb", "middle"); });   /* case étroite : le nom est écrit debout */
+    s += `<path d="M14 110H392" class="v-thin" marker-end="url(#m-k)"/>` + T(388, 124, "t (s)", "v-cap", "end") + L(X(P.la + 4), 24, X(P.la + 4), 39, "v-t", "c") + T(X(P.la + 4) + 9, 28, "badge ignoré", "v-smb");
+    return svg("0 14 400 114", s, `Les états dans le temps : ALLER de 0 à ${P.la} secondes, PAUSE jusqu'à ${c.j1}, RETOUR jusqu'à ${c.j2}, ÉGOUTTAGE jusqu'à ${c.j3}, puis ATTENTE`);
   }
   /* Figure 7 : le diagramme de séquence */
   function sequence(P) {
