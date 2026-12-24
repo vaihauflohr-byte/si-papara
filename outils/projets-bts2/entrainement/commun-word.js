@@ -7,7 +7,7 @@ const docx = require("docx");
 const {
   Document, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, Header, Footer,
   AlignmentType, WidthType, ShadingType, BorderStyle, VerticalAlign, LevelFormat, PageNumber,
-  PositionalTab, PositionalTabAlignment, PositionalTabRelativeTo, PositionalTabLeader,
+  Tab, TabStopType,
   TableLayoutType, HeadingLevel, LineRuleType,
 } = docx;
 
@@ -137,10 +137,11 @@ function enTete(droite) {
 function piedDePage(texte) {
   return new Footer({ children: [new Paragraph({
     style: "Pied",
+    tabStops: [{ type: TabStopType.RIGHT, position: W }],   // numéro de page à droite, aussi hors de Word (Google Docs, LibreOffice)
     border: { top: { style: BorderStyle.SINGLE, size: 4, color: C.bord, space: 4 } },
     children: [
       t(`Lycée Tuianu Le Gayic — BTS Électrotechnique — ${texte}`),
-      new TextRun({ children: [new PositionalTab({ alignment: PositionalTabAlignment.RIGHT, relativeTo: PositionalTabRelativeTo.MARGIN, leader: PositionalTabLeader.NONE }), "Page ", PageNumber.CURRENT, " / ", PageNumber.TOTAL_PAGES] }),
+      new TextRun({ children: [new Tab(), "Page ", PageNumber.CURRENT, " / ", PageNumber.TOTAL_PAGES] }),
     ],
   })] });
 }
