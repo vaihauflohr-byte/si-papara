@@ -1057,6 +1057,7 @@ assets/               moteur (notation /20), données, styles, connecteur
 contenu/illus-tsi.js  les dessins et les indices des « questions de cours » de Terminale (SIP.ILLUS), posés par moteur.js
 contenu/illus-tsi-cours.js  les dessins des 203 questions de cours de Terminale qui n'avaient qu'un indice (à charger après illus-tsi.js)
 contenu/illus-1si.js  les mêmes pour la Première
+contenu/illus-1si-meca.js  les dessins de Première qui manquaient, mécanique : les onze liaisons en 3D, leurs symboles, des objets, les mouvements (à charger après illus-1si.js)
 entrainements/2si-defis-papier.html  Seconde : trois défis sans ordinateur, à imprimer (defis-papier/ ; PDF dans telechargements/defis/, faits par outils/defis-papier/pdf.py)
 entrainements/banc-essai.html  Banc d'essai (épreuve pratique de Terminale) : banc/moteur.js, banc/treuil.js… ; contenu/bancs.js : la liste pour les tableaux de bord
 entrainements/multiphysique.html  Modèle multiphysique : relier des blocs, simuler, lire les courbes ; multi/calcul.js (le calcul), composants.js (la bibliothèque), editeur.js, panneau.js, courbes.js, modeles.js, missions.js
@@ -1596,3 +1597,10 @@ Tout l'atelier schémas a été rejoué comme un élève et tous ses dessins reg
 - Un exemple ouvert garde son explication, « Ce que fait ce schéma », en haut du panneau : dessin, simulation, et quand on revient à l'atelier.
 - Projet planeur : le grand titre ne reste que sur « Le défi », l'icône du plein écran de l'atelier 3D se voit. Plus aucun « ÷ » dans les dessins, une note « 20 / 20 » ne se coupe plus en deux.
 - Le détail et les outils de contrôle : `entrainements/schemas/LISEZMOI.md`, dernière partie.
+
+**Un dessin sur chaque question de cours, Première (23 décembre 2026)**
+
+- 252 questions de Première (environ 660 avec leurs variantes) n'avaient que leur texte. Même principe que pour la Terminale : `poser(série, { bout d'énoncé: (b, q, x, brut) => dessin })`, avec exactement le bout d'énoncé de `contenu/illus-1si.js`, dont l'indice est gardé.
+- `contenu/illus-1si-meca.js` : la mécanique. Un petit moteur de pièces en 3D (`cyl`, `pave`, `boule`, `cone`, vue isométrique, ombres sans image ni bibliothèque) dessine les onze liaisons selon leur axe ou leur normale (`liaison3("pivot d'axe (O, x)", [lignes à droite])`), leurs symboles normalisés (`SYM`), et vingt-cinq objets de tous les jours (`OBJ`).
+- Quand un dessin montre les quatre réponses, il les nomme A, B, C, D dans l'ordre où la page (et l'évaluation sur papier) les affiche : il lit `q.choix`.
+- Contrôle : `python3 outils/essais/images-cours.py 1SI jour` (ou `nuit`), avec un dossier pour voir les planches, et un bout de nom de série.
