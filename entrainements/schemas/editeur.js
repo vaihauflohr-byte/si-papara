@@ -5019,7 +5019,8 @@
     if (m && m[1] === "depannage" && depParId(m[2])) { ouvrirDepannage(m[2], true); return; }
     if (m && m[1] === "service" && SV && SV.casDe(m[2])) { ouvrirService(m[2], true); return; }
     if (m && m[1] === "lecture" && lectureParId(m[2])) { ouvrirLecture(m[2], true); return; }
-    if (m && m[1] === "exemple" && X.EXEMPLES.some((e) => e.id === m[2])) { const ex = X.EXEMPLES.find((e) => e.id === m[2]); doc = { type: "libre", exemple: m[2] }; const garde = chargerSchema(ex.construire()); if (ex.ouvert || garde) setTimeout(() => bulle(`${esc(ex.ouvert || "")}${garde ? " Ton schéma d'avant est dans « Fichier », « Mes schémas »." : ""}`, 8000), 300); return; }
+    if (m && m[1] === "exemple" && X.EXEMPLES.some((e) => e.id === m[2])) { const ex = X.EXEMPLES.find((e) => e.id === m[2]); doc = { type: "libre", exemple: m[2] }; const garde = chargerSchema(ex.construire()); if (history.replaceState) history.replaceState(null, "", location.pathname + location.search);   // le lien a servi : une page rechargée garde ce que l'élève a changé
+      if (ex.ouvert || garde) setTimeout(() => bulle(`${esc(ex.ouvert || "")}${garde ? " Ton schéma d'avant est dans « Fichier », « Mes schémas »." : ""}`, 8000), 300); return; }
     const d = lireMien(CLE.dernier);
     if (d && d.type === "defi" && defiParId(d.defi)) { ouvrirDefi(d.defi, true); return; }
     if (d && d.type === "depannage" && depParId(d.dep)) { ouvrirDepannage(d.dep, true); return; }
@@ -5031,7 +5032,13 @@
   }
   function departSans() { retourLibre(); }
   window.addEventListener("hashchange", () => { if (location.hash === "#courbes" && CBK) { if (!$("d-courbes").open) ouvrirCourbes(); return; } const ms = /^#solaire(?:=([\w-]+))?$/.exec(location.hash); if (ms) { if (!$("d-solaire").open) ouvrirSolaire(ms[1]); return; } const mi = /^#icc(?:=([\w-]+))?$/.exec(location.hash); if (mi) { if (!$("d-icc").open) ouvrirIcc(mi[1]); return; } const mk = /^#cables(?:=([\w-]+))?$/.exec(location.hash); if (mk) { ouvrirDimLien(mk[1]); return; } const mp = /^#panne=([\w-]+)$/.exec(location.hash); if (mp) { if (!depProf || depProf.code !== mp[1]) ouvrirCodeProf(mp[1]); return; } const mc = /^#complet=([\w-]+)$/.exec(location.hash); if (mc) { if (!cpltProf || cpltProf.code !== mc[1]) ouvrirCodeCplt(mc[1]); return; } const m = /^#(defi|exemple|depannage|lecture|service)=([\w-]+)$/.exec(location.hash); if (m) { if (m[1] === "defi") ouvrirDefi(m[2]); else if (m[1] === "service") { if (doc.type !== "service" || doc.service !== m[2]) ouvrirService(m[2]); } else if (m[1] === "depannage") ouvrirDepannage(m[2]); else if (m[1] === "lecture") { if (doc.type !== "lecture" || doc.lecture !== m[2]) ouvrirLecture(m[2]); } else ouvrirExemple(m[2]); } });
-  window.addEventListener("beforeunload", () => { if (!sim && !rienDeNeuf()) sauver(); });   // rien de neuf : on n'écrit pas (un autre onglet a peut-être travaillé depuis)
+  // la page se ferme ou se recharge en pleine saisie : la case en cours compte aussi. Rien de neuf : on n'écrit pas (un autre onglet a peut-être travaillé depuis)
+  const avantDePartir = () => {
+    const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) a.blur();
+    if (!sim && !rienDeNeuf()) sauver();
+  };
+  window.addEventListener("beforeunload", avantDePartir); window.addEventListener("pagehide", avantDePartir);
+  if (DOIGT) document.addEventListener("visibilitychange", () => { if (document.hidden) avantDePartir(); });   // au téléphone, une page quittée peut être fermée sans prévenir
   if (session) setTimeout(envoyerDefis, 2500);   // défis réussis avant de se connecter, ou hors ligne : ils partent maintenant
   depart();
   if (!DIRECT.arret) { setTimeout(() => planifierDirect(true), 1500); const dd = $("d-dim"); if (dd) dd.addEventListener("close", directMarquer); }

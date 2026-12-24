@@ -2358,6 +2358,7 @@ Gardés hors du dépôt (`/tmp/schemas-tests/` pendant le développement) :
 - Navigateur plein : les copies automatiques partent d'abord, puis un message le dit.
 - Deux onglets ouverts sur l'atelier : `ecrit` dit ce que cet onglet a enregistré en dernier ; si la mémoire a changé depuis, le schéma de l'autre onglet est gardé, et fermer un vieil onglet n'écrit rien (`rienDeNeuf`).
 - Sur un ordinateur de la salle, chaque élève connecté retrouve sa feuille et ses schémas.
+- `avantDePartir` : la page fermée ou rechargée en pleine saisie garde la case du programme en cours (au téléphone, aussi quand on change d'application). Un lien `#exemple=` s'efface de l'adresse une fois ouvert : une page rechargée garde ce que l'élève a changé.
 
 L'atelier multiphysique a la même protection (`proteger` dans `multi/editeur.js`). Contrôle : `python3 outils/essais/memoire.py`.
 
