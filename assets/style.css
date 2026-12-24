@@ -20,7 +20,7 @@
   --accent: #1d3f7a; --accent-soft: #e2e9f5; --accent-ink: #ffffff;
   --good: #146c43; --good-soft: #dff2e7; --bad: #b42318; --bad-soft: #fde4e1; --warn: #8a5a00; --warn-soft: #fff2d2;
   --force: #c2410c; --force-soft: #fdeadf;
-  --d-b: #1d3f7a; --d-r: #b42318; --d-v: #146c43; --d-o: #f08c00; --d-a: #8a5a00; --d-g: #c9d6e8; --d-w: #ffffff; --d-i: #15202b; --d-j: #fff3bf; --d-p: #ffe3e3; --d-q: #e8ecef; --d-m: #6741d9; --d-e: #74c0fc;          /* les dessins des questions (assets/dessins.js) */
+  --d-b: #1d3f7a; --d-r: #b42318; --d-v: #146c43; --d-o: #f08c00; --d-a: #8a5a00; --d-g: #c9d6e8; --d-w: #ffffff; --d-i: #15202b; --d-j: #fff3bf; --d-p: #ffe3e3; --d-q: #e8ecef; --d-m: #6741d9; --d-e: #74c0fc; --d-so: #33445a;          /* les dessins des questions (assets/dessins.js) */
   --f-disp: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
   --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
@@ -34,7 +34,7 @@
     --accent: #8fb0ee; --accent-soft: #1a2a44; --accent-ink: #0d1318;
     --good: #6ccb97; --good-soft: #132d1f; --bad: #ff8f84; --bad-soft: #3a1714; --warn: #e8b75a; --warn-soft: #32270e;
     --force: #fb923c; --force-soft: #3a210f;
-    --d-b: #8fb0ee; --d-r: #ff8f84; --d-v: #6ccb97; --d-o: #f7a13c; --d-a: #e8b75a; --d-g: #4b6480; --d-w: #1f303f; --d-i: #e4ebf1; --d-j: #4d4118; --d-p: #4c2724; --d-q: #2b3c4b; --d-m: #b7a1ff; --d-e: #2b6a9c;
+    --d-b: #8fb0ee; --d-r: #ff8f84; --d-v: #6ccb97; --d-o: #f7a13c; --d-a: #e8b75a; --d-g: #4b6480; --d-w: #1f303f; --d-i: #e4ebf1; --d-j: #4d4118; --d-p: #4c2724; --d-q: #2b3c4b; --d-m: #b7a1ff; --d-e: #2b6a9c; --d-so: #5d738f;
   }
 }
 /* anciens noms, encore utilisés par quelques contenus */

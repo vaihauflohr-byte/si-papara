@@ -738,7 +738,7 @@
   // Un neurone : les entrées o.x à gauche, leurs poids o.w sur les flèches, la somme Σ, le biais o.b (en haut), la somme pondérée o.s ; o.act : la fonction d'activation (une boîte), o.y : la sortie ;
   // o.L : lignes dessous (sert aussi pour une somme pondérée qui n'est pas un neurone : le niveau de gris d'un pixel).
   D.neurone = (o) => { const x = o.x || [], n = x.length, W = o.w || [], Y = (i) => (n === 1 ? 74 : 30 + i * (88 / (n - 1))), cx = 250, cy = 74, L = o.L || [];
-    return svg(460, 140 + 17 * L.length, `Un neurone : ${x.map((s, i) => `entrée ${s}${W[i] ? ", poids " + W[i] : ""}`).join(" ; ")} ; une somme Σ${o.b ? `, le biais ${o.b}` : ""}. ${[o.s, o.act, o.y].filter(Boolean).join(". ")}.`, 510) +
+    return svg(460, 140 + 17 * L.length, `Un neurone : ${x.map((s, i) => `entrée ${s}${W[i] ? ", sur sa flèche : " + W[i] : ""}`).join(" ; ")} ; une somme Σ${o.b ? `, une flèche de plus vers la somme : ${o.b}` : ""}. ${[o.s, o.act, o.y].filter(Boolean).join(". ")}.`, 510) +
       x.map((s, i) => { const yb = cy + (Y(i) - cy) * 0.12, yl = Y(i) + (yb - Y(i)) * (60 / 137);
         return t(84, Y(i) + 4, s, { a: "end", g: 1, t: 10.5 }) + fl(90, Y(i), cx - 23, +yb.toFixed(1), { w: 1.4, k: 6 }) + (W[i] ? t(150, +(yl - 9).toFixed(1), W[i], { a: "middle", t: 10, g: 1, c: rq(W[i], B) }) : ""); }).join("") +
       rond(cx, cy, 22, { f: GRIS, fo: 0.35, w: 1.6 }) + t(cx, cy + 6, "Σ", { a: "middle", t: 17, g: 1 }) + (o.b ? fl(cx, 10, cx, cy - 23, { w: 1.4, k: 6 }) + t(cx + 8, 22, o.b, { g: 1, t: 10.5, c: rq(o.b, B) }) : "") +
@@ -780,7 +780,7 @@
   D.rc = (o) => { const bas = (o.type || "bas") === "bas", L = o.L || [], H = 150;
     const Rh = (cx, y) => bo(cx - 22, y - 7, 44, 14, { f: "var(--d-w, #fff)", r: 1 }), Ch = (cx, y) => l(cx - 4, y - 11, cx - 4, y + 11, { w: 2.6 }) + l(cx + 4, y - 11, cx + 4, y + 11, { w: 2.6 });
     const Rv = (x, cy) => bo(x - 7, cy - 20, 14, 40, { f: "var(--d-w, #fff)", r: 1 }), Cv = (x, cy) => l(x - 13, cy - 4, x + 13, cy - 4, { w: 2.6 }) + l(x - 13, cy + 4, x + 13, cy + 4, { w: 2.6 });
-    return svg(460, H, `Une cellule RC ${bas ? "passe-bas : R en série, C entre la sortie et la masse" : "passe-haut : C en série, R entre la sortie et la masse"}. ${[o.R, o.C, o.Ve, o.Vs].concat(L).filter(Boolean).join(". ")}.`, 510) + `<g transform="translate(56 0)">` +
+    return svg(460, H, `Une cellule RC ${bas ? ": R en série, C entre la sortie et la masse" : ": C en série, R entre la sortie et la masse"}. ${[o.R, o.C, o.Ve, o.Vs].concat(L).filter(Boolean).join(". ")}.`, 510) + `<g transform="translate(56 0)">` +
       che("M40 40 H108 M152 40 H250 M250 40 V58 M250 98 V118 M40 118 H290 M250 40 H290", { w: 1.6 }) + rond(40, 40, 3.5, { f: "var(--d-w, #fff)" }) + rond(40, 118, 3.5, { f: "var(--d-w, #fff)" }) + rond(290, 40, 3.5, { f: "var(--d-w, #fff)" }) + rond(290, 118, 3.5, { f: "var(--d-w, #fff)" }) +
       rond(250, 40, 2.6, { f: "currentColor", w: 0 }) + rond(250, 118, 2.6, { f: "currentColor", w: 0 }) +
       (bas ? `<rect x="110" y="34" width="40" height="12" fill="var(--paper, #fff)" stroke="none"/>` + Rh(130, 40) + Cv(250, 78) : `<rect x="112" y="28" width="36" height="24" fill="var(--paper, #fff)" stroke="none"/>` + Ch(130, 40) + Rv(250, 78)) +
@@ -796,7 +796,7 @@
     [...bits].forEach((b, i) => { const x0 = 40 + i * w, A = ty === "ook" ? (b === "1" ? 30 : 0) : ty === "ask" ? (b === "1" ? 30 : 15) : 26, cyc = ty === "fsk" ? (b === "1" ? 4 : 2) : 3, ph = ty === "psk" && b === "1" ? Math.PI : 0;
       for (let k = 0; k <= 48; k++) { const x = x0 + (w * k) / 48, y = y0 - A * Math.sin(2 * Math.PI * cyc * k / 48 + ph); d += `${d ? " L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`; } });
     const haut = o.haut || [...bits], bas = o.bas || [];
-    return svg(460, H, `Le chronogramme d'une modulation ${ty.toUpperCase()} : une case par bit. Bits : ${haut.join(" ")}.${bas.length ? " Dessous : " + bas.filter(Boolean).join(", ") + "." : ""} ${L.join(". ")}.`, 510) +
+    return svg(460, H, `Le chronogramme d'un signal modulé, une case par bit : ${{ ask: "l'amplitude change avec le bit", ook: "la sinusoïde est coupée pour un 0", fsk: "la fréquence change avec le bit", psk: "la sinusoïde s'inverse avec le bit" }[ty] || ""}. Bits : ${haut.join(" ")}.${bas.length ? " Dessous : " + bas.filter(Boolean).join(", ") + "." : ""} ${L.join(". ")}.`, 510) +
       (o.ici ? `<rect x="${(40 + (o.ici - 1) * w).toFixed(1)}" y="8" width="${w.toFixed(1)}" height="${y0 + 56}" fill="${O}" fill-opacity="0.15"/>` : "") +
       [...Array(n + 1)].map((_, i) => l(+(40 + i * w).toFixed(1), 8, +(40 + i * w).toFixed(1), y0 + 40, { w: 1, d: "3 3", c: GRIS })).join("") +
       t(34, 24, "bits", { a: "end", t: 9.5 }) + haut.map((s, i) => t(+(40 + (i + 0.5) * w).toFixed(1), 24, s, { a: "middle", g: 1, t: 12 })).join("") +

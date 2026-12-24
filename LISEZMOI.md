@@ -1057,7 +1057,8 @@ assets/               moteur (notation /20), données, styles, connecteur
 contenu/illus-tsi.js  les dessins et les indices des « questions de cours » de Terminale (SIP.ILLUS), posés par moteur.js
 contenu/illus-tsi-cours.js  les dessins des 203 questions de cours de Terminale qui n'avaient qu'un indice (à charger après illus-tsi.js)
 contenu/illus-1si.js  les mêmes pour la Première
-contenu/illus-1si-meca.js  les dessins de Première qui manquaient, mécanique : les onze liaisons en 3D, leurs symboles, des objets, les mouvements (à charger après illus-1si.js)
+contenu/illus-1si-meca.js  les dessins de Première qui manquaient, mécanique : les onze liaisons en 3D, leurs symboles, des objets, les transmissions, les mouvements (à charger après illus-1si.js)
+contenu/illus-1si-cours.js  les dessins de Première qui manquaient, le reste : SysML, puissance, énergie, capteurs, signaux, réseaux, numération, algorithmes, bus (à charger après illus-1si-meca.js, dont il prend les outils)
 entrainements/2si-defis-papier.html  Seconde : trois défis sans ordinateur, à imprimer (defis-papier/ ; PDF dans telechargements/defis/, faits par outils/defis-papier/pdf.py)
 entrainements/banc-essai.html  Banc d'essai (épreuve pratique de Terminale) : banc/moteur.js, banc/treuil.js… ; contenu/bancs.js : la liste pour les tableaux de bord
 entrainements/multiphysique.html  Modèle multiphysique : relier des blocs, simuler, lire les courbes ; multi/calcul.js (le calcul), composants.js (la bibliothèque), editeur.js, panneau.js, courbes.js, modeles.js, missions.js
@@ -1508,7 +1509,7 @@ supabase/projets.sql        à passer une fois sur une base existante (rejouable
 - Pour en changer un : chercher le bout d'énoncé dans ce fichier. Une clé qui ne correspond à aucune entrée de `illus-tsi.js` se retrouve dans `SIP.ILLUS_SANS`.
 - Seconde, projet planeur : dix questions de plus ont leur dessin, dans `contenu/seconde-si.js` (lâcher, couleur de l'esquisse, contour, fichier de l'imprimante, deux versions avec ce qui a changé en orange, boucle d'amélioration, carnet d'essais, vols de travers, penché, en vagues ou en cloche).
 - `assets/dessins.js` : sur le moteur à courant continu et le tournant, un texte et la flèche de l'arbre ne s'affichaient pas ; corrigé.
-- Contrôle : `python3 outils/essais/images-cours.py TSI jour` (ou `nuit`, ou `2SI`, `1SI`, `BTS1`, `BTS2`) affiche toutes les questions d'une classe avec leurs variantes, et dit lesquelles n'ont pas de dessin, quels textes sortent du cadre ou se superposent. Reste sans dessin : 251 questions de Première.
+- Contrôle : `python3 outils/essais/images-cours.py TSI jour` (ou `nuit`, ou `2SI`, `1SI`, `BTS1`, `BTS2`) affiche toutes les questions d'une classe avec leurs variantes, et dit lesquelles n'ont pas de dessin, quels textes sortent du cadre ou se superposent. Les 252 questions de Première qui restaient ont eu le leur le lendemain (voir plus bas).
 
 **Quand le réseau saute (22 décembre 2026, nuit)**
 
@@ -1600,7 +1601,10 @@ Tout l'atelier schémas a été rejoué comme un élève et tous ses dessins reg
 
 **Un dessin sur chaque question de cours, Première (23 décembre 2026)**
 
-- 252 questions de Première (environ 660 avec leurs variantes) n'avaient que leur texte. Même principe que pour la Terminale : `poser(série, { bout d'énoncé: (b, q, x, brut) => dessin })`, avec exactement le bout d'énoncé de `contenu/illus-1si.js`, dont l'indice est gardé.
-- `contenu/illus-1si-meca.js` : la mécanique. Un petit moteur de pièces en 3D (`cyl`, `pave`, `boule`, `cone`, vue isométrique, ombres sans image ni bibliothèque) dessine les onze liaisons selon leur axe ou leur normale (`liaison3("pivot d'axe (O, x)", [lignes à droite])`), leurs symboles normalisés (`SYM`), et vingt-cinq objets de tous les jours (`OBJ`).
-- Quand un dessin montre les quatre réponses, il les nomme A, B, C, D dans l'ordre où la page (et l'évaluation sur papier) les affiche : il lit `q.choix`.
-- Contrôle : `python3 outils/essais/images-cours.py 1SI jour` (ou `nuit`), avec un dossier pour voir les planches, et un bout de nom de série.
+- 252 questions de Première, plus de 700 avec leurs variantes, n'avaient que leur texte : elles ont toutes leur dessin. Même principe que pour la Terminale : `poser(série, { bout d'énoncé: (b, q, x, brut) => dessin })`, avec exactement le bout d'énoncé de `contenu/illus-1si.js`, dont l'indice est gardé.
+- `contenu/illus-1si-meca.js` : la mécanique. Un petit moteur de pièces en 3D (`cyl`, `pave`, `boule`, `cone`, vue isométrique, ombres sans image ni bibliothèque) dessine les onze liaisons selon leur axe ou leur normale (`liaison3("pivot d'axe (O, x)", [lignes à droite])`), leurs symboles normalisés (`SYM`), vingt-cinq objets de tous les jours (`OBJ`), neuf transmissions (`MECA`), quatorze solides en mouvement (`SOLIDE`).
+- `contenu/illus-1si-cours.js` : tout le reste. Des objets à réutiliser dans d'autres dessins (`IC` : batterie, moteur, codeur, automate, box, switch… ; `ic("moteur", x, y, taille)`), les six diagrammes SysML en vignette et en grand (`VIG`, `GD`), les chronogrammes (`chrono`), la trame CAN, les sept couches OSI (`osi`), des écrans de code (`code`). Les outils communs aux deux fichiers sont dans `SIP.dessin.u1si`.
+- Quand un dessin montre les quatre réponses, il les nomme A, B, C, D dans l'ordre où la page (et l'évaluation sur papier) les affiche : il lit `q.choix`, et la lettre est dans une pastille ronde (`pastille`) pour ne pas la confondre avec un point A du dessin.
+- Couleurs : le bleu, l'orange, le métal et le trait sombre des pièces sont les mêmes le jour et la nuit ; seul le gris foncé (`--d-so`) s'éclaircit la nuit. Un texte ou un trait posé sur la page (pas sur une pièce) prend `currentColor` ou une variable `--d-…`.
+- Relus au passage en Terminale et en BTS : huit dessins de Terminale écrivent maintenant les nombres de l'énoncé (« F = 80 N » et « 60° » au lieu de F et α, les fréquences au lieu de f, 3f, 5f), un dessin de modulation n'écrit plus la réponse, et la description lue aux élèves malvoyants ne la donne plus non plus (cellule RC, neurone, signaux modulés, esquisse).
+- Contrôle : `python3 outils/essais/images-cours.py 1SI jour` (ou `nuit`), avec un dossier pour voir les planches, et un bout de nom de série. Il signale maintenant deux pièges de plus : un nombre de l'énoncé qui change et qu'on ne lit pas sur le dessin, et une bonne réponse écrite sur le dessin. Attention aux questions dont seul le nombre change (« impossible en base 2 », puis « en base 16 ») : les planches n'en montrent qu'un tirage.

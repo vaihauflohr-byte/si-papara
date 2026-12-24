@@ -189,7 +189,7 @@
     ["Remorque-benne : le poids", (b) => D("levier", { nom: "La benne, vue de côté", axe: { x: 1, t: "I" }, F: [{ x: 0.3, t: b[0] }], cotes: [{ a: 0.3, b: 1, t: b[1] }], L: ["M_I(P) = ? N·m", "avec son signe"] }), "Deux étapes : <b>1.</b> le poids en newtons (1 daN = 10 N). <b>2.</b> M = P × distance. Signe : regarde dans quel sens le poids ferait tourner la benne autour de I ; le sens trigo est positif."],
     ["Signe du moment", () => D("levier", { nom: "Une barre", axe: { x: 0, t: "O" }, F: [{ x: 0.8, t: "F" }], L: ["sens trigo positif", "signe du moment", "en O = ?"] })],
     ["a son support qui passe par D", (b) => D("repere", { pt: b[2], F: b[0], a: b[1], L: ["M_O(F) = ?"] }), "Deux étapes : <b>1.</b> les composantes : F_x = F × cos α et F_y = F × sin α. <b>2.</b> M_O = x_D × F_y − y_D × F_x."],
-    ["Distance OM de O au support", () => D("repere", { pt: "D", F: "F", a: "α", L: ["bras de levier", "OM = ?"] }), `Le moment vaut la force multipliée par le bras de levier : OM = ${F("M_O", "F")}.`],
+    ["Distance OM de O au support", (b, q) => { const s = aliTxt(q), v = (re, d) => (re.exec(s) || [, d])[1].trim(); return D("repere", { pt: "D", F: "F = " + v(/F = ([\d,]+ N)/, "?"), a: v(/inclinée de ([\d,]+°)/, "α"), L: ["D " + v(/par D (\([^)]*\) mm)/, ""), "M_O = " + v(/M_O\(F\) = (.*? N·mm)/, "?"), "bras de levier :", "OM = ? mm"] }); }, `Le moment vaut la force multipliée par le bras de levier : OM = ${F("M_O", "F")}.`],
     ["Composante selon z de MO(F)", (b) => D("repere", { pt: b[0], F: b[1], vers: "gauche", L: ["M_O(F) = ? N·m", "avec son signe"] }), "Produit en croix : M_O = x_A × F_y − y_A × F_x. Garde bien les signes."],
     ["Torseur d'une action au point A", (b) => { const m = /X = ([^;]+);\s*Y = ([^)]+)/.exec(b[0]) || [0, "", ""]; return D("repere", { pt: "A", F: "R", vers: "gauche", L: ["X = " + m[1].trim() + " N", "Y = " + m[2].trim() + " N", b[1], b[2], "M_B = ?"] }); }, "Changement de point : M_B = M_A − (x_AB × Y − y_AB × X). Garde bien les signes."],
     ["fait un angle α", (b) => D("repere", { F: b[0], a: b[1], Fx: b[2] === "Fx" ? "F_x = ?" : "F_x", Fy: b[2] === "Fy" ? "F_y = ?" : "F_y" }), "F_x = F × cos α (le long de x) ; F_y = F × sin α (le long de y). Calculatrice en degrés."],
@@ -199,7 +199,7 @@
     ["la notation B3/5", (b) => D("levier", { nom: "Le panneau 5", axe: { x: 0, t: "E" }, F: [{ x: 0.9, t: b[0], s: "haut", c: "#1c7ed6" }], L: ["Que veut dire", b[0] + " ?"] })],
     ["Leurs supports", (b) => D("troisForces", { L: [b[0]] })],
     ["Brouette à l'arrêt", (b) => brouette(b, [{ x: 0.22, t: b[0] }, { x: 1, t: "T = ?", s: "haut", c: "#1c7ed6" }]), `Moments autour de A : T × distance des mains = F × distance de la charge, donc T = ${F("F × distance de la charge", "distance des mains")}.`],
-    ["Action verticale du sol", (b) => brouette(b, [{ x: 0.22, t: b[0] }, { x: 1, t: "T", s: "haut", c: "#1c7ed6" }, { x: 0, t: "sol = ?", s: "haut" }], " "), "Les forces verticales s'équilibrent : sol + T = F, donc sol = F − T."],
+    ["Action verticale du sol", (b, q) => brouette(b, [{ x: 0.22, t: b[0] }, { x: 1, t: (/T = [\d,]+ daN/.exec(aliTxt(q)) || ["T"])[0], s: "haut", c: "#1c7ed6" }, { x: 0, t: "sol = ?", s: "haut" }], " "), "Les forces verticales s'équilibrent : sol + T = F, donc sol = F − T."],
     ["Poutre de pont roulant (poids propre négligé)", (b) => { const k = Math.min(0.85, Math.max(0.15, nb(b[2]) / (nb(b[0].replace(/^[^=]*=/, "")) || 1)));
       return D("levier", { nom: "La poutre du pont roulant", axe: { x: 0, t: "A" }, appui: { x: 1, t: "B" }, F: [{ x: k, t: b[1] }], cotes: [{ a: 0, b: k, t: b[2] }, { a: 0, b: 1, t: b[0] }], L: ["réaction en " + b[3], "= ?"] }); },
       `Deux étapes : <b>1.</b> moments autour de A : R_B × AB = F × d, donc R_B = ${F("F × d", "AB")}. <b>2.</b> les forces verticales s'équilibrent : R_A = F − R_B.`],
@@ -561,7 +561,7 @@
       `Trois étapes : <b>1.</b> le freinage, d<sub>2</sub> = ${F("v²", "2 × a")}. <b>2.</b> il reste 25 mm − d<sub>2</sub> pour le retard. <b>3.</b> t = ${F("25 mm − d<sub>2</sub>", "v")}, en secondes ; × 1 000 pour des ms.`],
     ["Marge restante, en % du niveau de l'exigence", (b) => D("sumo", { bord: true, a: "freinage " + expo(b[2]), aRecul: true, L: ["lancé à " + expo(b[0]), "retard " + b[1], "Ex3 : 25 mm au plus", "marge = ? %"] }),
       `Trois étapes : <b>1.</b> la distance totale, v × t + ${F("v²", "2 × a")}. <b>2.</b> la marge, 25 mm − distance. <b>3.</b> en % : ${F("marge", "25 mm")} × 100.`],
-    ["Quel est l'état suivant", (b) => D("plaque", { titre: "PROGRAMME DE COMBAT", cases: b.map((x) => [/^[A-ZÉ]{4,}$/.test(x) ? "état actuel" : "donnée", x]).concat([["état suivant", "?"]]) })],
+    ["Quel est l'état suivant", (b, q) => { const adv = /adversaire à (\d+ mm)/.exec(String(q.enonce).replace(/<[^>]+>/g, "")); return D("plaque", { titre: "PROGRAMME DE COMBAT", cases: b.map((x) => [/^[A-ZÉ]{4,}$/.test(x) ? "état actuel" : "donnée", x]).concat(adv ? [["adversaire à", adv[1]]] : [], [["état suivant", "?"]]) }); }],
     ["Que fait le robot", (b) => D("plaque", { titre: "MESURES", cases: [["capteur de ligne", b[0]], ["capteur à ultrasons", b[1]], ["le robot", "?"]] })],
     ["règle en % les moteurs gauche et droit", (b) => { const m = /\((−?\d+), (−?\d+)\)/.exec(b[0]) || [0, "?", "?"]; return D("plaque", { titre: "INSTRUCTION " + b[0], cases: [["moteur gauche", m[1] + " %"], ["moteur droit", m[2] + " %"], ["mouvement", "?"]] }); }],
     // QCM de cours : un indice chacun (une question à se poser, un repère du cours)
@@ -794,7 +794,7 @@
           : /temps|bande/.test(s) ? D("reponse", { forme: "osc", bande: [true, true], t1: "échelon", t2: "?" }) : D("reponse", { forme: "ordre1", cons: "consigne", fin: "valeur finale", ecart: "écart" }); }],
     ["Quelle action d'un correcteur PID", () => D("boucle", { E: "consigne", blocs: [["correcteur", "P, I, D"], ["système"]], retour: ["capteur"], S: "sortie", ici: 0 })],
     ["Cahier des charges d'un asservissement de vitesse", (b, q) => { const s = aliTxt(q), v = (re) => (re.exec(s) || [, "?"])[1];
-        return D("reponse", { forme: "osc", y: "N (tr/min)", fin: "finale " + v(/valeur finale ([\d   ,]+tr\/min)/), max: "max " + v(/maximum ([\d   ,]+tr\/min)/), L: ["consigne " + v(/consigne ([\d   ,]+tr\/min)/), "t_r5% = " + v(/t_r5% = ([\d,]+ s)/)] }); },
+        return D("reponse", { forme: "osc", y: "N (tr/min)", fin: "finale " + v(/valeur finale ([\d   ,]+tr\/min)/), max: "max " + v(/maximum ([\d   ,]+tr\/min)/), L: ["consigne " + v(/consigne ([\d   ,]+tr\/min)/), "t_r5% = " + v(/t_r5% = ([\d,]+ s)/), "limites : " + [v(/statique ≤ ([\d,]+ %)/), v(/≤ ([\d,]+ s)/), v(/dépassement ≤ ([\d,]+ %)/)].join(", ")] }); },
       `Compare chaque mesure à son exigence : erreur = ${ECART_PC} ; D = ${F("max − finale", "finale")} × 100 ; t<sub>r5%</sub> est donné.`],
     ["Maintenir la sortie constante", () => D("reponse", { forme: "regul", cons: "consigne", pert: "perturbation" })],
     ["Faire suivre à la sortie", () => D("reponse", { forme: "suivi", L: ["- - consigne", "— sortie"] })],
@@ -1024,7 +1024,7 @@
         return D("spectre", { R: raiesCarre(f, k).map((r, i) => [r[0], r[1], "", i === 0 ? fcx(b[0]) : ""]), fc: [fc, "f_c"], L: [fcx(b[1]), "raies en sortie : ?"] }); },
       "Un carré alternatif contient f, 3f, 5f… : compte les raies impaires situées sous f<sub>c</sub>, les seules que laisse passer le passe-bas idéal."],
     ["Il traverse un", (b, q) => { const s = aliTxt(q), f0 = hz((/\+ ([\d  ]+ ?k?Hz)/.exec(s) || [])[1] || "100 Hz"), V0 = (/continu \(([\d,]+ V)\)/.exec(s) || [])[1] || "";
-        return D("spectre", { R: [[0.08 * f0, 0.6, V0, "0"], [f0, 0.85, "", "f"], [3 * f0, 0.3, "", "3f"], [5 * f0, 0.18, "", "5f"], [7 * f0, 0.13, "", "7f"]], fmax: 8 * f0, L: [fcx(b[0]), "en sortie : ?"] }); },
+        return D("spectre", { R: [[0.08 * f0, 0.6, V0, "0"]].concat([[1, 0.85], [3, 0.3], [5, 0.18], [7, 0.13]].map(([k, h], i) => [k * f0, h, "", (s.match(/\+ [\d,  ]+ ?k?Hz/g) || [])[i] ? s.match(/\+ [\d,  ]+ ?k?Hz/g)[i].slice(2) : k + "f"])), fmax: 8 * f0, L: [fcx(b[0]), "en sortie : ?"] }); },
       "Un filtre idéal laisse passer seulement les raies de sa bande passante : regarde lesquelles sont du bon côté de la coupure."],
     ["On veut extraire l'harmonique de rang", (b) => { const n = +(/rang (\d+)/.exec(b[0]) || [, 7])[1]; return D("spectre", { R: raiesCarre(hz(b[1]), n + 2, n, "à garder"), L: [b[0] + " de " + b[1]] }); },
       "Le passe-bande doit garder la raie de rang n et couper ses voisines (rangs n − 2 et n + 2) : ses coupures se placent entre elles."],

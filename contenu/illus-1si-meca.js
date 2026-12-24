@@ -16,7 +16,7 @@
   const choisir = (s, L, def) => { const e = L.find(([m]) => (m instanceof RegExp ? m.test(s) : s.includes(m))); return e ? e[1] : def; };
 
   // ------------------------------------------------------------------ des pièces en 3D : x vers l'avant gauche, y vers l'avant droit, z vers le haut
-  const TR = "#1f2d3d", BL = "#6a9bd8", OR = "#f2a743", GR = "#b9c4cf", RO = "#d6402f", SO = "#33445a";          // le trait, la pièce bleue, la pièce orange, le métal, le repérage, un creux
+  const TR = "#1f2d3d", BL = "#6a9bd8", OR = "#f2a743", GR = "#b9c4cf", RO = "#d6402f", SO = "var(--d-so, #33445a)";          // le trait, la pièce bleue, la pièce orange, le métal, le repérage, un creux
   const vue = (cx, cy, k = 1) => (x, y, z) => [f1(cx + (y - x) * 0.866 * k), f1(cy + ((x + y) * 0.5 - z) * k)];
   const PERM = { x: (u, v, w) => [u, v, w], y: (u, v, w) => [w, u, v], z: (u, v, w) => [v, w, u] };          // u : le long de l'axe a
   const LUM = [0.34, 0.12, 0.93], lum = (n) => n[0] * LUM[0] + n[1] * LUM[1] + n[2] * LUM[2];          // la lumière vient d'en haut, un peu de la gauche
@@ -245,6 +245,8 @@
 
   const SANS = SIP.ILLUS_SANS = SIP.ILLUS_SANS || [];          // les bouts d'énoncé qui ne correspondent plus à rien (contrôle)
   const poser = (serie, P) => { const I = SIP.ILLUS[serie] || (SIP.ILLUS[serie] = []); Object.keys(P).forEach((k) => { const f = P[k], e = I.find((x) => x[0] === k), g = (b, q, x) => f(b, q, x, net(q.enonce)); if (e) { if (!e[1]) e[1] = g; else { const d0 = e[1]; e[1] = (b, q, x) => d0(b, q, x) || g(b, q, x); } } else SANS.push(serie + " : " + k); }); };
+  // les outils partagés avec contenu/illus-1si-cours.js (chargé après ce fichier)
+  SIP.dessin.u1si = { D, INK, W, f1, net, TT, choisir, TR, BL, OR, GR, RO, SO, vue, cyl, pave, tige2, boule2, hach, rpm, pch, trait, rd, OBJ, pastille, vec, carte, fleche, tour, dentee, poulie, courroie, sol2, mur2, velo, auto, passant, FAN, axes, poser };
 
   poser("1si-s6-liaisons", {
     "possède un solide totalement libre": () => { const S = vue(92, 78, 1.2); return svg(370, 150, "Un cube seul dans l'espace, sans aucun contact, et le repère O, x, y, z.", 430) + pave(S, "z", -18, 18, -18, 18, -18, 18, BL) + t(92, 144, "aucun contact", { a: "middle", t: 11.5 }) + repere3(204, 84) + TT(254, 66, ["combien de", "mouvements ?"], { g: 1, t: 12.5 }) + `</svg>`; },

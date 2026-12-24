@@ -182,7 +182,7 @@ SIP.definirModule({
     const serie = (A, y, c, nom) => A.map((v, i) => un(v, y + i * pas, c, nom ? (i === 1 ? nom : "") : "lancer " + (i + 1))).join("");
     return `<svg viewBox="0 0 350 ${yA + 32}" style="max-width:420px;width:100%;display:block;margin:8px 0" role="img" aria-label="${L2 ? "Lancers de la version 1 : " + L.map((x) => N(x)).join(" m, ") + " m. Lancers de la version 2 : " + L2.map((x) => N(x)).join(" m, ") + " m." : "Les lancers, un par ligne : " + L.map((x) => N(x)).join(" m, ") + " m."}"><line x1="${X(0)}" y1="${yA}" x2="${X(max)}" y2="${yA}" stroke="currentColor" stroke-width="1.5"/>${g}${serie(L, 14, "var(--d-b, #1d3f7a)", L2 ? "version 1" : "")}${L2 ? serie(L2, 14 + L.length * pas + 8, "var(--d-r, #b42318)", "version 2") : ""}${T((X(0) + X(max)) / 2, yA + 29, "distance, en mètres", { t: 9, a: "middle" })}</svg>`; };
   // Esquisse cotée (L × h) et pièce obtenue
-  const esquisseP = (L, h, e) => `<svg viewBox="0 0 320 ${e ? 132 : 120}" style="max-width:340px;width:100%;display:block;margin:8px 0" role="img" aria-label="Esquisse d'un rectangle coté puis volume obtenu">
+  const esquisseP = (L, h, e) => `<svg viewBox="0 0 320 ${e ? 132 : 120}" style="max-width:340px;width:100%;display:block;margin:8px 0" role="img" aria-label="A : un rectangle avec ses dimensions. B : le volume obtenu">
     <rect x="20" y="40" width="110" height="44" fill="none" stroke="currentColor" stroke-width="2"/>
     <text x="75" y="104" font-size="12" fill="currentColor" text-anchor="middle">${L}</text><text x="8" y="66" font-size="12" fill="currentColor" text-anchor="middle">${h}</text>
     <text x="75" y="24" font-size="12" fill="currentColor" text-anchor="middle">A</text>
@@ -462,7 +462,7 @@ SIP.definirModule({
   });
 
   /* ---------- Série 2 : dessiner dans Onshape, imprimer ---------- */
-  const esquisse = `<svg viewBox="0 0 320 120" style="max-width:340px;width:100%;display:block;margin:8px 0" role="img" aria-label="Esquisse d'un rectangle coté puis volume obtenu">
+  const esquisse = `<svg viewBox="0 0 320 120" style="max-width:340px;width:100%;display:block;margin:8px 0" role="img" aria-label="A : un rectangle avec ses dimensions. B : le volume obtenu">
     <rect x="20" y="40" width="110" height="44" fill="none" stroke="currentColor" stroke-width="2"/>
     <text x="75" y="104" font-size="12" fill="currentColor" text-anchor="middle">50</text><text x="8" y="66" font-size="12" fill="currentColor" text-anchor="middle">20</text>
     <text x="75" y="24" font-size="12" fill="currentColor" text-anchor="middle">A</text>
