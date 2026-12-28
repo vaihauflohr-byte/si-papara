@@ -20,7 +20,10 @@
    simulation, laisse sa place) ; sinon au bas de la feuille. L'élève peut la réduire.
    L'éditeur appelle demarrer(schema, E, api) au lancement de la simulation, maj(E) à chaque image, arreter() à la fin ;
    marges() lui dit la place prise sur la feuille (pour cadrer le schéma à côté).
-   api = { action(ref, quoi, valeur), animer(racine), ajuster(), nommer(ref, nom) }. */
+   api = { action(ref, quoi, valeur), animer(racine), ajuster(), nommer(ref, nom) }.
+   Depuis le 27 décembre, la barrière, le monte-charge, le silo et les stations de pompage se montrent en vraie 3D (machine3d.js, chargé
+   seulement quand il sert). Le dessin reste derrière : il dit l'état, il reçoit les clics, et il reprend la place d'un bouton
+   (« Dessin »), ou tout seul si le navigateur n'a pas la 3D. « En grand » : la machine et son armoire prennent toute la feuille. */
 (function () {
   "use strict";
   const M = window.SchemasModele, SY = window.SchemasSymboles, SA = window.SchemasAutomate;
@@ -38,6 +41,28 @@
   let S = null;              // la vue ouverte : { schema, api, L : les machines, i : celle qu'on montre, el, E, sig, k, t, tenus, tard }
   let replie = false;        // l'élève a réduit la vue : on s'en souvient d'une simulation à l'autre
   let autoPlie = false;      // réduite toute seule, le temps d'une mesure (petit écran)
+
+  /* ---------- la vraie 3D ---------- */
+  const EN3D = /^(barriere|montecharge|silo|spbe|station)$/, ICI = (document.currentScript && document.currentScript.src) || "";
+  const SRC3D = ["../usine/image3d.js", "machine3d.js"].map((f) => { try { return new URL(f, ICI).href; } catch (e) { return ""; } });
+  let veut3d = true, etat3d = SRC3D[0] ? "" : "non";   // "" : pas encore demandée ; "charge" ; "oui" ; "non" : pas possible ici
+  try { veut3d = localStorage.getItem("schemas:vue3d") !== "0"; } catch (e) { /* stockage indisponible */ }
+  if (SRC3D[0] && location.protocol !== "file:") (window.SIP_A_GARDER = window.SIP_A_GARDER || []).push(...SRC3D);   // gardés pour la fois où il n'y aura pas de réseau (assets/appli.js)
+  function charger3d() {
+    if (etat3d) return; etat3d = "charge";
+    const script = (u) => new Promise((ok, ko) => { const s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+    (window.SIP && window.SIP.G3 ? Promise.resolve() : script(SRC3D[0])).then(() => script(SRC3D[1])).then(() => { etat3d = window.SchemasMachine3D ? "oui" : "non"; }, () => { etat3d = "non"; }).then(() => { if (S && S.L.length && EN3D.test(S.L[S.i].type)) remonter(); });
+  }
+  function remonter() { monter(); maj(S.E); const c = disposer(); mesurer(); if (c || !S.el.classList.contains("cote")) S.api.ajuster(); }
+  function fermer3d() { if (S && S.trois) { S.trois.fermer(); S.trois = null; } }
+  function ouvrir3d(pc) {
+    const touche = (sel) => { const b = S && S.svg && S.svg.querySelector(sel); if (b) b.dispatchEvent(new MouseEvent("click", { bubbles: true })); };
+    S.trois = window.SchemasMachine3D.ouvrir($("m3-z"), { pc, P: M.parametres(pc), schema: S.schema, titre: NOMS[pc.type] + ", en 3D, pendant la simulation", ref: refsDe({ po: pc.type }, S.schema.pieces), clic: touche, tenir, lacher });
+    if (!S.trois) { etat3d = "non"; monter(); }
+  }
+  // en grand : la machine et son armoire sur toute la feuille ; Échap ou le même bouton pour revenir au schéma
+  function agrandir(v) { if (!S || !!S.grand === !!v) return; S.grand = !!v; if (!v) S.el.classList.remove("grand"); document.body.classList.toggle("ma-grand", !!v); if (v) { S.el.classList.add("grand", "cote"); S.el.classList.remove("large"); } remonter(); const b = S.el.querySelector('[data-ma="grand"]'); if (b) b.focus({ preventScroll: true }); }
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S && S.grand && !document.querySelector("dialog[open]") && !(e.target.closest && e.target.closest("input"))) { e.preventDefault(); e.stopPropagation(); agrandir(false); } }, true);
 
   /* =====================================================================
      LA BARRIÈRE, en perspective cavalière
@@ -1463,14 +1488,20 @@
       return;
     }
     const pc = S.L[S.i], ba = pc.type === "barriere", act = ACTIONS[pc.type], sc = SCENES[pc.type];
+    fermer3d(); const peut3d = EN3D.test(pc.type) && etat3d !== "non"; if (peut3d && veut3d && !replie) charger3d(); const en3d = peut3d && veut3d && !replie && etat3d === "oui";
+    if (S.grand && !en3d) { S.grand = false; S.el.classList.remove("grand"); document.body.classList.remove("ma-grand"); }
+    const oeil = (k, t, n) => `<button type="button" data-ma="oeil" data-k="${k}" title="${n}" aria-label="${n}">${t}</button>`;
+    const vues = !peut3d ? "" : `<div class="m3-bas">` + (en3d ? `<span class="m3-oeil">${oeil("3d", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.500h4.500"/></svg>', "Revenir à la vue du départ")}${S.grand ? oeil("face", "Face", "Vue de face") + oeil("haut", "Dessus", "Vue de dessus") : ""}${oeil("plus", "+", "S'approcher")}${oeil("moins", "−", "S'éloigner")}</span>` : "")
+      + `<span class="m3-mode">${en3d ? `<button type="button" data-ma="grand" aria-pressed="${!!S.grand}" title="${S.grand ? "Revenir au schéma (Échap)" : "La machine et son armoire sur toute la feuille"}">${S.grand ? `<span class="m3-lg">Revenir au schéma</span><span class="m3-ct">Fermer</span>` : "En grand"}</button>` : ""}<button type="button" data-ma="vue3d" title="${en3d ? "Revenir au dessin" : "Voir la machine en 3D : on tourne autour, on s'approche"}">${en3d ? "Dessin" : "Voir en 3D"}</button></span></div>`;
     const onglets = S.L.length > 1 ? `<span class="ma-onglets" role="tablist" aria-label="Les machines du schéma">${S.L.map((x, k) => `<button type="button" role="tab" aria-selected="${k === S.i}" data-ma="onglet" data-k="${k}">${esc(x.ref)}</button>`).join("")}</span>` : "";
     S.el.innerHTML = `<div class="ma-tete"><b class="ma-titre">${S.L.length > 1 ? "" : `<span class="ma-rep">${esc(pc.ref)} · </span>`}${NOMS[pc.type]}</b>${onglets}<span class="ma-etat" id="ma-etat" role="status"></span>`
       + `<span class="ma-act">${act ? `<button type="button" class="btn ma-agir" data-ma="agir" data-quoi="${act[0]}">${act[1]}</button>` : ""}`
       + `<button type="button" class="ma-plier" data-ma="plier" aria-expanded="${!replie}" title="Réduire ou agrandir la vue de la machine"><span>${replie ? "Agrandir" : "Réduire"}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></span></div>`
-      + `<div class="ma-corps" id="ma-corps"${replie ? " hidden" : ""}><div class="ma-scene"><svg id="ma-svg" class="ma-svg" role="img" aria-label="${NOMS[pc.type]}, pendant la simulation" preserveAspectRatio="xMidYMid meet">${ba ? sceneBarriere(pc) : sc.dessin(pc)}</svg></div>${armoire()}</div>`;
+      + `<div class="ma-corps" id="ma-corps"${replie ? " hidden" : ""}><div class="ma-scene${en3d ? " m3" : ""}">${en3d ? `<div class="m3-z" id="m3-z"></div>` : ""}<svg id="ma-svg" class="ma-svg" role="img" aria-label="${NOMS[pc.type]}, pendant la simulation" preserveAspectRatio="xMidYMid meet">${ba ? sceneBarriere(pc) : sc.dessin(pc)}</svg>${vues}</div>${armoire()}</div>`;
     S.svg = S.el.querySelector("#ma-svg"); S.k = 0; S.t = 0; S.eauY = null;
     S.el.classList.toggle("replie", replie); S.el.classList.toggle("barriere", ba); document.body.classList.toggle("ma-replie", replie);
     if (ba) cadrerBarriere(); else S.svg.setAttribute("viewBox", sc.cadre.join(" "));
+    if (en3d) ouvrir3d(pc);
   }
 
   function maj(E) {
@@ -1484,6 +1515,7 @@
     }
     const pc = S.L[S.i], e = (E.pieces || {})[pc.id] || {}, c = carte(pc.ref), et = $("ma-etat");
     const dit = pc.type === "barriere" ? majBarriere(pc, e, E) : SCENES[pc.type].maj(S.svg, pc, e, E);
+    if (S.trois) S.trois.maj(e, E);
     if (et) { if (et.textContent !== dit.txt) et.textContent = dit.txt; et.classList.toggle("ko", !!dit.ko); }
     const ag = S.el.querySelector('[data-ma="agir"]');
     if (ag) { const b = c && c.querySelector(`button[data-e="${ag.dataset.quoi}"]`); if (b) { if (pc.type !== "barriere" && ag.textContent !== b.textContent) ag.textContent = b.textContent; ag.disabled = b.disabled; } }
@@ -1493,7 +1525,7 @@
   /* à droite de la feuille si le schéma y reste au moins aussi grand qu'avec la machine en bas (on compare les deux cadrages),
      sinon en bas ; et toujours en bas quand la vue est réduite */
   function disposer() {
-    const vue = $("sc-vue"); if (!S || !vue) return false;
+    const vue = $("sc-vue"); if (!S || !vue || S.grand) return false;
     const W = vue.clientWidth, H = vue.clientHeight, w = S.L.length ? Math.round(Math.min(600, Math.max(420, W * 0.34))) : Math.round(Math.min(460, Math.max(340, W * 0.3)));   // un tiers de la feuille (l'armoire seule : un peu moins)
     const b = M.bornesDe(S.schema), ls = (b[2] - b[0]) * 10 + 110, hs = (b[3] - b[1]) * 10 + 80;
     const zc = Math.min((W - w - 20) / ls, (H - 36) / hs), zb = Math.min(W / ls, (H - 310) / (hs * 0.85));
@@ -1509,7 +1541,7 @@
     const vue = $("sc-vue"); if (vue) vue.style.setProperty("--ma-h", S.el.offsetHeight + "px");
     if (S.L.length && S.L[S.i].type === "barriere" && S.svg) cadrerBarriere();
   }
-  function plier(v) { replie = v; disposer(); monter(); maj(S.E); mesurer(); S.api.ajuster(); }
+  function plier(v) { if (S.grand) { S.grand = false; S.el.classList.remove("grand"); document.body.classList.remove("ma-grand"); } replie = v; disposer(); monter(); maj(S.E); mesurer(); S.api.ajuster(); }
   // un outil de mesure sur un petit écran : la machine cachait la feuille où poser les pointes ; elle se réduit, et revient avec « Choisir »
   function pourMesurer(oui) {
     const vue = $("sc-vue"); if (!S || !vue || S.el.classList.contains("cote")) return;
@@ -1536,6 +1568,9 @@
       const b = ev.target.closest("[data-ma]"); if (!b || !S) return;
       const q = b.dataset.ma, pc = S.L[S.i] || null;
       if (q === "plier") { autoPlie = false; plier(!replie); const p = S.el.querySelector('[data-ma="plier"]'); if (p) p.focus(); }
+      else if (q === "vue3d") { veut3d = !(veut3d && etat3d === "oui" && S.trois); try { localStorage.setItem("schemas:vue3d", veut3d ? "1" : "0"); } catch (e) { /* stockage indisponible */ } if (S.grand) agrandir(false); remonter(); const p = S.el.querySelector('[data-ma="vue3d"]'); if (p) p.focus({ preventScroll: true }); }
+      else if (q === "grand") agrandir(!S.grand);
+      else if (q === "oeil") { if (S.trois) S.trois.oeil(b.dataset.k); }
       else if (q === "onglet") { S.i = Math.max(0, Math.min(S.L.length - 1, +b.dataset.k || 0)); monter(); maj(S.E); mesurer(); }
       else if (q === "basculer") S.api.action(b.dataset.ref, "basculer");
       else if (q === "poignee") { const a = (S.E.appareils || {})[b.dataset.ref] || {}; S.api.action(b.dataset.ref, a.ferme ? "ouvrir" : "fermer"); }
@@ -1594,8 +1629,8 @@
     if (!S) return;
     if (S.ro) S.ro.disconnect();
     for (const k of Object.keys(S.tard)) clearTimeout(S.tard[k]);
-    S.el.remove(); S = null; if (autoPlie) autoPlie = replie = false;
-    document.body.classList.remove("machine", "ma-replie", "ma-cote", "ma-seule");
+    fermer3d(); S.el.remove(); S = null; if (autoPlie) autoPlie = replie = false;
+    document.body.classList.remove("machine", "ma-replie", "ma-cote", "ma-seule", "ma-grand");
     const vue = $("sc-vue"); if (vue) { vue.style.removeProperty("--ma-h"); vue.style.removeProperty("--ma-w"); }
   }
 

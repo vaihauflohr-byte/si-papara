@@ -1,7 +1,7 @@
 /* =====================================================================
    SI Papara — Usine 3D : le moteur d'image (27 décembre 2026)
    WebGL 1, sans bibliothèque : PC, tablette, téléphone, et hors ligne.
-     G3.Forme         construit une forme : boîtes aux arêtes arrondies, cylindres, prismes, bandes de tapis
+     G3.Forme         construit une forme : boîtes aux arêtes arrondies, cylindres, prismes, boules, tuyaux, bandes de tapis
      new G3.Vue(cv)   dessine des nœuds { g: forme, m: matrice, t: teinte, e: lumière, a: opacité, d: défilement du tapis… }
                       avec un soleil et ses ombres ; baisse la finesse toute seule si l'appareil est lent
      new G3.Camera()  tourner, glisser, zoomer (souris, doigts, clavier) ; donne le rayon sous le pointeur
@@ -104,6 +104,24 @@ class Forme {
       this.tri(q(a, -l), q(b, -l), q(b, l), na, nb, nb, col, 0.12, a[4], b[4], b[4]); this.tri(q(a, -l), q(b, l), q(a, l), na, nb, na, col, 0.12, a[4], b[4], a[4]); }
     return this;
   }
+  // une boule
+  boule(x, y, z, r, couleur, o) {
+    o = o || {}; const col = lin(couleur), m = o.m || 0, n = o.n || 14, k = Math.round(n / 2), N = (i, j) => { const a = (2 * PI * i) / n, b = (PI * j) / k; return [Math.cos(a) * Math.sin(b), Math.cos(b), Math.sin(a) * Math.sin(b)]; }, P = (q) => [x + r * q[0], y + r * q[1], z + r * q[2]];
+    for (let j = 0; j < k; j++) for (let i = 0; i < n; i++) { const a = N(i, j), b = N(i + 1, j), c = N(i + 1, j + 1), d = N(i, j + 1); if (j) this.tri(P(a), P(b), P(c), a, b, c, col, m); if (j < k - 1) this.tri(P(a), P(c), P(d), a, c, d, col, m); }
+    return this;
+  }
+  // un tuyau rond qui passe par des points, coudes compris ; l'abscisse le long du tuyau sert au genre "flux" (l'eau qui avance)
+  tuyau(pts, r, couleur, o) {
+    o = o || {}; const col = lin(couleur), m = o.m || 0, n = o.n || 12; let u = o.u || 0;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const a = pts[i], b = pts[i + 1], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d); if (L < 1e-6) continue; d.forEach((v, k) => (d[k] = v / L));
+      const t = Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], e = [d[1] * t[2] - d[2] * t[1], d[2] * t[0] - d[0] * t[2], d[0] * t[1] - d[1] * t[0]], le = Math.hypot(...e); e.forEach((v, k) => (e[k] = v / le)); const f = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]];
+      const N = (k) => { const w = (2 * PI * k) / n, c = Math.cos(w), s = Math.sin(w); return [0, 1, 2].map((q) => e[q] * c + f[q] * s); }, P = (q, g) => [0, 1, 2].map((k) => q[k] + g[k] * r);
+      for (let k = 0; k < n; k++) { const g = N(k), h = N(k + 1); this.tri(P(a, g), P(a, h), P(b, h), g, h, h, col, m, u, u, u + L); this.tri(P(a, g), P(b, h), P(b, g), g, h, g, col, m, u, u + L, u + L); }
+      if (i + 2 < pts.length || o.bout) this.boule(b[0], b[1], b[2], r * 1.004, couleur, { m, n }); if (!i && o.bout) this.boule(a[0], a[1], a[2], r * 1.004, couleur, { m, n }); u += L;
+    }
+    return this;
+  }
   // un segment, pour les tracés (dessinés avec genre: "lignes")
   trait(a, b, couleur) { const c = lin(couleur), n = [0, 1, 0]; this.s(a, n, c, 0, 0); this.s(b, n, c, 0, 0); return this; }
   // ajouter une autre forme, déplacée et tournée d'un nombre quelconque de radians
@@ -130,11 +148,13 @@ for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec2 k=o+vec2(float(i),float(j))*u_
 float ha(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float br(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ha(i),ha(i+vec2(1.,0.)),f.x),mix(ha(i+vec2(0.,1.)),ha(i+vec2(1.,1.)),f.x),f.y);}
 void main(){vec3 c=mix(v_c,u_t.rgb,u_t.a),n=normalize(v_n),v=u_o-v_w;float L=length(v),m=v_u.x;v/=L;
-if(u_g>2.5){gl_FragColor=vec4(pow(c,vec3(.4545)),u_a);return;}
-if(u_g>1.5){float w=br(v_w.xz*1.3)*.5+br(v_w.xz*7.)*.3+br(v_w.xz*31.)*.2;c*=.93+.14*w;vec2 g=abs(fract(v_w.xz/3.+.5)-.5)*3.;float t=min(g.x,g.y);c*=1.-.22*(1.-smoothstep(.004+L*.0006,.012+L*.0016,t))*(1.-smoothstep(9.,24.,L));m=.16;}
+if(u_g>2.5&&u_g<3.5){gl_FragColor=vec4(pow(c,vec3(.4545)),u_a);return;}
+if(u_g>4.5){m=.95;if(n.y>.5)n=normalize(n+vec3(br(v_w.xz*24.+u_d)-.5,0.,br(v_w.zx*21.-u_d)-.5)*.16);}
+else if(u_g>3.5){float s=abs(fract((v_u.y-u_d)/.2)-.5);c=mix(c,vec3(.07,.36,.92),smoothstep(.20,.27,s));}
+else if(u_g>1.5){float w=br(v_w.xz*1.3)*.5+br(v_w.xz*7.)*.3+br(v_w.xz*31.)*.2;c*=.93+.14*w;vec2 g=abs(fract(v_w.xz/3.+.5)-.5)*3.;float t=min(g.x,g.y);c*=1.-.22*step(u_d,.5)*(1.-smoothstep(.004+L*.0006,.012+L*.0016,t))*(1.-smoothstep(9.,24.,L));m=.16*step(u_d,.5);}
 else if(u_g>.5){float s=abs(fract((v_u.y-u_d)/.5)-.5);c=mix(c*(.92+.16*ha(floor(vec2(v_u.y-u_d,v_w.y+v_w.z*.3)*90.))),c*3.2+.03,smoothstep(.462,.476,s));}
 float nl=max(dot(n,u_so),0.),o=ombre(nl);vec3 h=normalize(v+u_so);float nv=max(dot(n,v),0.),fr=pow(1.-nv,4.);
-vec3 ci=vec3(.60,.66,.76),so=vec3(.40,.37,.34);float y=n.y*.5+.5,co=.80+.20*smoothstep(0.,.5,v_w.y);if(u_g>1.5)co=1.;
+vec3 ci=vec3(.60,.66,.76),so=vec3(.40,.37,.34);float y=n.y*.5+.5,co=.80+.20*smoothstep(0.,.5,v_w.y);if(u_g>1.5&&u_g<2.5)co=1.;
 vec3 am=mix(so,ci,y)*co*u_j,ec=vec3(1.,.955,.87)*1.95*nl*o*u_j;vec3 r=reflect(-v,n);vec3 en=mix(so*.9,ci*1.25,smoothstep(-.25,.45,r.y))*u_j;
 float bl=mix(10.,120.,m);float sp=pow(max(dot(n,h),0.),bl)*mix(.05,1.6,m)*step(.001,nl)*o;
 vec3 k=c*(am*.50+ec*.60)*(1.-m*.35)+en*mix(.03,.55,m)*(mix(vec3(1.),c*2.,m)*.6+fr*.6)*(m*.8+.2*fr)+sp*u_j;
@@ -149,7 +169,8 @@ precision mediump float;
 varying float v_z;void main(){vec4 e=fract(v_z*vec4(1.,255.,65025.,16581375.));gl_FragColor=e-e.yzww*vec4(1./255.,1./255.,1./255.,0.);}`;
 
 /* ---------- la vue ---------- */
-const GENRES = { tapis: 1, sol: 2, uni: 3, lignes: 3 }, BLANC = [1, 1, 1, 0];
+// sol : un carrelage d'atelier (d : 1 = sans joints, pour l'herbe ou le bitume) ; flux : un tuyau où l'eau avance de d ; eau : un dessus qui frémit
+const GENRES = { tapis: 1, sol: 2, uni: 3, lignes: 3, flux: 4, eau: 5 }, SANS = { sol: 1, uni: 1, lignes: 1 }, BLANC = [1, 1, 1, 0];
 class Vue {
   constructor(cv, o) {
     this.cv = cv; this.o = o || {}; this.N = []; this.G = []; this.ratio = Math.min(window.devicePixelRatio || 1, this.o.ratio || 2); this.ombres = true; this.grain = this.o.grain || 2048; this.perdu = false; this.dt = []; this.niveau = 0;
@@ -181,7 +202,7 @@ class Vue {
     this.G.push(g); return g;
   }
   jeter(g) { const i = this.G.indexOf(g); if (i >= 0) this.G.splice(i, 1); if (g.b && this.gl) this.gl.deleteBuffer(g.b); g.b = null; }
-  // o : { t: [r, v, b, dose] teinte, e: lumière propre, a: opacité, genre: "tapis" | "sol" | "uni" | "lignes", ombre: false, x: surbrillance }
+  // o : { t: [r, v, b, dose] teinte, e: lumière propre, a: opacité, genre: "tapis" | "sol" | "uni" | "lignes" | "flux" | "eau", ombre: false, x: surbrillance }
   noeud(g, o) { const n = Object.assign({ g, m: M4.id(), t: BLANC, e: 0, a: 1, d: 0, genre: "", ombre: true, vis: true, x: 0 }, o || {}); this.N.push(n); return n; }
   retirer(n) { const i = this.N.indexOf(n); if (i >= 0) this.N.splice(i, 1); }
   vider() { this.N = []; this.G.slice().forEach((g) => this.jeter(g)); }
@@ -198,7 +219,7 @@ class Vue {
     const lu = M4.mul(M4.ortho(R, 0.9 * R, 3.1 * R), M4.vers([c[0] + s[0] * 2 * R, c[1] + s[1] * 2 * R, c[2] + s[2] * 2 * R], c)); let der = null;
     if (this.ombres) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.K.f); gl.viewport(0, 0, this.grain, this.grain); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.useProgram(this.PO.p); gl.uniformMatrix4fv(this.PO.l, false, lu);
-      gl.enableVertexAttribArray(this.PO.at.p); gl.disable(gl.BLEND); gl.cullFace(gl.FRONT); for (const n of L) { if (!n.ombre || n.a < 1 || GENRES[n.genre] > 1) continue; if (n.g !== der) this.lier(n.g, this.PO.at, false); der = n.g; gl.uniformMatrix4fv(this.PO.m, false, n.m); gl.drawArrays(gl.TRIANGLES, 0, n.g.n); }
+      gl.enableVertexAttribArray(this.PO.at.p); gl.disable(gl.BLEND); gl.cullFace(gl.FRONT); for (const n of L) { if (!n.ombre || n.a < 1 || SANS[n.genre]) continue; if (n.g !== der) this.lier(n.g, this.PO.at, false); der = n.g; gl.uniformMatrix4fv(this.PO.m, false, n.m); gl.drawArrays(gl.TRIANGLES, 0, n.g.n); }
       gl.cullFace(gl.BACK); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
     const P = this.P, f = this.fond; gl.viewport(0, 0, this.cv.width, this.cv.height); gl.clearColor(...f.map((x) => Math.pow(x, 0.4545)), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.useProgram(P.p);

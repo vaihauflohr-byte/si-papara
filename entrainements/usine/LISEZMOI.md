@@ -29,7 +29,7 @@ Modules envoyés : `usine-tri1` à `usine-tri5`, `usine-panne-tri-<élément>-<n
 
 | Fichier | Rôle |
 |---|---|
-| `image3d.js` | le moteur d'image (WebGL 1) : formes, soleil et ombres, caméra, rayon sous le doigt. Baisse la finesse tout seul sur un appareil lent |
+| `image3d.js` | le moteur d'image (WebGL 1) : formes, soleil et ombres, caméra, rayon sous le doigt. Baisse la finesse tout seul sur un appareil lent. Il sert aussi aux machines en 3D de Schéma simu (`../schemas/machine3d.js`) |
 | `monde.js` | la machine : catalogue des pièces (`U.PIECES`), physique des colis, entrées et sorties, pannes. Un pas = 1/60 s, toujours le même résultat pour la même graine |
 | `formes.js` | l'allure des pièces en 3D |
 | `scenes.js` | les scènes, leurs missions, le contrôle de chaque mission, le programme du constructeur, la liste des pannes |
