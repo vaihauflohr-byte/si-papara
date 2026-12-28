@@ -1193,16 +1193,17 @@
     const NOM_PO = { chariot: "Le chariot", cuve: "La cuve", tapis: "Le tapis", tri: "Le tapis de tri", barriere: "La barrière", montecharge: "Le monte-charge", station: "La station de pompage", surpresseur: "Le surpresseur", four: "Le four", chaudiere: "La chaudière", injection: "L'injection de produit", silo: "Le silo à drêche", spbe: "La station de pompage", salle: "Le Ciné 3S", harmotris: "Le banc Harmotris" };
     // barrière : la lisse va de 0 (fermée) à 1 (levée) en « duree » secondes. Les voitures roulent sur une voie (x : de −1 à 1,6 ;
     // la lisse en 0 ; x est l'avant de la voiture, longue de 0,4). Une voiture attend au pied de la lisse (avant en −0,06) tant que
-    // la lisse n'est pas levée à 90 % ; une fois engagée, elle passe. Sous la lisse (de −0,02 à 0,02), elle l'empêche de descendre
+    // la lisse n'est pas levée à 90 %, plus le temps de voir le feu vert (0,8 s) ; une fois engagée, elle passe. Sous la lisse (de −0,02 à 0,02), elle l'empêche de descendre
     // plus bas que 60 % (son toit) : c'est un choc. Boucle amont de −0,6 à −0,1, boucle aval de 0,04 à 0,54 : une boucle voit une
     // voiture dès qu'un bout de la voiture est au-dessus.
     const VOIE = { long: 0.4, ecart: 0.1, vit: 0.25 / 1000, arret: -0.06, passe: 0.9, sous: 0.02, garde: 0.6, amont: [-0.6, -0.1], aval: [0.04, 0.54], entree: -1, sortie: 1.66 };
+    const REAC_V = 800;   // le conducteur arrêté au pied de la lisse démarre 0,8 s après qu'elle est levée (v.part : l'instant où il part)
     const BORDS_VOIE = [-0.6, -0.1, -0.06, -0.02, 0.02, 0.04, 0.54, 1.66];
     const surZone = (s, a, b) => s.voitures.some((v) => v.x > a + 1e-9 && v.x - VOIE.long < b - 1e-9);
     function limiteVoiture(s, k) {   // jusqu'où la voiture k peut avancer maintenant
       const v = s.voitures[k];
       let L = Infinity;
-      if (v.x <= VOIE.arret + 1e-9 && s.pos < VOIE.passe) L = VOIE.arret;   // elle attend que la lisse se lève
+      if (v.x <= VOIE.arret + 1e-9 && (s.pos < VOIE.passe || t < (v.part || 0) - 1e-6)) L = VOIE.arret;   // elle attend que la lisse se lève
       if (k > 0) L = Math.min(L, s.voitures[k - 1].x - VOIE.long - VOIE.ecart);
       return L;
     }
@@ -1570,6 +1571,7 @@
             p = VOIE.garde; if (s.vit < 0) s.vit = 0; s.surVoiture = vt < -1e-12;
           }
           s.pos = p;
+          for (const v of s.voitures) if (Math.abs(v.x - VOIE.arret) < 1e-9) { if (p < VOIE.passe) v.part = Infinity; else if (v.part === Infinity) v.part = t + dt + REAC_V; }
           const pousse = p <= 1e-9 && vt < -1e-12 ? -1 : p >= 1 - 1e-9 && vt > 1e-12 ? 1 : 0;
           if (pousse && !s.butee) { s.butees++; log("alerte", `La lisse de la barrière ${s.ref} arrive en butée ${pousse > 0 ? "en haut" : "en bas"} et ${s.mot.ref} force : il est bloqué et chauffe.`, { refs: [s.ref, s.mot.ref] }); }
           s.butee = pousse;
@@ -1962,6 +1964,7 @@
         if (vm >= 1e-12) { let d = Infinity; for (const y of SEUILS_BA) { const dd = Math.abs(y - s.pos); if (dd > 1e-7) d = Math.min(d, dd); } if (d < Infinity) te = t + Math.max(d / vm, 0.5); }
       }
       s.voitures.forEach((v, k) => {   // les voitures qui roulent : le prochain bord de zone (avant ou arrière), ou là où elles s'arrêtent
+        if (v.part > t + 1e-6 && v.part < Infinity) te = Math.min(te, v.part);   // le conducteur va démarrer
         const L = limiteVoiture(s, k); if (v.x >= L - 1e-9) return;
         let d = L - v.x;
         for (const b of BORDS_VOIE) { const d1 = b - v.x, d2 = b - (v.x - VOIE.long); if (d1 > 1e-7) d = Math.min(d, d1); if (d2 > 1e-7) d = Math.min(d, d2); }

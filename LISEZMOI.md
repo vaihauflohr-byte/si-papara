@@ -1653,3 +1653,11 @@ Demande : « Est-ce que tu peux améliorer l'atelier ? t'inspirer de Factory I/O
 - **Dans l'espace prof** : onglet « Schéma simu » des BTS, tableau « Usine 3D ».
 - Dans le dossier hors ligne aussi. Mode d'emploi, fichiers, comment ajouter une pièce ou une mission : `entrainements/usine/LISEZMOI.md`. Contrôle : `node outils/essais/usine.js`.
 - Au passage : sur tablette, trois tuiles illustrées ne laissent plus un trou à droite.
+
+**Schéma simu : tes machines du labo en vraie 3D (27 décembre 2026)**
+
+- La barrière, le monte-charge (celui du labo et l'exercice), le silo à drêche et les deux stations de pompage se montrent maintenant en 3D pendant la simulation, à côté du schéma : on tourne autour, on s'approche, on touche la borne du badge, les boutons d'étage, les vannes ou la remorque.
+- **« En grand »** : la machine et son armoire sur toute la feuille, le schéma derrière. Pour le vidéoprojecteur, ou pour conduire la machine.
+- « Dessin » remet la vue d'avant. Un ordinateur sans 3D la garde tout seul.
+- La voiture de la barrière attend de voir le feu vert avant de démarrer.
+- Détail : dernière partie de `entrainements/schemas/LISEZMOI.md`. Contrôle : `python3 outils/essais/machines3d.py`.

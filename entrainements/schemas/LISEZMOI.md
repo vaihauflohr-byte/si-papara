@@ -1379,6 +1379,7 @@ rouleaux, magasin, cellule, bacs, volet), pas des symboles.
 | `implantation.js` | **l'armoire finale** (4 décembre, sans la page, testé en Node) : `elements`, `bornes`, `porteDe`, `essayer`, `implanter(schéma, résultat d'armoire.js, hyp)` → rangées, bornier, goulottes, porte, enveloppe, hauteurs ; dessins `svgPorte`, `svgInterieur`, `svgPlan`, `svgRelief` ; `materiel`, `etiquettes` |
 | `armoire.js` | **dimensionner l'armoire selon les normes** (4 décembre, sans la page, testé en Node) : tableaux (In des moteurs, GV2ME/GV3P, LRD et leur aM, LC1D et leurs bobines, aM, gG, EN 60204-1 tableaux 1, 5, 6 et D.1, puissances instantanées Legrand, enveloppes IEC TR 60890), `valider(hyp)`, `graphe` et `chaine` (du réseau aux récepteurs, d'après la netlist), `departs`, `analyser(schéma, netlist, hyp)` → sections, lignes ✓ ✗ ⚠ ℹ, réglages, références, enveloppe, thermique ; `appliquer`, `html`, `lignes` (dossier), `texte` (copie, CSV) |
 | `machine.js` | la **machine en grand et son armoire** pendant la simulation : la partie opérative redessinée en relief (barrière, chariot, cuve, tapis, tri, monte-charge, station ; depuis le 2 décembre four, surpresseur, chaudière, injection, silo, station du labo, salle de spectacle, banc Harmotris : `SCENES[type] = { cadre, dessin(pc), maj(g, pc, e) }`, ce qu'on clique porte `data-ma="po"`) et l'**armoire** remplie avec ce que le schéma contient (porte, poignée, rails, bornier ; le tableau électrique dans l'habitat) ; `demarrer(schema, E, api)` rend `true` (une machine), `"armoire"` ou `"tableau"` (seuls) ou `false` (rien à montrer) |
+| `machine3d.js` | les machines **en vraie 3D** (barrière, monte-charge, silo, stations de pompage), à la place du dessin de `machine.js` ; chargé seulement quand on simule une de ces machines, avec `../usine/image3d.js` (voir la dernière partie) |
 | `chrono.js` | le **chronogramme** : les lignes d'après le schéma (`construire`), l'enregistrement des changements (`echantillon`, 10 min gardées), le tracé SVG, l'image PNG |
 | `editeur.js` | l'**éditeur** : dessin de la feuille, souris et doigt, clavier, historique, sauvegarde, panneau, simulation à l'écran, défis, fichiers, aide (dont « Le PID en images ») |
 
@@ -2392,3 +2393,16 @@ L'atelier multiphysique a la même protection (`proteger` dans `multi/editeur.js
 - **Imprimer** : Ctrl + P imprime la feuille ouverte (`beforeprint` dans `editeur.js`). `svgFeuille(L)` rend le dessin tout de suite, `svgExport` y ajoute les polices.
 - Un fichier qui n'est pas un schéma, ou abîmé, reçoit une phrase claire.
 - Contrôle : `node outils/essais/schemas-liens.js` (tous les réglages de tous les symboles, aller et retour par un lien ; chaque exemple donné comme schéma à compléter).
+
+## Les machines du labo en vraie 3D (27 décembre 2026)
+
+Demande d'Olivier, avec Usine 3D (« s'inspirer de Factory I/O ») : « Mes machines en 3D : barrière, monte-charge, silo, station de pompage, les mêmes, en vraie 3D ».
+
+- `machine3d.js` : un modèle par machine (`MODELES` : `barriere`, `montecharge`, `silo`, `spbe`, `station`), bâti sur le moteur d'image d'Usine 3D (`../usine/image3d.js`). Les places viennent du dessin de `machine.js`, donc des vraies machines du labo.
+- **Rien n'est calculé en 3D.** `maj(e, E)` lit l'état de la simulation, comme le dessin. Le dessin reste derrière, caché : il écrit la phrase d'état, il reçoit les clics (`clic(sélecteur)`), et il reprend la place si le navigateur n'a pas la 3D, ou d'un bouton (« Dessin » ; le choix est gardé dans `schemas:vue3d`).
+- Ce qu'on touche en 3D : la borne du badge, les boutons d'étage, la porte de la machinerie et le volant, la remorque, les vannes V1 à V3.
+- **En grand** (`agrandir` dans `machine.js`) : la machine et son armoire prennent toute la feuille, tout l'écran sur un téléphone. Échap pour revenir.
+- Étiquettes (`etq`) : à côté de ce qu'elles nomment, reliées par un trait ; elles se poussent pour ne pas se couvrir. `n: 2` : seulement quand l'image fait 640 pixels de large.
+- Une machine de plus en 3D : un modèle dans `MODELES`, son type dans `EN3D` (`machine.js`). Une étiquette à pastille (`pt: 1`) porte le repère du schéma, pour que le contrôle la compare au dessin.
+- **Le conducteur** (`moteur.js`, `REAC_V`) : une voiture arrêtée au pied de la lisse démarre 0,8 s après qu'elle est levée. Avant, elle partait dès 90 %, et le feu vert ne durait que deux dixièmes de seconde.
+- Contrôle : `python3 outils/essais/machines3d.py` (chaque chose à toucher, puis soixante commandes au hasard par machine : capteurs, portes, vannes, pompes et lampes comparés au dessin).
