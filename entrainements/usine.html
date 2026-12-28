@@ -43,6 +43,7 @@
     <canvas id="us-cv" tabindex="0" aria-label="La machine en 3D. Glisse pour tourner autour, deux doigts ou la molette pour zoomer. Au clavier : les flèches tournent, plus et moins zooment."></canvas>
     <div class="us-etq" id="us-etq" aria-hidden="true"></div>
     <div class="us-api" id="us-api" role="status"></div>
+    <div class="us-outils" id="us-outils" role="group" aria-label="La pièce choisie" hidden><button type="button" data-o="tourner" title="Tourner (R)" aria-label="Tourner"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 11-2.500-5.400"/><path d="M17 2.500v4.500h-4.500"/></svg></button><button type="button" data-o="copier" title="Copier" aria-label="Copier"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="1.500"/><path d="M5 15V6a1.500 1.500 0 011.500-1.500H15"/></svg></button><button type="button" data-o="supprimer" title="Supprimer (Suppr)" aria-label="Supprimer"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.500h4V7M7 7l1 13h8l1-13"/></svg></button></div>
     <div class="us-dit" id="us-dit" hidden role="status"></div>
     <div class="us-oeil" role="group" aria-label="Point de vue"><button type="button" data-oeil="3d">3D</button><button type="button" data-oeil="haut">Dessus</button><button type="button" data-oeil="face">Face</button><button type="button" data-oeil="plus" aria-label="Zoomer">+</button><button type="button" data-oeil="moins" aria-label="Dézoomer">−</button></div>
     <div class="us-pup" id="us-pup" role="group" aria-label="Le pupitre de la machine"></div>
@@ -73,6 +74,8 @@
 <script src="usine/scenes.js"></script>
 <script src="usine/usine.js"></script>
 <script src="usine/missions.js"></script>
+<script src="usine/pannes.js"></script>
+<script src="usine/construire.js"></script>
 <script src="usine/depart.js"></script>
 </body>
 </html>

@@ -16,7 +16,7 @@ const lire = (U.suiviM = (id) => ((U.memoire().missions || {})[id] || {})), rang
 const enJeu = (S) => Math.max(10, 20 - 2 * (S.ess || 0) - (S.ind ? 3 : 0));
 
 U.choisirMission = (id, o) => {
-  const R = U.mission(id); if (!R) return false; if (E.essai) U.finirEssai(null); const meme = E.scene === R.s && E.mode === "mission"; E.mi = R; E.verdict = null; E.mode = "mission"; if (U.quitterMode) U.quitterMode(); E.run = false; E.pause = false;
+  const R = U.mission(id); if (!R) return false; if (E.essai) U.finirEssai(null); const meme = E.scene === R.s && E.mode === "mission"; E.mi = R; E.verdict = null; if (U.quitterMode) U.quitterMode(); E.mode = "mission"; E.run = false; E.pause = false;
   if (!meme || (o && o.neuf)) U.ouvrir({ scene: R.s, flux: R.m.flux(U.commande(U.qui())) }); else U.monter(R.m.flux(E.v)); const d = U.memoire(); d.derniere = id; U.memoriser(d); U.onglet("mission"); vue(); U.barre(); return true;
 };
 

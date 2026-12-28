@@ -86,6 +86,26 @@ U.SCENES = [{
     { id: "dep", t: "depart", x: 0, z: 3, r: 1, p: { attend: v.cote } }, { id: "ded", t: "depart", x: 3, z: 0, r: 0, p: { attend: v.autre } },
     { id: "col", t: "colonne", x: -1.25, z: 2.25, r: 0, n: { v: "H1", o: "H2", r: "H3" } }, { id: "arm", t: "armoire", x: -2.5, z: -1.75, r: 0 }
   ] }),
+  /* La machine du constructeur, pour chercher une panne : le bon fonctionnement, écrit ici en clair (ce n'est pas un programme d'automate).
+     rend { demarrer, scan(entrées), etape(), memo() } ; etapes : ce que l'afficheur de la machine dit de chaque étape. */
+  etapes: (v) => ["La ligne est arrêtée : elle attend S1.", `Les tapis tournent : elle attend un ${v.cote} colis devant B3.`, "KM1 est arrêté, YV1 = 1 : elle attend V1_SORTI.", "KM1 est arrêté, YV1 = 0 : elle attend V1_RENTRE."],
+  memo: (v) => `Un ${v.cote} colis est passé devant B1 et B2 : il sera poussé (H2 allumée).`,
+  pilote: (v, m) => {
+    const A = {}; for (const b of m.ES) A[b.nom] = +b.adr.split(".")[1]; let e = 0, memo = false;
+    return { demarrer() { e = 0; memo = false; }, etape: () => e, memo: () => memo, scan(E) {
+      const i = (n) => !!E[A[n]], Q = new Array(U.NS).fill(false); if (!i("S2") || !i("AU")) e = 0; else if (e === 0 && i("S1")) e = 1;
+      if (i("B1") && i("B2") === (v.cote === "grand")) memo = true; if (e === 1 && memo && i("B3")) { e = 2; memo = false; } if (e === 2 && i("V1_SORTI")) e = 3; if (e === 3 && i("V1_RENTRE")) e = 1;
+      Q[A.KM1] = e === 1 && i("V1_RENTRE"); Q[A.KM2] = Q[A.KM3] = Q[A.H1] = e > 0; Q[A.YV1] = e === 2; Q[A.H2] = memo && e > 0; return { Q, aq: 0 };
+    } };
+  },
+  fluxPannes: { esp: [2.2, 2.7] },
+  // ce que dit l'opérateur
+  symptomes: { rien: "J'appuie sur Départ, et rien ne se passe.", entree: "Le tapis d'entrée ne démarre pas. Les deux autres tournent.", droit: "Le tapis tout droit ne tourne pas : les colis s'entassent.", face: "Le tapis en face du poussoir ne tourne pas.",
+    pas_pousse: (v) => `Les ${PL[v.cote]} colis ne partent plus en ${QUAI[v.cote]} : ils s'en vont avec les ${PL[v.autre]}.`, pousse_tout: (v) => `Le poussoir envoie tous les colis en ${QUAI[v.cote]}, même les ${PL[v.autre]}.`, reste_sorti: "Le poussoir sort au premier colis à pousser, et il ne rentre plus.",
+    bloque: "La ligne s'arrête dès qu'un colis à pousser arrive devant le poussoir, et elle ne repart plus.", tapis_lent: "Sur un des tapis, les colis avancent au ralenti.", cadence: "On fait moins de colis que d'habitude : la ligne s'arrête trop longtemps à chaque poussée.", lampe: "La machine marche, mais la lampe verte reste éteinte.",
+    arret: "J'appuie sur Arrêt, et la ligne continue.", repart: "J'appuie sur Arrêt : la ligne s'arrête, puis elle repart toute seule.", urgence: "J'appuie sur l'arrêt d'urgence, et la ligne continue !" },
+  /* PANNES : les pannes qui se voient, et leur symptôme, selon la commande. Liste FABRIQUÉE par l'essai (node outils/essais/usine.js --pannes), qui la vérifie aussi. */
+  pannes: { grand: "S1 fil rien|S1 colle repart|S2 fil rien|S2 colle arret|AU fil rien|AU colle urgence|B1 fil pas_pousse|B1 mort pas_pousse|B2 fil pas_pousse|B2 mort pas_pousse|B2 colle pousse_tout|B3 fil pas_pousse|B3 mort pas_pousse|V1_RENTRE fil entree|V1_RENTRE mort entree|V1_SORTI fil reste_sorti|V1_SORTI mort reste_sorti|V1_SORTI colle pas_pousse|KM1 fil entree|KM1 bloque entree|KM1 lent tapis_lent|KM2 fil droit|KM2 bloque droit|KM2 lent tapis_lent|KM3 fil face|KM3 bloque face|KM3 lent tapis_lent|YV1 fil bloque|YV1 bloque bloque|YV1 lent cadence|H1 fil lampe", petit: "S1 fil rien|S1 colle repart|S2 fil rien|S2 colle arret|AU fil rien|AU colle urgence|B1 fil pas_pousse|B1 mort pas_pousse|B1 colle pousse_tout|B2 fil pousse_tout|B2 mort pousse_tout|B2 colle pas_pousse|B3 fil pas_pousse|B3 mort pas_pousse|B3 colle bloque|V1_RENTRE fil entree|V1_RENTRE mort entree|V1_SORTI fil reste_sorti|V1_SORTI mort reste_sorti|V1_SORTI colle pas_pousse|KM1 fil entree|KM1 bloque entree|KM1 lent tapis_lent|KM2 fil droit|KM2 bloque droit|KM2 lent tapis_lent|KM3 fil face|KM3 bloque face|KM3 lent tapis_lent|YV1 fil bloque|YV1 bloque bloque|YV1 lent cadence|H1 fil lampe" },
   // ce qui est écrit au-dessus des deux départs
   pancartes: (v) => [{ q: "dep", t: maj(QUAI[v.cote]), s: "les " + PL[v.cote] }, { q: "ded", t: maj(QUAI[v.autre]), s: "les " + PL[v.autre] }],
   missions: [

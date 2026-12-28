@@ -43,7 +43,7 @@ P.tapis = {
   par: [{ id: "L", nom: "Longueur", choix: [[1, "1 m"], [2, "2 m"], [3, "3 m"], [4, "4 m"], [5, "5 m"], [6, "6 m"]], d: 3 }, { id: "v", nom: "Vitesse", choix: [[0.3, "lente (0,3 m/s)"], [0.5, "normale (0,5 m/s)"], [0.8, "rapide (0,8 m/s)"]], d: 0.5 }, { id: "deux", nom: "Sens", choix: [[0, "un seul sens"], [1, "deux sens"]], d: 0 }],
   es: (q) => (q.p.deux ? [{ c: "av", s: "Q", pre: "KM", dit: "moteur du tapis, en avant" }, { c: "ar", s: "Q", pre: "KM", dit: "moteur du tapis, en arrière" }] : [{ c: "av", s: "Q", pre: "KM", dit: "moteur du tapis" }]),
   emprise: (p) => [0, p.L, -0.5, 0.5], etat: () => ({ v: 0, u: 0 }),
-  pas(q, dt) { const s = (q.out.av ? 1 : 0) - (q.p.deux && q.out.ar ? 1 : 0), but = s * q.p.v * (q.panne === "lent" ? 0.3 : q.panne === "bloque" ? 0 : 1); q.e.v += entre(but - q.e.v, -2.2 * dt, 2.2 * dt); if (Math.abs(q.e.v) < 1e-5) q.e.v = 0; q.e.u += q.e.v * dt; },
+  pas(q, dt) { const s = (q.out.av ? 1 : 0) - (q.p.deux && q.out.ar ? 1 : 0), but = s * q.p.v * (q.panne === "lent" ? 0.32 : q.panne === "bloque" ? 0 : 1); q.e.v += entre(but - q.e.v, -2.2 * dt, 2.2 * dt); if (Math.abs(q.e.v) < 1e-5) q.e.v = 0; q.e.u += q.e.v * dt; },
   surfaces: (q) => [Object.assign(U.rect(q, 0.02, q.p.L - 0.02, -LB, LB), { y: HT, q })],
   allure(q, s) { const d = U.dir(q, q.e.v, 0); s.vx = d[0]; s.vz = d[1]; },
   // les barrières latérales : ouvertes là où un autre tapis part ou arrive, et devant un poussoir
@@ -90,6 +90,23 @@ P.poussoir = {
   },
   murs: (q) => [Object.assign(U.rect(q, -0.40 + q.e.s - 0.30, -0.40 + q.e.s, -0.15, 0.15), { y0: HT + 0.02, y1: HT + 0.28, q, lame: U.dir(q, 1, 0) })], mobile: true
 };
+P.butee = {
+  nom: "Butée", cat: "Actionneurs", dit: "Une plaque qui barre le tapis. Commandée (1), elle se lève et laisse passer ; à 0, elle retombe et retient les colis.",
+  par: [], es: () => [{ c: "yv", s: "Q", pre: "YV", dit: "électrovanne de la butée (1 : elle se lève)" }, { c: "ha", s: "I", pre: "FC", dit: "butée levée" }], emprise: () => [-0.1, 0.1, -0.5, 0.5], surTapis: true, etat: () => ({ s: 0 }),
+  pas(q, dt, W) {                                                               // e.s : 0 baissée, 1 levée ; elle ne descend pas sur un colis
+    const k = q.panne === "lent" ? 0.2 : q.panne === "bloque" ? 0 : 1, dessous = W.colis.find((c) => { const [x, z] = U.loc(q, c.x, c.z); return Math.abs(z) < 0.5 && Math.abs(x) < 0.215 && c.y > 0.3; }), bas = dessous ? Math.min(1, (dessous.h + 0.03) / 0.6) : 0;
+    q.e.s = q.out.yv ? Math.min(1, q.e.s + 3 * k * dt) : Math.max(Math.min(q.e.s, bas), q.e.s - 3 * k * dt); q.in.ha = q.e.s > 0.98;
+  },
+  murs: (q) => (q.e.s > 0.9 ? [] : [Object.assign(U.rect(q, -0.012, 0.012, -LB, LB), { y0: HT + 0.6 * q.e.s, y1: HT + 0.6 * q.e.s + 0.3, q })]), mobile: true
+};
+P.toboggan = {
+  nom: "Toboggan", cat: "Transport", dit: "Les colis y glissent tout seuls jusqu'au chariot. Mets-le en face d'un poussoir ou au bout d'un tapis.",
+  par: [{ id: "attend", nom: "On y attend", choix: [["tout", "tous les colis"], ["petit", "les petits"], ["grand", "les grands"]], d: "tout" }], es: () => [], emprise: () => [0, 2, -0.5, 0.5], etat: () => ({ bons: 0, faux: 0, pile: 0 }),
+  surfaces: (q) => [Object.assign(U.rect(q, 0.02, 1.5, -LB, LB), { y: HT, q, pente: (x, z) => HT - Math.max(0, U.loc(q, x, z)[0] - 0.24) * 0.42 })],
+  allure(q, s) { const d = U.dir(q, 0.95, 0); s.vx = d[0]; s.vz = d[1]; },
+  murs: (q) => [-1, 1].map((c) => Object.assign(U.rect(q, 0.04, 1.9, c * 0.42 - 0.02, c * 0.42 + 0.02), { y0: 0.2, y1: HT + 0.13, q })),
+  pas(q, dt, W) { for (const c of W.colis.slice()) { const [x, z] = U.loc(q, c.x, c.z); if (Math.abs(z) < 0.45 && x > 1.36 && x < 1.9) { const ok = q.p.attend === "tout" || q.p.attend === c.k; q.e[ok ? "bons" : "faux"]++; W.enlever(c); W.dire("parti", { c, q, ok }); } } }
+};
 P.pupitre = {
   nom: "Pupitre", cat: "Commande", dit: "Départ, arrêt, acquittement et arrêt d'urgence.",
   par: [], es: () => [{ c: "S1", s: "I", pre: "S", dit: "bouton Départ (1 quand on appuie)" }, { c: "S2", s: "I", pre: "S", dit: "bouton Arrêt (0 quand on appuie)" }, { c: "S3", s: "I", pre: "S", dit: "bouton Acquittement (1 quand on appuie)" }, { c: "AU", s: "I", pre: "AU", dit: "arrêt d'urgence (0 quand il est enfoncé)" }],
@@ -107,7 +124,7 @@ P.armoire = { nom: "Armoire électrique", cat: "Commande", dit: "L'automate est 
 U.rives = (q, c, W) => {
   const T = []; const ouvrir = (u, l) => T.push([u - l, u + l]);
   for (const o of W.Q) {
-    if (o === q) continue; const pts = o.t === "tapis" ? [[0, 0], [o.p.L, 0]] : null;
+    if (o === q) continue; const pts = o.t === "tapis" ? [[0, 0], [o.p.L, 0]] : o.t === "toboggan" ? [[0, 0]] : null;
     if (pts) for (const [x, z] of pts) { const [X, Z] = U.tr(o, x, z), [u, w] = U.loc(q, X, Z); if (Math.abs(w - c * 0.5) < 0.12 && u > 0 && u < q.p.L && (o.r & 1) !== (q.r & 1)) ouvrir(u, 0.46); }
     if (o.t === "poussoir") { const [u, w] = U.loc(q, o.x, o.z), d = U.loc(q, ...U.tr(o, 1, 0)); if (Math.abs(w) < 0.12 && u > 0 && u < q.p.L && Math.abs(d[1] - w) > 0.5) ouvrir(u, d[1] - w > 0 === c > 0 ? 0.46 : 0.24); }
   }
@@ -150,13 +167,13 @@ class Monde {
   constructor(ligne, o) {
     o = o || {}; this.ligne = ligne; this.graine = o.graine == null ? 1 : o.graine; this.flux = Object.assign({ grands: 0.5 }, ligne.flux || {}, o.flux || {}); this.suivi = [];
     this.Q = ligne.pieces.map((q) => ({ id: q.id, t: q.t, x: q.x, z: q.z, r: q.r | 0, p: Object.assign(Object.fromEntries(P[q.t].par.map((k) => [k.id, k.d])), q.p), n: q.n || {}, a: q.a || {}, d: q.d || {}, K: P[q.t] }));
-    this.ES = U.adresser(this.Q); this.par = {}; for (const b of this.ES) this.par[b.nom] = b; this.pannes = {}; this.zero();
+    this.ES = U.adresser(this.Q); this.par = {}; for (const b of this.ES) this.par[b.nom] = b; this.pannes = {}; this.defauts = {}; this.zero();
   }
   zero() {                                                                     // tout remettre au départ, avec la même suite de colis
     this.t = 0; this.n = 0; this.colis = []; this.id = 0; this.r = U.alea(this.graine); this.sac = []; this.tombes = 0; this.partis = 0; this.Qs = [];
     for (const q of this.Q) { q.e = q.K.etat ? q.K.etat() : {}; q.in = {}; q.out = {}; q.panne = q.panne || ""; }
     this.S = this.Q.flatMap((q) => (q.K.surfaces ? q.K.surfaces(q) : [])); this.S.forEach((s) => { s.vx = s.vz = 0; }); this.fixes = this.Q.flatMap((q) => (q.K.murs && !q.K.mobile ? q.K.murs(q, this) : [])); this.mobiles = this.Q.filter((q) => q.K.murs && q.K.mobile);
-    this.sorties([]); for (const q of this.Q) { if (q.K.pas) q.K.pas(q, 1e-9, this); if (q.K.capte) q.K.capte(q, this); }
+    this.sorties([]); for (const q of this.Q) { if (q.K.pas) q.K.pas(q, 1e-9, this); if (q.K.capte) q.K.capte(q, this); } this.forcer();
   }
   dire(quoi, d) { d = Object.assign({ quoi, t: this.t }, d || {}); for (const f of this.suivi) f(d); }
   // les tailles sortent d'un sac mélangé (4 colis) : jamais une longue suite de la même, et toujours des deux
@@ -167,11 +184,18 @@ class Monde {
   valeur(b) { const v = b.s === "I" ? !!b.q.in[b.c] : !!b.q.out[b.c]; return v; }
   entrees() { const E = new Array(U.NE).fill(false); for (const b of this.ES) if (b.s === "I") { const f = this.pannes[b.nom]; E[+b.adr.split(".")[1]] = f === "0" ? false : f === "1" ? true : !!b.q.in[b.c]; } return E; }
   sorties(Q) { for (const b of this.ES) if (b.s === "Q") { const f = this.pannes[b.nom]; b.q.out[b.c] = f === "0" ? false : f === "1" ? true : !!Q[+b.adr.split(".")[1]]; } }
-  bouton(nom, v) { for (const q of this.Q) if (q.t === "pupitre") for (const b of P.pupitre.boutons) { const e = this.ES.find((x) => x.q === q && x.c === b.c); if (e && (e.nom === nom || b.c === nom)) { q.e[b.c] = v ? 1 : 0; P.pupitre.capte(q); return true; } } return false; }
+  bouton(nom, v) { for (const q of this.Q) if (q.t === "pupitre") for (const b of P.pupitre.boutons) { const e = this.ES.find((x) => x.q === q && x.c === b.c); if (e && (e.nom === nom || b.c === nom)) { q.e[b.c] = v ? 1 : 0; P.pupitre.capte(q); this.forcer(); return true; } } return false; }
+  /* ---------- une panne : { n: le nom d'une entrée ou d'une sortie, k: sa nature } ----------
+     fil    le fil est coupé entre la machine et l'automate : l'autre bout n'a plus rien
+     mort   un capteur ne réagit plus (son voyant reste éteint)      colle  il reste à 1 (un bouton : coincé dans cet état)
+     bloque un moteur ou un vérin commandé qui ne bouge pas          lent   il bouge trop lentement */
+  casser(p) { this.reparer(); const b = p && this.par[p.n]; if (!b) return false; if (p.k === "fil") this.pannes[b.nom] = "0"; else if (b.s === "I") this.defauts[b.nom] = p.k; else b.q.panne = p.k; this.panne = p; this.forcer(); return true; }
+  reparer() { this.pannes = {}; this.defauts = {}; this.panne = null; for (const q of this.Q) q.panne = ""; }
+  forcer() { for (const n of Object.keys(this.defauts)) { const b = this.par[n]; b.q.in[b.c] = this.defauts[n] === "colle"; if (b.q.t === "cellule" && b.q.in[b.c]) b.q.e.z = -0.43; } }
   /* ---------- un pas de 1/60 s ---------- */
   pas() {
     this.t = ++this.n * DT; for (const q of this.Q) if (q.K.pas) q.K.pas(q, DT, this); for (const s of this.S) if (s.q.K.allure) s.q.K.allure(s.q, s);
-    this.bouger(); for (const q of this.Q) if (q.K.capte) q.K.capte(q, this);
+    this.bouger(); for (const q of this.Q) if (q.K.capte) q.K.capte(q, this); this.forcer();
   }
   hauteur(s, x, z) { return s.pente ? s.pente(x, z) : s.y; }
   bouger() {
@@ -183,12 +207,13 @@ class Monde {
         const a = (x1 - x0) * (z1 - z0); A += a; X += a * s.vx; Z += a * s.vz; a0 = Math.min(a0, x0); a1 = Math.max(a1, x1); b0 = Math.min(b0, z0); b1 = Math.max(b1, z1);
       }
       const av = c.porte; c.porte = c.y <= 0 || (A > 0 && c.x >= a0 - 0.004 && c.x <= a1 + 0.004 && c.z >= b0 - 0.004 && c.z <= b1 + 0.004);
+      const P0 = c.porte && c.y > 0 ? S.find((s) => s.pente && c.x > s.x0 && c.x < s.x1 && c.z > s.z0 && c.z < s.z1 && Math.abs(s.pente(c.x, c.z) - c.y) < 0.014) : null; c.pente = P0 && P0.pente(c.x, c.z) < HT - 0.004 ? P0.q : null;
       if (c.porte) { const k = MU * G * DT, wx = A ? X / A : 0, wz = A ? Z / A : 0; c.vx += entre(wx - c.vx, -k, k); c.vz += entre(wz - c.vz, -k, k); c.vy = 0; c.veut = Math.hypot(wx, wz); }
       else {
         c.veut = 0; c.vy -= G * DT; let y = c.y + c.vy * DT, sol = 0; for (const s of S) { const h = this.hauteur(s, c.x, c.z); if (c.x > s.x0 && c.x < s.x1 && c.z > s.z0 && c.z < s.z1 && h <= c.y + 0.002 && h > sol) sol = h; }
         if (y <= sol) { y = sol; c.vy = 0; if (sol === 0 && c.y > 0) { this.tombes++; this.dire("tombe", { c }); } } c.y = y; if (av && c.tombe == null) c.tombe = Math.atan2(c.vz, c.vx);
       }
-      c.x += c.vx * DT; c.z += c.vz * DT;
+      c.x += c.vx * DT; c.z += c.vz * DT; if (P0 && c.x > P0.x0 && c.x < P0.x1 && c.z > P0.z0 && c.z < P0.z1) c.y = P0.pente(c.x, c.z);
     }
     const F = this.fixes, pousse = (c, m, dur) => {                               // sortir le colis d'un obstacle, par le plus court (ou dans le sens de la lame)
       if (c.y >= m.y1 - 0.004 || c.y + c.h <= m.y0 + 0.004) return 0; const dx0 = c.x + c.lx / 2 - m.x0, dx1 = m.x1 - (c.x - c.lx / 2), dz0 = c.z + c.lz / 2 - m.z0, dz1 = m.z1 - (c.z - c.lz / 2); if (dx0 <= 0 || dx1 <= 0 || dz0 <= 0 || dz1 <= 0) return 0;

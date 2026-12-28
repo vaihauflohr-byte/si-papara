@@ -75,6 +75,22 @@ D.poussoir = (q, W, V) => {
   return { maj() { pose(q, -0.4 + q.e.s, y, 0, 0, 0, lame.m); voy.t[3] = voy.e = q.out.yv ? 1 : 0; re.t[3] = q.in.re ? 0.55 : 0; so.t[3] = q.in.so ? 0.55 : 0; re.e = q.in.re ? 0.5 : 0; so.e = q.in.so ? 0.5 : 0; }, ancres: { yv: [-1.12, 0.78, 0.2], re: [-1.32, 1.08, 0], so: [-0.76, 1.08, 0] } };
 };
 
+D.butee = (q, W, V) => {
+  const f = new F(); for (const c of [-1, 1]) f.boite(-0.03, 0.03, 0.6, 1.72, c * 0.47 - 0.022, c * 0.47 + 0.022, C.alu, { c: 0.005, m: 0.5 }); f.boite(-0.045, 0.045, 1.66, 1.74, -0.5, 0.5, C.bleu, { c: 0.008, m: 0.22 }).cyl(1, 0, 1.74, 0, 0.036, 0.3, C.alu, { n: 20, m: 0.7 }).boite(-0.045, 0.045, 2.02, 2.06, -0.045, 0.045, C.fonce, { c: 0.005 }); V.noeud(V.geo(f), { m: pose(q), q });
+  const g = new F().boite(-0.01, 0.01, 0.02, 0.32, -LB, LB, C.orange, { c: 0.004, m: 0.2 }).cyl(1, 0, 0.32, 0, 0.013, 0.72, C.alu, { n: 12, m: 0.9 }); for (let k = 0; k < 5; k++) g.boite(-0.012, 0.012, 0.03, 0.31, -0.34 + k * 0.15, -0.28 + k * 0.15, C.noir, { c: 0 }); const n = V.noeud(V.geo(g), { q }), v = V.noeud(V.geo(new F().boite(0.045, 0.055, 1.68, 1.72, -0.02, 0.02, "#5b3a12", { c: 0.002 })), { m: pose(q), q, ombre: false, t: [...lum("#ffb020"), 0] });
+  return { maj() { pose(q, 0, HT + 0.6 * q.e.s, 0, 0, 0, n.m); v.t[3] = v.e = q.out.yv ? 1 : 0; }, ancres: { yv: [0, 1.7, 0.3], ha: [0, 1.86, -0.2] } };
+};
+D.toboggan = (q, W, V) => {
+  const f = new F(), y = (x) => HT - Math.max(0, x - 0.24) * 0.42, p = (a, b, e) => [[a, y(a)], [b, y(b)], [b, y(b) - e], [a, y(a) - e]]; for (const [a, b] of [[0.02, 0.24], [0.24, 1.42]]) { f.prisme(p(a, b, 0.012), 2, -0.4, 0.4, "#c8d0d8", { m: 0.75 }); for (const c of [-1, 1]) f.prisme([[a, y(a) + 0.13], [b, y(b) + 0.13], [b, y(b) - 0.05], [a, y(a) - 0.05]], 2, c * 0.42 - 0.014, c * 0.42 + 0.014, C.bleu, { m: 0.22 }); }
+  for (const x of [0.16, 0.95]) for (const c of [-1, 1]) f.boite(x - 0.022, x + 0.022, 0, y(x) - 0.05, c * 0.42 - 0.02, c * 0.42 + 0.02, C.gris, { c: 0.004, m: 0.35 });
+  // le chariot grillagé, au bout
+  for (const x of [1.42, 1.98]) for (const z of [-0.44, 0.44]) { f.boite(x - 0.012, x + 0.012, 0.09, 0.95, z - 0.012, z + 0.012, C.alu, { c: 0.003, m: 0.6 }); f.cyl(2, x, 0.045, z - 0.012, 0.045, 0.024, C.noir, { n: 14 }); } f.boite(1.4, 2, 0.09, 0.115, -0.46, 0.46, C.gris, { c: 0.004, m: 0.4 });
+  for (let k = 0; k < 6; k++) { const h = 0.2 + k * 0.14; f.boite(1.976, 1.984, h, h + 0.008, -0.44, 0.44, C.alu, { c: 0 }); for (const z of [-0.44, 0.44]) f.boite(1.42, 1.98, h, h + 0.008, z - 0.004, z + 0.004, C.alu, { c: 0 }); } for (let k = 1; k < 8; k++) f.boite(1.976, 1.984, 0.115, 0.92, -0.44 + k * 0.11 - 0.004, -0.44 + k * 0.11 + 0.004, C.alu, { c: 0 }); V.noeud(V.geo(f), { m: pose(q), q });
+  // les colis déjà tombés dans le chariot (trois au plus à la fois, puis on vide)
+  const g = V.geo(formeColis("petit")), L = [0, 1, 2].map((k) => V.noeud(g, { q, m: pose(q, 1.7, 0.116 + 0.245 * k, k % 2 ? 0.08 : -0.1, k * 0.35), vis: false }));
+  return { maj() { const n = q.e.bons + q.e.faux, k = n ? ((n - 1) % 3) + 1 : 0; L.forEach((x, i) => { x.vis = i < k; }); }, ancres: {} };
+};
+
 /* le pupitre : le dessus est penché vers l'opérateur ; on clique sur ses boutons */
 const PEN = Math.atan2(0.2, 0.36), PUP = { S1: -0.3, S2: -0.1, S3: 0.1, AU: 0.31 };
 D.pupitre = (q, W, V) => {
@@ -102,6 +118,8 @@ D.armoire = (q, W, V) => {
   return { maj() { for (const l of L) { const v = l.lire() ? 1 : 0; l.n.t[3] = v; l.n.e = v; } }, zones: [{ q, quoi: "armoire", b: [-0.44, 0.44, 0, 1.9, -0.2, 0.22] }], ancres: {} };
 };
 U.DESSINS = D;
+// la boîte où l'on touche une pièce, dans son repère : [x0, x1, y0, y1, z0, z1]
+U.volume = (q) => { const p = q.p; return { tapis: [0, p.L, 0.3, HT + 0.05, -0.45, 0.45], butee: [-0.06, 0.06, 0.62, 2.06, -0.5, 0.5], toboggan: [0, 2, 0, HT + 0.1, -0.46, 0.46], arrivee: [-0.52, 0.52, 0, 1.5, -0.52, 0.52], depart: [-0.52, 0.52, 0, 1.5, -0.52, 0.52], cellule: [-0.07, 0.07, 0.62, p.h === "haut" ? 1.3 : 1.02, -0.54, p.mode === "prox" ? -0.42 : 0.5], poussoir: [-1.45, -0.36, 0.02, 1.1, -0.2, 0.2], pupitre: [-0.46, 0.46, 0, 1.05, -0.2, 0.24], colonne: [-0.13, 0.13, 0, 1.84, -0.13, 0.13], armoire: [-0.44, 0.44, 0, 1.9, -0.2, 0.22] }[q.t] || [-0.3, 0.3, 0, 1, -0.3, 0.3]; };
 
 /* ---------- les colis ---------- */
 function formeColis(k) {
@@ -113,8 +131,9 @@ function formeColis(k) {
    HABILLER : toute la ligne, le sol, les colis
    ===================================================================== */
 U.boiteDe = (Q) => { let b = [9e9, -9e9, 9e9, -9e9]; for (const q of Q) { const e = U.PIECES[q.t].emprise(q.p), r = U.rect(q, ...e); b = [Math.min(b[0], r.x0), Math.max(b[1], r.x1), Math.min(b[2], r.z0), Math.max(b[3], r.z1)]; } return Q.length ? b : [-2, 2, -2, 2]; };
-U.habiller = (V, W) => {
+U.habiller = (V, W, o) => {
   V.vider(); const A = [], zones = [], ancres = [], b = U.boiteDe(W.Q), cx = (b[0] + b[1]) / 2, cz = (b[2] + b[3]) / 2;
+  if (o && o.grille) { const g = new F(), k = 10; for (let i = -2 * k; i <= 2 * k; i++) { const c = i % 2 ? "#7f8b97" : "#5f6c79"; g.trait([i / 2, 0.004, -k], [i / 2, 0.004, k], c).trait([-k, 0.004, i / 2], [k, 0.004, i / 2], c); } V.noeud(V.geo(g), { genre: "lignes", ombre: false }); }
   const sol = new F(), S = lum("#878f98"); sol.quad([-60, 0, -60], [60, 0, -60], [60, 0, 60], [-60, 0, 60], [0, 1, 0], S, 0); V.noeud(V.geo(sol), { genre: "sol", ombre: false });
   const m = 0.7, l = 0.05, t = new F(), [x0, x1, z0, z1] = [b[0] - m, b[1] + m, b[2] - m, b[3] + m]; for (const [a, c, d, e] of [[x0, x1, z0, z0 + l], [x0, x1, z1 - l, z1], [x0, x0 + l, z0, z1], [x1 - l, x1, z0, z1]]) t.quad([a, 0.0025, d], [c, 0.0025, d], [c, 0.0025, e], [a, 0.0025, e], [0, 1, 0], lum("#d9a514"), 0.05); V.noeud(V.geo(t), { ombre: false });
   for (const q of W.Q) { const d = D[q.t](q, W, V); A.push(d); for (const z of d.zones || []) zones.push(z); for (const e of W.ES) if (e.q === q && d.ancres && d.ancres[e.c]) ancres.push({ borne: e, q, p: d.ancres[e.c] }); }
@@ -123,7 +142,7 @@ U.habiller = (V, W) => {
   const maj = (dt) => {
     for (const a of A) a.maj(dt || 0.016);
     for (const [c, n] of pris) if (!c.vit) { V.retirer(n); pris.delete(c); }
-    for (const c of W.colis) { let n = pris.get(c); if (!n) { n = V.noeud(G[c.k], { colis: c }); pris.set(c, n); } const p = c.porte ? 0 : Math.min(0.5, (HT - c.y) * 0.9); c.pi = (c.pi || 0) + ((c.y > 0 && !c.porte ? p : 0) - (c.pi || 0)) * Math.min(1, (dt || 0.016) * 16); M4.pose(c.x, c.y, c.z, c.tombe || 0, -c.pi, 1, n.m); if (c.tombe) { const m0 = n.m.slice(), r = M4.pose(0, 0, 0, -c.tombe, 0, 1); M4.mul(m0, r, n.m); } }
+    for (const c of W.colis) { let n = pris.get(c); if (!n) { n = V.noeud(G[c.k], { colis: c }); pris.set(c, n); } const p = c.pente ? 0.4 : c.porte ? 0 : Math.min(0.5, (HT - c.y) * 0.9), vers = c.pente ? (c.pente.r & 3) * Q90 : c.tombe || 0; c.pi = (c.pi || 0) + ((c.y > 0 && (c.pente || !c.porte) ? p : 0) - (c.pi || 0)) * Math.min(1, (dt || 0.016) * 16); M4.pose(c.x, c.y, c.z, vers, -c.pi, 1, n.m); if (vers) { const m0 = n.m.slice(), r = M4.pose(0, 0, 0, -vers, 0, 1); M4.mul(m0, r, n.m); } }
   };
   maj(0.016); return { maj, zones, ancres, boite: b, centre: [cx, 0.6, cz] };
 };
