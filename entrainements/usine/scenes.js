@@ -111,7 +111,7 @@ U.SCENES = [{
   missions: [
     { id: "tri1", titre: "Mets la ligne en marche", niveau: 1,
       demande: () => ["<b>S1</b> met en marche les trois tapis (<b>KM1, KM2, KM3</b>) et la lampe verte <b>H1</b>. On lâche S1 : ça continue.", "<b>S2</b> arrête tout.", "L'arrêt d'urgence <b>AU</b> arrête tout aussi. Quand on le déverrouille, rien ne repart tout seul."],
-      rappel: "S2 et AU sont câblés pour valoir <b>1 au repos</b> et <b>0 quand on appuie</b> : un fil coupé arrête la machine.",
+      rappel: "S2 et AU sont câblés pour valoir <b>1 au repos</b> et <b>0 quand on appuie</b> : un fil coupé arrête la machine. Sur une vraie machine, l'arrêt d'urgence coupe aussi la puissance par un relais de sécurité : on ne compte jamais sur le programme seul.",
       indice: () => "C'est un auto-maintien, comme avec un contacteur : une mémoire « en marche » (par exemple %M0) passe à 1 avec S1, et y reste tant que S2 et AU valent 1. Les tapis et H1 suivent cette mémoire.",
       flux: () => ({ esp: [2.2, 2.8] }), etapes: () => ["Au repos, rien ne tourne", "S1 lance les trois tapis et H1", "S1 lâché, la ligne continue", "S2 arrête tout", "S1 et S2 ensemble : rien ne démarre", "L'arrêt d'urgence arrête tout, rien ne repart seul"],
       *essai(T) {

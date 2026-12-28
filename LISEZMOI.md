@@ -1076,12 +1076,13 @@ contenu/illus-1si-cours.js  les dessins de Première qui manquaient, le reste : 
 entrainements/2si-defis-papier.html  Seconde : trois défis sans ordinateur, à imprimer (defis-papier/ ; PDF dans telechargements/defis/, faits par outils/defis-papier/pdf.py)
 entrainements/banc-essai.html  Banc d'essai (épreuve pratique de Terminale) : banc/moteur.js, banc/treuil.js… ; contenu/bancs.js : la liste pour les tableaux de bord
 entrainements/multiphysique.html  Modèle multiphysique : relier des blocs, simuler, lire les courbes ; multi/calcul.js (le calcul), composants.js (la bibliothèque), editeur.js, panneau.js, courbes.js, modeles.js, missions.js
+entrainements/usine.html  Usine 3D (BTS 1, BTS 2) : une machine en 3D à programmer, pannes à trouver, ligne à construire ; tout est dans usine/ (usine/LISEZMOI.md)
 entrainements/tracer.html  À toi de tracer (Terminale) : forces, vitesses et accélérations à tracer sur un dessin ; tracer/figures.js (les dessins), tracer/moteur.js (la vérification)
 entrainements/robots.html  page Robots (MakeCode dans le site) + assets/robots.js + assets/makecode-embed.js (MIT, micro:bit Foundation)
 entrainements/telecommande.html  Télécommande des robots (assets/telecommande.js, code QR : assets/qrcode.js, MIT)
 entrainements/relais.html  Relais des télécommandes, pour l'ordinateur de la salle (assets/relais.js, assets/telecommande-protocole.js, assets/relais-microbit.hex)
 contenu/robots.js     projets de départ, programmes « Tester le robot » et tutoriels des robots (généré par outils/robots/construire.py, sources dans outils/robots/ ; banc d'essai des blocs : outils/robots/tester-pilotes.js)
-outils/hors-ligne/    le dossier des deux ateliers sans internet : construire.py fabrique telechargements/si-papara-ateliers-hors-ligne.zip
+outils/hors-ligne/    le dossier des ateliers sans internet : construire.py fabrique telechargements/si-papara-ateliers-hors-ligne.zip
                       + figures-apercu.js (figures des signalements dans prof.html) + icones/ (icônes de l'appli)
 contenu/              modules et mini-fiches (1si-*.js, tsi-*.js, bts*.js…) + competences.js + bac-si.js (notions et échéances)
                       + calendrier.js (corrections de dates à la main, voir ci-dessus)
@@ -1640,3 +1641,15 @@ Le site rejoué page par page par des élèves imaginaires (juste, faux, au hasa
 - **Évaluation en classe** : imprimer sans rien avoir préparé affiche un message, plus une page vide.
 - **Projets BTS 2** : une étape fermée dit « pas encore ouverte », plus « à venir » : sa semaine peut être passée.
 - Essayé aussi, sans rien trouver : quinze dates jusqu'en novembre 2027, le site hors ligne, des pages laissées ouvertes longtemps, les 28 documents Word des DS, l'impression de toutes les pages, le premier chargement en 4G lente (le tableau de bord de Terminale est le plus lourd : 1,5 Mo, lisible au bout de deux secondes).
+
+**Usine 3D : une machine à programmer, comme dans Factory I/O (27 décembre 2026)**
+
+Demande : « Est-ce que tu peux améliorer l'atelier ? t'inspirer de Factory I/O ». Nouvel atelier pour les BTS 1 et BTS 2, `entrainements/usine.html`, en tuile à côté de Schéma simu sur leur tableau de bord et dans la barre de Schéma simu.
+
+- **Première scène, le tri de colis par taille** : trois tapis, six cellules, un poussoir, un pupitre, tout est câblé. L'étudiant n'écrit que le programme (Ladder, GRAFCET, logigramme ou texte structuré). Cinq missions vérifiées, de la mise en marche au tri à cadence doublée ; la vérification s'arrête à l'instant de l'erreur et la remontre au ralenti.
+- **Chacun sa commande** : ce qu'il faut pousser, la taille du lot et la durée de la purge changent d'un étudiant à l'autre.
+- **Pannes à trouver** : plus de trente (fil coupé, capteur bloqué, vérin lent, contacteur collé…), avec la phrase de l'opérateur. Le professeur peut cacher la même pour toute la classe : lien et code à scanner.
+- **Construire sa ligne** : onze pièces à poser et à programmer, à garder et à partager par un lien.
+- **Dans l'espace prof** : onglet « Schéma simu » des BTS, tableau « Usine 3D ».
+- Dans le dossier hors ligne aussi. Mode d'emploi, fichiers, comment ajouter une pièce ou une mission : `entrainements/usine/LISEZMOI.md`. Contrôle : `node outils/essais/usine.js`.
+- Au passage : sur tablette, trois tuiles illustrées ne laissent plus un trou à droite.

@@ -12,7 +12,7 @@ from playwright.async_api import async_playwright
 import barres, commun, singe
 
 LIENS = {"entrainements/schemas.html": ["#exemple=api-ladder", "#defi=d1-lampe", "#depannage=p1-marche-arret", "#lecture=l1-marche-arret", "#service=ms1-pompe", "#courbes", "#icc", "#solaire", "#cables", "#depannages"],
-         "entrainements/multiphysique.html": ["#modele=robot", "#mission=robot", "#missions"]}
+         "entrainements/multiphysique.html": ["#modele=robot", "#mission=robot", "#missions"], "entrainements/usine.html": ["#missions", "#mission=tri3", "#pannes", "#construire"]}
 LIRE = "() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; }"
 
 
@@ -27,7 +27,7 @@ async def main():
     A = [x for x in sys.argv[1:] if not x.isdigit()]; N = [int(x) for x in sys.argv[1:] if x.isdigit()]; graine = N[0] if N else 1; n = N[1] if len(N) > 1 else 90; ko = 0; commun.servir()
     P = {}
     for u, c in barres.PAGES:
-        if c and "schemas.html#" not in u: P.setdefault(c, []).append(u)
+        if c and "schemas.html#" not in u and "usine.html#" not in u: P.setdefault(c, []).append(u)
     async with async_playwright() as pw:
         nav = await pw.chromium.launch()
         for classe in (A or list(P)):
