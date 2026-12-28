@@ -381,6 +381,7 @@
     h += `<div class="images images-r"><a class="image large" href="entrainements/schemas.html"><span class="image-d">${SIP.decor ? SIP.decor.scene("schema") : ""}</span><span class="image-t"><b>Schéma simu</b>
         <span class="discret">Dessine un schéma, câble l'automate, puis simule. Pour toutes tes épreuves : exemples, défis notés, dépannages.</span>
         <span class="suite${n ? " vu" : ""}">${n ? `${n} défi${n > 1 ? "s" : ""} réussi${n > 1 ? "s" : ""} sur ${tot} : continuer` : "Ouvrir l'atelier"}</span></span></a>
+        ${tuileUsine(hist)}
         <a class="image large" href="entrainements/multiphysique.html"><span class="image-d">${SIP.decor ? SIP.decor.scene("multi") : ""}</span><span class="image-t"><b>Modèle multiphysique</b>
         <span class="discret">Du réseau à la pompe, du moteur à la charge : relie les blocs, simule, lis les courbes. Missions notées.</span>
         <span class="suite">Ouvrir l'atelier</span></span></a></div>
@@ -419,6 +420,13 @@
     try { Object.keys(JSON.parse(localStorage.getItem((quoi === "dep" ? "schemas:depannage:" : "schemas:progres:") + ((s && s.nom) || "local"))) || {}).forEach((k) => { P[k] = 1; }); } catch (e) { /* stockage indisponible */ }
     (hist || []).forEach((h) => { const m = h.type === "externe" && h.score > 0 && re.exec(h.module || ""); if (m) P[m[1]] = 1; });          // 0 : panne abandonnée
     return P;
+  }
+  // l'Usine 3D (27 décembre) : des machines en 3D à programmer ; ses réussites : modules usine-…
+  function tuileUsine(hist) {
+    const n = new Set((hist || []).filter((h) => h.type === "externe" && /^usine-/.test(h.module || "")).map((h) => h.module)).size;
+    return `<a class="image large" href="entrainements/usine.html"><span class="image-d">${SIP.decor ? SIP.decor.scene("usine") : ""}</span><span class="image-t"><b>Usine 3D</b>
+        <span class="discret">Des tapis, des capteurs, un poussoir, des colis : écris le programme de l'automate et regarde la machine obéir.</span>
+        <span class="suite${n ? " vu" : ""}">${n ? `${n} réussite${n > 1 ? "s" : ""} : continuer` : "Entrer dans l'usine"}</span></span></a>`;
   }
   const defisSchemas = (s, hist) => Object.keys(simuReussis(s, hist, "defi")).length;
   function outilSchemas(s, projets, hist) {

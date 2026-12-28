@@ -1,4 +1,4 @@
-/* SI Papara — version hors ligne (dossier sur l'ordinateur). Ajouté aux deux ateliers par outils/hors-ligne/construire.py.
+/* SI Papara — version hors ligne (dossier sur l'ordinateur). Ajouté aux ateliers par outils/hors-ligne/construire.py.
    En haut de page, le lien vers le tableau de bord du site devient le retour à l'accueil du dossier (où l'on enregistre son travail).
    Les liens que les ateliers fabriquent eux-mêmes vers le site (« Me connecter », « Aller à la série ») arrivent sur index.html,
    une copie de l'accueil du dossier, qui explique alors que cette partie a besoin d'internet. */

@@ -439,9 +439,9 @@
   }
   const BORNE_ADR = (id) => (/^I\d+$/.test(id) ? "%I0." + id.slice(1) : /^Q\d+$/.test(id) ? "%Q0." + id.slice(1) : id === "AQ0" ? "%QW0" : id === "IW30" ? "%IW3.0" : null);
   const NOM_LI = { LI1: "AVANT", LI2: "ARRIERE", LI3: "VITESSE2", LI4: "VITESSE3", AI1: "CONSIGNE" };
-  function texteCablage(L) { return L.map((x) => (x.q.type === "variateur" ? `${x.q.ref} ${x.t.n}` : (x.q.ref || M.TYPES[x.q.type].court) + (x.t.n && !/^(a|b)$/.test(x.t.id) ? " " + x.t.n : ""))).filter((v, i, a) => a.indexOf(v) === i).join(", "); }
+  function texteCablage(L) { return L.map((x) => x.dit || (x.q.type === "variateur" ? `${x.q.ref} ${x.t.n}` : (x.q.ref || M.TYPES[x.q.type].court) + (x.t.n && !/^(a|b)$/.test(x.t.id) ? " " + x.t.n : ""))).filter((v, i, a) => a.indexOf(v) === i).join(", "); }
   function propositions(s, pc, P) {
-    const cab = cablage(s, pc), pris = new Set(Object.values(P.noms).map((n) => n.toLowerCase())), R = {};
+    const cab = ctx && ctx.h.cablage ? ctx.h.cablage() : cablage(s, pc), pris = new Set(Object.values(P.noms).map((n) => n.toLowerCase())), R = {};
     for (const [id, L] of Object.entries(cab)) {
       const a = BORNE_ADR(id); if (!a || P.noms[a] || !L.length) continue;
       const x = L[0];
@@ -462,13 +462,16 @@
   const complet = (q) => q && q.ladder && Array.isArray(q.fbd) && typeof q.st === "string";
   const prog = () => { const p = pc(); if (!p) return SA.progDefaut(); if (!complet(p.prog)) p.prog = SA.validerProg(p.prog); return p.prog; };
   // le nombre d'entrées et de sorties, d'après le modèle de l'automate
-  const tailleDe = (q) => { const m = q && q.p && q.p.modele; return m === "tsx" ? [16, 12] : m === "zelio" || m === "twido" ? [12, 8] : [8, 8]; };
+  const tailleDe = (q) => { const m = q && q.p && q.p.modele; return m === "tsx" || m === "usine" ? [16, 12] : m === "zelio" || m === "twido" ? [12, 8] : [8, 8]; };
   // le module logique (Zelio) : 12 entrées, ses bornes s'appellent I1…I9, IA, IB, IC et Q1…Q8
   const zelio = () => { const q = pc(); return !!(q && q.p && q.p.modele === "zelio"); };
   // le TSX 37 de la salle 3SA : 16 entrées, 12 sorties, l'entrée analogique %IW3.0 ; ses mots %MW (le pupitre en écrit certains)
   const tsx = () => { const q = pc(); return !!(q && q.p && q.p.modele === "tsx"); };
+  // l'Usine 3D (entrainements/usine) : 16 entrées, 12 sorties, pas de sortie analogique ; sa page dit elle-même ce qui est branché (h.cablage)
+  const usine = () => { const q = pc(); return !!(q && q.p && q.p.modele === "usine"); };
   const adressesDe = (P) => {
     const t = tsx(), L = SA.adresses(...tailleDe(pc()));
+    if (usine()) L.splice(L.indexOf("%QW0"), 1);
     if (t) { L.splice(L.indexOf("%QW0"), 1, "%IW3.0"); for (const a of Object.keys(P.noms).filter((x) => /^%MW/.test(x)).sort((x, y) => SA.numAdr(x) - SA.numAdr(y))) L.push(a); }
     return L;
   };
@@ -504,7 +507,7 @@
   function rendre() {
     if (!ctx) return;
     const P = prog(), C = $("d-prog-c"), s = ctx.h.schema(), piece = pc(), cons = ctx.h.consigne ? ctx.h.consigne() : null;
-    const cab = piece ? cablage(s, piece) : {};
+    const cab = ctx.h.cablage ? ctx.h.cablage() : piece ? cablage(s, piece) : {};
     const sansNom = Object.entries(cab).filter(([id, L]) => BORNE_ADR(id) && L.length && !P.noms[BORNE_ADR(id)]).length;
     const dl = [];
     for (const a of adressesDe(P)) dl.push(`<option value="${esc(P.noms[a] || a)}">${esc(P.noms[a] ? a : "")}</option>`);

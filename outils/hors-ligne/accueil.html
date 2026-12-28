@@ -12,7 +12,7 @@
   .hl-tete img{height:64px;width:auto}
   .hl h1{font-family:"Barlow Condensed","IBM Plex Sans",sans-serif;font-weight:700;font-size:2.1rem;line-height:1.1;margin:0;color:#1d3f7a}
   .hl-sous{margin:2px 0 0;font-size:1.02rem}
-  .hl-tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;margin:22px 0}
+  .hl-tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;margin:22px 0}
   .hl-tuile{display:block;background:#fff;border:2px solid #c9d6e8;border-top:6px solid #1d3f7a;border-radius:12px;padding:18px 18px 16px;text-decoration:none;color:inherit;transition:transform .12s,box-shadow .12s}
   .hl-tuile:hover,.hl-tuile:focus-visible{transform:translateY(-2px);box-shadow:0 8px 22px rgba(29,63,122,.18);outline:none}
   .hl-tuile svg{width:100%;height:auto;max-height:150px;display:block;margin-bottom:10px}
@@ -42,7 +42,7 @@
       <p class="hl-sous">Ce dossier marche tout seul sur l'ordinateur : pas de réseau, rien à installer.</p>
     </div>
   </div>
-  <p class="hl-avis" id="hl-avis" hidden><b>Cette partie du site a besoin d'internet</b> : ton compte, les séries, le tableau de bord. Va sur <b>si.ka-ilei.com</b> quand tu as du réseau. Ici, tu as les trois ateliers.</p>
+  <p class="hl-avis" id="hl-avis" hidden><b>Cette partie du site a besoin d'internet</b> : ton compte, les séries, le tableau de bord. Va sur <b>si.ka-ilei.com</b> quand tu as du réseau. Ici, tu as les quatre ateliers.</p>
 
   <div class="hl-tuiles">
     <a class="hl-tuile" id="hl-3d" href="entrainements/2si-planeur.html#cao">
@@ -81,6 +81,22 @@
       <p class="hl-comme">Comme Schemaplic et CADe SIMU.</p>
       <span class="hl-ouvrir">Ouvrir Schéma simu</span>
     </a>
+    <a class="hl-tuile" id="hl-usine" href="entrainements/usine.html">
+      <svg viewBox="0 0 320 150" role="img" aria-label="Un tapis roulant qui porte des colis, une cellule et un poussoir">
+        <path d="M20 92 L250 92 L300 72 L70 72 Z" fill="#2b3642" stroke="#15202b" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M20 92 H250 V104 H20 Z" fill="#257de0" stroke="#15202b" stroke-width="2" stroke-linejoin="round"/><path d="M250 92 L300 72 V84 L250 104 Z" fill="#1d5aa8" stroke="#15202b" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M40 104 V124 M232 104 V124 M286 90 V110" stroke="#8394a5" stroke-width="6" stroke-linecap="round"/>
+        <g stroke="#15202b" stroke-width="2" stroke-linejoin="round"><path d="M56 82 V44 L74 34 H116 V72 L98 82 Z" fill="#e0a95c"/><path d="M56 44 H98 V82 M98 44 L116 34" fill="none"/><path d="M56 44 L74 34 H116 L98 44 Z" fill="#f1c98a"/>
+          <path d="M156 82 V62 L168 55 H196 V75 L184 82 Z" fill="#e0a95c"/><path d="M156 62 H184 V82 M184 62 L196 55" fill="none"/><path d="M156 62 L168 55 H196 L184 62 Z" fill="#f1c98a"/></g>
+        <path d="M136 100 V40 M136 48 L160 38" stroke="#15202b" stroke-width="3" stroke-linecap="round"/><path d="M136 48 L176 32" stroke="#d3261b" stroke-width="2" stroke-dasharray="4 4"/><circle cx="136" cy="44" r="6" fill="#f6c453" stroke="#15202b" stroke-width="2"/>
+        <rect x="236" y="20" width="44" height="20" rx="4" fill="#c9d5de" stroke="#15202b" stroke-width="2"/><path d="M236 30 H214 M214 20 V42" stroke="#15202b" stroke-width="4" stroke-linecap="round"/>
+        <text x="296" y="146" font-size="12" text-anchor="end" fill="#1d3f7a" font-weight="700">programmer · dépanner · construire</text>
+      </svg>
+      <h2>Usine 3D</h2>
+      <p>Programmer l'automate d'une ligne de tri, trouver ses pannes, construire sa propre ligne.</p>
+      <p class="hl-comme">Comme Factory I/O.</p>
+      <span class="hl-ouvrir">Ouvrir l'usine 3D</span>
+    </a>
     <a class="hl-tuile" id="hl-multi" href="entrainements/multiphysique.html">
       <svg viewBox="0 0 320 150" role="img" aria-label="Une batterie, un moteur et une roue reliés, et une courbe de vitesse">
         <path d="M84 40H122" stroke="#c58200" stroke-width="7"/><path d="M84 40H122" stroke="#fff" stroke-width="2.400"/><path d="M198 40H236" stroke="#5b3fc4" stroke-width="6"/>
@@ -118,8 +134,8 @@
   // index.html est une copie de cette page : on y arrive par les liens des ateliers vers le site (« Me connecter », « Aller à la série »)
   if (/(^|\/)index\.html$/.test(location.pathname)) document.getElementById("hl-avis").hidden = false;
   function dire(t, non) { etat.textContent = t; etat.className = "hl-etat" + (non ? " non" : ""); }
-  // le travail des trois ateliers : les clés « sip_ » (atelier 3D), « schemas » (atelier schémas) et « sip-multi » (modèle multiphysique) de ce navigateur, sauf la connexion au site
-  function mienne(k) { return /^(sip_|sip-multi:|schemas[-:])/.test(k) && k !== "sip_session"; }
+  // le travail des quatre ateliers : les clés « sip_ » (atelier 3D), « schemas » (atelier schémas), « sip-usine » (usine 3D) et « sip-multi » (modèle multiphysique) de ce navigateur, sauf la connexion au site
+  function mienne(k) { return /^(sip_|sip-multi:|sip-usine:|schemas[-:])/.test(k) && k !== "sip_session"; }
   function cles() { var L = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (mienne(k)) L.push(k); } return L.sort(); }
   document.getElementById("hl-garder").onclick = function () {
     var K; try { K = cles(); } catch (e) { return dire("Ce navigateur ne garde rien en mémoire ici : impossible d'enregistrer.", true); }
