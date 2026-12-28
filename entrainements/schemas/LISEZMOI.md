@@ -2399,7 +2399,7 @@ L'atelier multiphysique a la même protection (`proteger` dans `multi/editeur.js
 Demande d'Olivier, avec Usine 3D (« s'inspirer de Factory I/O ») : « Mes machines en 3D : barrière, monte-charge, silo, station de pompage, les mêmes, en vraie 3D ».
 
 - `machine3d.js` : un modèle par machine (`MODELES` : `barriere`, `montecharge`, `silo`, `spbe`, `station`), bâti sur le moteur d'image d'Usine 3D (`../usine/image3d.js`). Les places viennent du dessin de `machine.js`, donc des vraies machines du labo.
-- **Rien n'est calculé en 3D.** `maj(e, E)` lit l'état de la simulation, comme le dessin. Le dessin reste derrière, caché : il écrit la phrase d'état, il reçoit les clics (`clic(sélecteur)`), et il reprend la place si le navigateur n'a pas la 3D, ou d'un bouton (« Dessin » ; le choix est gardé dans `schemas:vue3d`).
+- **Rien n'est calculé en 3D.** `maj(e, E)` lit l'état de la simulation, comme le dessin. Le dessin reste derrière, caché : il écrit la phrase d'état, il reçoit les clics (`clic(sélecteur)`), et il reprend la place si le navigateur n'a pas la 3D, si l'ordinateur ne suit pas (moins de onze images par seconde, une fois tout baissé : `tropLent`), ou d'un bouton (« Dessin » ; le choix est gardé dans `schemas:vue3d`).
 - Ce qu'on touche en 3D : la borne du badge, les boutons d'étage, la porte de la machinerie et le volant, la remorque, les vannes V1 à V3.
 - **En grand** (`agrandir` dans `machine.js`) : la machine et son armoire prennent toute la feuille, tout l'écran sur un téléphone. Échap pour revenir.
 - Étiquettes (`etq`) : à côté de ce qu'elles nomment, reliées par un trait ; elles se poussent pour ne pas se couvrir. `n: 2` : seulement quand l'image fait 640 pixels de large.

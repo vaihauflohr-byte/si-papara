@@ -57,7 +57,10 @@
   function fermer3d() { if (S && S.trois) { S.trois.fermer(); S.trois = null; } }
   function ouvrir3d(pc) {
     const touche = (sel) => { const b = S && S.svg && S.svg.querySelector(sel); if (b) b.dispatchEvent(new MouseEvent("click", { bubbles: true })); };
-    S.trois = window.SchemasMachine3D.ouvrir($("m3-z"), { pc, P: M.parametres(pc), schema: S.schema, titre: NOMS[pc.type] + ", en 3D, pendant la simulation", ref: refsDe({ po: pc.type }, S.schema.pieces), clic: touche, tenir, lacher });
+    S.trois = window.SchemasMachine3D.ouvrir($("m3-z"), { pc, P: M.parametres(pc), schema: S.schema, titre: NOMS[pc.type] + ", en 3D, pendant la simulation", ref: refsDe({ po: pc.type }, S.schema.pieces), clic: touche, tenir, lacher,
+      tropLent() {   // un ordinateur trop lent : le dessin revient tout seul, le bouton « Voir en 3D » reste
+        veut3d = false; if (S.grand) agrandir(false); remonter(); const z = S.el.querySelector(".m3-bas"); if (!z) return; const n = document.createElement("span"); n.className = "m3-note"; n.textContent = "La 3D est trop lente sur cet appareil : voici le dessin."; z.insertBefore(n, z.firstChild); setTimeout(() => n.remove(), 9000);
+      } });
     if (!S.trois) { etat3d = "non"; monter(); }
   }
   // en grand : la machine et son armoire sur toute la feuille ; Échap ou le même bouton pour revenir au schéma

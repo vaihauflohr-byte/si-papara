@@ -6,7 +6,8 @@
    navigateur n'a pas la 3D. Chargé seulement quand on simule une de ces machines (avec ../usine/image3d.js, le moteur d'image).
 
      SchemasMachine3D.ouvrir(zone, o) → { maj(e, E), fermer(), redim(), oeil(quoi) }, ou null sans 3D
-       o = { pc, P : ses paramètres, schema, ref(« @monter »…) : le bouton du schéma, clic(sélecteur dans le dessin), tenir(ref), lacher(ref) }
+       o = { pc, P : ses paramètres, schema, ref(« @monter »…) : le bouton du schéma, clic(sélecteur dans le dessin), tenir(ref), lacher(ref),
+             tropLent() : l'ordinateur ne suit pas, même en baissant tout }
    Un MODÈLE (MODELES[type]) : { boite : la place prise [x0, x1, y0, y1, z0, z1], az, el : l'œil au départ, construire(S) → maj(e, E) }
      S (la scène) : noeud(dessine, options), pose, etirer, voir, allumer, etq (une étiquette), zone (ce qu'on touche), anime(fonction).
    Repère, en mètres : x vers la droite, y vers le haut, z vers celui qui regarde. Les places viennent du dessin de machine.js. */
@@ -428,6 +429,7 @@
   function boucle(ts) {
     if (!vie) return; const v = vie, S = v.S; v.raf = requestAnimationFrame(boucle); const dt = Math.min(0.1, Math.max(0, (ts - (v.der || ts)) / 1000)); v.der = ts; if (document.hidden || !cv.clientWidth) return;
     S.t += dt; for (const f of S.A) f(dt); if (v.cam.avancer(dt)) S.sale = true; if (v.w !== cv.clientWidth || v.h !== cv.clientHeight) { v.w = cv.clientWidth; v.h = cv.clientHeight; S.sale = true; if (!v.touche) oeil("3d", true); }
+    if (V.tropLent) { V.tropLent = false; V.lent = 0; if (S.o.tropLent) { S.o.tropLent(); return; } }
     if (!S.sale) { v.avant = 0; return; } S.sale = false; V.dessiner(v.cam); placer(); V.rythme(ts - (v.avant || ts)); v.avant = ts;
   }
 

@@ -233,7 +233,8 @@ class Vue {
   }
   // appareil lent : moins de points, puis des ombres moins fines, puis plus d'ombres (jamais l'inverse : l'image ne saute pas)
   rythme(ms) {
-    if (!(ms > 0) || ms > 400 || this.o.fixe) return; this.dt.push(ms); if (this.dt.length < 45) return; const m = this.dt.slice().sort((a, b) => a - b)[22]; this.dt = []; if (m < 40 || !this.gl) return;
+    if (!(ms > 0) || ms > 400 || this.o.fixe) return; this.dt.push(ms); if (this.dt.length < 45) return; const m = this.dt.slice().sort((a, b) => a - b)[22]; this.dt = []; if (m < 40 || !this.gl) { this.lent = 0; return; }
+    if (!this.ombres && this.ratio < 0.61) { this.lent = m > 90 ? (this.lent || 0) + 1 : 0; if (this.lent > 2) this.tropLent = true; return; }   // plus rien à enlever, et toujours moins de onze images par seconde
     this.niveau++; if (this.ratio > 1.01) this.ratio = Math.max(1, this.ratio * 0.7); else if (this.grain > 1024) { this.grain = 1024; this.carte(); } else if (this.ombres) this.ombres = false; else if (this.ratio > 0.61) this.ratio = 0.6;
   }
 }

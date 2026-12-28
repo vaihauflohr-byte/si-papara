@@ -21,6 +21,8 @@
   const nf = (x, d) => Number(x).toLocaleString("fr-FR", { maximumFractionDigits: d == null ? 1 : d });
   const session = lire("sip_session");
   const QUI = session && session.nom ? String(session.nom) : "local";
+  // Usine 3D : pour les BTS (choix du professeur, 27 décembre) ; le lien reste pour un visiteur sans compte et en aperçu professeur
+  const USINE = !session || session.apercu || !session.niveau || /^BTS/.test(session.niveau); if (!USINE) { const a = document.querySelector('.sc-lien[href="usine.html"]'); if (a) a.remove(); }
   const FO = window.SchemasFolio || null;   // repérage du folio et nomenclature (folio.js)
   const DO = window.SchemasDossier || null;   // le dossier, comme un pro : page de garde, folios et cartouches, nomenclature (dossier.js)
   const CLE = { sv: (id) => "schemas:service:" + QUI + ":" + id, svProgres: "schemas:services:" + QUI, folio: "schemas:folio", lec: (id) => "schemas:lecture:" + QUI + ":" + id, lecProgres: "schemas:lectures:" + QUI, libre: "schemas:libre:" + QUI, defi: (id) => "schemas:defi:" + QUI + ":" + id, progres: "schemas:progres:" + QUI, dep: (id) => "schemas:dep:" + QUI + ":" + id, depProgres: "schemas:depannage:" + QUI, prep: "schemas:prep:" + QUI, prepC: "schemas:prepc:" + QUI, cplt: "schemas:cplt:" + QUI, cpltCode: (id) => "schemas:cpltcode:" + id, defiStats: "schemas:defistats:" + QUI, envois: "schemas:envois:" + QUI, copies: "schemas:copies:" + QUI, libreEx: "schemas:libre-exemple:" + QUI, dernier: "schemas:dernier:" + QUI, aide: "schemas:aide-vue",
@@ -5006,7 +5008,7 @@
   function majVide() {
     const v = $("sc-vide"), vide = !schema.pieces.length && !schema.fils.length && !sim && outil !== "placer";
     if (vide && !v.innerHTML) {
-      v.innerHTML = `<div><p><b>La feuille est vide.</b></p><p>Choisis un symbole dans la liste ${window.innerWidth <= 980 ? "(bouton <b>Symboles</b>)" : "à gauche"}, puis clique sur la feuille. Ou pars d'un schéma tout fait :</p><div class="rang" style="justify-content:center"><button class="btn" type="button" data-v="exemples">Exemples</button><button class="btn" type="button" data-v="defis">Défis</button><button class="btn sec" type="button" data-v="aide">Comment ça marche</button></div><p class="discret">Pour programmer une machine en 3D, déjà câblée : <a href="usine.html">Usine 3D</a>. Pour une chaîne complète, du courant au mouvement : <a href="multiphysique.html">Modèle multiphysique</a>.</p></div>`;
+      v.innerHTML = `<div><p><b>La feuille est vide.</b></p><p>Choisis un symbole dans la liste ${window.innerWidth <= 980 ? "(bouton <b>Symboles</b>)" : "à gauche"}, puis clique sur la feuille. Ou pars d'un schéma tout fait :</p><div class="rang" style="justify-content:center"><button class="btn" type="button" data-v="exemples">Exemples</button><button class="btn" type="button" data-v="defis">Défis</button><button class="btn sec" type="button" data-v="aide">Comment ça marche</button></div><p class="discret">${USINE ? `Pour programmer une machine en 3D, déjà câblée : <a href="usine.html">Usine 3D</a>. ` : ""}Pour une chaîne complète, du courant au mouvement : <a href="multiphysique.html">Modèle multiphysique</a>.</p></div>`;
       for (const b of v.querySelectorAll("[data-v]")) b.onclick = () => ACTIONS[b.dataset.v]();
     }
     v.hidden = !vide;
