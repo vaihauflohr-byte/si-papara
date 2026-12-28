@@ -38,7 +38,7 @@
   const tagPct = (p) => `<span class="etiquette ${p >= 75 ? "ok" : p >= 50 ? "alerte" : "ko"}">${p} %</span>`;
   const LIB = { entrainement: "Entraînement", revision_hebdo: "Révision hebdo", externe: "Exercice externe", revision_jour: "Révision du jour (bac)" };
   const HORS_MOYENNE = new Set(["revision_hebdo", "revision_jour"]);
-  const ATELIER_LIBRE = /^schemas-(defi|dep|lecture|dim)-/;   // défis, dépannages d'entraînement, lectures et calculs de câbles de l'atelier schémas : comptés, pas dans la moyenne
+  const ATELIER_LIBRE = /^(schemas-(defi|dep|lecture|dim)|usine)-/;   // défis, dépannages d'entraînement, lectures et calculs de câbles de l'atelier schémas : comptés, pas dans la moyenne
 
   document.getElementById("banniere").innerHTML = SIP.api.mode === "demo"
     ? `<div class="demo-banniere">Mode démo : mot de passe prof <b>demo</b>. Les données sont celles des élèves de ce navigateur.</div>` : "";
@@ -158,7 +158,7 @@
     return N.length ? { ds: N[0].ds, date: N[0].ds_date, notions: N.filter((n) => n.ds === N[0].ds) } : null;
   }
   function tuilesClasse(p) {
-    const T = { schema: ["schema-simu", "Schéma simu", "dessiner, câbler, simuler", "entrainements/schemas.html"], multi: ["multi", "Modèle multiphysique", "du moteur à la charge, en direct", "entrainements/multiphysique.html", "Batterie, moteur, réducteur, roue, pompe, chauffage, capteurs : relier les blocs, simuler, lire les courbes ; modèles tout prêts et neuf missions notées"], docs: ["docs", "Atelier documents", "lire le DRES, remplir le DREP", "entrainements/bts-u4-atelier.html"],
+    const T = { schema: ["schema-simu", "Schéma simu", "dessiner, câbler, simuler", "entrainements/schemas.html"], usine: ["usine", "Usine 3D", "une machine à programmer", "entrainements/usine.html", "Des tapis, des capteurs, un poussoir, des colis en 3D, reliés à un automate : missions vérifiées, pannes à trouver, ligne à construire"], multi: ["multi", "Modèle multiphysique", "du moteur à la charge, en direct", "entrainements/multiphysique.html", "Batterie, moteur, réducteur, roue, pompe, chauffage, capteurs : relier les blocs, simuler, lire les courbes ; modèles tout prêts et neuf missions notées"], docs: ["docs", "Atelier documents", "lire le DRES, remplir le DREP", "entrainements/bts-u4-atelier.html"],
       dossier: ["dossier-table", "Dossier sur table", "U51 : préparer un diagnostic", "entrainements/bts-dossier.html"], chantier: ["chantier-simu", "Conduire un chantier", "U52 : planning, imprévus, documents", "entrainements/bts-chantier.html"],
       robots: ["robots", "Robots", "les blocs, le simulateur, le tatami", "entrainements/robots.html"], tel: ["telecommande", "Télécommande", "piloter un robot au téléphone", "entrainements/telecommande.html"],
       site: [niveau, "Le site des élèves", "en aperçu : rien n'est transmis", `index.html#/apercu/${niveau}`] };
@@ -172,8 +172,8 @@
     if (niveau === "2SI") return [flash, ["cours", "Projeter un cours", "écran par écran, au tableau", "index.html#/cours/2si", "Cinq cours : voler, dessiner et imprimer, essayer, les deux chaînes, puissance et énergie. Choisir, puis « Projeter »"], ["planeur", "Projet planeur", "les ateliers d'idées et 3D", "entrainements/2si-planeur.html"], ["pl-dessin", "Notes et STL", "le planeur de chaque élève", "entrainements/2si-planeur-notes.html"], ["defis", "Deux défis", "une séance, à deux", "entrainements/2si-defis.html", "La pirogue solaire (énergie) et la rivière qui prévient (information, micro:bit) : cahier des charges, essais, oral d'une minute"], ["defis-papier", "Sans ordinateur", "trois défis à imprimer", "entrainements/2si-defis-papier.html#prof", "Matériaux et structures : la tour de papier, le pont en spaghettis, le colis au parachute ; le mémo a le matériel, les réponses et le barème"], T.robots, T.tel, T.site];
     if (niveau === "1SI") return [T.robots, T.tel, T.schema, T.multi, T.site];
     const cours = ["cours", "Projeter un cours", "écran par écran, au tableau", `index.html#/cours/${/^BTS1/.test(niveau) ? "bts1" : "bts2"}`, "Choisir un cours, puis « Projeter » : un écran à la fois, avec les flèches du clavier"];
-    if (/^BTS1/.test(niveau)) return [cours, T.schema, T.multi, T.docs, T.dossier, T.chantier, T.tel, T.site];
-    return [cours, ["e4", "Entraînement E4", "les sujets d'annales", "entrainements/bts-e4.html"], ["devoirs", "Devoirs notés", "la page des étudiants", "entrainements/bts-e4.html#/devoirs"], ["projet", "Projets", "la page des étudiants", "entrainements/bts-projets.html"], T.docs, T.dossier, T.chantier, T.schema, T.multi, T.site];
+    if (/^BTS1/.test(niveau)) return [cours, T.schema, T.usine, T.multi, T.docs, T.dossier, T.chantier, T.tel, T.site];
+    return [cours, ["e4", "Entraînement E4", "les sujets d'annales", "entrainements/bts-e4.html"], ["devoirs", "Devoirs notés", "la page des étudiants", "entrainements/bts-e4.html#/devoirs"], ["projet", "Projets", "la page des étudiants", "entrainements/bts-projets.html"], T.docs, T.dossier, T.chantier, T.schema, T.usine, T.multi, T.site];
   }
   function bandeClasse() {
     const p = niveau === "TSI" ? prochainDS() : null, T = tuilesClasse(p), j = p ? SIP.joursEntre(SIP.aujourdhui(), p.date) : 0;
@@ -292,6 +292,7 @@
     if (!chargementAtelier) {
       const un = (f) => new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "entrainements/schemas/" + f; sc.onload = ok; sc.onerror = () => ko(new Error(f)); document.head.appendChild(sc); });
       chargementAtelier = ["modele.js", "automate.js", "exemples.js"].reduce((p, f) => p.then(() => (f === "modele.js" && window.SchemasModele) || (f === "automate.js" && window.SchemasAutomate) ? null : un(f)), Promise.resolve())
+        .then(() => ["../usine/monde.js", "../usine/scenes.js"].reduce((p, f) => p.then(() => un(f)), Promise.resolve()).catch(() => null))   // les missions de l'Usine 3D (sans son image)
         .then(() => window.SchemasExemples || null, () => null);
     }
     return chargementAtelier;
@@ -304,6 +305,17 @@
     R.filter((t) => /^schemas-defi-/.test(t.module)).forEach((t) => { const id = t.module.slice(13); if (!vu[id]) vu[id] = { id, num: infoDefi(t).num, titre: String(t.titre || "").replace(/^(?:Atelier schémas|Schéma simu) · Défi \d+ : /, "") || id }; });
     return { defis: Object.values(vu).sort((a, b) => a.num - b.num || a.id.localeCompare(b.id)).map((d, k) => Object.assign(d, { num: d.num || k + 1 })), deps: [] };
   }
+  // l'Usine 3D (entrainements/usine.html) : ses missions réussies (usine-<mission>) et les pannes trouvées (usine-panne-…), sous le tableau des défis
+  function carteUsine(U) {
+    const lien = `<a href="entrainements/usine.html">Usine 3D</a>`; if (!U.length) return `<h2 style="margin-top:26px">Usine 3D</h2><div class="carte"><p style="margin:0">Aucune mission réussie${niveau ? " dans cette classe" : ""} pour l'instant. ${lien} : des machines en 3D à programmer. La commande change d'un étudiant à l'autre.</p></div>`;
+    const S = (SIP.USINE && SIP.USINE.SCENES) || [], M = S.length ? S.flatMap((s) => s.missions.map((m, i) => ({ id: m.id, num: i + 1, titre: m.titre, court: s.court, debut: i === 0 }))) : [...new Set(U.map((t) => t.module).filter((m) => !/^usine-panne-/.test(m)))].sort().map((m, i) => ({ id: m.slice(6), num: i + 1, titre: m.slice(6), court: "", debut: false }));
+    const P = {}; U.forEach((t) => { const x = (P[t.eleve_id] = P[t.eleve_id] || { m: {}, p: [] }); if (/^usine-panne-/.test(t.module)) x.p.push(t); else if (!x.m[t.module.slice(6)]) x.m[t.module.slice(6)] = t; });
+    const E = elevesFiltres().filter((e) => e.actif !== false || P[e.id]);
+    const cel = (m, t) => { if (!t) return `<td class="at-c${m.debut ? " at-p0" : ""}" title="${esc(m.titre)} — pas encore réussie">·</td>`; const i = infoDefi(t), n = Math.max(0, (Number((t.details && t.details[0] && t.details[0].essais)) || 0)); return `<td class="at-c ${!n && !i.indice ? "ok" : "moyen"}${m.debut ? " at-p0" : ""}" title="${esc(m.titre)} — réussie le ${SIP.fmtDate(t.fait_le)}, ${n ? `${n} vérification${n > 1 ? "s" : ""} ratée${n > 1 ? "s" : ""}` : "du premier coup"}${i.indice ? ", avec l'indice" : ""} : ${SIP.nb(i.note, 3)}/20">✓</td>`; };
+    const pan = (x) => (!x || !x.p.length ? `<td class="num discret">—</td>` : `<td class="num" title="${esc(x.p.map((t) => `${String(t.titre || "").replace(/^Usine 3D · /, "")} : ${SIP.nb(note20(t.score, t.score_max), 3)}/20 (${SIP.fmtDate(t.fait_le)})`).join("\n"))}">${x.p.length} ${tagNote(x.p.reduce((a, t) => a + note20(t.score, t.score_max), 0) / x.p.length)}</td>`);
+    return `<h2 style="margin-top:26px">Usine 3D</h2><p class="discret">Les missions de l'${lien} réussies : un numéro par mission, dans l'ordre. Vert : du premier coup. Ces notes ne comptent pas dans la moyenne.</p>
+      <div class="table-defil"><table class="atelier"><thead><tr><th class="col-nom">Élève</th>${niveau ? "" : "<th>Classe</th>"}${M.map((m) => `<th class="at-c${m.debut ? " at-p0" : ""}" title="${esc((m.court ? m.court + " · " : "") + m.titre)}">${m.num}</th>`).join("")}<th class="num">Missions</th><th class="num">Pannes trouvées</th></tr></thead><tbody>${E.map((e) => { const x = P[e.id]; return `<tr class="cliquable" data-id="${esc(e.id)}"><td class="col-nom"><b>${esc(e.nom)}</b></td>${niveau ? "" : `<td>${esc(e.niveau)}</td>`}${M.map((m) => cel(m, x && x.m[m.id])).join("")}<td class="num"><b>${x ? Object.keys(x.m).length : 0}</b> / ${M.length}</td>${pan(x)}</tr>`; }).join("")}</tbody></table></div>`;
+  }
   function vueAtelier() {
     if (!window.SchemasExemples && !vueAtelier.essaye) {
       vueAtelier.essaye = true;
@@ -311,8 +323,8 @@
       chargerAtelier().then(() => { if (onglet === "atelier") vueAtelier(); });
       return;
     }
-    const R = D.entrainements.filter((t) => t.type === "externe" && ATELIER_LIBRE.test(t.module || "") && D.parEleve[t.eleve_id] && (!niveau || D.parEleve[t.eleve_id].e.niveau === niveau))
-      .sort((a, b) => a.fait_le.localeCompare(b.fait_le));
+    const recu = D.entrainements.filter((t) => t.type === "externe" && ATELIER_LIBRE.test(t.module || "") && D.parEleve[t.eleve_id] && (!niveau || D.parEleve[t.eleve_id].e.niveau === niveau))
+      .sort((a, b) => a.fait_le.localeCompare(b.fait_le)), R = recu.filter((t) => !/^usine-/.test(t.module)), usine = carteUsine(recu.filter((t) => /^usine-/.test(t.module)));
     const C = catalogueAtelier(R), parE = {};
     R.forEach((t) => {
       const x = (parE[t.eleve_id] = parE[t.eleve_id] || { defis: {}, deps: [], lec: [], dim: [] });
@@ -320,7 +332,7 @@
     });
     const E = elevesFiltres().filter((e) => e.actif !== false || parE[e.id]);
     const aide = `<p class="discret">Les <b>défis</b> de <a href="entrainements/schemas.html">Schéma simu</a> réussis par tes élèves connectés, les pannes qu'ils ont trouvées en <b>dépannage d'entraînement</b>, leurs <b>lectures de schéma</b> (questions auxquelles on répond en cliquant sur l'appareil) et leurs <b>calculs de câbles</b> (Ib, In, K, section, chute de tension : la note compte les résultats justes du premier coup). Un défi compte à sa première réussite : <span class="at-c ok">✓</span> du premier coup, sans indice ; <span class="at-c moyen">✓</span> après des essais ratés ou avec l'indice. Ces notes ne comptent pas dans la moyenne.</p>`;
-    if (!R.length) { cadre(`${carteSchemasRecus()}<div class="carte"><p>Aucun défi, dépannage d'entraînement, lecture de schéma ni calcul de câbles${niveau ? " dans cette classe" : ""} pour l'instant.</p>${aide}</div>`); brancherSchemasRecus(); return; }
+    if (!R.length) { cadre(`${carteSchemasRecus()}<div class="carte"><p>Aucun défi, dépannage d'entraînement, lecture de schéma ni calcul de câbles${niveau ? " dans cette classe" : ""} pour l'instant.</p>${aide}</div>${usine}`); document.querySelectorAll("tr[data-id]").forEach((tr) => (tr.onclick = () => vueDetail(tr.dataset.id))); brancherSchemasRecus(); return; }
     const nbDefis = Object.values(parE).reduce((a, x) => a + Object.keys(x.defis).length, 0);
     const premierCoup = Object.values(parE).reduce((a, x) => a + Object.values(x.defis).filter((t) => { const i = infoDefi(t); return i.essais === 1 && !i.indice; }).length, 0);
     const nbDeps = Object.values(parE).reduce((a, x) => a + x.deps.length, 0), actifs = E.filter((e) => parE[e.id]).length;
@@ -361,7 +373,7 @@
         const x = parE[e.id], n = x ? Object.keys(x.defis).length : 0;
         return `<tr class="cliquable" data-id="${esc(e.id)}"><td class="col-nom"><b>${esc(e.nom)}</b></td>${niveau ? "" : `<td>${esc(e.niveau)}</td>`}${C.defis.map((d) => cellule(d, x && x.defis[d.id])).join("")}<td class="num"><b>${n}</b> / ${C.defis.length}</td>${depsDe(x)}${lecDe(x)}${dimDe(x)}</tr>`;
       }).join("")}</tbody><tfoot><tr><td class="col-nom">Réussi par</td>${niveau ? "" : "<td></td>"}${par.map((n, k) => `<td class="at-c${debuts.has(C.defis[k].id) ? " at-p0" : ""}">${n}</td>`).join("")}<td></td><td></td><td></td><td></td></tr></tfoot></table></div>
-      <p class="discret">Passe la souris sur une case pour la date, les essais et l'indice ; clique sur un élève pour tout le détail.</p>`);
+      <p class="discret">Passe la souris sur une case pour la date, les essais et l'indice ; clique sur un élève pour tout le détail.</p>${usine}`);
     document.querySelectorAll("tr[data-id]").forEach((tr) => (tr.onclick = () => vueDetail(tr.dataset.id)));
     brancherSchemasRecus();
   }
