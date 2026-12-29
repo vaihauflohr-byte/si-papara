@@ -28,7 +28,7 @@ window.SIP = window.SIP || {};
     "cours BTS": ["assets/vignettes.js", "assets/dessins.js", "assets/dessins-bts.js", "contenu/index-bts.js", "assets/cours-outils.js", "contenu/cours-bts1.js", "contenu/cours-bts2.js"],          // les deux années : on révise la première en deuxième
     "cours 2SI": ["assets/vignettes.js", "assets/dessins.js", "assets/dessins-2si.js", "contenu/index-2si.js", "assets/cours-outils.js", "contenu/cours-2si-planeur.js", "contenu/cours-2si.js", "contenu/cours-2si-champs.js"],
     fiche: ["@TSI", "contenu/fiches-bac.js", "contenu/anim-bac.js", "contenu/anim-bac2.js", "assets/missions.js", "contenu/missions-bac.js", "contenu/missions-bac2.js", "assets/verif.js", "contenu/verif-bac.js", "contenu/verif-bac2.js", "assets/observe.js", "contenu/observe-bac.js"],
-    flash: ["contenu/flashs.js", "contenu/flashs-banque.js", "assets/flash.js"]
+    flash: ["assets/dessins-2si.js", "contenu/flashs.js", "contenu/flashs-banque.js", "assets/flash.js"]          // dessins-2si.js : les figures des flashs de Seconde « hors planeur » (le professeur projette depuis le paquet TSI)
   };
   const nom = (n) => (/^BTS1/.test(n || "") ? "BTS1" : /^BTS2/.test(n || "") ? "BTS2" : n);
   const liste = (p) => (PAQUETS[nom(p)] || []).flatMap((f) => (f[0] === "@" ? liste(f.slice(1)) : [f]));
