@@ -265,6 +265,28 @@ U.SCENES = [{
   ] }),
   commande: (v) => `Ta commande : la ligne A apporte les <b>${PL[v.cote]} colis</b>, la ligne B les ${PL[v.autre]}.`,
   pancartes: (v) => [{ q: "arA", t: "Ligne A", s: "les " + PL[v.cote] }, { q: "arB", t: "Ligne B", s: "les " + PL[v.autre] }, { q: "dep", t: "Quai", s: "tous les colis" }],
+  /* La machine du constructeur, pour chercher une panne : démarrage en cascade, un seul colis à la fois dans la jonction, chacun son tour. Pas de recette. */
+  etapes: (v) => ["La machine est arrêtée : elle attend S1.", `Le tapis commun tourne : les deux lignes démarrent dans ${v.T} s.`, "Les trois tapis tournent : la jonction est libre.", "Un colis de la ligne A passe : la jonction est prise jusqu'à ce qu'il ait quitté B3.", "Un colis de la ligne B passe : la jonction est prise jusqu'à ce qu'il ait quitté B3.", `Arrêt demandé : le tapis commun tourne encore ${v.T} s pour se vider.`],
+  memo: () => "Le dernier colis passé venait de la ligne A : si les deux lignes attendent, la ligne B passera d'abord.",
+  pilote: (v, m) => {
+    const A = {}; for (const b of m.ES) A[b.nom] = +b.adr.split(".")[1]; let e = 0, t0 = 0, passe = "", quitte = false, dernier = "", b3 = false;
+    return { demarrer() { e = 0; t0 = m.t; passe = ""; quitte = false; dernier = ""; b3 = false; }, etape: () => (e === 2 ? (passe === "A" ? 3 : passe === "B" ? 4 : 2) : e), memo: () => dernier === "A", scan(E) {
+      const i = (n) => !!E[A[n]], Q = new Array(U.NS).fill(false);
+      if (!i("AU")) { e = 0; passe = ""; quitte = false; } else if (!i("S2")) { if (e === 1) e = 0; else if (e === 2) { e = 5; t0 = m.t; } } else if (e === 0 && i("S1")) { e = 1; t0 = m.t; }
+      if (e === 1 && m.t - t0 >= v.T) e = 2; if (e === 5 && m.t - t0 >= v.T) e = 0;
+      if (passe) { if (!quitte && !i(passe === "A" ? "B1" : "B2")) quitte = true; if (quitte && b3 && !i("B3")) { dernier = passe; passe = ""; quitte = false; } }
+      else if (e === 2) { if (i("B1") && (!i("B2") || dernier !== "A")) passe = "A"; else if (i("B2")) passe = "B"; }
+      b3 = i("B3"); Q[A.KM3] = Q[A.H1] = e > 0; Q[A.KM1] = e === 2 && (!i("B1") || (passe === "A" && !quitte)); Q[A.KM2] = e === 2 && (!i("B2") || (passe === "B" && !quitte)); return { Q, aq: 0 };
+    } };
+  },
+  fluxPannes: { espDe: { arA: [2.2, 2.6], arB: [2.4, 2.9] } },
+  // ce que dit l'opérateur
+  symptomes: { rien: "J'appuie sur Départ, et rien ne se passe.", commun: "Le tapis commun ne tourne pas : les colis s'entassent à la jonction.", ligne_a: "Le tapis de la ligne A ne démarre pas. Les deux autres tournent.", ligne_b: "Le tapis de la ligne B ne démarre pas. Les deux autres tournent.",
+    heurt: "Des colis des deux lignes se rentrent dedans à la jonction.", bloque: "Un premier colis passe la jonction, puis les deux lignes restent arrêtées.", b_attend: "Les colis de la ligne A passent, mais ceux de la ligne B attendent au bout de leur tapis : ils ne passent jamais.",
+    a_attend: "Les colis de la ligne B passent, mais ceux de la ligne A attendent au bout de leur tapis : ils ne passent jamais.", tapis_lent: "Sur un des tapis, les colis avancent au ralenti.", lampe: "La machine marche, mais la lampe verte reste éteinte.",
+    arret: "J'appuie sur Arrêt, et la ligne continue.", repart: "J'appuie sur Arrêt : la ligne s'arrête, puis elle repart toute seule.", urgence: "J'appuie sur l'arrêt d'urgence, et la ligne continue !" },
+  /* PANNES : liste FABRIQUÉE par l'essai (node outils/essais/usine.js --pannes), qui la vérifie aussi. */
+  pannes: { grand: "S1 fil rien|S1 colle repart|S2 fil rien|S2 colle arret|AU fil rien|AU colle urgence|B1 fil heurt|B1 mort heurt|B1 colle b_attend|B2 fil heurt|B2 mort heurt|B2 colle a_attend|B3 fil bloque|B3 mort bloque|B3 colle bloque|KM1 fil ligne_a|KM1 bloque ligne_a|KM1 lent tapis_lent|KM2 fil ligne_b|KM2 bloque ligne_b|KM2 lent tapis_lent|KM3 fil commun|KM3 bloque commun|KM3 lent tapis_lent|H1 fil lampe", petit: "S1 fil rien|S1 colle repart|S2 fil rien|S2 colle arret|AU fil rien|AU colle urgence|B1 fil heurt|B1 mort heurt|B1 colle b_attend|B2 fil heurt|B2 mort heurt|B2 colle a_attend|B3 fil bloque|B3 mort bloque|B3 colle bloque|KM1 fil ligne_a|KM1 bloque ligne_a|KM1 lent tapis_lent|KM2 fil ligne_b|KM2 bloque ligne_b|KM2 lent tapis_lent|KM3 fil commun|KM3 bloque commun|KM3 lent tapis_lent|H1 fil lampe" },
   missions: [
     { id: "fus1", titre: "Démarre en cascade", niveau: 2,
       demande: (v) => [`<b>S1</b> : le tapis commun <b>KM3</b> démarre tout de suite, avec la lampe verte <b>H1</b>. Les tapis des deux lignes, <b>KM1</b> et <b>KM2</b>, démarrent <b>${v.T} s plus tard</b>.`, `<b>S2</b> : KM1 et KM2 s'arrêtent tout de suite. KM3 tourne encore <b>${v.T} s</b> pour se vider, puis il s'arrête avec H1.`, "L'arrêt d'urgence <b>AU</b> arrête les trois tapis d'un coup, sans délai. Quand on le déverrouille, rien ne repart tout seul."],

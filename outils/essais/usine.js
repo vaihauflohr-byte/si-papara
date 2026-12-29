@@ -42,7 +42,24 @@ function symptomeR(v, r, N) {
   if (r.faux.length && !r.bons) return r.pauses ? "arret_vide" : "passe"; if (r.vmax.ta1 < 0.4) return "tapis_lent"; if (r.h3 || r.renv.goutte || r.tombe || r.faux.length || r.bons < N.bons - 1) return "autre";
   if (!r.h1) return "lampe"; if (!r.arret) return "arret"; if (r.reparti) return "repart"; if (!r.urgence) return "urgence"; return "";
 }
-const OBS = { tri: [observer, symptome, 7], rem: [observerR, symptomeR, 3] };
+/* la jonction du constructeur pendant 82 s : départ en cascade, 70 s de passage, arrêt, redémarrage, arrêt d'urgence (le délai de la commande d'essai est de 2 s) */
+function observerF(s, v, p, g) {
+  const K = new U.Machine(U.propre(s.ligne(v)), null, { graine: g, flux: s.fluxPannes }), m = K.m; K.api = s.pilote(v, m); if (p) m.casser(p); K.demarrer(); const r = { A: 0, B: 0, der: 0, tombe: 0, vmax: {}, heurt: 0, coince: 0, eteint: false };
+  m.suivi.push((d) => { if (d.quoi === "parti") { r.der = m.t; r[d.c.k === v.cote ? "A" : "B"]++; } if (d.quoi === "tombe") r.tombe++; });
+  const val = (x) => m.valeur(m.par[x]), T = m.Q.filter((q) => q.t === "tapis"), a = (t) => Math.abs(m.t - t) < 0.005;
+  while (m.t < 82) {
+    if (a(0.5)) m.bouton("S1", 1); if (a(0.8)) m.bouton("S1", 0); if (a(74)) m.bouton("S2", 1); if (a(74.6)) m.bouton("S2", 0); if (m.t > 74.6 && m.t < 76.9 && !val("H1")) r.eteint = true; if (a(76.95)) r.reparti = val("H1"); if (a(77)) m.bouton("S1", 1); if (a(77.3)) m.bouton("S1", 0); if (a(79)) m.bouton("AU", 1); if (a(79.6)) r.urgence = !val("KM1") && !val("KM2") && !val("KM3");
+    K.tour(); if (m.t > 4 && m.t < 73) { for (const q of T) r.vmax[q.id] = Math.max(r.vmax[q.id] || 0, Math.abs(q.e.v)); const C = m.colis; for (let i = 0; i < C.length; i++) { if (C[i].gene > 4) r.coince++; for (let j = i + 1; j < C.length; j++) if (C[i].y > 0.5 && C[j].y > 0.5 && Math.abs(C[i].x - C[j].x) < 0.405 && Math.abs(C[i].z - C[j].z) < 0.405) r.heurt++; } }
+    if (a(1.5)) { r.cmd = K.api.etape() > 0; r.h1 = val("H1"); }
+  }
+  r.bons = r.A + r.B; return r;
+}
+function symptomeF(v, r, N) {
+  if (!r.cmd) return "rien"; if (r.vmax.ta3 < 0.02) return "commun"; if (r.vmax.ta1 < 0.02) return "ligne_a"; if (r.vmax.ta2 < 0.02) return "ligne_b"; if (r.heurt) return "heurt";
+  if (r.bons <= 2 && 73 - r.der > 30) return "bloque"; if (!r.B && r.A > 3) return "b_attend"; if (!r.A && r.B > 3) return "a_attend"; if (r.vmax.ta1 < 0.3 || r.vmax.ta2 < 0.3 || r.vmax.ta3 < 0.5) return "tapis_lent";
+  if (r.tombe || r.coince || r.bons < N.bons - 2) return "autre"; if (!r.h1) return "lampe"; if (!r.eteint) return "arret"; if (r.reparti) return "repart"; if (!r.urgence) return "urgence"; return "";
+}
+const OBS = { tri: [observer, symptome, 7], rem: [observerR, symptomeR, 3], fus: [observerF, symptomeF, 8] };
 function pannesDe(s, cote, T) {
   const [obs, sym, mini] = OBS[s.id], v = Object.assign(V(cote), T ? { T } : {}), L = [], m = new U.Monde(U.propre(s.ligne(v)), {}), G = [5, 9, 13], N = G.map((g) => obs(s, v, null, g)); G.forEach((g, i) => ok(`${s.id} ${cote} : la machine du constructeur marche juste`, sym(v, N[i], N[i]) === "" && N[i].bons > mini, N[i]));
   for (const b of m.ES) for (const k of natures(b)) { const S = G.map((g, i) => sym(v, obs(s, v, { n: b.nom, k }, g), N[i])); if (S[0] && S[0] !== "autre" && S.every((x) => x === S[0])) L.push(`${b.nom} ${k} ${S[0]}`); }
