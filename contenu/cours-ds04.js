@@ -13,7 +13,7 @@ window.SIP = window.SIP || {};
   const DASH = ' stroke-width="1" stroke-dasharray="4 3"';
 
   // ------------------------------------------------------------ dessins communs
-  // robot vu de côté : châssis, roue motrice arrière, bille folle avant ; (x, y) = coin bas gauche sur le sol
+  // robot vu de côté : châssis, roue motrice arrière, roue folle avant ; (x, y) = coin bas gauche sur le sol
   const robot = (x, y, op) => `<g opacity="${op == null ? 1 : op}">
     <rect x="${x + 8}" y="${y - 44}" width="78" height="26" rx="4" fill="currentColor" opacity=".18"/>${L(x + 8, y - 44, x + 86, y - 44)}${L(x + 8, y - 44, x + 8, y - 18)}${L(x + 86, y - 44, x + 86, y - 18)}${L(x + 8, y - 18, x + 86, y - 18)}
     <circle cx="${x + 24}" cy="${y - 12}" r="12" fill="var(--paper,#fff)" stroke="currentColor" stroke-width="1.6"/><circle cx="${x + 24}" cy="${y - 12}" r="2" fill="currentColor"/>

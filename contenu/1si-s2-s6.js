@@ -161,7 +161,7 @@
         const R = r.pick([20, 25, 40, 50, 60, 80, 100]), N = r.pick([300, 600, 750, 1000, 1500]), Rm = R / 1000, w = PI * N / 30, V = Rm * w;
         return qcm(`Une poulie de rayon <b>R = ${R} mm</b> tourne à <b>N = ${N} tr/min</b>. Vitesse linéaire d'un point de sa périphérie ?`,
           [`${nb(V)} m/s`, `${nb(Rm * N)} m/s`, `${nb(2 * V)} m/s`, `${nb(Rm * N / 60)} m/s`, `${nb(R * w)} m/s`],
-          `Il faut ω en rad/s et R en m : ω = π·N/30 = ${nb(w)} rad/s ; V = ω·R = ${nb(w)} × ${nb(Rm)} = ${nb(V)} m/s. Pièges : N non converti, diamètre au lieu du rayon, R laissé en mm.`); } },
+          `Il faut ω en rad/s et R en m : ω = ${FR("π·N", "30")} = ${nb(w)} rad/s ; V = ω·R = ${nb(w)} × ${nb(Rm)} = ${nb(V)} m/s. Pièges : N non converti, diamètre au lieu du rayon, R laissé en mm.`); } },
       { fiche: C.rot, gen: (r) => {
         const V = r.pick([0.8, 1, 1.2, 1.5, 2, 2.5]), N = r.pick([150, 200, 240, 300, 400]), w = PI * N / 30, D = 2 * V / w * 1000;
         return { enonce: `La bande d'un tapis de marche défile à <b>${nb(V)} m/s</b>. Elle est entraînée sans glissement par un rouleau qui tourne à <b>${N} tr/min</b>. Diamètre du rouleau ?`, reponse: D, unite: "mm",
@@ -364,7 +364,7 @@
         const k = r.pick([2, 3]);
         return qcm(`Sur route sèche (même décélération), un conducteur roule <b>${k === 2 ? "deux" : "trois"} fois plus vite</b>. Sa distance de freinage est…`,
           [`multipliée par ${k * k}`, `multipliée par ${k}`, `multipliée par ${k * k * k}`, `multipliée par ${2 * k}`, "inchangée"],
-          `d = v<sub>0</sub>² / (2·|a|) : la distance est proportionnelle au carré de la vitesse → × ${k}² = × ${k * k}.`); } },
+          `d = ${FR("v<sub>0</sub>²", "2·|a|")} : la distance est proportionnelle au carré de la vitesse → × ${k}² = × ${k * k}.`); } },
 
       // ---------- Profil de vitesse en trapèze ----------
       { fiche: E.trap, gen: (r) => {
@@ -398,7 +398,7 @@
           explication: `a<sub>3</sub> = ${FR(`v − v<sub>0</sub>`, `t<sub>3</sub>`)} = ${FR(`0 − ${nb(V)}`, `${nb(td)}`)} = ${nb(a3)} m/s² (négative : décélération).` }; } },
       { type: "qcm", fiche: E.trap, enonce: "Dans un profil de vitesse en trapèze, pendant quelle phase l'accélération est-elle nulle ?", choix: ["Le palier (vitesse constante, MRU)", "La phase d'accélération", "La phase de décélération", "Aucune : a n'est jamais nulle"], bonne: 0, explication: "Au palier la vitesse est constante : c'est un MRU, a = 0. Les phases 1 et 3 sont des MRUV (a > 0 puis a < 0)." },
       { type: "qcm", fiche: E.trap, enonce: "Sur un graphe v(t), la distance parcourue correspond à…", choix: ["l'aire sous la courbe v(t)", "la pente de la courbe v(t)", "la valeur maximale de v", "la durée totale du mouvement"], bonne: 0, explication: "Distance = aire sous v(t) (rectangle au palier, triangles pour les phases d'accélération et de décélération). La pente de v(t), c'est l'accélération." },
-      { type: "qcm", fiche: E.trap, enonce: "Accélération et décélération valent ±a. Si la distance à parcourir est <b>inférieure à V²/a</b>…", choix: ["il n'y a pas de palier à la vitesse V", "le palier à la vitesse V dure plus longtemps", "l'accélération devient nulle au milieu", "le mouvement devient uniforme du début à la fin"], bonne: 0, explication: "Accélérer jusqu'à V puis freiner demande " + FR("V²", "2a") + " + " + FR("V²", "2a") + " = " + FR("V²", "a") + ". Si la distance est plus courte, on doit freiner avant d'atteindre V." },
+      { type: "qcm", fiche: E.trap, enonce: "Accélération et décélération valent ±a. Si la distance à parcourir est <b>inférieure à " + FR("V²", "a") + "</b>…", choix: ["il n'y a pas de palier à la vitesse V", "le palier à la vitesse V dure plus longtemps", "l'accélération devient nulle au milieu", "le mouvement devient uniforme du début à la fin"], bonne: 0, explication: "Accélérer jusqu'à V puis freiner demande " + FR("V²", "2a") + " + " + FR("V²", "2a") + " = " + FR("V²", "a") + ". Si la distance est plus courte, on doit freiner avant d'atteindre V." },
 
       // ---------- Rotations ----------
       { fiche: E.rot, gen: (r) => {

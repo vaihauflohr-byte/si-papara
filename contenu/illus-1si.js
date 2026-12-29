@@ -405,7 +405,7 @@
       `Deux étapes : <b>1.</b> ${W_RAD}, en rad/s. <b>2.</b> V = ω × R, avec R = la moitié du diamètre, en mètres.`],
     ["On veut que le fauteuil avance à", (b) => D("disque", { sol: true, diam: "Ø " + b[1], Vaxe: "V = " + b[0], N: "N = ?" }),
       `Trois étapes : <b>1.</b> la vitesse en m/s (divise par 3,6). <b>2.</b> ω = ${F("V", "R")}, avec R en mètres. <b>3.</b> N = ${F("60 × ω", "2π")}, en tr/min.`],
-    ["Le bras OM d'un robot tourne", (b, q) => { const g = gs(q); return D("disque", { R: g[0], pts: [[2 / 3, "P"], [1, "M", g[1]]], L: ["P : aux deux tiers de OM", "V_P = ?"] }); },
+    ["Le bras OM d'un robot tourne", (b, q) => { const g = gs(q), F = [["au quart", 1 / 4], ["au tiers", 1 / 3], ["au milieu", 1 / 2], ["aux deux tiers", 2 / 3], ["aux trois quarts", 3 / 4]].find((f) => q.enonce.includes("situé " + f[0])) || ["aux deux tiers", 2 / 3]; return D("disque", { R: g[0], pts: [[F[1], "P"], [1, "M", g[1]]], L: [`P : ${F[0]} de OM`, "V_P = ?"] }); },          // la place de P suit l'énoncé (elle était toujours « aux deux tiers »)
       `V = ω × R : la vitesse est proportionnelle à la distance à O, donc V<sub>P</sub> = ${F("2", "3")} × V<sub>M</sub>.`],
     ["Le vecteur vitesse", null, "Le vecteur vitesse est toujours tangent à la trajectoire : ici, un cercle de centre O."],
     ["les points situés sur l'axe", null, "Sur l'axe, la distance à l'axe vaut 0 : V = ω × 0."],
@@ -437,7 +437,7 @@
     ["sur la route de ceinture", (b) => D("trajet", { nom: "ambulance", d: b[1], v: b[0], L: ["durée = ?"] }), `t = ${F("d", "V")} : avec d en km et V en km/h, t est en heures (× 60 pour des minutes).`],
     ["En MRU, le graphe de position", null, "x = x<sub>0</sub> + v<sub>0</sub> × t : quelle est la forme du graphe d'une fonction affine ?"],
     ["Un mouvement rectiligne uniforme (MRU) est caractérisé", null, "Rectiligne : en ligne droite. Uniforme : la vitesse ne change pas."],
-    ["Un mobile a pour équation horaire", (b) => D("formule", { f: b[0], L: ["(x en m, t en s)", "vitesse = ?"] }), "Dans x = v<sub>0</sub> × t + x<sub>0</sub>, la vitesse est le nombre devant t."],
+    ["Un mobile a pour équation horaire", (b, q) => D("formule", { f: b[0], L: ["(x en m, t en s)", /position initiale/.test(q.enonce) ? "position initiale = ?" : "vitesse = ?"] }), (b, q) => (/position initiale/.test(q.enonce) ? "Dans x = v<sub>0</sub> × t + x<sub>0</sub>, la position initiale est le nombre seul, sans t : c'est x à t = 0." : "Dans x = v<sub>0</sub> × t + x<sub>0</sub>, la vitesse est le nombre devant t.")],          // le dessin demande ce que demande l'énoncé (il disait toujours « vitesse = ? »)
     // MRUV
     ["puis accélère avec", (b, q) => { const g = gs(q); return D("profil", { pts: [[0, 0.45], [1, 1]], ylab: [[0.45, g[0]], [1, "v = ?"]], seg: [[0, g[1]]], tlab: [[1, "après " + g[2]]] }); }, "En MRUV : v = v<sub>0</sub> + a × t."],
     ["démarre (départ arrêté)", (b, q) => { const g = gs(q); return D("profil", { pts: [[0, 0], [1, 1]], seg: [[0, g[0]]], tlab: [[1, g[1]]], aire: "d = ?" }); }, `Départ arrêté : d = ${F("1", "2")} × a × t².`],

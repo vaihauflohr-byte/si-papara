@@ -336,7 +336,7 @@ window.SIP = window.SIP || {};
     ${sol(20, 332, 150)}${L(332, 150, 332, 200, ' stroke-width="2"')}
     <rect x="80" y="80" width="180" height="40" rx="6" fill="currentColor" opacity=".15" stroke="currentColor" stroke-width="1.2"/>
     <circle cx="110" cy="134" r="16" fill="var(--paper,#fff)" stroke="currentColor" stroke-width="1.6"/>${dot(110, 134, 2)}
-    <circle cx="238" cy="142" r="8" fill="var(--paper,#fff)" stroke="currentColor" stroke-width="1.4"/>${small(238, 176, "bille folle", ' text-anchor="middle"')}
+    <circle cx="238" cy="142" r="8" fill="var(--paper,#fff)" stroke="currentColor" stroke-width="1.4"/>${small(238, 176, "roue folle", ' text-anchor="middle"')}
     ${small(110, 176, "roues motrices", ' text-anchor="middle"')}
     ${gsym(150, 100)}${T(158, 96, "G", ' font-weight="600"')}${AR(150, 108, 150, 148, "var(--warn)")}${lab(156, 146, "P", "var(--warn)")}
     ${AR(110, 150, 110, 100, "var(--good)")}${lab(84, 108, "N", "var(--good)", ' font-size="14"')}${T(96, 113, "M", ' font-size="9" fill="var(--good)" font-weight="700"')}
@@ -346,7 +346,7 @@ window.SIP = window.SIP || {};
     ${small(354, 172, "bouteille")}${small(354, 186, "d'eau")}${small(330, 92, "crayon", ' text-anchor="middle"')}
     ${small(40, 40, "seul l'appui sur les roues motrices pousse le robot")}
     ${small(40, 56, "100 mL d'eau ≈ 1 N : on verse jusqu'au patinage")}`,
-    "Un robot à deux roues motrices et une bille folle : le poids se répartit entre N M sur les roues motrices et N F sur la bille ; une ficelle passe sur un crayon au bord de la table et retient une bouteille d'eau qu'on remplit jusqu'au patinage");
+    "Un robot à deux roues motrices et une roue folle : le poids se répartit entre N M sur les roues motrices et N F sur la roue folle ; une ficelle passe sur un crayon au bord de la table et retient une bouteille d'eau qu'on remplit jusqu'au patinage");
 
   const figChariotFrein = figChar({ coque: true, frein: true, forces: true, titre: "câble rompu, roues arrière bloquées : le sol retient le chariot en B" }, 180,
     "Le chariot après rupture du câble, roues arrière bloquées : en B, l'action du sol R B a une composante N B perpendiculaire à la pente et une composante T B le long de la pente, vers le haut ; en A l'action reste perpendiculaire");
@@ -628,12 +628,12 @@ window.SIP = window.SIP || {};
         <p>Un objet posé sur une planche inclinée d'un angle α, immobile. PFS dans le repère de la pente : <b>T = P·sin α</b> (sur x) et <b>N = P·cos α</b> (sur y). Donc ${F(fr("T", "N") + " = " + fr("P·sin α", "P·cos α") + " = tan α")}</p>
         <p>Il tient tant que <b>tan α ≤ f</b>, c'est-à-dire <b>α ≤ φ</b>. La masse a <b>disparu</b> : lourd ou léger, un objet tient sur la même pente maximale.</p>
         <div class="retenir">C'est aussi comme ça qu'on <b>mesure</b> f : on incline doucement la planche, et à l'angle où ça commence à glisser, <b>f = tan α</b>. En classe, on l'a fait avec les gommes des roues du robot.</div>`,
-        q: "Un bloc de gomme (celle des roues du robot) commence à glisser quand la planche atteint 35°. f ? Le même bloc, posé sur une rampe de 50 %, glisse-t-il ?", r: `<p>f = tan 35° = <b>0,70</b>. Rampe de 50 % : tan α = 0,50 ≤ 0,70 : il <b>tient</b>, qu'il pèse 20 g ou 2 kg. Il glisserait à partir de tan α = 0,70, soit une pente de 70 %, soit 35°.</p><p>Attention : ce raisonnement suppose que <b>tout</b> l'appui adhère. Un robot avec une bille folle n'est pas dans ce cas : seules ses roues retiennent, avec une partie du poids (écran suivant).</p>` },
+        q: "Un bloc de gomme (celle des roues du robot) commence à glisser quand la planche atteint 35°. f ? Le même bloc, posé sur une rampe de 50 %, glisse-t-il ?", r: `<p>f = tan 35° = <b>0,70</b>. Rampe de 50 % : tan α = 0,50 ≤ 0,70 : il <b>tient</b>, qu'il pèse 20 g ou 2 kg. Il glisserait à partir de tan α = 0,70, soit une pente de 70 %, soit 35°.</p><p>Attention : ce raisonnement suppose que <b>tout</b> l'appui adhère. Un robot avec une roue folle n'est pas dans ce cas : seules ses roues motrices retiennent, avec une partie du poids (écran suivant).</p>` },
       { t: "Le poids sur les roues motrices", html: `<p>Pour un robot ou un véhicule, N n'est pas le poids total : il se <b>répartit</b> entre les appuis. Seule la part portée par les <b>roues motrices</b> sert à pousser : ${F("F<sub>max</sub> = f × N<sub>M</sub> &nbsp;&nbsp;&nbsp; N<sub>M</sub> : appui sur les roues motrices (PFS, moments)")}</p>
         ${figRoues}
-        <p>En classe : ficelle à l'arrière du robot, passée sur un crayon au bord de la table, bouteille suspendue qu'on remplit (100 mL ≈ 1 N). Les moteurs à fond, le robot tient… jusqu'au volume où les roues patinent : c'est F<sub>max</sub>. Le robot « piège », même masse mais lest au-dessus de la bille, patine bien plus tôt.</p>
+        <p>En classe : ficelle à l'arrière du robot, passée sur un crayon au bord de la table, bouteille suspendue qu'on remplit (100 mL ≈ 1 N). Les moteurs à fond, le robot tient… jusqu'au volume où les roues patinent : c'est F<sub>max</sub>. Le robot « piège », même masse mais lest au-dessus de la roue folle, patine bien plus tôt.</p>
         <div class="retenir">Ce qui compte, c'est la masse <b>sur les roues motrices</b>, pas la masse totale. Le lest se place <b>au-dessus de l'axe moteur</b>.</div>`,
-        q: "Robot de 500 g, f = 0,7. Prédiction si tout le poids portait sur les roues motrices ? Et si les roues motrices n'en portent que 65 % ?", r: `<p>P = 0,500 × 9,81 = 4,91 N. Tout sur les roues : F<sub>max</sub> = 0,7 × 4,91 = <b>3,43 N</b> (≈ 340 mL). Avec 65 % : N<sub>M</sub> = 0,65 × 4,91 = 3,19 N, F<sub>max</sub> = 0,7 × 3,19 = <b>2,23 N</b> (≈ 220 mL). L'écart entre les deux, c'est le poids « perdu » sur la bille folle.</p>` },
+        q: "Robot de 500 g, f = 0,7. Prédiction si tout le poids portait sur les roues motrices ? Et si les roues motrices n'en portent que 65 % ?", r: `<p>P = 0,500 × 9,81 = 4,91 N. Tout sur les roues : F<sub>max</sub> = 0,7 × 4,91 = <b>3,43 N</b> (≈ 340 mL). Avec 65 % : N<sub>M</sub> = 0,65 × 4,91 = 3,19 N, F<sub>max</sub> = 0,7 × 3,19 = <b>2,23 N</b> (≈ 220 mL). L'écart entre les deux, c'est le poids « perdu » sur la roue folle.</p>` },
       { t: "Application : le chariot freiné sur la cale", html: `<p>Le câble se rompt : un frein bloque les <b>roues arrière</b> (B) du chariot de 300 kg sur la cale à 18 % ; les roues avant restent libres. Le chariot reste-t-il immobile ?</p>
         ${figChariotFrein}
         <p>PFS sur x : T<sub>B</sub> − P·sin α = 0 → <b>T<sub>B</sub> = 521 N</b>, vers le haut de la cale. Moments en A (N<sub>A</sub> et T<sub>B</sub> y ont un moment nul) : −2,00·N<sub>B</sub> + 1,20 × 2 896 + 0,60 × 521 = 0 → <b>N<sub>B</sub> = 1 890 N</b> (1 894 N).</p>
