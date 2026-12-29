@@ -35,13 +35,13 @@ U.API = PIECE;
 U.ouvrir = (o) => {
   E.essai = null; E.scene = o.scene || null; E.v = o.v || U.commande(U.qui()); E.ligne = U.propre(o.ligne || o.scene.ligne(E.v)); E.pancartes = o.scene && o.scene.pancartes ? o.scene.pancartes(E.v) : []; E.oeil = (o.scene && o.scene.vue) || null; E.nomProg = o.cle || (o.scene ? o.scene.id : "");
   const m = U.memoire(), P = o.prog || (m.prog && m.prog[E.nomProg]); PIECE.prog = P ? SA.validerProg(P) : U.progVide(E.ligne); histo = [JSON.stringify(PIECE.prog)]; pos = 0; E.main = {}; E.graine = o.graine || 1 + (U.hacher(U.qui()) % 9973); E.flux = o.flux || {}; U.monter();
-  if (E.oeil) E.cam.aller(E.oeil, true); else cadrer(true); E.cam.bord = Math.max(4, Math.hypot(...E.H.boite.map((x) => x / 2)) + 2);
+  cadrer(true); E.cam.bord = Math.max(4, Math.hypot(...E.H.boite.map((x) => x / 2)) + 2);
 };
 // refaire la machine, à neuf : les colis repartent du tunnel, l'automate garde son programme
 U.monter = (flux, graine) => {
   E.flux = flux || E.flux; const K = (E.K = new U.Machine(E.ligne, PIECE.prog, { graine: graine || E.graine, flux: E.flux })); K.main = E.main || {}; if (E.pilote) { K.api = E.pilote(E.v, K.m); if (E.panne && !E.panne.fini) K.m.casser(E.panne.p); } E.H = U.habiller(E.V, K.m, { grille: E.mode === "construire" && !E.run }); if (E.run) K.demarrer(); K.m.suivi.push(evenement); etiquettes(); pupitre(); panneauES(); E.sale = true; barre(); if (E.ong === "prog") vueProg();
 };
-function evenement(d) { if (E.essai || E.panne) return; if (d.quoi === "parti" && !d.ok) U.dire(`Un ${U.COLIS[d.c.k].nom} est parti au mauvais endroit.`, "ko"); if (d.quoi === "tombe") U.dire(`Un ${U.COLIS[d.c.k].nom} est tombé par terre. « Remise à zéro » enlève les colis.`, "ko"); }
+function evenement(d) { if (E.essai || E.panne) return; if (d.quoi === "parti" && !d.ok) U.dire(`Un ${U.COLIS[d.c.k].nom} est parti au mauvais endroit.`, "ko"); if (d.quoi === "tombe") U.dire(`Un ${U.COLIS[d.c.k].nom} est tombé par terre.`, "ko"); }
 
 /* ---------- lancer, arrêter, remettre à zéro ---------- */
 U.vide = () => PR.resume(PIECE.prog, PIECE).vide;
@@ -96,11 +96,13 @@ function placer() {
 /* =====================================================================
    L'ŒIL ET LA MAIN : tourner, glisser, zoomer, toucher
    ===================================================================== */
-function cadrer(vite) { const b = E.H.boite, l = Math.hypot(b[1] - b[0], b[3] - b[2]), a = E.V.cv.clientWidth / Math.max(1, E.V.cv.clientHeight), f = E.cam.angleV(a), g = Math.min(f, 2 * Math.atan(Math.tan(f / 2) * a)); E.cam.aller({ c: [(b[0] + b[1]) / 2, 0.45, (b[2] + b[3]) / 2], d: Math.max(4, ((l / 2 + 0.5) / Math.sin(g / 2)) * 0.8), az: 0.42, el: 0.56 }, vite || calme); E.sale = true; }
+// toute la ligne dans l'image, entre la barre d'état et les boutons du bas
+const cadreDe = (az, el) => { const w = E.V.cv.clientWidth, h = Math.max(1, E.V.cv.clientHeight), bas = Math.min(0.2, 70 / h), r = E.cam.voirTout(U.boitesDe(E.K.m.Q), az, el, w / h, 0.03, 0.03 + bas / 2); r.c = r.c.slice(); r.c[1] = Math.max(0, r.c[1] - bas * 0.5 * Math.tan(E.cam.angleV(w / h) / 2) * r.d * Math.cos(el)); r.d = Math.max(4, r.d); return r; };
+function cadrer(vite) { const o = E.oeil || { az: 0.42, el: 0.56 }; E.cam.aller(cadreDe(o.az, o.el), vite || calme); E.libre = false; E.sale = true; }   // E.libre : l'étudiant a tourné la vue lui-même
 U.cadrer = cadrer;
 function oeil(k) {
-  const b = E.H.boite, c = [(b[0] + b[1]) / 2, 0.45, (b[2] + b[3]) / 2], l = Math.max(b[1] - b[0], (b[3] - b[2]) * 1.5); E.sale = true; if (k === "plus" || k === "moins") return E.cam.zoomer(k === "plus" ? 0.8 : 1.25);
-  if (k === "3d") return E.oeil ? E.cam.aller(E.oeil, calme) : cadrer(); E.cam.aller(k === "haut" ? { c, d: Math.max(4, l * 1.06), az: 0, el: 1.54 } : { c, d: Math.max(4, l * 1.02), az: 0, el: 0.2 }, calme);
+  E.sale = true; E.libre = true; if (k === "plus" || k === "moins") return E.cam.zoomer(k === "plus" ? 0.8 : 1.25);
+  if (k === "3d") return cadrer(); E.cam.aller(k === "haut" ? cadreDe(0, 1.54) : cadreDe(0, 0.2), calme);
 }
 const point = (e) => { const r = E.V.cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, r.height]; };
 U.point = point;
@@ -120,13 +122,13 @@ function brancherOeil() {
   cv.addEventListener("pointermove", (e) => {
     if (!doigts.has(e.pointerId)) { if (e.pointerType === "mouse") { const [x, y] = point(e); cv.classList.toggle("main", E.panne || (E.mode === "construire" && !E.run) ? !!U.viserPiece(x, y) : !!U.viser(x, y)); } return; } doigts.set(e.pointerId, [e.clientX, e.clientY]); if (!geste) return;
     if (geste.k === "piece") { const [x, y] = point(e); U.deplacer(x, y, e); E.sale = true; return; }
-    if (geste.k === "deux" && doigts.size >= 2) { const [a, b] = [...doigts.values()], l = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (l > 10) E.cam.zoomer(geste.l / l); E.cam.glisser((m[0] - geste.m[0]) / geste.h, (m[1] - geste.m[1]) / geste.h); geste.l = l; geste.m = m; E.sale = true; return; }
-    if (geste.k === "tourne") E.cam.tourner(((e.clientX - geste.x) / geste.h) * 3.4, ((e.clientY - geste.y) / geste.h) * 2.4); if (geste.k === "glisse") E.cam.glisser((e.clientX - geste.x) / geste.h, (e.clientY - geste.y) / geste.h); geste.x = e.clientX; geste.y = e.clientY; E.sale = true;
+    if (geste.k === "deux" && doigts.size >= 2) { const [a, b] = [...doigts.values()], l = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (l > 10) E.cam.zoomer(geste.l / l); (E.libre = true, E.cam).glisser((m[0] - geste.m[0]) / geste.h, (m[1] - geste.m[1]) / geste.h); geste.l = l; geste.m = m; E.sale = true; return; }
+    if (geste.k === "tourne") (E.libre = true, E.cam).tourner(((e.clientX - geste.x) / geste.h) * 3.4, ((e.clientY - geste.y) / geste.h) * 2.4); if (geste.k === "glisse") (E.libre = true, E.cam).glisser((e.clientX - geste.x) / geste.h, (e.clientY - geste.y) / geste.h); geste.x = e.clientX; geste.y = e.clientY; E.sale = true;
   });
   const lacher = (g) => { if (g.k === "bouton") presser(g.z.c, false); };
   const fin = (e) => { doigts.delete(e.pointerId); if (!geste) return; const g = geste; geste = null; cv.classList.remove("tourne"); if (g.k === "piece") { U.poser(e.type === "pointercancel"); return; } lacher(g); if (e.type === "pointerup" && Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 6) { const [x, y] = point(e); if (U.clic) U.clic(x, y); else if (E.mode === "construire" && !E.run) U.clicConstruire(x, y); else if (g.armoire) U.programmer(); } };
   cv.addEventListener("pointerup", fin); cv.addEventListener("pointercancel", fin); cv.addEventListener("wheel", (e) => { e.preventDefault(); E.cam.zoomer(Math.exp(Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 16 : 1))) * 0.0022)); E.sale = true; }, { passive: false });
-  cv.addEventListener("keydown", (e) => { const k = { ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.09], ArrowDown: [0, -0.09] }[e.key]; if (U.touche && U.touche(e)) { e.preventDefault(); return; } if (k) E.cam.tourner(k[0], k[1]); else if (e.key === "+" || e.key === "=") E.cam.zoomer(0.88); else if (e.key === "-") E.cam.zoomer(1.14); else return; e.preventDefault(); E.sale = true; });
+  cv.addEventListener("keydown", (e) => { const k = { ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.09], ArrowDown: [0, -0.09] }[e.key]; if (U.touche && U.touche(e)) { e.preventDefault(); return; } if (k) (E.libre = true, E.cam).tourner(k[0], k[1]); else if (e.key === "+" || e.key === "=") E.cam.zoomer(0.88); else if (e.key === "-") E.cam.zoomer(1.14); else return; e.preventDefault(); E.sale = true; });
 }
 
 /* ---------- le pupitre : les mêmes boutons, sous le doigt ---------- */
@@ -189,7 +191,7 @@ U.brancher = () => {
   });
   $("#us-run").onclick = () => (E.run || E.essai ? U.arreter() : U.lancer()); $("#d-prog").addEventListener("close", transferer);
   document.addEventListener("keydown", (e) => { if (e.key !== " " || e.target.closest("input,textarea,select,button,a,dialog,summary,[contenteditable]")) return; e.preventDefault(); E.pause = !E.pause; barre(); });
-  window.addEventListener("resize", () => { E.sale = true; }); if (window.ResizeObserver) new ResizeObserver(() => { E.sale = true; }).observe($("#us-vue")); window.addEventListener("pagehide", () => { if ($("#d-prog").open) garder(); });
+  window.addEventListener("resize", () => { E.sale = true; }); if (window.ResizeObserver) new ResizeObserver(() => { E.sale = true; if (E.H && !E.libre) cadrer(true); }).observe($("#us-vue")); window.addEventListener("pagehide", () => { if ($("#d-prog").open) garder(); });
   requestAnimationFrame((t) => { der = t; requestAnimationFrame(boucle); }); return true;
 };
 })(window.SIP);

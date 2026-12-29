@@ -434,15 +434,9 @@
   }
 
   /* ---------- l'œil ---------- */
-  // à quelle distance se mettre pour voir toute la machine, avec un peu de place autour pour les étiquettes
-  function reculer(b, az, el, mx, my) {
-    const cam = new G3.Camera({ min: 0.2, max: 60, bord: 40 }), asp = Math.max(0.3, cv.clientWidth / Math.max(1, cv.clientHeight)), c = [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2]; Object.assign(cam, { c: c.slice(), az, el }); let a = 0.4, z = 45;
-    const tient = (d) => { cam.d = d; cam.c = c.slice(); cam.matrice(asp); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (let k = 0; k < 8; k++) { const q = cam.ecran([b[k & 1], b[2 + ((k >> 1) & 1)], b[4 + ((k >> 2) & 1)]]); if (!q) return false; x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); } cam.ec = [(x0 + x1) / 2 - 0.5, (y0 + y1) / 2 - 0.5]; return x1 - x0 < 1 - 2 * mx && y1 - y0 < 1 - 2 * my; };
-    for (let k = 0; k < 22; k++) { const m = (a + z) / 2; if (tient(m)) z = m; else a = m; } tient(z); cam.asp = asp; cam.glisser(cam.ec[0] * asp * -1, 0); const dy = cam.ec[1] * 2 * Math.tan(cam.angleV(asp) / 2) * z; return { c: [cam.c[0], Math.max(0, c[1] - dy * Math.cos(el)), cam.c[2]], d: z };
-  }
   function oeil(quoi, vite) {
     if (!vie) return; const { mo, S, cam } = vie, m = mo.marge || [0.1, 0.05]; if (quoi === "plus" || quoi === "moins") { cam.zoomer(quoi === "plus" ? 0.8 : 1.25); vie.touche = true; S.sale = true; return; } if (!cv.clientWidth) return;
-    const [az, e] = quoi === "face" ? [0, 0.12] : quoi === "haut" ? [0, 1.5] : [mo.az, mo.el], r = reculer(mo.cadre || mo.boite, az, e, m[0], m[1]); vie.touche = quoi !== "3d"; cam.aller({ c: r.c, d: r.d, az, el: e }, vite || calme); S.sale = true;
+    const [az, e] = quoi === "face" ? [0, 0.12] : quoi === "haut" ? [0, 1.5] : [mo.az, mo.el], r = cam.voirTout(mo.cadre || mo.boite, az, e, cv.clientWidth / Math.max(1, cv.clientHeight), m[0], m[1]); vie.touche = quoi !== "3d"; cam.aller({ c: r.c, d: r.d, az, el: e }, vite || calme); S.sale = true;
   }
 
   /* ---------- les gestes ---------- */

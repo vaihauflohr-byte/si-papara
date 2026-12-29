@@ -41,7 +41,7 @@ D.tapis = (q, W, V) => {
   f.boite(L - 0.56, L - 0.36, 0.36, 0.575, 0.12, 0.3, C.fonce, { c: 0.012, m: 0.3 }); f.cyl(0, L - 0.57, 0.46, 0.21, 0.078, -0.26, C.bleuB, { n: 20, m: 0.3 }); for (let k = 0; k < 6; k++) f.cyl(0, L - 0.6 - k * 0.036, 0.46, 0.21, 0.086, -0.012, C.bleuB, { n: 20, m: 0.3 });
   f.cyl(0, L - 0.83, 0.46, 0.21, 0.07, -0.045, C.noir, { n: 20 }); f.boite(L - 0.74, L - 0.64, 0.53, 0.575, 0.17, 0.25, C.fonce, { c: 0.005 }); for (const x of [0.055, L - 0.055]) f.cyl(2, x, HT - 0.052, -0.41, 0.016, 0.82, C.alu, { n: 10, m: 0.6 });
   const m = pose(q); V.noeud(V.geo(f), { m, q }); const b = V.noeud(V.geo(new F().bande(L, LB, HT, 0.05, C.bande)), { m, q, genre: "tapis" });
-  return { maj() { b.d = q.e.u; }, ancres: { av: [L * 0.5, 0.5, 0.44], ar: [L * 0.5 - 0.6, 0.5, 0.44] } };
+  return { maj() { b.d = q.e.u % 64; }, ancres: { av: [L * 0.5, 0.5, 0.44], ar: [L * 0.5 - 0.6, 0.5, 0.44] } };
 };
 
 /* les tunnels d'arrivée et de départ : un capot, une bande de danger et un rideau de lanières que le colis écarte */
@@ -130,6 +130,9 @@ function formeColis(k) {
 /* =====================================================================
    HABILLER : toute la ligne, le sol, les colis
    ===================================================================== */
+// la place de chaque pièce avec sa hauteur : pour cadrer l'image
+const HAUT = { tapis: 0.95, arrivee: 1.4, depart: 1.4, cellule: 1.35, poussoir: 1.1, butee: 1.1, toboggan: 1, pupitre: 1.05, colonne: 1.6, armoire: 1.95 };
+U.boitesDe = (Q) => (Q.length ? Q.map((q) => { const r = U.rect(q, ...U.PIECES[q.t].emprise(q.p)); return [r.x0, r.x1, 0, HAUT[q.t] || 1.2, r.z0, r.z1]; }) : [[-2, 2, 0, 1, -2, 2]]);
 U.boiteDe = (Q) => { let b = [9e9, -9e9, 9e9, -9e9]; for (const q of Q) { const e = U.PIECES[q.t].emprise(q.p), r = U.rect(q, ...e); b = [Math.min(b[0], r.x0), Math.max(b[1], r.x1), Math.min(b[2], r.z0), Math.max(b[3], r.z1)]; } return Q.length ? b : [-2, 2, -2, 2]; };
 U.habiller = (V, W, o) => {
   V.vider(); const A = [], zones = [], ancres = [], b = U.boiteDe(W.Q), cx = (b[0] + b[1]) / 2, cz = (b[2] + b[3]) / 2;
@@ -142,7 +145,7 @@ U.habiller = (V, W, o) => {
   const maj = (dt) => {
     for (const a of A) a.maj(dt || 0.016);
     for (const [c, n] of pris) if (!c.vit) { V.retirer(n); pris.delete(c); }
-    for (const c of W.colis) { let n = pris.get(c); if (!n) { n = V.noeud(G[c.k], { colis: c }); pris.set(c, n); } const p = c.pente ? 0.4 : c.porte ? 0 : Math.min(0.5, (HT - c.y) * 0.9), vers = c.pente ? (c.pente.r & 3) * Q90 : c.tombe || 0; c.pi = (c.pi || 0) + ((c.y > 0 && (c.pente || !c.porte) ? p : 0) - (c.pi || 0)) * Math.min(1, (dt || 0.016) * 16); M4.pose(c.x, c.y, c.z, vers, -c.pi, 1, n.m); if (vers) { const m0 = n.m.slice(), r = M4.pose(0, 0, 0, -vers, 0, 1); M4.mul(m0, r, n.m); } }
+    for (const c of W.colis) { let n = pris.get(c); if (!n) { n = V.noeud(G[c.k], { colis: c }); pris.set(c, n); } const p = c.pente ? 0.4 : c.porte ? 0 : Math.min(0.5, (HT - c.y) * 0.9), vers = c.pente ? (c.pente.r & 3) * Q90 : c.tombe || 0; c.pi = (c.pi || 0) + ((c.y > 0 && (c.pente || !c.porte) ? p : 0) - (c.pi || 0)) * Math.min(1, (dt || 0.016) * 16); M4.pose(c.x, c.y, c.z, vers, -c.pi, c.bas ? Math.max(0.02, Math.min(1, (U.RAMASSE - (W.t - c.tb)) / 0.4)) : 1, n.m); if (vers) { const m0 = n.m.slice(), r = M4.pose(0, 0, 0, -vers, 0, 1); M4.mul(m0, r, n.m); } }
   };
   maj(0.016); return { maj, zones, ancres, boite: b, centre: [cx, 0.6, cz] };
 };

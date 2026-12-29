@@ -9,12 +9,12 @@
    Un MONDE la fait vivre : new U.Monde(ligne, { graine }), puis, à chaque pas de 1/60 s :
      m.entrees() → les 16 entrées ; m.sorties(Q) ← les 12 sorties ; m.pas()
    Les colis : des boîtes toujours droites (elles ne tournent que sur une table tournante). Un tapis les entraîne par frottement ;
-     deux colis, une butée, une barrière latérale ou un poussoir se repoussent sans se traverser ; sans appui sous leur centre, ils tombent.
+     deux colis, une butée, une barrière latérale ou un poussoir se repoussent sans se traverser ; sans appui sous leur centre, ils tombent, par terre ou sur un colis déjà tombé ; un colis tombé est ramassé au bout de 15 s.
    ===================================================================== */
 (function (g) {
 "use strict";
 const SIP = (g.SIP = g.SIP || {}), U = (SIP.USINE = SIP.USINE || {});
-const DT = (U.DT = 1 / 60), HT = (U.HT = 0.75), LB = (U.LB = 0.38), G = 9.81, MU = 0.6;   // HT : hauteur du dessus des tapis ; LB : demi-largeur de la bande
+const DT = (U.DT = 1 / 60), HT = (U.HT = 0.75), LB = (U.LB = 0.38), G = 9.81, MU = 0.6, RAMASSE = (U.RAMASSE = 15);   // HT : hauteur du dessus des tapis ; LB : demi-largeur de la bande
 const COS = [1, 0, -1, 0], SIN = [0, 1, 0, -1], entre = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* ---------- des tirages rejouables ---------- */
@@ -195,7 +195,8 @@ class Monde {
   /* ---------- un pas de 1/60 s ---------- */
   pas() {
     this.t = ++this.n * DT; for (const q of this.Q) if (q.K.pas) q.K.pas(q, DT, this); for (const s of this.S) if (s.q.K.allure) s.q.K.allure(s.q, s);
-    this.bouger(); for (const q of this.Q) if (q.K.capte) q.K.capte(q, this); this.forcer();
+    this.bouger(); if (this.tombes) for (const c of this.colis.slice()) if (c.bas && this.t - c.tb > RAMASSE) { c.vit = false; this.colis.splice(this.colis.indexOf(c), 1); }
+    for (const q of this.Q) if (q.K.capte) q.K.capte(q, this); this.forcer();
   }
   hauteur(s, x, z) { return s.pente ? s.pente(x, z) : s.y; }
   bouger() {
@@ -206,14 +207,15 @@ class Monde {
         if (c.vy < -0.01 || Math.abs(this.hauteur(s, c.x, c.z) - c.y) > 0.014) continue; const x0 = Math.max(c.x - c.lx / 2, s.x0), x1 = Math.min(c.x + c.lx / 2, s.x1), z0 = Math.max(c.z - c.lz / 2, s.z0), z1 = Math.min(c.z + c.lz / 2, s.z1); if (x1 - x0 < 1e-4 || z1 - z0 < 1e-4) continue;
         const a = (x1 - x0) * (z1 - z0); A += a; X += a * s.vx; Z += a * s.vz; a0 = Math.min(a0, x0); a1 = Math.max(a1, x1); b0 = Math.min(b0, z0); b1 = Math.max(b1, z1);
       }
+      const sur = !A && c.y > 0 && c.vy > -0.01 ? C.find((o) => o !== c && Math.abs(o.y + o.h - c.y) < 0.014 && Math.abs(o.x - c.x) < o.lx / 2 && Math.abs(o.z - c.z) < o.lz / 2) : null; if (sur) { A = 1; X = sur.vx; Z = sur.vz; a0 = b0 = -9e9; a1 = b1 = 9e9; }   // posé sur un autre colis
       const av = c.porte; c.porte = c.y <= 0 || (A > 0 && c.x >= a0 - 0.004 && c.x <= a1 + 0.004 && c.z >= b0 - 0.004 && c.z <= b1 + 0.004);
       const P0 = c.porte && c.y > 0 ? S.find((s) => s.pente && c.x > s.x0 && c.x < s.x1 && c.z > s.z0 && c.z < s.z1 && Math.abs(s.pente(c.x, c.z) - c.y) < 0.014) : null; c.pente = P0 && P0.pente(c.x, c.z) < HT - 0.004 ? P0.q : null;
       if (c.porte) { const k = MU * G * DT, wx = A ? X / A : 0, wz = A ? Z / A : 0; c.vx += entre(wx - c.vx, -k, k); c.vz += entre(wz - c.vz, -k, k); c.vy = 0; c.veut = Math.hypot(wx, wz); }
       else {
-        c.veut = 0; c.vy -= G * DT; let y = c.y + c.vy * DT, sol = 0; for (const s of S) { const h = this.hauteur(s, c.x, c.z); if (c.x > s.x0 && c.x < s.x1 && c.z > s.z0 && c.z < s.z1 && h <= c.y + 0.002 && h > sol) sol = h; }
-        if (y <= sol) { y = sol; c.vy = 0; if (sol === 0 && c.y > 0) { this.tombes++; this.dire("tombe", { c }); } } c.y = y; if (av && c.tombe == null) c.tombe = Math.atan2(c.vz, c.vx);
+        c.veut = 0; c.vy -= G * DT; let y = c.y + c.vy * DT, sol = 0, sous = null; for (const o of C) if (o !== c && o.y + o.h <= c.y + 0.002 && o.y + o.h > sol && Math.abs(o.x - c.x) < o.lx / 2 && Math.abs(o.z - c.z) < o.lz / 2) { sol = o.y + o.h; sous = o; } for (const s of S) { const h = this.hauteur(s, c.x, c.z); if (c.x > s.x0 && c.x < s.x1 && c.z > s.z0 && c.z < s.z1 && h <= c.y + 0.002 && h > sol) { sol = h; sous = null; } }
+        if (y <= sol) { y = sol; c.vy = 0; if (!c.bas && c.y > 0 && (sol === 0 || (sous && sous.bas))) { c.bas = true; c.tb = this.t; this.tombes++; this.dire("tombe", { c }); } } c.y = y; if (av && c.tombe == null) { c.tombe = Math.atan2(c.vz, c.vx); const e = ((Math.imul(c.id, 2654435761) >>> 0) / 4294967296 - 0.5) * 0.9, n = Math.hypot(c.vx, c.vz) || 1, ux = c.vx / n, uz = c.vz / n; c.vx -= uz * e; c.vz += ux * e; }   // il part un peu de travers : un tas, pas une file
       }
-      c.x += c.vx * DT; c.z += c.vz * DT; if (P0 && c.x > P0.x0 && c.x < P0.x1 && c.z > P0.z0 && c.z < P0.z1) c.y = P0.pente(c.x, c.z);
+      c.x += c.vx * DT; c.z += c.vz * DT; c.px = c.x; c.pz = c.z; if (P0 && c.x > P0.x0 && c.x < P0.x1 && c.z > P0.z0 && c.z < P0.z1) c.y = P0.pente(c.x, c.z);
     }
     const F = this.fixes, pousse = (c, m, dur) => {                               // sortir le colis d'un obstacle, par le plus court (ou dans le sens de la lame)
       if (c.y >= m.y1 - 0.004 || c.y + c.h <= m.y0 + 0.004) return 0; const dx0 = c.x + c.lx / 2 - m.x0, dx1 = m.x1 - (c.x - c.lx / 2), dz0 = c.z + c.lz / 2 - m.z0, dz1 = m.z1 - (c.z - c.lz / 2); if (dx0 <= 0 || dx1 <= 0 || dz0 <= 0 || dz1 <= 0) return 0;
@@ -228,8 +230,9 @@ class Monde {
       for (const c of C) { for (const m of M) pousse(c, m, true); for (const m of F) pousse(c, m, true); }
     }
     for (const c of C) {
+      const ex = c.x - c.px, ez = c.z - c.pz, l = Math.hypot(ex, ez); if (l > 0.03) { c.x = c.px + (ex * 0.03) / l; c.z = c.pz + (ez * 0.03) / l; }   // un colis coincé s'écarte (1,8 m/s au plus), il n'est pas éjecté
       for (const m of M) { const p = pousse(c, m, false); if (p > 0.002 && p < 0.14) m.q.e.recul = Math.max(m.q.e.recul, p); }
-      const v = 3; c.vx = entre((c.x - c.ox) / DT, -v, v); c.vz = entre((c.z - c.oz) / DT, -v, v); if (Math.abs(c.vx) < 1e-6) c.vx = 0; if (Math.abs(c.vz) < 1e-6) c.vz = 0;
+      c.vx = (c.x - c.ox) / DT; c.vz = (c.z - c.oz) / DT; const n = Math.hypot(c.vx, c.vz); if (n > 2) { c.vx *= 2 / n; c.vz *= 2 / n; } if (Math.abs(c.vx) < 1e-6) c.vx = 0; if (Math.abs(c.vz) < 1e-6) c.vz = 0;
       c.gene = c.porte && c.y > 0 && c.veut > 0.1 && Math.hypot(c.vx, c.vz) < 0.02 ? c.gene + DT : 0;
     }
   }
