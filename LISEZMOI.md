@@ -1744,8 +1744,10 @@ Demande : « Oui continue de travailler jusqu'à 11h à fond ».
 - **Scène 3, « Remplissage de caisses »** (atelier de coprah) : une trémie remplit les caisses qui passent sur le tapis. Quatre missions, du verrouillage d'une vanne au chien de garde : remplir, laisser le bec se vider, compter une palette, surveiller le remplissage. Chaque étudiant a ses valeurs (temps d'égouttage, taille de la palette).
 - **Dans « Construire »** : une pièce de plus, la trémie, et la ligne de la scène comme point de départ.
 - **Espace professeur** : le tableau Usine 3D a une troisième partie, « Remplissage » (13 missions en tout) ; la colonne « Programme » ouvre aussi cette scène.
-- **Au téléphone** : les pancartes ne passent plus sous l'état de l'automate.
+- **Au téléphone** : les pancartes et les étiquettes ne passent plus sous l'état de l'automate, ni sous la colonne des vues.
 - **Pannes à trouver** : la jonction (25 pannes) et la trémie (18 pannes) ont aussi les leurs, comme le tri. L'étudiant choisit la machine dans « Missions » ; le professeur la choisit quand il cache une panne pour la classe.
 - **Fenêtre « Les missions »** : une scène par volet, celle en cours ouverte ; les pannes et « Construire » ne sont plus tout en bas d'une longue liste.
+- **Accueil** : la tuile de l'Usine 3D annonce les trois machines et les pannes.
+- **Pas vérifié** : la reprise du programme sur un compte d'étudiant réel et sa lecture par le professeur (essayées avec la base d'essai ; sur la vraie base, la lecture du professeur répond, sans aucune ligne pour l'instant) ; un vrai iPad (seulement le moteur de Safari) ; les missions faites à la souris dans les éditeurs Ladder et blocs (résolues en texte structuré, en GRAFCET et en Ladder par programme).
 - Détail : fin de `entrainements/usine/LISEZMOI.md`.
 
