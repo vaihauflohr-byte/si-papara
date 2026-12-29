@@ -17,13 +17,16 @@ const enJeu = (S) => Math.max(10, 20 - 2 * (S.ess || 0) - (S.ind ? 3 : 0));
 
 U.choisirMission = (id, o) => {
   const R = U.mission(id); if (!R) return false; if (E.essai) U.finirEssai(null); const meme = E.scene === R.s && E.mode === "mission"; E.mi = R; E.verdict = null; if (U.quitterMode) U.quitterMode(); E.mode = "mission"; E.run = false; E.pause = false;
-  if (!meme || (o && o.neuf)) { U.ouvrir({ scene: R.s, flux: R.m.flux(U.commande(U.qui())) }); if (U.reprendreCompte) U.reprendreCompte(); } else U.monter(R.m.flux(E.v)); const d = U.memoire(); d.derniere = id; U.memoriser(d); U.onglet("mission"); vue(); U.barre(); return true;
+  const rg = o && o.regard;   // le professeur regarde le programme d'un étudiant : sa commande, son tirage, son programme
+  if (rg) { const v = U.commande(rg.qui); U.ouvrir({ scene: R.s, v, flux: R.m.flux(v), prog: rg.prog, graine: 1 + (U.hacher(rg.qui) % 9973), regard: rg }); }
+  else if (!meme || (o && o.neuf)) { U.ouvrir({ scene: R.s, flux: R.m.flux(U.commande(U.qui())) }); if (U.reprendreCompte) U.reprendreCompte(); } else U.monter(R.m.flux(E.v)); const d = U.memoire(); d.derniere = id; U.memoriser(d); U.onglet("mission"); vue(); U.barre(); return true;
 };
 
 /* ---------- le panneau ---------- */
 function vue() {
   const z = $("#us-mission"); if (E.mode !== "mission" || !E.mi) return; const { s, m, i } = E.mi, S = lire(m.id), v = E.v, T = E.essai, L = m.etapes(v), V = E.verdict;
-  const suite = `<ol class="mi-suite" aria-label="Les missions de la scène">${s.missions.map((x, k) => { const f = lire(x.id).note != null; return `<li><button type="button" data-mi="${x.id}" class="${k === i ? "ici" : ""}${f ? " fait" : ""}"${k === i ? ' aria-current="step"' : ""} title="${esc(x.titre)}${f ? " · réussie" : ""}">${k + 1}${f && k !== i ? "✓" : ""}</button></li>`; }).join("")}</ol>`;
+  const rg = E.regard, bandeau = rg ? `<div class="mi-regard" role="note"><b>Programme de ${esc(rg.de || "un étudiant")}</b>${rg.maj && U.dateC ? ` · gardé le ${esc(U.dateC(rg.maj))}` : ""}<br>Avec sa commande. Rien ne change chez lui, rien n'est gardé ni envoyé. <button type="button" class="btn sec" data-o="quitterRegard" title="Fermer ce programme et retrouver le tien">Revenir à mon travail</button></div>` : "";
+  const suite = bandeau + `<ol class="mi-suite" aria-label="Les missions de la scène">${s.missions.map((x, k) => { const f = lire(x.id).note != null; return `<li><button type="button" data-mi="${x.id}" class="${k === i ? "ici" : ""}${f ? " fait" : ""}"${k === i ? ' aria-current="step"' : ""} title="${esc(x.titre)}${f ? " · réussie" : ""}">${k + 1}${f && k !== i ? "✓" : ""}</button></li>`; }).join("")}</ol>`;
   const etapes = (faites, ko) => `<ol class="mi-et">${L.map((t, k) => `<li class="${faites[k] ? "ok" : k === ko ? "ko" : T && k === faites.length ? "en" : ""}"><i aria-hidden="true">${faites[k] ? "✓" : k === ko ? "×" : ""}</i><span>${t}</span></li>`).join("")}</ol>`;
   if (T) { z.innerHTML = `${suite}<h2>${m.titre}</h2><p class="mi-niv">Vérification en cours : l'essai appuie lui-même sur les boutons.</p>${etapes(T.T.faites)}<div class="mi-act"><button type="button" class="btn sec" data-o="vite">Résultat tout de suite</button><button type="button" class="btn sec" data-o="stop">Arrêter l'essai</button></div>`; return; }
   let h = `${suite}<h2>${m.titre}</h2><p class="mi-niv"><b>${PTS(m.niveau)}</b> ${NIV[m.niveau]} · mission ${i + 1} sur ${s.missions.length}${S.note != null ? ` · réussie, <strong>${S.note} / 20</strong>` : ""}</p>`;
@@ -67,7 +70,7 @@ U.revoir = () => { const V = E.verdict; if (!V || V.ok) return; E.rejoue = true;
 const envoyables = () => U.session() && !U.apercu() && SIP.ecrire;
 async function envoyer(id) {
   const R = U.mission(id), S = lire(id); if (!R || S.note == null || S.envoye) return; const dire = (t) => { if (E.verdict && E.mi && E.mi.m.id === id) { E.verdict.envoi = t; vue(); } };
-  if (U.apercu()) return dire("Aperçu professeur : rien n'est envoyé."); if (!envoyables()) return dire("Tu n'es pas connecté : ta note reste sur cet appareil. Connecte-toi au site pour que ton professeur la voie.");
+  if (E.regard) return dire("Programme d'un étudiant : rien n'est gardé ni envoyé."); if (U.apercu()) return dire("Aperçu professeur : rien n'est envoyé."); if (!envoyables()) return dire("Tu n'es pas connecté : ta note reste sur cet appareil. Connecte-toi au site pour que ton professeur la voie.");
   const details = [{ q: `Mission ${R.i + 1} sur ${R.s.missions.length} · ${R.m.titre}`, rep: "réussie", attendu: "réussie", ok: true, essais: S.ess || 0, indice: !!S.ind, niveau: R.m.niveau, langage: { ladder: "Ladder", grafcet: "GRAFCET", fbd: "logigramme", st: "texte structuré" }[S.lang] || "" }];
   try { await SIP.ecrire("enregistrer", { module: "usine-" + id, titre: `Usine 3D · ${R.s.court} : ${R.m.titre}`, type: "externe", score: S.note, score_max: 20, duree_s: S.duree || 0, details }); ranger(id, { envoye: 1 }); dire("Ton professeur la voit."); }
   catch (e) { dire(e && e.message === "SESSION_EXPIREE" ? "Ta connexion a expiré : reconnecte-toi, elle partira toute seule." : "L'envoi attend le réseau : elle partira toute seule."); }

@@ -306,15 +306,35 @@
     return { defis: Object.values(vu).sort((a, b) => a.num - b.num || a.id.localeCompare(b.id)).map((d, k) => Object.assign(d, { num: d.num || k + 1 })), deps: [] };
   }
   // l'Usine 3D (entrainements/usine.html) : ses missions réussies (usine-<mission>) et les pannes trouvées (usine-panne-…), sous le tableau des défis
+  // Usine 3D : les missions réussies (modules usine-<mission>), les pannes trouvées, et le programme que chaque étudiant est en train
+  // d'écrire (gardé sur son compte, lignes « Usine 3D · <scène> » de schemas_eleves). « Programme » l'ouvre dans l'Usine 3D, dans un
+  // onglet, avec la commande de l'étudiant : rien n'est changé chez lui (entrainements/usine/usine.js, U.voirEtudiant).
+  let usineProgs = null;
   function carteUsine(U) {
-    const lien = `<a href="entrainements/usine.html">Usine 3D</a>`; if (!U.length) return `<h2 style="margin-top:26px">Usine 3D</h2><div class="carte"><p style="margin:0">Aucune mission réussie${niveau ? " dans cette classe" : ""} pour l'instant. ${lien} : des machines en 3D à programmer. La commande change d'un étudiant à l'autre.</p></div>`;
-    const S = (SIP.USINE && SIP.USINE.SCENES) || [], M = S.length ? S.flatMap((s) => s.missions.map((m, i) => ({ id: m.id, num: i + 1, titre: m.titre, court: s.court, debut: i === 0 }))) : [...new Set(U.map((t) => t.module).filter((m) => !/^usine-panne-/.test(m)))].sort().map((m, i) => ({ id: m.slice(6), num: i + 1, titre: m.slice(6), court: "", debut: false }));
+    if (usineProgs === null) { usineProgs = []; (SIP.api.profUsineProgs ? SIP.api.profUsineProgs() : Promise.resolve([])).then((L) => { usineProgs = Array.isArray(L) ? L : []; if (usineProgs.length && onglet === "atelier") vueAtelier(); }, () => { usineProgs = []; }); }
+    const lien = `<a href="entrainements/usine.html">Usine 3D</a>`, S = (SIP.USINE && SIP.USINE.SCENES) || [];
+    const Q = {}; let nq = 0; for (const r of usineProgs) { const cle = String(r.nom || "").replace(/^Usine 3D · /, ""), x = D.parEleve[r.eleve_id]; if (!x || (niveau && x.e.niveau !== niveau) || !S.some((s) => s.id === cle)) continue; const q = (Q[r.eleve_id] = Q[r.eleve_id] || {}); if (!q[cle] || String(q[cle].maj_le) < String(r.maj_le)) { if (!q[cle]) nq++; q[cle] = r; } }
+    if (!U.length && !nq) return `<h2 style="margin-top:26px">Usine 3D</h2><div class="carte"><p style="margin:0">Aucune mission réussie${niveau ? " dans cette classe" : ""} pour l'instant. ${lien} : des machines en 3D à programmer. La commande change d'un étudiant à l'autre.</p></div>`;
+    const M = S.length ? S.flatMap((s) => s.missions.map((m, i) => ({ id: m.id, num: i + 1, titre: m.titre, court: s.court, debut: i === 0 }))) : [...new Set(U.map((t) => t.module).filter((m) => !/^usine-panne-/.test(m)))].sort().map((m, i) => ({ id: m.slice(6), num: i + 1, titre: m.slice(6), court: "", debut: false }));
     const P = {}; U.forEach((t) => { const x = (P[t.eleve_id] = P[t.eleve_id] || { m: {}, p: [] }); if (/^usine-panne-/.test(t.module)) x.p.push(t); else if (!x.m[t.module.slice(6)]) x.m[t.module.slice(6)] = t; });
-    const E = elevesFiltres().filter((e) => e.actif !== false || P[e.id]);
+    const E = elevesFiltres().filter((e) => e.actif !== false || P[e.id] || Q[e.id]);
     const cel = (m, t) => { if (!t) return `<td class="at-c${m.debut ? " at-p0" : ""}" title="${esc(m.titre)} — pas encore réussie">·</td>`; const i = infoDefi(t), n = Math.max(0, (Number((t.details && t.details[0] && t.details[0].essais)) || 0)); return `<td class="at-c ${!n && !i.indice ? "ok" : "moyen"}${m.debut ? " at-p0" : ""}" title="${esc(m.titre)} — réussie le ${SIP.fmtDate(t.fait_le)}, ${n ? `${n} vérification${n > 1 ? "s" : ""} ratée${n > 1 ? "s" : ""}` : "du premier coup"}${i.indice ? ", avec l'indice" : ""} : ${SIP.nb(i.note, 3)}/20">✓</td>`; };
     const pan = (x) => (!x || !x.p.length ? `<td class="num discret">—</td>` : `<td class="num" title="${esc(x.p.map((t) => `${String(t.titre || "").replace(/^Usine 3D · /, "")} : ${SIP.nb(note20(t.score, t.score_max), 3)}/20 (${SIP.fmtDate(t.fait_le)})`).join("\n"))}">${x.p.length} ${tagNote(x.p.reduce((a, t) => a + note20(t.score, t.score_max), 0) / x.p.length)}</td>`);
-    return `<h2 style="margin-top:26px">Usine 3D</h2><p class="discret">Les missions de l'${lien} réussies : un numéro par mission, dans l'ordre. Vert : du premier coup. Ces notes ne comptent pas dans la moyenne.</p>
-      <div class="table-defil"><table class="atelier"><thead>${S.length > 1 ? `<tr><th></th>${niveau ? "" : "<th></th>"}${S.map((s) => `<th class="at-c at-p0" colspan="${s.missions.length}" title="${esc(s.titre)}" style="text-align:center;font-weight:600">${esc(s.court)}</th>`).join("")}<th></th><th></th></tr>` : ""}<tr><th class="col-nom">Élève</th>${niveau ? "" : "<th>Classe</th>"}${M.map((m) => `<th class="at-c${m.debut ? " at-p0" : ""}" title="${esc((m.court ? m.court + " · " : "") + m.titre)}">${m.num}</th>`).join("")}<th class="num">Missions</th><th class="num">Pannes trouvées</th></tr></thead><tbody>${E.map((e) => { const x = P[e.id]; return `<tr class="cliquable" data-id="${esc(e.id)}"><td class="col-nom"><b>${esc(e.nom)}</b></td>${niveau ? "" : `<td>${esc(e.niveau)}</td>`}${M.map((m) => cel(m, x && x.m[m.id])).join("")}<td class="num"><b>${x ? Object.keys(x.m).length : 0}</b> / ${M.length}</td>${pan(x)}</tr>`; }).join("")}</tbody></table></div>`;
+    // un bouton par scène où l'étudiant a un programme ; il s'ouvre sur sa première mission pas encore réussie
+    const prg = (e, x) => { const q = Q[e.id]; if (!q) return `<td class="discret">—</td>`; return `<td style="white-space:nowrap">${S.filter((s) => q[s.id]).map((s) => { const r = q[s.id], m = s.missions.find((y) => !(x && x.m[y.id])) || s.missions[s.missions.length - 1]; return `<button class="btn sec" type="button" style="padding:2px 9px;font-size:.82rem" data-usp="${esc(r.id)}" data-usm="${esc(m.id)}" title="Son programme de « ${esc(s.titre)} », gardé le ${SIP.fmtDate(r.maj_le, true)}. Il s'ouvre dans un onglet, avec sa commande. Rien n'est changé chez lui.">${esc(s.court)}</button>`; }).join(" ")}</td>`; };
+    return `<h2 style="margin-top:26px">Usine 3D</h2><p class="discret">Les missions de l'${lien} réussies : un numéro par mission, dans l'ordre. Vert : du premier coup. Ces notes ne comptent pas dans la moyenne.${S.length ? " <b>Programme</b> : ce que l'étudiant connecté est en train d'écrire, même s'il n'a pas encore réussi. Un clic l'ouvre dans l'Usine 3D avec sa commande, sans rien changer chez lui." : ""}</p>
+      <div class="table-defil"><table class="atelier"><thead>${S.length > 1 ? `<tr><th></th>${niveau ? "" : "<th></th>"}${S.map((s) => `<th class="at-c at-p0" colspan="${s.missions.length}" title="${esc(s.titre)}" style="text-align:center;font-weight:600">${esc(s.court)}</th>`).join("")}<th></th><th></th><th></th></tr>` : ""}<tr><th class="col-nom">Élève</th>${niveau ? "" : "<th>Classe</th>"}${M.map((m) => `<th class="at-c${m.debut ? " at-p0" : ""}" title="${esc((m.court ? m.court + " · " : "") + m.titre)}">${m.num}</th>`).join("")}<th class="num">Missions</th><th class="num">Pannes trouvées</th>${S.length ? "<th>Programme</th>" : ""}</tr></thead><tbody>${E.map((e) => { const x = P[e.id]; return `<tr class="cliquable" data-id="${esc(e.id)}"><td class="col-nom"><b>${esc(e.nom)}</b></td>${niveau ? "" : `<td>${esc(e.niveau)}</td>`}${M.map((m) => cel(m, x && x.m[m.id])).join("")}<td class="num"><b>${x ? Object.keys(x.m).length : 0}</b> / ${M.length}</td>${pan(x)}${S.length ? prg(e, x) : ""}</tr>`; }).join("")}</tbody></table></div>`;
+  }
+  function brancherUsineProgs() {
+    document.querySelectorAll("[data-usp]").forEach((b) => (b.onclick = async (ev) => {
+      ev.stopPropagation();   // la ligne du tableau, elle, ouvre la fiche de l'élève
+      const w = window.open("about:blank", "_blank");   // tout de suite (sinon le navigateur bloque l'onglet), l'adresse suit
+      try {
+        const r = await SIP.api.profSchemaLire(b.dataset.usp), x = D.parEleve[r.eleve_id], u = r.schema && r.schema.usine; if (!u || !u.prog) throw new Error("vide");
+        localStorage.setItem("sip-usine:a-voir", JSON.stringify({ t: Date.now(), de: x ? x.e.nom : "", qui: String(r.eleve_id), cle: u.cle || String(r.nom || "").replace(/^Usine 3D · /, ""), prog: u.prog, maj: r.maj_le, mission: b.dataset.usm || "" }));
+        const url = "entrainements/usine.html#voir"; if (w && !w.closed) w.location.href = url; else window.open(url, "_blank");
+      } catch (e) { if (w && !w.closed) w.close(); if (!b.nextElementSibling || !b.nextElementSibling.classList.contains("us-illisible")) b.insertAdjacentHTML("afterend", ` <span class="discret us-illisible">pas pu être ouvert</span>`); }
+    }));
   }
   function vueAtelier() {
     if (!window.SchemasExemples && !vueAtelier.essaye) {
@@ -396,6 +416,7 @@
         : `<p class="discret">Aucun schéma envoyé${niveau ? " dans cette classe" : ""} pour l'instant. Dans l'atelier, l'élève connecté fait Fichier → « Envoyer au professeur ».</p>`}</div>`;
   }
   function brancherSchemasRecus() {
+    brancherUsineProgs();
     document.querySelectorAll("[data-sch]").forEach((b) => (b.onclick = async () => {
       const w = window.open("about:blank", "_blank");   // tout de suite (sinon le navigateur bloque l'onglet), l'adresse suit
       try {

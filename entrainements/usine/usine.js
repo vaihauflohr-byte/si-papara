@@ -18,8 +18,9 @@ U.apercu = () => !!(SIP.apercu && SIP.apercu.actif && SIP.apercu.actif());
 const prof = () => { try { return !!sessionStorage.getItem("sip_prof"); } catch (e) { return false; } };
 U.qui = () => { const s = session(); return prof() ? "prof" : s ? String(s.eleve_id || s.nom || "eleve") : "appareil"; };
 const CLE = () => "sip-usine:" + U.qui();
-U.memoire = () => { try { const d = JSON.parse(localStorage.getItem(CLE()) || "null"); return d && typeof d === "object" && !Array.isArray(d) ? d : {}; } catch (e) { return {}; } };
-U.memoriser = (d) => { try { localStorage.setItem(CLE(), JSON.stringify(d)); return true; } catch (e) { return false; } };
+// Quand le professeur regarde le programme d'un étudiant (E.regard, plus bas), la mémoire est à part : elle disparaît avec l'onglet.
+U.memoire = () => { if (E.regard) return JSON.parse(JSON.stringify(E.regard.mem || {})); try { const d = JSON.parse(localStorage.getItem(CLE()) || "null"); return d && typeof d === "object" && !Array.isArray(d) ? d : {}; } catch (e) { return {}; } };
+U.memoriser = (d) => { if (E.regard) { E.regard.mem = JSON.parse(JSON.stringify(d)); return true; } try { localStorage.setItem(CLE(), JSON.stringify(d)); return true; } catch (e) { return false; } };
 
 /* ---------- un mot à l'élève, par-dessus la machine ---------- */
 let tDit = 0;
@@ -33,6 +34,7 @@ U.fermer = () => { for (const d of $$("dialog")) if (d.open) { if (d.close) d.cl
 const PIECE = { id: "api", type: "api", ref: "API1", p: { modele: "usine" }, prog: null };
 U.API = PIECE;
 U.ouvrir = (o) => {
+  const avant = E.regard; E.regard = o.regard || null; if (avant && !E.regard) U.finRegard();
   E.essai = null; E.scene = o.scene || null; E.v = o.v || U.commande(U.qui()); E.ligne = U.propre(o.ligne || o.scene.ligne(E.v)); E.pancartes = o.scene && o.scene.pancartes ? o.scene.pancartes(E.v) : []; E.oeil = (o.scene && o.scene.vue) || null; E.nomProg = o.cle || (o.scene ? o.scene.id : "");
   const m = U.memoire(), P = o.prog || (m.prog && m.prog[E.nomProg]); PIECE.prog = P ? SA.validerProg(P) : U.progVide(E.ligne); histo = [JSON.stringify(PIECE.prog)]; pos = 0; E.main = {}; E.graine = o.graine || 1 + (U.hacher(U.qui()) % 9973); E.flux = o.flux || {}; U.monter();
   cadrer(true); E.cam.bord = Math.max(4, Math.hypot(...E.H.boite.map((x) => x / 2)) + 2);
@@ -174,11 +176,30 @@ U.programmer = () => {
   PR.ouvrir(PIECE, { schema: () => ({ pieces: [PIECE], fils: [] }), cablage: branche, commit: () => { const j = JSON.stringify(PIECE.prog); if (j === histo[pos]) return; histo = histo.slice(Math.max(0, pos - 80), pos + 1).concat(j); pos = histo.length - 1; garder(); }, bulle: (t) => U.dire(t), annuler: () => aller(-1), refaire: () => aller(1), histo: () => [pos > 0, pos < histo.length - 1], consigne: () => (U.consigne ? U.consigne() : null) });
 };
 const garder = () => { if (E.nomProg) { const m = U.memoire(); m.prog = m.prog || {}; m.prog[E.nomProg] = PIECE.prog; U.memoriser(m); if (E.scene) { noter(E.nomProg, { sale: true }); pousser(E.nomProg); } } if (U.garderPlus) U.garderPlus(); };
+/* ---------- le professeur regarde le programme d'un étudiant (29 décembre 2026) ----------
+   Son espace (onglet « Schéma simu », tableau Usine 3D, colonne « Programme ») lit le programme gardé sur le compte de l'étudiant,
+   le passe par le navigateur (clé sip-usine:a-voir) et ouvre usine.html#voir dans un onglet. Ici : la scène, la commande et le
+   tirage de CET étudiant, et une mémoire à part (E.regard.mem). Rien n'est écrit chez l'étudiant ni dans le travail du professeur,
+   rien n'est envoyé au suivi. L'onglet garde le programme (sessionStorage) pour supporter un rechargement. */
+const TITRE = document.title;
+U.finRegard = () => { try { sessionStorage.removeItem("sip-usine:voir"); } catch (e) { /* rien */ } if (location.hash === "#voir") history.replaceState(null, "", location.pathname); document.title = TITRE; };
+U.voirEtudiant = () => {
+  let o = null; try { o = JSON.parse(localStorage.getItem("sip-usine:a-voir") || "null"); localStorage.removeItem("sip-usine:a-voir"); } catch (e) { o = null; }
+  try { if (o && o.prog && Date.now() - (o.t || 0) < 600000) sessionStorage.setItem("sip-usine:voir", JSON.stringify(o)); else o = JSON.parse(sessionStorage.getItem("sip-usine:voir") || "null"); } catch (e) { /* rien */ }
+  const s = o && o.prog && o.qui ? U.scene(String(o.cle || "")) : null; if (!s || !U.choisirMission) return false;
+  let prog = null; try { prog = SA.validerProg(o.prog); } catch (e) { prog = null; } if (!prog) return false;
+  const m = s.missions.find((x) => x.id === o.mission) || s.missions[0], de = String(o.de || "").slice(0, 80);
+  U.choisirMission(m.id, { regard: { de, qui: String(o.qui), cle: s.id, maj: o.maj || "", prog, mem: {} } }); document.title = (de ? de + " · " : "") + "Usine 3D";
+  U.dire(`Programme de <b>${esc(de || "un étudiant")}</b>, avec sa commande. Rien n'est changé chez lui, rien n'est gardé.`, "ok", 8000); return true;
+};
+U.o_quitterRegard = () => { if (!E.regard) return; if (E.essai && U.finirEssai) U.finirEssai(null); E.regard = null; U.finRegard(); const d = U.memoire().derniere; U.choisirMission(d && U.mission(d) ? d : U.SCENES[0].missions[0].id, { neuf: true }); };
+U.dateC = (t) => dateC(t);
+
 /* ---------- le programme d'une scène suit le compte de l'étudiant (28 décembre 2026) ----------
    Il est gardé avec ses schémas, sous un nom réservé (« Usine 3D · tri ») : aucune table de plus dans la base. Schéma simu ne montre pas ces lignes-là.
    Sur l'appareil, sync[scène] = { id, srv : la date du compte à la dernière mise en commun, sale : changé ici depuis }. */
 const PRE = "Usine 3D · ", CP = { t: 0, n: 0 }, dateC = (t) => { try { return new Date(t).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }); } catch (e) { return ""; } };
-const apiC = () => { try { return !prof() && !U.apercu() && session() && SIP.api && SIP.api.schemaGarder && SIP.api.schemasListe && SIP.api.schemaLire ? SIP.api : null; } catch (e) { return null; } };
+const apiC = () => { try { return !E.regard && !prof() && !U.apercu() && session() && SIP.api && SIP.api.schemaGarder && SIP.api.schemasListe && SIP.api.schemaLire ? SIP.api : null; } catch (e) { return null; } };
 function noter(cle, o) { const m = U.memoire(); m.sync = m.sync || {}; m.sync[cle] = Object.assign({}, m.sync[cle], o); U.memoriser(m); }
 function pousser(cle, vite) {
   const a = apiC(); if (!a || !cle) return; clearTimeout(CP.t);

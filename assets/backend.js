@@ -274,6 +274,7 @@ window.SIP = window.SIP || {};
       },
       async schemaSupprimer(id) { const db = load(); const v = moi(); db.schemas = (db.schemas || []).filter((x) => !(x.id === id && x.eleve_id === v)); save(db); },
       async profSchemas() { const db = load(); return (db.schemas || []).filter((x) => x.envoye_le).sort((a, b) => b.envoye_le.localeCompare(a.envoye_le)).map((x) => Object.assign(schemaPublic(x), { eleve_id: x.eleve_id })); },
+      async profUsineProgs() { const db = load(); return (db.schemas || []).filter((x) => /^Usine 3D · /.test(x.nom || "")).sort((a, b) => String(b.maj_le).localeCompare(String(a.maj_le))).map((x) => ({ id: x.id, eleve_id: x.eleve_id, nom: x.nom, maj_le: x.maj_le })); },
       async profSchemaLire(id) { const db = load(); const r = (db.schemas || []).find((x) => x.id === id); if (!r) throw new Error("SCHEMA_INCONNU"); return Object.assign(schemaPublic(r), { eleve_id: r.eleve_id, schema: JSON.parse(JSON.stringify(r.schema)) }); },
       async profSchemaVu(id) { const db = load(); const r = (db.schemas || []).find((x) => x.id === id); const t = new Date().toISOString(); if (r && !r.vu_le) { r.vu_le = t; save(db); } return r ? r.vu_le : null; },
       // ----- en direct : le travail en cours de l'élève connecté (supabase/direct.sql) -----
@@ -439,6 +440,8 @@ window.SIP = window.SIP || {};
         const { data, error } = await sb.from("schemas_eleves").select("id, eleve_id, nom, envoye_le, message, vu_le, cree_le, maj_le").not("envoye_le", "is", null).order("envoye_le", { ascending: false }).limit(500);
         if (error) throw new Error(error.message); return data;
       },
+      // les programmes de l'Usine 3D que les étudiants gardent sur leur compte (lignes « Usine 3D · <scène> », jamais envoyées) : la liste, sans leur contenu
+      async profUsineProgs() { const { data, error } = await sb.from("schemas_eleves").select("id, eleve_id, nom, maj_le").like("nom", "Usine 3D · %").order("maj_le", { ascending: false }).limit(2000); if (error) throw new Error(error.message); return data || []; },
       async profSchemaLire(id) { const { data, error } = await sb.from("schemas_eleves").select("*").eq("id", id).single(); if (error) throw new Error(error.message); return data; },
       async profSchemaVu(id) { const t = new Date().toISOString(); const { error } = await sb.from("schemas_eleves").update({ vu_le: t }).eq("id", id).is("vu_le", null); if (error) throw new Error(error.message); return t; },
       directPousser: (atelier, etat, info) => rpc("direct_pousser", { p_jeton: jeton(), p_atelier: atelier, p_etat: etat == null ? null : etat, p_info: info || {} }),

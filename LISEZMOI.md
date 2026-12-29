@@ -1728,3 +1728,12 @@ Suite de la même demande (« fait de même avec les premières et terminales et
 - La correction par l'IA ne demande rien côté Supabase : la question, le corrigé et le barème partent du site.
 - `assets/dessins-2si.js` : « 2,7 grammes » au pluriel dans la description de deux dessins (lue par les lecteurs d'écran).
 - Contrôles (banc d'essai) : `flash-2si.js` (les 42 questions de Seconde et 60 variantes de chacune : figure, description pour l'IA, barème ; puis la projection et la largeur d'un téléphone, de jour et de nuit) ; `flash-choix.js` (la page « Quel flash lancer ? » : 14 notions, tirages pour chaque notion choisie) ; le parcours complet du site.
+
+**Usine 3D : le professeur voit le programme de chaque étudiant (29 décembre 2026)**
+
+Demande : « Oui continue de travailler ».
+
+- Dans l'espace professeur (BTS 1 ou BTS 2, onglet « Schéma simu », tableau Usine 3D), une colonne **Programme** : un bouton par scène où l'étudiant connecté a écrit un programme, même s'il n'a pas encore réussi de mission. Un clic l'ouvre dans l'Usine 3D, dans un onglet, avec la commande de cet étudiant : « Programmer » montre ce qu'il a écrit, « Vérifier » montre où il bloque. Rien n'est changé chez lui, rien n'est gardé ni envoyé.
+- Rien à coller dans Supabase : le professeur lit la table des schémas, qui existe déjà.
+- Détail : fin de `entrainements/usine/LISEZMOI.md`.
+
