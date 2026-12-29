@@ -1675,3 +1675,15 @@ Demande : « Continue d'améliorer et de tester !!! ».
 - Sur un très grand écran (1920 × 1000), le départ de la jonction dépassait un peu à droite : le cadrage se vérifie maintenant lui-même, sur douze tailles d'écran. Le contrôle des machines 3D de Schéma simu regarde aussi leur cadrage.
 - Juste après une mise en ligne, un appareil peut garder dix minutes un ancien fichier à côté d'un nouveau : les pages le supportent.
 - Détail : fin de `entrainements/usine/LISEZMOI.md`. Contrôle : `node outils/essais/usine.js` (145 contrôles).
+
+**Seconde : les trois champs du programme, des images partout, des erreurs corrigées (28 décembre 2026)**
+
+Demande : « améliore pour les secondes il faut que ce soit parfait avec des images et toujours selon le programmes fait de même avec les premières et terminales et vérifie s'il n'y a pas d'erreurs ».
+
+- **Programme relu** (Seconde SI et CIT, BO spécial n° 1 du 22 janvier 2019) : il fait explorer trois champs, l'information, l'énergie, les matériaux et les structures, avec une démarche de projet et de créativité, puis « présenter et argumenter ». Les entraînements ne couvraient que l'énergie, les chaînes et le planeur.
+- **Trois séries nouvelles, chacune avec son cours et ses trois fiches** : « Capteur, seuil et programme » (12 questions, 11 écrans de cours), « Matériaux et structures » (13 questions, 12 écrans), « Du besoin à la solution » (13 questions, 13 écrans). Un dessin sur chaque question, chaque fiche et chaque écran. Fichiers : `assets/dessins-2si.js` (les dessins, `SIP.D2`), `contenu/seconde-si-champs.js` (questions et fiches), `contenu/cours-2si-champs.js` (cours) ; branchés dans `assets/charger.js`, `prof.html` et `assets/vignettes.js`.
+- **Erreur corrigée** : dans « Chaîne d'information et chaîne d'énergie », le préactionneur du robot dessiné était donné comme « le variateur ». C'est le pont en H.
+- Les six fiches des séries chaînes et énergie ont maintenant leur dessin, leurs fractions sont écrites en entier, et la batterie s'écrit 11,1 V – 1 000 mAh.
+- **Première et Terminale** : tous les calculs écrits dans les explications ont été recomptés par un programme (8 300 égalités en Première, 9 700 en Terminale, 17 400 dans les réservoirs du bac). Trois explications affichaient un calcul qui ne redonnait pas le nombre écrit, à cause d'un arrondi trop court : réducteur à deux étages (Première), gain en décibels et élingues (Terminale). Corrigé.
+- Contrôles : `python3 outils/essais/images-cours.py 2SI` (201 questions affichées, aucune sans dessin, aucun texte qui déborde) ; les trois cours relus à l'écran, ordinateur et téléphone ; le parcours complet du site.
+- Pas encore fait : les questions flash de Seconde sur ces trois séries.
