@@ -44,6 +44,17 @@ L'automate et l'éditeur viennent de `../schemas/automate.js` et `../schemas/pro
 
 - **Une pièce** : une entrée dans `U.PIECES` (`monde.js` : réglages, entrées et sorties, place prise, ce qu'elle porte, ce qui arrête un colis, ce qu'elle fait à chaque pas) et son dessin dans `D` (`formes.js`). Elle se pose dans « Construire » si elle est dans `PAL` (`construire.js`).
 - **Une mission** : un objet dans `missions` (`scenes.js`). Son `essai` s'écrit comme une recette : `yield` laisse passer un pas de la machine. Une mission doit refuser un programme vide avec une phrase claire. **Ne jamais écrire de solution dans ce dossier : il est public.**
-- **Une scène** : un objet dans `U.SCENES` ; `pilote` est la logique du constructeur, pour les pannes.
+- **Une scène** : un objet dans `U.SCENES` (`ligne(v)`, `vue` : l'angle de départ, `commande(v, i)` : la commande de l'étudiant en une phrase, `pancartes(v)`, `missions`). `pilote`, `symptomes` et `pannes` sont la logique du constructeur : une scène qui n'en a pas reste hors du mode « Pannes ». Elle apparaît toute seule dans « Missions », dans le tableau du professeur et dans les contrôles.
 
-Après toute retouche de la machine, d'une mission ou du constructeur : `node outils/essais/usine.js --pannes` (refait la liste des pannes qui se voient vraiment), puis `node outils/essais/usine.js` (124 contrôles), puis le dossier hors ligne.
+Après toute retouche de la machine, d'une mission ou du constructeur : `node outils/essais/usine.js --pannes` (refait la liste des pannes qui se voient vraiment), puis `node outils/essais/usine.js` (145 contrôles), puis le dossier hors ligne.
+
+## Depuis le 28 décembre 2026
+
+Demande d'Olivier : « Continue d'améliorer et de tester !!! ».
+
+- **Deuxième scène, « Deux lignes, un seul tapis »** (`fus`) : la ligne A arrive tout droit, la ligne B par le côté, la jonction ne prend qu'un colis à la fois. Quatre missions : démarrage en cascade (TON, TOF, arrêt d'urgence sans reprise du délai), ressource partagée, chacun son tour (pas de famine), recette avec compteur. Changent d'un étudiant à l'autre : le délai, la taille du lot, la taille des colis de chaque ligne.
+- **Le flux d'une mission** accepte en plus `seul: "arA"` (une seule arrivée donne des colis) et `espDe: { arA: [1, 1.2], arB: [2, 2.4] }` (un écart par arrivée). Sur la ligne qui arrive par le côté, garder un écart d'au moins 2 m : le tapis ne doit pas s'arrêter sous le colis qui entre.
+- **Un tapis qui arrive par le côté** : le bout de la barrière du tapis qui reçoit sert de guide (`U.rives`, `g`), il ramène le colis au milieu de la bande. Rien à régler : il suffit que la fin d'un tapis touche le côté d'un autre.
+- **Les colis tombés** se posent les uns sur les autres au lieu de se repousser, partent un peu de travers, et sont ramassés au bout de 15 s (`U.RAMASSE`) : une ligne sans sortie ne ralentit plus la page.
+- **Le cadrage** : `Camera.voirTout` (`image3d.js`) calcule d'où voir toutes les pièces en entier, entre la barre d'état et les boutons ; la vue suit la taille de la fenêtre tant que l'étudiant ne l'a pas tournée. Les machines 3D de Schéma simu s'en servent aussi.
+- **Essais** : le moteur de Safari (WebKit) aux tailles d'un iPad et d'un iPhone, des lignes construites au hasard avec des commandes au hasard, deux heures de tri sans arrêt. Les programmes justes des missions restent hors du dépôt.

@@ -1661,3 +1661,14 @@ Demande : « Est-ce que tu peux améliorer l'atelier ? t'inspirer de Factory I/O
 - « Dessin » remet la vue d'avant. Un ordinateur sans 3D la garde tout seul.
 - La voiture de la barrière attend de voir le feu vert avant de démarrer.
 - Détail : dernière partie de `entrainements/schemas/LISEZMOI.md`. Contrôle : `python3 outils/essais/machines3d.py`.
+
+**Usine 3D : une deuxième scène, et des essais plus durs (28 décembre 2026)**
+
+Demande : « Continue d'améliorer et de tester !!! ».
+
+- **Nouvelle scène, « Deux lignes, un seul tapis »** : deux lignes de cartons se rejoignent avant le quai. Quatre missions vérifiées : démarrer en cascade (le tapis qui reçoit d'abord), protéger la jonction (un seul colis à la fois), chacun son tour, respecter une recette avec un compteur. Le délai, le lot et les colis de chaque ligne changent d'un étudiant à l'autre. Elle se choisit dans « Missions » ; le tableau du professeur regroupe les colonnes par scène.
+- **Sur iPad**, la ligne entière tient maintenant dans l'image (le départ de droite était coupé). Contrôlé avec le moteur de Safari, aux tailles d'un iPad et d'un iPhone : aucune erreur.
+- **Colis tombés** : ils s'empilent au lieu d'être éjectés, et sont ramassés au bout de 15 s. Trouvé avec 900 lignes construites au hasard.
+- Deux heures de tri sans arrêt : pas un colis perdu, la cadence ne bouge pas.
+- Détail : fin de `entrainements/usine/LISEZMOI.md`. Contrôle : `node outils/essais/usine.js` (145 contrôles).
+
