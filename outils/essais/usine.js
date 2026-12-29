@@ -8,7 +8,7 @@ global.SchemasAutomate = require(R + "schemas/automate.js"); require(R + "usine/
 const ok = (t, c, d) => { n++; if (!c) { ko++; console.log("✗", t, d === undefined ? "" : JSON.stringify(d)); } };
 const V = (cote) => ({ cote, autre: cote === "grand" ? "petit" : "grand", lot: 3, T: 2 });
 const NAT = U.NATURES || { S: ["fil", "colle"], AU: ["fil", "colle"], B: ["fil", "mort", "colle"], V: ["fil", "mort", "colle"], KM: ["fil", "bloque", "lent"], YV: ["fil", "bloque", "lent"], H: ["fil"] };
-const natures = (b) => (b.s === "I" ? (b.q.t === "pupitre" ? NAT.S : NAT.B) : b.q.t === "colonne" ? NAT.H : NAT.KM);
+const natures = (b) => (b.s === "I" ? (b.q.t === "pupitre" ? NAT.S : NAT.B) : b.q.t === "colonne" ? NAT.H : b.q.t === "doseur" ? ["fil", "bloque"] : NAT.KM);
 /* la machine du constructeur pendant 80 s : départ, 73 s de tri, arrêt, redémarrage, arrêt d'urgence */
 function observer(s, v, p, g) {
   const K = new U.Machine(U.propre(s.ligne(v)), null, { graine: g, flux: s.fluxPannes }), m = K.m; K.api = s.pilote(v, m); if (p) m.casser(p); K.demarrer(); const r = { bons: 0, faux: [], der: 0, tombe: 0, vmax: {} };
@@ -25,13 +25,33 @@ function symptome(v, r, N) {
   const c = r.faux.filter((k) => k === v.cote).length; if (r.faux.length - c) return "pousse_tout"; if (c) return "pas_pousse"; if (74 - r.der > 30) return r.fige.sorti > 0.5 ? "reste_sorti" : "bloque";
   if (Object.values(r.vmax).some((x) => x < 0.4)) return "tapis_lent"; if (r.bons < N.bons - 2) return "cadence"; if (!r.h1) return "lampe"; if (!r.arret) return "arret"; if (r.reparti) return "repart"; if (!r.urgence) return "urgence"; return "";
 }
-function pannesDe(s, cote) {
-  const v = V(cote), L = [], m = new U.Monde(U.propre(s.ligne(v)), {}), G = [5, 9, 13], N = G.map((g) => observer(s, v, null, g)); G.forEach((g, i) => ok(`${s.id} ${cote} : la machine du constructeur trie juste`, symptome(v, N[i], N[i]) === "" && N[i].bons > 7, N[i]));
-  for (const b of m.ES) for (const k of natures(b)) { const S = G.map((g, i) => symptome(v, observer(s, v, { n: b.nom, k }, g), N[i])); if (S[0] && S.every((x) => x === S[0])) L.push(`${b.nom} ${k} ${S[0]}`); }
+/* la trémie du constructeur pendant 82 s : départ, 73 s de remplissage, arrêt, redémarrage, arrêt d'urgence */
+function observerR(s, v, p, g) {
+  const K = new U.Machine(U.propre(s.ligne(v)), null, { graine: g, flux: s.fluxPannes }), m = K.m; K.api = s.pilote(v, m); if (p) m.casser(p); K.demarrer(); const r = { bons: 0, faux: [], der: 0, tombe: 0, vmax: {}, renv: {}, h3: 0, pauses: 0 };
+  m.suivi.push((d) => { if (d.quoi === "parti") { r.der = m.t; if (d.ok) r.bons++; else r.faux.push(d.c.k); } if (d.quoi === "tombe") r.tombe++; if (d.quoi === "renverse") r.renv[d.cause] = (r.renv[d.cause] || 0) + 1; });
+  const val = (x) => m.valeur(m.par[x]), T = m.Q.filter((q) => q.t === "tapis"), a = (t) => Math.abs(m.t - t) < 0.005; let tournait = false;
+  while (m.t < 82) {
+    if (a(0.5)) m.bouton("S1", 1); if (a(0.8)) m.bouton("S1", 0); if (a(74)) m.bouton("S2", 1); if (a(74.6)) { r.arret = !val("H1"); m.bouton("S2", 0); } if (a(77)) { r.reparti = val("H1"); m.bouton("S1", 1); } if (a(77.3)) m.bouton("S1", 0); if (a(79)) m.bouton("AU", 1); if (a(79.6)) r.urgence = !val("H1") && !val("KM1") && !val("YV1");
+    K.tour(); if (m.t > 3 && m.t < 73) { for (const q of T) r.vmax[q.id] = Math.max(r.vmax[q.id] || 0, Math.abs(q.e.v)); if (val("H3") && !r.h3) r.h3 = m.t; const t = T[0].out.av; if (tournait && !t) r.pauses++; tournait = t; }
+    if (a(2)) { r.demarre = val("H1") || val("KM1") || val("YV1"); r.h1 = val("H1"); r.cmd = K.api.etape() > 0; }
+  }
+  return r;
+}
+function symptomeR(v, r, N) {
+  if (!r.cmd) return "rien"; if (r.renv.vide) return "coule_vide"; if (r.vmax.ta1 < 0.02) return "tapis"; if (r.renv.deborde) return "deborde"; if (r.h3 && !r.bons) return "rien_coule";
+  if (r.faux.length && !r.bons) return r.pauses ? "arret_vide" : "passe"; if (r.vmax.ta1 < 0.4) return "tapis_lent"; if (r.h3 || r.renv.goutte || r.tombe || r.faux.length || r.bons < N.bons - 1) return "autre";
+  if (!r.h1) return "lampe"; if (!r.arret) return "arret"; if (r.reparti) return "repart"; if (!r.urgence) return "urgence"; return "";
+}
+const OBS = { tri: [observer, symptome, 7], rem: [observerR, symptomeR, 3] };
+function pannesDe(s, cote, T) {
+  const [obs, sym, mini] = OBS[s.id], v = Object.assign(V(cote), T ? { T } : {}), L = [], m = new U.Monde(U.propre(s.ligne(v)), {}), G = [5, 9, 13], N = G.map((g) => obs(s, v, null, g)); G.forEach((g, i) => ok(`${s.id} ${cote} : la machine du constructeur marche juste`, sym(v, N[i], N[i]) === "" && N[i].bons > mini, N[i]));
+  for (const b of m.ES) for (const k of natures(b)) { const S = G.map((g, i) => sym(v, obs(s, v, { n: b.nom, k }, g), N[i])); if (S[0] && S[0] !== "autre" && S.every((x) => x === S[0])) L.push(`${b.nom} ${k} ${S[0]}`); }
   return L.join("|");
 }
 if (process.argv.includes("--pannes")) {
-  const f = R + "usine/scenes.js"; let t = fs.readFileSync(f, "utf8"); const s = U.scene("tri"), x = `pannes: { grand: "${pannesDe(s, "grand")}", petit: "${pannesDe(s, "petit")}" },`; t = t.replace(/pannes: \{ grand: "[^"]*", petit: "[^"]*" \},/, x); fs.writeFileSync(f, t); console.log(x.split("|").length, "pannes écrites"); process.exit(ko ? 1 : 0);
+  const f = R + "usine/scenes.js"; let t = fs.readFileSync(f, "utf8");
+  for (const s of U.SCENES) if (s.pilote && OBS[s.id]) { const x = `pannes: { grand: "${pannesDe(s, "grand")}", petit: "${pannesDe(s, "petit")}" },`, d = t.indexOf(`id: "${s.id}", titre:`); if (d < 0) { ko++; continue; } t = t.slice(0, d) + t.slice(d).replace(/pannes: \{ grand: "[^"]*", petit: "[^"]*" \},/, x); console.log(s.id, ":", x.split("|").length, "pannes écrites"); }
+  fs.writeFileSync(f, t); process.exit(ko ? 1 : 0);
 }
 /* ---------- la physique ---------- */
 const mon = (pieces, o) => new U.Monde(U.propre({ pieces }), Object.assign({ graine: 3 }, o)), av = (m, s, Q) => { for (let i = 0; i < s * 60; i++) { m.sorties(Q || [true, true, true, true]); m.pas(); } };
@@ -64,5 +84,6 @@ for (const x of [null, 3, "a", {}, { pieces: 5 }, { pieces: [null, { t: "zz" }, 
 for (const s of U.SCENES) for (const cote of ["grand", "petit"]) for (const m of s.missions) { const v = V(cote), r = U.jouer(s, m, U.progVide(U.propre(s.ligne(v))), v, 7); ok(`${m.id} ${cote} : un programme vide est refusé`, !r.ok && r.dit.length > 20, r); ok(`${m.id} : textes`, m.demande(v).length > 1 && m.indice(v).length > 30 && !/undefined|NaN/.test(JSON.stringify([m.demande(v), m.indice(v), m.etapes(v)]))); }
 { const C = Array.from({ length: 400 }, (x, i) => U.commande("eleve" + i)), g = C.filter((c) => c.cote === "grand").length; ok("deux commandes à peu près aussi fréquentes", g > 150 && g < 250, g); ok("au moins vingt commandes différentes", new Set(C.map((c) => JSON.stringify(c))).size >= 20); }
 /* ---------- les pannes ---------- */
+{ const s = U.scene("rem"); for (const T of [3, 5]) ok(`rem : les mêmes pannes quand le bec met ${T} s à se vider`, pannesDe(s, "grand", T) === s.pannes.grand, T); }
 for (const s of U.SCENES) if (s.pannes) for (const cote of ["grand", "petit"]) { const L = pannesDe(s, cote); ok(`${s.id} ${cote} : la liste des pannes est à jour (node outils/essais/usine.js --pannes)`, L === s.pannes[cote]); for (const p of L.split("|")) ok("chaque symptôme a sa phrase", !!s.symptomes[p.split(" ")[2]], p); console.log(`${s.id} ${cote} : ${L.split("|").length} pannes, ${new Set(L.split("|").map((p) => p.split(" ")[2])).size} symptômes`); }
 console.log(`${n} contrôles, ${ko} à revoir`); process.exit(ko ? 1 : 0);

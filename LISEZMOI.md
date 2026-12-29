@@ -1745,5 +1745,6 @@ Demande : « Oui continue de travailler jusqu'à 11h à fond ».
 - **Dans « Construire »** : une pièce de plus, la trémie, et la ligne de la scène comme point de départ.
 - **Espace professeur** : le tableau Usine 3D a une troisième partie, « Remplissage » (13 missions en tout) ; la colonne « Programme » ouvre aussi cette scène.
 - **Au téléphone** : les pancartes ne passent plus sous l'état de l'automate.
+- **Pannes à trouver** : la trémie a aussi les siennes (18 pannes). L'étudiant choisit la machine dans « Missions » ; le professeur la choisit quand il cache une panne pour la classe.
 - Détail : fin de `entrainements/usine/LISEZMOI.md`.
 

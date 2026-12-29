@@ -334,6 +334,25 @@ U.SCENES = [{
   ] }),
   commande: (v, i) => (i === 1 ? `Ta commande : le bec met <b>${v.T} s</b> à se vider.` : i === 2 ? `Ta commande : une palette de <b>${v.lot} caisses</b>, et un bec qui met <b>${v.T} s</b> à se vider.` : i === 3 ? `Ta commande : le défaut arrive au bout de <b>${v.T + 3} s</b>, et le bec met <b>${v.T} s</b> à se vider.` : ""),
   pancartes: () => [{ q: "arr", t: "Caisses vides", s: "à remplir" }, { q: "dep", t: "Goélette", s: "caisses pleines" }],
+  /* La machine du constructeur, pour chercher une panne (comme dans le tri) : remplir, laisser le bec se vider, surveiller le remplissage. La palette n'est pas comptée. */
+  etapes: (v) => ["La machine est arrêtée : elle attend S1.", "Le tapis tourne : elle attend une caisse sous la trémie (B1).", "Le tapis est arrêté, YV1 = 1 : elle attend que la caisse soit pleine (B2).", `La vanne est fermée : le bec se vide pendant ${v.T} s.`, "Le tapis repart : elle attend que la caisse quitte la trémie (B1 = 0)."],
+  memo: (v) => `Défaut de remplissage : la vanne est restée ouverte ${v.T + 3} s sans que la caisse soit pleine (H3 allumée). S3 l'acquitte.`,
+  pilote: (v, m) => {
+    const A = {}; for (const b of m.ES) A[b.nom] = +b.adr.split(".")[1]; let e = 0, memo = false, t0 = 0; const va = (n) => { if (n !== e) { e = n; t0 = m.t; } };
+    return { demarrer() { e = 0; memo = false; t0 = m.t; }, etape: () => e, memo: () => memo, scan(E) {
+      const i = (n) => !!E[A[n]], Q = new Array(U.NS).fill(false); if (i("S3") && memo) { memo = false; t0 = m.t; } if (!i("S2") || !i("AU")) va(0); else if (e === 0 && i("S1")) va(1);
+      if (e === 1 && i("B1")) va(i("B2") ? 3 : 2); if (e === 2 && i("B2")) va(3); if (e === 2 && !memo && m.t - t0 >= v.T + 3) memo = true; if (e === 3 && m.t - t0 >= v.T) va(4); if (e === 4 && !i("B1")) va(1);
+      Q[A.KM1] = e === 1 || e === 4; Q[A.YV1] = e === 2 && !memo; Q[A.H1] = e > 0; Q[A.H3] = memo; return { Q, aq: 0 };
+    } };
+  },
+  fluxPannes: { goutte: 1.5 },
+  // ce que dit l'opérateur
+  symptomes: { rien: "J'appuie sur Départ, et rien ne se passe.", tapis: "Le voyant vert s'allume, mais le tapis ne tourne pas : aucune caisse n'arrive.", tapis_lent: "Les caisses avancent au ralenti.",
+    passe: "Les caisses passent sous la trémie sans s'arrêter : elles partent vides.", arret_vide: "Les caisses s'arrêtent sous la trémie, mais rien ne coule : elles repartent vides.", rien_coule: "La caisse s'arrête sous la trémie, rien ne coule, et au bout d'un moment la lampe rouge s'allume.",
+    coule_vide: "Dès le départ, le coprah coule sur le tapis : il n'y a pas de caisse sous la trémie !", deborde: "La caisse se remplit, mais la vanne ne se ferme pas : ça déborde, puis la lampe rouge s'allume.", lampe: "La machine marche, mais la lampe verte reste éteinte.",
+    arret: "J'appuie sur Arrêt, et la machine continue.", repart: "J'appuie sur Arrêt : la machine s'arrête, puis elle repart toute seule.", urgence: "J'appuie sur l'arrêt d'urgence, et la machine continue !" },
+  /* PANNES : liste FABRIQUÉE par l'essai (node outils/essais/usine.js --pannes), qui la vérifie aussi. La même pour les deux commandes : ici, la taille des colis ne compte pas. */
+  pannes: { grand: "S1 fil rien|S1 colle repart|S2 fil rien|S2 colle arret|AU fil rien|AU colle urgence|B1 fil passe|B1 mort passe|B1 colle coule_vide|B2 fil deborde|B2 mort deborde|B2 colle arret_vide|KM1 fil tapis|KM1 bloque tapis|KM1 lent tapis_lent|YV1 fil rien_coule|YV1 bloque rien_coule|H1 fil lampe", petit: "S1 fil rien|S1 colle repart|S2 fil rien|S2 colle arret|AU fil rien|AU colle urgence|B1 fil passe|B1 mort passe|B1 colle coule_vide|B2 fil deborde|B2 mort deborde|B2 colle arret_vide|KM1 fil tapis|KM1 bloque tapis|KM1 lent tapis_lent|YV1 fil rien_coule|YV1 bloque rien_coule|H1 fil lampe" },
   missions: [
     { id: "rem1", titre: "Remplis la caisse", niveau: 1,
       demande: () => ["<b>S1</b> met le tapis <b>KM1</b> en marche, avec la lampe verte <b>H1</b>. <b>S2</b> arrête tout, l'arrêt d'urgence <b>AU</b> aussi. Rien ne repart sans un nouvel appui sur S1.", "Une caisse arrive sous la trémie (<b>B1</b> = 1) : le tapis s'arrête et la vanne <b>YV1</b> s'ouvre.", "La caisse est pleine (<b>B2</b> = 1) : la vanne se ferme et le tapis repart.", "La vanne ne s'ouvre <b>jamais</b> sans caisse dessous, ni sur une caisse pleine."],
