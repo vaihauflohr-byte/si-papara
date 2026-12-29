@@ -17,7 +17,7 @@ SIP.definirModule({
     { type: "qcm", fiche: "2si-ch-energie", enonce: `${D("robot", { ici: "batterie" })}La <b>batterie</b> (en orange) réalise la fonction…`, choix: ["Alimenter", "Convertir", "Distribuer", "Traiter"], bonne: 0, explication: "Elle fournit l'énergie au système : elle <b>alimente</b>." },
     { type: "qcm", fiche: "2si-ch-composants", enonce: `${D("robot", { ici: "pont" })}Le <b>pont en H</b> (en orange ; ailleurs, ce peut être un relais ou un contacteur) réalise la fonction…`, choix: ["Distribuer", "Convertir", "Transmettre", "Acquérir"], bonne: 0, explication: "Le préactionneur laisse passer (ou non) l'énergie vers l'actionneur, sur ordre de la partie commande : il <b>distribue</b>." },
     { type: "qcm", fiche: "2si-ch-composants", enonce: `${D("robot", { ici: "reducteur" })}Le <b>réducteur à engrenages</b> (en orange), entre le moteur et la roue, réalise la fonction…`, choix: ["Transmettre", "Convertir", "Distribuer", "Communiquer"], bonne: 0, explication: "Il adapte vitesse et couple et amène l'énergie mécanique à l'effecteur : il <b>transmet</b>." },
-    { type: "qcm", fiche: "2si-ch-composants", enonce: `${D("robot")}Dans ce robot, quel élément est appelé <b>préactionneur</b> ?`, choix: ["Le variateur", "Le moteur", "Le capteur", "La roue"], bonne: 0, explication: "Préactionneur = composant qui <b>distribue</b> l'énergie à l'actionneur." },
+    { type: "qcm", fiche: "2si-ch-composants", enonce: `${D("robot")}Dans ce robot, quel élément est appelé <b>préactionneur</b> ?`, choix: ["Le pont en H", "Le moteur", "Le capteur", "La roue"], bonne: 0, explication: "Le préactionneur <b>distribue</b> l'énergie à l'actionneur. Ici, c'est le <b>pont en H</b> : sur ordre de la carte, il laisse passer le courant de la batterie vers le moteur." },
     { type: "qcm", fiche: "2si-ch-energie", enonce: `${D("robot")}Suis les traits épais du dessin, de la batterie à la roue. Dans quel ordre l'énergie traverse-t-elle la chaîne d'énergie ?`, choix: ["Alimenter → Distribuer → Convertir → Transmettre", "Alimenter → Convertir → Distribuer → Transmettre", "Distribuer → Alimenter → Transmettre → Convertir", "Convertir → Alimenter → Distribuer → Transmettre"], bonne: 0, explication: "On retient : A-D-C-T, puis l'effecteur agit sur la matière d'œuvre." },
     { type: "qcm", fiche: "2si-ch-info", enonce: `${D("robot", { ordres: true })}Sur le dessin, la carte micro:bit envoie des ordres au pont en H. Quelle chaîne donne les ordres à la chaîne d'énergie ?`, choix: ["La chaîne d'information", "La chaîne d'énergie elle-même", "L'effecteur", "Le réducteur"], bonne: 0, explication: "La chaîne d'information envoie des ordres au préactionneur (fonction Distribuer)." }
   ],
@@ -25,7 +25,7 @@ SIP.definirModule({
     {
       id: "2si-ch-info", titre: "La chaîne d'information",
       recto: "Quelles sont les 3 fonctions de la chaîne d'information, avec un composant pour chacune ?",
-      verso: `<div class="formule">ACQUÉRIR → TRAITER → COMMUNIQUER</div>
+      verso: `${D("robot", { ordres: true })}<div class="formule">ACQUÉRIR → TRAITER → COMMUNIQUER</div>
         <ul><li><b>Acquérir</b> : capteur, bouton, codeur (ex. capteur ultrasons)</li>
         <li><b>Traiter</b> : microcontrôleur, automate (ex. micro:bit)</li>
         <li><b>Communiquer</b> : écran, LED, buzzer, Bluetooth, <i>ordres vers la chaîne d'énergie</i></li></ul>
@@ -38,7 +38,7 @@ SIP.definirModule({
     {
       id: "2si-ch-energie", titre: "La chaîne d'énergie",
       recto: "Quelles sont les 4 fonctions de la chaîne d'énergie, dans l'ordre ?",
-      verso: `<div class="formule">ALIMENTER → DISTRIBUER → CONVERTIR → TRANSMETTRE → effecteur</div>
+      verso: `${D("robot")}<div class="formule">ALIMENTER → DISTRIBUER → CONVERTIR → TRANSMETTRE → effecteur</div>
         <p>Moyen mnémotechnique : <b>A-D-C-T</b>.</p>
         <ul><li><b>Alimenter</b> : batterie, réseau, panneau solaire</li>
         <li><b>Distribuer</b> : préactionneur (pont en H, relais, contacteur, variateur)</li>
@@ -52,7 +52,7 @@ SIP.definirModule({
     {
       id: "2si-ch-composants", titre: "Préactionneur, actionneur, effecteur",
       recto: "Quelle est la différence entre préactionneur, actionneur et effecteur ?",
-      verso: `<ul><li><b>Préactionneur</b> = distribue l'énergie sur ordre (pont en H, relais)</li>
+      verso: `${D("robot", { ici: "pont" })}<ul><li><b>Préactionneur</b> = distribue l'énergie sur ordre (pont en H, relais)</li>
         <li><b>Actionneur</b> = convertit l'énergie (moteur électrique → énergie mécanique)</li>
         <li><b>Effecteur</b> = agit sur la matière d'œuvre (roue, pince, lame)</li></ul>
         <p class="astuce">Ordre physique : <b>préactionneur → actionneur → transmission → effecteur</b>.</p>`,
@@ -78,8 +78,8 @@ SIP.definirModule({
     { fiche: "2si-en-energie", gen: (r) => { const P = r.pick([20, 40, 60, 100, 150, 200]), t = r.pas(0.5, 5, 0.5); return { enonce: `${D("conso", { nom: "appareil", P: `${P} W`, t: `${N(t)} h`, E: "? Wh" })}Un appareil de <b>${P} W</b> fonctionne pendant <b>${N(t)} h</b>. Calcule l'énergie consommée, en Wh : E = P × t.`, reponse: P * t, unite: "Wh", explication: `E = P × t = ${P} × ${N(t)} = <b>${N(P * t)} Wh</b>.` }; } },
     { fiche: "2si-en-energie", gen: (r) => { const P = r.pick([5, 10, 25, 50]), m = r.pick([2, 5, 10, 15, 30]); return { enonce: `${D("conso", { nom: "moteur", P: `${P} W`, t: `${m} min`, E: "? J" })}Un moteur de <b>${P} W</b> tourne pendant <b>${m} min</b>. Calcule l'énergie consommée, en <b>joules</b>.<br><b>1.</b> Mets la durée en secondes (1 min = 60 s).<br><b>2.</b> E = P × t.`, reponse: P * m * 60, unite: "J",
       aide: `Pour des joules, la durée doit être en secondes : ${m} min = ${m} × 60 s. Multiplie ensuite par la puissance (${P} W).`, explication: `t = ${m} × 60 = ${N(m * 60)} s ; E = P × t = ${P} × ${N(m * 60)} = <b>${N(P * m * 60)} J</b>.` }; } },
-    { fiche: "2si-en-energie", gen: (r) => { const mAh = r.pick([1000, 2000, 2500, 3000, 5000]), U = r.pick([3.7, 7.4, 11.1]); return { enonce: `${D("etiquetteBatterie", { U: `${U} V`, Q: `${mAh} mAh`, E: "? Wh" })}Une batterie porte l'indication <b>${U} V – ${mAh} mAh</b>. Quelle énergie stocke-t-elle, en Wh ?<br><b>1.</b> Mets la capacité en Ah (1 000 mAh = 1 Ah).<br><b>2.</b> E = tension × capacité.`, reponse: U * mAh / 1000, unite: "Wh",
-      aide: `${mAh} mAh = ${N(mAh / 1000)} Ah. Multiplie par la tension (${N(U)} V).`, explication: `${mAh} mAh = ${N(mAh / 1000)} Ah ; E = ${N(U)} V × ${N(mAh / 1000)} Ah = <b>${N(U * mAh / 1000)} Wh</b>.` }; } },
+    { fiche: "2si-en-energie", gen: (r) => { const mAh = r.pick([1000, 2000, 2500, 3000, 5000]), U = r.pick([3.7, 7.4, 11.1]); return { enonce: `${D("etiquetteBatterie", { U: `${N(U)} V`, Q: `${N(mAh)} mAh`, E: "? Wh" })}Une batterie porte l'indication <b>${N(U)} V – ${N(mAh)} mAh</b>. Quelle énergie stocke-t-elle, en Wh ?<br><b>1.</b> Mets la capacité en Ah (1 000 mAh = 1 Ah).<br><b>2.</b> E = tension × capacité.`, reponse: U * mAh / 1000, unite: "Wh",
+      aide: `${N(mAh)} mAh = ${N(mAh / 1000)} Ah. Multiplie par la tension (${N(U)} V).`, explication: `${N(mAh)} mAh = ${N(mAh / 1000)} Ah ; E = ${N(U)} V × ${N(mAh / 1000)} Ah = <b>${N(U * mAh / 1000)} Wh</b>.` }; } },
     { fiche: "2si-en-rendement", gen: (r) => { const Pa = r.pick([20, 40, 50, 80, 100, 200]), eta = r.pick([0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9]); const Pu = Pa * eta; return { enonce: `${D("rendement", { Pa: `${Pa} W`, Pu: `${N(Pu)} W`, eta: "rendement = ? %" })}Un moteur absorbe <b>${Pa} W</b> et fournit <b>${N(Pu)} W</b> utiles. Calcule son rendement, en % : ${F("puissance utile", "puissance absorbée")} × 100.`, reponse: eta * 100, unite: "%",
       aide: `Divise ce qui sort d'utile (${N(Pu)} W) par ce qui entre (${Pa} W), puis multiplie par 100.`, explication: `${F("utile", "absorbée")} × 100 = ${F(N(Pu), Pa)} × 100 = <b>${N(eta * 100)} %</b>.` }; } },
     { fiche: "2si-en-rendement", gen: (r) => { const Pu = r.pick([30, 45, 60, 90]), eta = r.pick([0.6, 0.75, 0.9]); return { enonce: `${D("rendement", { Pa: "? W", Pu: `${Pu} W`, eta: `rendement : ${N(eta * 100)} %` })}On veut <b>${Pu} W</b> utiles avec un moteur de rendement <b>${N(eta * 100)} %</b>. Quelle puissance doit-il absorber ?<br><b>1.</b> Écris le rendement en nombre : ${N(eta * 100)} % = ${N(eta)}.<br><b>2.</b> Puissance absorbée = ${F("puissance utile", "rendement")}.`, reponse: Pu / eta, unite: "W",
@@ -93,19 +93,19 @@ SIP.definirModule({
     {
       id: "2si-en-puissance", titre: "Puissance électrique",
       recto: "Formule de la puissance électrique en continu, et unités ?",
-      verso: `<div class="formule">P = U × I</div><p>P en <b>watts (W)</b>, U en <b>volts (V)</b>, I en <b>ampères (A)</b>.</p><p>Formes utiles : I = P / U &nbsp;·&nbsp; U = P / I</p><p class="astuce">12 V × 2 A = 24 W</p>`,
-      quiz: [{ enonce: "5 V et 2 A donnent…", choix: ["10 W", "2,5 W", "7 W"], bonne: 0 }, { enonce: "I = …", choix: ["P / U", "P × U", "U / P"], bonne: 0 }]
+      verso: `${D("pileAppareil", { nom: "moteur", U: "U = 12 V", I: "I = 2 A", P: "P = 24 W" })}<div class="formule">P = U × I</div><p>P en <b>watts (W)</b>, U en <b>volts (V)</b>, I en <b>ampères (A)</b>.</p><p>Formes utiles : I = ${F("P", "U")} &nbsp;·&nbsp; U = ${F("P", "I")}</p><p class="astuce">12 V × 2 A = 24 W</p>`,
+      quiz: [{ enonce: "5 V et 2 A donnent…", choix: ["10 W", "2,5 W", "7 W"], bonne: 0 }, { enonce: "Pour trouver le courant I, on calcule…", choix: ["La puissance divisée par la tension", "La puissance multipliée par la tension", "La tension divisée par la puissance"], bonne: 0 }]
     },
     {
       id: "2si-en-energie", titre: "Énergie : E = P × t",
       recto: "Formule de l'énergie, et combien de joules dans 1 Wh ?",
-      verso: `<div class="formule">E = P × t</div><ul><li>P en W et t en <b>s</b> → E en <b>joules (J)</b></li><li>P en W et t en <b>h</b> → E en <b>wattheures (Wh)</b></li></ul><div class="formule">1 Wh = 3 600 J &nbsp;·&nbsp; 1 kWh = 3,6 MJ</div><p>Batterie : E (Wh) = U (V) × Q (Ah) &nbsp;— 2 000 mAh = 2 Ah</p>`,
+      verso: `${D("conso", { nom: "appareil", P: "60 W", t: "2 h", E: "120 Wh" })}<div class="formule">E = P × t</div><ul><li>P en W et t en <b>s</b> → E en <b>joules (J)</b></li><li>P en W et t en <b>h</b> → E en <b>wattheures (Wh)</b></li></ul><div class="formule">1 Wh = 3 600 J &nbsp;·&nbsp; 1 kWh = 3,6 MJ</div><p>Batterie : E (Wh) = U (V) × Q (Ah) &nbsp;— 2 000 mAh = 2 Ah</p>`,
       quiz: [{ enonce: "1 kWh = …", choix: ["3,6 MJ", "1 000 J", "3 600 J"], bonne: 0 }, { enonce: "3,7 V – 2 Ah stocke…", choix: ["7,4 Wh", "5,7 Wh", "0,54 Wh"], bonne: 0 }]
     },
     {
       id: "2si-en-rendement", titre: "Rendement",
       recto: "Formule du rendement, et pourquoi est-il toujours < 1 ?",
-      verso: `<div class="formule">η = P<sub>utile</sub> / P<sub>absorbée</sub></div><p>Sans unité, souvent en %. <b>η &lt; 1</b> car il y a toujours des <b>pertes</b> (chaleur, frottements).</p><p>Pertes : P<sub>pertes</sub> = P<sub>a</sub> − P<sub>u</sub></p><p class="astuce">Rendements en série : η<sub>total</sub> = η<sub>1</sub> × η<sub>2</sub></p>`,
+      verso: `${D("rendement", { Pa: "100 W", Pu: "80 W", eta: "rendement : 80 %" })}<div class="formule">η = ${F("P<sub>utile</sub>", "P<sub>absorbée</sub>")}</div><p>Sans unité, souvent en %. <b>η &lt; 1</b> car il y a toujours des <b>pertes</b> (chaleur, frottements).</p><p>Pertes : P<sub>pertes</sub> = P<sub>a</sub> − P<sub>u</sub></p><p class="astuce">Rendements en série : η<sub>total</sub> = η<sub>1</sub> × η<sub>2</sub></p>`,
       quiz: [{ enonce: "Pa = 100 W, Pu = 80 W. η = …", choix: ["80 %", "125 %", "20 %"], bonne: 0 }, { enonce: "Deux éléments de 90 % et 50 % en série : η total = …", choix: ["45 %", "70 %", "140 %"], bonne: 0 }]
     }
   ]

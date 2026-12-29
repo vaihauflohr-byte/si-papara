@@ -233,7 +233,7 @@
       { fiche: "tsi-s7-stat-pfs", gen: (r) => {
         const m = r.pas(200, 2000, 100), t = r.pick([15, 20, 30, 40, 45, 60]), T = (m * G) / (2 * Math.cos(rad(t)));
         return { enonce: `Une charge de <b>${nb(m)} kg</b> est suspendue au crochet par <b>2 élingues symétriques</b>, chacune inclinée de <b>${t}°</b> par rapport à la verticale. Tension dans chaque élingue ?`, reponse: T, unite: "N",
-          explication: `3 forces concourantes. ΣF<sub>y</sub> = 0 : 2·T·cos ${t}° = m·g → T = ${FR(`${nb(m * G)}`, `2 × ${nb(Math.cos(rad(t)))}`)} = ${nb(T)} N.` }; } },
+          explication: `3 forces concourantes. ΣF<sub>y</sub> = 0 : 2·T·cos ${t}° = m·g → T = ${FR(`${nb(m * G, 5)}`, `2 × ${nb(Math.cos(rad(t)))}`)} = ${nb(T, t === 60 ? 5 : 4)} N.` }; } },
       { fiche: "tsi-s7-stat-pfs", gen: (r) => {
         const P = r.pick([8000, 10000, 12000]), a = r.pas(0.8, 1.4, 0.1), b = r.pas(1.6, 2.4, 0.1), t = r.pick([30, 35, 40, 45]);
         const B = (P * a) / (b * Math.sin(rad(t)));
