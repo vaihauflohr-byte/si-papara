@@ -12,7 +12,7 @@ from playwright.async_api import async_playwright
 import barres, commun, singe
 
 LIENS = {"entrainements/schemas.html": ["#exemple=api-ladder", "#defi=d1-lampe", "#depannage=p1-marche-arret", "#lecture=l1-marche-arret", "#service=ms1-pompe", "#courbes", "#icc", "#solaire", "#cables", "#depannages"],
-         "entrainements/multiphysique.html": ["#modele=robot", "#mission=robot", "#missions"], "entrainements/usine.html": ["#missions", "#mission=tri3", "#pannes", "#construire"]}
+         "entrainements/multiphysique.html": ["#modele=robot", "#mission=robot", "#missions"], "entrainements/usine.html": ["#missions", "#mission=tri3", "#mission=fus2", "#mission=rem2", "#pannes", "#pannes=fus", "#pannes=rem", "#construire"]}
 LIRE = "() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; }"
 
 
