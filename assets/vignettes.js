@@ -517,7 +517,7 @@ window.SIP = window.SIP || {};
 
   // ------------------------------------------------------------------ autres noms : séries de cours, notions et études E4, sujets, classes
   const ALIAS = {
-    "2si-chaines": "ana-structure", "2si-energie": "ener-puissance", "2si-pl-vol": "pl-vol", "2si-pl-onshape": "pl-dessin", "2si-pl-essais": "pl-essais",
+    "2si-chaines": "ana-structure", "2si-energie": "ener-puissance", "2si-pl-vol": "pl-vol", "2si-pl-onshape": "pl-dessin", "2si-pl-essais": "pl-essais", "2si-information": "capteurs", "2si-structures": "meca-rdm", "2si-innovation": "innov-conception",
     "1si-s1-sysml": "ana-exigences", "1si-s1-puissance": "chaine-puissance", "1si-s1-energie": "ener-puissance", "1si-s1-kirchhoff": "ener-circuits", "1si-s1-transmissions": "meca-transmission",
     "1si-s2-cinematique": "meca-cinematique", "1si-s2-equations": "mouvement-courbes", "1si-s6-liaisons": "meca-liaisons", "1si-s3-capteurs": "capteurs", "1si-s3-signaux": "signaux", "1si-s3-can": "info-numerisation",
     "1si-s4-reseaux": "reseaux", "1si-s5-numeration": "info-codage", "1si-s5-algo": "info-programmation", "1si-s5-bus": "info-transmission",

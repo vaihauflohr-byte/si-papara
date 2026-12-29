@@ -17,7 +17,7 @@ window.SIP = window.SIP || {};
   const RACINE = new URL("../", (document.currentScript && document.currentScript.src) || location.href).href;
   const BTS = ["assets/vignettes.js", "assets/dessins.js", "assets/dessins-bts.js", "contenu/bts1.js", "contenu/bts1-cours.js", "contenu/bts2.js", "contenu/bts2-cours.js", "contenu/bts-sti.js", "contenu/bts-adm.js", "contenu/index-bts.js"];
   const PAQUETS = {
-    "2SI": ["assets/vignettes.js", "assets/dessins.js", "contenu/seconde-si.js", "contenu/index-2si.js", "@flash"],
+    "2SI": ["assets/vignettes.js", "assets/dessins.js", "contenu/seconde-si.js", "assets/dessins-2si.js", "contenu/seconde-si-champs.js", "contenu/index-2si.js", "@flash"],
     "1SI": ["assets/vignettes.js", "assets/dessins.js", "contenu/1si-s1a.js", "contenu/1si-s1b.js", "contenu/1si-s2-s6.js", "contenu/1si-s3.js", "contenu/1si-s4-s5.js"],
     TSI: ["assets/vignettes.js", "assets/dessins.js", "contenu/bac-si.js", "contenu/ds-blancs.js", "assets/decor-ds.js", "contenu/bancs.js", "contenu/prep-ds.js", "contenu/calendrier.js", "assets/calendrier.js", "contenu/methode-bac.js",
       "contenu/index-bac.js",          // les titres des fiches et des cours (outils/index-bac.js) ; les textes entiers arrivent avec « fiche » et « cours »
@@ -26,7 +26,7 @@ window.SIP = window.SIP || {};
     "serie 1SI": ["@1SI", "contenu/illus-1si.js", "contenu/illus-1si-meca.js", "contenu/illus-1si-cours.js"], "serie TSI": ["@TSI", "contenu/illus-tsi.js", "contenu/illus-tsi-cours.js"],          // les dessins ajoutés aux questions des séries
     cours: ["@TSI", "assets/cours-outils.js", "contenu/cours-bac.js", "contenu/cours-ds02.js", "contenu/cours-ds01.js", "contenu/cours-ds04.js", "contenu/cours-ds05.js", "contenu/cours-ds06.js", "contenu/cours-ds07.js", "contenu/cours-ds08.js", "contenu/cours-ds09.js", "contenu/cours-ds10.js", "contenu/cours-ds11.js", "contenu/cours-ds12.js", "contenu/cours-ds13.js", "contenu/cours-ds14.js", "contenu/cours-s16a.js", "contenu/cours-s16b.js"],
     "cours BTS": ["assets/vignettes.js", "assets/dessins.js", "assets/dessins-bts.js", "contenu/index-bts.js", "assets/cours-outils.js", "contenu/cours-bts1.js", "contenu/cours-bts2.js"],          // les deux années : on révise la première en deuxième
-    "cours 2SI": ["assets/vignettes.js", "assets/dessins.js", "contenu/index-2si.js", "assets/cours-outils.js", "contenu/cours-2si-planeur.js", "contenu/cours-2si.js"],
+    "cours 2SI": ["assets/vignettes.js", "assets/dessins.js", "assets/dessins-2si.js", "contenu/index-2si.js", "assets/cours-outils.js", "contenu/cours-2si-planeur.js", "contenu/cours-2si.js", "contenu/cours-2si-champs.js"],
     fiche: ["@TSI", "contenu/fiches-bac.js", "contenu/anim-bac.js", "contenu/anim-bac2.js", "assets/missions.js", "contenu/missions-bac.js", "contenu/missions-bac2.js", "assets/verif.js", "contenu/verif-bac.js", "contenu/verif-bac2.js", "assets/observe.js", "contenu/observe-bac.js"],
     flash: ["contenu/flashs.js", "contenu/flashs-banque.js", "assets/flash.js"]
   };
