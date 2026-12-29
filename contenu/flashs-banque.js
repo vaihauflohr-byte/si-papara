@@ -751,7 +751,9 @@ window.SIP = window.SIP || {};
      distance parcourue sur hauteur perdue, centre de gravité entre 25 % et 40 % de la corde, charge alaire en g/cm²,
      allongement = envergure sur corde, couches de 0,2 mm, PLA 1,24 g/cm³, écart relatif par rapport à V1). Une question
      = environ une minute pour un élève de Seconde. Le prof choisit la dernière notion vue par le groupe : le tirage en prend
-     une question, et deux dans les notions d'avant. */
+     une question, et deux dans les notions d'avant.
+     28 décembre 2026 : trois notions de plus, à la fin de la liste, pour les trois champs hors planeur (capteur, seuil et
+     programme ; matériaux et structures ; du besoin à la solution). Leurs dessins sont ceux des séries (SIP.D2, assets/dessins-2si.js). */
   SIP.FLASH_NOTIONS_2SI = [
     { id: "2si-chaines", lab: "Chaînes d'information et d'énergie", quand: "début d'année" },
     { id: "2si-energie", lab: "Puissance, énergie, rendement", quand: "début d'année" },
@@ -763,7 +765,12 @@ window.SIP = window.SIP || {};
     { id: "2si-impression", lab: "L'impression 3D", quand: "planeur · étapes 3 et 5" },
     { id: "2si-aile", lab: "La forme de l'aile", quand: "planeur · étape 5" },
     { id: "2si-mesure", lab: "Mesurer et comparer des lancers", quand: "planeur · étape 6" },
-    { id: "2si-demarche", lab: "Améliorer : une seule chose à la fois", quand: "planeur · étapes 6 et 7" }
+    { id: "2si-demarche", lab: "Améliorer : une seule chose à la fois", quand: "planeur · étapes 6 et 7" },
+    // les trois champs hors planeur (28 décembre 2026) : mis à la fin, pour qu'un flash ne tire jamais une notion pas encore vue.
+    // Si le professeur les traite plus tôt dans l'année, il suffit de remonter ces trois lignes à leur place.
+    { id: "2si-information", lab: "Capteur, seuil et programme", quand: "après le planeur" },
+    { id: "2si-structures", lab: "Matériaux et structures", quand: "après le planeur" },
+    { id: "2si-innovation", lab: "Du besoin à la solution", quand: "après le planeur" }
   ];
   // un nombre : d décimales au plus, sans zéros inutiles, virgule décimale, espace entre les milliers
   const N2 = (x, d = 2) => { let s = (+x).toFixed(d); if (s.indexOf(".") >= 0) s = s.replace(/0+$/, "").replace(/\.$/, ""); const [e, f] = s.split("."); return mil(e) + (f ? "," + f : ""); };
@@ -779,6 +786,10 @@ window.SIP = window.SIP || {};
   // (son bleu foncé, peu lisible en mode sombre : ses textes prennent la couleur du texte, ses traits un bleu moyen)
   const DES = (nom, o) => { const s = SIP.des ? SIP.des(nom, o) : ""; return s ? s.replace(/^<svg ([^>]*?)style="[^"]*"/, '<svg class="fl-fig fl-large" $1')
     .replace(/(<text[^>]*?)fill="#1d3f7a"/g, '$1fill="currentColor"').replace(/#1d3f7a/g, "#3b7dd8") : ""; };
+  // un dessin de assets/dessins-2si.js (SIP.D2 : les dessins des séries et des cours « information », « structures », « innovation »),
+  // mis au format des figures de flash. Ses couleurs suivent déjà le jour et la nuit (--d-…). Le fichier est chargé avec les flashs
+  // (assets/charger.js, paquet « flash ») : le professeur projette un flash de Seconde depuis le paquet de la Terminale.
+  const D2F = (nom, ...a) => { const s = SIP.D2 && SIP.D2[nom] ? SIP.D2[nom](...a) : ""; return s ? s.replace(/^<svg ([^>]*?)style="[^"]*"/, '<svg class="fl-fig fl-large" $1') : ""; };
 
   // ------------------------------------------------------------ le planeur, vu de côté (il vole vers la gauche : le nez à gauche)
   const CORPS = `<g stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">`
@@ -1318,6 +1329,135 @@ window.SIP = window.SIP || {};
     ]
   });
 
+  // ------------------------------------------------------------ les trois champs hors planeur (28 décembre 2026)
+  // Mêmes dessins et mêmes mots que les séries « Capteur, seuil et programme », « Matériaux et structures », « Du besoin à la solution ».
+  // ---- information : le capteur et son signal, le seuil, le programme en blocs
+  const SIGNAUX = [["Un capteur de température", "B", "la température peut valoir 24, 25, 26,5 °C…"], ["Un bouton poussoir", "A", "il est appuyé, ou il ne l'est pas"],
+    ["Un capteur de niveau d'eau", "B", "le niveau peut valoir 36, 37, 38,5 cm…"], ["Un capteur qui dit si une porte est ouverte ou fermée", "A", "la porte est ouverte, ou elle est fermée"],
+    ["Un capteur à ultrasons, qui mesure une distance", "B", "la distance peut valoir 7, 12, 15,5 cm…"]];
+  const qSignal = (i) => { const [nom, d, pq] = SIGNAUX[i], tor = d === "A";
+    return {
+      enonce: `${nom} envoie un signal à la carte. Ce signal ressemble-t-il au dessin A ou au dessin B ? Pourquoi ?`,
+      fig: D2F("signaux"),
+      ia: `Deux dessins de signaux en fonction du temps. Dessin A : un signal qui n'a que deux niveaux, 0 ou 1 (tout ou rien). Dessin B : un signal qui prend beaucoup de valeurs et varie peu à peu (une mesure). ${nom} envoie un signal à la carte. Ce signal ressemble-t-il au dessin A ou au dessin B ? Pourquoi ?`,
+      corrige: tor ? `Au <b>dessin A</b> : c'est un signal <b>tout ou rien</b>, il n'a que deux valeurs, 0 ou 1 (${pq}).` : `Au <b>dessin B</b> : c'est une <b>mesure</b>, le signal prend beaucoup de valeurs (${pq}).`,
+      elements: [
+        { t: `Le dessin ${d}`, p: 1, aide: `« ${d} » : present. L'autre dessin : absent. Si l'élève ne nomme pas le dessin mais décrit sans erreur le bon signal (${tor ? "deux valeurs seulement, 0 ou 1" : "une valeur qui change peu à peu"}) : present.` },
+        tor ? { t: "Tout ou rien : deux valeurs seulement, 0 ou 1", p: 1, aide: "« tout ou rien », « 0 ou 1 », « oui ou non », « deux valeurs », « deux états », « logique », « binaire » : present. Une raison fausse ou pas de raison : absent." }
+          : { t: "Une mesure : le signal prend beaucoup de valeurs", p: 1, aide: "« une mesure », « beaucoup de valeurs », « une valeur qui change peu à peu », « un nombre », « analogique » : present. Une raison fausse ou pas de raison : absent." }
+      ]
+    }; };
+  const qSeuil = (nuit, jour) => { const mil2 = (nuit + jour) / 2;
+    return {
+      enonce: "La lampe doit s'allumer la nuit, jamais le jour. Le programme dit : « si la lumière est plus petite que le seuil, allumer la lampe ». Propose un seuil qui convient, et explique ton choix.",
+      fig: D2F("regleSeuil", [[nuit, "la nuit"], [jour, "le jour"]]),
+      ia: `Une règle graduée de 0 à 1 023 : ce que lit le capteur de lumière. La nuit, il donne ${N2(nuit)}. Le jour, il donne ${N2(jour)}. La lampe doit s'allumer la nuit, jamais le jour. Le programme dit : « si la lumière est plus petite que le seuil, allumer la lampe ». Proposer un seuil qui convient, et expliquer ce choix.`,
+      corrige: `Le seuil doit être <b>entre ${N2(nuit)} et ${N2(jour)}</b> : par exemple <b>${N2(mil2)}</b>, au milieu. La nuit, ${N2(nuit)} est plus petit que le seuil : la lampe s'allume. Le jour, ${N2(jour)} est plus grand : elle reste éteinte.`,
+      elements: [
+        { t: `Un seuil entre ${N2(nuit)} et ${N2(jour)} (par exemple ${N2(mil2)})`, p: 1, aide: `Tout nombre entre ${N2(nuit)} et ${N2(jour)}, sans les atteindre : present. ${N2(nuit)} ou ${N2(jour)} exactement : partiel. Un nombre plus petit que ${N2(nuit)} ou plus grand que ${N2(jour)} : absent.` },
+        { t: "Il est entre la valeur de la nuit et celle du jour : la nuit, la lumière est sous le seuil ; le jour, elle est au-dessus", p: 1, aide: `« entre les deux valeurs », « au milieu », « plus grand que ${N2(nuit)} et plus petit que ${N2(jour)} », ou la vérification des deux cas (la nuit la lampe s'allume, le jour non) : present. Un seul des deux cas vérifié : partiel. Pas d'explication : absent.` }
+      ]
+    }; };
+  const qRepeter = (n, d) => ({
+    enonce: "Le robot exécute ce programme une fois. Quelle distance a-t-il parcourue à la fin ?",
+    fig: D2F("blocs", [[`répéter ${n} fois`, "boucle", 0], [`avancer de ${d} cm`, "act", 1], ["tourner à droite", "act", 1]]),
+    ia: `Un programme en blocs pour un robot. Le bloc « répéter ${n} fois » contient deux blocs : « avancer de ${d} cm », puis « tourner à droite ». Le robot exécute ce programme une fois. Quelle distance a-t-il parcourue à la fin ?`,
+    corrige: `La boucle fait ${n} fois « avancer de ${d} cm » : ${n} × ${d} = <b>${N2(n * d)} cm</b>. Tourner ne fait pas avancer.`,
+    elements: [
+      { t: `${n} × ${d} : le bloc « avancer » est fait ${n} fois`, p: 1, aide: `Le calcul ${n} × ${d}, ou ${d} ajouté ${n} fois : present. ${n} + ${d} : absent. ${d} seul (le bloc compté une seule fois) : absent.` },
+      { t: `${N2(n * d)} cm`, p: 1, aide: `${N2(n * d)} cm, ou ${N2(n * d / 100)} m : present. Sans unité : partiel. Résultat juste sans calcul : partiel.` }
+    ]
+  });
+  // ---- structures : traction, compression, flexion ; la diagonale ; la masse d'une pièce
+  const EFFORTS = {
+    traction: ["en traction", "on tire dessus, elle s'allonge", "Elle s'allonge (on tire dessus)", "deux flèches, une à chaque bout, qui s'éloignent de la barre : on tire sur les deux bouts", "« elle s'allonge », « elle s'étire », « elle s'étend » : present. « on tire dessus » seul (c'est écrit sous le dessin) : partiel."],
+    compression: ["en compression", "on pousse dessus dans sa longueur, elle se raccourcit", "Elle se raccourcit (on pousse dessus)", "deux flèches, une à chaque bout, qui pointent vers la barre : on pousse sur les deux bouts", "« elle se raccourcit », « elle s'écrase », « elle se tasse » : present. « on pousse dessus » seul (c'est écrit sous le dessin) : partiel."],
+    flexion: ["en flexion", "on appuie au milieu, entre deux appuis, et elle plie", "Elle plie (on appuie au milieu, entre deux appuis)", "la barre est posée sur deux appuis, et une flèche appuie dessus au milieu, vers le bas", "« elle plie », « elle se courbe », « elle fléchit », « elle s'affaisse au milieu » : present. « on appuie au milieu » seul (c'est écrit sous le dessin) : partiel."]
+  };
+  const qEffort = (k) => { const [nom, effet, court, vu, mots] = EFFORTS[k];
+    return {
+      enonce: "Les flèches rouges montrent les forces. Comment cette barre travaille-t-elle : en traction, en compression ou en flexion ? Que lui arrive-t-il ?",
+      fig: D2F("effort", k),
+      ia: `Dessin d'une barre et des forces qu'elle reçoit (flèches rouges) : ${vu}. Comment cette barre travaille-t-elle : en traction, en compression ou en flexion ? Que lui arrive-t-il ?`,
+      corrige: `La barre travaille <b>${nom}</b> : ${effet}.`,
+      elements: [
+        { t: `Elle travaille ${nom}`, p: 1, aide: `« ${k} » : present. Un autre mot (${Object.keys(EFFORTS).filter((x) => x !== k).join(", ")}, torsion) : absent.` },
+        { t: court, p: 1, aide: `${mots} Un effet qui va avec un autre effort : absent. Pas d'effet donné : absent.` }
+      ]
+    }; };
+  const qCadre = () => ({
+    enonce: "Les deux cadres sont faits des mêmes barres, tenues par des vis qui les laissent tourner. On pousse sur le côté : le cadre A se couche, le cadre B tient. Qu'a-t-on ajouté au cadre B ? Pourquoi tient-il ?",
+    fig: D2F("cadres", { b: "B : il tient", alt: "Deux cadres poussés sur le côté. A : quatre barres articulées, le cadre se couche. B : le même cadre avec une barre de plus, il garde sa forme." }),
+    ia: "Deux cadres carrés, faits de quatre barres articulées (elles peuvent tourner autour des vis), poussés sur le côté par une force (flèche rouge). Cadre A : il se couche, il devient un losange. Cadre B : le même cadre avec une barre de plus, en diagonale (dessinée en orange) : il garde sa forme. Qu'a-t-on ajouté au cadre B ? Pourquoi tient-il ?",
+    corrige: "On a ajouté une <b>barre en diagonale</b>. Elle coupe le carré en <b>deux triangles</b> : pour déformer un triangle, il faudrait changer la longueur d'une barre. C'est pour cela que les ponts, les grues et les pylônes sont faits de triangles.",
+    elements: [
+      { t: "Une barre en diagonale", p: 1, aide: "« une diagonale », « une barre en travers », « une barre en biais », « la barre orange » : present. « une barre de plus » sans dire où : partiel." },
+      { t: "Elle dessine des triangles, et un triangle ne se déforme pas", p: 1, aide: "L'idée du triangle (« ça fait des triangles », « un triangle garde sa forme », « un triangle est indéformable ») : present. « c'est plus solide », « elle bloque le cadre », « il y a plus de barres », sans l'idée du triangle : partiel." }
+    ]
+  });
+  const MATIERES = { alu: ["en aluminium", 2.7], acier: ["en acier", 7.8], PLA: ["en PLA", 1.24], pin: ["en bois de pin", 0.5] };   // les mêmes que SIP.D2.MAT : la masse de 1 cm³, en g
+  const qMasse = (V, k) => { const [nom, rho] = MATIERES[k], m = Math.round(V * rho * 100) / 100;
+    return {
+      enonce: "Calcule la masse de cette pièce.",
+      fig: D2F("piece", V, k),
+      ia: `Une pièce de volume ${N2(V)} cm³, ${nom}. Un cube de 1 cm³ de cette matière pèse ${N2(rho)} g (sa masse volumique est ${N2(rho)} g/cm³). Calculer la masse de la pièce.`,
+      corrige: `Masse = volume × masse de 1 cm³ = ${N2(V)} × ${N2(rho)} = <b>${N2(m)} g</b>.`,
+      elements: [
+        { t: `Masse = volume × masse de 1 cm³ = ${N2(V)} × ${N2(rho)}`, p: 1, aide: `Le produit ${N2(V)} × ${N2(rho)} : present. Une division ou une addition des deux nombres : absent.` },
+        { t: `${N2(m)} g`, p: 1, aide: `${N2(m)} g : present. Sans unité ou unité fausse (cm³, kg) : partiel. Résultat juste sans calcul : partiel.` }
+      ]
+    }; };
+  // ---- innovation : besoin, fonction, solution ; amélioration ou rupture ; choisir avec des notes
+  const PROJETS = [
+    [["aller au lycée", "sans polluer"], ["transporter", "une personne"], ["une trottinette", "électrique"]],
+    [["boire frais", "toute la journée"], ["garder l'eau", "au froid"], ["une gourde", "à double paroi"]],
+    [["lire le soir sans", "gêner les autres"], ["éclairer", "seulement la page"], ["une petite lampe", "à pince"]]
+  ];
+  // P : le projet [besoin, fonction, solution] ; ordre : ce que portent les cartes A, B, C (0 le besoin, 1 la fonction, 2 la solution)
+  const qCartes = (P, ordre) => { const C = PROJETS[P], L = (x) => "ABC"[ordre.indexOf(x)], dit = (x) => C[x].join(" ");
+    return {
+      enonce: "Ces trois cartes parlent du même projet. Laquelle donne le besoin ? Laquelle donne la fonction ? Laquelle donne la solution ?",
+      fig: D2F("etapes", ordre.map((x, j) => ["ABC"[j]].concat(C[x])), { h: 58, sans: 1, alt: `Trois cartes. ${ordre.map((x, j) => `${"ABC"[j]} : ${dit(x)}`).join(". ")}.` }),
+      ia: `Trois cartes parlent du même projet. ${ordre.map((x, j) => `Carte ${"ABC"[j]} : « ${dit(x)} »`).join(". ")}. Laquelle donne le besoin (ce que veut la personne) ? Laquelle donne la fonction (ce que l'objet doit faire) ? Laquelle donne la solution (l'objet choisi) ?`,
+      corrige: `Le <b>besoin</b>, ce que veut la personne : la carte <b>${L(0)}</b> (« ${dit(0)} »). La <b>fonction</b>, ce que l'objet doit faire : la carte <b>${L(1)}</b> (« ${dit(1)} »). La <b>solution</b>, l'objet choisi : la carte <b>${L(2)}</b> (« ${dit(2)} »).`,
+      elements: [
+        { t: `Le besoin : la carte ${L(0)} (« ${dit(0)} »)`, p: 1, aide: `La carte ${L(0)} pour le besoin, ou sa phrase recopiée : present. Une autre carte : absent.` },
+        { t: `La fonction : la carte ${L(1)} ; la solution : la carte ${L(2)}`, p: 1, aide: `Fonction = ${L(1)} et solution = ${L(2)} (lettres ou phrases recopiées) : present. Une seule des deux juste : partiel. Les deux inversées : absent.` }
+      ]
+    }; };
+  // les mêmes paires que SIP.D2.PAIRES (les textes écrits sous les dessins) ; 1 : une rupture, 0 : une amélioration
+  const AVANT_APRES = { telephone: [1, "le téléphone à fil", "le téléphone portable"], lumiere: [1, "la bougie", "l'ampoule électrique"], courrier: [1, "la lettre par la poste", "le courriel"],
+    batterie: [0, "un téléphone", "le même, meilleure batterie", " Sur le dessin d'après, la batterie porte un signe « + »."], velo: [0, "un vélo", "le même vélo, plus léger", " Sur le dessin d'après, il est écrit « −2 kg »."] };
+  const qRupture = (k) => { const [rup, av, ap, plus = ""] = AVANT_APRES[k];
+    return {
+      enonce: "Regarde l'avant et l'après. Ce changement est-il une amélioration ou une innovation de rupture ? Pourquoi ?",
+      fig: D2F("avantApres", k),
+      ia: `Deux dessins reliés par une flèche. Avant : ${av}. Après : ${ap}.${plus} Ce changement est-il une amélioration ou une innovation de rupture ? Pourquoi ?`,
+      corrige: rup ? "C'est une <b>innovation de rupture</b> : le besoin reste le même, mais la façon d'y répondre est <b>toute nouvelle</b>, et l'ancien produit finit par disparaître."
+        : "C'est une <b>amélioration</b> : c'est <b>le même produit</b>, rendu un peu meilleur sur un point.",
+      elements: rup ? [
+        { t: "Une innovation de rupture", p: 1, aide: "« rupture », « innovation de rupture » : present. « amélioration » : absent. « invention » ou « innovation » sans le mot rupture : partiel." },
+        { t: "Le même besoin, mais une façon toute nouvelle d'y répondre : l'ancien produit est remplacé", p: 1, aide: "« on ne s'y prend plus du tout pareil », « c'est un objet tout nouveau », « il remplace l'ancien », « ça change la façon de faire » : present. Pas de raison : absent." }
+      ] : [
+        { t: "Une amélioration", p: 1, aide: "« amélioration » : present. « rupture » : absent." },
+        { t: "C'est le même produit, en un peu mieux sur un point", p: 1, aide: "« c'est le même objet », « on a seulement amélioré un point » (la batterie, la masse) : present. Pas de raison : absent." }
+      ]
+    }; };
+  // Lg : les notes des solutions A, B, C sur trois critères ; un seul meilleur total
+  const qNotes = (Lg) => { const tot = Lg.map((l) => l.reduce((a, b) => a + b, 0)), g = tot.indexOf(Math.max(...tot)), X = "ABC"[g];
+    return {
+      enonce: "L'équipe a noté ses trois solutions sur trois critères, de 1 (mauvais) à 5 (très bon). Calcule les trois totaux. Quelle solution garde-t-elle ?",
+      fig: D2F("tableau", ["", "légèreté", "solidité", "prix", "total"], Lg.map((l, i) => ["solution " + "ABC"[i]].concat(l.map((x) => x + " sur 5"), "?")), { gauche: 1, w: [1.2, 1, 1, 1, 0.8] }),
+      ia: `Un tableau de notes, de 1 (mauvais) à 5 (très bon), pour trois solutions et trois critères : légèreté, solidité, prix. ${Lg.map((l, i) => `Solution ${"ABC"[i]} : légèreté ${l[0]}, solidité ${l[1]}, prix ${l[2]}`).join(". ")}. La colonne « total » est à calculer. Calculer les trois totaux, puis dire quelle solution l'équipe garde.`,
+      corrige: `Totaux : ${Lg.map((l, i) => `${"ABC"[i]} = ${l.join(" + ")} = ${tot[i]}`).join(" ; ")}. Le meilleur total est celui de la <b>solution ${X}</b> : c'est elle que l'équipe garde.`,
+      elements: [
+        { t: `Les trois totaux : A = ${tot[0]}, B = ${tot[1]}, C = ${tot[2]}`, p: 1, aide: "Les trois totaux justes : present. Deux justes sur trois : partiel. Un seul juste, ou aucun : absent." },
+        { t: `La solution ${X} : elle a le plus grand total`, p: 1, aide: `« ${X} » : present. Une autre solution : absent.` }
+      ]
+    }; };
+  // trois lignes de notes tirées au hasard, avec un seul meilleur total
+  const notesAuHasard = (r) => { for (let k = 0; k < 60; k++) { const Lg = [0, 1, 2].map(() => [0, 1, 2].map(() => 1 + Math.floor(r() * 5))), tot = Lg.map((l) => l[0] + l[1] + l[2]).sort((a, b) => b - a); if (tot[0] > tot[1]) return Lg; } return [[4, 3, 2], [3, 5, 4], [2, 3, 3]]; };
+
   const Q2SI = [
     // ---------------------------------------------------------------- chaînes (début d'année)
     { id: "2si-chaines-1", notion: "2si-chaines", theme: "Chaînes · la fonction d'un composant", ...qComposant("capteur"), variante: (r) => qComposant(choix(r, ["carte", "ecran", "batterie", "pont", "moteur", "reducteur"])) },
@@ -1397,12 +1537,25 @@ window.SIP = window.SIP || {};
     { id: "2si-demarche-2", notion: "2si-demarche", theme: "Démarche · la boucle d'amélioration", ...qBoucle([2, 4]),
       variante: (r) => qBoucle(perm(r, [0, 1, 2, 3, 4]).slice(0, 2).sort((x, y) => x - y)) },
     { id: "2si-demarche-3", notion: "2si-demarche", theme: "Démarche · comparer de façon juste", ...qCarnet(4.8, 6.1),
-      variante: (r) => { const d1 = choix(r, [4.2, 4.6, 4.8, 5.1]); return qCarnet(d1, Math.round((d1 + choix(r, [0.9, 1.3, 1.7])) * 10) / 10); } }
+      variante: (r) => { const d1 = choix(r, [4.2, 4.6, 4.8, 5.1]); return qCarnet(d1, Math.round((d1 + choix(r, [0.9, 1.3, 1.7])) * 10) / 10); } },
+    // ---------------------------------------------------------------- capteur, seuil et programme (hors planeur)
+    { id: "2si-information-1", notion: "2si-information", theme: "Capteur · tout ou rien, ou une mesure", ...qSignal(0), variante: (r) => qSignal(Math.floor(r() * SIGNAUX.length)) },
+    { id: "2si-information-2", notion: "2si-information", theme: "Seuil · le régler", ...qSeuil(200, 700), variante: (r) => qSeuil(choix(r, [100, 150, 200, 250, 300]), choix(r, [600, 700, 800, 900])) },
+    { id: "2si-information-3", notion: "2si-information", theme: "Programme · la boucle « répéter »", ...qRepeter(5, 20), variante: (r) => qRepeter(choix(r, [3, 4, 5, 6, 8]), choix(r, [10, 15, 20, 25, 30])) },
+    // ---------------------------------------------------------------- matériaux et structures (hors planeur)
+    { id: "2si-structures-1", notion: "2si-structures", theme: "Efforts · traction, compression, flexion", ...qEffort("traction"), variante: (r) => qEffort(choix(r, ["traction", "compression", "flexion"])) },
+    { id: "2si-structures-2", notion: "2si-structures", theme: "Structures · la diagonale", ...qCadre() },
+    { id: "2si-structures-3", notion: "2si-structures", theme: "Matériau · la masse d'une pièce", ...qMasse(25, "alu"), variante: (r) => qMasse(choix(r, [10, 20, 25, 40, 50]), choix(r, ["alu", "acier", "PLA", "pin"])) },
+    // ---------------------------------------------------------------- du besoin à la solution (hors planeur)
+    { id: "2si-innovation-1", notion: "2si-innovation", theme: "Besoin, fonction, solution", ...qCartes(0, [1, 2, 0]), variante: (r) => qCartes(Math.floor(r() * PROJETS.length), perm(r, [0, 1, 2])) },
+    { id: "2si-innovation-2", notion: "2si-innovation", theme: "Innover · amélioration ou rupture", ...qRupture("telephone"), variante: (r) => qRupture(choix(r, ["telephone", "lumiere", "courrier", "batterie", "velo"])) },
+    { id: "2si-innovation-3", notion: "2si-innovation", theme: "Choisir · le tableau de notes", ...qNotes([[4, 3, 2], [3, 5, 4], [2, 3, 3]]), variante: (r) => qNotes(notesAuHasard(r)) }
   ];
   // la zone de réponse de l'élève : « ton calcul et ton résultat, avec l'unité » (par défaut) ne va pas aux questions sans calcul
   const SANS_CALCUL = ["2si-chaines-1", "2si-chaines-2", "2si-chaines-3", "2si-forces-1", "2si-cg-2", "2si-cg-3", "2si-pieces-1", "2si-pieces-2",
-    "2si-cdc-2", "2si-cao-1", "2si-cao-3", "2si-impression-2", "2si-aile-3", "2si-demarche-1", "2si-demarche-2", "2si-demarche-3"];
-  const PH = { "2si-cdc-1": "Pour chaque exigence : ta comparaison et ta conclusion" };
+    "2si-cdc-2", "2si-cao-1", "2si-cao-3", "2si-impression-2", "2si-aile-3", "2si-demarche-1", "2si-demarche-2", "2si-demarche-3",
+    "2si-information-1", "2si-structures-1", "2si-structures-2", "2si-innovation-1", "2si-innovation-2"];
+  const PH = { "2si-cdc-1": "Pour chaque exigence : ta comparaison et ta conclusion", "2si-information-2": "Ton seuil, et pourquoi il convient", "2si-innovation-3": "Tes trois totaux, et la solution gardée" };
   Q2SI.forEach((q) => { q.niveau = "2SI"; if (SANS_CALCUL.includes(q.id)) q.ph = "Ta réponse, en quelques mots"; if (PH[q.id]) q.ph = PH[q.id]; SIP.FLASH_BANQUE.push(q); });
 
   // espaces insécables (le caractère, pas l'entité : flash.js envoie le texte brut à l'IA) entre un nombre
