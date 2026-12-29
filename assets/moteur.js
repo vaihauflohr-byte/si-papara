@@ -50,9 +50,14 @@
   //  - { gen: (r) => ({ enonce, reponse, unite, tolerance(%), absolu?, explication }), fiche }            → calcul
   //  - { gen: (r) => ({ type:"texte", enonce, reponses:[…], explication }), fiche }                          → réponse courte (binaire, hexa, mot)
   //  - { gen: (r) => ({ type:"qcm", enonce, choix, bonne, explication }), fiche }                             → QCM à données aléatoires
+  //  QCM : « fixe: true » (facultatif) = ne pas mélanger les choix (ils nomment des objets A, B, C… : voir melangerQcm)
   //  Toutes : « notion » (facultatif, HTML) = « Le mot à connaître », un mot nouveau expliqué avec un dessin, affiché au-dessus de l'énoncé
   //  Nombre ou texte : « aide » (facultatif, HTML) = l'indice donné après un premier essai faux, à la place de « Vérifie tes unités et ta formule »
   function melangerQcm(q) {
+    // « fixe » : les choix restent dans l'ordre où ils sont écrits. Pour les choix qui portent déjà une lettre (« La solution A »,
+    // « Le dessin B ») : la page met A, B, C, D devant chaque ligne, et mélangés on lirait « A  La solution C ».
+    // La place de la bonne réponse doit alors changer avec les données tirées au hasard (jamais « bonne: 0 » en dur).
+    if (q.fixe) return Object.assign({}, q, { type: "qcm" });
     const ordre = R.melange(q.choix.map((c, i) => i));
     return Object.assign({}, q, { type: "qcm", choix: ordre.map((i) => q.choix[i]), bonne: ordre.indexOf(q.bonne) });
   }
