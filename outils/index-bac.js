@@ -33,7 +33,7 @@ ${lignes(SIP.COURS_BTS || {}, (C) => ({ titre: C.titre, sous: C.sous || "", n: C
 };
 `;
 const texte2SI = `/* SI Papara — sommaire des cours de Seconde : FAIT PAR outils/index-bac.js, ne pas modifier à la main.
-   Les vrais contenus : contenu/cours-2si-planeur.js et contenu/cours-2si.js, un cours par module de questions (même identifiant). */
+   Les vrais contenus : contenu/cours-2si-planeur.js, contenu/cours-2si.js et contenu/cours-2si-champs.js, un cours par module de questions (même identifiant). */
 window.SIP = window.SIP || {};
 SIP.INDEX_2SI = {
 ${lignes(SIP.COURS_2SI || {}, (C) => ({ titre: C.titre, sous: C.sous || "", n: C.ecrans.length }))}
