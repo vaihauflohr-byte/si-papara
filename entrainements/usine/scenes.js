@@ -1,5 +1,5 @@
 /* =====================================================================
-   SI Papara — Usine 3D : les scènes et leurs missions (27 et 28 décembre 2026)
+   SI Papara — Usine 3D : les scènes et leurs missions (27 au 29 décembre 2026)
    Une SCÈNE : { id, titre, court, dit, ligne(v), vue: l'œil au départ, missions: [...] }   v : la commande de l'étudiant (elle change de l'un à l'autre)
    Une MISSION : { id, titre, niveau, demande(v), rappel, indice(v), flux(v) : l'arrivée des colis, etapes(v) : ce que « Vérifier » contrôle,
      essai(T, v) : le contrôle lui-même, écrit comme une recette (un générateur : chaque « yield » laisse passer un pas de la machine) }
@@ -19,9 +19,10 @@ const QUAI = { grand: "bateau", petit: "avion" }, PL = { grand: "grands", petit:
    ===================================================================== */
 class Echec { constructor(dit, ou) { this.dit = dit; this.ou = ou || null; } }
 class Essai {
-  constructor(K, mission, v) { this.K = K; this.m = K.m; this.v = v; this.regles = []; this.faites = []; this.fini = null; this.etapes = mission.etapes(v); this.par = {}; this.m.suivi.push((d) => { this.ev = d; for (const f of this.regles) if (f.sur) this.juger(f.f(d)); }); this.fil = mission.essai(this, v); }
+  constructor(K, mission, v) { this.K = K; this.m = K.m; this.v = v; this.regles = []; this.faites = []; this.fini = null; this.etapes = mission.etapes(v); this.par = {}; this.casses = []; this.m.suivi.push((d) => { this.ev = d; for (const f of this.regles) if (f.sur) this.juger(f.f(d)); }); this.fil = mission.essai(this, v); }
   juger(dit, ou) { if (dit && !this.fini) this.fini = { ok: false, dit: typeof dit === "string" ? dit : dit.dit, ou: ou || (dit && dit.ou) || null, i: this.faites.length }; }
-  pas() {                                                                      // à appeler juste avant chaque tour de la machine
+  pas() { const r = this.avance(); if (r && this.casses.length) this.ranger(); return r; }   // à appeler juste avant chaque tour de la machine ; l'essai fini, sa panne est enlevée
+  avance() {
     if (this.fini) return this.fini; for (const r of this.regles) if (!r.sur) { const d = r.f(); if (d) { this.juger(d); return this.fini; } }
     try { if (this.fil.next().done && !this.fini) this.fini = { ok: true }; } catch (e) { if (!(e instanceof Echec)) throw e; this.juger(e.dit, e.ou); } return this.fini;
   }
@@ -36,6 +37,9 @@ class Essai {
   toujours(f) { const r = { f }; this.regles.push(r); return r; }               // f rend une phrase quand c'est raté
   surEvenement(f) { const r = { f, sur: 1 }; this.regles.push(r); return r; }
   lever(r) { const i = this.regles.indexOf(r); if (i >= 0) this.regles.splice(i, 1); }
+  // une panne que l'essai pose lui-même sur une pièce (rem4) ; la page l'enlève quand l'essai est fini (ranger)
+  casser(q, k) { q.panne = k; this.casses.push(q); }
+  ranger() { for (const q of this.casses) q.panne = ""; this.casses = []; }
 }
 U.Essai = Essai; U.Echec = Echec;
 // jouer un essai jusqu'au bout sans rien montrer ; rend le verdict (et l'instant)
@@ -99,6 +103,41 @@ function lachers(T, f) {
   return T.toujours(() => { let r = null; for (const [x, b, k] of L) w[x] = T.s(b) && !T.s(k) ? w[x] + 1 : 0; for (const [x, b, k] of L) { n[x] = T.s(b) && T.s(k) ? n[x] + 1 : 0; if (n[x] === 4 && !r) r = f(x, w[x === "A" ? "B" : "A"] >= 4); } return r; });
 }
 const LIGNES = (v) => ({ A: PL[v.cote], B: PL[v.autre] });
+
+/* =====================================================================
+   REMPLISSAGE DE CAISSES — un atelier de coprah des Tuamotu : une trémie remplit les caisses avant leur départ en goélette.
+   Un seul tapis (KM1), une trémie (vanne YV1, B1 : une caisse est dessous, B2 : elle est pleine). Une caisse est pleine en 3 s.
+   ===================================================================== */
+function* reposR(T) { yield* T.dors(0.2); yield* T.garde(1, () => !T.s("KM1") && !T.s("YV1"), () => `Personne n'a appuyé sur S1, et pourtant ${T.s("YV1") ? "la vanne YV1 est ouverte" : "le tapis KM1 tourne"}.`); if (T.s("H1")) T.rate("La machine est à l'arrêt, et la lampe verte H1 est allumée."); }
+function* departR(T) { T.m.bouton("S1", 1); yield* T.dors(0.3); const km = T.s("KM1"), h = T.s("H1"); T.m.bouton("S1", 0); if (!km) T.rate("On appuie sur S1, mais le tapis KM1 ne tourne pas."); if (!h) T.rate("Le tapis tourne, mais la lampe verte H1 reste éteinte."); yield* T.dors(0.5); if (!T.s("KM1")) T.rate("On a lâché S1, et le tapis s'arrête : il faut garder l'ordre en mémoire."); }
+function* urgenceR(T) {
+  T.m.bouton("AU", 1); yield* T.dors(0.25); if (T.s("KM1") || T.s("YV1")) T.rate(`L'arrêt d'urgence est enfoncé, mais ${T.s("YV1") ? "la vanne YV1 est encore ouverte" : "le tapis KM1 tourne encore"}. Rappelle-toi : AU vaut 0 quand il est enfoncé.`);
+  yield* T.dors(0.8); T.m.bouton("AU", 0); yield* T.garde(1.5, () => !T.s("KM1") && !T.s("YV1"), () => `On a déverrouillé l'arrêt d'urgence, et ${T.s("YV1") ? "la vanne se rouvre toute seule" : "le tapis repart tout seul"}. C'est interdit : il faut un nouvel appui sur S1.`);
+}
+// du produit renversé, une caisse partie sans être pleine, une caisse tombée : l'essai s'arrête là
+function surveillerR(T) {
+  T.surEvenement((d) => {
+    if (d.quoi === "renverse") return { dit: d.cause === "deborde" ? "La caisse déborde : la vanne est restée ouverte alors que la caisse était pleine (B2 = 1)." : d.cause === "goutte" ? "La caisse repart trop tôt : le bec n'a pas fini de se vider, des morceaux tombent sur le tapis." : "Du produit tombe sur le tapis : la vanne YV1 est ouverte et il n'y a pas de caisse dessous (B1 = 0).", ou: d.c || d.q };
+    if (d.quoi === "parti" && !d.ok) return { dit: `Une caisse est partie sans être pleine : elle n'est remplie qu'à ${Math.round((d.c.plein || 0) * 100)} %.`, ou: d.q };
+    if (d.quoi === "tombe") return { dit: "Une caisse est tombée.", ou: d.c };
+  });
+}
+// une caisse : elle arrive, s'arrête, se remplit, attend (o.T secondes, que le bec se vide), repart. o.a, o.b : étapes à cocher ; o.plein() : au moment où elle est pleine
+function* cycleR(T, o) {
+  o = o || {}; const tre = T.m.par.YV1 && T.m.par.YV1.q;
+  yield* T.attends(() => T.s("B1"), 16, "Aucune caisse n'arrive sous la trémie : le tapis KM1 tourne-t-il ?");
+  yield* T.attends(() => T.s("YV1"), 0.6, "Une caisse vide est sous la trémie (B1 = 1), mais la vanne YV1 reste fermée.", tre);
+  yield* T.dors(0.45); if (T.s("KM1")) T.rate("Une caisse se remplit sous la trémie, et le tapis tourne encore.", tre); if (o.a != null) T.ok(o.a);
+  yield* T.attends(() => T.s("B2"), 6, "La vanne est commandée, mais la caisse ne se remplit pas.", tre); if (o.plein) o.plein();
+  yield* T.attends(() => !T.s("YV1"), 0.25, "La caisse est pleine (B2 = 1), mais la vanne YV1 reste ouverte.", tre); const t0 = T.m.t;
+  if (o.T) {
+    yield* T.attends(() => T.s("KM1"), o.T + 2, `La caisse est pleine depuis plus de ${o.T + 1} s, et le tapis ne repart pas.`, tre); const d = T.m.t - t0;
+    if (d < o.T - 0.35) T.rate(`Le tapis repart ${sec(d)} après la fermeture de la vanne. Le bec met ${o.T} s à se vider : la caisse doit attendre ${o.T} s.`, tre); if (d > o.T + 0.8) T.rate(`Le tapis repart ${sec(d)} après la fermeture de la vanne : c'est trop long, le temps demandé est de ${o.T} s.`, tre);
+  } else yield* T.attends(() => T.s("KM1"), 0.6, "La caisse est pleine (B2 = 1), mais le tapis ne repart pas.", tre);
+  yield* T.attends(() => !T.s("B1"), 4, "Le tapis tourne, mais la caisse pleine reste sous la trémie.", tre); if (o.b != null) T.ok(o.b);
+}
+// la caisse suivante est sous la trémie et la vanne est ouverte depuis un moment : c'est là qu'on essaie un arrêt
+function* enRemplissage(T, s) { yield* T.attends(() => T.s("B1"), 16, "La caisse suivante n'arrive pas sous la trémie."); yield* T.attends(() => T.s("YV1"), 0.6, "Une caisse vide est sous la trémie (B1 = 1), mais la vanne YV1 reste fermée."); yield* T.dors(s || 0.9); }
 
 U.SCENES = [{
   id: "tri", titre: "Tri de colis par taille", court: "Tri de colis", dit: "Entrepôt du port de Papeete : les petits colis partent en avion, les grands en bateau.",
@@ -282,7 +321,81 @@ U.SCENES = [{
         while (tours < 3) { if (T.m.t - der > 45) T.rate("Plus aucun colis ne part : la machine attend quelque chose qui ne vient pas."); yield; } T.ok(3); yield* T.dors(1); yield* urgenceF(T, v); T.ok(4);
       } }
   ]
+}, {
+  id: "rem", titre: "Remplissage de caisses", court: "Remplissage", dit: "Atelier de coprah des Tuamotu : une trémie remplit les caisses avant leur départ en goélette.",
+  vue: { az: 0.5, el: 0.5 },
+  ligne: () => ({ titre: "Remplissage de caisses", pieces: [
+    { id: "pup", t: "pupitre", x: -2.75, z: 1.75, r: 0, d: { S3: "bouton Acquittement (1 quand on appuie)" } },
+    { id: "ta1", t: "tapis", x: -3, z: 0, r: 0, p: { L: 5 }, n: { av: "KM1" }, d: { av: "moteur du tapis" } },
+    { id: "arr", t: "arrivee", x: -2.5, z: 0, r: 0, p: { quoi: "caisse" } },
+    { id: "tre", t: "doseur", x: -0.5, z: 0, r: 0, p: { t: 3 }, n: { yv: "YV1", pos: "B1", plein: "B2" } },
+    { id: "dep", t: "depart", x: 1.5, z: 0, r: 0, p: { attend: "pleine" } },
+    { id: "col", t: "colonne", x: -1.75, z: 1.75, r: 0, n: { v: "H1", o: "H2", r: "H3" } }, { id: "arm", t: "armoire", x: 0.5, z: -1.75, r: 0 }
+  ] }),
+  commande: (v, i) => (i === 1 ? `Ta commande : le bec met <b>${v.T} s</b> à se vider.` : i === 2 ? `Ta commande : une palette de <b>${v.lot} caisses</b>, et un bec qui met <b>${v.T} s</b> à se vider.` : i === 3 ? `Ta commande : le défaut arrive au bout de <b>${v.T + 3} s</b>, et le bec met <b>${v.T} s</b> à se vider.` : ""),
+  pancartes: () => [{ q: "arr", t: "Caisses vides", s: "à remplir" }, { q: "dep", t: "Goélette", s: "caisses pleines" }],
+  missions: [
+    { id: "rem1", titre: "Remplis la caisse", niveau: 1,
+      demande: () => ["<b>S1</b> met le tapis <b>KM1</b> en marche, avec la lampe verte <b>H1</b>. <b>S2</b> arrête tout, l'arrêt d'urgence <b>AU</b> aussi. Rien ne repart sans un nouvel appui sur S1.", "Une caisse arrive sous la trémie (<b>B1</b> = 1) : le tapis s'arrête et la vanne <b>YV1</b> s'ouvre.", "La caisse est pleine (<b>B2</b> = 1) : la vanne se ferme et le tapis repart.", "La vanne ne s'ouvre <b>jamais</b> sans caisse dessous, ni sur une caisse pleine."],
+      rappel: "Une vanne ne s'ouvre jamais sans condition : c'est un <b>verrouillage</b>. Le produit ne coule que s'il y a une caisse (B1), et jamais dans une caisse pleine (B2). Une caisse est pleine en 3 s.",
+      indice: () => "Garde une mémoire « marche » (%M0), comme dans le tri : S1 la met à 1, S2 ou AU la remettent à 0. La vanne s'ouvre quand trois choses sont vraies en même temps : la machine est en marche, une caisse est dessous, elle n'est pas pleine. Le tapis, lui, ne s'arrête que dans un cas : une caisse est dessous et elle n'est pas encore pleine.",
+      flux: () => ({ esp: [2.2, 2.8] }), etapes: () => ["Au repos, rien ne tourne, la vanne est fermée", "S1 : le tapis et H1, et ça continue quand on lâche", "La caisse s'arrête sous la trémie, la vanne s'ouvre", "Caisse pleine : la vanne se ferme, le tapis repart", "Trois caisses partent pleines", "S2 en plein remplissage : tout s'arrête ; S1 : ça reprend", "L'arrêt d'urgence ferme la vanne et arrête le tapis"],
+      *essai(T) {
+        yield* reposR(T); T.ok(0); surveillerR(T); let partis = 0; T.surEvenement((d) => { if (d.quoi === "parti") partis++; }); yield* departR(T); T.ok(1);
+        yield* cycleR(T, { a: 2, b: 3 }); yield* cycleR(T); yield* cycleR(T); yield* T.attends(() => partis >= 2, 10, "Les caisses pleines n'arrivent pas au quai."); T.ok(4);
+        yield* enRemplissage(T, 1); yield* T.appuie("S2"); if (T.s("YV1")) T.rate("On a appuyé sur S2 pendant le remplissage, mais la vanne YV1 reste ouverte."); if (T.s("KM1")) T.rate("On a appuyé sur S2, mais le tapis KM1 tourne."); if (T.s("H1")) T.rate("La machine est arrêtée (S2), mais la lampe verte H1 reste allumée.");
+        yield* T.garde(1, () => !T.s("YV1") && !T.s("KM1"), "On a appuyé sur S2, et la machine repart toute seule.");
+        yield* T.appuie("S1"); if (!T.s("YV1")) T.rate("On relance avec S1 : la caisse n'est qu'à moitié pleine, la vanne doit se rouvrir."); yield* cycleR(T); T.ok(5);
+        yield* enRemplissage(T); yield* urgenceR(T); T.ok(6);
+      } },
+    { id: "rem2", titre: "Laisse le bec se vider", niveau: 2,
+      demande: (v) => [`Quand la vanne se ferme, le bec finit de se vider : des morceaux tombent encore pendant près de ${v.T} s.`, `La caisse pleine attend donc <b>${v.T} s</b> sous la trémie, vanne fermée, avant de repartir.`, "Tout le reste marche comme dans la mission 1."],
+      rappel: "Une <b>temporisation</b> à l'enclenchement (TON) retarde un ordre : sa sortie passe à 1 quand son entrée est restée à 1 pendant tout le délai.",
+      indice: (v) => `Une temporisation (TON, ${v.T} s) sur « B1 ET B2 » : la caisse est pleine depuis ${v.T} s. Le tapis tourne quand il n'y a pas de caisse sous la trémie, ou quand la temporisation a fini. En GRAFCET : une étape « le bec se vide », quittée au bout de ${v.T} s.`,
+      flux: (v) => ({ esp: [1.8, 2.2], goutte: v.T - 0.5 }), etapes: (v) => ["S1 met la machine en marche", "La caisse se remplit, la vanne se ferme quand elle est pleine", `Elle attend ${v.T} s que le bec se vide, puis repart`, "Quatre caisses partent pleines, rien ne tombe sur le tapis", "L'arrêt d'urgence arrête tout"],
+      *essai(T, v) {
+        yield* reposR(T); yield* departR(T); T.ok(0); surveillerR(T); let partis = 0; T.surEvenement((d) => { if (d.quoi === "parti") partis++; });
+        yield* cycleR(T, { T: v.T, a: 1, b: 2 }); for (let k = 0; k < 3; k++) yield* cycleR(T, { T: v.T }); yield* T.attends(() => partis >= 3, 12, "Les caisses pleines n'arrivent pas au quai."); T.ok(3);
+        yield* enRemplissage(T); yield* urgenceR(T); T.ok(4);
+      } },
+    { id: "rem3", titre: "Compte une palette", niveau: 3,
+      demande: (v) => [`Une palette reçoit <b>${v.lot} caisses</b>. Quand ${v.lot} caisses ont été remplies, la lampe orange <b>H2</b> s'allume : la palette est pleine.`, "La caisse suivante s'arrête sous la trémie, mais la vanne reste fermée.", "<b>S3</b> (palette changée) : H2 s'éteint, le compte repart à zéro et le remplissage reprend.", `Le bec met toujours ${v.T} s à se vider.`],
+      rappel: "Un compteur (<b>%C0</b>) compte des <b>fronts</b> : une caisse ne compte qu'une fois, au moment où B2 passe à 1.",
+      indice: (v) => `Un compteur CTU : il compte les fronts montants de B2, S3 le remet à zéro, sa sortie passe à 1 à ${v.lot}. Tant que sa sortie est à 1 : H2 allumée, vanne fermée.`,
+      flux: (v) => ({ esp: [1.6, 1.9], goutte: v.T - 0.5 }), etapes: (v) => ["S1 met la machine en marche", `${v.lot} caisses se remplissent, H2 éteinte`, "Palette pleine : H2 allumée, la caisse suivante attend sans se remplir", "S3 : H2 s'éteint, le remplissage reprend", "Une deuxième palette se remplit, H2 se rallume", "L'arrêt d'urgence arrête tout"],
+      *essai(T, v) {
+        yield* reposR(T); yield* departR(T); T.ok(0); surveillerR(T); let n = 0; const tre = T.m.par.YV1.q;
+        T.toujours(() => (n >= v.lot && T.s("YV1") ? { dit: `${v.lot} caisses sont pleines : la palette est pleine, et pourtant la vanne s'ouvre. Elle attend l'appui sur S3.`, ou: tre } : null));
+        const lot = function* (k0) { for (let k = k0; k <= v.lot; k++) { if (T.s("H2")) T.rate(k === 1 ? "La lampe orange H2 est allumée, alors qu'aucune caisse n'est encore pleine." : `La lampe orange H2 est allumée, alors que ${k - 1} caisse${k > 2 ? "s" : ""} sur ${v.lot} ${k > 2 ? "sont pleines" : "est pleine"}.`, T.m.par.H2.q); yield* cycleR(T, { T: v.T, plein: () => { n++; } }); } };
+        yield* lot(1); T.ok(1);
+        yield* T.attends(() => T.s("B1"), 16, "La caisse suivante n'arrive pas sous la trémie."); yield* T.dors(0.6); if (T.s("KM1")) T.rate("La palette est pleine : la caisse suivante doit attendre sous la trémie, et le tapis tourne encore.", tre); if (!T.s("H2")) T.rate(`${v.lot} caisses sont pleines : la lampe orange H2 doit être allumée.`, T.m.par.H2.q);
+        yield* T.garde(1.5, () => !T.s("KM1") && T.s("H2"), () => (T.s("KM1") ? "La caisse vide repart sans attendre l'appui sur S3." : "La lampe H2 s'éteint toute seule : elle attend l'appui sur S3.")); T.ok(2);
+        n = 0; yield* T.appuie("S3"); if (T.s("H2")) T.rate("On a appuyé sur S3 (palette changée), mais la lampe H2 reste allumée."); if (!T.s("YV1")) T.rate("On a appuyé sur S3, mais la vanne ne s'ouvre pas : la caisse qui attendait doit se remplir.", tre); T.ok(3);
+        yield* lot(1); yield* T.dors(0.3); if (!T.s("H2")) T.rate(`Deuxième palette : ${v.lot} caisses sont pleines, et H2 reste éteinte. Le compte est-il bien reparti de zéro après S3 ?`, T.m.par.H2.q); T.ok(4);
+        yield* urgenceR(T); T.ok(5);
+      } },
+    { id: "rem4", titre: "Surveille le remplissage", niveau: 3,
+      demande: (v) => [`Une caisse se remplit en 3 s. Si la vanne est ouverte depuis <b>${v.T + 3} s</b> et que la caisse n'est toujours pas pleine, c'est un <b>défaut</b> : vanne bloquée, trémie vide…`, "En défaut : la vanne se ferme, la lampe rouge <b>H3</b> s'allume, la caisse reste sous la trémie.", "Le défaut reste, même quand la panne est réparée, jusqu'à l'appui sur <b>S3</b>. Alors H3 s'éteint et le remplissage reprend.", `Le bec met toujours ${v.T} s à se vider. La palette n'est plus comptée.`],
+      rappel: "C'est un <b>chien de garde</b> : une temporisation qui vérifie qu'une action finit à temps. Un défaut se <b>mémorise</b> : il ne s'efface que par un acquittement.",
+      indice: (v) => `Une temporisation (TON, ${v.T + 3} s) sur la vanne YV1. Quand elle a fini, une mémoire « défaut » passe à 1 ; S3 la remet à 0. La vanne : comme avant, ET PAS défaut. H3 = défaut.`,
+      flux: (v) => ({ esp: [1.8, 2.2], goutte: v.T - 0.5 }), etapes: (v) => ["S1 met la machine en marche", "Deux caisses se remplissent, H3 éteinte", `La vanne se bloque : au bout de ${v.T + 3} s, H3 s'allume et la vanne se ferme`, "Le défaut reste tant que S3 n'a pas été appuyé", "S3 : H3 s'éteint, la caisse se remplit et repart", "L'arrêt d'urgence arrête tout"],
+      *essai(T, v) {
+        const D = v.T + 3, tre = T.m.par.YV1.q, sain = () => T.toujours(() => (T.s("H3") ? { dit: `La lampe rouge H3 s'allume alors que tout va bien : une caisse se remplit en 3 s, le défaut n'arrive qu'au bout de ${D} s.`, ou: T.m.par.H3.q } : null));
+        yield* reposR(T); yield* departR(T); T.ok(0); surveillerR(T); const r = sain(); yield* cycleR(T, { T: v.T }); yield* cycleR(T, { T: v.T }); T.ok(1); T.lever(r);
+        yield* T.attends(() => T.s("B1"), 16, "La caisse suivante n'arrive pas sous la trémie."); T.casser(tre, "bloque");   // la vanne est commandée, mais rien ne coule
+        yield* T.attends(() => T.s("YV1"), 0.6, "Une caisse vide est sous la trémie (B1 = 1), mais la vanne YV1 reste fermée.", tre); const t0 = T.m.t;
+        yield* T.attends(() => T.s("H3"), D + 1.5, `La vanne est commandée depuis plus de ${D + 1} s et la caisse est toujours vide : c'est un défaut. La lampe rouge H3 doit s'allumer.`, tre); const d = T.m.t - t0;
+        if (d < D - 0.5) T.rate(`H3 s'allume ${sec(d)} après l'ouverture de la vanne. Le délai demandé est de ${D} s.`, T.m.par.H3.q); if (d > D + 0.8) T.rate(`H3 s'allume ${sec(d)} après l'ouverture de la vanne : c'est trop tard, le délai demandé est de ${D} s.`, T.m.par.H3.q);
+        yield* T.dors(0.3); if (T.s("YV1")) T.rate("Défaut : la lampe H3 est allumée, mais la vanne YV1 reste commandée.", tre); if (T.s("KM1")) T.rate("Défaut : le tapis repart avec une caisse vide.", tre); T.ok(2);
+        const tient = () => T.s("H3") && !T.s("YV1") && !T.s("KM1"), pourquoi = (quoi) => () => (!T.s("H3") ? `${quoi} la lampe H3 s'éteint toute seule. Le défaut reste jusqu'à l'appui sur S3.` : T.s("YV1") ? `${quoi} la vanne se rouvre toute seule. Le défaut reste jusqu'à l'appui sur S3.` : `${quoi} le tapis repart tout seul.`);
+        yield* T.garde(1.5, tient, pourquoi("Personne n'a appuyé sur S3, et")); tre.panne = ""; yield* T.garde(1.2, tient, pourquoi("La panne est réparée, mais personne n'a appuyé sur S3 :")); T.ok(3);
+        yield* T.appuie("S3"); if (T.s("H3")) T.rate("On a appuyé sur S3, mais la lampe rouge H3 reste allumée.", T.m.par.H3.q); if (!T.s("YV1")) T.rate("On a acquitté le défaut avec S3, mais la vanne ne se rouvre pas : la caisse attend toujours.", tre);
+        sain(); yield* cycleR(T, { T: v.T }); T.ok(4); yield* enRemplissage(T); yield* urgenceR(T); T.ok(5);
+      } }
+  ]
 }];
+// Un fichier plus ancien à côté (réseau lent, copie gardée par le navigateur) : sans la trémie dans le catalogue ou dans les dessins, la scène attend.
+if (!U.PIECES.doseur || (U.DESSINS && !U.DESSINS.doseur)) U.SCENES = U.SCENES.filter((s) => s.id !== "rem");
 function maj(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 U.maj = maj; U.QUAI = QUAI;
 U.scene = (id) => U.SCENES.find((s) => s.id === id) || null;

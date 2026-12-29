@@ -53,7 +53,7 @@ U.suivreEssai = () => { const T = E.essai; if (!T || T.vu === T.T.faites.length)
 // aller droit au résultat, sans attendre l'image
 U.finirVite = () => { const T = E.essai; if (!T) return; let r = null, n = 0; while (!r && n++ < 60 * 900) { r = T.T.pas(); if (!r) E.K.tour(); } U.finirEssai(r || { ok: false, dit: "L'essai est trop long : la machine n'avance plus.", i: T.T.faites.length }); };
 U.finirEssai = (r) => {
-  const T = E.essai; if (!T) return; E.essai = null; const m = E.mi.m; E.sale = true;
+  const T = E.essai; if (!T) return; E.essai = null; const m = E.mi.m; E.sale = true; if (T.T && T.T.ranger) T.T.ranger();   // une panne posée par l'essai ne reste pas
   if (!r) { E.verdict = null; E.run = false; U.monter(m.flux(E.v)); vue(); U.barre(); return; }                              // arrêté par l'élève : ça ne compte pas
   E.verdict = { ok: r.ok, dit: r.dit, i: r.i, faites: T.T.faites.slice(), t: E.K.m.t, graine: T.graine }; E.pause = true; const S = lire(m.id);
   if (!E.rejoue) {

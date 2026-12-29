@@ -1737,3 +1737,13 @@ Demande : « Oui continue de travailler ».
 - Rien à coller dans Supabase : le professeur lit la table des schémas, qui existe déjà.
 - Détail : fin de `entrainements/usine/LISEZMOI.md`.
 
+**Usine 3D : une troisième scène, le remplissage de caisses (29 décembre 2026, suite)**
+
+Demande : « Oui continue de travailler jusqu'à 11h à fond ».
+
+- **Scène 3, « Remplissage de caisses »** (atelier de coprah) : une trémie remplit les caisses qui passent sur le tapis. Quatre missions, du verrouillage d'une vanne au chien de garde : remplir, laisser le bec se vider, compter une palette, surveiller le remplissage. Chaque étudiant a ses valeurs (temps d'égouttage, taille de la palette).
+- **Dans « Construire »** : une pièce de plus, la trémie, et la ligne de la scène comme point de départ.
+- **Espace professeur** : le tableau Usine 3D a une troisième partie, « Remplissage » (13 missions en tout) ; la colonne « Programme » ouvre aussi cette scène.
+- **Au téléphone** : les pancartes ne passent plus sous l'état de l'automate.
+- Détail : fin de `entrainements/usine/LISEZMOI.md`.
+

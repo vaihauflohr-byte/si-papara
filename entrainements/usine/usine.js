@@ -43,7 +43,8 @@ U.ouvrir = (o) => {
 U.monter = (flux, graine) => {
   E.flux = flux || E.flux; const K = (E.K = new U.Machine(E.ligne, PIECE.prog, { graine: graine || E.graine, flux: E.flux })); K.main = E.main || {}; if (E.pilote) { K.api = E.pilote(E.v, K.m); if (E.panne && !E.panne.fini) K.m.casser(E.panne.p); } E.H = U.habiller(E.V, K.m, { grille: E.mode === "construire" && !E.run }); if (E.run) K.demarrer(); K.m.suivi.push(evenement); etiquettes(); pupitre(); panneauES(); E.sale = true; barre(); if (E.ong === "prog") vueProg();
 };
-function evenement(d) { if (E.essai || E.panne) return; if (d.quoi === "parti" && !d.ok) U.dire(`Un ${U.COLIS[d.c.k].nom} est parti au mauvais endroit.`, "ko"); if (d.quoi === "tombe") U.dire(`Un ${U.COLIS[d.c.k].nom} est tombé par terre.`, "ko"); }
+function evenement(d) { if (E.essai || E.panne) return; const K = d.c && U.COLIS[d.c.k], un = K && K.une ? "Une" : "Un", e = K && K.une ? "e" : ""; if (d.quoi === "parti" && !d.ok) U.dire(d.c.plein != null ? "Une caisse est partie sans être pleine." : `${un} ${K.nom} est parti${e} au mauvais endroit.`, "ko"); if (d.quoi === "tombe") U.dire(`${un} ${K.nom} est tombé${e} par terre.`, "ko");
+  if (d.quoi === "renverse") U.dire(d.cause === "deborde" ? "La caisse déborde : la vanne est restée ouverte trop longtemps." : d.cause === "goutte" ? "Le bec goutte encore, et la caisse est déjà partie : du produit tombe sur le tapis." : "Du produit tombe sur le tapis : la vanne est ouverte et il n'y a pas de caisse dessous.", "ko"); }
 
 /* ---------- lancer, arrêter, remettre à zéro ---------- */
 U.vide = () => PR.resume(PIECE.prog, PIECE).vide;
@@ -88,10 +89,12 @@ function etiquettes() {
   for (const c of PC) { const q = E.K.m.Q.find((x) => x.id === c.q); if (!q) continue; const e = document.createElement("span"); e.className = "us-pc"; e.innerHTML = `${esc(c.t)} <b>0</b><small>${esc(c.s)}</small>`; z.appendChild(e); ET.push({ e, pc: q, n: e.querySelector("b"), p: monde(q, q.t === "toboggan" ? [1.7, 1.15, 0] : [0, 1.62, 0]), l: 96 }); }
 }
 U.etiquettes = etiquettes;
+let apiK = "", apiB = null;
 function placer() {
   if (U.placerPlus) U.placerPlus(); if (!E.etiq) return; const cv = E.V.cv, W = cv.clientWidth, H = cv.clientHeight, P = [];
   for (const t of ET) { const p = E.cam.ecran(t.p), vis = p && p[0] > -0.05 && p[0] < 1.05 && p[1] > -0.05 && p[1] < 1.05; t.e.style.visibility = vis ? "" : "hidden"; if (!vis) continue; t.x = p[0] * W - t.l / 2; t.y = p[1] * H - (t.pc ? 44 : 11); t.h = t.pc ? 42 : tel() ? 18 : 21; P.push(t); }
-  P.sort((a, b) => (b.pc ? 1 : 0) - (a.pc ? 1 : 0) || a.y - b.y); const F = [];
+  P.sort((a, b) => (b.pc ? 1 : 0) - (a.pc ? 1 : 0) || a.y - b.y); const F = [], api = $("#us-api"), k = api ? api.textContent.length + ":" + W : "";
+  if (k !== apiK) { apiK = k; apiB = api && api.offsetWidth ? { x: api.offsetLeft - 4, y: api.offsetTop - 4, l: api.offsetWidth + 8, h: api.offsetHeight + 7 } : null; } if (apiB) F.push(apiB);   // rien ne se glisse sous l'état de l'automate (téléphone)
   for (const t of P) { for (let k = 0; k < 7; k++) { const o = F.find((f) => t.x < f.x + f.l && t.x + t.l > f.x && t.y < f.y + f.h && t.y + t.h > f.y); if (!o) break; t.y = o.y + o.h + 1; } F.push(t); t.e.style.transform = `translate(${Math.round(t.x)}px,${Math.round(t.y)}px)`; }
 }
 

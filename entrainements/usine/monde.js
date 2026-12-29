@@ -31,7 +31,8 @@ U.loc = (q, X, Z) => { const x = X - q.x, z = Z - q.z, c = COS[q.r & 3], s = SIN
 /* ---------- les colis ---------- */
 U.COLIS = {
   petit: { nom: "petit colis", l: 0.4, h: 0.24 },
-  grand: { nom: "grand colis", l: 0.4, h: 0.5 }
+  grand: { nom: "grand colis", l: 0.4, h: 0.5 },
+  caisse: { nom: "caisse", une: true, l: 0.4, h: 0.3, ouverte: true }                // ouverte dessus : une trémie la remplit (c.plein, de 0 à 1)
 };
 
 /* =====================================================================
@@ -51,7 +52,7 @@ P.tapis = {
 };
 P.arrivee = {
   nom: "Arrivée des colis", cat: "Transport", dit: "Un tunnel posé sur le début d'un tapis : les colis en sortent.",
-  par: [{ id: "esp", nom: "Écart entre les colis", choix: [[2.7, "large"], [1.6, "moyen"], [1.0, "serré"]], d: 2.7 }, { id: "quoi", nom: "Colis", choix: [["melange", "petits et grands"], ["petit", "petits"], ["grand", "grands"]], d: "melange" }],
+  par: [{ id: "esp", nom: "Écart entre les colis", choix: [[2.7, "large"], [1.6, "moyen"], [1.0, "serré"]], d: 2.7 }, { id: "quoi", nom: "Colis", choix: [["melange", "petits et grands"], ["petit", "petits"], ["grand", "grands"], ["caisse", "caisses à remplir"]], d: "melange" }],
   es: () => [], emprise: () => [-0.5, 0.5, -0.5, 0.5], surTapis: true, etat: () => ({ n: 0, der: null, esp: 0, bat: 0 }),
   pas(q, dt, W) {
     const e = q.e, F = W.flux, [X, Z] = U.tr(q, -0.22, 0); if (F.stop || (F.n && e.n >= F.n) || (F.seul && F.seul !== q.id)) return;   // flux d'une mission : seul (une seule arrivée donne), espDe (un écart par arrivée)
@@ -63,9 +64,9 @@ P.arrivee = {
 };
 P.depart = {
   nom: "Départ des colis", cat: "Transport", dit: "Un tunnel posé sur la fin d'un tapis : les colis y entrent et partent.",
-  par: [{ id: "attend", nom: "On y attend", choix: [["tout", "tous les colis"], ["petit", "les petits"], ["grand", "les grands"]], d: "tout" }],
+  par: [{ id: "attend", nom: "On y attend", choix: [["tout", "tous les colis"], ["petit", "les petits"], ["grand", "les grands"], ["pleine", "les caisses pleines"]], d: "tout" }],
   es: () => [], emprise: () => [-0.5, 0.5, -0.5, 0.5], surTapis: true, etat: () => ({ bons: 0, faux: 0, bat: 0 }),
-  pas(q, dt, W) { for (const c of W.colis.slice()) { const [x, z] = U.loc(q, c.x, c.z); if (Math.abs(z) < 0.45 && x > -0.12 && x < 0.5 && c.y > 0.3) { const ok = q.p.attend === "tout" || q.p.attend === c.k; q.e[ok ? "bons" : "faux"]++; W.enlever(c); W.dire("parti", { c, q, ok }); } } }
+  pas(q, dt, W) { for (const c of W.colis.slice()) { const [x, z] = U.loc(q, c.x, c.z); if (Math.abs(z) < 0.45 && x > -0.12 && x < 0.5 && c.y > 0.3) { const ok = q.p.attend === "tout" || q.p.attend === c.k || (q.p.attend === "pleine" && c.plein >= 0.9); q.e[ok ? "bons" : "faux"]++; W.enlever(c); W.dire("parti", { c, q, ok }); } } }
 };
 P.cellule = {
   nom: "Cellule photoélectrique", cat: "Capteurs", dit: "Elle vaut 1 quand un colis coupe le rayon. Basse : tous les colis. Haute : les grands seulement.",
@@ -77,6 +78,26 @@ P.cellule = {
     for (const c of W.colis) if (y > c.y && y < c.y + c.h && c.x + c.lx / 2 > x0 && c.x - c.lx / 2 < x1 && c.z + c.lz / 2 > z0 && c.z - c.lz / 2 < z1) { const m = [U.loc(q, c.x - c.lx / 2, c.z - c.lz / 2)[1], U.loc(q, c.x + c.lx / 2, c.z + c.lz / 2)[1]]; t = Math.min(t, Math.max(-0.45, Math.min(...m))); }
     q.in.b = t < 9; q.e.z = t < 9 ? t : q.p.mode === "prox" ? 0.2 : 0.45;
   }
+};
+/* ---------- la trémie de remplissage (29 décembre 2026) ----------
+   Une caisse est « dessous » quand son milieu est à moins de 14 cm de l'axe du bec : le produit tombe dedans.
+   e.o : ouverture de la vanne (0 à 1, en 1/8 s). Vanne ouverte : la caisse dessous se remplit (pleine en p.t secondes) ; sans caisse,
+   le produit tombe sur le tapis (« renverse »). Au-delà de 110 %, la caisse déborde. Après la fermeture, le bec goutte encore
+   pendant flux.goutte secondes (réglé par la mission ; 0 : jamais) : une caisse qui part trop tôt laisse tomber ces gouttes sur le tapis. */
+const SOUS = (U.SOUS = 0.14), sousTremie = (q, W) => W.colis.find((c) => { if (c.plein == null || Math.abs(c.y - HT) > 0.05) return false; const [x, z] = U.loc(q, c.x, c.z); return Math.abs(x) < SOUS && Math.abs(z) < SOUS; }) || null;
+P.doseur = {
+  nom: "Trémie de remplissage", cat: "Actionneurs", dit: "Une trémie au-dessus du tapis. Vanne commandée (1) : le produit coule dans la caisse qui est dessous. Elle dit aussi si une caisse est là, et si elle est pleine.",
+  par: [{ id: "t", nom: "Une caisse est pleine en", choix: [[2, "2 s"], [3, "3 s"], [4, "4 s"]], d: 3 }],
+  es: () => [{ c: "yv", s: "Q", pre: "YV", dit: "vanne de la trémie (1 : le produit coule)" }, { c: "pos", s: "I", pre: "B", dit: "une caisse est sous la trémie" }, { c: "plein", s: "I", pre: "B", dit: "la caisse sous la trémie est pleine" }],
+  emprise: () => [-0.35, 0.35, -0.5, 0.5], surTapis: true, etat: () => ({ o: 0, coule: false, goutte: 0, perdu: 0, dit: false, niv: -1 }),
+  pas(q, dt, W) {
+    const e = q.e, avant = e.coule; e.o = entre(e.o + (q.out.yv && q.panne !== "bloque" ? 8 : -8) * dt, 0, 1); e.coule = e.o > 0.5;
+    if (e.coule) e.goutte = 0; else if (avant) e.goutte = W.flux.goutte || 0; else e.goutte = Math.max(0, e.goutte - dt);
+    const c = sousTremie(q, W); e.niv = c ? c.plein : -1;
+    if (e.coule && c) { c.plein += dt / q.p.t; if (c.plein > 1.1) { c.plein = 1.1; if (!c.deborde) { c.deborde = true; W.dire("renverse", { q, c, cause: "deborde" }); } } }
+    if ((e.coule || e.goutte > 0) && !c) { e.perdu += dt; if (e.perdu > 0.1 && !e.dit) { e.dit = true; W.dire("renverse", { q, cause: e.coule ? "vide" : "goutte" }); } } else { e.perdu = 0; if (!e.coule && e.goutte <= 0) e.dit = false; }
+  },
+  capte(q, W) { const c = sousTremie(q, W); q.in.pos = !!c; q.in.plein = !!c && c.plein >= 1; }
 };
 const COURSE = (U.COURSE = 0.8);
 P.poussoir = {
@@ -101,11 +122,11 @@ P.butee = {
 };
 P.toboggan = {
   nom: "Toboggan", cat: "Transport", dit: "Les colis y glissent tout seuls jusqu'au chariot. Mets-le en face d'un poussoir ou au bout d'un tapis.",
-  par: [{ id: "attend", nom: "On y attend", choix: [["tout", "tous les colis"], ["petit", "les petits"], ["grand", "les grands"]], d: "tout" }], es: () => [], emprise: () => [0, 2, -0.5, 0.5], etat: () => ({ bons: 0, faux: 0, pile: 0 }),
+  par: [{ id: "attend", nom: "On y attend", choix: [["tout", "tous les colis"], ["petit", "les petits"], ["grand", "les grands"], ["pleine", "les caisses pleines"]], d: "tout" }], es: () => [], emprise: () => [0, 2, -0.5, 0.5], etat: () => ({ bons: 0, faux: 0, pile: 0 }),
   surfaces: (q) => [Object.assign(U.rect(q, 0.02, 1.5, -LB, LB), { y: HT, q, pente: (x, z) => HT - Math.max(0, U.loc(q, x, z)[0] - 0.24) * 0.42 })],
   allure(q, s) { const d = U.dir(q, 0.95, 0); s.vx = d[0]; s.vz = d[1]; },
   murs: (q) => [-1, 1].map((c) => Object.assign(U.rect(q, 0.04, 1.9, c * 0.42 - 0.02, c * 0.42 + 0.02), { y0: 0.2, y1: HT + 0.13, q })),
-  pas(q, dt, W) { for (const c of W.colis.slice()) { const [x, z] = U.loc(q, c.x, c.z); if (Math.abs(z) < 0.45 && x > 1.36 && x < 1.9) { const ok = q.p.attend === "tout" || q.p.attend === c.k; q.e[ok ? "bons" : "faux"]++; W.enlever(c); W.dire("parti", { c, q, ok }); } } }
+  pas(q, dt, W) { for (const c of W.colis.slice()) { const [x, z] = U.loc(q, c.x, c.z); if (Math.abs(z) < 0.45 && x > 1.36 && x < 1.9) { const ok = q.p.attend === "tout" || q.p.attend === c.k || (q.p.attend === "pleine" && c.plein >= 0.9); q.e[ok ? "bons" : "faux"]++; W.enlever(c); W.dire("parti", { c, q, ok }); } } }
 };
 P.pupitre = {
   nom: "Pupitre", cat: "Commande", dit: "Départ, arrêt, acquittement et arrêt d'urgence.",
@@ -179,7 +200,7 @@ class Monde {
   dire(quoi, d) { d = Object.assign({ quoi, t: this.t }, d || {}); for (const f of this.suivi) f(d); }
   // les tailles sortent d'un sac mélangé (4 colis) : jamais une longue suite de la même, et toujours des deux
   tirerTaille() { if (!this.sac.length) { const n = Math.round(4 * this.flux.grands), L = [0, 1, 2, 3].map((k) => (k < n ? "grand" : "petit")); for (let i = 3; i > 0; i--) { const j = Math.floor(this.r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } this.sac = L; } return this.sac.pop(); }
-  poser(k, x, z) { const K = U.COLIS[k], c = { id: ++this.id, k, x, z, y: HT, lx: K.l, lz: K.l, h: K.h, vx: 0, vz: 0, vy: 0, porte: true, vit: true, ne: this.t, gene: 0 }; this.colis.push(c); this.dire("arrive", { c }); return c; }
+  poser(k, x, z) { const K = U.COLIS[k], c = { id: ++this.id, k, x, z, y: HT, lx: K.l, lz: K.l, h: K.h, vx: 0, vz: 0, vy: 0, porte: true, vit: true, ne: this.t, gene: 0 }; if (K.ouverte) c.plein = 0; this.colis.push(c); this.dire("arrive", { c }); return c; }
   enlever(c) { c.vit = false; const i = this.colis.indexOf(c); if (i >= 0) this.colis.splice(i, 1); this.partis++; }
   /* ---------- l'automate lit et commande ---------- */
   valeur(b) { const v = b.s === "I" ? !!b.q.in[b.c] : !!b.q.out[b.c]; return v; }
