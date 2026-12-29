@@ -369,7 +369,7 @@ U.SCENES = [{
   },
   fluxPannes: { goutte: 1.5 },
   // ce que dit l'opérateur
-  symptomes: { rien: "J'appuie sur Départ, et rien ne se passe.", tapis: "Le voyant vert s'allume, mais le tapis ne tourne pas : aucune caisse n'arrive.", tapis_lent: "Les caisses avancent au ralenti.",
+  symptomes: { rien: "J'appuie sur Départ, et rien ne se passe.", tapis: "La lampe verte s'allume, mais le tapis ne tourne pas : aucune caisse n'arrive.", tapis_lent: "Les caisses avancent au ralenti.",
     passe: "Les caisses passent sous la trémie sans s'arrêter : elles partent vides.", arret_vide: "Les caisses s'arrêtent sous la trémie, mais rien ne coule : elles repartent vides.", rien_coule: "La caisse s'arrête sous la trémie, rien ne coule, et au bout d'un moment la lampe rouge s'allume.",
     coule_vide: "Dès le départ, le coprah coule sur le tapis : il n'y a pas de caisse sous la trémie !", deborde: "La caisse se remplit, mais la vanne ne se ferme pas : ça déborde, puis la lampe rouge s'allume.", lampe: "La machine marche, mais la lampe verte reste éteinte.",
     arret: "J'appuie sur Arrêt, et la machine continue.", repart: "J'appuie sur Arrêt : la machine s'arrête, puis elle repart toute seule.", urgence: "J'appuie sur l'arrêt d'urgence, et la machine continue !" },
