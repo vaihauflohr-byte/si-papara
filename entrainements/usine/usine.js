@@ -89,12 +89,16 @@ function etiquettes() {
   for (const c of PC) { const q = E.K.m.Q.find((x) => x.id === c.q); if (!q) continue; const e = document.createElement("span"); e.className = "us-pc"; e.innerHTML = `${esc(c.t)} <b>0</b><small>${esc(c.s)}</small>`; z.appendChild(e); ET.push({ e, pc: q, n: e.querySelector("b"), p: monde(q, q.t === "toboggan" ? [1.7, 1.15, 0] : [0, 1.62, 0]), l: 96 }); }
 }
 U.etiquettes = etiquettes;
-let apiK = "", apiB = null;
+// L'état de l'automate est posé sur l'image, en haut à gauche : les pancartes et les étiquettes passent dessous (téléphone).
+let obsK = "", OBS = [];
+function obstacles(W, H) {
+  const api = $("#us-api"), k = `${W}x${H}:${api ? api.textContent.length : 0}`; if (k === obsK) return OBS; obsK = k; OBS = [];
+  if (api && api.offsetWidth) OBS.push({ x: api.offsetLeft - 4, y: api.offsetTop - 4, l: api.offsetWidth + 8, h: api.offsetHeight + 7 }); return OBS;
+}
 function placer() {
   if (U.placerPlus) U.placerPlus(); if (!E.etiq) return; const cv = E.V.cv, W = cv.clientWidth, H = cv.clientHeight, P = [];
   for (const t of ET) { const p = E.cam.ecran(t.p), vis = p && p[0] > -0.05 && p[0] < 1.05 && p[1] > -0.05 && p[1] < 1.05; t.e.style.visibility = vis ? "" : "hidden"; if (!vis) continue; t.x = p[0] * W - t.l / 2; t.y = p[1] * H - (t.pc ? 44 : 11); t.h = t.pc ? 42 : tel() ? 18 : 21; P.push(t); }
-  P.sort((a, b) => (b.pc ? 1 : 0) - (a.pc ? 1 : 0) || a.y - b.y); const F = [], api = $("#us-api"), k = api ? api.textContent.length + ":" + W : "";
-  if (k !== apiK) { apiK = k; apiB = api && api.offsetWidth ? { x: api.offsetLeft - 4, y: api.offsetTop - 4, l: api.offsetWidth + 8, h: api.offsetHeight + 7 } : null; } if (apiB) F.push(apiB);   // rien ne se glisse sous l'état de l'automate (téléphone)
+  P.sort((a, b) => (b.pc ? 1 : 0) - (a.pc ? 1 : 0) || a.y - b.y); const F = obstacles(W, H).slice();
   for (const t of P) { for (let k = 0; k < 7; k++) { const o = F.find((f) => t.x < f.x + f.l && t.x + t.l > f.x && t.y < f.y + f.h && t.y + t.h > f.y); if (!o) break; t.y = o.y + o.h + 1; } F.push(t); t.e.style.transform = `translate(${Math.round(t.x)}px,${Math.round(t.y)}px)`; }
 }
 

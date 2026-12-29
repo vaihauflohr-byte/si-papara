@@ -83,7 +83,7 @@ U.o_pannes = (b) => { const id = b && b.dataset && b.dataset.sc, c = enCours(); 
 async function envoyer(P) {
   const b = E.K.m.par[P.p.n], dire = (t) => { P.envoi = t; U.vuePanne(); }; if (U.apercu()) return dire("Aperçu professeur : rien n'est envoyé."); if (!U.session() || !SIP.ecrire) return dire("Tu n'es pas connecté : ta note reste sur cet appareil.");
   const quoi = `${P.p.n} : ${nomK(b, P.p.k).toLowerCase()}`, details = [{ q: `L'opérateur : « ${P.prof && P.prof.t ? P.prof.t : f(P.s.symptomes[P.p.y], E.v)} »`, rep: quoi, attendu: quoi, ok: true, essais: P.ess, indice: !!P.ind, mauvaises: P.ess }];
-  try { await SIP.ecrire("enregistrer", { module: P.prof ? "usine-panne-prof-" + P.prof.id : `usine-panne-${P.s.id}-${P.p.n}-${P.p.k}`, titre: `Usine 3D · Panne trouvée${P.prof ? " (classe)" : ""} : ${quoi}`, type: "externe", score: P.fini.note, score_max: 20, duree_s: Math.min(7200, Math.round((Date.now() - P.debut) / 1000)), details }); dire("Ton professeur la voit."); }
+  try { await SIP.ecrire("enregistrer", { module: P.prof ? "usine-panne-prof-" + P.prof.id : `usine-panne-${P.s.id}-${P.p.n}-${P.p.k}`, titre: `Usine 3D · ${P.s.court} · panne trouvée${P.prof ? " (classe)" : ""} : ${quoi}`, type: "externe", score: P.fini.note, score_max: 20, duree_s: Math.min(7200, Math.round((Date.now() - P.debut) / 1000)), details }); dire("Ton professeur la voit."); }
   catch (e) { dire(e && e.message === "SESSION_EXPIREE" ? "Ta connexion a expiré : reconnecte-toi au site pour envoyer tes prochaines notes." : "L'envoi n'est pas passé : pas de réseau."); }
 }
 
