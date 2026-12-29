@@ -3834,7 +3834,7 @@
   async function majCompte() {
     if (!$("cp-liste")) return;
     try {
-      const L = await (await apiCompte()).schemasListe(), z = $("cp-liste"); if (!z) return;
+      const L = (await (await apiCompte()).schemasListe()).filter((x) => !/^Usine 3D · /.test(x.nom || "")), z = $("cp-liste"); if (!z) return;   // les programmes de l'Usine 3D sont gardés au même endroit : ce ne sont pas des schémas
       z.innerHTML = L.length ? L.map((c) => `<li><span><b>${esc(c.nom)}</b><small>${esc(dateCourte(c.maj_le))} · ${c.symboles} symbole${c.symboles > 1 ? "s" : ""}${c.envoye_le ? ` · envoyé au professeur le ${esc(dateCourte(c.envoye_le))}${c.vu_le ? " · vu ✓" : ""}` : ""}</small></span><button class="btn sec" type="button" data-co="${esc(c.id)}">Ouvrir</button><button class="btn sec" type="button" data-cx="${esc(c.id)}">Supprimer</button></li>`).join("")
         : `<li class="discret">Aucun schéma sur ton compte pour l'instant.</li>`;
       for (const b of z.querySelectorAll("[data-co]")) b.onclick = () => ouvrirDuCompte(b.dataset.co);

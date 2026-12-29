@@ -134,7 +134,7 @@ function brancherOeil() {
 /* ---------- le pupitre : les mêmes boutons, sous le doigt ---------- */
 // un appui très court (un doigt qui tapote) dure au moins 0,15 s de machine : l'automate a le temps de le voir
 const tenus = {}, aLacher = {}; U.relacher = () => { for (const c of Object.keys(aLacher)) if (E.K.m.t >= tenus[c]) { E.K.m.bouton(c, 0); delete aLacher[c]; } };
-const COUL = { vert: "#1f9d4c", rouge: "#d3261b", bleu: "#2368c4", au: "#d3261b" };
+const COUL = { vert: "#18843f", rouge: "#d3261b", bleu: "#2368c4", au: "#d3261b" };   // des teintes sur lesquelles le blanc se lit (contraste d'au moins 4,5)
 function presser(c, v) { if (E.essai) { if (v) U.dire("Pendant la vérification, l'essai appuie lui-même sur les boutons."); return; } const q = E.K.m.Q.find((x) => x.t === "pupitre"); if (!q) return; if (c === "AU") { if (v) E.K.m.bouton("AU", !q.e.AU); } else if (v) { E.K.m.bouton(c, 1); tenus[c] = E.K.m.t + 0.15; delete aLacher[c]; } else if (E.K.m.t < tenus[c]) aLacher[c] = 1; else E.K.m.bouton(c, 0); if (v && !E.run && !E.dejaDit) { E.dejaDit = 1; U.dire("L'automate est à l'arrêt : rien ne répond. Écris ton programme, puis touche « Lancer »."); } E.sale = true; boutons(); }
 function pupitre() {
   const z = $("#us-pup"); if (!U.aPupitre()) { z.innerHTML = ""; return; } z.innerHTML = U.PIECES.pupitre.boutons.map((b) => `<button type="button" class="us-bt${b.k === "au" ? " au" : ""}" data-c="${b.c}" style="--c:${COUL[b.coul]}"><i aria-hidden="true"></i><span>${esc(b.k === "au" ? "Urgence" : b.c === "S3" ? "Acquitter" : b.nom)}</span></button>`).join("");
@@ -171,7 +171,34 @@ U.programmer = () => {
   if (E.essai) return; if (E.pilote) { U.dire("Ici, l'automate a le programme du constructeur, et il est juste. La panne est dans la machine."); return; } avantProg = JSON.stringify(PIECE.prog); const aller = (d) => { pos = Math.max(0, Math.min(histo.length - 1, pos + d)); PIECE.prog = JSON.parse(histo[pos]); garder(); };
   PR.ouvrir(PIECE, { schema: () => ({ pieces: [PIECE], fils: [] }), cablage: branche, commit: () => { const j = JSON.stringify(PIECE.prog); if (j === histo[pos]) return; histo = histo.slice(Math.max(0, pos - 80), pos + 1).concat(j); pos = histo.length - 1; garder(); }, bulle: (t) => U.dire(t), annuler: () => aller(-1), refaire: () => aller(1), histo: () => [pos > 0, pos < histo.length - 1], consigne: () => (U.consigne ? U.consigne() : null) });
 };
-const garder = () => { if (E.nomProg) { const m = U.memoire(); m.prog = m.prog || {}; m.prog[E.nomProg] = PIECE.prog; U.memoriser(m); } if (U.garderPlus) U.garderPlus(); };
+const garder = () => { if (E.nomProg) { const m = U.memoire(); m.prog = m.prog || {}; m.prog[E.nomProg] = PIECE.prog; U.memoriser(m); if (E.scene) { noter(E.nomProg, { sale: true }); pousser(E.nomProg); } } if (U.garderPlus) U.garderPlus(); };
+/* ---------- le programme d'une scène suit le compte de l'étudiant (28 décembre 2026) ----------
+   Il est gardé avec ses schémas, sous un nom réservé (« Usine 3D · tri ») : aucune table de plus dans la base. Schéma simu ne montre pas ces lignes-là.
+   Sur l'appareil, sync[scène] = { id, srv : la date du compte à la dernière mise en commun, sale : changé ici depuis }. */
+const PRE = "Usine 3D · ", CP = { t: 0, n: 0 }, dateC = (t) => { try { return new Date(t).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }); } catch (e) { return ""; } };
+const apiC = () => { try { return !prof() && !U.apercu() && session() && SIP.api && SIP.api.schemaGarder && SIP.api.schemasListe && SIP.api.schemaLire ? SIP.api : null; } catch (e) { return null; } };
+function noter(cle, o) { const m = U.memoire(); m.sync = m.sync || {}; m.sync[cle] = Object.assign({}, m.sync[cle], o); U.memoriser(m); }
+function pousser(cle, vite) {
+  const a = apiC(); if (!a || !cle) return; clearTimeout(CP.t);
+  CP.t = setTimeout(async () => {
+    const m = U.memoire(), prog = m.prog && m.prog[cle]; if (!prog) return; const j = JSON.stringify(prog);
+    try { const r = await a.schemaGarder({ id: (m.sync && m.sync[cle] && m.sync[cle].id) || null, nom: PRE + cle, schema: { pieces: [], usine: { v: 1, cle, prog } }, envoyer: false }), n = U.memoire(); noter(cle, { id: r.id, srv: r.maj_le, sale: JSON.stringify(n.prog && n.prog[cle]) !== j }); }
+    catch (e) { /* pas de réseau, ou compte plein : le programme reste sur cet appareil, il partira la prochaine fois */ }
+  }, vite ? 60 : 2500);
+}
+U.reprendreCompte = async () => {
+  const a = apiC(), cle = E.nomProg, tour = ++CP.n; if (!a || !E.scene || !cle) return "";
+  try {
+    const L = await a.schemasListe(), x = (L || []).find((y) => y.nom === PRE + cle), s = (U.memoire().sync || {})[cle] || {};
+    if (!x) { if ((U.memoire().prog || {})[cle]) pousser(cle, true); return "absent"; }
+    if (x.id === s.id && x.maj_le === s.srv) { if (s.sale) pousser(cle, true); return "pareil"; }   // le compte n'a pas bougé depuis cet appareil
+    const r = await a.schemaLire(x.id), u = r && r.schema && r.schema.usine; if (!u || !u.prog) return "vide";
+    if (tour !== CP.n || E.nomProg !== cle || E.essai || E.run || ($("#d-prog") && $("#d-prog").open)) return "occupé";   // l'étudiant est déjà au travail : rien ne change sous ses doigts
+    const neuf = SA.validerProg(u.prog), jn = JSON.stringify(neuf), meme = jn === JSON.stringify(PIECE.prog); noter(cle, { id: x.id, srv: r.maj_le || x.maj_le, sale: false }); if (meme) return "pareil";
+    const m = U.memoire(); m.prog = m.prog || {}; m.prog[cle] = neuf; U.memoriser(m); PIECE.prog = neuf; histo = histo.slice(0, pos + 1).concat(jn); pos = histo.length - 1; E.K.charger(PIECE.prog); vueProg();
+    U.dire(`Ton programme vient de ton compte (modifié le ${dateC(r.maj_le || x.maj_le)}). Dans « Programmer », Annuler ramène celui de cet appareil.`, "ok", 9000); return "repris";
+  } catch (e) { return "erreur"; }   // pas de réseau : on garde celui de l'appareil
+};
 U.garderProg = garder;
 U.poserProg = (P) => { PIECE.prog = SA.validerProg(P); const j = JSON.stringify(PIECE.prog); histo = histo.slice(0, pos + 1).concat(j); pos = histo.length - 1; garder(); E.K.charger(PIECE.prog); if (E.run) { E.K.demarrer(); } vueProg(); };
 function transferer() { const j = JSON.stringify(PIECE.prog); garder(); if (j === avantProg) return; avantProg = j; E.K.charger(PIECE.prog); if (E.run) { if (U.erreurs().length || U.vide()) { E.run = false; E.K.arreter(); U.pret(true); } else { E.K.demarrer(); U.dire("Nouveau programme dans l'automate : il repart de zéro.", "ok"); } } barre(); panneauES(); if (E.ong === "prog") vueProg(); if (U.progChange) U.progChange(); }

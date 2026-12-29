@@ -1670,5 +1670,6 @@ Demande : « Continue d'améliorer et de tester !!! ».
 - **Sur iPad**, la ligne entière tient maintenant dans l'image (le départ de droite était coupé). Contrôlé avec le moteur de Safari, aux tailles d'un iPad et d'un iPhone : aucune erreur.
 - **Colis tombés** : ils s'empilent au lieu d'être éjectés, et sont ramassés au bout de 15 s. Trouvé avec 900 lignes construites au hasard.
 - Deux heures de tri sans arrêt : pas un colis perdu, la cadence ne bouge pas.
+- **Le programme suit l'étudiant** : connecté au site, son programme de chaque scène est gardé sur son compte et se retrouve sur un autre appareil. Sans rien changer à la base. Pas encore fait : montrer ces programmes au professeur.
+- Le vert du bouton Départ et l'orange des points de niveau sont plus foncés, pour mieux se lire.
 - Détail : fin de `entrainements/usine/LISEZMOI.md`. Contrôle : `node outils/essais/usine.js` (145 contrôles).
-

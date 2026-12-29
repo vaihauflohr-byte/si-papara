@@ -3,7 +3,7 @@
    Même disposition que Schéma simu et que le modèle multiphysique : barre d'outils, la machine, le panneau à droite.
    Le style de l'éditeur de programme vient de programme.css (fabriqué par outils/usine/css_programme.py).
    ===================================================================== */
-:root { --sc-feuille: #fcfdfe; --sc-ombre: 0 6px 22px rgba(15, 25, 40, .18); --us-oui: #1c8a4a; --us-non: #8b97a3; --us-fond: rgba(255, 255, 255, .93); --us-orange: #c25a00; }
+:root { --sc-feuille: #fcfdfe; --sc-ombre: 0 6px 22px rgba(15, 25, 40, .18); --us-oui: #1c8a4a; --us-non: #8b97a3; --us-fond: rgba(255, 255, 255, .93); --us-orange: #b85500; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sc-feuille: #0f161d; --sc-ombre: 0 6px 22px rgba(0, 0, 0, .5); --us-oui: #3fcf83; --us-non: #6b7986; --us-fond: rgba(20, 28, 36, .93); --us-orange: #ffa45c; } }
 :root[data-theme="dark"] { --sc-feuille: #0f161d; --sc-ombre: 0 6px 22px rgba(0, 0, 0, .5); --us-oui: #3fcf83; --us-non: #6b7986; --us-fond: rgba(20, 28, 36, .93); --us-orange: #ffa45c; }
 
