@@ -45,8 +45,15 @@ function poser(s, v, p, o) {
   U.ouvrir({ scene: s, v, flux: s.fluxPannes, graine: E.panne.graine || 5 }); U.clic = clic; $("#us-etq").classList.add("actif"); garder(); U.onglet("mission"); U.barre();
 }
 U.nouvellePanne = (id) => { const s = U.scene(id || "tri"), v = U.commande(U.qui()), T = cache.lire(), vues = T[s.id + ":vues"] || [], L = liste(s, v); let R = L.filter((p) => !vues.includes(p.n + p.k)); if (!R.length) { R = L; cache.ranger({ [s.id + ":vues"]: [] }); } poser(s, v, R[Math.floor(Math.random() * R.length)], { graine: [5, 9, 13][Math.floor(Math.random() * 3)] }); };
-U.reprendrePanne = () => { const c = decoder(cache.lire().cours || ""); if (!c) return false; const s = U.scene(c.s); if (!s || !s.pannes) return false; const v = Object.assign(U.commande(U.qui()), c.c ? { cote: c.c, autre: c.c === "grand" ? "petit" : "grand" } : {}); poser(s, v, c.p, { ess: c.e, ind: c.i, graine: c.g, debut: c.d, prof: c.t }); return true; };
-const garder = () => { const P = E.panne; cache.ranger({ cours: P && !P.fini ? coder({ s: P.s.id, c: E.v.cote, p: P.p, e: P.ess, i: P.ind, g: P.graine, d: P.debut, t: P.prof || null }) : null }); };
+// Une panne en cours PAR machine (clé « cours:<scène> ») : changer de machine ne fait pas oublier une panne commencée, ni ses réparations ratées.
+// L'ancienne clé « cours » (une seule panne, avant le 29 décembre) est encore lue pour sa machine.
+const cleC = (id) => "cours:" + id;
+function enCours(id) {
+  const T = cache.lire(); if (id) { const c = decoder(T[cleC(id)] || ""); if (c && c.s === id) return c; const a = decoder(T.cours || ""); return a && a.s === id ? a : null; }
+  let b = null; for (const s of U.SCENES) { const c = s.pannes ? enCours(s.id) : null; if (c && (!b || (c.d || 0) > (b.d || 0))) b = c; } return b;   // sans machine : la plus récente
+}
+U.reprendrePanne = (id) => { const c = enCours(id); if (!c) return false; const s = U.scene(c.s); if (!s || !s.pannes) return false; const v = Object.assign(U.commande(U.qui()), c.c ? { cote: c.c, autre: c.c === "grand" ? "petit" : "grand" } : {}); poser(s, v, c.p, { ess: c.e, ind: c.i, graine: c.g, debut: c.d, prof: c.t }); return true; };
+const garder = () => { const P = E.panne; if (!P) return; const o = { [cleC(P.s.id)]: P.fini ? null : coder({ s: P.s.id, c: E.v.cote, p: P.p, e: P.ess, i: P.ind, g: P.graine, d: P.debut, t: P.prof || null }) }, a = decoder(cache.lire().cours || ""); if (a && a.s === P.s.id) o.cours = null; cache.ranger(o); };
 const quitter = U.quitterMode; U.quitterMode = () => { if (quitter) quitter(); E.pilote = null; E.panne = null; U.clic = null; $("#us-etq").classList.remove("actif"); };
 
 /* ---------- le panneau ---------- */
@@ -77,9 +84,9 @@ U.o_reparer = () => {
   U.vuePanne(); $("#us-mission").scrollTop = 0;
 };
 U.o_aidepanne = () => { E.panne.ind = 1; garder(); U.vuePanne(); };
-const avecPannes = () => U.SCENES.filter((s) => s.pannes && s.pilote && s.pannes.grand), enCours = () => decoder(cache.lire().cours || "");
+const avecPannes = () => U.SCENES.filter((s) => s.pannes && s.pilote && s.pannes.grand);
 U.o_autrepanne = () => U.nouvellePanne(E.panne ? E.panne.s.id : "tri");
-U.o_pannes = (b) => { const id = b && b.dataset && b.dataset.sc, c = enCours(); U.fermer(); if (location.hash) history.replaceState(null, "", location.pathname); if (!((!id || (c && c.s === id)) && U.reprendrePanne())) U.nouvellePanne(avecPannes().some((s) => s.id === id) ? id : "tri"); };
+U.o_pannes = (b) => { const x = b && b.dataset && b.dataset.sc, id = avecPannes().some((s) => s.id === x) ? x : ""; U.fermer(); if (location.hash) history.replaceState(null, "", location.pathname); if (!U.reprendrePanne(id || undefined)) U.nouvellePanne(id || "tri"); };
 async function envoyer(P) {
   const b = E.K.m.par[P.p.n], dire = (t) => { P.envoi = t; U.vuePanne(); }; if (U.apercu()) return dire("Aperçu professeur : rien n'est envoyé."); if (!U.session() || !SIP.ecrire) return dire("Tu n'es pas connecté : ta note reste sur cet appareil.");
   const quoi = `${P.p.n} : ${nomK(b, P.p.k).toLowerCase()}`, details = [{ q: `L'opérateur : « ${P.prof && P.prof.t ? P.prof.t : f(P.s.symptomes[P.p.y], E.v)} »`, rep: quoi, attendu: quoi, ok: true, essais: P.ess, indice: !!P.ind, mauvaises: P.ess }];
@@ -92,7 +99,7 @@ let vuP = "";
 U.vuePilote = (tout) => { const K = E.K, z = $("#us-prog-t"); if (!E.scene || !K.api || !K.api.etape) return; const e = K.api.etape(), c = `${e}|${K.api.memo()}|${K.marche}`; if (!tout && c === vuP) return; vuP = c; const L = E.scene.etapes(E.v); z.innerHTML = `<p class="es-m">Le programme du constructeur est protégé, et il est juste. Son afficheur dit à quelle étape il en est.</p><ol class="pi-l" start="0">${L.map((t, i) => `<li class="${K.marche && i === e ? "ici" : ""}"${K.marche && i === e ? ' aria-current="step"' : ""}><span>${i}</span><p>${t}</p></li>`).join("")}</ol><p class="pi-m${K.marche && K.api.memo() ? " on" : ""}"><i></i>${E.scene.memo(E.v)}</p>${K.marche ? "" : `<p class="mi-note">L'automate est à l'arrêt : touche « Lancer ».</p>`}`; };
 
 /* ---------- cacher une panne pour la classe (professeur) ---------- */
-U.autresModes = () => { const c = enCours(), n = cache.lire().n || 0, v = U.commande(U.qui()); return `<h3>Pannes à trouver</h3><p>La machine marchait, elle ne marche plus. Le programme est juste : cherche ce qui a lâché.${n ? ` <b>${n} panne${n > 1 ? "s" : ""} trouvée${n > 1 ? "s" : ""}.</b>` : ""}</p><div class="fe-l">${avecPannes().map((s) => `<button type="button" class="fe-m" data-o="pannes" data-sc="${s.id}"><span class="no">?</span><span><b>${c && c.s === s.id ? "Reprendre la panne en cours" : "Chercher une panne"}</b><small>${esc(s.court)} · ${liste(s, v).length} pannes possibles, tirées au sort</small></span><span></span></button>`).join("")}${U.estProf() ? `<button type="button" class="fe-m" data-o="cacher"><span class="no">+</span><span><b>Cacher une panne pour la classe (professeur)</b><small>Un lien et un code à scanner : la même panne pour tous</small></span><span></span></button>` : ""}</div>`; };
+U.autresModes = () => { const n = cache.lire().n || 0, v = U.commande(U.qui()); return `<h3>Pannes à trouver</h3><p>La machine marchait, elle ne marche plus. Le programme est juste : cherche ce qui a lâché.${n ? ` <b>${n} panne${n > 1 ? "s" : ""} trouvée${n > 1 ? "s" : ""}.</b>` : ""}</p><div class="fe-l">${avecPannes().map((s) => `<button type="button" class="fe-m" data-o="pannes" data-sc="${s.id}"><span class="no">?</span><span><b>${enCours(s.id) ? "Reprendre la panne en cours" : "Chercher une panne"}</b><small>${esc(s.court)} · ${liste(s, v).length} pannes possibles, tirées au sort</small></span><span></span></button>`).join("")}${U.estProf() ? `<button type="button" class="fe-m" data-o="cacher"><span class="no">+</span><span><b>Cacher une panne pour la classe (professeur)</b><small>Un lien et un code à scanner : la même panne pour tous</small></span><span></span></button>` : ""}</div>`; };
 U.estProf = () => U.apercu() || U.qui() === "prof";
 U.o_cacher = () => {
   let s = U.scene("tri"), v = U.commande("prof"), n = "B2", k = "fil", t = ""; const d = U.fenetre("Cacher une panne pour la classe", `<p>Choisis la panne. Chaque étudiant ouvre le lien et trouve la même. Sa note arrive dans ton espace, onglet « Schéma simu », sous « Usine 3D ».</p><div class="pa-f">${avecPannes().length > 1 ? `<label>La machine<select id="ca-s">${avecPannes().map((x) => `<option value="${x.id}">${esc(x.titre)}</option>`).join("")}</select></label>` : ""}<label id="ca-cl">Le poussoir envoie<select id="ca-c"><option value="grand">les grands colis (bateau)</option><option value="petit">les petits colis (avion)</option></select></label><label>La panne<select id="ca-p"></select></label><label>Ce que dit l'opérateur (facultatif)<input id="ca-t" type="text" maxlength="160" autocomplete="off"></label></div><div id="ca-r"></div>`);
@@ -103,11 +110,11 @@ U.o_cacher = () => {
   $("#ca-c").value = v.cote; $("#ca-c").onchange = (e) => { v = Object.assign({}, v, { cote: e.target.value, autre: e.target.value === "grand" ? "petit" : "grand" }); maj(); }; $("#ca-p").onchange = (e) => { [n, k] = e.target.value.split(" "); maj(); }; $("#ca-t").onchange = (e) => { t = e.target.value.trim(); maj(); }; maj();
 };
 const avantLien = U.ouvrirLien; U.ouvrirLien = (k, x, h) => {
-  if (k === "pannes") { const c = enCours(), id = avecPannes().some((s) => s.id === x) ? x : ""; if (!((!id || (c && c.s === id)) && U.reprendrePanne())) U.nouvellePanne(id || "tri"); return true; }
+  if (k === "pannes") { const id = avecPannes().some((s) => s.id === x) ? x : ""; if (!U.reprendrePanne(id || undefined)) U.nouvellePanne(id || "tri"); return true; }
   if (k === "panne") {
     const c = decoder(x), s = c && U.scene(c.s); if (!s || !s.pannes || !c.p || !/^(grand|petit)$/.test(c.c)) { setTimeout(() => U.dire("Ce lien de panne est abîmé. Demande-le de nouveau à ton professeur.", "ko", 9000), 400); return false; }
     const v = Object.assign(U.commande(U.qui()), { cote: c.c, autre: c.c === "grand" ? "petit" : "grand" }), p = liste(s, v).find((q) => q.n === c.p.n && q.k === c.p.k); if (!p) { setTimeout(() => U.dire("Cette panne n'existe plus. Demande un nouveau lien à ton professeur.", "ko", 9000), 400); return false; }
-    const id = U.hacher(x).toString(36), avant = decoder(cache.lire().cours || ""); if (avant && avant.t && avant.t.id === id && U.reprendrePanne()) return true; poser(s, v, p, { graine: 5, prof: { id, t: String(c.t || "").slice(0, 160) } }); return true;
+    const id = U.hacher(x).toString(36), avant = enCours(s.id); if (avant && avant.t && avant.t.id === id && U.reprendrePanne(s.id)) return true; poser(s, v, p, { graine: 5, prof: { id, t: String(c.t || "").slice(0, 160) } }); return true;
   }
   return avantLien ? avantLien(k, x, h) : false;
 };
