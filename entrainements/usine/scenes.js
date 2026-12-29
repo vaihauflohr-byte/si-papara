@@ -436,7 +436,7 @@ U.SCENES = [{
   ]
 }];
 // Un fichier plus ancien à côté (réseau lent, copie gardée par le navigateur) : sans la trémie dans le catalogue ou dans les dessins, la scène attend.
-if (!U.PIECES.doseur || (U.DESSINS && !U.DESSINS.doseur)) U.SCENES = U.SCENES.filter((s) => s.id !== "rem");
+if (!(U.PIECES && U.PIECES.doseur) || (U.DESSINS && !U.DESSINS.doseur)) U.SCENES = U.SCENES.filter((s) => s.id !== "rem");
 function maj(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 U.maj = maj; U.QUAI = QUAI;
 U.scene = (id) => U.SCENES.find((s) => s.id === id) || null;

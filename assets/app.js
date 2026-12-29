@@ -425,7 +425,7 @@
   function tuileUsine(hist) {
     const n = new Set((hist || []).filter((h) => h.type === "externe" && /^usine-/.test(h.module || "")).map((h) => h.module)).size;
     return `<a class="image large" href="entrainements/usine.html"><span class="image-d">${SIP.decor ? SIP.decor.scene("usine") : ""}</span><span class="image-t"><b>Usine 3D</b>
-        <span class="discret">Des tapis, des capteurs, un poussoir, des colis : écris le programme de l'automate et regarde la machine obéir.</span>
+        <span class="discret">Trois machines : un tri de colis, une jonction, une trémie. Écris le programme de l'automate, regarde la machine obéir, puis cherche ses pannes.</span>
         <span class="suite${n ? " vu" : ""}">${n ? `${n} réussite${n > 1 ? "s" : ""} : continuer` : "Entrer dans l'usine"}</span></span></a>`;
   }
   const defisSchemas = (s, hist) => Object.keys(simuReussis(s, hist, "defi")).length;
