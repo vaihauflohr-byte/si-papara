@@ -24,6 +24,9 @@ HASARD = """(r) => { const B = [...document.querySelectorAll('#sc-panneau button
   const p = (t) => b.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1 })); p('pointerdown'); setTimeout(() => p('pointerup'), 300); }"""
 
 
+CADRE = """(() => { const v = SchemasMachine3D._test.vie, cam = v.cam, mo = v.mo, b = mo.cadre || mo.boite, m = mo.marge || [0.1, 0.05]; let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+  for (let k = 0; k < 8; k++) { const p = cam.ecran([b[k & 1], b[2 + ((k >> 1) & 1)], b[4 + ((k >> 2) & 1)]]); if (!p) return 0; x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  if (x0 < m[0] - 0.01 || x1 > 1 - m[0] + 0.01 || y0 < m[1] - 0.01 || y1 > 1 - m[1] + 0.01) return 999; return Math.round(100 * Math.max((x1 - x0) / (1 - 2 * m[0]), (y1 - y0) / (1 - 2 * m[1]))); })()"""
 async def main():
     A = [a for a in sys.argv[1:] if a != "captures"]; ko = 0; commun.servir()
     async with async_playwright() as pw:
@@ -33,6 +36,8 @@ async def main():
             await g.goto(commun.URL + "entrainements/schemas.html#exemple=" + ex); await g.wait_for_timeout(1200); await g.click("#sc-simuler")
             await g.wait_for_function("window.SchemasMachine3D && SchemasMachine3D._test.vie", timeout=20000); await g.wait_for_timeout(700); await g.click('[data-ma="grand"]'); await g.wait_for_timeout(900)
             n = await g.evaluate("SchemasMachine3D._test.vie.S.Z.length"); muettes = []
+            cadre = await g.evaluate(CADRE)   # la machine doit remplir son cadre sans en sortir (28 décembre : un cadrage jamais appliqué la laissait toute petite)
+            if not (85 <= cadre <= 101): E.append(f"cadrage : la machine remplit {cadre} % de son cadre")
             for k in range(n):
                 x, y, quoi = await g.evaluate(ZONE, k); a = await g.evaluate(ETAT); await g.mouse.move(x, y); await g.mouse.down(); await g.wait_for_timeout(150); m = await g.evaluate(ETAT); await g.mouse.up(); await g.wait_for_timeout(500)
                 if a == m == await g.evaluate(ETAT): muettes.append(quoi)

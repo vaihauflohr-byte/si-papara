@@ -97,7 +97,9 @@ function placer() {
    L'ŒIL ET LA MAIN : tourner, glisser, zoomer, toucher
    ===================================================================== */
 // toute la ligne dans l'image, entre la barre d'état et les boutons du bas
-const cadreDe = (az, el) => { const w = E.V.cv.clientWidth, h = Math.max(1, E.V.cv.clientHeight), bas = Math.min(0.2, 70 / h), r = E.cam.voirTout(U.boitesDe(E.K.m.Q), az, el, w / h, 0.03, 0.03 + bas / 2); r.c = r.c.slice(); r.c[1] = Math.max(0, r.c[1] - bas * 0.5 * Math.tan(E.cam.angleV(w / h) / 2) * r.d * Math.cos(el)); r.d = Math.max(4, r.d); return r; };
+const cadreDe = (az, el) => { const w = E.V.cv.clientWidth, h = Math.max(1, E.V.cv.clientHeight), bas = Math.min(0.2, 70 / h);
+  if (!E.cam.voirTout || !U.boitesDe) { const b = E.H.boite, l = Math.hypot(b[1] - b[0], b[3] - b[2]), f = E.cam.angleV(w / h), g = Math.min(f, 2 * Math.atan(Math.tan(f / 2) * (w / h))); return { c: [(b[0] + b[1]) / 2, 0.45, (b[2] + b[3]) / 2], d: Math.max(4, ((l / 2 + 0.5) / Math.sin(g / 2)) * 0.8), az, el }; }   // image3d.js ou formes.js pas encore à jour sur cet appareil : le cadrage d'avant
+  const r = E.cam.voirTout(U.boitesDe(E.K.m.Q), az, el, w / h, 0.03, 0.06, 0.03 + bas); r.d = Math.max(4, r.d); return r; };   // en haut : les pancartes ; en bas : les boutons
 function cadrer(vite) { const o = E.oeil || { az: 0.42, el: 0.56 }; E.cam.aller(cadreDe(o.az, o.el), vite || calme); E.libre = false; E.sale = true; }   // E.libre : l'étudiant a tourné la vue lui-même
 U.cadrer = cadrer;
 function oeil(k) {

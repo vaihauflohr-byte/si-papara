@@ -1672,4 +1672,6 @@ Demande : « Continue d'améliorer et de tester !!! ».
 - Deux heures de tri sans arrêt : pas un colis perdu, la cadence ne bouge pas.
 - **Le programme suit l'étudiant** : connecté au site, son programme de chaque scène est gardé sur son compte et se retrouve sur un autre appareil. Sans rien changer à la base. Pas encore fait : montrer ces programmes au professeur.
 - Le vert du bouton Départ et l'orange des points de niveau sont plus foncés, pour mieux se lire.
+- Sur un très grand écran (1920 × 1000), le départ de la jonction dépassait un peu à droite : le cadrage se vérifie maintenant lui-même, sur douze tailles d'écran. Le contrôle des machines 3D de Schéma simu regarde aussi leur cadrage.
+- Juste après une mise en ligne, un appareil peut garder dix minutes un ancien fichier à côté d'un nouveau : les pages le supportent.
 - Détail : fin de `entrainements/usine/LISEZMOI.md`. Contrôle : `node outils/essais/usine.js` (145 contrôles).

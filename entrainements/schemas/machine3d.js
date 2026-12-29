@@ -436,7 +436,8 @@
   /* ---------- l'œil ---------- */
   function oeil(quoi, vite) {
     if (!vie) return; const { mo, S, cam } = vie, m = mo.marge || [0.1, 0.05]; if (quoi === "plus" || quoi === "moins") { cam.zoomer(quoi === "plus" ? 0.8 : 1.25); vie.touche = true; S.sale = true; return; } if (!cv.clientWidth) return;
-    const [az, e] = quoi === "face" ? [0, 0.12] : quoi === "haut" ? [0, 1.5] : [mo.az, mo.el], r = cam.voirTout(mo.cadre || mo.boite, az, e, cv.clientWidth / Math.max(1, cv.clientHeight), m[0], m[1]); vie.touche = quoi !== "3d"; cam.aller({ c: r.c, d: r.d, az, el: e }, vite || calme); S.sale = true;
+    // si image3d.js n'est pas encore à jour sur cet appareil (voirTout manque) : un cadrage simple
+    const [az, e] = quoi === "face" ? [0, 0.12] : quoi === "haut" ? [0, 1.5] : [mo.az, mo.el], bt = mo.cadre || mo.boite, r = cam.voirTout ? cam.voirTout(bt, az, e, cv.clientWidth / Math.max(1, cv.clientHeight), m[0], m[1]) : { c: [(bt[0] + bt[1]) / 2, (bt[2] + bt[3]) / 2, (bt[4] + bt[5]) / 2], d: Math.hypot(bt[1] - bt[0], bt[3] - bt[2], bt[5] - bt[4]) * 1.25 }; vie.touche = quoi !== "3d"; cam.aller({ c: r.c, d: r.d, az, el: e }, vite || calme); S.sale = true;
   }
 
   /* ---------- les gestes ---------- */

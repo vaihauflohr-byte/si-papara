@@ -255,11 +255,21 @@ class Camera {
   // aller en douceur vers une autre vue
   aller(v, vite) { const L = { c: (v.c || this.c).slice(), d: v.d || this.d, az: v.az == null ? this.az : v.az, el: v.el == null ? this.el : v.el }; while (L.az - this.az > PI) this.az += 2 * PI; while (this.az - L.az > PI) this.az -= 2 * PI; if (vite) { Object.assign(this, L); this.but = null; } else this.but = L; }
   avancer(dt) { const b = this.but; if (!b) return false; const k = 1 - Math.exp(-dt * 7); let e = 0; for (const q of ["d", "az", "el"]) { const x = (b[q] - this[q]) * k; this[q] += x; e += Math.abs(x); } for (let i = 0; i < 3; i++) { const x = (b.c[i] - this.c[i]) * k; this.c[i] += x; e += Math.abs(x); } if (e < 0.0008) { Object.assign(this, { d: b.d, az: b.az, el: b.el, c: b.c.slice() }); this.but = null; } return true; }
-  // d'où voir en entier une boîte [x0, x1, y0, y1, z0, z1], ou plusieurs, sous l'angle (az, el), en laissant autour une part de l'image (mx, my) : { c, d, az, el }
-  voirTout(b, az, el, asp, mx, my) {
-    asp = Math.max(0.3, asp || 1.5); const B = typeof b[0] === "number" ? [b] : b, u = (k) => (Math.min(...B.map((x) => x[k])) + Math.max(...B.map((x) => x[k + 1]))) / 2, q = new Camera({ min: 0.2, max: 80, bord: 60 }), c = [u(0), u(2), u(4)], C = []; for (const x of B) for (let k = 0; k < 8; k++) C.push([x[k & 1], x[2 + ((k >> 1) & 1)], x[4 + ((k >> 2) & 1)]]); Object.assign(q, { c: c.slice(), az, el, angle: this.angle }); let a = 0.4, z = 60, m = [0, 0];
-    const tient = (d) => { q.d = d; q.c = c.slice(); q.matrice(asp); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const s of C) { const p = q.ecran(s); if (!p) return false; x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } m = [(x0 + x1) / 2 - 0.5, (y0 + y1) / 2 - 0.5]; return x1 - x0 < 1 - 2 * mx && y1 - y0 < 1 - 2 * my; };
-    for (let k = 0; k < 22; k++) { const d = (a + z) / 2; if (tient(d)) z = d; else a = d; } tient(z); q.glisser(-m[0] * asp, 0); return { c: [q.c[0], Math.max(0, c[1] - m[1] * 2 * Math.tan(q.angleV(asp) / 2) * z * Math.cos(el)), q.c[2]], d: z, az, el };
+  // d'où voir en entier une boîte [x0, x1, y0, y1, z0, z1], ou plusieurs, sous l'angle (az, el), en laissant libre une part de l'image
+  // sur les côtés (mx), en haut (my) et en bas (mbas) : { c, d, az, el }. Le calcul se reprend plusieurs fois : recentrer change un peu les tailles.
+  voirTout(b, az, el, asp, mx, my, mbas) {
+    asp = Math.max(0.3, asp || 1.5); if (mbas == null) mbas = my; const B = typeof b[0] === "number" ? [b] : b, u = (k) => (Math.min(...B.map((x) => x[k])) + Math.max(...B.map((x) => x[k + 1]))) / 2, q = new Camera({ min: 0.2, max: 80, bord: 60 }), C = [];
+    for (const x of B) for (let k = 0; k < 8; k++) C.push([x[k & 1], x[2 + ((k >> 1) & 1)], x[4 + ((k >> 2) & 1)]]);
+    let c = [u(0), u(2), u(4)], z = 60, E = null; Object.assign(q, { az, el, angle: this.angle });
+    const voir = (d) => { q.d = d; q.c = c.slice(); q.matrice(asp); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const s of C) { const p = q.ecran(s); if (!p) return (E = null); x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } return (E = [x0, x1, y0, y1]); };
+    const tient = (d) => { const e = voir(d); return !!e && e[1] - e[0] < 1 - 2 * mx && e[3] - e[2] < 1 - my - mbas; }, dedans = (e) => !!e && e[0] >= mx - 1e-4 && e[1] <= 1 - mx + 1e-4 && e[2] >= my - 1e-4 && e[3] <= 1 - mbas + 1e-4;
+    for (let tour = 0; tour < 5; tour++) {
+      let a = 0.4; z = 60; for (let k = 0; k < 22; k++) { const d = (a + z) / 2; if (tient(d)) z = d; else a = d; } if (!voir(z)) break;
+      const dx = (E[0] + E[1]) / 2 - 0.5, dy = (E[2] + E[3]) / 2 - (my + 1 - mbas) / 2, H = 2 * Math.tan(q.angleV(asp) / 2) * z;
+      if (el < 0.9) { q.glisser(-dx * asp, 0); c = [q.c[0], Math.max(0, Math.min(3, c[1] - (dy * H) / Math.cos(el))), q.c[2]]; } else { q.glisser(-dx * asp, -dy); c = [q.c[0], c[1], q.c[2]]; }
+    }
+    for (let k = 0; k < 40 && !dedans(voir(z)); k++) z *= 1.03;   // le calcul est approché : on recule jusqu'à ce que tout soit vraiment dans l'image
+    return { c, d: z, az, el };
   }
   // où un point tombe sur l'image (0 à 1), null s'il est derrière
   ecran(p) { const m = this.VP; if (!m) return null; const w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; if (w <= 0.05) return null; return [(m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w / 2 + 0.5, 0.5 - (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w / 2, w]; }
