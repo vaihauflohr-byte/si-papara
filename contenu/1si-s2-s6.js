@@ -694,8 +694,9 @@
         const s = r.pick(SYSTEMES), toutes = s.classes.flatMap(([, ps]) => ps).concat([s.ressort]), n = r.pick(toutes);
         const cl = s.classes.find(([, ps]) => ps.includes(n)), aucune = "Aucune";
         const bon = cl ? `Classe ${cl[0]}` : aucune, choix = s.classes.map(([c]) => `Classe ${c}`).concat([aucune]);
-        return qcm(`Dans ${s.nom}, à quelle classe d'équivalence appartient la pièce <b>${n}</b> ?`, [bon, ...choix.filter((c) => c !== bon)],
-          `${s.classes.map(([c, ps]) => `${c} = {${ps.join(" ; ")}}`).join(", ")} ; la pièce ${s.ressort} est un ressort (déformable) : aucune classe.`); } },
+        // les classes s'appellent A, B, C… : les choix restent dans l'ordre (« fixe »), la bonne réponse change de place avec la pièce tirée
+        return Object.assign(qcm(`Dans ${s.nom}, à quelle classe d'équivalence appartient la pièce <b>${n}</b> ?`, choix,
+          `${s.classes.map(([c, ps]) => `${c} = {${ps.join(" ; ")}}`).join(", ")} ; la pièce ${s.ressort} est un ressort (déformable) : aucune classe.`), { bonne: choix.indexOf(bon), fixe: true }); } },
       { fiche: L.sch, gen: (r) => {
         const s = r.pick(SYSTEMES), [c1, c2, k, why] = r.pick(s.liaisons), l = liaison(k), f = autresL(r, l, 3);
         return qcm(`Dans le graphe des liaisons de ${s.nom}, quelle liaison relie les classes <b>${c1}</b> et <b>${c2}</b> ?`, [l.nom, ...f.map((m) => m.nom)], `${l.nom} : ${why}.`); } }

@@ -133,7 +133,7 @@
           return { type: "texte", enonce: `Écris en notation décimale pointée l'adresse IPv4 : <b>${a.map((o) => bin(o, 8)).join(" ")}</b>`, reponses: [ip(a)],
             explication: `Chaque octet se convertit séparément : ${a.map((o) => `${bin(o, 8)} = ${o}`).join(" ; ")} → <b>${ip(a)}</b>.` }; } },
       { fiche: F1.ip, gen: (r) => { const cl = r.int(0, 3), o = [r.int(1, 126), r.int(128, 191), r.int(192, 223), r.int(224, 239)][cl], a = [o, r.int(0, 255), r.int(0, 255), r.int(1, 254)];
-          return { type: "qcm", enonce: `À quelle classe appartient l'adresse <b>${ip(a)}</b> ?`, choix: ["Classe A", "Classe B", "Classe C", "Classe D"], bonne: cl,
+          return { type: "qcm", enonce: `À quelle classe appartient l'adresse <b>${ip(a)}</b> ?`, choix: ["Classe A", "Classe B", "Classe C", "Classe D"], bonne: cl, fixe: true,
             explication: `On regarde le 1<sup>er</sup> octet (${o}) : A = 1 à 126, B = 128 à 191, C = 192 à 223, D = 224 à 239 (multicast).` }; } },
       { fiche: F1.ip, gen: (r) => { const h = () => `${r.int(0, 255)}.${r.int(1, 254)}`;
           const priv = r.pick([`10.${r.int(0, 255)}.${h()}`, `172.${r.int(16, 31)}.${h()}`, `192.168.${h()}`]);
