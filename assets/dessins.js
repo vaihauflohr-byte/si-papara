@@ -466,23 +466,23 @@
     return svg(400, Math.max(H, yL + (o.L || []).length * 17 + 4), `${nom}. ${[o.m, o.d, o.D, o.e, o.De, o.Di, o.A, o.B, o.J1, o.J2].concat(o.L || []).filter(Boolean).join(". ")}.`, 450) + h + lignes(xL, yL, o.L) + `</svg>`; };
 
   /* ---------- Terminale, robot sumo : adhérence, statique, exigences (1er décembre) ---------- */
-  // Le robot sumo vu de côté : deux roues motrices à l'arrière (contact A), la bille folle à l'avant (contact B), la lame devant, le centre de gravité G.
+  // Le robot sumo vu de côté : deux roues motrices à l'arrière (contact M), la roue folle à l'avant (contact F), la lame devant, le centre de gravité G.
   // o.e (l'empattement, coté au-dessus), o.d (de l'axe des roues à G), o.xG (d / e, pour placer G ; 0,35 par défaut) ; o.P (le poids, en rouge) ;
-  // o.Nr, o.Nb (le sol sur les roues et sur la bille, en bleu, sous les contacts) ; o.T (le sol pousse les roues vers l'avant, en rouge) ;
-  // o.F et o.hc (l'adversaire pousse la lame, à la hauteur h_c) ; o.AB (les contacts nommés A et B) ;
-  // o.dyna (le robot pousse un dynamomètre fixé à un support : ce qu'il indique) ; o.balance (les roues sur une balance, la bille sur une cale : ce qu'indique la balance) ;
+  // o.Nr, o.Nb (le sol sur les roues et sur la roue folle, en bleu, sous les contacts) ; o.T (le sol pousse les roues vers l'avant, en rouge) ;
+  // o.F et o.hc (l'adversaire pousse la lame, à la hauteur h_c) ; o.AB (les contacts nommés M et F) ;
+  // o.dyna (le robot pousse un dynamomètre fixé à un support : ce qu'il indique) ; o.balance (les roues sur une balance, la roue folle sur une cale : ce qu'indique la balance) ;
   // o.a (l'accélération, flèche violette au-dessus ; o.aRecul : vers l'arrière, il freine) ; o.hG (la hauteur de G, cotée) ; o.trott (une trottinette : deux roues, le plateau, la potence) ; o.L (lignes).
   D.sumo = (o) => { const xA = 60, xB = 210, yS = 112, bal = !!o.balance, sol = bal ? 126 : yS, yG = 75,
       xG = +(xA + 150 * Math.min(0.6, Math.max(0.08, o.xG == null || isNaN(o.xG) ? 0.35 : +o.xG))).toFixed(1),
       hpx = Math.min(46, Math.max(18, (parseFloat(String(o.hc || "").replace(/[^\d,]/g, "").replace(",", ".")) || 24) * 1.25)), yF = +(yS - hpx).toFixed(1), xLame = +(226 + 16 * (yF - 60) / 46).toFixed(1),
       N = o.Nr || o.Nb, H = N ? 152 : bal ? 150 : o.T ? 130 : 124;
-    let h = svg(420, H, `${o.trott ? "Une trottinette vue de côté : la roue arrière motrice, la roue avant" : "Le robot sumo vu de côté : deux roues motrices à l'arrière, une bille folle à l'avant, la lame devant"}${o.dyna ? ", qui pousse un dynamomètre fixé à un support" : ""}${bal ? " ; les roues sont posées sur une balance, la bille sur une cale" : ""}. ${[o.e, o.d, o.hG, o.P, o.Nr, o.Nb, o.T, o.a, o.F, o.hc, o.dyna, o.balance].concat(o.L || []).filter(Boolean).join(". ")}.`, 470);
+    let h = svg(420, H, `${o.trott ? "Une trottinette vue de côté : la roue arrière motrice, la roue avant" : "Le robot sumo vu de côté : deux roues motrices à l'arrière, une roue folle à l'avant, la lame devant"}${o.dyna ? ", qui pousse un dynamomètre fixé à un support" : ""}${bal ? " ; les roues motrices sont posées sur une balance, la roue folle sur une cale" : ""}. ${[o.e, o.d, o.hG, o.P, o.Nr, o.Nb, o.T, o.a, o.F, o.hc, o.dyna, o.balance].concat(o.L || []).filter(Boolean).join(". ")}.`, 470);
     h += hachures(10, o.hc ? 320 : o.dyna ? 316 : 292, sol) + (bal ? bo(30, 112, 60, 14, { f: "var(--d-w, #fff)", r: 2 }) + t(60, 123, o.balance, { a: "middle", g: 1, t: 10, c: B }) + t(60, 146, "balance", { a: "middle", t: 9.5 }) + bo(198, 112, 24, 14, { f: GRIS, fo: 0.5, r: 1 }) + t(210, 146, "cale", { a: "middle", t: 9.5 }) : "");
     h += (o.trott ? bo(46, 87, 180, 7, { f: GRIS, fo: 0.85, r: 2 }) + l(216, 88, 202, 28, { w: 3 }) + l(190, 28, 214, 28, { w: 3 }) + rond(xB, 94, 18, { f: "var(--d-w, #fff)", w: 2.4 }) + rond(xB, 94, 3, { f: "currentColor" })
         : bo(36, 58, 190, 34, { f: GRIS, fo: 0.6 }) + che("M226 60 L242 106 H226 Z", { f: GRIS, fo: 0.9 }) + l(xB, 92, xB, 100, { w: 2 }) + rond(xB, 106, 6, { f: "var(--d-w, #fff)", w: 1.8 })) +
       rond(xA, 94, 18, { f: "var(--d-w, #fff)", w: 2.4 }) + rond(xA, 94, 3, { f: "currentColor" }) + rond(xG, yG, 5, { f: "var(--d-w, #fff)", w: 1.6 }) + l(xG - 5, yG, xG + 5, yG, { w: 1 }) + l(xG, yG - 5, xG, yG + 5, { w: 1 }) + t(xG - 8, yG - 6, "G", { a: "end", g: 1, t: 10.5 });
     if (o.bord) h += bo(256, yS - 5, 34, 5, { f: "var(--d-w, #fff)", r: 0, w: 1.2 }) + l(292, yS, 292, yS + 16, { w: 2 }) + t(273, yS - 10, "bordure", { a: "middle", t: 9.5 });
-    if (o.AB) h += t(xA - 14, yS - 3, "A", { a: "end", g: 1, t: 10.5 }) + t(xB - 12, yS - 3, "B", { a: "end", g: 1, t: 10.5 });
+    if (o.AB) h += t(xA - 21, yS - 3, "M", { a: "end", g: 1, t: 10.5 }) + t(xB - 12, yS - 3, "F", { a: "end", g: 1, t: 10.5 });
     if (o.e) h += l(xA, 26, xA, 76, { w: 1, d: "3 3", o: 0.6 }) + l(xB, 26, xB, 99, { w: 1, d: "3 3", o: 0.6 }) + cote(xA, 30, xB, 30) + t((xA + xB) / 2, 24, o.e, { a: "middle", g: 1 });
     if (o.d) h += l(xA, 44, xA, 76, { w: 1, d: "3 3", o: 0.6 }) + l(xG, 44, xG, yG - 6, { w: 1, d: "3 3", o: 0.6 }) + cote(xA, 48, xG, 48) + (xG - xA < 64 ? t(xG + 6, 53, o.d, { g: 1 }) : t((xA + xG) / 2, 42, o.d, { a: "middle", g: 1 }));
     if (o.P) h += fl(xG, yG + 6, xG, 110, { c: R, w: 3, k: 10 }) + t(xG + 7, 106, o.P, { g: 1, c: rq(o.P, R) });
