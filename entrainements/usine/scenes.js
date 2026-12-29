@@ -1,5 +1,5 @@
 /* =====================================================================
-   SI Papara — Usine 3D : les scènes et leurs missions (27 décembre 2026)
+   SI Papara — Usine 3D : les scènes et leurs missions (27 et 28 décembre 2026)
    Une SCÈNE : { id, titre, court, dit, ligne(v), vue: l'œil au départ, missions: [...] }   v : la commande de l'étudiant (elle change de l'un à l'autre)
    Une MISSION : { id, titre, niveau, demande(v), rappel, indice(v), flux(v) : l'arrivée des colis, etapes(v) : ce que « Vérifier » contrôle,
      essai(T, v) : le contrôle lui-même, écrit comme une recette (un générateur : chaque « yield » laisse passer un pas de la machine) }
@@ -68,6 +68,38 @@ function surveiller(T, o) {
 }
 function* passer(T, n, max, quoi) { let k = 0; const r = T.surEvenement((d) => { if (d.quoi === "parti") k++; }); let t = T.m.t, k0 = 0; while (k < n) { if (k > k0) { k0 = k; t = T.m.t; } if (T.m.t - t > max) T.rate(quoi || "Plus aucun colis n'arrive au bout : la machine attend quelque chose qui ne vient pas."); yield; } T.lever(r); }
 
+/* =====================================================================
+   DEUX LIGNES, UN SEUL TAPIS — une usine de jus de fruits de Moorea : deux lignes de cartons se rejoignent avant le quai.
+   La ligne A arrive tout droit, la ligne B par le côté ; la jonction ne prend qu'un colis à la fois.
+   ===================================================================== */
+const KF = ["KM1", "KM2", "KM3"], NF = { KM1: "le tapis de la ligne A (KM1)", KM2: "le tapis de la ligne B (KM2)", KM3: "le tapis commun (KM3)" };
+const tousF = (T) => KF.every((k) => T.s(k)), aucunF = (T) => KF.every((k) => !T.s(k)), sec = (x) => x.toFixed(1).replace(".", ",") + " s";
+const ditF = (T, v, un, des, tous) => { const L = KF.filter((k) => T.s(k) === v); return L.length === 3 ? tous : L.length === 1 ? `${NF[L[0]]} ${un}` : `${L[0]} et ${L[1]} ${des}`; };
+const encoreF = (T) => ditF(T, true, "tourne encore", "tournent encore", "les trois tapis tournent encore"), manqueF = (T) => ditF(T, false, "ne tourne pas", "ne tournent pas", "aucun tapis ne tourne");
+function* reposF(T) { yield* T.dors(0.2); yield* T.garde(1, () => aucunF(T), () => `Personne n'a appuyé sur S1, et pourtant ${ditF(T, true, "tourne", "tournent", "les trois tapis tournent")}.`); }
+function* departF(T, v) { yield* T.appuie("S1"); yield* T.attends(() => tousF(T), v.T + 1.5, () => `On a appuyé sur S1, mais ${v.T + 1} s plus tard ${manqueF(T)}.`); }
+function* urgenceF(T, v) {
+  T.m.bouton("AU", 1); yield* T.dors(0.25); if (!aucunF(T)) T.rate(`L'arrêt d'urgence est enfoncé, mais ${encoreF(T)}. Il arrête tout d'un coup, sans délai. Rappelle-toi : AU vaut 0 quand il est enfoncé.`);
+  yield* T.dors(0.8); T.m.bouton("AU", 0); yield* T.garde(v.T + 1.5, () => aucunF(T), () => `On a déverrouillé l'arrêt d'urgence, et ${ditF(T, true, "repart tout seul", "repartent tout seuls", "les trois tapis repartent tout seuls")}. C'est interdit : après un arrêt d'urgence, rien ne repart sans un nouvel appui sur S1.${T.s("KM3") && !T.s("KM1") && !T.s("KM2") ? " Regarde la temporisation de KM3 : son délai ne doit pas reprendre." : ""}`);
+}
+// deux colis qui se touchent, un colis tombé, coincé, ou qui attend trop longtemps au bout de sa ligne : l'essai s'arrête là
+function surveillerF(T, attente) {
+  T.surEvenement((d) => { if (d.quoi === "tombe") return { dit: `Un ${U.COLIS[d.c.k].nom} est tombé.`, ou: d.c }; });
+  const att = { B1: 0, B2: 0 }, max = attente || 14;
+  T.toujours(() => {
+    const C = T.m.colis; for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) { const a = C[i], b = C[j]; if (a.y > 0.5 && b.y > 0.5 && Math.abs(a.x - b.x) < 0.405 && Math.abs(a.z - b.z) < 0.405) return { dit: a.k !== b.k ? "Deux colis se heurtent à la jonction : celui de la ligne A et celui de la ligne B y sont entrés en même temps." : "Deux colis de la même ligne se heurtent.", ou: a }; }
+    const c = C.find((x) => x.gene > 4); if (c) return { dit: `Un ${U.COLIS[c.k].nom} est coincé à la jonction : le tapis de sa ligne s'est arrêté avant qu'il soit passé.`, ou: c };
+    for (const [b, k, n] of [["B1", "KM1", "A"], ["B2", "KM2", "B"]]) { att[b] = T.s(b) && !T.s(k) ? att[b] + U.DT : 0; if (att[b] > max) return { dit: `Un colis attend au bout de la ligne ${n} depuis plus de ${max} s, tapis arrêté. Deux causes possibles : la jonction n'est pas rendue quand le colis d'avant a passé B3, ou rien ne remet ${k} en marche pour le colis qui attend.`, ou: T.m.par[b].q }; }
+    return null;
+  });
+}
+// f(ligne, l'autre attend) à chaque colis qui part du bout de sa ligne : sa cellule à 1 et son tapis en marche, 4 pas de suite
+function lachers(T, f) {
+  const L = [["A", "B1", "KM1"], ["B", "B2", "KM2"]], n = { A: 0, B: 0 }, w = { A: 0, B: 0 };
+  return T.toujours(() => { let r = null; for (const [x, b, k] of L) w[x] = T.s(b) && !T.s(k) ? w[x] + 1 : 0; for (const [x, b, k] of L) { n[x] = T.s(b) && T.s(k) ? n[x] + 1 : 0; if (n[x] === 4 && !r) r = f(x, w[x === "A" ? "B" : "A"] >= 4); } return r; });
+}
+const LIGNES = (v) => ({ A: PL[v.cote], B: PL[v.autre] });
+
 U.SCENES = [{
   id: "tri", titre: "Tri de colis par taille", court: "Tri de colis", dit: "Entrepôt du port de Papeete : les petits colis partent en avion, les grands en bateau.",
   vue: { c: [-0.35, 0.35, 0.8], d: 9.3, az: 0.42, el: 0.58 },
@@ -106,6 +138,8 @@ U.SCENES = [{
     arret: "J'appuie sur Arrêt, et la ligne continue.", repart: "J'appuie sur Arrêt : la ligne s'arrête, puis elle repart toute seule.", urgence: "J'appuie sur l'arrêt d'urgence, et la ligne continue !" },
   /* PANNES : les pannes qui se voient, et leur symptôme, selon la commande. Liste FABRIQUÉE par l'essai (node outils/essais/usine.js --pannes), qui la vérifie aussi. */
   pannes: { grand: "S1 fil rien|S1 colle repart|S2 fil rien|S2 colle arret|AU fil rien|AU colle urgence|B1 fil pas_pousse|B1 mort pas_pousse|B2 fil pas_pousse|B2 mort pas_pousse|B2 colle pousse_tout|B3 fil pas_pousse|B3 mort pas_pousse|V1_RENTRE fil entree|V1_RENTRE mort entree|V1_SORTI fil reste_sorti|V1_SORTI mort reste_sorti|V1_SORTI colle pas_pousse|KM1 fil entree|KM1 bloque entree|KM1 lent tapis_lent|KM2 fil droit|KM2 bloque droit|KM2 lent tapis_lent|KM3 fil face|KM3 bloque face|KM3 lent tapis_lent|YV1 fil bloque|YV1 bloque bloque|YV1 lent cadence|H1 fil lampe", petit: "S1 fil rien|S1 colle repart|S2 fil rien|S2 colle arret|AU fil rien|AU colle urgence|B1 fil pas_pousse|B1 mort pas_pousse|B1 colle pousse_tout|B2 fil pousse_tout|B2 mort pousse_tout|B2 colle pas_pousse|B3 fil pas_pousse|B3 mort pas_pousse|B3 colle bloque|V1_RENTRE fil entree|V1_RENTRE mort entree|V1_SORTI fil reste_sorti|V1_SORTI mort reste_sorti|V1_SORTI colle pas_pousse|KM1 fil entree|KM1 bloque entree|KM1 lent tapis_lent|KM2 fil droit|KM2 bloque droit|KM2 lent tapis_lent|KM3 fil face|KM3 bloque face|KM3 lent tapis_lent|YV1 fil bloque|YV1 bloque bloque|YV1 lent cadence|H1 fil lampe" },
+  // la commande de l'étudiant, en une phrase (à partir de la deuxième mission)
+  commande: (v, i) => (i > 0 ? `Ta commande : le poussoir envoie les <b>${PL[v.cote]} colis</b> en <b>${QUAI[v.cote]}</b>. Les ${PL[v.autre]} continuent tout droit, en ${QUAI[v.autre]}.` : ""),
   // ce qui est écrit au-dessus des deux départs
   pancartes: (v) => [{ q: "dep", t: maj(QUAI[v.cote]), s: "les " + PL[v.cote] }, { q: "ded", t: maj(QUAI[v.autre]), s: "les " + PL[v.autre] }],
   missions: [
@@ -173,6 +207,80 @@ U.SCENES = [{
       indice: () => "Fais une file d'attente avec deux mémoires : quand un colis entre (B1), écris sa taille dans la première case libre ; quand un colis arrive devant B3, lis la première case, puis avance la deuxième d'un rang.",
       flux: () => ({ esp: [1.0, 1.3] }), etapes: () => ["S1 met la ligne en marche", "Six colis, sans erreur", "Seize colis, sans erreur", "L'arrêt d'urgence arrête tout"],
       *essai(T) { yield* repos(T); yield* depart(T); T.ok(0); surveiller(T); yield* passer(T, 6, 45); T.ok(1); yield* passer(T, 10, 45); T.ok(2); yield* urgence(T); T.ok(3); } }
+  ]
+}, {
+  id: "fus", titre: "Deux lignes, un seul tapis", court: "Jonction", dit: "Usine de jus de fruits de Moorea : deux lignes de cartons se rejoignent avant le quai.",
+  vue: { az: 0.42, el: 0.58 },
+  ligne: (v) => ({ titre: "Deux lignes, un seul tapis", pieces: [
+    { id: "pup", t: "pupitre", x: -3.25, z: 1.75, r: 0, d: { S3: "bouton Acquittement (1 quand on appuie)" } },
+    { id: "ta1", t: "tapis", x: -4.5, z: 0, r: 0, p: { L: 3 }, n: { av: "KM1" }, d: { av: "moteur du tapis de la ligne A" } },
+    { id: "ta2", t: "tapis", x: -1, z: -3.5, r: 1, p: { L: 3 }, n: { av: "KM2" }, d: { av: "moteur du tapis de la ligne B" } },
+    { id: "ta3", t: "tapis", x: -1.5, z: 0, r: 0, p: { L: 4, v: 0.8 }, n: { av: "KM3" }, d: { av: "moteur du tapis commun (il va plus vite)" } },
+    { id: "arA", t: "arrivee", x: -4, z: 0, r: 0, p: { quoi: v.cote } }, { id: "arB", t: "arrivee", x: -1, z: -3, r: 1, p: { quoi: v.autre } },
+    { id: "ce1", t: "cellule", x: -2, z: 0, r: 0, p: { h: "bas" }, n: { b: "B1" }, d: { b: "un colis est au bout de la ligne A" } },
+    { id: "ce2", t: "cellule", x: -1, z: -1, r: 1, p: { h: "bas" }, n: { b: "B2" }, d: { b: "un colis est au bout de la ligne B" } },
+    { id: "ce3", t: "cellule", x: -0.25, z: 0, r: 0, p: { h: "bas" }, n: { b: "B3" }, d: { b: "un colis sort de la jonction" } },
+    { id: "ce4", t: "cellule", x: 1.25, z: 0, r: 0, p: { h: "bas" }, n: { b: "B4" }, d: { b: "un colis arrive au quai" } },
+    { id: "dep", t: "depart", x: 2, z: 0, r: 0, p: { attend: "tout" } },
+    { id: "col", t: "colonne", x: -2.25, z: 1.75, r: 0, n: { v: "H1", o: "H2", r: "H3" } }, { id: "arm", t: "armoire", x: -3, z: -1.75, r: 0 }
+  ] }),
+  commande: (v) => `Ta commande : la ligne A apporte les <b>${PL[v.cote]} colis</b>, la ligne B les ${PL[v.autre]}.`,
+  pancartes: (v) => [{ q: "arA", t: "Ligne A", s: "les " + PL[v.cote] }, { q: "arB", t: "Ligne B", s: "les " + PL[v.autre] }, { q: "dep", t: "Quai", s: "tous les colis" }],
+  missions: [
+    { id: "fus1", titre: "Démarre en cascade", niveau: 2,
+      demande: (v) => [`<b>S1</b> : le tapis commun <b>KM3</b> démarre tout de suite, avec la lampe verte <b>H1</b>. Les tapis des deux lignes, <b>KM1</b> et <b>KM2</b>, démarrent <b>${v.T} s plus tard</b>.`, `<b>S2</b> : KM1 et KM2 s'arrêtent tout de suite. KM3 tourne encore <b>${v.T} s</b> pour se vider, puis il s'arrête avec H1.`, "L'arrêt d'urgence <b>AU</b> arrête les trois tapis d'un coup, sans délai. Quand on le déverrouille, rien ne repart tout seul."],
+      rappel: "On démarre toujours le tapis qui <b>reçoit</b> avant ceux qui <b>donnent</b>, et on l'arrête en dernier. Sinon les colis s'entassent à la jonction. Dans cette mission, seule la ligne A envoie des colis.",
+      indice: (v) => `Garde une mémoire « marche » (%M0), comme dans le tri : S1 la met à 1, S2 ou AU la remettent à 0. KM1 et KM2 : une temporisation à l'enclenchement (TON, ${v.T} s) sur %M0. KM3 : une temporisation au déclenchement (TOF, ${v.T} s) sur %M0. Attention à l'arrêt d'urgence : il coupe KM3 sans attendre, et le délai ne doit pas reprendre quand on le déverrouille.`,
+      flux: () => ({ esp: [2.2, 2.8], seul: "arA" }), etapes: (v) => ["Au repos, rien ne tourne", "S1 : KM3 et H1 tout de suite, pas encore KM1 ni KM2", `KM1 et KM2 démarrent ${v.T} s après`, "S2 : KM1 et KM2 s'arrêtent, KM3 continue", `KM3 et H1 s'arrêtent ${v.T} s après`, "L'arrêt d'urgence arrête tout d'un coup, rien ne repart seul"],
+      *essai(T, v) {
+        yield* reposF(T); if (T.s("H1")) T.rate("La machine est à l'arrêt, et la lampe verte H1 est allumée."); T.ok(0);
+        T.m.bouton("S1", 1); const t0 = T.m.t; yield* T.dors(0.3); T.m.bouton("S1", 0);
+        if (!T.s("KM3")) T.rate("On appuie sur S1, et le tapis commun KM3 ne démarre pas. C'est lui qui part en premier."); if (!T.s("H1")) T.rate("KM3 tourne, mais la lampe verte H1 reste éteinte.");
+        if (T.s("KM1") || T.s("KM2")) T.rate(`${T.s("KM1") && T.s("KM2") ? "KM1 et KM2 démarrent" : (T.s("KM1") ? "KM1" : "KM2") + " démarre"} en même temps que KM3. Il faut attendre ${v.T} s : le tapis commun d'abord.`); T.ok(1);
+        yield* T.attends(() => T.s("KM1") || T.s("KM2"), v.T + 2.5, `${v.T + 2} s après S1, KM1 et KM2 ne tournent toujours pas.`); const d = T.m.t - t0;
+        if (Math.abs(d - v.T) > 0.6) T.rate(`KM1 et KM2 démarrent ${sec(d)} après S1. Le délai demandé est de ${v.T} s.`); yield* T.dors(0.1); if (!tousF(T)) T.rate(`KM1 et KM2 doivent démarrer ensemble : ${manqueF(T)}.`);
+        yield* T.garde(2.5, () => tousF(T) && T.s("H1"), () => `On a lâché S1, mais la marche ne tient pas : ${tousF(T) ? "la lampe H1 s'éteint" : manqueF(T)}. Il faut garder l'ordre en mémoire.`); T.ok(2);
+        T.m.bouton("S2", 1); const t1 = T.m.t; yield* T.dors(0.25); T.m.bouton("S2", 0);
+        if (T.s("KM1") || T.s("KM2")) T.rate(`On appuie sur S2, mais ${T.s("KM1") && T.s("KM2") ? "KM1 et KM2 tournent encore" : NF[T.s("KM1") ? "KM1" : "KM2"] + " tourne encore"}. Les deux lignes s'arrêtent tout de suite.`);
+        if (!T.s("KM3")) T.rate(`On appuie sur S2, et le tapis commun KM3 s'arrête tout de suite. Il doit tourner encore ${v.T} s pour se vider.`); T.ok(3);
+        yield* T.attends(() => !T.s("KM3"), v.T + 2.5, `KM3 tourne toujours, ${v.T + 2} s après S2.`); const d2 = T.m.t - t1; if (Math.abs(d2 - v.T) > 0.6) T.rate(`KM3 s'arrête ${sec(d2)} après S2. Le délai demandé est de ${v.T} s.`);
+        if (T.s("KM1") || T.s("KM2")) T.rate("Pendant que le tapis commun se vide, une des deux lignes est repartie."); yield* T.dors(0.2); if (T.s("H1")) T.rate("Tout est arrêté, mais la lampe verte H1 reste allumée."); yield* T.garde(1.2, () => aucunF(T), "La ligne est arrêtée, et elle repart toute seule."); T.ok(4);
+        yield* T.appuie("S1"); yield* T.attends(() => tousF(T), v.T + 1.5, () => `On relance avec S1, mais ${manqueF(T)}.`); yield* T.dors(0.8); yield* urgenceF(T, v); T.ok(5);
+      } },
+    { id: "fus2", titre: "Protège la jonction", niveau: 2,
+      demande: () => ["Les deux lignes envoient des colis. À la jonction, <b>un seul colis à la fois</b> : deux colis ne doivent jamais se toucher.", "Un colis qui arrive au bout de sa ligne (<b>B1</b> pour la ligne A, <b>B2</b> pour la ligne B) <b>attend</b>, son tapis arrêté, tant que la jonction est occupée.", "La jonction est libre quand le colis d'avant est passé devant <b>B3</b>. Alors le colis qui attend part sans tarder.", "S1, S2 et AU marchent comme dans la mission 1."],
+      rappel: "La jonction est une <b>ressource partagée</b> : une mémoire « jonction occupée » dit si un colis est en train de passer. Elle passe à 1 quand on laisse partir un colis, et à 0 quand B3 le voit sortir.",
+      indice: () => "Une mémoire « occupée » (%M1) et une mémoire par ligne (« A passe », « B passe »). Si B1 = 1 et que la jonction est libre : « occupée » et « A passe » passent à 1. KM1 tourne si B1 = 0 ou si « A passe » ; « A passe » retombe quand le colis quitte B1. Pareil pour la ligne B avec B2 et KM2. Front descendant de B3 : « occupée » revient à 0. Si les deux colis arrivent ensemble, choisis-en un.",
+      flux: () => ({ esp: [4.5, 6] }), etapes: () => ["S1 met la ligne en marche", "Deux colis arrivent ensemble : un seul passe, l'autre attend", "Douze colis passent sans se toucher", "Les deux lignes sont servies", "L'arrêt d'urgence arrête tout"],
+      *essai(T, v) {
+        yield* reposF(T); yield* departF(T, v); T.ok(0); surveillerF(T); const n = { A: 0, B: 0 }; T.surEvenement((d) => { if (d.quoi === "parti") n[d.c.k === v.cote ? "A" : "B"]++; });
+        yield* passer(T, 2, 40, "Aucun colis n'arrive au quai : quand la voie est libre, les trois tapis doivent tourner."); T.ok(1); yield* passer(T, 10, 40); T.ok(2);
+        for (const l of ["A", "B"]) if (n[l] < 4) T.rate(`Sur douze colis, ${n[l]} seulement ${n[l] > 1 ? "viennent" : "vient"} de la ligne ${l} : elle attend trop.`); T.ok(3); yield* urgenceF(T, v); T.ok(4);
+      } },
+    { id: "fus3", titre: "Chacun son tour", niveau: 3,
+      demande: () => ["Les colis arrivent maintenant <b>serrés</b> : il y en a presque toujours un qui attend sur chaque ligne.", "Quand un colis attend sur <b>chaque</b> ligne, ils passent <b>chacun leur tour</b> : un de la ligne A, un de la ligne B, un de la ligne A…", "Quand une seule ligne a un colis, il passe sans attendre l'autre.", "Toujours un seul colis à la fois dans la jonction."],
+      rappel: "Avec une priorité fixe (toujours la ligne A d'abord), la ligne B ne passerait plus jamais : c'est une <b>famine</b>. Il faut se souvenir de la ligne qui est passée en dernier.",
+      indice: () => "Ajoute une mémoire « la ligne A est passée en dernier » (%M4). Quand la jonction est libre et que B1 et B2 valent 1 tous les deux, laisse partir la ligne qui n'est pas passée en dernier, puis change la mémoire. En GRAFCET : après l'étape d'attente, deux branches (une par ligne) dont les conditions s'excluent.",
+      flux: () => ({ espDe: { arA: [1.0, 1.2], arB: [2.0, 2.4] } }), etapes: () => ["S1 met la ligne en marche", "Quatre colis passent sans se toucher", "Dix colis : chacun son tour", "Les deux lignes sont servies", "L'arrêt d'urgence arrête tout"],
+      *essai(T, v) {
+        yield* reposF(T); yield* departF(T, v); T.ok(0); surveillerF(T); const n = { A: 0, B: 0 }; let der = null;
+        lachers(T, (x, autre) => { if (x === der && autre) return { dit: `Deux colis de la ligne ${x} partent à la suite, alors qu'un colis attend sur la ligne ${x === "A" ? "B" : "A"}. Chacun son tour.`, ou: T.m.par[x === "A" ? "B2" : "B1"].q }; der = x; n[x]++; return null; });
+        yield* passer(T, 4, 40, "Aucun colis n'arrive au quai : quand la voie est libre, les trois tapis doivent tourner."); T.ok(1); yield* passer(T, 6, 40); T.ok(2);
+        for (const l of ["A", "B"]) if (n[l] < 4) T.rate(`Sur dix colis, ${n[l]} seulement ${n[l] > 1 ? "viennent" : "vient"} de la ligne ${l}.`); T.ok(3); yield* urgenceF(T, v); T.ok(4);
+      } },
+    { id: "fus4", titre: "Respecte la recette", niveau: 3,
+      demande: (v) => [`La recette du jour : <b>${v.lot} colis de la ligne A</b> (les ${LIGNES(v).A}), puis <b>1 colis de la ligne B</b> (un ${v.autre}), et on recommence.`, `Après ${v.lot} colis de la ligne A, la ligne A attend que le colis de la ligne B soit passé.`, "La lampe orange <b>H2</b> est allumée quand c'est le tour de la ligne B.", "Toujours un seul colis à la fois dans la jonction."],
+      rappel: "Un compteur (<b>%C0</b>) compte les colis de la ligne A. Un colis ne doit compter qu'une fois : compte sur un <b>front</b>.",
+      indice: (v) => `Compte les colis de la ligne A quand ils quittent B1 (front descendant). Quand %C0 vaut ${v.lot}, c'est le tour de la ligne B : H2 s'allume, et un colis qui arrive devant B1 attend. Quand le colis de la ligne B a passé B3, remets %C0 à 0.`,
+      flux: () => ({ espDe: { arA: [1.0, 1.2], arB: [2.0, 2.4] } }), etapes: (v) => ["S1 met la ligne en marche", `${v.lot} colis de la ligne A passent d'abord, H2 éteinte`, "Puis un seul colis de la ligne B, H2 allumée", "La recette recommence, deux fois encore", "L'arrêt d'urgence arrête tout"],
+      *essai(T, v) {
+        yield* reposF(T); yield* departF(T, v); T.ok(0); surveillerF(T, 12 + 5 * v.lot); let a = 0, tours = 0, der = T.m.t;
+        lachers(T, (x) => {
+          der = T.m.t; if (x === "A") { if (a >= v.lot) return { dit: `${v.lot} colis de la ligne A sont passés : c'est le tour de la ligne B, et pourtant un colis de la ligne A part.`, ou: T.m.par.B1.q }; if (a < v.lot - 1 && T.s("H2")) return { dit: `H2 est allumée, alors que ${a ? a : "aucun"} colis de la ligne A sur ${v.lot} ${a > 1 ? "sont passés" : a ? "est passé" : "n'est passé"}.`, ou: T.m.par.B1.q }; a++; if (a === v.lot && !tours) T.ok(1); return null; }
+          if (a < v.lot) return { dit: `Un colis de la ligne B part après ${a ? a : "aucun"} colis de la ligne A. La recette en demande ${v.lot}.`, ou: T.m.par.B2.q }; if (!T.s("H2")) return { dit: "C'est le tour de la ligne B, et la lampe orange H2 est éteinte.", ou: T.m.par.B2.q }; a = 0; tours++; if (tours === 1) T.ok(2); return null;
+        });
+        while (tours < 3) { if (T.m.t - der > 45) T.rate("Plus aucun colis ne part : la machine attend quelque chose qui ne vient pas."); yield; } T.ok(3); yield* T.dors(1); yield* urgenceF(T, v); T.ok(4);
+      } }
   ]
 }];
 function maj(s) { return s.charAt(0).toUpperCase() + s.slice(1); }

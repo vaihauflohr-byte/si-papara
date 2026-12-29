@@ -47,17 +47,17 @@ P.tapis = {
   surfaces: (q) => [Object.assign(U.rect(q, 0.02, q.p.L - 0.02, -LB, LB), { y: HT, q })],
   allure(q, s) { const d = U.dir(q, q.e.v, 0); s.vx = d[0]; s.vz = d[1]; },
   // les barrières latérales : ouvertes là où un autre tapis part ou arrive, et devant un poussoir
-  murs(q, W) { const L = []; for (const c of [-1, 1]) for (const [a, b] of U.rives(q, c, W)) L.push(Object.assign(U.rect(q, a, b, c * 0.42 - 0.02, c * 0.42 + 0.02), { y0: HT, y1: HT + 0.13, q })); return L; }
+  murs(q, W) { const L = []; for (const c of [-1, 1]) for (const s of U.rives(q, c, W)) L.push(Object.assign(U.rect(q, s[0], s[1], c * 0.42 - 0.02, c * 0.42 + 0.02), { y0: HT, y1: HT + 0.13, q, vers: s.g ? U.dir(q, 0, -c) : null })); return L; }
 };
 P.arrivee = {
   nom: "Arrivée des colis", cat: "Transport", dit: "Un tunnel posé sur le début d'un tapis : les colis en sortent.",
   par: [{ id: "esp", nom: "Écart entre les colis", choix: [[2.7, "large"], [1.6, "moyen"], [1.0, "serré"]], d: 2.7 }, { id: "quoi", nom: "Colis", choix: [["melange", "petits et grands"], ["petit", "petits"], ["grand", "grands"]], d: "melange" }],
   es: () => [], emprise: () => [-0.5, 0.5, -0.5, 0.5], surTapis: true, etat: () => ({ n: 0, der: null, esp: 0, bat: 0 }),
   pas(q, dt, W) {
-    const e = q.e, F = W.flux, [X, Z] = U.tr(q, -0.22, 0); if (F.stop || (F.n && e.n >= F.n)) return;
+    const e = q.e, F = W.flux, [X, Z] = U.tr(q, -0.22, 0); if (F.stop || (F.n && e.n >= F.n) || (F.seul && F.seul !== q.id)) return;   // flux d'une mission : seul (une seule arrivée donne), espDe (un écart par arrivée)
     if (e.der && e.der.vit) { const d = Math.hypot(e.der.x - X, e.der.z - Z); if (d < e.esp) return; }
     if (W.colis.some((c) => Math.abs(c.x - X) < 0.46 && Math.abs(c.z - Z) < 0.46 && Math.abs(c.y - HT) < 0.5)) return;
-    const k = F.suite ? { p: "petit", g: "grand" }[F.suite[e.n % F.suite.length]] : q.p.quoi === "melange" ? W.tirerTaille() : q.p.quoi, esp = F.esp || [q.p.esp, q.p.esp * 1.25];
+    const k = F.suite ? { p: "petit", g: "grand" }[F.suite[e.n % F.suite.length]] : q.p.quoi === "melange" ? W.tirerTaille() : q.p.quoi, esp = (F.espDe && F.espDe[q.id]) || F.esp || [q.p.esp, q.p.esp * 1.25];
     e.der = W.poser(k, X, Z); e.n++; e.esp = esp[0] + (esp[1] - esp[0]) * W.r();
   }
 };
@@ -120,15 +120,16 @@ P.colonne = {
 };
 P.armoire = { nom: "Armoire électrique", cat: "Commande", dit: "L'automate est dedans. Clique dessus pour le programmer.", par: [], es: () => [], emprise: () => [-0.5, 0.5, -0.25, 0.25], etat: () => ({}) };
 
-/* ---------- les barrières latérales d'un tapis : ses côtés, moins les ouvertures ---------- */
+/* ---------- les barrières latérales d'un tapis : ses côtés, moins les ouvertures ----------
+   Là où un autre tapis ARRIVE par le côté, le bout des barrières sert de guide (g) : il ramène le colis vers le milieu de la bande. */
 U.rives = (q, c, W) => {
-  const T = []; const ouvrir = (u, l) => T.push([u - l, u + l]);
+  const T = [], G = []; const ouvrir = (u, l) => T.push([u - l, u + l]);
   for (const o of W.Q) {
     if (o === q) continue; const pts = o.t === "tapis" ? [[0, 0], [o.p.L, 0]] : o.t === "toboggan" ? [[0, 0]] : null;
-    if (pts) for (const [x, z] of pts) { const [X, Z] = U.tr(o, x, z), [u, w] = U.loc(q, X, Z); if (Math.abs(w - c * 0.5) < 0.12 && u > 0 && u < q.p.L && (o.r & 1) !== (q.r & 1)) ouvrir(u, 0.46); }
+    if (pts) for (const [x, z] of pts) { const [X, Z] = U.tr(o, x, z), [u, w] = U.loc(q, X, Z); if (Math.abs(w - c * 0.5) < 0.12 && u > 0 && u < q.p.L && (o.r & 1) !== (q.r & 1)) { ouvrir(u, 0.46); if (o.t === "tapis" && (x > 0 || o.p.deux)) G.push(u); } }
     if (o.t === "poussoir") { const [u, w] = U.loc(q, o.x, o.z), d = U.loc(q, ...U.tr(o, 1, 0)); if (Math.abs(w) < 0.12 && u > 0 && u < q.p.L && Math.abs(d[1] - w) > 0.5) ouvrir(u, d[1] - w > 0 === c > 0 ? 0.46 : 0.24); }
   }
-  let L = [[0.03, q.p.L - 0.03]]; for (const [a, b] of T) L = L.flatMap(([x, y]) => (b <= x || a >= y ? [[x, y]] : [[x, a], [b, y]].filter(([m, n]) => n - m > 0.08))); return L;
+  let L = [[0.03, q.p.L - 0.03]]; for (const [a, b] of T) L = L.flatMap(([x, y]) => (b <= x || a >= y ? [[x, y]] : [[x, a], [b, y]].filter(([m, n]) => n - m > 0.08))); for (const s of L) s.g = G.some((u) => Math.abs(s[0] - u - 0.46) < 0.02 || Math.abs(s[1] - u + 0.46) < 0.02); return L;
 };
 
 /* =====================================================================
@@ -220,7 +221,9 @@ class Monde {
     const F = this.fixes, pousse = (c, m, dur) => {                               // sortir le colis d'un obstacle, par le plus court (ou dans le sens de la lame)
       if (c.y >= m.y1 - 0.004 || c.y + c.h <= m.y0 + 0.004) return 0; const dx0 = c.x + c.lx / 2 - m.x0, dx1 = m.x1 - (c.x - c.lx / 2), dz0 = c.z + c.lz / 2 - m.z0, dz1 = m.z1 - (c.z - c.lz / 2); if (dx0 <= 0 || dx1 <= 0 || dz0 <= 0 || dz1 <= 0) return 0;
       if (m.lame) { const [lx, lz] = m.lame, p = lx > 0 ? dx1 : lx < 0 ? dx0 : lz > 0 ? dz1 : dz0; if (p < 0.14) { if (dur) { c.x += lx * p; c.z += lz * p; } return p; } }
-      const p = Math.min(dx0, dx1, dz0, dz1); if (dur) { if (p === dx0) c.x -= p; else if (p === dx1) c.x += p; else if (p === dz0) c.z -= p; else c.z += p; } return p;
+      const p = Math.min(dx0, dx1, dz0, dz1); if (dur) { if (p === dx0) c.x -= p; else if (p === dx1) c.x += p; else if (p === dz0) c.z -= p; else c.z += p;
+        const g = m.vers; if (g && (g[0] ? p === dz0 || p === dz1 : p === dx0 || p === dx1) && (c.x - (m.x0 + m.x1) / 2) * g[0] + (c.z - (m.z0 + m.z1) / 2) * g[1] > 0) { c.x += g[0] * 0.008; c.z += g[1] * 0.008; } }   // le bout d'une barrière, à une jonction : un guide
+      return p;
     };
     for (let it = 0; it < 10; it++) {
       for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) {

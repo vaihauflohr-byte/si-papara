@@ -154,7 +154,7 @@ function panneauES() {
 }
 U.panneauES = panneauES;
 function valeurs() {
-  const m = E.K.m, V = {}; for (const b of m.ES) V[b.nom] = m.valeur(b); for (const t of ET) if (t.b) t.e.classList.toggle("on", V[t.b.nom]); else if (t.n) { const n = t.pc.e.bons + t.pc.e.faux + (t.pc.e.faux && !E.scene ? ` · ${t.pc.e.faux} faux` : ""); if (t.n.textContent !== n) t.n.textContent = n; } boutons(); if ($("#us-es").hidden) return;
+  const m = E.K.m, V = {}; for (const b of m.ES) V[b.nom] = m.valeur(b); for (const t of ET) if (t.b) t.e.classList.toggle("on", V[t.b.nom]); else if (t.n) { const n = t.pc.e.bons == null ? t.pc.e.n : t.pc.e.bons + t.pc.e.faux + (t.pc.e.faux && !E.scene ? ` · ${t.pc.e.faux} faux` : ""); if (t.n.textContent !== n) t.n.textContent = n; } boutons(); if ($("#us-es").hidden) return;
   $$("#us-es tr").forEach((tr) => { const b = m.par[tr.dataset.b], k = +b.adr.split(".")[1], v = !!((b.s === "I" ? m.entreesVues : m.sortiesVues) || [])[k], l = tr.querySelector(".es-l"); if (l.classList.contains("on") !== v) { l.classList.toggle("on", v); l.textContent = v ? "1" : "0"; } if (l.dataset.main) l.setAttribute("aria-pressed", v); });
 }
 U.montrer = (nom) => { const b = E.K.m.par[nom]; if (!b) return; if (E.eclatQ) for (const n of E.V.N) if (n.q === E.eclatQ) n.x = 0; E.eclatQ = b.q; E.eclat = 1.6; for (const t of ET) t.e.classList.toggle("vu", t.b === b); setTimeout(() => ET.forEach((t) => t.e.classList.remove("vu")), 1700); };
