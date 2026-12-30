@@ -1751,3 +1751,11 @@ Demande : « Oui continue de travailler jusqu'à 11h à fond ».
 - **Pas vérifié** : la reprise du programme sur un compte d'étudiant réel et sa lecture par le professeur (essayées avec la base d'essai ; sur la vraie base, la lecture du professeur répond, sans aucune ligne pour l'instant) ; un vrai iPad (seulement le moteur de Safari) ; les missions faites à la souris dans les éditeurs Ladder et blocs (résolues en texte structuré, en GRAFCET et en Ladder par programme).
 - Détail : fin de `entrainements/usine/LISEZMOI.md`.
 
+**Usine 3D : contrôles de la jonction durcis (29 décembre 2026, soir)**
+
+Demande : « Oui » (écrire le corrigé des 13 missions en Word, hors du site). En vérifiant les corrigés, deux programmes faux passaient à la mission 2 de la jonction.
+
+- Missions 2 à 4 : une règle de plus, « un seul colis à la fois » ; mission 2 : la ligne A plus serrée que la ligne B, pour qu'un colis de B arrive vraiment pendant qu'un colis de A passe.
+- Le corrigé (Ladder, GRAFCET, texte structuré) est chez le professeur, pas dans le dépôt.
+- Détail : fin de `entrainements/usine/LISEZMOI.md`.
+

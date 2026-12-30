@@ -102,6 +102,14 @@ function lachers(T, f) {
   const L = [["A", "B1", "KM1"], ["B", "B2", "KM2"]], n = { A: 0, B: 0 }, w = { A: 0, B: 0 };
   return T.toujours(() => { let r = null; for (const [x, b, k] of L) w[x] = T.s(b) && !T.s(k) ? w[x] + 1 : 0; for (const [x, b, k] of L) { n[x] = T.s(b) && T.s(k) ? n[x] + 1 : 0; if (n[x] === 4 && !r) r = f(x, w[x === "A" ? "B" : "A"] >= 4); } return r; });
 }
+// Un seul colis à la fois dans la jonction : entre le moment où un colis part du bout de sa ligne et celui où B3 le voit, aucun autre colis
+// ne doit avancer vers la jonction (sa cellule à 1 et son tapis en marche). Sans cette règle, une ligne qui ne s'arrête jamais passait tant que
+// les colis ne se touchaient pas. Rendre la jonction dès que B3 voit le colis (front montant) reste permis.
+function unAlaFois(T) {
+  let occ = "", b3 = false;
+  T.toujours(() => { const x = T.s("B3"); if (x && !b3) occ = ""; b3 = x; return null; });
+  lachers(T, (x) => { if (occ) return { dit: `Un colis de la ligne ${x} avance vers la jonction alors que le colis d'avant${occ === x ? "" : `, celui de la ligne ${occ},`} n'a pas encore atteint B3. Il devait attendre, son tapis arrêté : un seul colis à la fois.`, ou: T.m.par[x === "A" ? "B1" : "B2"].q }; occ = x; return null; });
+}
 const LIGNES = (v) => ({ A: PL[v.cote], B: PL[v.autre] });
 
 /* =====================================================================
@@ -312,9 +320,10 @@ U.SCENES = [{
       demande: () => ["Les deux lignes envoient des colis. À la jonction, <b>un seul colis à la fois</b> : deux colis ne doivent jamais se toucher.", "Un colis qui arrive au bout de sa ligne (<b>B1</b> pour la ligne A, <b>B2</b> pour la ligne B) <b>attend</b>, son tapis arrêté, tant que la jonction est occupée.", "La jonction est libre quand le colis d'avant est passé devant <b>B3</b>. Alors le colis qui attend part sans tarder.", "S1, S2 et AU marchent comme dans la mission 1."],
       rappel: "La jonction est une <b>ressource partagée</b> : une mémoire « jonction occupée » dit si un colis est en train de passer. Elle passe à 1 quand on laisse partir un colis, et à 0 quand B3 le voit sortir.",
       indice: () => "Une mémoire « occupée » (%M1) et une mémoire par ligne (« A passe », « B passe »). Si B1 = 1 et que la jonction est libre : « occupée » et « A passe » passent à 1. KM1 tourne si B1 = 0 ou si « A passe » ; « A passe » retombe quand le colis quitte B1. Pareil pour la ligne B avec B2 et KM2. Front descendant de B3 : « occupée » revient à 0. Si les deux colis arrivent ensemble, choisis-en un.",
-      flux: () => ({ esp: [4.5, 6] }), etapes: () => ["S1 met la ligne en marche", "Deux colis arrivent ensemble : un seul passe, l'autre attend", "Douze colis passent sans se toucher", "Les deux lignes sont servies", "L'arrêt d'urgence arrête tout"],
+      // la ligne A plus serrée que la ligne B : sinon les deux lignes se calent l'une sur l'autre, et un colis de B n'arrive jamais pendant qu'un colis de A passe
+      flux: () => ({ espDe: { arA: [3.0, 3.4], arB: [4.4, 5.0] } }), etapes: () => ["S1 met la ligne en marche", "Deux colis arrivent ensemble : un seul passe, l'autre attend", "Douze colis passent sans se toucher", "Les deux lignes sont servies", "L'arrêt d'urgence arrête tout"],
       *essai(T, v) {
-        yield* reposF(T); yield* departF(T, v); T.ok(0); surveillerF(T); const n = { A: 0, B: 0 }; T.surEvenement((d) => { if (d.quoi === "parti") n[d.c.k === v.cote ? "A" : "B"]++; });
+        yield* reposF(T); yield* departF(T, v); T.ok(0); surveillerF(T); unAlaFois(T); const n = { A: 0, B: 0 }; T.surEvenement((d) => { if (d.quoi === "parti") n[d.c.k === v.cote ? "A" : "B"]++; });
         yield* passer(T, 2, 40, "Aucun colis n'arrive au quai : quand la voie est libre, les trois tapis doivent tourner."); T.ok(1); yield* passer(T, 10, 40); T.ok(2);
         for (const l of ["A", "B"]) if (n[l] < 4) T.rate(`Sur douze colis, ${n[l]} seulement ${n[l] > 1 ? "viennent" : "vient"} de la ligne ${l} : elle attend trop.`); T.ok(3); yield* urgenceF(T, v); T.ok(4);
       } },
@@ -324,7 +333,7 @@ U.SCENES = [{
       indice: () => "Ajoute une mémoire « la ligne A est passée en dernier » (%M4). Quand la jonction est libre et que B1 et B2 valent 1 tous les deux, laisse partir la ligne qui n'est pas passée en dernier, puis change la mémoire. En GRAFCET : après l'étape d'attente, deux branches (une par ligne) dont les conditions s'excluent.",
       flux: () => ({ espDe: { arA: [1.0, 1.2], arB: [2.0, 2.4] } }), etapes: () => ["S1 met la ligne en marche", "Quatre colis passent sans se toucher", "Dix colis : chacun son tour", "Les deux lignes sont servies", "L'arrêt d'urgence arrête tout"],
       *essai(T, v) {
-        yield* reposF(T); yield* departF(T, v); T.ok(0); surveillerF(T); const n = { A: 0, B: 0 }; let der = null;
+        yield* reposF(T); yield* departF(T, v); T.ok(0); surveillerF(T); unAlaFois(T); const n = { A: 0, B: 0 }; let der = null;
         lachers(T, (x, autre) => { if (x === der && autre) return { dit: `Deux colis de la ligne ${x} partent à la suite, alors qu'un colis attend sur la ligne ${x === "A" ? "B" : "A"}. Chacun son tour.`, ou: T.m.par[x === "A" ? "B2" : "B1"].q }; der = x; n[x]++; return null; });
         yield* passer(T, 4, 40, "Aucun colis n'arrive au quai : quand la voie est libre, les trois tapis doivent tourner."); T.ok(1); yield* passer(T, 6, 40); T.ok(2);
         for (const l of ["A", "B"]) if (n[l] < 4) T.rate(`Sur dix colis, ${n[l]} seulement ${n[l] > 1 ? "viennent" : "vient"} de la ligne ${l}.`); T.ok(3); yield* urgenceF(T, v); T.ok(4);
@@ -335,7 +344,7 @@ U.SCENES = [{
       indice: (v) => `Compte les colis de la ligne A quand ils quittent B1 (front descendant). Quand %C0 vaut ${v.lot}, c'est le tour de la ligne B : H2 s'allume, et un colis qui arrive devant B1 attend. Quand le colis de la ligne B a passé B3, remets %C0 à 0.`,
       flux: () => ({ espDe: { arA: [1.0, 1.2], arB: [2.0, 2.4] } }), etapes: (v) => ["S1 met la ligne en marche", `${v.lot} colis de la ligne A passent d'abord, H2 éteinte`, "Puis un seul colis de la ligne B, H2 allumée", "La recette recommence, deux fois encore", "L'arrêt d'urgence arrête tout"],
       *essai(T, v) {
-        yield* reposF(T); yield* departF(T, v); T.ok(0); surveillerF(T, 12 + 5 * v.lot); let a = 0, tours = 0, der = T.m.t;
+        yield* reposF(T); yield* departF(T, v); T.ok(0); surveillerF(T, 12 + 5 * v.lot); unAlaFois(T); let a = 0, tours = 0, der = T.m.t;
         lachers(T, (x) => {
           der = T.m.t; if (x === "A") { if (a >= v.lot) return { dit: `${v.lot} colis de la ligne A sont passés : c'est le tour de la ligne B, et pourtant un colis de la ligne A part.`, ou: T.m.par.B1.q }; if (a < v.lot - 1 && T.s("H2")) return { dit: `H2 est allumée, alors que ${a ? a : "aucun"} colis de la ligne A sur ${v.lot} ${a > 1 ? "sont passés" : a ? "est passé" : "n'est passé"}.`, ou: T.m.par.B1.q }; a++; if (a === v.lot && !tours) T.ok(1); return null; }
           if (a < v.lot) return { dit: `Un colis de la ligne B part après ${a ? a : "aucun"} colis de la ligne A. La recette en demande ${v.lot}.`, ou: T.m.par.B2.q }; if (!T.s("H2")) return { dit: "C'est le tour de la ligne B, et la lampe orange H2 est éteinte.", ou: T.m.par.B2.q }; a = 0; tours++; if (tours === 1) T.ok(2); return null;
