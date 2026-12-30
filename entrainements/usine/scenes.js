@@ -70,7 +70,7 @@ function surveiller(T, o) {
     const p = T.m.Q.find((q) => q.t === "poussoir"); dur = p.out.yv && !p.in.so && p.e.v < 0.05 && p.e.s > 0.02 ? dur + U.DT : 0; if (dur > 1.5) return { dit: "Le poussoir force : un colis est coincé contre la barrière. Est-ce que le tapis d'entrée tournait encore ?", ou: p };
   });
 }
-function* passer(T, n, max, quoi) { let k = 0; const r = T.surEvenement((d) => { if (d.quoi === "parti") k++; }); let t = T.m.t, k0 = 0; while (k < n) { if (k > k0) { k0 = k; t = T.m.t; } if (T.m.t - t > max) T.rate(quoi || "Plus aucun colis n'arrive au bout : la machine attend quelque chose qui ne vient pas."); yield; } T.lever(r); }
+function* passer(T, n, max, quoi) { let k = 0; const r = T.surEvenement((d) => { if (d.quoi === "parti") k++; }); let t = T.m.t, k0 = 0; while (k < n) { if (k > k0) { k0 = k; t = T.m.t; } if (T.m.t - t > max) T.rate((typeof quoi === "function" ? quoi() : quoi) || "Plus aucun colis n'arrive au bout : la machine attend quelque chose qui ne vient pas."); yield; } T.lever(r); }
 
 /* =====================================================================
    DEUX LIGNES, UN SEUL TAPIS — une usine de jus de fruits de Moorea : deux lignes de cartons se rejoignent avant le quai.
@@ -249,11 +249,15 @@ U.SCENES = [{
         } T.ok(5);
       } },
     { id: "tri5", titre: "Double la cadence", niveau: 3,
-      demande: (v) => ["Les colis arrivent <b>deux fois plus serrés</b> : il peut y en avoir <b>deux à la fois</b> entre les cellules B1, B2 et le poussoir.", `Trie-les sans erreur : les ${PL[v.cote]} en ${QUAI[v.cote]}, les ${PL[v.autre]} en ${QUAI[v.autre]}.`, "Une seule mémoire ne suffit plus."],
+      demande: (v) => ["Les colis arrivent <b>deux fois plus serrés</b> : il peut y en avoir <b>deux à la fois</b> entre les cellules B1, B2 et le poussoir.", `Trie-les sans erreur : les ${PL[v.cote]} en ${QUAI[v.cote]}, les ${PL[v.autre]} en ${QUAI[v.autre]}.`, "Une seule mémoire ne suffit plus.", `Le lot n'est plus compté : la ligne ne s'arrête plus au bout de ${v.lot} colis.`],
       rappel: "Les colis restent dans l'ordre : le premier qui passe devant B1 est le premier qui arrive devant B3.",
       indice: () => "Fais une file d'attente avec deux mémoires : quand un colis entre (B1), écris sa taille dans la première case libre ; quand un colis arrive devant B3, lis la première case, puis avance la deuxième d'un rang.",
       flux: () => ({ esp: [1.0, 1.3] }), etapes: () => ["S1 met la ligne en marche", "Six colis, sans erreur", "Seize colis, sans erreur", "L'arrêt d'urgence arrête tout"],
-      *essai(T) { yield* repos(T); yield* depart(T); T.ok(0); surveiller(T); yield* passer(T, 6, 45); T.ok(1); yield* passer(T, 10, 45); T.ok(2); yield* urgence(T); T.ok(3); } }
+      // Un programme par scène : l'étudiant arrive ici avec le compteur de la mission 4. S'il le garde, sa ligne s'arrête au bout du lot : on le lui dit en clair.
+      *essai(T) {
+        const lot = () => (T.s("H3") ? "La lampe rouge H3 est allumée et la ligne s'est arrêtée : ton programme compte encore le lot de la mission 4. Ici, le lot n'est plus compté : enlève le compteur." : "Plus aucun colis n'arrive au bout : la machine attend quelque chose qui ne vient pas. Si ton programme compte encore le lot de la mission 4, enlève le compteur : ici, le lot n'est plus compté.");
+        yield* repos(T); yield* depart(T); T.ok(0); surveiller(T); yield* passer(T, 6, 45, lot); T.ok(1); yield* passer(T, 10, 45, lot); T.ok(2); yield* urgence(T); T.ok(3);
+      } }
   ]
 }, {
   id: "fus", titre: "Deux lignes, un seul tapis", court: "Jonction", dit: "Usine de jus de fruits de Moorea : deux lignes de cartons se rejoignent avant le quai.",

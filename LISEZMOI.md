@@ -1759,3 +1759,9 @@ Demande : « Oui » (écrire le corrigé des 13 missions en Word, hors du site).
 - Le corrigé (Ladder, GRAFCET, texte structuré) est chez le professeur, pas dans le dépôt.
 - Détail : fin de `entrainements/usine/LISEZMOI.md`.
 
+**Usine 3D : tri, mission 5, le lot n'est plus compté (29 décembre 2026, soir)**
+
+Toujours en préparant le corrigé : l'étudiant qui gardait le compteur de la mission 4 était refusé à la mission 5 sans explication.
+
+- L'énoncé le dit maintenant, et le contrôle explique l'arrêt de la ligne.
+- Détail : fin de `entrainements/usine/LISEZMOI.md`.
